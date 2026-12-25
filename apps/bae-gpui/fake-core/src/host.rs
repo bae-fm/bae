@@ -403,6 +403,7 @@ impl FakeLibrary {
             album_writes: FakeAlbumCommands {
                 line: OwedAnswers::default(),
                 write: None,
+                release_takes_album: false,
                 suggested_name: None,
             },
             playlists: FakePlaylists {

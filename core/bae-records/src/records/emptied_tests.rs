@@ -40,7 +40,7 @@ async fn deleting_the_last_release_deletes_its_album_work_and_artists() {
     let records = test_records(&db);
     performed_album().write(&records).await;
 
-    delete_release(&records, RELEASE_A).await;
+    assert!(delete_release(&records, RELEASE_A).await, "the delete says the album went");
 
     assert!(!album_held(&db, ALBUM_A).await, "the album");
     assert!(!work_held(&db, WORK_A).await, "the work");
@@ -54,7 +54,7 @@ async fn a_release_left_in_the_album_keeps_it_and_what_it_holds() {
     let records = test_records(&db);
     performed_album().release(ALBUM_A, RELEASE_B).write(&records).await;
 
-    delete_release(&records, RELEASE_A).await;
+    assert!(!delete_release(&records, RELEASE_A).await, "the delete says the album stays");
 
     assert!(album_held(&db, ALBUM_A).await, "the album");
     assert!(person_held(&db, PERSON_PRIMARY).await, "the album's artist");

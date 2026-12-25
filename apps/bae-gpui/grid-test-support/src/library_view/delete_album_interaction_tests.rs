@@ -209,7 +209,8 @@ async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext
 /// stand.
 #[gpui::test]
 async fn deleting_the_open_albums_only_release_keeps_the_way_back(cx: &mut TestAppContext) {
-    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    let fixture = Fixture { release_takes_album: true, ..Fixture::default() };
+    let mut stage = LibraryStage::open(fixture, cx).await;
     let ui = stage.browse.ui.clone();
     stage.window.visual.update(|_, cx| {
         ui.update(cx, |ui, cx| ui.select_album(Some("album-8".into()), cx));

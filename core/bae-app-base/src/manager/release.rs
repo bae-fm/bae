@@ -113,7 +113,7 @@ impl LibraryManager {
 
     /// Test-only: delete a release as the apps' service does.
     #[cfg(any(test, feature = "test-utils"))]
-    pub async fn delete_release(&self, release_id: &str) -> Result<(), LibraryError> {
+    pub async fn delete_release(&self, release_id: &str) -> Result<bool, LibraryError> {
         Ok(self.records.delete_requested_release(release_id).await?)
     }
 }

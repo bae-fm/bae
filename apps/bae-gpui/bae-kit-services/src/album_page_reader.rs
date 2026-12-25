@@ -212,10 +212,10 @@ impl AlbumPageReader {
     /// `answered` what it returns, also when the page has closed by then. A delete that
     /// succeeds ends the reads, so the page keeps what it showed. One that fails shows what
     /// the reads answered once no delete is unanswered.
-    pub fn delete(
+    pub fn delete<V: 'static>(
         &mut self,
-        write: impl Future<Output = Result<(), BridgeError>> + 'static,
-        answered: impl FnOnce(Result<(), BridgeError>, &mut App) + 'static,
+        write: impl Future<Output = Result<V, BridgeError>> + 'static,
+        answered: impl FnOnce(Result<V, BridgeError>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
         self.deletes += 1;

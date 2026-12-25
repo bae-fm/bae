@@ -60,12 +60,12 @@ pub fn report_command<V: 'static>(
 /// Send `delete`, which deletes what a page shows. Once it returns, `settle` hears on the page's
 /// owner whether it succeeded, while that owner is still there, and then `answered` takes the
 /// result. Both run in one turn, so that no frame draws between them.
-pub(crate) fn send_page_delete<T: 'static>(
+pub(crate) fn send_page_delete<T: 'static, V: 'static>(
     count: &UnansweredCount,
-    delete: impl Future<Output = Result<(), BridgeError>> + 'static,
+    delete: impl Future<Output = Result<V, BridgeError>> + 'static,
     cx: &Context<T>,
     settle: impl FnOnce(&mut T, bool, &mut Context<T>) + 'static,
-    answered: impl FnOnce(Result<(), BridgeError>, &mut App) + 'static,
+    answered: impl FnOnce(Result<V, BridgeError>, &mut App) + 'static,
 ) {
     let mut sent = count.command();
     cx.spawn(async move |owner, cx| {

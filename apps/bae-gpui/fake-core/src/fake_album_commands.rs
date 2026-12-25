@@ -9,6 +9,8 @@ use crate::OwedAnswers;
 pub struct FakeAlbumCommands {
     pub line: OwedAnswers,
     pub write: Option<Result<(), BridgeError>>,
+    /// Whether the album of a deleted release goes with it.
+    pub release_takes_album: bool,
     pub suggested_name: Option<Result<String, BridgeError>>,
 }
 
@@ -16,7 +18,8 @@ impl FakeAlbumCommands {
     /// The same answers, over `line`.
     pub(super) fn for_session(&self, line: OwedAnswers) -> Arc<Self> {
         let (write, suggested_name) = (self.write.clone(), self.suggested_name.clone());
-        Arc::new(Self { line, write, suggested_name })
+        let release_takes_album = self.release_takes_album;
+        Arc::new(Self { line, write, release_takes_album, suggested_name })
     }
 
     fn write(
@@ -54,8 +57,11 @@ impl AlbumWrites for FakeAlbumCommands {
     fn delete_release(
         &self,
         id: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
-        self.write("delete_release", id)
+    ) -> impl Future<Output = Result<bool, BridgeError>> + 'static {
+        let line = self.line.clone();
+        let takes_album = self.release_takes_album;
+        let result = self.write.clone().map(|written| written.map(|()| takes_album));
+        async move { line.write_answer("delete_release", &id, &result).await }
     }
 
     fn set_primary_release(

@@ -216,9 +216,7 @@ internal class FakeAlbums(
 
     override fun subscribeAlbumSelection(): AlbumSelectionSubscription = unfaked("subscribeAlbumSelection")
 
-    override suspend fun deleteRelease(releaseId: String) {
-        unfaked("deleteRelease")
-    }
+    override suspend fun deleteRelease(releaseId: String): Boolean = unfaked("deleteRelease")
 
     override suspend fun deleteAlbum(albumId: String) {
         record(AlbumCall.DeleteAlbum(albumId))

@@ -32,7 +32,7 @@ use bae_gpui_services::{
     cover_gallery_state::{CoverGalleryOwner, CoverGalleryState, LookupFailed},
     outputs::OutputCalls,
     track_save::TrackSave,
-    ui_store::{self, UiStore},
+    ui_store,
 };
 use bae_gpui_storage_manager::{StorageActionRunner, StorageActionTargets};
 use gpui::{
@@ -400,8 +400,8 @@ where
     }
 
     /// Delete the album or a release of it. A release delete that succeeds closes the page if
-    /// this album is still the open one. When it deleted the only release, the page closes as
-    /// one whose album the library no longer has. A deleted album's page closes as the album
+    /// this album is still the open one. When the album went with the release, the page closes
+    /// as one whose album the library no longer has. A deleted album's page closes as the album
     /// leaves the grid's list. A delete that fails keeps the page and says why, also once the
     /// page has closed.
     fn delete(&mut self, deleted: Deleted, window: &mut Window, cx: &mut Context<Self>) {
@@ -409,33 +409,35 @@ where
         let writes = self.parts.library.album_writes();
         let (ui, strings) = (actions.ui().clone(), actions.strings().clone());
         let window_id = window.window_handle().window_id();
-        let album = self.album_id.clone();
-        let only_release = matches!(
-            self.reader.read(cx).state().answer(),
-            Some(Some(shown)) if !shown.choices.shows_release_choices
-        );
-        let close: Option<fn(&mut UiStore, &str, &mut Context<UiStore>)> = match deleted {
-            Deleted::Album => None,
-            // Core deletes an album with its last release.
-            Deleted::Release(_) if only_release => Some(UiStore::close_gone_album_detail),
-            Deleted::Release(_) => Some(UiStore::close_album_detail_if_selected),
-        };
-        let closed = album.clone();
-        let answered = move |result: Result<(), BridgeError>, cx: &mut App| match result {
-            Ok(()) => {
-                let Some(close) = close else { return };
-                ui.update(cx, |ui, cx| close(ui, &closed, cx));
-            }
-            Err(error) => {
+        let failed = {
+            let ui = ui.clone();
+            move |error: BridgeError, cx: &mut App| {
                 let title = text!(strings.read(cx), Localizable, "Delete failed").into_owned();
                 ui_store::show_error(&ui, &strings, window_id, &error, Some(title), cx);
             }
         };
+        let album = self.album_id.clone();
         self.reader.update(cx, |reader, cx| match deleted {
-            Deleted::Album => reader.delete(writes.delete_album(album), answered, cx),
-            Deleted::Release(release) => {
-                reader.delete(writes.delete_release(release), answered, cx);
-            }
+            Deleted::Album => reader.delete(
+                writes.delete_album(album),
+                move |result, cx| {
+                    if let Err(error) = result {
+                        failed(error, cx);
+                    }
+                },
+                cx,
+            ),
+            Deleted::Release(release) => reader.delete(
+                writes.delete_release(release),
+                move |result, cx| match result {
+                    Ok(true) => ui.update(cx, |ui, cx| ui.close_gone_album_detail(&album, cx)),
+                    Ok(false) => {
+                        ui.update(cx, |ui, cx| ui.close_album_detail_if_selected(&album, cx));
+                    }
+                    Err(error) => failed(error, cx),
+                },
+                cx,
+            ),
         });
     }
 

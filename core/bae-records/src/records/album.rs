@@ -161,7 +161,8 @@ impl Records {
                     release.apply_on(&sql)?;
                 }
                 sql.run(&DeleteAlbumReleasesParams { album_id: &album_id })?;
-                Ok(emptiable.remove_emptied(&sql)?)
+                emptiable.remove_emptied(&sql)?;
+                Ok(())
             })
             .await
     }

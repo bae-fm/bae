@@ -19,7 +19,8 @@ forward! { BridgeAlbums: save this => {
         Ok(this.library.records().delete_requested_album(&album_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 
-    fn delete_release(release_id: String) -> () {
+    /// True when the release's album went with it.
+    fn delete_release(release_id: String) -> bool {
         Ok(this.library.records().delete_requested_release(&release_id).await.map_err(bae_app_base::LibraryError::from)?)
     }
 

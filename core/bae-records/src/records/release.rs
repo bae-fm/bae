@@ -477,11 +477,12 @@ impl Records {
     /// work no track performs any more and an artist nothing credits any more
     /// are deleted in the same write (see `Emptiable`).
     /// Each coven file of the release goes with its last reference, and an
-    /// upload of one this device still has queued is retired.
+    /// upload of one this device still has queued is retired. True when the
+    /// release's album went with it.
     pub async fn delete_release_with_cleanup(
         &self,
         plan: ReleaseDeletion,
-    ) -> Result<(), DeletionError> {
+    ) -> Result<bool, DeletionError> {
         self.store
             .write(move |sql| {
                 let emptiable = Emptiable::of_releases(&sql, &[plan.release_id()])?;

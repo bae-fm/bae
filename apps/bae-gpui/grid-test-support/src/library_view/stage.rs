@@ -65,6 +65,8 @@ pub(super) struct Fixture {
     pub(super) lists_fail: bool,
     /// The delete of an album fails.
     pub(super) delete_fails: bool,
+    /// Whether the album of a deleted release goes with it.
+    pub(super) release_takes_album: bool,
 }
 
 impl Default for Fixture {
@@ -78,6 +80,7 @@ impl Default for Fixture {
             release_details: FakeAnswers::default(),
             lists_fail: false,
             delete_fails: false,
+            release_takes_album: false,
         }
     }
 }
@@ -245,6 +248,7 @@ impl LibraryStage {
             release_details,
             lists_fail,
             delete_fails,
+            release_takes_album,
         } = fixture;
         let ids: Vec<usize> = (1..=albums).collect();
         let names: Vec<String> = ids.iter().map(|id| format!("album-{id}")).collect();
@@ -283,6 +287,7 @@ impl LibraryStage {
                     true => Err(BridgeError::internal("the delete cannot be written")),
                     false => Ok(()),
                 });
+                fake.album_writes.release_takes_album = release_takes_album;
             },
             cx,
         );

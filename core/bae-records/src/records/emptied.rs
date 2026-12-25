@@ -190,10 +190,11 @@ impl Emptiable {
     /// Delete the albums that hold no release, the works nothing performs
     /// and the artists nothing credits, among those read. An album goes with
     /// its credits and ratings, a work with its credits and parts, an artist
-    /// with its other names and picture.
-    pub(super) fn remove_emptied(&self, conn: &WriteContext<'_>) -> Result<(), DbError> {
+    /// with its other names and picture. True when it deleted an album.
+    pub(super) fn remove_emptied(&self, conn: &WriteContext<'_>) -> Result<bool, DbError> {
+        let mut albums_deleted = 0;
         for album in &self.albums {
-            conn.run(&DeleteEmptiedAlbumParams { album })?;
+            albums_deleted += conn.run(&DeleteEmptiedAlbumParams { album })?;
         }
         for work in &self.works {
             conn.run(&DeleteUnperformedWorkParams { work })?;
@@ -201,7 +202,7 @@ impl Emptiable {
         for artist in &self.artists {
             delete_uncredited_person(conn, artist)?;
         }
-        Ok(())
+        Ok(albums_deleted > 0)
     }
 }
 

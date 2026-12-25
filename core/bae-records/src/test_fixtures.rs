@@ -137,10 +137,10 @@ pub fn credit(name: &str) -> crate::DbPerson {
 }
 
 /// Delete `release_id` as the library deletes a release: its tracks, files
-/// and credits go with it in one write.
-pub async fn delete_release(records: &crate::Records, release_id: &str) {
+/// and credits go with it in one write. True when its album went with it.
+pub async fn delete_release(records: &crate::Records, release_id: &str) -> bool {
     let plan = records.plan_release_deletion(release_id).await.unwrap().unwrap();
-    records.delete_release_with_cleanup(plan).await.unwrap();
+    records.delete_release_with_cleanup(plan).await.unwrap()
 }
 
 /// `PERSON_PRIMARY` owning `ALBUM_A`, whose primary release is `RELEASE_A`.

@@ -14,6 +14,7 @@ fn a_target_keeps_one_pending_heart_until_the_write_returns(cx: &mut TestAppCont
     let writes = FakeAlbumCommands {
         line: line.clone(),
         write: Some(Err(failure.clone())),
+        release_takes_album: false,
         suggested_name: None,
     };
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));

@@ -703,20 +703,11 @@
         }
 
         #if os(macOS)
-            public override func deleteRelease(releaseId: String) async throws {
+            public override func deleteRelease(releaseId: String) async throws
+                -> Bool
+            {
                 try await line.write("deleteRelease", releaseId) {
-                    if case .refuseDelete(let error) = change { throw error }
-                    guard case .deleteRelease(let updated) = change,
-                        let albumId = pages.value.first(where: {
-                            $0.release.id == releaseId
-                        })?
-                        .album.id
-                    else {
-                        preconditionFailure(
-                            "the test gave no delete answer for \(releaseId)"
-                        )
-                    }
-                    replacePages(of: albumId, with: updated)
+                    try takeAway(release: releaseId)
                 }
             }
         #endif
@@ -760,6 +751,26 @@
                 )
             }
         }
+
+        #if os(macOS)
+            /// Makes the test's change for a delete of the release
+            /// `releaseId`, and returns whether its album went with it.
+            private func takeAway(release releaseId: String) throws -> Bool {
+                if case .refuseDelete(let error) = change { throw error }
+                guard case .deleteRelease(let updated) = change,
+                    let albumId = pages.value.first(where: {
+                        $0.release.id == releaseId
+                    })?
+                    .album.id
+                else {
+                    preconditionFailure(
+                        "the test gave no delete answer for \(releaseId)"
+                    )
+                }
+                replacePages(of: albumId, with: updated)
+                return updated.isEmpty
+            }
+        #endif
 
         /// The reads of `albumId` answer from `updated` from now on, as
         /// after a write that changed the album's releases or their tracks.

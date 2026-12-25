@@ -148,7 +148,7 @@ public final class ReleaseEditor: Observable {
                     )
             },
             deleteRelease: {
-                try await handle.albums().deleteRelease(releaseId: $0)
+                _ = try await handle.albums().deleteRelease(releaseId: $0)
             },
             openReleaseEdit: {
                 try await Self.openEdit(

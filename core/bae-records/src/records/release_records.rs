@@ -68,7 +68,8 @@ impl Records {
             .call_sql(move |sql| {
                 let emptiable = Emptiable::of_releases(&sql, &[change.release_id.as_str()])?;
                 set_records_on(&sql, &change, now, &*ids)?;
-                emptiable.remove_emptied(&sql)
+                emptiable.remove_emptied(&sql)?;
+                Ok(())
             })
             .await
     }

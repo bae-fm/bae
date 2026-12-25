@@ -190,7 +190,8 @@ impl Records {
                     fills
                         .write_for_people_on(&sql, &staged, &to_fill)
                         .map_err(|error| error.map_refusal(ReleaseEditRefusal::from))?;
-                    Ok(emptiable.remove_emptied(&sql)?)
+                    emptiable.remove_emptied(&sql)?;
+                    Ok(())
                 },
             )
             .await

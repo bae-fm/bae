@@ -20,8 +20,11 @@ pub trait AlbumWrites {
 
     fn delete_album(&self, id: String) -> impl Future<Output = Result<(), BridgeError>> + 'static;
 
-    fn delete_release(&self, id: String)
-        -> impl Future<Output = Result<(), BridgeError>> + 'static;
+    /// The write answers true when the release's album went with it.
+    fn delete_release(
+        &self,
+        id: String,
+    ) -> impl Future<Output = Result<bool, BridgeError>> + 'static;
 
     fn set_primary_release(
         &self,
@@ -54,7 +57,7 @@ impl AlbumWrites for AppHandle {
     fn delete_release(
         &self,
         id: String,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static {
+    ) -> impl Future<Output = Result<bool, BridgeError>> + 'static {
         self.albums().delete_release(id)
     }
 

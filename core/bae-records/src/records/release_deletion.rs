@@ -132,11 +132,12 @@ impl Records {
 
     /// Delete a release and its data. The rows go in one transaction, taking
     /// the album with them if this was its last release. Coven owns retention
-    /// of files still referenced by committed uploads or shared history.
+    /// of files still referenced by committed uploads or shared history. True
+    /// when the album went.
     pub async fn delete_requested_release(
         &self,
         release_id: &str,
-    ) -> Result<(), RequestedDeletionError> {
+    ) -> Result<bool, RequestedDeletionError> {
         let deletion = self.plan_release_deletion(release_id).await?.ok_or_else(|| {
             RequestedDeletionError::ReleaseMissing { release_id: release_id.to_string() }
         })?;
