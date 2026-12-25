@@ -291,6 +291,13 @@ extension WorkBudgets {
         .storageManager(.showExportFailureDetails): 8,
         // The inspector lays out as the cancelled entry leaves it.
         .storageManager(.cancelFailedExport): 1,
+        .storageManager(.refusePin): 0,
+        .storageManager(.cancelMoveToCloud): 0,
+        .storageManager(.refuseMoveToCloud): 0,
+        .storageManager(.cancelTransitions): 0,
+        .storageManager(.moveToThisMac): 0,
+        .storageManager(.exportReleases): 0,
+        .storageManager(.editSaveFormats): 0,
         // Named runs count 611 for the one row left on screen, and CI's runs
         // of the whole target count 660: there the list's table and the
         // hairlines each count 11 more, and the rows' cells count the same.

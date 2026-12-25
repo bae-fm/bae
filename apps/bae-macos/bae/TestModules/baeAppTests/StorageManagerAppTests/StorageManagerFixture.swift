@@ -2,9 +2,11 @@ import AppKit
 import BaeKit
 import FakeCore
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import Fixtures
+@testable import MacComponents
 @testable import MacServices
 @testable import StorageManager
 @testable import baeAppHost
@@ -53,6 +55,31 @@ enum StorageManagerFixture {
         size: 20_000_000
     )
 
+    /// A second release in the cloud, for a test that pins two.
+    static let secondCloud = row(
+        6,
+        .inStorage,
+        actions: [.pin, .moveToThisDevice],
+        files: 2,
+        size: 40_000_000
+    )
+    /// A release that waits to download, whose one action is Cancel.
+    static let pinning = row(
+        7,
+        .pinning(step: .queued),
+        files: 1,
+        size: 10_000_000,
+        transitioning: true
+    )
+    /// A release that waits to upload, whose one action is Cancel.
+    static let uploading = row(
+        8,
+        .uploading(step: .queued),
+        files: 1,
+        size: 10_000_000,
+        transitioning: true
+    )
+
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 
@@ -60,12 +87,14 @@ enum StorageManagerFixture {
     /// queue `uploadQueue`, in a window with its toolbar, as the app's Storage
     /// manager window is, and runs `body` once its table shows the releases.
     /// The inspector lists the files that `files` names for a release, by
-    /// release id, and one audio file for each other release.
+    /// release id, and one audio file for each other release. `openSettings`
+    /// takes the page Settings shows each time the window asks to open it.
     static func open(
         rows: [BridgeStorageRow] = rows,
         uploadQueue: BridgeUploadQueueRun? = nil,
         inspectorPresented: Bool = true,
         files: [String: [BridgeFile]] = [:],
+        openSettings: @escaping @MainActor (SettingsPage) -> Void = { _ in },
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
         var storage = FakeStorageFixture(
@@ -87,9 +116,15 @@ enum StorageManagerFixture {
         try await HarnessWindow.open(
             handle: handle,
             bridging: StorageManagerWindowFrame.bridging,
-            configureWindow: StorageManagerWindowFrame.configure,
+            configureWindow: {
+                StorageManagerWindowFrame.configure($0)
+                $0.identifier = ErrorAlertWindow.storageManager.identifier
+            },
             screen: {
-                MacStorageWindow(initialInspectorPresented: inspectorPresented)
+                Content(
+                    inspectorPresented: inspectorPresented,
+                    openSettings: openSettings
+                )
             },
             { run in
                 try await run.settled("the table to show the releases") {
@@ -98,6 +133,29 @@ enum StorageManagerFixture {
                 try await body(run, try table(in: run))
             }
         )
+    }
+
+    /// The window's content with what the app's Storage manager window adds
+    /// to it: its error alert, and the opening of Settings.
+    private struct Content: View {
+        @Environment(UiStore.self)
+        private var uiStore
+        @Environment(SettingsNavigation.self)
+        private var settingsNavigation
+
+        let inspectorPresented: Bool
+        let openSettings: @MainActor (SettingsPage) -> Void
+
+        var body: some View {
+            MacStorageWindow(initialInspectorPresented: inspectorPresented)
+                .environment(
+                    \.openSettingsWindow,
+                    OpenSettingsWindowAction {
+                        openSettings(settingsNavigation.selectedPage)
+                    }
+                )
+                .errorAlert(uiStore, in: .storageManager)
+        }
     }
 
     static func table(in run: HarnessWindow) throws -> StorageTable {
@@ -170,14 +228,16 @@ enum StorageManagerFixture {
     private static func row(
         _ index: Int,
         _ status: BridgeStorageRowStatus,
-        actions: [BridgeReleaseStorageAction],
+        actions: [BridgeReleaseStorageAction] = [],
         files: Int64,
-        size: UInt64
+        size: UInt64,
+        transitioning: Bool = false
     ) -> BridgeStorageRow {
         PreviewData.storageRow(
             index: index,
             title: "Album 0\(index)",
             artist: "Artist 0\(index)",
+            transitioning: transitioning,
             status: status,
             actions: actions,
             fileCount: files,

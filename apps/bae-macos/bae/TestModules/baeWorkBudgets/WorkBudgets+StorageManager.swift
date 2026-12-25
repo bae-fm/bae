@@ -46,6 +46,20 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// Cancel this export on a failed export's notice takes the entry off the
     /// queue.
     case cancelFailedExport
+    /// Pin in a row's menu, which core refuses, shows why in an alert.
+    case refusePin
+    /// Cancel on the Move to cloud question.
+    case cancelMoveToCloud
+    /// Move to cloud on the question, for releases core refuses one of.
+    case refuseMoveToCloud
+    /// Cancel in the menu of releases that are moving.
+    case cancelTransitions
+    /// Move to This Mac… in a row's menu asks for the folder.
+    case moveToThisMac
+    /// Export… in a row's menu asks for the folder.
+    case exportReleases
+    /// Edit formats… in the save panel opens Settings at Save as.
+    case editSaveFormats
 }
 
 extension WorkBudgets {

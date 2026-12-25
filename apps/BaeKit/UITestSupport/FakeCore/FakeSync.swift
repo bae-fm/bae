@@ -82,6 +82,12 @@
             return read
         }
 
+        public override func cancelReleaseTransition(releaseId: String)
+            async throws
+        {
+            try await line.write("cancelReleaseTransition", releaseId) {}
+        }
+
         public override func setUnmeteredOnly(unmeteredOnly: Bool) async throws
         {
             try await line.write("setUnmeteredOnly", "\(unmeteredOnly)") {

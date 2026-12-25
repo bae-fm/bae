@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import MacServices
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -224,5 +225,374 @@ struct StorageManagerActionTests {
         try await run.settled("the row's menu to open") {
             OpenMenu.lines() != nil
         }
+    }
+}
+
+/// The alerts, questions and panels of the row menu's actions, and the
+/// actions on several releases.
+extension StorageManagerActionTests {
+    @Test("An action that core refuses opens an alert over the window")
+    func errorReportedToThisWindowOpensItsAlertHere() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                run.handle.fakeTransfers.pinError.change {
+                    $0 = BridgeError.Diagnostic(
+                        category: .config,
+                        detail: "Test pin refusal"
+                    )
+                }
+                try await Self.openMenu(ofRow: 1, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.refusePin),
+                    settling: "the alert to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    try await run.chooseInMenu("Pin")
+                }
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(
+                    words.contains { $0.contains("Test pin refusal") },
+                    "\(words)"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Cancel on the Move to cloud question moves nothing")
+    func cancelledMoveToCloudMovesNothing() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 0, run, table)
+                try await run.chooseInMenu("Move to cloud")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let cancel = try run.button("Cancel", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.cancelMoveToCloud),
+                    settling: "the question to close",
+                    until: { run.questionPanel == nil }
+                ) {
+                    HostedInput.press(cancel)
+                }
+                #expect(run.calls("uploadReleases").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Move to cloud on releases core refuses one of shows why")
+    func refusedReleaseOfABatchShowsItsReason() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                let refusal = "Another device has a file of the release"
+                run.handle.fakeTransfers.uploadFailure.change {
+                    $0 = BridgeUploadBatchFailure(
+                        releaseIds: [StorageManagerFixture.biggest.id],
+                        error: .Diagnostic(category: .config, detail: refusal)
+                    )
+                }
+                try await Self.select(rows: [0, 3], run, table)
+                try await Self.openMenu(ofRow: 3, run, table)
+                try await run.chooseInMenu("Move to cloud")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let move = try run.button("Move to cloud", of: panel)
+                let over = try await run.overBudget(
+                    .storageManager(.refuseMoveToCloud),
+                    settling: "the refusal to show",
+                    until: {
+                        // The question's sheet gives way to the refusal's.
+                        run.window.attachedSheet.map { $0 !== panel } == true
+                    }
+                ) {
+                    HostedInput.press(move)
+                }
+                #expect(
+                    run.calls("uploadReleases")
+                        == ["[\"rel-row-1\", \"rel-row-4\"]"]
+                )
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains { $0.contains(refusal) }, "\(words)")
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Pin on several selected releases queues them in one call")
+    func pinsTheSelectionInOneCall() async throws {
+        let rows =
+            StorageManagerFixture.rows + [StorageManagerFixture.secondCloud]
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            try await run.withKeyFocus {
+                try await Self.select(rows: [1, 4], run, table)
+                try await Self.openMenu(ofRow: 4, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.pinRelease),
+                    settling: "the pins to queue",
+                    until: { !run.calls("queuePinReleases").isEmpty }
+                ) {
+                    try await run.chooseInMenu("Pin")
+                }
+                #expect(
+                    run.calls("queuePinReleases")
+                        == ["[\"rel-row-2\", \"rel-row-6\"]"]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Cancel in the menu of moving releases cancels each move")
+    func cancelsEachReleasesTransition() async throws {
+        let rows = [
+            StorageManagerFixture.pinning, StorageManagerFixture.uploading,
+        ]
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            try await run.withKeyFocus {
+                try await Self.select(rows: [0, 1], run, table)
+                try await Self.openMenu(ofRow: 1, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.cancelTransitions),
+                    settling: "both moves to be cancelled",
+                    until: { run.calls("cancelReleaseTransition").count == 2 }
+                ) {
+                    try await run.chooseInMenu("Cancel")
+                }
+                #expect(
+                    run.calls("cancelReleaseTransition")
+                        == ["rel-row-7", "rel-row-8"]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Move to This Mac on several releases asks for one folder")
+    func moveToThisMacAsksForOneFolder() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.select(rows: [1, 2], run, table)
+                try await Self.openMenu(ofRow: 2, run, table)
+                let overCancelling = try await run.overBudget(
+                    .storageManager(.moveToThisMac),
+                    settling: "the folder panel to answer",
+                    until: { run.panels.shown != nil }
+                ) {
+                    try await run.chooseInMenu("Move to This Mac…")
+                }
+                #expect(run.panels.shown?.prompt == "Move here")
+                #expect(run.calls("moveReleasesToThisDevice").isEmpty)
+                #expect(
+                    overCancelling.isEmpty,
+                    "\(overCancelling.joined(separator: "\n"))"
+                )
+
+                let folder = try Self.folder(run)
+                run.panels.chosenFolder = folder
+                run.panels.answer = .OK
+                try await Self.openMenu(ofRow: 2, run, table)
+                let overMoving = try await run.overBudget(
+                    .storageManager(.moveToThisMac),
+                    settling: "the move to start",
+                    until: { !run.calls("moveReleasesToThisDevice").isEmpty }
+                ) {
+                    try await run.chooseInMenu("Move to This Mac…")
+                }
+                #expect(
+                    run.calls("moveReleasesToThisDevice") == [
+                        "[\"rel-row-2\", \"rel-row-3\"], \(folder.path)"
+                    ]
+                )
+                #expect(
+                    overMoving.isEmpty,
+                    "\(overMoving.joined(separator: "\n"))"
+                )
+            }
+        }
+    }
+
+    @Test("Cancel in the folder panel of an export queues no export")
+    func cancelledFolderPanelSendsNoCall() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 0, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.exportReleases),
+                    settling: "the folder panel to answer",
+                    until: { run.panels.shown != nil }
+                ) {
+                    try await run.chooseInMenu("Export…")
+                }
+                #expect(run.panels.shown?.prompt == "Export here")
+                #expect(run.calls("enqueueExport").isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A second export's folder panel opens in the first one's folder")
+    func secondExportStartsInTheFirstOnesFolder() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                Self.keepExportFolder(run)
+                let folder = try Self.folder(run)
+                run.panels.chosenFolder = folder
+                run.panels.answer = .OK
+                try await Self.select(rows: [0, 1], run, table)
+                try await Self.openMenu(ofRow: 1, run, table)
+                try await run.chooseInMenu("Export…")
+                try await run.settled("both exports to queue") {
+                    run.calls("enqueueExport").count == 2
+                }
+                #expect(
+                    run.calls("enqueueExport") == [
+                        "rel-row-1, \(folder.path)",
+                        "rel-row-2, \(folder.path)",
+                    ]
+                )
+
+                run.panels.answer = .cancel
+                try await Self.openMenu(ofRow: 2, run, table)
+                let over = try await run.overBudget(
+                    .storageManager(.exportReleases),
+                    settling: "the folder panel to answer",
+                    until: { run.panels.shown?.folder == folder.path }
+                ) {
+                    try await run.chooseInMenu("Export…")
+                }
+                #expect(run.calls("enqueueExport").count == 2)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Edit formats… in the save panel opens Settings at Save as")
+    func editFormatsOpensSettingsAtSaveAs() async throws {
+        var opened: [SettingsPage] = []
+        try await StorageManagerFixture.open(
+            openSettings: { opened.append($0) },
+            { run, table in
+                try await run.withKeyFocus {
+                    run.panels.staysOpen = true
+                    try await Self.openMenu(ofRow: 0, run, table)
+                    try await run.chooseInMenu("Save as…")
+                    try await run.settled("the save panel to open") {
+                        run.panels.open != nil
+                    }
+                    let accessory = try #require(
+                        run.panels.open?.panel.accessoryView
+                    )
+                    let formats = try #require(
+                        SnapshotTestSupport.descendants(of: accessory)
+                            .compactMap { $0 as? NSPopUpButton }
+                            .first
+                    )
+                    let over = try await run.overBudget(
+                        .storageManager(.editSaveFormats),
+                        settling: "Settings to open",
+                        until: { !opened.isEmpty }
+                    ) {
+                        formats.selectItem(withTitle: "Edit formats…")
+                        formats.sendAction(formats.action, to: formats.target)
+                    }
+                    #expect(opened == [.saveAs])
+                    #expect(run.panels.open != nil)
+                    #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+                    run.panels.answerOpen()
+                    try await run.settled()
+                    #expect(run.calls("enqueueReleaseSave").isEmpty)
+                }
+            }
+        )
+    }
+
+    @Test("The Unpin question says what it asks and starts on Unpin")
+    func alertHasItsNamesAndStartsOnUnpin() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.openMenu(ofRow: 2, run, table)
+                try await run.chooseInMenu("Unpin")
+                try await run.settled("the question to show") {
+                    run.questionPanel != nil
+                }
+                let panel = try #require(run.questionPanel)
+                let words = try run.layerWords(in: panel)
+                for name in [
+                    "Unpin Album 03?", "Unpin", "Cancel",
+                    "Do not show this again",
+                ] {
+                    #expect(words.contains(name), "\(name): \(words)")
+                }
+                let content = try #require(panel.contentView)
+                let over = try await run.overBudget(
+                    .storageManager(.confirmUnpin),
+                    settling: "the release to unpin",
+                    until: {
+                        run.questionPanel == nil
+                            && !run.calls("unpinReleases").isEmpty
+                    }
+                ) {
+                    let pressed = try HostedInput.keyEquivalent(
+                        .return,
+                        in: content
+                    )
+                    #expect(pressed)
+                }
+                #expect(run.calls("unpinReleases") == ["[\"rel-row-3\"]"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Selects `rows`: a click on the first and a Command-click on each other.
+    private static func select(
+        rows: [Int],
+        _ run: HarnessWindow,
+        _ table: StorageTable
+    ) async throws {
+        try #require(HostedInput.focus(table, in: run.window))
+        for (place, row) in rows.enumerated() {
+            try HostedInput.click(
+                row: row,
+                in: table,
+                modifiers: place == 0 ? [] : .command
+            )
+            try await run.settled("row \(row) to be selected") {
+                table.selectedRowIndexes
+                    == IndexSet(rows.prefix(through: place))
+            }
+        }
+    }
+
+    /// A new folder the person can choose in a panel, removed once the window
+    /// has closed.
+    private static func folder(_ run: HarnessWindow) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory
+            .resolvingSymlinksInPath()
+            .appending(path: UUID().uuidString, directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(
+            at: folder,
+            withIntermediateDirectories: false
+        )
+        run.afterwards {
+            do { try FileManager.default.removeItem(at: folder) }
+            catch { Issue.record(error, "the chosen folder stayed") }
+        }
+        return folder
+    }
+
+    /// Puts the app's last export folder back once the window has closed.
+    private static func keepExportFolder(_ run: HarnessWindow) {
+        let key = "lastOutputFolder"
+        let kept = UserDefaults.standard.string(forKey: key)
+        run.afterwards { UserDefaults.standard.set(kept, forKey: key) }
     }
 }

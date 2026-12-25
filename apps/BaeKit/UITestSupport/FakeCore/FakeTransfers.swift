@@ -42,6 +42,9 @@
 
         /// What queueing a pin fails with, when a test sets it.
         public let pinError = Recorded<BridgeError?>(nil)
+        /// The releases core refuses to move to the cloud, and why, when a
+        /// test sets it; the others move.
+        public let uploadFailure = Recorded<BridgeUploadBatchFailure?>(nil)
         /// The streams the app last opened of the values of each file it
         /// uploads or downloads to keep, and of each release and file moving to
         /// this device, which a test feeds.
@@ -367,9 +370,16 @@
                 "uploadReleases",
                 String(reflecting: releaseIds)
             ) {
-                for id in releaseIds { storageChanged(id) }
-                return .complete(
-                    receipt: BridgeUploadReceipt(releaseIds: releaseIds)
+                let failure = uploadFailure.value
+                let moved = releaseIds.filter {
+                    failure?.releaseIds.contains($0) != true
+                }
+                for id in moved { storageChanged(id) }
+                let receipt = BridgeUploadReceipt(releaseIds: moved)
+                guard let failure else { return .complete(receipt: receipt) }
+                return .partial(
+                    receipt: moved.isEmpty ? nil : receipt,
+                    failure: failure
                 )
             }
         }
@@ -444,6 +454,22 @@
                 -> TransfersFastValueStream
             {
                 stream(into: exportPercents)
+            }
+
+            public override func moveReleasesToThisDevice(
+                releaseIds: [String],
+                folder: Data
+            ) async throws {
+                let destination = URL(
+                    filePathBytes: folder,
+                    isDirectory: false
+                )
+                try await line.write(
+                    "moveReleasesToThisDevice",
+                    "\(releaseIds), \(destination.path)"
+                ) {
+                    for id in releaseIds { storageChanged(id) }
+                }
             }
 
             public override func enqueueExport(

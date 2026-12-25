@@ -3848,6 +3848,24 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests.swift::editFormatsOpensSettingsAtSaveAs",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::edit_formats_opens_settings_on_save_as_and_keeps_its_sheet",
+]
+reason = "The Mac's folder panel contains the menu of formats, and the Windows and Linux app asks for the format in a sheet before it opens a folder dialog."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests.swift::moveToThisMacAsksForOneFolder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::move_to_this_computer_asks_for_one_folder",
+]
+reason = "The Mac app says this Mac, and the Windows and Linux app says this computer."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::movesSelectionDown",
 ]
 gpui = [
@@ -4477,7 +4495,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_write_that_fails_during_the_close_shows_in_settings",
     "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_follow_a_switch_of_library",
     "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_say_no_library_as_it_starts_to_close",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::edit_formats_opens_settings_on_save_as_and_keeps_its_sheet",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
@@ -4792,7 +4809,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_removes_a_failed_pin",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_upload_ends_a_failed_move",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::retry_retries_a_failed_pin",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_action_tests.rs::error_reported_to_this_window_opens_its_alert_here",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::double_clicking_an_edge_fits_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_headings_menu_hides_a_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_later_read_that_fails_is_reported_and_keeps_the_rows",
@@ -4824,19 +4840,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_show_the_inspector_and_turns_on",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_folder_panel_sends_no_call",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_move_to_cloud_moves_nothing",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancels_each_releases_transition",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::move_to_this_computer_asks_for_one_folder",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::pins_the_selection_in_one_call",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::refused_release_of_a_batch_shows_its_reason",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::second_export_starts_in_the_first_ones_folder",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_release_added_or_taken_out_is_the_release_picked_last",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_selection_of_several_or_none_leaves_none_picked",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_shift_gesture_with_none_picked_starts_at_its_own_release",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_or_search_keeps_the_picked_release",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::select_all_leaves_none_picked_once_core_answers",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::alert_has_its_names_and_starts_on_unpin",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_restore_code_that_answers_after_done_shows_on_the_sync_page",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_sign_in_that_answers_after_the_sheet_closed_changes_no_view",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_during_a_setup_brings_the_form_back",
