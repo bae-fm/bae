@@ -59,8 +59,9 @@ fn painted(from: GpuiAppearance, to: GpuiAppearance, selected: bool) -> Painted 
     )
 }
 
-#[test]
-fn an_open_field_follows_the_theme() {
+/// Checks that a field that opened in the light theme and then took the dark one paints as a
+/// field that opened in the dark one, with its caret, or with `selected` its text selected.
+fn assert_an_open_field_follows_the_theme(selected: bool) {
     let light = GpuiAppearance { mode: GpuiAppearanceMode::Light, ..GpuiAppearance::default() };
     let dark_orchid = GpuiAppearance {
         mode: GpuiAppearanceMode::Dark,
@@ -68,10 +69,18 @@ fn an_open_field_follows_the_theme() {
         ..GpuiAppearance::default()
     };
     let selection = Background::from(dark_theme(AccentChoice::Orchid).text_selection());
-    for selected in [false, true] {
-        let fresh = painted(dark_orchid, dark_orchid, selected);
-        assert_eq!(fresh.quads.iter().any(|quad| quad.background == selection), selected);
-        assert_ne!(painted(light, light, selected), fresh, "the two themes paint the field alike");
-        assert_eq!(painted(light, dark_orchid, selected), fresh);
-    }
+    let fresh = painted(dark_orchid, dark_orchid, selected);
+    assert_eq!(fresh.quads.iter().any(|quad| quad.background == selection), selected);
+    assert_ne!(painted(light, light, selected), fresh, "the two themes paint the field alike");
+    assert_eq!(painted(light, dark_orchid, selected), fresh);
+}
+
+#[test]
+fn an_open_field_follows_the_theme() {
+    assert_an_open_field_follows_the_theme(false);
+}
+
+#[test]
+fn an_open_field_with_selected_text_follows_the_theme() {
+    assert_an_open_field_follows_the_theme(true);
 }
