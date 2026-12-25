@@ -20,7 +20,9 @@ fn assert_count(
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
-    test.slot.read_with(cx, |slot, cx| assert_eq!(slot.narrowed_count(&filters, cx), expected));
+    test.list
+        .slot
+        .read_with(cx, |slot, cx| assert_eq!(slot.narrowed_count(&filters, cx), expected));
     check_work(&test.work);
 }
 

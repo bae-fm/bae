@@ -138,14 +138,8 @@ impl LibraryHost for FakeBridgeHost {
     ) -> Result<BridgeLibraryStanding, BridgeError> {
         self.line
             .call("library_standing", &id, || {
-                let created = self.creations.created();
-                self.libraries
-                    .iter()
-                    .chain(&created)
-                    .find(|library| library.library.id == id)
-                    .expect("The fixture supplies the selected library")
-                    .standing
-                    .clone()
+                let library = self.library(&id).expect("The fixture supplies the selected library");
+                library.standing.clone()
             })
             .await
     }

@@ -70,8 +70,8 @@ pub(super) fn fixtures() -> FakeImportListFixtures {
 /// The errors the slot reports.
 type Reports = Rc<RefCell<Vec<BridgeError>>>;
 
-struct Slot {
-    slot: Entity<ImportListSlot>,
+pub(super) struct Slot {
+    pub(super) slot: Entity<ImportListSlot>,
     rows: Entity<ImportRows>,
     selection: Entity<ImportSelection>,
     ui: Entity<UiStore>,
@@ -125,10 +125,7 @@ pub(super) struct Test {
     pub(super) count: UnansweredCount,
     settling: Settling,
     pub(super) work: ViewWorkCounter,
-    pub(super) slot: Entity<ImportListSlot>,
-    rows: Entity<ImportRows>,
-    selection: Entity<ImportSelection>,
-    ui: Entity<UiStore>,
+    pub(super) list: Slot,
     preferences: BrowseSortPreferences,
     handle: Rc<ImportListHandle>,
     scrolls: Rc<RefCell<Vec<ImportListScroll>>>,
@@ -150,12 +147,11 @@ impl Test {
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
         let reports = Reports::default();
-        let Slot { slot, rows, selection, ui } =
-            open_slot(&handle, &preferences, &count, &reports, cx);
+        let list = open_slot(&handle, &preferences, &count, &reports, cx);
         let scrolls: Rc<RefCell<Vec<ImportListScroll>>> = Rc::default();
         let heard = scrolls.clone();
         cx.update(|cx| {
-            cx.subscribe(&slot, move |_, scroll: &ImportListScroll, _| {
+            cx.subscribe(&list.slot, move |_, scroll: &ImportListScroll, _| {
                 heard.borrow_mut().push(scroll.clone())
             })
             .detach()
@@ -165,10 +161,7 @@ impl Test {
             count,
             settling,
             work,
-            slot,
-            rows,
-            selection,
-            ui,
+            list,
             preferences,
             handle,
             scrolls,
@@ -178,7 +171,7 @@ impl Test {
     }
 
     pub(super) fn show(&self, cx: &mut TestAppContext) {
-        self.slot.update(cx, ImportListSlot::show);
+        self.list.slot.update(cx, ImportListSlot::show);
     }
 
     pub(super) fn settle(&self, cx: &TestAppContext) {
@@ -187,7 +180,7 @@ impl Test {
     }
 
     fn assert_filters(&self, request: &BridgeImportListRequest, cx: &TestAppContext) {
-        self.ui.read_with(cx, |ui, _| {
+        self.list.ui.read_with(cx, |ui, _| {
             let filters = ui.import_filters();
             assert_eq!(filters.tab, request.view.tab);
             assert_eq!(filters.text, request.view.filter_text);
@@ -196,7 +189,7 @@ impl Test {
     }
 
     fn assert_request(&self, expected: &BridgeImportListRequest, cx: &TestAppContext) {
-        self.slot.read_with(cx, |slot, _| {
+        self.list.slot.read_with(cx, |slot, _| {
             assert_eq!(slot.request(), Some(expected));
             assert!(slot.failure().is_none());
         });
@@ -209,11 +202,11 @@ fn a_failed_first_window_is_surfaced(cx: &mut TestAppContext) {
     let error = BridgeError::internal("The list read failed");
     fixtures.pages.set(request(), vec![Err(error.clone())]);
     let test = Test::new(fixtures, cx);
-    test.slot.read_with(cx, |slot, _| assert!(slot.failure().is_none()));
+    test.list.slot.read_with(cx, |slot, _| assert!(slot.failure().is_none()));
     assert!(test.reports.borrow().is_empty());
     test.show(cx);
     test.settle(cx);
-    test.slot.read_with(cx, |slot, _| {
+    test.list.slot.read_with(cx, |slot, _| {
         assert!(slot.request().is_none());
         assert_eq!(slot.failure(), Some(&error));
     });
@@ -228,12 +221,12 @@ fn a_cancelled_read_is_not_a_failure(cx: &mut TestAppContext) {
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
-    test.slot.read_with(cx, |slot, _| {
+    test.list.slot.read_with(cx, |slot, _| {
         assert!(slot.request().is_none());
         assert!(slot.failure().is_none());
     });
     assert!(test.reports.borrow().is_empty());
-    test.slot.update(cx, |slot, cx| assert!(slot.reveal_first_identifying(cx).is_err()));
+    test.list.slot.update(cx, |slot, cx| assert!(slot.reveal_first_identifying(cx).is_err()));
     check_work(&test.work);
 }
 
@@ -255,7 +248,7 @@ fn a_new_tab_keeps_the_previous_list_until_its_own_reads(cx: &mut TestAppContext
     test.settle(cx);
     test.assert_request(&request(), cx);
 
-    test.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
     deliver(cx, &test.line);
     test.assert_request(&request(), cx);
     deliver(cx, &test.line);
@@ -285,16 +278,16 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
     test.settle(cx);
 
     let filters = ImportFilters { text: "folder".into(), ..Default::default() };
-    test.slot.update(cx, |slot, cx| slot.set_filter_text(filters.text.clone(), cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_filter_text(filters.text.clone(), cx));
     test.settle(cx);
     test.assert_request(&next, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&opened(42)));
-    test.slot.read_with(cx, |slot, _| assert_eq!(slot.place().position, 42));
-    test.rows.read_with(cx, |rows, _| {
+    test.list.slot.read_with(cx, |slot, _| assert_eq!(slot.place().position, 42));
+    test.list.rows.read_with(cx, |rows, _| {
         assert!(rows.row(42).is_some());
         assert!(rows.row(0).is_none());
     });
-    test.slot.update(cx, |slot, cx| {
+    test.list.slot.update(cx, |slot, cx| {
         assert_eq!(
             slot.narrowed_count(&filters, cx),
             Some(BridgeNarrowedCount { shown: 52, total: 80 })
@@ -332,13 +325,16 @@ fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
         previous = next;
     }
     let test = Test::new(fixtures, cx);
-    assert_eq!(test.slot.read_with(cx, |slot, _| slot.order()), BridgeImportListOrder::NewestFirst);
+    assert_eq!(
+        test.list.slot.read_with(cx, |slot, _| slot.order()),
+        BridgeImportListOrder::NewestFirst
+    );
     test.show(cx);
     test.settle(cx);
     test.scrolls.borrow_mut().clear();
     // One slot takes each order in turn, so each change starts from the order before it.
     for order in orders {
-        test.slot.update(cx, |slot, cx| slot.set_order(order, cx));
+        test.list.slot.update(cx, |slot, cx| slot.set_order(order, cx));
         test.settle(cx);
         test.assert_request(&ordered(order), cx);
         assert_eq!(test.preferences.import_order().unwrap(), order);
@@ -371,11 +367,11 @@ fn test_a_reveal_asked_before_the_first_list_lands_once_the_list_does(cx: &mut T
     );
     let test = Test::new(fixtures, cx);
     test.show(cx);
-    test.slot.update(cx, |slot, cx| slot.reveal_candidate(key.clone(), cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_candidate(key.clone(), cx).unwrap());
     test.settle(cx);
     test.assert_request(&next, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
-    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&key)));
+    test.list.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&key)));
     check_work(&test.work);
 }
 
@@ -398,21 +394,22 @@ fn test_a_reveal_waits_for_the_read_that_replaced_its_own(cx: &mut TestAppContex
     let test = Test::new(fixtures, cx);
     test.show(cx);
     cx.run_until_parked();
-    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
 
-    test.slot.update(cx, ImportListSlot::retry);
+    test.list.slot.update(cx, ImportListSlot::retry);
     test.settle(cx);
 
     test.assert_request(&next, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
-    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
+    test.list.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
     check_work(&test.work);
 }
 
 #[gpui::test]
 fn test_a_reveal_with_no_list_fails(cx: &mut TestAppContext) {
     let test = Test::new(fixtures(), cx);
-    test.slot
+    test.list
+        .slot
         .update(cx, |slot, cx| assert!(slot.reveal_candidate(b"folder-61".to_vec(), cx).is_err()));
     assert!(test.line.calls().is_empty());
     check_work(&test.work);
@@ -454,7 +451,7 @@ fn showing_hidden(
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
-    test.slot.update(cx, |slot, cx| slot.set_filter_text("hidden".into(), cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_filter_text("hidden".into(), cx));
     test.settle(cx);
     test.assert_request(&hidden, cx);
     (test, hidden, revealed)
@@ -484,14 +481,14 @@ fn test_reveal_shows_the_request_core_answers(cx: &mut TestAppContext) {
     let target = reveals(&mut fixtures, revealed_at_61());
     let (test, hidden, revealed) = showing_hidden(fixtures, cx);
 
-    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target.clone(), cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_candidate(target.clone(), cx).unwrap());
     cx.run_until_parked();
     test.assert_request(&hidden, cx);
     test.settle(cx);
 
     test.assert_request(&revealed, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
-    test.rows.read_with(cx, |rows, _| {
+    test.list.rows.read_with(cx, |rows, _| {
         let Some(BridgeImportListItem::Invalid { invalid_candidate, .. }) = rows.row(61) else {
             panic!("The list shows no folder at the revealed position");
         };
@@ -508,12 +505,12 @@ fn reveal_first_identifying_follows_cores_answer(cx: &mut TestAppContext) {
     fixtures.identifying.set(BridgeImportListOrder::NewestFirst, vec![Ok(Some(target.clone()))]);
     let (test, _, revealed) = showing_hidden(fixtures, cx);
 
-    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
     test.settle(cx);
 
     test.assert_request(&revealed, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&ImportListScroll::Reveal(61)));
-    test.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
+    test.list.selection.read_with(cx, |selection, _| assert!(selection.keys().contains(&target)));
     test.assert_filters(&revealed, cx);
     check_work(&test.work);
 }
@@ -526,7 +523,7 @@ fn reveal_first_identifying_with_nothing_identifying(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
 
-    test.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_first_identifying(cx).unwrap());
     test.settle(cx);
 
     test.assert_request(&request(), cx);
@@ -541,7 +538,7 @@ fn test_reveal_of_a_candidate_the_view_no_longer_shows_goes_nowhere(cx: &mut Tes
     let (test, hidden, _) = showing_hidden(fixtures, cx);
     test.scrolls.borrow_mut().clear();
 
-    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
     test.settle(cx);
 
     test.assert_request(&hidden, cx);
@@ -555,14 +552,14 @@ fn test_a_cancelled_reveal_changes_nothing(cx: &mut TestAppContext) {
     let target = reveals(&mut fixtures, revealed_at_61());
     let (test, hidden, _) = showing_hidden(fixtures, cx);
 
-    test.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
+    test.list.slot.update(cx, |slot, cx| slot.reveal_candidate(target, cx).unwrap());
     cx.run_until_parked();
-    test.slot.update(cx, |slot, cx| slot.cancel_reveal(cx));
+    test.list.slot.update(cx, |slot, cx| slot.cancel_reveal(cx));
     test.settle(cx);
 
     test.assert_request(&hidden, cx);
     test.assert_filters(&hidden, cx);
-    test.selection.read_with(cx, |selection, _| assert!(selection.keys().is_empty()));
+    test.list.selection.read_with(cx, |selection, _| assert!(selection.keys().is_empty()));
     check_work(&test.work);
 }
 
@@ -602,16 +599,18 @@ fn view_changes_and_folds_take_out_what_they_hide(cx: &mut TestAppContext) {
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
-    test.selection.update(cx, |selection, cx| selection.select_only(all.into_iter().collect(), cx));
+    test.list
+        .selection
+        .update(cx, |selection, cx| selection.select_only(all.into_iter().collect(), cx));
     test.settle(cx);
 
-    test.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_tab(BridgeTriageTab::Done, cx));
     test.settle(cx);
-    test.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
     test.settle(cx);
 
     test.assert_request(&folded, cx);
-    test.selection.read_with(cx, |selection, _| {
+    test.list.selection.read_with(cx, |selection, _| {
         assert_eq!(selection.keys().iter().cloned().collect::<Vec<_>>(), vec![third]);
     });
     check_work(&test.work);
@@ -641,13 +640,13 @@ fn folding_reads_the_list_under_its_folds(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
 
-    test.slot.update(cx, |slot, cx| slot.set_group_expanded(group.clone(), false, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_group_expanded(group.clone(), false, cx));
     test.settle(cx);
     test.assert_request(&one, cx);
-    test.slot.update(cx, |slot, cx| slot.set_group_expanded(group, true, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_group_expanded(group, true, cx));
     test.settle(cx);
     test.assert_request(&request(), cx);
-    test.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_all_groups_expanded(false, cx));
     test.settle(cx);
     test.assert_request(&all, cx);
     check_work(&test.work);
@@ -668,9 +667,9 @@ fn another_order_opens_nothing(cx: &mut TestAppContext) {
     test.settle(cx);
     let place = ImportListPlace { candidate_key: None, position: 30, offset: px(4.) };
     assert_eq!(test.scrolls.borrow_mut().split_off(0), [opened(0)]);
-    test.slot.update(cx, |slot, cx| slot.report_viewport(30..40, place.clone(), cx));
+    test.list.slot.update(cx, |slot, cx| slot.report_viewport(30..40, place.clone(), cx));
 
-    test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
     test.settle(cx);
 
     test.assert_request(&next, cx);
@@ -700,7 +699,7 @@ fn a_chosen_entry_narrows_the_view(cx: &mut TestAppContext) {
 
     for expected in [needs_you, request()] {
         let pending = expected.view.pending_filter;
-        test.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
+        test.list.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
         test.settle(cx);
         test.assert_request(&expected, cx);
         test.assert_filters(&expected, cx);
@@ -725,7 +724,7 @@ fn counts_pending_view_change(cx: &mut TestAppContext) {
     test.show(cx);
     test.settle(cx);
     let first_row_and_count = |cx: &TestAppContext| {
-        test.rows.read_with(cx, |rows, _| {
+        test.list.rows.read_with(cx, |rows, _| {
             let Some(BridgeImportListItem::Invalid { stable_key, .. }) = rows.row(0) else {
                 panic!("the first row is in the window")
             };
@@ -735,10 +734,10 @@ fn counts_pending_view_change(cx: &mut TestAppContext) {
     assert_eq!(first_row_and_count(cx), ("folder-0".to_owned(), 80));
 
     let pending = next.view.pending_filter;
-    test.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
+    test.list.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
     while test.line.hand_on_next() {
         cx.run_until_parked();
-        let published = test.slot.read_with(cx, |slot, _| slot.request() == Some(&next));
+        let published = test.list.slot.read_with(cx, |slot, _| slot.request() == Some(&next));
         if !published {
             assert!(test.count.value() > 0);
             test.assert_request(&request(), cx);
