@@ -14,7 +14,7 @@ use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AnyView, App, AppContext, Bounds, ClipboardItem, Context, Entity,
-    FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Render, Role,
+    FocusHandle, Focusable, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
     SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
@@ -22,6 +22,8 @@ use super::error_order::{open_app, report, Opened, CLOUD};
 use super::stage::{lines, Answers, Fixture};
 use crate::component_window::takes_clicks;
 use crate::layer_window::LayerWindow;
+use crate::painted_scene::{Painted, Painter, SCALE};
+use crate::test_strings::strings_in;
 
 /// Open an alert whose buttons answer into `answers`.
 fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
@@ -628,6 +630,55 @@ async fn a_popovers_arrow_is_near_its_left_edge_from_the_right(_cx: &mut TestApp
     assert_eq!(face.left(), anchor.center().x - px(40.));
     assert!(face.top() >= anchor.bottom(), "{face:?} under {anchor:?}");
     stage.finish();
+}
+
+/// What a window in `language` paints with a popover from `control` open.
+fn paint_a_popover_from(control: Bounds<Pixels>, language: &'static str) -> Painted {
+    Painter::new().paint(move |window, cx| {
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        let theme = GpuiWindowTheme::fixed(theme, cx);
+        let strings = strings_in(language).into_entity(cx);
+        let root = cx.focus_handle();
+        let stack = cx.new(|cx| Presentations::new(root, theme, strings, true, window, cx));
+        let request = PopoverRequest {
+            anchor: control,
+            placement: PopoverPlacement::Trailing,
+            width: px(280.),
+            flush: false,
+            content: cx.new(|_| gpui::Empty).into(),
+            focus: cx.focus_handle(),
+        };
+        stack
+            .update(cx, |stack, cx| stack.open_popover(request, window, cx))
+            .expect("the popover opens");
+        stack
+    })
+}
+
+/// How far the popover's face is from the window's left edge, in points.
+fn face_left(painted: &Painted) -> f32 {
+    let widths = painted.quads.iter().map(|quad| quad.bounds);
+    let face = widths.max_by(|a, b| a.size.width.as_f32().total_cmp(&b.size.width.as_f32()));
+    face.expect("the popover paints its face").origin.x.as_f32() / SCALE
+}
+
+/// How far the tip of the popover's arrow, which points up, is from the window's left edge, in
+/// points.
+fn arrow_tip(painted: &Painted) -> f32 {
+    let ends = painted.paths.iter().flat_map(|path| &path.curve_ends);
+    let tip = ends.min_by(|a, b| a.y.total_cmp(&b.y));
+    tip.expect("the popover paints its arrow").x / SCALE
+}
+
+#[test]
+fn a_popover_moved_aside_points_at_its_control_in_hebrew() {
+    // So near the left edge that the popover would pass it from either side of the control.
+    let control = Bounds::new(point(px(12.), px(100.)), size(px(24.), px(22.)));
+    let english = paint_a_popover_from(control, "en-US");
+    let hebrew = paint_a_popover_from(control, "he");
+    // The window's margin is 4 points.
+    assert_eq!([face_left(&english), face_left(&hebrew)], [4., 4.]);
+    assert_eq!([arrow_tip(&english), arrow_tip(&hebrew)], [24., 24.]);
 }
 
 #[gpui::test]
