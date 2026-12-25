@@ -242,3 +242,64 @@ struct SidePaneInteractionTests {
         }
     }
 }
+
+extension SidePaneInteractionTests {
+    /// No step presses Tab: AppKit puts a button in Tab's order while macOS's
+    /// Keyboard navigation setting is on, which a test can't set.
+    @Test("VoiceOver reads the pane's tabs and its close button, in order")
+    func thePaneNamesItsControlsInOrder() async throws {
+        try await Fixture.open(pane: .queue) { _, run, _ in
+            let card = run.frame(of: try run.control("Go to now playing"))
+            // The pane's controls above its card.
+            let names = try run.nodes()
+                .filter {
+                    let point = run.frame(of: $0).center
+                    return
+                        ($0.role == HarnessWindow.Role.tab.rawValue
+                        || $0.role == HarnessWindow.Role.button.rawValue)
+                        && point.x > card.minX && point.y < card.minY
+                }
+                .flatMap(run.names)
+            #expect(names == ["Queue", "Playlists", "History", "Close"])
+        }
+    }
+
+    @Test("With the Queue tab open, a new play runs no body of the pane")
+    func aChangeOfHistoryRendersNothingUnderTheQueue() async throws {
+        let history = FakeHistory.runLibrary()
+        var newest = history.plays[0]
+        newest.id = "play-newest"
+        try await Fixture.open(pane: .history, history: history) { _, run, _ in
+            try run.press("Queue", as: .tab)
+            try await run.settled()
+            run.viewWork.startInteraction()
+            run.handle.publishHistory([newest] + history.plays)
+            try await run.settled()
+            #expect(run.viewWork.bodyRuns == [:])
+            #expect(try run.lists("Queue is empty"))
+        }
+    }
+
+    @Test("A change of tab during a read shows no row of the earlier tab")
+    func aChangeOfTabDuringAReadShowsNoRowOfTheEarlierTab() async throws {
+        try await Fixture.open(
+            pane: .queue,
+            history: FakeHistory.runLibrary()
+        ) { _, run, line in
+            line.hold(read: "ListCountSubscription")
+            line.hold(read: "ListViewSubscription")
+            try run.press("History", as: .tab)
+            try await run.settled()
+            #expect(try !run.lists(FakeHistory.runTitles[0]))
+            try run.press("Queue", as: .tab)
+            try await run.settled()
+            // Leaving History cancels its reads, so either may have no
+            // answer left to hand on.
+            line.handOn(read: "ListCountSubscription")
+            line.handOn(read: "ListViewSubscription")
+            try await run.settled()
+            #expect(try run.lists("Queue is empty"))
+            #expect(try !run.lists(FakeHistory.runTitles[0]))
+        }
+    }
+}

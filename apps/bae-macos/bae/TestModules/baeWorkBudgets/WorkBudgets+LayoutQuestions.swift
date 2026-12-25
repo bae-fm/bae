@@ -454,6 +454,7 @@ extension WorkBudgets {
         .resumeFromQueueCard: 0,
         .pauseFromQueueCard: 0,
         .goToNowPlayingFromQueue: 0,
+        .openQueueCardMenu: 49,
         .playQueuedEntry: 114,
         .playQueuedEntryByDoubleClick: 55,
         .removeQueuedEntry: 59,

@@ -587,6 +587,8 @@ enum Interaction: Hashable, Sendable {
     case pauseFromQueueCard
     /// Click the playing track in the queue’s now playing card.
     case goToNowPlayingFromQueue
+    /// A right click on the queue's now playing card opens the track's menu.
+    case openQueueCardMenu
     /// Choose Play in a queued track’s menu.
     case playQueuedEntry
     /// A double-click on a queue row skips to its entry.

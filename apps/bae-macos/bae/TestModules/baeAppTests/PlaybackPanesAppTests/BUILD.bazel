@@ -15,6 +15,7 @@ bae_swift_test_library(
         "PlaylistEntryListResizeTests.swift",
         "PlaylistInteractionTests.swift",
         "ProgressTrackTests.swift",
+        "QueueCardTests.swift",
         "QueueInteractionTests.swift",
         "QueueNowPlayingNavigationTests.swift",
         "QueueStatusReadTests.swift",

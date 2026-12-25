@@ -61,6 +61,9 @@ final class RecordedReveals {
         listening = uiStore.albumReveals.requests.sink { log.record($0) }
     }
 
+    /// The requests sent so far.
+    var requests: [AlbumReveal] { log.all }
+
     /// Returns once a request arrived, and expects `reveal` to be the one
     /// request sent.
     func expect(_ reveal: AlbumReveal) async throws {

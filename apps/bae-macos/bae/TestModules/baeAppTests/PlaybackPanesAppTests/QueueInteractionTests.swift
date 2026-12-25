@@ -187,6 +187,30 @@ extension QueueInteractionTests {
         }
     }
 
+    @Test("Up next's heading offers Clear, Playing from's Clear and Shuffle")
+    func laneHeadingsOfferClearAndShuffle() async throws {
+        try await Fixture.open(
+            upNext: Self.manual,
+            upcoming: Self.upcoming,
+            pane: .queue
+        ) { _, run, _ in
+            let table = try #require(
+                run.window.contentView?
+                    .firstDescendant(ofType: QueueNSTableView.self),
+                "The queue shows no table"
+            )
+            let shown = table.convert(table.visibleRect, to: nil)
+            let buttons = try run.elements(of: .button)
+                .filter {
+                    shown.contains(run.inWindow(run.frame(of: $0).center))
+                }
+                .flatMap(run.names)
+            #expect(
+                buttons == ["Clear up next", "Clear playing from", "Shuffle"]
+            )
+        }
+    }
+
     @Test("Shuffle shows the upcoming tracks in shuffled order")
     func shuffleShowsShuffledUpcomingTracks() async throws {
         try await shuffle(from: false)
