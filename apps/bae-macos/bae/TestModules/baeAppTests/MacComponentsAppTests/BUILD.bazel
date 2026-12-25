@@ -27,6 +27,7 @@ bae_swift_test_library(
         "MacPickListTests.swift",
         "MacPortFieldTests.swift",
         "MacRecordLinksTests.swift",
+        "MacS3KeyFieldsTests.swift",
         "MacStepTests.swift",
         "MacTextFieldErrorTests.swift",
         "MacThumbnailStripTests.swift",

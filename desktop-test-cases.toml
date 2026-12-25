@@ -3146,6 +3146,15 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacThumbnailStripTests.swift::aFailedThumbnailRetries",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
+]
+reason = "Both check that a failed thumbnail's retry leaves the shown picture. The Mac's retry tile is the whole thumbnail, as the design system's Artwork draws a failed picture, and GPUI's strip draws a smaller retry control, so only GPUI has a rest of the thumbnail to click."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+ErrorOrder.swift::anErrorOfAClosedWindowMoves",
 ]
 gpui = [
@@ -4438,8 +4447,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::closing_the_editor_stops_an_apply",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::finding_a_release_from_the_cover_keeps_an_open_search",
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_sheet_tests.rs::a_sheets_menus_describe_what_their_values_leave_out",
-    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::a_cropped_picture_is_asked_for_once_with_its_fit",
-    "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::decodes_upright_bgra",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_a_row_passes_its_offer",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_the_destinations_menu_sends_no_import",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_running_action_takes_no_press_and_cancels",
@@ -4574,15 +4581,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::a_new_search_shows_from_its_first_row",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::found_rows_take_their_height_up_to_280_points",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::return_adds",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/pick_list.rs::the_add_row_adds",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/s3_key_fields.rs::refusal_stands_over_the_typed_key_and_keeps_the_focus_chosen",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_click_selects_a_thumbnail_and_one_beside_it_does_not",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_newly_shown_thumbnail_glides_to_the_middle",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::the_first_thumbnail_is_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::thumbnails_stay_until_their_new_scale_arrives",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_seek_past_a_previews_end_goes_to_its_end",
@@ -4669,9 +4668,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::the_pane_names_its_controls_in_order",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_cover_stays_until_its_new_scale_arrives",
-    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_under_a_fixed_clock",
-    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_logo_that_does_not_float_is_at_rest",
-    "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::recycled_cover_drops_the_old_answer",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_read_of_the_queue_status_keeps_the_playing_track",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_volume_write_is_reported_and_shown",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_new_playback_line_renders_no_part_of_the_bar_but_the_seek_bar",

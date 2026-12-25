@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 import Testing
 
@@ -231,6 +232,28 @@ struct MacThumbnailStripTests {
             .map(\.width)
     }
 
+    /// The centre of the thumbnail named `name`, in the window's coordinates.
+    private func point(of name: String, in window: NSWindow) throws -> NSPoint {
+        let thumbnail =
+            try AccessibilityTree.read(
+                of: window,
+                subject: "the strip"
+            )
+            .nodes.first { $0.controlName == name }
+        return try #require(thumbnail).center(in: window)
+    }
+
+    /// A thumbnail as the lightbox draws it.
+    private func lightboxThumbnail(_ item: LightboxItem) -> Artwork {
+        Artwork(
+            content: item.image,
+            contentMode: .fit,
+            pointSize: 2 * MacThumbnailStripLayout.thumbnailHeight,
+            cornerRadius: nil,
+            pulsesWhileLoading: true
+        )
+    }
+
     private func item(_ name: String) -> LightboxItem {
         LightboxItem(
             id: name,
@@ -241,3 +264,223 @@ struct MacThumbnailStripTests {
         )
     }
 }
+
+extension MacThumbnailStripTests {
+    /// Spec §3.7: a click on a thumbnail shows its picture and centers it, and
+    /// a click anywhere else on the strip closes the lightbox.
+    @Test("A click selects a thumbnail and one beside it does not")
+    func aClickSelectsAThumbnailAndOneBesideItDoesNot() async throws {
+        let size = NSSize(width: 800, height: 90)
+        let pick = StripPick(current: "Shown")
+        let counter = ViewWorkCounter()
+        let view = PickingStrip(
+            pick: pick,
+            groups: [
+                LightboxGroup(
+                    title: "Pictures",
+                    items: ["One", "Two", "Shown", "Four"].map(item)
+                )
+            ]
+        ) { _ in Color.gray.frame(width: 56) }
+        .environment(\.viewWorkCounter, counter)
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+            let first = try point(of: "One", in: window)
+
+            counter.startInteraction()
+            try HostedInput.click(
+                at: NSPoint(x: 50, y: first.y),
+                in: window
+            )
+            try await SnapshotTestSupport.settle(host)
+            #expect(pick.beside == 1)
+            #expect(pick.current == "Shown")
+            #expect((counter.work(of: "MacThumbnailStrip")?.bodies ?? 0) == 0)
+
+            counter.startInteraction()
+            try HostedInput.click(at: first, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(pick.current == "One")
+            #expect(pick.beside == 1)
+            let centred = try #require(try centre(of: "One", in: window))
+            #expect(abs(centred - size.width / 2) < 1)
+            #expect(counter.work(of: "MacThumbnailStrip")?.bodies == 1)
+        }
+    }
+
+    /// A failed thumbnail is the design system's retry tile, which takes the
+    /// whole slot.
+    @Test("A failed thumbnail retries and leaves the shown picture")
+    func aFailedThumbnailRetries() async throws {
+        let size = NSSize(width: 600, height: 90)
+        let picture = try PngFixture.bytes(width: 128, height: 64)
+        let square = try PngFixture.bytes(width: 64, height: 64)
+        let fetches = Counter()
+        let images = ImageStore(fetchLibraryImageBytes: { ref, _ in
+            guard ref.id == "Retried" else { return square }
+            if fetches.increment() == 1 {
+                throw PictureRefused()
+            }
+            return picture
+        })
+        let pick = StripPick(current: "Shown")
+        let view = PickingStrip(
+            pick: pick,
+            groups: [
+                LightboxGroup(
+                    title: "Pictures",
+                    items: ["Retried", "Shown"].map(item)
+                )
+            ],
+            content: lightboxThumbnail
+        )
+        .environment(images)
+        .environment(BugReports.recording())
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.until {
+                fetches.count == 1 && images.unansweredImages == 0
+            }
+            try await SnapshotTestSupport.settle(host)
+
+            // A corner of the thumbnail, away from the tile's icon.
+            let failed = try point(of: "Retried", in: window)
+            try HostedInput.click(
+                at: NSPoint(x: failed.x - 24, y: failed.y - 24),
+                in: window
+            )
+            try await Wait.untilLaidOut(host) {
+                try width(of: "Retried", in: window) == 112
+            }
+            #expect(fetches.count == 2)
+            #expect(pick.current == "Shown")
+            #expect(pick.beside == 0)
+        }
+    }
+
+    /// The render server plays the glide, so the test reads the animation on
+    /// the clip view's layer.
+    @Test("A newly shown thumbnail glides to the middle")
+    func aNewlyShownThumbnailGlidesToTheMiddle() async throws {
+        let size = NSSize(width: 800, height: 90)
+        let pick = StripPick(current: "Shown")
+        let view = PickingStrip(
+            pick: pick,
+            groups: [
+                LightboxGroup(
+                    title: "Pictures",
+                    items: ["One", "Two", "Shown", "Four"].map(item)
+                )
+            ]
+        ) { _ in Color.gray.frame(width: 56) }
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+            let clip = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
+            )
+            .contentView
+            let layer = try #require(clip.layer)
+            #expect(layer.animation(forKey: "glide") == nil)
+            let before = clip.bounds.origin.x
+
+            try HostedInput.click(
+                at: try point(of: "One", in: window),
+                in: window
+            )
+            try await Wait.untilLaidOut(host) {
+                layer.animation(forKey: "glide") != nil
+            }
+
+            let glide = try #require(
+                layer.animation(forKey: "glide") as? CABasicAnimation
+            )
+            #expect(glide.keyPath == "bounds.origin")
+            #expect(glide.duration == 0.2)
+            #expect(glide.isAdditive)
+            // The clip view is at its new place, and the layer plays the way
+            // there from the old one.
+            let from = try #require(glide.fromValue as? NSValue)
+            #expect(clip.bounds.origin.x != before)
+            #expect(from.pointValue.x == before - clip.bounds.origin.x)
+            #expect((glide.toValue as? NSValue)?.pointValue == .zero)
+        }
+    }
+
+    @Test("The first thumbnail is at the right in Hebrew")
+    func theFirstThumbnailIsAtTheRightInHebrew() async throws {
+        let size = NSSize(width: 800, height: 90)
+        let view = MacThumbnailStrip(
+            groups: [
+                LightboxGroup(
+                    title: "Earlier",
+                    items: ["One", "Two"].map(item)
+                ),
+                LightboxGroup(
+                    title: "Later",
+                    items: ["Shown", "Four"].map(item)
+                ),
+            ],
+            current: "Shown",
+            onSelect: { _ in },
+            onClickBeside: {}
+        ) { _ in Color.gray.frame(width: 56) }
+        .environment(\.layoutDirection, .rightToLeft)
+        try await SnapshotTestSupport.withHostedWindow(view, size: size) {
+            window,
+            host in
+            try await Wait.untilLaidOut(host) {
+                try centre(of: "Shown", in: window) != nil
+            }
+            try await SnapshotTestSupport.settle(host)
+            let centres = try ["One", "Two", "Shown", "Four"]
+                .map { name in
+                    try #require(try centre(of: name, in: window))
+                }
+            #expect(centres == centres.sorted(by: >), "\(centres)")
+            #expect(abs(centres[2] - size.width / 2) < 1)
+        }
+    }
+}
+
+/// The strip's caller: the picture shown now, and the clicks beside the
+/// thumbnails.
+@MainActor
+@Observable
+private final class StripPick {
+    var current: String
+    var beside = 0
+
+    init(current: String) {
+        self.current = current
+    }
+}
+
+private struct PickingStrip<Content: View>: View {
+    let pick: StripPick
+    let groups: [LightboxGroup<LightboxItem>]
+    @ViewBuilder
+    let content: (LightboxItem) -> Content
+
+    var body: some View {
+        MacThumbnailStrip(
+            groups: groups,
+            current: pick.current,
+            onSelect: { pick.current = $0 },
+            onClickBeside: { pick.beside += 1 },
+            content: content
+        )
+    }
+}
+
+private struct PictureRefused: Error {}

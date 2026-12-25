@@ -1,6 +1,8 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
+import BaeKitViews
 import SwiftUI
 import Testing
 
@@ -77,10 +79,120 @@ struct ImageTileLoadingTests {
         }
     }
 
+    @Test("a downloading picture rests under a fixed clock")
+    func aDownloadingPictureRestsUnderAFixedClock() async throws {
+        let images = ImageStore(fetchRemoteImage: { _, _ in
+            try await Task.neverAnswers()
+        })
+        let items = [remoteItem("front"), remoteItem("back")]
+        try await withStrip(
+            of: items,
+            images,
+            clockNow: Date(timeIntervalSinceReferenceDate: 0)
+        ) { host in
+            try await Wait.untilLaidOut(host) {
+                tiles(under: host) == items.count
+            }
+            try await SnapshotTestSupport.settle(host)
+            #expect(pulses(under: host) == 0)
+        }
+    }
+
+    @Test("a recycled cover drops the old answer")
+    func recycledCoverDropsTheOldAnswer() async throws {
+        let old = try solidPicture(red: 1, blue: 0)
+        let new = try solidPicture(red: 0, blue: 1)
+        let gate = FetchGate()
+        let asked = Counter()
+        let images = ImageStore(fetchLibraryImageBytes: { ref, _ in
+            asked.increment()
+            guard ref.id == "old" else { return new }
+            await gate.pass()
+            return old
+        })
+        let counter = ViewWorkCounter()
+        try await SnapshotTestSupport.withHostedWindow(
+            cover("old", images, scale: 1)
+                .environment(\.viewWorkCounter, counter),
+            size: Self.coverSize
+        ) { _, host in
+            try await Wait.until { asked.count == 1 }
+
+            host.rootView.content = cover("new", images, scale: 1)
+                .environment(\.viewWorkCounter, counter)
+            // The old cover's fetch is still at the gate.
+            try await Wait.until {
+                asked.count == 2 && images.unansweredImages == 1
+            }
+            try await SnapshotTestSupport.settle(host)
+            #expect(try colour(of: host).blueComponent > 0.8)
+
+            counter.startInteraction()
+            await gate.open()
+            try await Wait.until { images.unansweredImages == 0 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(try colour(of: host).blueComponent > 0.8)
+            #expect(counter.work(of: "ArtworkPicture") == nil)
+            #expect(
+                images.cachedImage(
+                    .libraryImage(imageRef("old")),
+                    slot: ImageSlot(
+                        pointSize: 120,
+                        fit: .cover,
+                        displayScale: 1
+                    )
+                ) == nil
+            )
+        }
+    }
+
+    private static let coverSize = NSSize(width: 120, height: 120)
+
+    /// The cover `id` on a screen of `scale` pixels a point.
+    private func cover(_ id: String, _ images: ImageStore, scale: CGFloat)
+        -> some View
+    {
+        Artwork(
+            content: .libraryImage(imageRef(id)),
+            pointSize: Self.coverSize.width,
+            cornerRadius: nil
+        )
+        .environment(\.displayScale, scale)
+        .environment(images)
+    }
+
+    private func imageRef(_ id: String) -> BridgeImageRef {
+        BridgeImageRef(id: id, version: "1", imageType: .cover)
+    }
+
+    private func solidPicture(red: CGFloat, blue: CGFloat) throws -> Data {
+        try PngFixture.bytes(
+            width: 240,
+            height: 240,
+            color: CGColor(srgbRed: red, green: 0, blue: blue, alpha: 1)
+        )
+    }
+
+    /// The colour `host` draws at its middle.
+    private func colour(of host: NSView) throws -> NSColor {
+        try SnapshotTestSupport.colour(
+            in: SnapshotTestSupport.bitmap(of: host),
+            across: 0.5
+        )
+    }
+
+    /// How many pulsing tiles are under `view`, pulsing or at rest.
+    private func tiles(under view: NSView) -> Int {
+        SnapshotTestSupport.descendants(of: view)
+            .filter { $0 is PulsingTileNSView }
+            .count
+    }
+
     private func withStrip(
         of items: [LightboxItem],
         _ images: ImageStore,
         reduceMotion: Bool = false,
+        clockNow: Date? = nil,
         _ body: (NSView) async throws -> Void
     ) async throws {
         let size = NSSize(width: 600, height: 500)
@@ -101,7 +213,8 @@ struct ImageTileLoadingTests {
             .frame(width: size.width, height: size.height)
             .environment(images)
             .environment(BugReports.recording())
-            .environment(\._accessibilityReduceMotion, reduceMotion),
+            .environment(\._accessibilityReduceMotion, reduceMotion)
+            .environment(\.clockNow, clockNow),
             size: size
         ) { _, host in
             try await body(host)

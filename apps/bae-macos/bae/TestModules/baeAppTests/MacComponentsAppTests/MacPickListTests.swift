@@ -13,9 +13,10 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The pick list's found rows (spec §9.2, *Long lists*): a long search builds
-/// the rows near its view, and a row that arrives above them leaves them where
-/// they were.
+/// The pick list's found rows (spec §2.3 and §9.2, *Long lists*): they scroll
+/// once they are taller than 280 points, a long search builds the rows near its
+/// view, and a row that arrives above them leaves them where they were. The Add
+/// row and Return add what the person typed.
 @MainActor
 @Suite("Pick list")
 struct MacPickListTests {
@@ -24,6 +25,7 @@ struct MacPickListTests {
     /// The rows that fit in the 280 points the found rows draw before they
     /// scroll.
     private static let rowsInView = 7
+    private static let add = "Add Mara as a new one"
 
     /// What the found rows drew.
     @MainActor
@@ -54,15 +56,18 @@ struct MacPickListTests {
     private func pickList(
         _ rows: [Int],
         revision: UInt64 = 0,
+        query: Binding<String> = .constant(""),
+        add: String? = nil,
+        onAdd: @escaping @MainActor () -> Void = {},
         drawn: Drawn
     ) -> some View {
         MacPickList(
-            query: .constant(""),
+            query: query,
             placeholder: "Find a thing, or type a new name",
             fieldLabel: "Thing",
             note: nil,
-            add: nil,
-            onAdd: {},
+            add: add,
+            onAdd: onAdd,
             foundRevision: { revision }
         ) {
         } suggested: {
@@ -79,14 +84,123 @@ struct MacPickListTests {
         )
     }
 
+    /// The scroll view of the found rows.
+    private func foundRows(in host: NSView) throws -> NSScrollView {
+        try #require(host.firstDescendant(ofType: NSScrollView.self))
+    }
+
     /// Scroll the found rows to `offset`.
     private func scroll(_ host: NSView, to offset: CGFloat) async throws {
-        let scroll = try #require(
-            host.firstDescendant(ofType: NSScrollView.self)
-        )
+        let scroll = try foundRows(in: host)
         scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
         scroll.reflectScrolledClipView(scroll.contentView)
         try await SnapshotTestSupport.settle(host)
+    }
+
+    @Test(
+        "Found rows take their height up to 280 points",
+        arguments: [
+            FoundChange(from: 2, to: 200, before: 80, after: 280),
+            FoundChange(from: 200, to: 1, before: 280, after: 40),
+            FoundChange(from: 1, to: 0, before: 40, after: 0),
+            FoundChange(from: 0, to: 3, before: 0, after: 120),
+        ]
+    )
+    func foundRowsTakeTheirHeightUpTo280Points(_ change: FoundChange)
+        async throws
+    {
+        let drawn = Drawn()
+        try await SnapshotTestSupport.withHostedWindow(
+            pickList(Array(0..<change.from), drawn: drawn),
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let found = try foundRows(in: host)
+            #expect(found.frame.height == change.before)
+            host.rootView.content = pickList(
+                Array(0..<change.to),
+                revision: 1,
+                drawn: drawn
+            )
+            try await SnapshotTestSupport.settle(host)
+            #expect(found.frame.height == change.after)
+        }
+    }
+
+    @Test("Return adds what the person typed")
+    func returnAdds() async throws {
+        let typed = Typed()
+        let counter = ViewWorkCounter()
+        try await withTypedPickList(typed, counter: counter) { window, host in
+            let field = try await type("M", in: window, host)
+
+            counter.startInteraction()
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(typed.added == ["M"])
+            #expect(field.stringValue == "M")
+            #expect(counter.work(of: "MacPickList") == nil)
+        }
+    }
+
+    @Test("The Add row adds what the person typed")
+    func theAddRowAdds() async throws {
+        let typed = Typed()
+        let counter = ViewWorkCounter()
+        try await withTypedPickList(typed, counter: counter) { window, host in
+            let field = try await type("M", in: window, host)
+            let add = try #require(
+                try AccessibilityTree.read(of: window, subject: "the list")
+                    .nodes.first { $0.controlName == Self.add }
+            )
+
+            counter.startInteraction()
+            try HostedInput.click(at: add.center(in: window), in: window)
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(typed.added == ["M"])
+            #expect(field.stringValue == "M")
+            #expect(counter.work(of: "MacPickList") == nil)
+        }
+    }
+
+    /// A pick list of two found rows that the person can type in and add
+    /// from.
+    private func withTypedPickList(
+        _ typed: Typed,
+        counter: ViewWorkCounter,
+        _ body: (NSWindow, NSView) async throws -> Void
+    ) async throws {
+        try await SnapshotTestSupport.withHostedWindow(
+            pickList(
+                [0, 1],
+                query: Bindable(typed).query,
+                add: Self.add,
+                onAdd: { typed.add() },
+                drawn: Drawn()
+            )
+            .environment(\.viewWorkCounter, counter)
+            .environment(BugReports.recording()),
+            size: Self.size
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            try await body(window, host)
+        }
+    }
+
+    /// Types `text` into the search field, and returns the field.
+    private func type(_ text: String, in window: NSWindow, _ host: NSView)
+        async throws -> NSTextField
+    {
+        let field = try #require(
+            host.firstDescendant(ofType: NSTextField.self)
+        )
+        HostedInput.focus(field, in: window)
+        try await SnapshotTestSupport.settle(host)
+        try HostedInput.type(text, in: window)
+        try await SnapshotTestSupport.settle(host)
+        return field
     }
 
     @Test("a long result list builds only the rows near its view")
@@ -231,5 +345,27 @@ struct MacPickListTests {
             #expect(try #require(scroll.documentView).frame.height > height)
             #expect(try top(of: "Person 8", in: window) == before)
         }
+    }
+}
+
+/// A change of the number of found rows, and the height of the rows before
+/// and after it.
+struct FoundChange: Sendable {
+    let from: Int
+    let to: Int
+    let before: CGFloat
+    let after: CGFloat
+}
+
+/// What the person typed, and what each add found typed.
+@MainActor
+@Observable
+private final class Typed {
+    var query = ""
+    var added: [String] = []
+
+    /// Adds what is typed now.
+    func add() {
+        added.append(query)
     }
 }

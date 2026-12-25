@@ -423,6 +423,33 @@ struct ImageStoreCacheTests {
     }
 }
 
+extension ImageStoreCacheTests {
+    @Test("a cropped picture is asked for once, with its fit")
+    func aCroppedPictureIsAskedForOnceWithItsFit() async throws {
+        let bytes = try PngFixture.bytes(width: 230, height: 192)
+        let asked = Recorded([BridgePictureSlot]())
+        let store = ImageStore(fetchPicture: { _, slot, _ in
+            asked.change { $0.append(slot) }
+            return bytes
+        })
+        let content = ImageContent.localFile(
+            BridgeFileVersion(
+                path: Data("/folder/front.png".utf8),
+                size: 1_000,
+                modifiedAtNs: 1_000
+            )
+        )
+
+        let cropped = try #require(
+            try await store.image(content, slot: croppingSlot(96))
+        )
+
+        #expect(asked.value == [BridgePictureSlot(pixels: 192, fit: .cover)])
+        #expect(cropped.bitmap.width == 230)
+        #expect(cropped.bitmap.height == 192)
+    }
+}
+
 /// Holds each decode that starts on a queue until `release`, and says
 /// when one has started.
 private final class DecodeHold: Sendable {
@@ -453,6 +480,52 @@ private final class DecodeHold: Sendable {
 
 @Suite("ImageStore decoding")
 struct ImageStoreDecodingTests {
+    @Test("a picture with an EXIF orientation decodes upright, in its colors")
+    func decodesUprightBgra() async throws {
+        // A PNG of a red pixel left of a blue one, with EXIF orientation 6,
+        // which turns it a quarter clockwise.
+        let bytes = Data([
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0,
+            0, 2, 0, 0, 0, 1, 8, 6, 0, 0, 0, 244, 34, 127, 138, 0, 0, 0, 26,
+            101, 88, 73, 102, 73, 73, 42, 0, 8, 0, 0, 0, 1, 0, 18, 1, 3, 0, 1,
+            0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 183, 72, 17, 41, 0, 0, 0, 14, 73,
+            68, 65, 84, 120, 156, 99, 248, 207, 192, 0, 66, 255, 1, 15, 249, 3,
+            253, 133, 17, 153, 118, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96,
+            130,
+        ])
+        let store = ImageStore(fetchLibraryImageBytes: { _, _ in bytes })
+
+        let decoded = try #require(
+            try await store.image(
+                .libraryImage(coverRef(version: "1")),
+                slot: croppingSlot(56)
+            )
+        )
+
+        #expect(decoded.bitmap.width == 1)
+        #expect(decoded.bitmap.height == 2)
+        // The top pixel, then the bottom one, as red, green, blue and alpha.
+        let sRGB = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let context = try #require(
+            CGContext(
+                data: nil,
+                width: 1,
+                height: 2,
+                bitsPerComponent: 8,
+                bytesPerRow: 4,
+                space: sRGB,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        )
+        context.draw(
+            decoded.bitmap,
+            in: CGRect(x: 0, y: 0, width: 1, height: 2)
+        )
+        let drawn = try #require(context.data)
+        let pixels = [UInt8](UnsafeRawBufferPointer(start: drawn, count: 8))
+        #expect(pixels == [255, 0, 0, 255, 0, 0, 255, 255])
+    }
+
     private let content = ImageContent.libraryImage(coverRef(version: "1"))
 
     @Test("every decode runs on the decode queue, off Swift's shared threads")

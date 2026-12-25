@@ -156,6 +156,13 @@ struct LogoMotionTests {
         }
     }
 
+    @Test("A logo that does not float is at rest")
+    func aLogoThatDoesNotFloatIsAtRest() async throws {
+        try await withPieces(bob: false) { pieces in
+            #expect(pieces.isEmpty)
+        }
+    }
+
     /// 0.52 of the sheep's 120 is 62.4, drawn 62, as the board and the
     /// Android app draw it.
     @Test("The word is a whole number of points wide")
@@ -167,12 +174,13 @@ struct LogoMotionTests {
     }
 
     private func withPieces(
+        bob: Bool = true,
         reduceMotion: Bool = false,
         clockNow: Date? = nil,
         _ body: ([BobbingView]) throws -> Void
     ) async throws {
         let size = NSSize(width: 280, height: 220)
-        let view = Logo(size: 120, bob: true, glow: true)
+        let view = Logo(size: 120, bob: bob, glow: true)
             .frame(width: size.width, height: size.height)
             .environment(\._accessibilityReduceMotion, reduceMotion)
             .environment(\.clockNow, clockNow)
