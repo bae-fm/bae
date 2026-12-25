@@ -55,7 +55,7 @@ pub(super) fn with_reason(failed: &str) -> String {
     format!("{failed}: {reason}")
 }
 
-const NOT_SAVED: &str = "Could not save that change";
+pub(super) const NOT_SAVED: &str = "Could not save that change";
 
 /// Makes `change`, whose write `name` core owes the answer to, and then presses Import.
 pub(super) fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
@@ -364,7 +364,8 @@ async fn returning_to_a_folder_whose_change_is_owed() -> FolderStage {
     stage
 }
 
-fn type_an_album_title(stage: &mut FolderStage) {
+/// Types into the album title and sends the text with Return.
+pub(super) fn type_an_album_title(stage: &mut FolderStage) {
     change_the_album_title(stage);
     stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
 }

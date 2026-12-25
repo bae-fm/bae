@@ -15,7 +15,7 @@ use super::{
     },
     gpui_import_write_wait_tests::{
         answer_owed_write, bind_the_sheet, change_the_album_title, import_while_owed,
-        over_an_unbound_sheet, place_the_sheet, with_reason,
+        over_an_unbound_sheet, place_the_sheet, type_an_album_title, with_reason, NOT_SAVED,
     },
     import_folder_stage::{FolderStage, Reads, FIRST},
 };
@@ -139,7 +139,6 @@ async fn a_refused_reset_stops_the_import(_cx: &mut TestAppContext) {
 
 const FIELD: &str = "set_candidate_edit_field";
 const PEOPLE: &str = "edit_candidate_album_people";
-const NOT_SAVED: &str = "Could not save that change";
 const NOT_LOADED: &str = "Failed to load release details";
 
 #[gpui::test]
@@ -394,8 +393,7 @@ async fn a_refused_change_made_after_import_was_pressed_stops_it(_cx: &mut TestA
 fn import_and_type_a_title(stage: &mut FolderStage) {
     stage.window.app.host.line.hold(FIELD);
     import_while_owed(stage, PICK, pick_and_go_back);
-    change_the_album_title(stage);
-    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+    type_an_album_title(stage);
 }
 
 #[gpui::test]
@@ -426,7 +424,7 @@ async fn a_refused_title_typed_after_import_was_pressed_stops_it(_cx: &mut TestA
     stage.finish();
 }
 
-/// Removes the album's first credit in its picker, and presses Import while core owes it.
+/// Removes the album's first credit in its picker.
 fn remove_the_first_credit(stage: &mut FolderStage) {
     stage.window.input("Open the album's artists", |input| input.click("album-artist-field"));
     stage.window.input("Remove the first credit", |input| input.click("people-credit-0-remove"));
