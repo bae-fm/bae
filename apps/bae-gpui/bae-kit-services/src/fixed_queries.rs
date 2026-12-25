@@ -120,12 +120,11 @@ where
                 let requests = Requests::new(first..=last);
                 let rows = rows.clone();
                 let values = fixed_read(requests.clone(), move |range: RangeInclusive<u64>| {
-                    let window = WindowSpan::around(Visible::new(*range.start(), *range.end()));
-                    let start = (window.start as usize).min(rows.len());
-                    let end = start.saturating_add(window.limit as usize).min(rows.len());
+                    let visible = Visible::new(*range.start(), *range.end());
+                    let window = WindowSpan::around(visible).positions_in(rows.len());
                     ListViewDelivery {
-                        start,
-                        rows: rows[start..end].to_vec(),
+                        start: window.start,
+                        rows: rows[window].to_vec(),
                         marked: Vec::new(),
                         groups: Vec::new(),
                     }

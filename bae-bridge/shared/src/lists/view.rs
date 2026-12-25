@@ -33,6 +33,7 @@ use bae_store::live_query::LiveQueryError;
 use bae_store::live_results::{Counted, Handed, ReadDelivery, Undelivered, UndeliveredChanges};
 use bae_store::ListWindow;
 use std::future::Future;
+use std::ops::Range;
 use std::pin::Pin;
 use tokio::sync::mpsc;
 
@@ -143,6 +144,12 @@ impl WindowSpan {
     pub fn around(visible: Visible) -> Self {
         let screen = visible.rows();
         Self { start: visible.first.saturating_sub(screen), limit: 3 * screen }
+    }
+
+    /// The positions this window has in a list of `rows` rows.
+    pub fn positions_in(self, rows: usize) -> Range<usize> {
+        let start = (self.start as usize).min(rows);
+        start..start.saturating_add(self.limit as usize).min(rows)
     }
 
     /// Where this window goes for the rows `visible` on screen, once it has

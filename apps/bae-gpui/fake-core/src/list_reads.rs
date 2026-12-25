@@ -122,25 +122,24 @@ where
                 let mut view = placing.lock().unwrap();
                 let rows = match rows() {
                     Ok(rows) => rows,
+                    // Core's view keeps the window's last answer when a read of it fails.
                     Err(error) => {
-                        view.answered = None;
                         window.owe(Err(error));
                         return;
                     }
                 };
                 // Core's view does not send a window that its own answer moves.
                 let (range, unread) = loop {
-                    let start = (view.window.start as usize).min(rows.len());
-                    let end = start.saturating_add(view.window.limit as usize).min(rows.len());
-                    if let Some((read, error)) = &fails_after {
-                        if end > *read {
-                            view.answered = None;
-                            break (start.min(*read)..*read, Some(error.clone()));
+                    let range = view.window.positions_in(rows.len());
+                    let (range, unread) = match &fails_after {
+                        Some((read, error)) if range.end > *read => {
+                            (range.start.min(*read)..*read, Some(error.clone()))
                         }
-                    }
-                    view.answered = Some((start as u64, (end - start) as u64));
-                    if !view.place() {
-                        break (start..end, None);
+                        _ => (range, None),
+                    };
+                    view.answered = Some((range.start as u64, range.len() as u64));
+                    if unread.is_some() || !view.place() {
+                        break (range, unread);
                     }
                 };
                 let (marked, groups) = beside(&rows, range.clone(), &asked.lock().unwrap());
