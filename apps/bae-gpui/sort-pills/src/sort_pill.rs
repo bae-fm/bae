@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayName,
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -18,7 +19,7 @@ use bae_gpui_services::{
     sort_criterion_choices::SortCriterionPill, sort_criterion_representable::SortCriterionField,
 };
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, ElementId, Entity, InteractiveElement,
+    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, InteractiveElement,
     IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
 };
 
@@ -96,6 +97,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
             self;
         let SortCriterionPill { field, direction, taken_fields } = criterion;
         let words = PillWords::new(field, direction, strings.read(cx));
+        let reading = TextDirection::translated(strings.read(cx));
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let glyph = |path, icon: GpuiThemeIcon| {
             div().flex().child(symbol(path, icon.symbol_size(), secondary))
@@ -121,9 +123,12 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
             .flex()
             .items_center()
             .gap(ThemeSpace::INLINE)
-            .pr(ThemeSpace::LINE)
             .child(words.name.clone())
-            .child(glyph("expand_more.svg", GpuiThemeIcon::BADGE));
+            .child(
+                glyph("expand_more.svg", GpuiThemeIcon::BADGE)
+                    .debug_selector(move || format!("sort-chevron-{}", field.name())),
+            );
+        let face = reading.pad(face, px(0.), ThemeSpace::LINE);
         let field_id = id("sort-field");
         let focus = kept_focus(field_id.clone(), window, cx);
         let field_menu = SortButton {

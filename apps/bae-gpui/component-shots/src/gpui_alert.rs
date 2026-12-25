@@ -1,3 +1,4 @@
+use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_views::{
     control::Control, modal_overlay, AlertButtonRole, GpuiAlert, GpuiAlertButton, GpuiCheckbox,
     GpuiErrorDetails,
@@ -68,6 +69,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
             None,
             "Copy details".into(),
             cx.focus_handle(),
+            TextDirection::LeftToRight,
         );
         alert(TITLE, MESSAGE, choices(cx), true, Some(details), None, cx)
     }),

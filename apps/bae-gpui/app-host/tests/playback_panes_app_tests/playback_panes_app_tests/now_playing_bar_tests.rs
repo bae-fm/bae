@@ -25,7 +25,7 @@ use bae_gpui_services::drag_payload::AlbumDragPayload;
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };
-use gpui::{px, Modifiers, MouseButton, TestAppContext};
+use gpui::{px, Bounds, Modifiers, MouseButton, Pixels, TestAppContext};
 
 /// The tracks of the dropped albums, in the order core reads them.
 const ORDERED: [&str; 3] = ["track-7", "track-8", "track-9"];
@@ -360,6 +360,40 @@ async fn bar_in_hebrew() -> BarWindow {
         .update(|cx| strings.update(cx, |strings, cx| strings.refresh(hebrew.resolve(), cx)));
     stage.window.app.settle().expect("the window settles");
     stage
+}
+
+/// The boxes of the Queue button named `queue` and of the number on its badge, once three
+/// tracks are added.
+fn queue_and_count(stage: &mut BarWindow, queue: &str) -> [Bounds<Pixels>; 2] {
+    let store = stage.store.clone();
+    stage.window.app.cx.update(|cx| {
+        store.update(cx, |_, cx| {
+            cx.emit(QueueItemsAdded(NonZeroU32::new(3).expect("an add of some")))
+        })
+    });
+    stage.window.app.cx.run_until_parked();
+    let button = stage.bounds_of(queue);
+    let texts = stage.window.input.painted_texts();
+    let count = texts.iter().find(|(text, _)| text == "3").expect("the badge shows the count").1;
+    [button, count]
+}
+
+#[gpui::test]
+async fn the_queues_badge_is_at_its_left_corner_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = bar_in_hebrew().await;
+    let queue = text!(strings_in("he"), Localizable, "Queue");
+    let [button, count] = queue_and_count(&mut stage, &queue);
+    // The badge stands out of the corner by as much as it pads its words.
+    assert_eq!(count.left(), button.left(), "{button:?} {count:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_queues_badge_is_at_its_right_corner_in_english(_cx: &mut TestAppContext) {
+    let mut stage = BarWindow::open(BarSetup::default()).await;
+    let [button, count] = queue_and_count(&mut stage, "Queue");
+    assert_eq!(count.right(), button.right(), "{button:?} {count:?}");
+    stage.finish();
 }
 
 #[gpui::test]

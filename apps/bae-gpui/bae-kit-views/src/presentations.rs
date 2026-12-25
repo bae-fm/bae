@@ -762,6 +762,7 @@ impl Presentations {
             text,
             copy_label: copy_label.into(),
             copy_focus: alert.copy.clone(),
+            direction: TextDirection::translated(strings),
         });
         let suppression = request.suppression.as_ref().map(|suppression| {
             let checked = suppression.checked.clone();

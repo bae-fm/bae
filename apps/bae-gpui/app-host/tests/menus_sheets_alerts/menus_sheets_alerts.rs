@@ -4,7 +4,7 @@ mod menus;
 mod stage;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AlertButtonRole, GpuiAlert,
     GpuiAlertButton, GpuiErrorDetails,
@@ -48,7 +48,14 @@ impl Render for AlertFixture {
             message: Some(self.message.clone()),
             spinner: false,
             details: self.causes.clone().map(|causes| {
-                GpuiErrorDetails::new(causes, None, "Copy details".into(), self.copy.clone())
+                let direction = TextDirection::LeftToRight;
+                GpuiErrorDetails::new(
+                    causes,
+                    None,
+                    "Copy details".into(),
+                    self.copy.clone(),
+                    direction,
+                )
             }),
             suppression: None,
             actions: vec![

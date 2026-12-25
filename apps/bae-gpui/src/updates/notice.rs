@@ -4,7 +4,8 @@ use std::{borrow::Cow, error::Error};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, strings::Strings, text, theme::GpuiWindowTheme,
+    bridge_words::DisplayError, strings::Strings, text, text_direction::TextDirection,
+    theme::GpuiWindowTheme,
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -324,6 +325,7 @@ impl Render for UpdateNotice {
                     None,
                     text!(strings, Localizable, "Copy details").into_owned().into(),
                     self.copy_focus.clone(),
+                    TextDirection::translated(strings),
                 )),
                 _ => None,
             };

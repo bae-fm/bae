@@ -1,6 +1,7 @@
 mod codes;
 mod rows_links;
 mod side_pause;
+mod sides;
 
 use std::rc::Rc;
 

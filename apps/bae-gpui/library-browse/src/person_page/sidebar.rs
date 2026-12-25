@@ -175,7 +175,7 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
             .w(SIDEBAR)
             .tab_group()
             .tab_index(0)
-            .child(direction.at_trailing_edge(div().absolute().top(px(-6.))).child(menu))
+            .child(direction.inset_trailing(div().absolute().top(px(-6.)), px(0.)).child(menu))
             .child(div().flex().flex_col().gap(ThemeSpace::INLINE).children(blocks))
     }
 }

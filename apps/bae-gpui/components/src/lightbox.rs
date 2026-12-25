@@ -3,6 +3,7 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::Strings,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
@@ -198,13 +199,20 @@ where
         let lightbox = &bound.asked;
         let neighbors = lightbox.place.neighbors.as_ref();
         let (select, dismiss) = (lightbox.on_select.clone(), lightbox.on_dismiss.clone());
+        // A key shows the picture that the arrow on its side shows.
+        let rtl = TextDirection::translated(lightbox.strings.read(cx)).is_rtl();
         let neighbor = match event.keystroke.key.as_str() {
             "escape" => {
                 cx.stop_propagation();
                 return dismiss(window, cx);
             }
-            "left" => neighbors.map(|neighbors| neighbors.previous.clone()),
-            "right" => neighbors.map(|neighbors| neighbors.next.clone()),
+            key @ ("left" | "right") => neighbors.map(|neighbors| {
+                if (key == "left") != rtl {
+                    neighbors.previous.clone()
+                } else {
+                    neighbors.next.clone()
+                }
+            }),
             _ => return,
         };
         cx.stop_propagation();

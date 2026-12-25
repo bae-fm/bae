@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
         ThemeSize, ThemeSpace,
@@ -392,11 +393,12 @@ impl GpuiNotice {
         strings: &Strings,
         cx: &App,
     ) -> Option<Div> {
+        let direction = TextDirection::translated(strings);
         let details = self.details_button(theme, strings, cx).map(|button| {
             // Under the words Details pulls out by its padding, so its text
             // lines up with the words above.
             if below {
-                div().ml(-ThemeSpace::GROUP).child(button).into_any_element()
+                direction.margin(div(), -ThemeSpace::GROUP, px(0.)).child(button).into_any_element()
             } else {
                 button
             }

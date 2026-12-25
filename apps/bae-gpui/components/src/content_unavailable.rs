@@ -80,14 +80,14 @@ impl GpuiContentUnavailable {
                     .child(shown_text(description, cx))
             }))
             .when(has_actions, |pane| {
-                pane.child(
-                    Self::actions_row()
-                        .when(has_description, |row| {
-                            row.mt(ThemeSpace::GROUP)
-                                .pl(ThemeSpace::FIELD_INSET + ThemeSpace::HAIRLINE)
-                        })
-                        .children(self.actions),
-                )
+                let actions = Self::actions_row().children(self.actions);
+                if has_description {
+                    // An empty box before the buttons insets them from the side they start at.
+                    let inset = div().flex_none().w(ThemeSpace::FIELD_INSET + ThemeSpace::HAIRLINE);
+                    pane.child(div().flex().mt(ThemeSpace::GROUP).child(inset).child(actions))
+                } else {
+                    pane.child(actions)
+                }
             })
     }
 }

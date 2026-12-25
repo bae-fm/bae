@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeErrorCategory,
 };
@@ -160,6 +161,7 @@ impl StartupFailure {
                     None,
                     text!(strings, Localizable, "Copy details").into(),
                     self.copy_button.clone(),
+                    TextDirection::translated(strings),
                 )),
                 suppression: None,
                 actions: vec![ok],

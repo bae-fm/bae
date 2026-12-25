@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     fonts::load_bundled_fonts,
     strings::{system_locale_preferences, LocalePreferences, Strings},
     text,
+    text_direction::TextDirection,
     theme::GpuiWindowTheme,
 };
 use bae_gpui_bae_kit_views::{
@@ -233,6 +234,8 @@ struct NoticeCopy {
     details: SharedString,
     copy: SharedString,
     cause: Option<SharedString>,
+    /// The direction that the words read in.
+    direction: TextDirection,
 }
 
 impl NoticeCopy {
@@ -307,6 +310,7 @@ impl NoticeCopy {
             details: text!(strings, Localizable, "Details").into_owned().into(),
             copy: text!(strings, Localizable, "Copy details").into_owned().into(),
             cause,
+            direction: TextDirection::translated(strings),
         }
     }
 }
@@ -375,7 +379,9 @@ impl Render for LaunchNotice {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let details = self.copy.cause.clone().filter(|_| self.details_visible).map(|causes| {
-            GpuiErrorDetails::new(causes, None, self.copy.copy.clone(), self.copy_focus.clone())
+            let copy = self.copy.copy.clone();
+            let focus = self.copy_focus.clone();
+            GpuiErrorDetails::new(causes, None, copy, focus, self.copy.direction)
         });
         let close = cx.listener(|view, _: &(), window, _| view.close(window));
         let mut actions = vec![GpuiAlertButton::new(

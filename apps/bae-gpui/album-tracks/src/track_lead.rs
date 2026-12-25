@@ -77,7 +77,7 @@ impl GpuiTrackLead {
                 .items_center()
                 .when(!shows, Styled::invisible)
                 .child(content);
-            direction.at_trailing_edge(piece)
+            direction.inset_trailing(piece, px(0.))
         };
 
         let shows_number = !hover && current.is_none();

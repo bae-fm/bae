@@ -19,7 +19,7 @@ use crate::{
     component_window::{dark_theme, ComponentWindow},
     painted_scene::{Painter, SCALE},
     pictures::cover,
-    test_strings::english,
+    test_strings::{english, strings_in},
 };
 
 use super::picture;
@@ -146,6 +146,23 @@ impl StripWindow {
             .unwrap();
         // A held picture stays owed, so this waits for the strip and not for its pictures.
         self.component.app.cx.run_until_parked();
+    }
+
+    /// Draw the strip in `language` from here on.
+    fn translate(&mut self, language: &str) {
+        let strings = strings_in(language);
+        let window = self.component.window;
+        self.component
+            .app
+            .cx
+            .update(|cx| {
+                strings.set_layout_direction(cx);
+                window.update(cx, |fixture, _, cx| {
+                    fixture.strings = strings;
+                    cx.notify();
+                })
+            })
+            .unwrap();
     }
 
     fn settle(&self) {
@@ -488,6 +505,53 @@ async fn a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture(_cx: &m
     strip.click(failed.origin + point(px(4.), px(4.)));
     assert_eq!(strip.told(), ("picked".to_owned(), 0));
     assert_eq!(strip.component.app.host.line.calls().len(), asked + 1);
+    strip.component.finish();
+}
+
+/// A strip in Hebrew of two sources with two pictures each, the second source's first shown.
+async fn hebrew_strip() -> StripWindow {
+    let ids = ["one", "two", "shown", "four"];
+    let mut strip = StripWindow::open(&ids.map(|id| (id, 64, 64))).await;
+    strip.translate("he");
+    strip.show(vec![
+        group("Earlier", &["one", "two"], false),
+        group("Later", &["shown", "four"], false),
+    ]);
+    strip.settle();
+    strip
+}
+
+#[gpui::test]
+async fn the_first_thumbnail_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let mut strip = hebrew_strip().await;
+    let [one, two, shown, four] = ["thumbnail-1", "thumbnail-2", "thumbnail-3", "thumbnail-4"]
+        .map(|nth| strip.thumbnail(nth));
+    assert_eq!(shown.center().x, px(400.));
+    assert!(one.left() >= two.right(), "{one:?} {two:?}");
+    assert!(two.left() >= shown.right(), "{two:?} {shown:?}");
+    assert!(shown.left() >= four.right(), "{shown:?} {four:?}");
+    strip.component.finish();
+}
+
+#[gpui::test]
+async fn a_wheel_moves_the_strip_toward_its_later_pictures_in_hebrew(_cx: &mut TestAppContext) {
+    let mut strip = hebrew_strip().await;
+    let over = strip.thumbnail("thumbnail-3").center();
+    let mut turn = |name: &'static str, x: f32, y: f32| {
+        strip.component.input(name, |input| {
+            input.visual.simulate_event(ScrollEvent {
+                position: over,
+                delta: ScrollDelta::Pixels(point(px(x), px(y))),
+                ..Default::default()
+            })
+        });
+        strip.thumbnail("thumbnail-3").center().x
+    };
+
+    // A wheel turned down goes to the later pictures, which are at the left.
+    assert_eq!(turn("Turn the wheel down over the strip", 0., -50.), px(450.));
+    // A sideways wheel moves the row the way it turns.
+    assert_eq!(turn("Turn the wheel sideways over the strip", -20., 0.), px(430.));
     strip.component.finish();
 }
 

@@ -41,11 +41,9 @@ impl GpuiAlbumPanel<'_> {
             move |window, cx| close(window, cx),
             cx,
         );
-        let close = div().absolute().top(ThemeSpace::EDGE).child(close);
-        let close = match direction.is_rtl() {
-            false => close.right(ThemeSpace::EDGE),
-            true => close.left(ThemeSpace::EDGE),
-        };
+        let close = direction
+            .inset_trailing(div().absolute().top(ThemeSpace::EDGE), ThemeSpace::EDGE)
+            .child(close);
         let cover = div()
             .id("album-panel-cover")
             .debug_selector(|| "album-panel-cover".into())

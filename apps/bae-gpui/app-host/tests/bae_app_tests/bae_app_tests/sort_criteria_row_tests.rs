@@ -1,7 +1,8 @@
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayName, BridgeArtistSortField, BridgeComposerSortField, BridgeSortField,
+    bridge_words::DisplayName, theme::ThemeSpace, BridgeArtistSortField, BridgeComposerSortField,
+    BridgeSortField,
 };
-use gpui::TestAppContext;
+use gpui::{Bounds, Pixels, TestAppContext};
 
 use super::{sort_row, terms, SortRow};
 use crate::{layer_window::LayerWindow, test_strings::strings_in};
@@ -87,6 +88,27 @@ async fn the_pill_names_its_field_and_direction_ascending(_cx: &mut TestAppConte
     let buttons = names(&mut window, "Button");
     assert!(buttons.iter().any(|name| name == "Ascending"), "{buttons:?}");
     window.close();
+}
+
+/// The boxes of the date pill's menu button and of the chevron in it.
+async fn field_button_and_chevron(language: &'static str) -> [Bounds<Pixels>; 2] {
+    let mut window = sort_row(language).await;
+    let boxes = ["sort-field-dateAdded", "sort-chevron-dateAdded"]
+        .map(|id| window.component.input.visual.debug_bounds(id).expect("the pill draws"));
+    window.close();
+    boxes
+}
+
+#[gpui::test]
+async fn the_pills_chevron_is_inset_from_its_left_edge_in_hebrew(_cx: &mut TestAppContext) {
+    let [button, chevron] = field_button_and_chevron("he").await;
+    assert_eq!(chevron.left() - button.left(), ThemeSpace::LINE, "{button:?} {chevron:?}");
+}
+
+#[gpui::test]
+async fn the_pills_chevron_is_inset_from_its_right_edge_in_english(_cx: &mut TestAppContext) {
+    let [button, chevron] = field_button_and_chevron("en-US").await;
+    assert_eq!(button.right() - chevron.right(), ThemeSpace::LINE, "{button:?} {chevron:?}");
 }
 
 fn removes_offered(window: &mut LayerWindow<SortRow>) -> bool {

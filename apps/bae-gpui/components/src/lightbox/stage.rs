@@ -145,14 +145,10 @@ where
         let picture = self.picture(bounds, window, cx);
         let strings = self.strings.read(cx);
         let direction = TextDirection::translated(strings);
-        let rtl = direction.is_rtl();
         // Where a part of width `wide` stands `inset` from the leading or the trailing side.
         let side = |leading: bool, inset: Pixels, wide: Pixels| {
-            if leading != rtl {
-                inset
-            } else {
-                stage.width - inset - wide
-            }
+            let from_leading = if leading { inset } else { stage.width - inset - wide };
+            direction.left_edge(from_leading, wide, stage.width)
         };
 
         let lightbox = self.lightbox.clone();

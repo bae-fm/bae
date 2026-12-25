@@ -7,6 +7,7 @@ use bae_gpui_album_grid::AlbumDrag;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeIcon, GpuiWindowTheme, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::PlaybackStore;
@@ -92,7 +93,9 @@ impl Render for GpuiQueueButton {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let name = text!(self.strings.read(cx), Localizable, "Queue").into_owned();
+        let strings = self.strings.read(cx);
+        let direction = TextDirection::translated(strings);
+        let name = text!(strings, Localizable, "Queue").into_owned();
         let (ui, presented) = (self.ui.clone(), self.presented);
         let button = GpuiIconButton {
             control: Control::new("queue", name, &self.focus),
@@ -132,10 +135,11 @@ impl Render for GpuiQueueButton {
             }))
             .child(button)
             .child(
-                div()
-                    .absolute()
-                    .top(-ThemeSpace::COMPACT)
-                    .right(-ThemeSpace::COMPACT)
+                direction
+                    .inset_trailing(
+                        div().absolute().top(-ThemeSpace::COMPACT),
+                        -ThemeSpace::COMPACT,
+                    )
                     .child(self.badge.clone()),
             )
     }

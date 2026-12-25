@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgePictureFit, ImageTurn,
 };
@@ -21,8 +22,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxImage};
 use gpui::{
     div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext,
-    Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, LayoutDirection,
-    ObjectFit, ParentElement, Pixels, Render, Role, ScrollEvent, SharedString,
+    Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, Pixels, Point, Render, Role, ScrollEvent, SharedString,
     StatefulInteractiveElement, StyleRefinement, Styled, StyledImage, WeakEntity, Window,
 };
 
@@ -84,10 +85,11 @@ where
         cx: &mut App,
     ) -> AnyElement {
         let words = LoadWords::new(strings);
+        let direction = TextDirection::translated(strings);
         let waiting = SharedString::from(text!(strings, Controls, "Loading"));
         let leaf = window.use_keyed_state(id.into(), cx, |_, _| Strip::<Item, H>::new());
         let view = leaf.update(cx, |leaf, cx| {
-            leaf.bind(self, words, waiting, window, cx);
+            leaf.bind(self, words, waiting, direction, window, cx);
             let strip = cx.weak_entity();
             leaf.view.get_or_insert_with(|| cx.new(|_| StripView { strip })).clone()
         });
@@ -130,6 +132,8 @@ struct Bound<Item: LightboxImage, H> {
     words: LoadWords,
     /// What the spinner of a source still waiting is named.
     waiting: SharedString,
+    /// The row starts at the side the text starts at.
+    direction: TextDirection,
     /// Each group's title as wide as it is written at `scale`, the window's.
     titles: Vec<Pixels>,
     scale: f32,
@@ -143,6 +147,7 @@ impl<Item: LightboxImage, H: ImageCore> Bound<Item, H> {
         strip: &GpuiThumbnailStrip<Item, H>,
         words: &LoadWords,
         waiting: &SharedString,
+        direction: TextDirection,
     ) -> bool {
         self.strip.groups == strip.groups
             && self.strip.current == strip.current
@@ -150,6 +155,7 @@ impl<Item: LightboxImage, H: ImageCore> Bound<Item, H> {
             && self.strip.images.same_store(&strip.images)
             && self.words == *words
             && self.waiting == *waiting
+            && self.direction == direction
     }
 }
 
@@ -286,10 +292,12 @@ where
         strip: GpuiThumbnailStrip<Item, H>,
         words: LoadWords,
         waiting: SharedString,
+        direction: TextDirection,
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        if !self.bound.as_ref().is_some_and(|bound| bound.draws(&strip, &words, &waiting)) {
+        let drawn = |bound: &Bound<Item, H>| bound.draws(&strip, &words, &waiting, direction);
+        if !self.bound.as_ref().is_some_and(drawn) {
             self.view = None;
         }
         // Twice the height, so that a wide picture is decoded sharp across its width.
@@ -369,7 +377,7 @@ where
         let row = Row::measure(&strip, &titles, &self.thumbnails);
         // A strip bound to something new has a new view, which draws it. A notice from here
         // would draw a strip that stays as it is on the next frame.
-        self.bound = Some(Bound { strip, words, waiting, titles, scale, row });
+        self.bound = Some(Bound { strip, words, waiting, direction, titles, scale, row });
     }
 
     /// Read what the caller last gave `strip`, for a control of its view, which outlasts a
@@ -415,8 +423,15 @@ where
             .expect("the thumbnail is listed")
     }
 
-    fn scroll(&mut self, delta: Pixels, cx: &mut Context<Self>) {
+    fn scroll(&mut self, turn: Point<Pixels>, cx: &mut Context<Self>) {
         let bound = self.bound.as_ref().expect("a strip binds before it scrolls");
+        // A wheel turned sideways moves the row the way it turns, and one that only turns up
+        // and down moves toward the row's start or end.
+        let delta = match bound.direction {
+            _ if turn.x == px(0.) => turn.y,
+            TextDirection::LeftToRight => turn.x,
+            TextDirection::RightToLeft => -turn.x,
+        };
         let position = self.position.as_mut().expect("a strip draws before it scrolls");
         let shown = (position.shown - delta).clamp(px(0.), bound.row.length());
         if shown != position.shown {
@@ -474,20 +489,21 @@ where
         position.shown
     }
 
-    /// Each group and its left edge in a strip `width` wide.
+    /// Each group's left edge in a strip `width` wide, its width and its elements.
     fn place(
         &mut self,
         width: Pixels,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Vec<(Pixels, Pixels, AnyElement)> {
-        let mut left = width / 2. - self.follow(window, cx);
+        // Places along the row count from the side the text starts at.
+        let mut start = width / 2. - self.follow(window, cx);
         // GPUI draws each frame from new elements, so a frame of a glide builds what the strip
         // shows and the focused thumbnail. A row at rest builds every thumbnail, so that Tab
         // and a screen reader reach each one.
         let gliding = self.position.as_ref().expect("a followed row has a place").glide.is_some();
-        let skips = |left: Pixels, wide: Pixels| {
-            gliding && (left + wide + RING <= px(0.) || left - RING >= width)
+        let skips = |start: Pixels, wide: Pixels| {
+            gliding && (start + wide + RING <= px(0.) || start - RING >= width)
         };
         let bound = self.bound.as_ref().expect("a strip binds before it draws");
         let theme = bound.strip.theme;
@@ -498,19 +514,14 @@ where
         {
             let (listed, rest) = thumbnails.split_at(group.items.len());
             thumbnails = rest;
-            let group_left = left;
-            left += *wide + ThemeSpace::SECTION;
-            if skips(group_left, *wide) && !listed.iter().any(|one| one.focused(window)) {
+            let group_start = start;
+            start += *wide + ThemeSpace::SECTION;
+            if skips(group_start, *wide) && !listed.iter().any(|one| one.focused(window)) {
                 continue;
             }
             let title = SharedString::from(group.title.clone());
-            // The strip counts each picture's place from its group's left edge, so a group
-            // and its pictures are laid out from the left in each language.
-            let mut pictures = div()
-                .flex()
-                .layout_direction(LayoutDirection::LeftToRight)
-                .gap(ThemeSpace::COMPACT);
-            let mut at = group_left;
+            let mut pictures = div().flex().gap(ThemeSpace::COMPACT);
+            let mut at = group_start;
             for (item, thumbnail) in group.items.iter().zip(listed) {
                 let width = thumbnail.width();
                 pictures = pictures.child(if skips(at, width) && !thumbnail.focused(window) {
@@ -533,7 +544,6 @@ where
                 .w(*wide)
                 .flex()
                 .flex_col()
-                .layout_direction(LayoutDirection::LeftToRight)
                 // The title is as wide as its words, so one scrolled out of view is not read
                 // as shown.
                 .items_start()
@@ -547,7 +557,8 @@ where
                 )
                 .child(pictures)
                 .into_any_element();
-            groups.push((group_left, *wide, element));
+            let left = bound.direction.left_edge(group_start, *wide, width);
+            groups.push((left, *wide, element));
         }
         groups
     }
@@ -652,10 +663,7 @@ where
                 on_click_beside(window, cx);
             })
             .on_scroll(cx.listener(|leaf, event: &ScrollEvent, window, cx| {
-                let delta = event.delta.pixel_delta(window.line_height());
-                // A wheel that only turns up and down moves along the row too.
-                let along = if delta.x == px(0.) { delta.y } else { delta.x };
-                leaf.scroll(along, cx);
+                leaf.scroll(event.delta.pixel_delta(window.line_height()), cx);
                 cx.stop_propagation();
             }))
             .child(element::StripElement::new(cx.entity()))

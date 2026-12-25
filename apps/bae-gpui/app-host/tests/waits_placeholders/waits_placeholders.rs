@@ -40,7 +40,10 @@ mod progress;
 mod spinner;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiErrorDetails};
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
@@ -84,6 +87,7 @@ impl Render for CausesFixture {
             Some("First cause\nSecond cause…".into()),
             "Copy details".into(),
             self.copy_focus.clone(),
+            TextDirection::LeftToRight,
         );
         ViewWorkCounter::root(div().w(px(220.)).child(details.element(theme(), true, cx)), cx)
     }

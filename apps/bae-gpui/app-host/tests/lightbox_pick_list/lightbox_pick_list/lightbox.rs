@@ -163,7 +163,16 @@ impl Stage {
     /// A window whose library has `ids`, showing the first. Each picture loads at both sizes
     /// unless `stage` says what the library answers for the first one at the stage's.
     async fn window(ids: &'static [&'static str], stage: Option<Answer>) -> Self {
-        let layer = LayerWindow::open("en", move |parts: LayerParts, _, cx| Fixture {
+        Self::window_in("en", ids, stage).await
+    }
+
+    /// [`Self::window`] in `language`.
+    async fn window_in(
+        language: &'static str,
+        ids: &'static [&'static str],
+        stage: Option<Answer>,
+    ) -> Self {
+        let layer = LayerWindow::open(language, move |parts: LayerParts, _, cx| Fixture {
             root: parts.root,
             stack: parts.stack,
             strings: parts.strings,
@@ -341,6 +350,8 @@ impl Stage {
 }
 
 const PAIR: &[&str] = &["front", "back"];
+/// Three pictures, so that the pictures before and after the first differ.
+const THREE: &[&str] = &["front", "middle", "back"];
 /// A failure that the lightbox offers to Retry.
 fn busy() -> BridgeError {
     BridgeError::Diagnostic {
@@ -443,6 +454,30 @@ async fn an_arrow_key_shows_the_picture_beside(_cx: &mut TestAppContext) {
     });
     assert_eq!(stage.told().0, "front");
     stage.finish();
+}
+
+/// The pictures that the Left key and then the Right key show, from the first of three.
+async fn shown_by_left_then_right(language: &'static str) -> [String; 2] {
+    let mut stage = Stage::window_in(language, THREE, None).await;
+    stage.change(Fixture::open);
+    let shown = ["left", "right"].map(|key| {
+        stage.input("Press an arrow key", 3, "the new name, its picture and the strip", |window| {
+            window.shortcut(key);
+        });
+        stage.told().0
+    });
+    stage.finish();
+    shown
+}
+
+#[gpui::test]
+async fn the_left_key_shows_the_next_picture_in_hebrew(_cx: &mut TestAppContext) {
+    assert_eq!(shown_by_left_then_right("he").await, ["middle", "front"]);
+}
+
+#[gpui::test]
+async fn the_left_key_shows_the_previous_picture_in_english(_cx: &mut TestAppContext) {
+    assert_eq!(shown_by_left_then_right("en").await, ["back", "front"]);
 }
 
 #[gpui::test]

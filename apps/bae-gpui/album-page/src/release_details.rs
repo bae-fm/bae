@@ -72,12 +72,8 @@ impl GpuiReleaseDetails<'_> {
         };
         let words = strings.read(cx);
         let label = SharedString::from(text!(words, Localizable, "Done").into_owned());
-        let corner = div().absolute().top(ThemeSpace::PAGE);
-        let corner = if TextDirection::translated(words).is_rtl() {
-            corner.left(ThemeSpace::PAGE)
-        } else {
-            corner.right(ThemeSpace::PAGE)
-        };
+        let corner = TextDirection::translated(words)
+            .inset_trailing(div().absolute().top(ThemeSpace::PAGE), ThemeSpace::PAGE);
         let done = GpuiButton::default().element(
             Control::new("release-details-done", label, done_focus),
             theme,

@@ -64,6 +64,8 @@ pub struct GpuiErrorDetails {
     pub text: GpuiErrorDetailsText,
     pub copy_label: SharedString,
     pub copy_focus: FocusHandle,
+    /// Copy is at the side the causes end at.
+    pub direction: TextDirection,
 }
 
 impl GpuiErrorDetails {
@@ -72,10 +74,11 @@ impl GpuiErrorDetails {
         excerpt: Option<SharedString>,
         copy_label: SharedString,
         copy_focus: FocusHandle,
+        direction: TextDirection,
     ) -> Self {
         let displayed = excerpt.unwrap_or_else(|| causes.clone());
         let text = GpuiErrorDetailsText { original: causes, displayed };
-        Self { text, copy_label, copy_focus }
+        Self { text, copy_label, copy_focus, direction }
     }
 
     /// The height of the box of causes and the margin above it, with one line of causes.
@@ -110,7 +113,7 @@ impl GpuiErrorDetails {
             move |_, cx| Pasteboard::copy(self.text.original(), cx),
             cx,
         );
-        div()
+        let causes = div()
             .id(CAUSES_GROUP)
             .debug_selector(|| CAUSES_GROUP.into())
             .group(CAUSES_GROUP)
@@ -122,8 +125,6 @@ impl GpuiErrorDetails {
             .flex()
             .flex_col()
             .py(ThemeSpace::RELATED)
-            .pl(ThemeSpace::RELATED + ThemeSpace::LINE)
-            .pr(ThemeSpace::SECTION + ThemeSpace::COMPACT)
             .child(
                 GpuiThemeTextStyle::MONO
                     .styled_div(bundled_fonts)
@@ -136,8 +137,16 @@ impl GpuiErrorDetails {
                     .child(shown_text(excerpt, cx)),
             )
             .child(
-                div().absolute().top(ThemeSpace::RELATED).right(ThemeSpace::RELATED).child(button),
-            )
+                self.direction
+                    .inset_trailing(div().absolute().top(ThemeSpace::RELATED), ThemeSpace::RELATED)
+                    .child(button),
+            );
+        // The causes keep the room that Copy takes.
+        self.direction.pad(
+            causes,
+            ThemeSpace::RELATED + ThemeSpace::LINE,
+            ThemeSpace::SECTION + ThemeSpace::COMPACT,
+        )
     }
 }
 

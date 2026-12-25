@@ -80,11 +80,20 @@ impl TextDirection {
         }
     }
 
-    /// Puts `view`, which has an absolute position, at the side the text ends at.
-    pub fn at_trailing_edge<E: Styled>(self, view: E) -> E {
+    /// Places `view`, which has an absolute position, `inset` in from the side the text ends at.
+    pub fn inset_trailing<E: Styled>(self, view: E, inset: Pixels) -> E {
         match self {
-            Self::LeftToRight => view.right_0(),
-            Self::RightToLeft => view.left_0(),
+            Self::LeftToRight => view.right(inset),
+            Self::RightToLeft => view.left(inset),
+        }
+    }
+
+    /// The left edge of a part `wide` that starts `leading` in from the side the text starts
+    /// at, in a space `space` wide, for a part whose place a view computes.
+    pub fn left_edge(self, leading: Pixels, wide: Pixels, space: Pixels) -> Pixels {
+        match self {
+            Self::LeftToRight => leading,
+            Self::RightToLeft => space - leading - wide,
         }
     }
 
