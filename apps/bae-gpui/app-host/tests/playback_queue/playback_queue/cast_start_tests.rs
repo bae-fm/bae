@@ -232,6 +232,7 @@ fn does_not_count_while_the_sheet_waits(cx: &mut TestAppContext) {
     test.start.read_with(cx, |start, _| assert!(start.code_sheet().is_some()));
     assert_eq!(test.unanswered.value(), 0);
     test.start.update(cx, |start, cx| start.pair(pin_asked().entered, cx));
+    assert_eq!(test.unanswered.value(), 1);
     test.settle(cx);
     test.start.read_with(cx, |start, _| {
         let request = &start.code_sheet().unwrap().request;
@@ -239,6 +240,7 @@ fn does_not_count_while_the_sheet_waits(cx: &mut TestAppContext) {
     });
     assert_eq!(test.unanswered.value(), 0);
     test.start.update(cx, |start, cx| start.cancel_code(cx));
+    assert_eq!(test.unanswered.value(), 1);
     test.settle(cx);
     assert_eq!(test.unanswered.value(), 0);
 }

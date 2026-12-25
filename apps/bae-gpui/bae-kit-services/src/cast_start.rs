@@ -1,4 +1,10 @@
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{
+    cell::Cell,
+    future::{poll_fn, Future},
+    pin::Pin,
+    rc::Rc,
+    sync::Arc,
+};
 
 use async_channel::Sender;
 use bae_bridge_playback::{
@@ -7,7 +13,7 @@ use bae_bridge_playback::{
 };
 use bae_bridge_shared::bridge_error_category_airplay_refusal;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
-use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_bae_kit_store::{await_answer, PendingAnswer, UnansweredCount};
 use gpui::{App, Context, Task};
 
 use crate::Cast;
@@ -53,6 +59,10 @@ struct Casting {
     id: Attempt,
     connecting: Connecting,
     code: Option<Code>,
+    /// Counts the person's last press in the sheet until `_command` next runs, or is dropped: the
+    /// cast's command doesn't count while it waits for the person, so without this a test's settle
+    /// could end before the press does anything.
+    press: Rc<Cell<Option<PendingAnswer>>>,
     _command: Task<()>,
     _prompts: Task<()>,
 }
@@ -138,7 +148,13 @@ impl CastStart {
         self.attempts += 1;
         let id = Attempt(self.attempts);
         let (send, events) = async_channel::unbounded();
-        let request = (self.start)(receiver.id.clone(), Box::new(Prompt { send }));
+        let mut request = (self.start)(receiver.id.clone(), Box::new(Prompt { send }));
+        let press = Rc::new(Cell::new(None));
+        let pressed = press.clone();
+        let request = poll_fn(move |cx| {
+            drop(pressed.take());
+            request.as_mut().poll(cx)
+        });
         let mut cast = self.unanswered.command();
         let command = cx.spawn(async move |start, app| {
             let outcome = cast.run(request).await;
@@ -156,6 +172,7 @@ impl CastStart {
             id,
             connecting: Connecting { receiver, owner_deciding: false },
             code: None,
+            press,
             _command: command,
             _prompts: prompts,
         });
@@ -166,14 +183,13 @@ impl CastStart {
     /// Hand core the code the person entered in the open sheet. The sheet shows Pairing… until core
     /// asks again or the cast ends.
     pub fn pair(&mut self, code: String, cx: &mut Context<Self>) {
-        let Some(open) = self.casting.as_mut().and_then(|casting| casting.code.as_mut()) else {
-            return;
-        };
+        let Some(casting) = self.casting.as_mut() else { return };
+        let Some(open) = casting.code.as_mut() else { return };
         let Some(answer) = open.answer.take() else { return };
         if answer.try_send(BridgeAirPlayCodeAnswer::Entered { code }).is_err() {
-            if let Some(casting) = &mut self.casting {
-                casting.code = None;
-            }
+            casting.code = None;
+        } else {
+            casting.press.set(Some(self.unanswered.begin()));
         }
         cx.notify();
     }
@@ -181,8 +197,8 @@ impl CastStart {
     /// The person cancelled the open sheet: close it and call off the cast it asks for, which casts
     /// nothing.
     pub fn cancel_code(&mut self, cx: &mut Context<Self>) {
-        if self.casting.as_ref().is_some_and(|casting| casting.code.is_some()) {
-            self.casting = None;
+        if let Some(casting) = self.casting.take_if(|casting| casting.code.is_some()) {
+            casting.press.set(Some(self.unanswered.begin()));
             cx.notify();
         }
     }
