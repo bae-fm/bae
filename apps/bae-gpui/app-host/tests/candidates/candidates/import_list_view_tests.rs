@@ -1,24 +1,30 @@
 //! The import list's tabs, order and filter text.
 
-use bae_gpui_app_host::import_fixtures::request;
+use bae_gpui_app_host::{import_fixtures::request, list_parts, FakeApp};
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeTriageTab};
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{
     import_list_open, import_list_tab, import_list_typing, import_list_view_change,
 };
 use gpui::TestAppContext;
 
-use super::sidebar_stage::{
-    changes, found_releases, on_tab, page, release_key, releases, SidebarStage,
+use super::{
+    import_rows::names,
+    sidebar_stage::{changes, found_releases, on_tab, page, release_key, releases, SidebarStage},
 };
 
-fn found(stage: &mut SidebarStage) -> [bool; 3] {
-    ["Release 1", "Release 2", "Release 3"].map(|release| stage.lists(release))
+/// Which of the three releases `window` paints.
+fn found(window: &mut HarnessWindow) -> [bool; 3] {
+    let painted = window.painted_texts();
+    ["Release 1", "Release 2", "Release 3"]
+        .map(|release| painted.iter().any(|(words, _)| words == release))
 }
 
 #[gpui::test]
 async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
-    assert_eq!(found(&mut stage), [true; 3]);
+    assert_eq!(found(&mut stage.window), [true; 3]);
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
     assert_eq!(stage.calls("view_change"), Vec::<String>::new());
     stage.finish();
@@ -26,16 +32,22 @@ async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn opens_import(_cx: &mut TestAppContext) {
-    let mut stage = SidebarStage::under_the_section_tabs(found_releases()).await;
-    assert_eq!(found(&mut stage), [false; 3]);
-    let counts = stage.calls("subscribe_list_count");
-    assert_eq!(counts.len(), 1);
-    stage.counted(import_list_open(), |stage| stage.click("Import"));
-    assert_eq!(found(&mut stage), [true; 3]);
-    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
-    assert_eq!(stage.calls("subscribe_list_count"), counts);
-    assert_eq!(stage.calls("view_change"), Vec::<String>::new());
-    stage.finish();
+    let mut library = FakeLibrary::new("library-1");
+    library.import_list = found_releases();
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    assert_eq!(found(&mut app.window), [false; 3]);
+    let counts = list_parts::calls(&app, "subscribe_list_count");
+    let opened = format!("{:?}", request());
+    assert_eq!(counts.iter().filter(|count| **count == opened).count(), 1, "{counts:?}");
+    app.interaction(import_list_open(), |window| window.click("section-tab-importing"));
+    assert_eq!(found(&mut app.window), [true; 3]);
+    app.window.activate_accessibility();
+    app.settle().unwrap();
+    assert!(names(&mut app.window, "Tab").contains(&"Found, 3".to_owned()));
+    assert_eq!(list_parts::calls(&app, "subscribe_list_count"), counts);
+    assert_eq!(list_parts::calls(&app, "view_change"), Vec::<String>::new());
+    app.finish();
 }
 
 async fn shows_the_empty(name: &'static str, tab: BridgeTriageTab) {
@@ -66,7 +78,7 @@ async fn shows_found_again(_cx: &mut TestAppContext) {
     stage.counted(import_list_tab("choose Found"), |stage| {
         stage.click("Found");
     });
-    assert_eq!(found(&mut stage), [true; 3]);
+    assert_eq!(found(&mut stage.window), [true; 3]);
     assert!(!stage.lists("Nothing here yet"));
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
     stage.finish();
@@ -113,7 +125,7 @@ async fn filters_by_text(_cx: &mut TestAppContext) {
     stage.counted(import_list_typing("type in the filter"), |stage| {
         stage.window.visual.simulate_input("2");
     });
-    assert_eq!(found(&mut stage), [false, true, false]);
+    assert_eq!(found(&mut stage.window), [false, true, false]);
     assert!(stage.lists("1 of 3"));
     stage.finish();
 }

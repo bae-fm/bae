@@ -39,14 +39,11 @@ pub fn import_folder_lines(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the folder's lines")
 }
 
-/// The first show of the import list, as the person opens the Import section: the list reads the
-/// rows then in view, and where the release on top sits among them.
+/// The first show of the import list, as the person opens the Import section: the list, whose rows
+/// the open library has read, asks where the release on top sits among them.
 pub fn import_list_open() -> WorkBudget {
-    WorkBudget::discrete("open the Import section").allow_draws(
-        4,
-        "GPUI draws the press, the release, the rows read for the rows then in view and the place \
-         of the release on top",
-    )
+    WorkBudget::discrete("open the Import section")
+        .allow_draws(3, "GPUI draws the press, the release and the place of the release on top")
 }
 
 /// A new share of a running import, which its row's bar shows.
