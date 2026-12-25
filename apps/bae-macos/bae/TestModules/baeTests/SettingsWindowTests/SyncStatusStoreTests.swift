@@ -214,6 +214,20 @@ struct SyncStatusStoreTests {
         #expect(shown.statusTone.color == StatusTone.warning.color)
     }
 
+    @Test("a state with a sign-in fix and no cause gives no cause line")
+    func aSignInFixAloneGivesNoCause() {
+        let shown = BridgeSyncShown(
+            statusKey: "core.sync.status.signed_out_dropbox",
+            shortStatusKey: "core.sync.status.signed_out_dropbox",
+            tone: .warning,
+            cause: nil,
+            fix: .signIn(provider: .dropbox),
+            lastSynced: nil
+        )
+
+        #expect(shown.causeLine == nil)
+    }
+
     /// Where room is short, a sign-out says only Signed out; the full line
     /// still names the provider.
     @MainActor

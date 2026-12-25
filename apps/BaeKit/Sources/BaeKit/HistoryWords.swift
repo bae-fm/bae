@@ -45,10 +45,21 @@ public enum HistoryWords {
         String(localized: "No plays yet", table: "History", bundle: .baeKit)
     }
 
-    /// The time a play began, as the person's clock shows times.
-    public static func time(_ startedAt: Int64) -> String {
+    /// The time a play began, as `locale`'s clock shows times in `timeZone`.
+    public static func time(
+        _ startedAt: Int64,
+        locale: Locale = .autoupdatingCurrent,
+        timeZone: TimeZone = .autoupdatingCurrent
+    ) -> String {
         Date(timeIntervalSince1970: TimeInterval(startedAt) / 1000)
-            .formatted(date: .omitted, time: .shortened)
+            .formatted(
+                Date.FormatStyle(
+                    date: .omitted,
+                    time: .shortened,
+                    locale: locale,
+                    timeZone: timeZone
+                )
+            )
     }
 
     /// A day's heading: Today, Yesterday, or the weekday and date.

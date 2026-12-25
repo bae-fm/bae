@@ -26,6 +26,7 @@ bae_swift_test_library(
         "PinFieldPasteTests.swift",
         "QRCodeFailureTests.swift",
         "RefusedRewriteTests.swift",
+        "RestoreCodePageTests.swift",
         "SheetStackResizeTests.swift",
         "SidePauseAccessibilityTests.swift",
         "StepProgressLineTests.swift",

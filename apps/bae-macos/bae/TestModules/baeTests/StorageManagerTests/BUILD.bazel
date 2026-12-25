@@ -6,6 +6,7 @@ bae_swift_test_library(
         "FastValueGlideTests.swift",
         "MoveToThisMacWaitingWordsTests.swift",
         "StorageToolbarTests.swift",
+        "StorageTransferWordsTests.swift",
         "UnpinAskTests.swift",
     ],
     module_name = "StorageManagerTests",

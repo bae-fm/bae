@@ -3442,6 +3442,15 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/BaeCrashReportingTests.swift::aBugReportKeepsItsOperation",
+]
+gpui = [
+    "apps/bae-gpui/src/diagnostics_tests.rs::bug_reports_preserve_operation_and_privacy",
+]
+reason = "Core takes private text out of its report before the Mac app's crash reporter gets it, so the Mac's test checks the operation alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/CatalogPluralFormsTests.swift::slavicAndArabicForms",
 ]
 gpui = [
@@ -4499,15 +4508,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_stopped_restore_finishes_from_the_menu",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::an_open_of_a_stopped_reset_finishes_it",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::cancel_leaves_the_reset_screen",
-    "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_list_takes_its_own_rows_without_a_report",
-    "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs::reordered_join_moves_each_name_with_its_page",
-    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
-    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_omits_missing_subtitle",
-    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_uses_the_readers_comma",
-    "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_progress_rate_and_percent",
-    "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_reuses_rounded_text",
-    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_sign_in_fix_alone_gives_no_cause",
-    "apps/bae-gpui/bae-kit/src/line_clock.rs::tests::a_clock_set_before_1970_counts_below_zero",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_press_opens_the_album_and_ends_the_picks",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_screen_reader_opens_and_closes_a_card_with_ctrl_down",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::an_album_of_two_artists_shows_open_on_one_card",
@@ -4597,14 +4597,9 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/preview_focus_tests.rs::a_preview_that_ends_under_an_alert_gives_the_keys_back_as_it_closes",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::open_storage_manager_in_activity_opens_its_window",
-    "apps/bae-gpui/src/clipboard_tests.rs::clipboard_preserves_one_token_plain_text_round_trip",
-    "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_retains_the_clock_within_a_second",
-    "apps/bae-gpui/src/diagnostics_tests.rs::bug_reports_preserve_operation_and_privacy",
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
-    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_omits_library_and_keys",
-    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_reads_right_to_left",
 ]
 
 [[uncompared]]

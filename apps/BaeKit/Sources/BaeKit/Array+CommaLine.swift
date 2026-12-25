@@ -4,14 +4,22 @@ extension [String] {
     /// The parts on one line with the language's comma; empty when there are
     /// none.
     public var commaLine: String {
+        commaLine(locale: .autoupdatingCurrent)
+    }
+
+    /// The parts on one line with the comma of `locale`'s language.
+    public func commaLine(locale: Locale) -> String {
         enumerated()
             .reduce("") { line, part in
                 part.offset == 0
                     ? part.element
                     : String(
-                        localized: "\(line), \(part.element)",
-                        table: "Person",
-                        bundle: .baeKit
+                        localized: LocalizedStringResource(
+                            "\(line), \(part.element)",
+                            table: "Person",
+                            locale: locale,
+                            bundle: .atURL(Bundle.baeKit.bundleURL)
+                        )
                     )
             }
     }

@@ -14,9 +14,18 @@ extension BridgeCreditLine {
     /// character that no text holds, which is then replaced by the name.
     var linkedRuns: [NameSentence.Run] {
         let markers = ListSeparators.markers(names.count)
+        return linkedRuns(
+            worded: Self.text(of: markers, joins: names.map(\.join))
+        )
+    }
+
+    /// The runs of `line`, a wording of this line with each name's marker in
+    /// the name's place, in whatever order the language puts them.
+    func linkedRuns(worded line: String) -> [NameSentence.Run] {
+        let markers = ListSeparators.markers(names.count)
         var runs: [NameSentence.Run] = []
         var words = ""
-        for character in Self.text(of: markers, joins: names.map(\.join)) {
+        for character in line {
             guard let index = markers.firstIndex(of: String(character)) else {
                 words.append(character)
                 continue

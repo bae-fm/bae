@@ -301,4 +301,14 @@ struct ListReadBugTests {
         #expect(await failsAsABug(view))
         #expect(bugs.operations == ["Read the artist search"])
     }
+
+    @Test("a list takes its own rows with no report")
+    func aListTakesItsOwnRowsWithoutAReport() throws {
+        let rows: [BridgeStorageRow]? = []
+
+        let taken = try bugs.ownListAnswer(rows, operation: "Read a list")
+
+        #expect(taken.isEmpty)
+        #expect(bugs.operations.isEmpty)
+    }
 }

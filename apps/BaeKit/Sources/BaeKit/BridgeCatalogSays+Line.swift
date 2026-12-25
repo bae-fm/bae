@@ -5,6 +5,11 @@ extension BridgeCatalogSays {
     /// MusicBrainz's disambiguation, country and life span; Discogs says
     /// nothing in words.
     public var line: String? {
+        line(locale: .autoupdatingCurrent)
+    }
+
+    /// `line`, joined with the words of `locale`'s language.
+    public func line(locale: Locale) -> String? {
         switch self {
         case .musicBrainz(
             let disambiguation,
@@ -16,16 +21,19 @@ extension BridgeCatalogSays {
             let years =
                 if let begin, let end {
                     String(
-                        localized: "\(begin) to \(end)",
-                        table: "Person",
-                        bundle: .baeKit
+                        localized: LocalizedStringResource(
+                            "\(begin) to \(end)",
+                            table: "Person",
+                            locale: locale,
+                            bundle: .atURL(Bundle.baeKit.bundleURL)
+                        )
                     )
                 }
                 else {
                     begin ?? end
                 }
-            return [disambiguation, country, years].compactMap { $0 }
-                .commaJoined
+            let facts = [disambiguation, country, years].compactMap { $0 }
+            return facts.isEmpty ? nil : facts.commaLine(locale: locale)
         case .discogs:
             return nil
         }

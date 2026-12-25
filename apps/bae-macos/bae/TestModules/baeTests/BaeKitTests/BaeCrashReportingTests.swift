@@ -1,4 +1,6 @@
+import FakeCore
 import Foundation
+import OSLog
 import Sentry
 import Testing
 
@@ -73,5 +75,35 @@ struct BaeCrashReportingTests {
         )
         #expect(frames.first?.imageAddress != nil)
         #expect(frames.first?.imageAddress != frames.last?.imageAddress)
+    }
+
+    @Test("each way a bug is reported keeps its operation")
+    func aBugReportKeepsItsOperation() {
+        let bugs = RecordingBugReporter()
+
+        let shown = Logger.bae("BaeCrashReportingTests")
+            .reportBug(
+                operation: "Read the index",
+                detail: "The index entry was invalid",
+                to: bugs
+            )
+
+        #expect(shown.isBug)
+        #expect(bugs.operations == ["Read the index"])
+        #expect(bugs.details == ["The index entry was invalid"])
+        #expect(
+            CoreBug(
+                operation: "Read the index",
+                detail: "The index entry was invalid"
+            )
+            .errorDescription
+                == "Read the index: The index entry was invalid"
+        )
+        let panic = CoreBugReporter.panicEvent(
+            operation: "Read the index",
+            detail: "The operation panicked at index.rs:1:1",
+            addresses: []
+        )
+        #expect(panic.extra?["operation"] as? String == "Read the index")
     }
 }

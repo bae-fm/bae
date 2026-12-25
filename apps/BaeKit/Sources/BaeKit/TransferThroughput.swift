@@ -11,7 +11,10 @@ public enum TransferThroughput {
     /// A rate whose bytes per second show as `rate`, in `locale`.
     public static func text(_ rate: ShownFileSize, locale: Locale) -> String {
         String(
-            format: localizedCoreString("core.outbox.throughput"),
+            format: localizedCoreString(
+                "core.outbox.throughput",
+                locale: locale
+            ),
             rate.text(locale: locale)
         )
     }

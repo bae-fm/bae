@@ -1,9 +1,9 @@
 import BaeKit
 import BaeKitStore
-import BaeKitViews
 import Foundation
 import Testing
 
+@testable import BaeKitViews
 @testable import MacServices
 @testable import baeTestSupport
 
@@ -144,5 +144,12 @@ struct SidePauseCountdownTests {
         for key in ["Resume automatically", "Never", "After %@"] {
             #expect(try locales(key) == reference, "\(key) is missing locales")
         }
+    }
+
+    @Test("a moment before 1970 counts below zero")
+    func aClockSetBefore1970CountsBelowZero() {
+        #expect(
+            Date(timeIntervalSince1970: -1.5).millisecondsSince1970 == -1500
+        )
     }
 }

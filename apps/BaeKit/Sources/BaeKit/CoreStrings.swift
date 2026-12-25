@@ -2,8 +2,9 @@ import Foundation
 
 /// A message from the generated `Core` string table — the `core.*` wording core
 /// itself owns, and the `ui.*` chrome shared with the other platform UI, both
-/// emitted from `bae-bridge/loc/catalog.toml` into BaeKit's resources. This is
-/// the one lookup of that table, for every line BaeKit and the app show. Keys
+/// emitted from `bae-bridge/loc/catalog.toml` into BaeKit's resources. This
+/// file's functions are the lookups of that table, for every line BaeKit and
+/// the app show. Keys
 /// come from core (a `bridge_*_key` function) or are named literally where the
 /// UI composes the sentence; the UI never invents the wording.
 ///
@@ -33,4 +34,17 @@ public func localizedCoreString(_ key: String, _ arguments: CVarArg...)
     )
     guard !arguments.isEmpty else { return format }
     return String(format: format, locale: Locale.current, arguments: arguments)
+}
+
+/// The `Core` table's message for `key` in `locale`'s language, for a line
+/// whose words around its arguments follow a given locale.
+public func localizedCoreString(_ key: String, locale: Locale) -> String {
+    String(
+        localized: LocalizedStringResource(
+            String.LocalizationValue(key),
+            table: "Core",
+            locale: locale,
+            bundle: .atURL(Bundle.baeKit.bundleURL)
+        )
+    )
 }

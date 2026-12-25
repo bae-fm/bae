@@ -11,10 +11,13 @@ public struct ShownBytesProgress: Equatable, Sendable {
         self.total = ShownFileSize(bytes: total)
     }
 
-    /// The Core catalog's "done of total" text, with each size in `locale`.
+    /// The Core catalog's "done of total" text, and each size, in `locale`.
     public func text(locale: Locale) -> String {
         String(
-            format: localizedCoreString("core.download.bytes_progress"),
+            format: localizedCoreString(
+                "core.download.bytes_progress",
+                locale: locale
+            ),
             done.text(locale: locale),
             total.text(locale: locale)
         )

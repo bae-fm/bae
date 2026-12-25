@@ -9,6 +9,9 @@ public struct RestoreCodePage: View {
     @CountsBody(RestoreCodePage.self)
     private var countsBody
 
+    @Environment(\.locale)
+    private var locale
+
     /// The code in groups of four.
     let code: String
     let location: String
@@ -29,7 +32,7 @@ public struct RestoreCodePage: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: location)
                 Text(
-                    "Printed \(date.formatted(date: .long, time: .omitted))",
+                    "Printed \(date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: locale)))",
                     tableName: "RestoreCode",
                     bundle: .baeKit,
                     comment:

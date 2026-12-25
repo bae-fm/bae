@@ -82,4 +82,29 @@ struct CreditLineTextTests {
         #expect(runs.last?.page == nil)
         #expect(runs.dropFirst().dropLast().allSatisfy { $0.page == nil })
     }
+
+    @Test("a wording that names the second artist first moves each page too")
+    func reorderedJoinMovesEachNameWithItsPage() {
+        let credits = BridgeCreditLine(names: [
+            BridgeCreditedName(
+                name: "Artist A",
+                join: .with,
+                link: .artist(id: "a")
+            ),
+            BridgeCreditedName(
+                name: "Artist A",
+                join: nil,
+                link: .artist(id: "b")
+            ),
+        ])
+        let markers = ListSeparators.markers(2)
+
+        let runs = credits.linkedRuns(
+            worded: markers[1] + " with " + markers[0]
+        )
+
+        #expect(
+            runs.map(\.page) == [.artist(id: "b"), nil, .artist(id: "a")]
+        )
+    }
 }

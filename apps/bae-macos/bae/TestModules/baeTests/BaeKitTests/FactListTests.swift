@@ -47,6 +47,33 @@ struct FactListTests {
         #expect(name.text == "1997")
     }
 
+    @Test("a catalog entry with no facts gives no line")
+    func catalogSaysOmitsMissingSubtitle() {
+        let says = BridgeCatalogSays.musicBrainz(
+            disambiguation: nil,
+            kind: nil,
+            country: nil,
+            begin: nil,
+            end: nil
+        )
+        #expect(says.line == nil)
+    }
+
+    @Test("a catalog entry's facts are joined with the reader's comma")
+    func catalogSaysUsesTheReadersComma() {
+        let says = BridgeCatalogSays.musicBrainz(
+            disambiguation: "String quartet",
+            kind: nil,
+            country: "DE",
+            begin: "1997",
+            end: nil
+        )
+        #expect(
+            says.line(locale: Locale(identifier: "ar"))
+                == "String quartet، DE، 1997"
+        )
+    }
+
     @Test("a country code with no name is a bug, and reads as a failure")
     func invalidCountryReportsABug() {
         let bugs = RecordingBugReporter()

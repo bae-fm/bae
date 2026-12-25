@@ -15,8 +15,18 @@ extension StreamLabelKind {
         case .uploadRate, .pinRate:
             TransferThroughput.text(bytesPerSecond: 999_900_000)
         case .exportPercent:
-            (1.0).formatted(.percent)
+            Self.percentText(100)
         }
+    }
+
+    /// An export's percent written; "" when there is none to show.
+    static func percentText(
+        _ percent: UInt8?,
+        locale: Locale = .autoupdatingCurrent
+    ) -> String {
+        percent.map {
+            (Double($0) / 100).formatted(.percent.locale(locale))
+        } ?? ""
     }
 }
 
@@ -33,10 +43,7 @@ final class StreamLabelNSView: TickingLabel {
     }
     private lazy var percents = ValueFollowing<UInt8> {
         [weak self] percent, _ in
-        self?
-            .show(
-                percent.map { (Double($0) / 100).formatted(.percent) } ?? ""
-            )
+        self?.show(StreamLabelKind.percentText(percent))
     }
     private lazy var uploads = ValueFollowing<BridgeUploadTransfer> {
         [weak self] transfer, _ in self?.showRate(transfer?.throughputBps)
