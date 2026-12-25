@@ -11,6 +11,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 
 /// The person's place in the import list's table: the row on top stays on

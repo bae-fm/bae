@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "baeImportTestSupport",
     srcs = [
         "ImportListFixture.swift",
+        "ImportListHosting.swift",
         "ImportPaneFixture.swift",
     ],
     module_name = "baeImportTestSupport",
@@ -11,6 +12,8 @@ bae_swift_test_library(
     deps = [
         "//apps/BaeKit:FakeCore",
         "//apps/BaeKit/Sources/BaeKit",
+        "//apps/BaeKit/Sources/BaeKitServices",
+        "//apps/BaeKit/Sources/BaeKitStore",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/ImportWindow",
         "//apps/bae-macos/bae/Modules/MacComponents",

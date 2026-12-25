@@ -6,6 +6,7 @@ import Testing
 @testable import ImportWindow
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 
 @MainActor

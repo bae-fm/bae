@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import BaeKit
@@ -8,8 +9,10 @@ import Testing
 @testable import BaeKitStore
 @testable import BaeKitViews
 @testable import ImportWindow
+@testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 @Suite("Import list entry cell")
@@ -88,13 +91,63 @@ struct ImportListEntryCellTests {
         #expect(indicator.animating)
     }
 
+    @Test(
+        "a new percent of one import moves that row's bar and draws no row again"
+    )
+    func aStepOfOneImportRendersItsLineOnceAndNoOtherRow() async throws {
+        let percents = LatestStream<UInt32>.written()
+        let counter = ViewWorkCounter()
+        let images = ImageStore(fetchLibraryImageBytes: { _, _ in nil })
+        let importing = BridgeImportStep.running(phase: .readingFiles)
+        func row(_ folder: String) -> ImportListEntryView {
+            let entry = Self.entry(
+                cover: "cover-1",
+                images: images,
+                folder: folder,
+                status: .line(line: .importing(step: importing)),
+                percents: percents.stream
+            )
+            return ImportListEntryView(entry: entry)
+        }
+        percents.set(20, for: Data("/library/first".utf8))
+
+        try await AppHostedWindow.with(
+            VStack(spacing: 0) {
+                row("first").frame(height: 70)
+                row("other").frame(height: 70)
+            }
+            .environment(\.viewWorkCounter, counter),
+            in: .mainWindow,
+            size: NSSize(width: 420, height: 140)
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let bars = SnapshotTestSupport.descendants(of: host)
+                .compactMap { $0 as? ImportPercentBarNSView }
+                .sorted {
+                    $0.convert($0.bounds, to: nil).maxY
+                        > $1.convert($1.bounds, to: nil).maxY
+                }
+            try #require(bars.map(\.progress) == [0.2, nil])
+
+            counter.startInteraction()
+            percents.set(60, for: Data("/library/first".utf8))
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(bars.map(\.progress) == [0.6, nil])
+            #expect(counter.allWork.isEmpty, "\(counter.allWork)")
+        }
+    }
+
     private static func entry(
         cover: String,
         images: ImageStore,
-        identifying: BridgeIdentifyingStep? = nil
+        identifying: BridgeIdentifyingStep? = nil,
+        folder: String = "release",
+        status: BridgeTriageRowStatus? = nil,
+        percents: LatestStream<UInt32>? = nil
     ) -> ImportListEntry {
-        let row = BridgeTriageRow(
-            candidateKey: Data("/library/release".utf8),
+        var row = BridgeTriageRow(
+            candidateKey: Data("/library/\(folder)".utf8),
             folderName: "Release",
             watchedFolderPath: Data("/library".utf8),
             actionable: true,
@@ -105,6 +158,7 @@ struct ImportListEntryCellTests {
             metadataProvenance: nil,
             reading: .unidentified
         )
+        row.live.status = status
         return ImportListEntry(
             item: PreviewData.candidateItem(row),
             coverContent: .libraryImage(
@@ -122,7 +176,7 @@ struct ImportListEntryCellTests {
             environment: ImportListRowEnvironment(
                 imageStore: images,
                 importer: nil,
-                importPercents: nil,
+                importPercents: percents,
                 outboxStore: OutboxStore(uploadsPaused: false),
                 appearance: HostedAppearance(tone: .standard, accent: .standard)
             )

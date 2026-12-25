@@ -773,6 +773,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             shiftClickImportTurns,
             shiftArrowImportTurns,
             separateImportRowTurns,
+            retryImportListTurns,
             skipImportSelectionTurns,
             identifyImportSelectionTurns,
             importImportSelectionTurns,

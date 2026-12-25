@@ -4,6 +4,7 @@ import Testing
 
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 
 /// A new value of the view the list already shows: typing into the selected
 /// row's pane writes its draft, and the list's next value carries the row as

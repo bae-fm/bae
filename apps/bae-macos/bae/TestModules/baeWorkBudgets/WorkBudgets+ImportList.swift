@@ -19,6 +19,8 @@ enum ImportListInteraction: Hashable {
     case fold(ImportListFold)
     case refreshFolder
     case removeFolder
+    case showListFailureDetails
+    case retryFailedList
     case selectAll
     case selectRow
     case selectNextRow
@@ -149,6 +151,37 @@ extension WorkBudgets {
             (
                 "The tabs show the new rows' counts, in some runs from two answers.",
                 ["MacImportTabs": [.body: 2]]
+            )
+        ]
+    )
+
+    static let showImportListFailureDetailsExceptions = exceptions(
+        of: .importList(.showListFailureDetails),
+        [
+            (
+                "Details draws pressed and then released.",
+                ["MacBorderlessButtonStyle.Face": [.body: 2]]
+            )
+        ]
+    )
+
+    static let retryImportListTurns = TurnException(
+        interaction: .importList(.retryFailedList),
+        turns: 3,
+        reason:
+            "The window replaces the failure with the sidebar, then lays out the rows and their count as the reads arrive."
+    )
+
+    static let retryImportListExceptions = exceptions(
+        of: .importList(.retryFailedList),
+        [
+            (
+                "The list, filter field and tabs draw with no count, then with the count that arrives after the sidebar shows.",
+                [
+                    "ImportCandidateListSwitch": [.body: 2],
+                    "ImportListFilterField": [.body: 2],
+                    "MacImportTabs": [.body: 2],
+                ]
             )
         ]
     )

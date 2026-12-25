@@ -8,6 +8,7 @@ import Testing
 @testable import ReleaseEditing
 @testable import ShotsHarness
 @testable import baeAppTestSupport
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 
 @MainActor

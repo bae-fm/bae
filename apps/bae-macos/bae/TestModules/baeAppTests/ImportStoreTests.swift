@@ -5,6 +5,7 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import baeImportTestSupport
 @testable import baeTestSupport
 
 // MARK: - Bridge snapshot builders

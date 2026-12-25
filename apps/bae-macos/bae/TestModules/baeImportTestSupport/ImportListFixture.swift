@@ -130,7 +130,8 @@ enum ImportListFixture {
                     shown = [second]
                 case (.pending, .needsYou, ""):
                     shown = [needsYou]
-                case (.skipped, .all, ""), (.done, .all, ""):
+                case (.pending, .all, "9"), (.skipped, .all, ""),
+                    (.done, .all, ""):
                     shown = []
                 default:
                     throw BridgeError.Diagnostic(

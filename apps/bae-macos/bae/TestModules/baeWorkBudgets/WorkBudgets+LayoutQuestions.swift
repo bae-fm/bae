@@ -596,6 +596,8 @@ extension WorkBudgets {
         .importList(.fold(.expandAllGroups)): 214,
         .importList(.refreshFolder): 24,
         .importList(.removeFolder): 8,
+        .importList(.showListFailureDetails): 8,
+        .importList(.retryFailedList): 108,
         .importList(.selectAll): 116,
         // Repeats count 172 or 180.
         .importList(.selectRow): 180,
