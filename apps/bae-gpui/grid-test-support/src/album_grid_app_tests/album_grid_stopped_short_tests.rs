@@ -2,12 +2,12 @@
 //! it kept, and when the width comes back.
 
 use bae_gpui_bae_kit::BridgeSortDirection;
-use gpui::{Pixels, TestAppContext};
+use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{album, columns_budget, Albums, GridFixture},
     grid_motion_frame::FAR,
-    grid_window::WIDTH,
+    grid_window::{HEIGHT, WIDTH},
 };
 
 /// A width of two columns whose cards are smaller than those of the fixture's width.
@@ -329,5 +329,36 @@ async fn the_open_album_leaving_keeps_the_way_back(_cx: &mut TestAppContext) {
     assert_eq!(fixture.open_album(), None);
     fixture.resize(WIDTH, SHORT);
     assert_eq!(fixture.top_of(LAST), left.last_top);
+    fixture.finish();
+}
+
+/// The id of the first card of the row that shows on top of the grid of 61 albums: the first row
+/// that is not more than half scrolled past.
+fn card_on_top(fixture: &mut GridFixture) -> &'static str {
+    let cards = (1..=61).filter_map(|number| {
+        let id: &'static str = format!("album-card-album-{number}-").leak();
+        Some((id, fixture.bounds(id)?))
+    });
+    let shown = cards.filter(|(_, card)| card.origin.y >= -card.size.height / 2.);
+    let first = shown.min_by_key(|(_, card)| (card.origin.y, card.origin.x));
+    first.expect("the grid shows a card").0
+}
+
+#[gpui::test]
+async fn an_album_leaving_with_its_detail_on_top_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(61)).await;
+    fixture.click("album-card-album-1-");
+    let detail = fixture.top_of("album-detail");
+    fixture.scroll(f32::from(detail));
+    assert_eq!(fixture.top_of("album-detail"), px(0.), "the detail is on top");
+    let mut fewer = Albums::flat(61);
+    fewer.flat.remove(0);
+    fixture.change(fewer);
+    assert_eq!(fixture.open_album(), None);
+    let on_top = card_on_top(&mut fixture);
+    let stood = fixture.top_of(on_top);
+    // The grid keeps what shows on top through a new column count.
+    fixture.within(columns_budget(), |fixture| fixture.resize(NARROW, HEIGHT));
+    assert_eq!(fixture.top_of(on_top), stood);
     fixture.finish();
 }

@@ -4891,7 +4891,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_sets_its_year_off_as_its_language_does",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumLeavingWithItsDetailOnTopKeepsTheRowOnTop",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumThePageFindsGoneKeepsTheWayBack",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::inviteWaitsForTheSetupsStorage",
