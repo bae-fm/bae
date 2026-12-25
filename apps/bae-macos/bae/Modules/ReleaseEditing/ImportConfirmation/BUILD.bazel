@@ -8,6 +8,7 @@ bae_swift_library(
         "CoverSectionFlow.swift",
         "ImportConfirmationBanners.swift",
         "ImportConfirmationCardAction.swift",
+        "KeptTopPicture.swift",
         "MacAlbumChangeCover.swift",
         "MacCoverGallery.swift",
         "MacCoverPreview.swift",

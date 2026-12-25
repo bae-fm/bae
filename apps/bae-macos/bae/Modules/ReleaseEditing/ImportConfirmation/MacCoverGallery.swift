@@ -81,6 +81,7 @@ struct MacCoverGallery: View {
                         ) {
                             ForEach(group.items) { picture in
                                 tile(for: picture)
+                                    .keptPicture(picture.id)
                             }
                         }
                         .padding(.horizontal, ThemeSpace.section)
@@ -98,7 +99,9 @@ struct MacCoverGallery: View {
                     .padding(.top, ThemeSpace.section)
             }
             .padding(.bottom, ThemeSpace.section)
+            .coordinateSpace(name: KeptTopPicture.space)
         }
+        .modifier(KeepsTopPicture(sections: content?.groups ?? []))
         .coordinateSpace(name: MacCoverSectionHeading.space)
         .onScrollGeometryChange(for: Bool.self) {
             $0.contentOffset.y + $0.contentInsets.top > 0.5

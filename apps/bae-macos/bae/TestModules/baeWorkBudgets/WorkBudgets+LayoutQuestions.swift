@@ -137,7 +137,7 @@ extension WorkBudgets {
         .releaseEditor(.pressAddedTrackArtist): 0,
         .releaseEditor(.refuseCueAudioFile): 0,
         // The picker lays out the preview when the gallery arrives.
-        .releaseEditor(.openEditorCoverPicker): 371,
+        .releaseEditor(.openEditorCoverPicker): 383,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeEditorCoverPicker): 0,
@@ -146,7 +146,7 @@ extension WorkBudgets {
         .releaseEditor(.changeCoverInEditor): 26,
         // The lightbox, its caption and its thumbnails add 53 questions to the
         // picker.
-        .releaseEditor(.openImageInEditor): 424,
+        .releaseEditor(.openImageInEditor): 436,
         .releaseEditor(.advanceEditorLightbox): 4,
         .releaseEditor(.zoomEditorLightbox): 0,
         .releaseEditor(.doubleClickEditorLightbox): 0,
@@ -683,7 +683,7 @@ extension WorkBudgets {
         .importPane(.changeCover): 608,
         // The sheet opens and lays out its gallery from nothing, then again
         // as the pictures and the lookup answer.
-        .importPane(.openCoverPicker): 417,
+        .importPane(.openCoverPicker): 429,
         .importPane(.arrowsDuringCoverSave): 0,
         .importPane(.startImport): 100,
         .importPane(.leaveImportWhileStarting): 258,

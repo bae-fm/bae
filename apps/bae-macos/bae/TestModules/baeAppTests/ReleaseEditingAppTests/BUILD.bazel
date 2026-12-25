@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AutocompleteTextFieldTests.swift",
         "CandidateIdentifyFollowerTests.swift",
+        "CoverGalleryTests.swift",
         "CoverLightboxTests.swift",
         "CoverLightboxTests+Keyboard.swift",
         "CoverLightboxTests+ReadFailure.swift",
