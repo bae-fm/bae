@@ -60,7 +60,10 @@ async fn a_card_off_its_place_fails(_cx: &mut TestAppContext) {
     let after = frames.last().unwrap().clone();
     let shares = shares(BridgeAlbumGridSpring::Pane, frames.len());
     holds(frame_checks::cards_follow_path(&frames, &before, &after, &shares));
-    frames[5].cards.values_mut().next().expect("a frame draws cards").rect.left += 24.;
+    // The check follows the cards that the first frame and the last one both have.
+    let followed = before.cards.keys().find(|name| after.cards.contains_key(*name));
+    let followed = followed.expect("a card stays");
+    frames[5].cards.get_mut(followed).expect("the frame draws it").rect.left += 24.;
     assert!(!frame_checks::cards_follow_path(&frames, &before, &after, &shares).is_empty());
     fixture.finish();
 }
