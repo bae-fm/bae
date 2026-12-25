@@ -9,13 +9,14 @@ import SwiftUI
 @testable import baeAppTestSupport
 
 extension FakeApp {
-    /// A library window over this fake core's library: the content the
-    /// primary window shows once a library is open, with the window's size
-    /// limits and the recorder and file panels a test gives it, laid out in
-    /// `layoutDirection`. The window is of the test's own, not the started
-    /// bae's, and has no app session, so it takes none of the File menu's
-    /// session commands.
+    /// A library window over this fake core's library: `content`, the main
+    /// window that the primary window shows once a library is open, with the
+    /// window's size limits and the recorder and file panels a test gives it,
+    /// laid out in `layoutDirection`. The window is of the test's own, not the
+    /// started bae's, and has no app session, so it takes none of the File
+    /// menu's session commands.
     func mainWindow(
+        content: some View,
         layoutDirection: LayoutDirection,
         motionRecorder: MotionRecorderHandle?,
         filePanels: any FilePanelPresenter,
@@ -29,7 +30,7 @@ extension FakeApp {
             searchFocusRequests: searchFocusRequests,
             limits: .library,
             content: primaryContent(
-                MainWindowChrome { MacMainWindowContainer() },
+                MainWindowChrome { content },
                 searchFocusRequests: searchFocusRequests,
                 layoutDirection: layoutDirection,
                 motionRecorder: motionRecorder,

@@ -1282,7 +1282,10 @@ opens. A pane that opens from closed builds its content once the window has
 sent the slide's first frame to the screen, so that the first frame waits for no
 part of the pane: until then the pane slides in as its plain surface. In Arabic
 and Hebrew the pane is at the window's left and slides in from there, and the
-content area keeps its right edge at the window's right edge.
+content area keeps its right edge at the window's right edge. With reduced
+motion the pane does not slide: the window puts the pane, the cards and the
+section at their places in the toggle's one layout, and a pane that opens from
+closed builds its content in that layout.
 
 On Windows and Linux the main window lays the title bar across the top, the
 section and the side pane side by side under it, and the playback bar under

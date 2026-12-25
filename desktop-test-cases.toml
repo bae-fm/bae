@@ -5083,7 +5083,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::the_search_card_opens_under_its_field::in_english",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::the_search_card_opens_under_its_field::in_hebrew",
     "apps/bae-gpui/grid-test-support/src/main_window/library_section_switch_tests.rs::the_library_comes_back_beside_the_pane",
-    "apps/bae-gpui/grid-test-support/src/main_window/library_side_pane_spring_tests.rs::reduced_motion_shows_the_end_at_once",
     "apps/bae-gpui/grid-test-support/src/main_window/library_side_pane_tests.rs::a_far_scroll_during_the_motion_asks_for_rows_near_the_view",
     "apps/bae-gpui/grid-test-support/src/main_window/library_window_resize_tests.rs::resize_under_an_open_menu_renders_each_part_once_a_draw",
     "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::settings_shortcut_opens_the_settings_window",

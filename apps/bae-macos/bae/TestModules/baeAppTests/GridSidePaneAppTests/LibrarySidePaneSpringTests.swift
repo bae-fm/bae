@@ -137,6 +137,26 @@ struct LibrarySidePaneSpringTests {
         }
     }
 
+    @Test("With reduced motion a toggle shows the end at once")
+    func reducedMotionShowsTheEndAtOnce() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .reducedMotionMainWindow
+        ) { run in
+            let closed = try #require(run.recording.passes().last)
+            let opening = try await run.toggleSidePane(opening: true)
+            try opening.expectAtOnce(before: closed)
+            let open = try #require(run.recording.passes().last)
+            let closing = try await run.toggleSidePane(opening: false)
+            try closing.expectAtOnce(before: open)
+            #expect(run.recorder.paneBegins.isEmpty, "the pane slid")
+            #expect(
+                run.recorder.paneSteps == [.contentMounted],
+                "the pane's content waited for a slide"
+            )
+        }
+    }
+
     /// The pictures of the middle of the slide, where the cards move
     /// fastest, and the samples from just before the first of them: the
     /// picture nearest the middle of the samples that show the springs

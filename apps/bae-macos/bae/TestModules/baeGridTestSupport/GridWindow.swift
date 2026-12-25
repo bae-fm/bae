@@ -40,6 +40,8 @@ enum GridWindowContent {
     /// panes, for a test that reads or drives more of the window than the
     /// Library.
     case mainWindow
+    /// `mainWindow` while the system reduces motion.
+    case reducedMotionMainWindow
     /// The primary window over a test's session, including the File menu's
     /// library commands and the screens the session shows as it changes.
     case primaryWindow(AppDelegate)
@@ -70,25 +72,45 @@ private enum GridWindowSession {
         switch self {
         case .fake(_, .primaryWindow(let delegate)), .smoke(let delegate):
             delegate
-        case .fake(_, .mainWindow), .fake(_, .library),
-            .fake(_, .reducedMotionLibrary):
+        case .fake(_, .mainWindow), .fake(_, .reducedMotionMainWindow),
+            .fake(_, .library), .fake(_, .reducedMotionLibrary):
             nil
         }
     }
 
-    /// The library, which reduces motion in a reduced-motion window.
+    /// `content`, which reduces motion in a reduced-motion window: in its
+    /// own tree and in each part that the main window hosts apart from it.
     ///
     /// SwiftUI's `accessibilityReduceMotion` is read-only, and the system's
     /// setting is for the whole Mac, so this writes the undocumented key
     /// `_accessibilityReduceMotion` behind it, for this window alone. When
     /// SwiftUI drops the key this stops compiling, and when the key stops
-    /// setting the value `LibraryReducedMotionTests` fails.
-    private var libraryContent: some View {
-        LibraryOnly()
-            .transformEnvironment(\._accessibilityReduceMotion) { reduces in
-                if case .fake(_, .reducedMotionLibrary) = self {
-                    reduces = true
-                }
+    /// setting the value the reduced motion tests fail.
+    private func withMotionSetting(_ content: some View) -> some View {
+        let reducesMotion =
+            switch self {
+            case .fake(_, .reducedMotionMainWindow),
+                .fake(_, .reducedMotionLibrary):
+                true
+            case .fake, .smoke:
+                false
+            }
+        let setting: @Sendable (inout Bool) -> Void = { reduces in
+            if reducesMotion {
+                reduces = true
+            }
+        }
+        return
+            content
+            .transformEnvironment(
+                \._accessibilityReduceMotion,
+                transform: setting
+            )
+            .layerEnvironment {
+                $0.transformEnvironment(
+                    \._accessibilityReduceMotion,
+                    transform: setting
+                )
             }
     }
 
@@ -100,8 +122,10 @@ private enum GridWindowSession {
         debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         switch self {
-        case .fake(let app, .mainWindow):
+        case .fake(let app, .mainWindow),
+            .fake(let app, .reducedMotionMainWindow):
             return app.mainWindow(
+                content: withMotionSetting(MacMainWindowContainer()),
                 layoutDirection: layoutDirection,
                 motionRecorder: recorder,
                 filePanels: panels,
@@ -111,7 +135,7 @@ private enum GridWindowSession {
             .fake(let app, .reducedMotionLibrary):
             return HostingWindowController(
                 content: app.primaryContent(
-                    MainWindowChrome { libraryContent },
+                    MainWindowChrome { withMotionSetting(LibraryOnly()) },
                     searchFocusRequests: SearchFocusRequests(),
                     layoutDirection: layoutDirection,
                     motionRecorder: recorder,

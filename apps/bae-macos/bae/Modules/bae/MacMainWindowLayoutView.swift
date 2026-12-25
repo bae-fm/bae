@@ -24,7 +24,8 @@ private let layoutLogger = Logger.bae("MacMainWindowLayout")
 /// width on each frame of the slide, from where the pane's layer stands. The
 /// window measures the title bar and the now playing bar only when a bar
 /// reports that its content's size changed, so no frame of a motion lays them
-/// out to measure them.
+/// out to measure them. While the system reduces motion, a toggle starts no
+/// motion: its one layout puts every part at its place.
 final class MacMainWindowLayoutView: NSView {
     override var isFlipped: Bool { true }
 
@@ -54,6 +55,9 @@ final class MacMainWindowLayoutView: NSView {
     #endif
     /// Reads whether the side pane is open, or opening.
     private var showsSidePane: () -> Bool = { false }
+    /// Whether the system reduces motion, which the next toggle of the side
+    /// pane reads.
+    var reducesMotion = false
     /// Whether the window follows the next change of `showsSidePane`.
     private var followsSidePane = false
     /// Whether the side pane is open, or opening, as the last layout read it.
@@ -101,9 +105,9 @@ final class MacMainWindowLayoutView: NSView {
     required init?(coder: NSCoder) { nil }
 
     /// Takes the parts, what reads whether the side pane is open, and the
-    /// colours the window draws itself. The window reads the pane's state in its own layout,
-    /// so that a toggle gives no hosting view a new root: a change of the
-    /// pane starts its motion in the next layout.
+    /// colours the window draws itself. The window reads the pane's state in
+    /// its own layout, so that a toggle gives no hosting view a new root: a
+    /// change of the pane takes effect in the next layout.
     func take(
         _ parts: MacMainWindowParts,
         showSidePane: @escaping () -> Bool,
@@ -153,11 +157,12 @@ final class MacMainWindowLayoutView: NSView {
         sidePaneShown = readSidePane()
         let toggled = laidOutShown.map { $0 != sidePaneShown } ?? false
         laidOutShown = sidePaneShown
-        if toggled {
+        let slides = toggled && !reducesMotion
+        if slides {
             motion.toggled()
             slideFollows = !motion.contentMovesOnCompositor
         }
-        applyRoots(parts, opening: toggled && sidePaneShown)
+        applyRoots(parts, slidesOpen: slides && sidePaneShown)
         let width = bounds.width
         let titleHeight = titleHeight ?? titleBar.fittingSize.height
         self.titleHeight = titleHeight
@@ -191,7 +196,7 @@ final class MacMainWindowLayoutView: NSView {
         let paneFrame = middle(x: paneStart, width: MacSidePaneLayout.width)
         let wasPaneX = sidePane.frame.minX
         let finalFills =
-            toggled && follows
+            slides && follows
             ? measureFills(contentFrame: middle(x: 0, width: paneStart)) : nil
 
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
@@ -209,7 +214,7 @@ final class MacMainWindowLayoutView: NSView {
         for part in [sidePane, titleBar, nowPlayingBar, content] {
             part.layoutSubtreeIfNeeded()
         }
-        if toggled {
+        if slides {
             movePane(from: wasPaneX, to: paneFrame.minX)
             slideFills(to: finalFills)
         }
@@ -254,13 +259,13 @@ final class MacMainWindowLayoutView: NSView {
     }
 
     /// Gives each hosting view its root once the window takes new parts,
-    /// and the pane's while it is open or moving. A pane that starts
-    /// `opening` from closed mounts its content on the display's first frame
+    /// and the pane's while it is open or moving. A pane that `slidesOpen`
+    /// from closed mounts its content on the display's first frame
     /// after the layout that starts the slide, which the window has sent to
     /// the screen by then, so that the slide's first frame waits for no
     /// mount: the pane slides in as its surface until then. No root takes the
     /// window's size: each part lays out at the frame the window gives it.
-    private func applyRoots(_ parts: MacMainWindowParts, opening: Bool) {
+    private func applyRoots(_ parts: MacMainWindowParts, slidesOpen: Bool) {
         if !rootsApplied {
             rootsApplied = true
             #if DEBUG
@@ -275,7 +280,7 @@ final class MacMainWindowLayoutView: NSView {
             nowPlayingBar.rootView = root(parts.nowPlayingBar)
         }
         let paneShows = sidePaneShown || motion.isMoving
-        if opening, appliedPaneMounted != true, paneMountWait == nil {
+        if slidesOpen, appliedPaneMounted != true, paneMountWait == nil {
             // The run loop commits this layout before it waits, and calls the
             // link only after it waits.
             let target = LinkTarget { [weak self] _ in self?.slideShown() }
@@ -443,6 +448,8 @@ final class MacMainWindowParts {
 struct MacMainWindowLayout: NSViewRepresentable {
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.accessibilityReduceMotion)
+    private var reducesMotion
 
     /// Reads whether the side pane is open, which the window's own layout
     /// follows.
@@ -458,6 +465,7 @@ struct MacMainWindowLayout: NSViewRepresentable {
         context: Context
     ) {
         view.bugReporter = bugReports
+        view.reducesMotion = reducesMotion
         view.take(
             parts,
             showSidePane: showSidePane,

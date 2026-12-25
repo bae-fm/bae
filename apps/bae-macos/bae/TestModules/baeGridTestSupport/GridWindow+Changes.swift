@@ -579,3 +579,29 @@ extension GridWindow {
         }
     }
 }
+
+extension RecordedChange {
+    /// Expects the change to show the grid's end at once: no spring ran, and
+    /// every sample shows each card and detail where the pass `before` the
+    /// change drew it or where the change's last pass does.
+    func expectAtOnce(before: MotionRecording.Pass) throws {
+        let after = try #require(passes.last)
+        let sprung = passes.filter(\.motion)
+        #expect(sprung.isEmpty, "a spring ran")
+        let between = samples.flatMap { sample in
+            sample.slots.compactMap { key, frame -> String? in
+                let places = [before.slots[key], after.slots[key]]
+                    .compactMap(\.self)
+                return places.contains {
+                    GridMotionChecks.distance($0, frame) <= 1
+                }
+                    ? nil
+                    : "\(GridMotionChecks.at(sample)): \(key) at \(frame), not at \(places)"
+            }
+        }
+        #expect(
+            between.isEmpty,
+            "\(between.count) places: \(between.prefix(4).joined(separator: " / "))"
+        )
+    }
+}

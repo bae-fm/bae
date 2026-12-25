@@ -22,7 +22,7 @@ struct LibraryReducedMotionTests {
             let before = try #require(run.recording.passes().last)
             let opened = try await run.click(card: title, then: .open)
 
-            try Self.expectAtOnce(opened, before: before)
+            try opened.expectAtOnce(before: before)
         }
     }
 
@@ -33,7 +33,7 @@ struct LibraryReducedMotionTests {
             let before = try #require(run.recording.passes().last)
             let closed = try await run.click(card: title, then: .closed)
 
-            try Self.expectAtOnce(closed, before: before)
+            try closed.expectAtOnce(before: before)
         }
     }
 
@@ -57,7 +57,7 @@ struct LibraryReducedMotionTests {
                 )
             }
 
-            try Self.expectAtOnce(resized, before: before)
+            try resized.expectAtOnce(before: before)
         }
     }
 
@@ -74,29 +74,5 @@ struct LibraryReducedMotionTests {
                 .title
             try await body(run, title)
         }
-    }
-
-    private static func expectAtOnce(
-        _ change: RecordedChange,
-        before: MotionRecording.Pass
-    ) throws {
-        let after = try #require(change.passes.last)
-        let sprung = change.passes.filter(\.motion)
-        #expect(sprung.isEmpty, "a spring ran")
-        let between = change.samples.flatMap { sample in
-            sample.slots.compactMap { key, frame -> String? in
-                let places = [before.slots[key], after.slots[key]]
-                    .compactMap(\.self)
-                return places.contains {
-                    GridMotionChecks.distance($0, frame) <= 1
-                }
-                    ? nil
-                    : "\(GridMotionChecks.at(sample)): \(key) at \(frame), not at \(places)"
-            }
-        }
-        #expect(
-            between.isEmpty,
-            "\(between.count) places: \(between.prefix(4).joined(separator: " / "))"
-        )
     }
 }
