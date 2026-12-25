@@ -474,7 +474,10 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                     // The drop put a place above those from its own on.
                     let left = start + from + usize::from(from >= place);
                     let top = table.list.logical_scroll_top();
-                    if left < top.item_ix && top.item_ix <= line {
+                    // With the top item below the one that leaves, the scroll
+                    // moves up with the rows. Past the lane's end, at item
+                    // `start + count`, the list's splice moves it.
+                    if left < top.item_ix && top.item_ix <= start + count {
                         table.list.scroll_to(ListOffset { item_ix: top.item_ix - 1, ..top });
                     }
                     if let Some(hovered) = table.hovered.filter(|hovered| left < *hovered) {

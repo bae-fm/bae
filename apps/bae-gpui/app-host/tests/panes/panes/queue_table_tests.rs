@@ -453,6 +453,32 @@ async fn a_drop_names_its_gap_after_playback_takes_a_row(_cx: &mut TestAppContex
     queue.finish();
 }
 
+#[gpui::test]
+async fn a_move_that_returns_after_a_scroll_past_the_drop_keeps_the_rows_and_the_hover(
+    _cx: &mut TestAppContext,
+) {
+    let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(entries(&ids), None).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    let end = queue.drag(1, 3);
+    queue.drop_counted("move_a_row_and_scroll_past_it", 0, end);
+    let mut order = ids.clone();
+    order.swap(0, 1);
+    queue.status(entries(&order), false);
+    scroll_down(&mut queue, end, 6);
+    queue.window.input.visual.simulate_mouse_move(end, None, Modifiers::none());
+    queue.settle();
+    let titles = queue.titles();
+    let remove = queue.buttons("Remove from queue");
+    assert_eq!(remove.len(), 1);
+    queue.window.app.host.line.release("reorder_entry");
+    queue.settle();
+    assert_eq!(queue.titles(), titles);
+    assert_eq!(queue.buttons("Remove from queue"), remove);
+    queue.finish();
+}
+
 /// Up next a, b, c, d with a moved above c and the write held, so that the rows
 /// show b, a, c, d.
 async fn moving() -> QueueWindow {
