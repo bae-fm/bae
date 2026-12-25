@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_store::{
 };
 use gpui::{App, AppContext, Context, Entity, EntityId};
 
-use crate::{playback_store::write, AddDeviceFace, KeyedRead, MembershipReads, Shown};
+use crate::{playback_store::write, KeyedRead, MembershipReads, Shown};
 
 type AdminChangesRead = KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>;
 /// An invite sheet's read: the id it last answered for, and the invite, none once it has ended.
@@ -55,11 +55,6 @@ pub struct MembershipStore<R> {
     error: Entity<Option<BridgeError>>,
     /// Why the last answer of the people read was a failure, until that read answers again.
     people_error: Entity<Option<BridgeError>>,
-    /// Why the last answer of the followed pairing's status was a failure, until that read answers
-    /// again.
-    add_device_error: Entity<Option<BridgeError>>,
-    add_device_status: Entity<Option<BridgeAddDeviceStatus>>,
-    add_device_face: Entity<AddDeviceFace>,
     /// The reads of the membership and the people, from `start`.
     members_reads: Option<[ScreenSubscription; 2]>,
     /// The read of the invites, while a screen shows it.
@@ -67,8 +62,8 @@ pub struct MembershipStore<R> {
     /// Whether a screen of People and devices is open, from `show` to `hide`, whether or not
     /// another screen covers what reads.
     is_shown: bool,
-    /// The pairing whose status is read, and the read.
-    following: Option<(String, ScreenSubscription)>,
+    /// The read of each followed pairing's status, by the pairing's id.
+    following: HashMap<String, ScreenSubscription>,
 }
 
 impl<R: MembershipReads + 'static> MembershipStore<R> {
@@ -97,13 +92,10 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             page_admin_changes: KeyedRead::new(cx),
             error: cx.new(|_| None),
             people_error: cx.new(|_| None),
-            add_device_error: cx.new(|_| None),
-            add_device_status: cx.new(|_| None),
-            add_device_face: cx.new(|_| AddDeviceFace::Code),
             members_reads: None,
             invites_read: None,
             is_shown: false,
-            following: None,
+            following: HashMap::new(),
         }
     }
 
@@ -181,23 +173,6 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     /// last answered beside it.
     pub fn people_error(&self) -> &Entity<Option<BridgeError>> {
         &self.people_error
-    }
-
-    /// Why the status of the pairing `follow_add_device` follows couldn't be read, until its read
-    /// answers again.
-    pub fn add_device_error(&self) -> &Entity<Option<BridgeError>> {
-        &self.add_device_error
-    }
-
-    /// Where the pairing `follow_add_device` follows is, none until it reports.
-    pub fn add_device_status(&self) -> &Entity<Option<BridgeAddDeviceStatus>> {
-        &self.add_device_status
-    }
-
-    /// What Add device shows of that status: the code until it reports. It changes only when what a
-    /// view shows does.
-    pub fn add_device_face(&self) -> &Entity<AddDeviceFace> {
-        &self.add_device_face
     }
 
     /// Read whether this device's person is an admin, and the people, for as long as the library
@@ -417,26 +392,30 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.reads.hold_invite_screen_sync()
     }
 
-    /// Follow the pairing `pairing`, whose code Add Device's sheet shows, until
-    /// `end_add_device` ends it.
-    pub fn follow_add_device(&mut self, pairing: String, cx: &mut Context<Self>) {
-        self.following = None;
-        write(&self.add_device_error, None, cx);
-        self.add_device_changed(None, cx);
-        let source = match self.reads.follow_add_device(pairing.clone()) {
-            Ok(source) => source,
-            Err(error) => return self.show_failure(&self.add_device_error, error, cx),
-        };
+    /// Follow the pairing `pairing`, whose code a sheet of Add device shows, until
+    /// `end_add_device` ends it. Each status its read answers goes to `heard`, and so does why a
+    /// read failed. A read that cannot start returns why.
+    pub fn follow_add_device(
+        &mut self,
+        pairing: String,
+        heard: impl Fn(Result<BridgeAddDeviceStatus, BridgeError>, &mut App) + 'static,
+        cx: &Context<Self>,
+    ) -> Result<(), BridgeError> {
+        let source =
+            self.reads.follow_add_device(pairing.clone()).inspect_err(|error| (self.log)(error))?;
+        let heard = Rc::new(heard);
+        let failed = heard.clone();
         let read = self.subscribe(
             source,
-            |store, status, cx| {
-                write(&store.add_device_error, None, cx);
-                store.add_device_changed(Some(status), cx);
+            move |_, status, cx| heard(Ok(status), cx),
+            move |store, error, cx| {
+                (store.log)(&error);
+                failed(Err(error), cx);
             },
-            |store, error, cx| store.show_failure(&store.add_device_error, error, cx),
             cx,
         );
-        self.following = Some((pairing, read));
+        self.following.insert(pairing, read);
+        Ok(())
     }
 
     /// End `pairing` with `end`, first stopping the read of its status if it is followed, so the
@@ -450,8 +429,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         end: impl Future<Output = Result<(), BridgeError>> + 'static,
         cx: &App,
     ) {
-        let followed = self.following.take_if(|(followed, _)| followed == pairing);
-        let stopped = followed.map(|(_, mut read)| read.stop());
+        let stopped = self.following.remove(pairing).map(|mut read| read.stop());
         let mut command = self.unanswered.command();
         let reporter = self.reporter.clone();
         cx.foreground_executor()
@@ -478,7 +456,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         let mut ends = Vec::new();
         ends.extend(self.members_reads.take().into_iter().flatten().map(|mut read| read.stop()));
         ends.extend(self.invites_read.take().map(|mut read| read.stop()));
-        ends.extend(self.following.take().map(|(_, mut read)| read.stop()));
+        ends.extend(self.following.drain().map(|(_, mut read)| read.stop()));
         ends.push(self.person.stop());
         ends.push(self.waiting_request.stop());
         ends.extend(self.invites.values_mut().map(KeyedRead::stop));
@@ -579,25 +557,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         }
     }
 
-    fn add_device_changed(&self, status: Option<BridgeAddDeviceStatus>, cx: &mut App) {
-        let face = status.as_ref().map_or(AddDeviceFace::Code, AddDeviceFace::from);
-        write(&self.add_device_face, face, cx);
-        self.add_device_status.update(cx, |shown, cx| {
-            *shown = status;
-            cx.notify();
-        });
-    }
-
+    /// Log a failed read, and show it in `error`.
     fn fail(&self, error: BridgeError, cx: &mut App) {
-        self.show_failure(&self.error, error, cx);
-    }
-
-    /// Log a failed read, and show it in `shown`.
-    fn show_failure(&self, shown: &Entity<Option<BridgeError>>, error: BridgeError, cx: &mut App) {
         (self.log)(&error);
         // A cancelled read shows nothing.
         if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
-            write(shown, Some(error), cx);
+            write(&self.error, Some(error), cx);
         }
     }
 }

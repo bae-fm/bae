@@ -13,26 +13,66 @@ use crate::{FakeSettings, OwedAnswers, PullQueue};
 
 pub struct FakeAddDevice {
     line: OwedAnswers,
-    adding: BridgeAddDevice,
-    statuses: Mutex<Option<Arc<PullQueue<BridgeAddDeviceStatus>>>>,
+    /// The pairing the next `add_device` makes.
+    adding: Mutex<BridgeAddDevice>,
+    /// Each pairing whose status was followed and that has not ended, the last followed last.
+    followed: Mutex<Vec<FollowedPairing>>,
+}
+
+struct FollowedPairing {
+    id: String,
+    statuses: Arc<PullQueue<BridgeAddDeviceStatus>>,
+    /// The device of the request its read delivered last.
+    asking: Option<String>,
+}
+
+impl FollowedPairing {
+    fn answer(&mut self, status: Result<BridgeAddDeviceStatus, BridgeError>) {
+        if let Ok(BridgeAddDeviceStatus::Waiting { request: Some(request) }) = &status {
+            self.asking = Some(request.info().device_name);
+        }
+        self.statuses.owe(status);
+    }
 }
 
 impl FakeAddDevice {
     pub fn new(line: OwedAnswers, adding: BridgeAddDevice) -> Self {
-        Self { line, adding, statuses: Mutex::default() }
+        Self { line, adding: Mutex::new(adding), followed: Mutex::default() }
     }
 
+    /// Has the next `add_device` make `adding`, for a second pairing beside the first.
+    pub fn make_next(&self, adding: BridgeAddDevice) {
+        *self.adding.lock().unwrap() = adding;
+    }
+
+    /// Answers the read of the pairing followed last with `status`.
     pub fn deliver(&self, status: BridgeAddDeviceStatus) {
-        self.answer(Ok(status));
+        self.answer_last(Ok(status));
     }
 
-    /// Fails the read of the followed pairing's status with `error`.
+    /// Answers the read of the pairing `id` with `status`.
+    pub fn deliver_to(&self, id: &str, status: BridgeAddDeviceStatus) {
+        self.followed
+            .lock()
+            .unwrap()
+            .iter_mut()
+            .find(|pairing| pairing.id == id)
+            .expect("The sheet followed the pairing")
+            .answer(Ok(status));
+    }
+
+    /// Fails the read of the pairing followed last with `error`.
     pub fn fail_status(&self, error: BridgeError) {
-        self.answer(Err(error));
+        self.answer_last(Err(error));
     }
 
-    fn answer(&self, status: Result<BridgeAddDeviceStatus, BridgeError>) {
-        self.statuses.lock().unwrap().as_ref().expect("The sheet followed the pairing").owe(status);
+    fn answer_last(&self, status: Result<BridgeAddDeviceStatus, BridgeError>) {
+        self.followed
+            .lock()
+            .unwrap()
+            .last_mut()
+            .expect("The sheet followed the pairing")
+            .answer(status);
     }
 }
 
@@ -46,7 +86,11 @@ impl FakeAddDevice {
             return Err(error);
         }
         source.owe(Ok(BridgeAddDeviceStatus::Waiting { request: None }));
-        *self.statuses.lock().unwrap() = Some(source.clone());
+        self.followed.lock().unwrap().push(FollowedPairing {
+            id,
+            statuses: source.clone(),
+            asking: None,
+        });
         Ok(PulledValues::map(source, std::convert::identity))
     }
 
@@ -64,8 +108,15 @@ impl FakeAddDevice {
         };
         self.line
             .write(command, device_name, || {
-                if let Some(statuses) = self.statuses.lock().unwrap().as_ref() {
-                    statuses.owe(Ok(status));
+                let mut followed = self.followed.lock().unwrap();
+                // The pairing that asked for this device, or the last followed for a decision on a
+                // request that no read delivered.
+                let asked = followed
+                    .iter()
+                    .position(|pairing| pairing.asking.as_deref() == Some(device_name))
+                    .or_else(|| followed.len().checked_sub(1));
+                if let Some(asked) = asked {
+                    followed[asked].answer(Ok(status));
                 }
                 Ok(())
             })
@@ -75,14 +126,15 @@ impl FakeAddDevice {
 
 impl AddDeviceCalls for FakeAddDevice {
     async fn add_device(self: Arc<Self>) -> Result<BridgeAddDevice, BridgeError> {
-        self.line.write("add_device", "", || Ok(self.adding.clone())).await
+        self.line.write("add_device", "", || Ok(self.adding.lock().unwrap().clone())).await
     }
 
     async fn end_add_device(self: Arc<Self>, id: String) -> Result<(), BridgeError> {
         self.line
             .write("end_add_device", &id, || {
-                if let Some(statuses) = self.statuses.lock().unwrap().take() {
-                    statuses.owe(Ok(BridgeAddDeviceStatus::Forgotten));
+                let mut followed = self.followed.lock().unwrap();
+                if let Some(ended) = followed.iter().position(|pairing| pairing.id == id) {
+                    followed.remove(ended).answer(Ok(BridgeAddDeviceStatus::Forgotten));
                 }
                 Ok(())
             })

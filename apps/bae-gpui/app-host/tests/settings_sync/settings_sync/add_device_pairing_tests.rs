@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceStatus, BridgeError, RecordingBugReporter,
+    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus,
+    BridgeError, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AddDeviceFace, AddDevicePairing, AddDevicePhase, MembershipStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -14,6 +15,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
 const PAIRING: &str = "6f1f0ab0-0000-4000-8000-000000000001";
+const OTHER_PAIRING: &str = "6f1f0ab0-0000-4000-8000-000000000002";
 
 struct PairingTest {
     line: OwedAnswers,
@@ -64,6 +66,24 @@ impl PairingTest {
 
     fn close(&self, cx: &mut TestAppContext) {
         self.model.update(cx, |model, cx| model.close(cx));
+    }
+
+    /// Open a second pairing on the same store, as the other window's sheet does.
+    fn open_another(
+        &self,
+        cx: &mut TestAppContext,
+    ) -> Entity<AddDevicePairing<FakeAddDevice, FakeMemberSettings>> {
+        self.calls.make_next(BridgeAddDevice {
+            id: OTHER_PAIRING.into(),
+            code: "PAIR 8765 4321".into(),
+            qr_text: "PAIR-8765-4321".into(),
+        });
+        let other = cx.new(|cx| {
+            AddDevicePairing::new(self.calls.clone(), self.store.clone(), self.count.clone(), cx)
+        });
+        other.update(cx, |model, cx| model.open(cx));
+        self.wait(cx);
+        other
     }
 
     fn wait(&self, cx: &TestAppContext) {
@@ -185,6 +205,60 @@ fn counts_from_the_press(cx: &mut TestAppContext) {
     assert_eq!(test.count.value(), 0);
     assert!(test.line.calls().contains(&RecordedCall::new("end_add_device", PAIRING)));
     test.check("Count the start and the end of a pairing");
+}
+
+/// The status of a pairing whose new device, `device_name`, asks to be added.
+fn asking(device_name: &str, confirmation: u32) -> BridgeAddDeviceStatus {
+    BridgeAddDeviceStatus::Waiting {
+        request: Some(BridgeAddDeviceRequest::for_test(device_name, confirmation)),
+    }
+}
+
+fn request_face(device_name: &str, confirmation: &str) -> AddDeviceFace {
+    AddDeviceFace::Request { device_name: device_name.into(), confirmation: confirmation.into() }
+}
+
+#[gpui::test]
+fn a_request_to_one_pairing_leaves_the_others_code(cx: &mut TestAppContext) {
+    let test = PairingTest::new(cx);
+    test.open(cx);
+    test.wait(cx);
+    let other = test.open_another(cx);
+    test.calls.deliver_to(PAIRING, asking("Tablet", 412_778));
+    test.wait(cx);
+    test.model.read_with(cx, |model, cx| {
+        assert_eq!(model.face(cx), &request_face("Tablet", "412 778"));
+    });
+    other.read_with(cx, |model, cx| assert_eq!(model.face(cx), &AddDeviceFace::Code));
+    other.update(cx, |model, cx| model.close(cx));
+    test.close(cx);
+    test.wait(cx);
+    test.check("Show a request in the sheet of its pairing alone");
+}
+
+#[gpui::test]
+fn add_answers_the_request_of_its_own_pairing(cx: &mut TestAppContext) {
+    let test = PairingTest::new(cx);
+    test.open(cx);
+    test.wait(cx);
+    let other = test.open_another(cx);
+    test.calls.deliver_to(PAIRING, asking("Tablet", 412_778));
+    test.calls.deliver_to(OTHER_PAIRING, asking("Phone", 41_778));
+    test.wait(cx);
+    test.model.update(cx, |model, cx| model.decide(true, cx));
+    test.wait(cx);
+    let approved = test.line.calls().into_iter().filter(|call| call.name == "approve_add_device");
+    assert_eq!(approved.collect::<Vec<_>>(), [RecordedCall::new("approve_add_device", "Tablet")]);
+    test.model.read_with(cx, |model, cx| {
+        assert_eq!(model.face(cx), &AddDeviceFace::Adding("Tablet".into()));
+    });
+    other.read_with(cx, |model, cx| {
+        assert_eq!(model.face(cx), &request_face("Phone", "041 778"));
+    });
+    other.update(cx, |model, cx| model.close(cx));
+    test.close(cx);
+    test.wait(cx);
+    test.check("Approve the request of the sheet's own pairing");
 }
 
 #[test]

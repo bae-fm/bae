@@ -376,7 +376,7 @@ fn an_invite_sheet_holds_frequent_sync_until_it_drops_the_hold(cx: &mut TestAppC
 #[gpui::test]
 fn a_pairing_that_cannot_be_ended_is_reported(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
-    test.update(cx, |store, cx| store.follow_add_device("1".into(), cx));
+    test.update(cx, |store, cx| store.follow_add_device("1".into(), |_, _| {}, cx).unwrap());
     test.update(cx, |store, cx| {
         store.end_add_device("1", async { Err(BridgeError::internal("The pairing stays")) }, cx)
     });

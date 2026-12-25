@@ -81,11 +81,11 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         cx: &mut App,
     ) {
         let unanswered = parts.unanswered().clone();
-        let (face, read_error) = {
-            let membership = membership.read(cx);
-            (membership.add_device_face().clone(), membership.add_device_error().clone())
-        };
         let pairing = cx.new(|cx| AddDevicePairing::new(calls, membership, unanswered, cx));
+        let (face, read_error) = {
+            let pairing = pairing.read(cx);
+            (pairing.face_shown().clone(), pairing.read_error_shown().clone())
+        };
         let presentations = parts.presentations.clone();
         let sheet = cx.new(|cx: &mut Context<Self>| {
             let subscriptions = [
