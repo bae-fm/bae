@@ -96,25 +96,13 @@ struct MainMenuTests {
                             run.window.attachedSheet != nil
                         }
                     }
-                    let alert = try #require(run.window.attachedSheet)
-                    let words = try run.alertWords(in: alert)
-                    #expect(
-                        words.contains {
-                            $0.replacingOccurrences(of: "\u{00a0}", with: " ")
-                                .contains(
-                                    "Could not show the folder in Finder."
-                                )
-                        },
-                        "\(words)"
-                    )
                     #expect(
                         run.panels.opened
                             == [run.target.configStore.config.libraryPath]
                     )
-                    HostedInput.press(try run.button("OK", of: alert))
-                    try await run.settled("the alert to close") {
-                        run.window.attachedSheet == nil
-                    }
+                    try await run.closeAlert(
+                        saying: "Could not show the folder in Finder."
+                    )
                 }
             }
         }
