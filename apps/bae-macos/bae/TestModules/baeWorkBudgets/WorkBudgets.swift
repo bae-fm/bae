@@ -472,6 +472,9 @@ enum Interaction: Hashable, Sendable {
     case chooseReleaseThatFails
     /// Retry on an album's page whose read failed reads the page again.
     case retryAlbumPageRead
+    /// A read of an album's page that answers after it failed shows the page
+    /// again.
+    case albumPageReadAgain
     /// Set as primary release in the album's menu makes the shown release the
     /// primary one.
     case setPrimaryRelease

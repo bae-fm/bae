@@ -143,6 +143,7 @@ extension WorkBudgets {
         .albumDelete(.confirm): 302,
         .albumDelete(.reportFailure): 172,
         .albumDelete(.finishUnderArtistPage): 27,
+        .albumPageReadAgain: 108,
         .leftLibrary(.openAlbum): 12,
         .leftLibrary(.openPerson): 17,
         .leftLibrary(.openWork): 16,

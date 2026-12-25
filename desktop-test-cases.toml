@@ -1589,12 +1589,6 @@ reason = "The Mac's library screen puts No albums in the grid's place as the las
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_read_that_answers_after_it_failed_shows_the_page_again",
-]
-reason = "A read of the Mac's album page that fails after the page showed leaves the page on screen, so the Mac has no page to bring back, and Windows and Linux put the error in the page's place."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::rapid_sequence::a_rapid_sequence_stays_within_its_draws",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::rapid_sequence::a_rapid_sequence_stays_within_its_draws_at_120_hz",
 ]

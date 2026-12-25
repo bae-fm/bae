@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("AlbumPageReader")
 
 /// The album page's four live reads, which the page shows as one value: the
 /// album's head, the choices among its releases, the shown release and the
@@ -17,6 +20,13 @@ import Observation
 public final class AlbumPageReader {
     private enum PageRead: Hashable {
         case page
+    }
+    /// The four reads, in the order their failures show.
+    private enum Read: CaseIterable {
+        case head
+        case choices
+        case release
+        case trackList
     }
 
     /// What the page shows, once all four reads answered it; `nil` before.
@@ -62,9 +72,7 @@ public final class AlbumPageReader {
     @ObservationIgnored
     private var trackList:
         KeyedDetailDelivery<BridgeAlbumTrackList, BridgeAlbumDetailRequest>?
-    /// Why a read failed, until the next `show` or `retry`.
-    @ObservationIgnored
-    private var failure: DisplayError?
+    private let failures = ReadFailures<Read>(logger: logger)
     /// The deletes that the page asked for. The page's state is one value
     /// worked out from all four answers, so the reader shows it as one read.
     @ObservationIgnored
@@ -106,48 +114,39 @@ public final class AlbumPageReader {
         {
             state = LibraryProjectionState()
         }
-        failure = nil
+        // The head read moves only to another album, so another release of
+        // this one keeps the head's failure.
+        if headReader?.id != request.albumId { failures.answered(.head) }
+        failures.answered(.choices)
+        failures.answered(.release)
+        failures.answered(.trackList)
         self.request = request
         headReader =
             headReader
-            ?? DetailReader(
-                open: library.albumPageReads.albumHead,
-                onValue: { [weak self] id, value in
-                    self?.head = DetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(of: .head, open: library.albumPageReads.albumHead) {
+                $0.head = $1
+            }
         choicesReader =
             choicesReader
-            ?? KeyedDetailReader(
-                open: library.albumPageReads.albumReleaseChoices,
-                onValue: { [weak self] id, value in
-                    self?.choices = KeyedDetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(
+                of: .choices,
+                open: library.albumPageReads.albumReleaseChoices
+            ) {
+                $0.choices = $1
+            }
         releaseReader =
             releaseReader
-            ?? KeyedDetailReader(
-                open: library.albumPageReads.albumRelease,
-                onValue: { [weak self] id, value in
-                    self?.release = KeyedDetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(of: .release, open: library.albumPageReads.albumRelease) {
+                $0.release = $1
+            }
         trackListReader =
             trackListReader
-            ?? KeyedDetailReader(
-                open: library.albumPageReads.albumTrackList,
-                onValue: { [weak self] id, value in
-                    self?.trackList = KeyedDetailDelivery(id: id, value: value)
-                    self?.refresh()
-                },
-                onError: { [weak self] _, error in self?.fail(error) }
-            )
+            ?? reader(
+                of: .trackList,
+                open: library.albumPageReads.albumTrackList
+            ) {
+                $0.trackList = $1
+            }
         headReader?.show(request.albumId)
         choicesReader?.show(request)
         releaseReader?.show(request)
@@ -157,7 +156,7 @@ public final class AlbumPageReader {
 
     /// Read the page again on fresh reads, after one failed.
     public func retry() {
-        failure = nil
+        Read.allCases.forEach(failures.answered)
         headReader?.retry()
         choicesReader?.retry()
         releaseReader?.retry()
@@ -199,6 +198,28 @@ public final class AlbumPageReader {
         trackList = nil
     }
 
+    /// The reader of the page's read `read`, which `open` opens. `keep`
+    /// stores each value that the read answers.
+    private func reader<Value: Sendable, Id: Hashable & Sendable>(
+        of read: Read,
+        open: @escaping () -> KeyedDetailQuery<Value, Id>,
+        keep:
+            @escaping @MainActor (
+                AlbumPageReader, KeyedDetailDelivery<Value, Id>
+            ) -> Void
+    ) -> KeyedDetailReader<Value, Id> {
+        KeyedDetailReader(
+            open: open,
+            onValue: { [weak self] id, value in
+                guard let self else { return }
+                keep(self, KeyedDetailDelivery(id: id, value: value))
+                failures.answered(read)
+                refresh()
+            },
+            onError: { [weak self] _, error in self?.fail(error, in: read) }
+        )
+    }
+
     /// What the four answers say about the page shown now: `nil` while a read
     /// has not answered it, a missing page when the answers say the album is
     /// gone, else the page.
@@ -224,13 +245,13 @@ public final class AlbumPageReader {
         )
     }
 
-    /// Show what the four answers and the failure say, which waits while a
+    /// Show what the four answers and the failures say, which waits while a
     /// delete is unanswered.
     private func refresh() {
         deletes.show(.page) { [weak self] in self?.settle() }
     }
 
-    /// Work out the state from the four answers and the failure. A state
+    /// Work out the state from the four answers and the failures. A state
     /// equal to the one the page shows, as reads opened again answer after a
     /// cover closes, leaves the page as it is.
     private func settle() {
@@ -241,7 +262,7 @@ public final class AlbumPageReader {
             onMissing(request.albumId)
         }
         else if let next = LibraryProjectionState.settled(
-            failure: failure,
+            failure: failures.first,
             answered: answered
         ) {
             if next != state { state = next }
@@ -252,8 +273,8 @@ public final class AlbumPageReader {
         }
     }
 
-    private func fail(_ error: any Error) {
-        failure = DisplayError(error)
+    private func fail(_ error: any Error, in read: Read) {
+        failures.fail(error, in: read)
         refresh()
     }
 }

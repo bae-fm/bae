@@ -6376,7 +6376,8 @@ tracks returns, the page takes no other drop, drag of an entry or removal. On
 iOS, bae accepts another move after the current move finishes.
 
 On iOS, an album's page or a work's page whose read fails after it showed the
-page shows the failure with Retry in the page's place.
+page shows the failure with Retry in the page's place. An album's page comes
+back when the failed read answers again.
 
 On Android and iOS a track's menu, on an album's page and on a playlist's,
 offers *Add to playlist…* unless the can-create query says the person can make no
@@ -9672,9 +9673,11 @@ On Windows and Linux, an album page waits for the head, release choices,
 chosen release and track list for its current request. While another release
 of the same album loads, the page shows its previous answer. Choosing another
 album clears the page.
-A failed read shows its error and Retry in the page's place, also when the
-page showed the release before it, and Retry starts fresh reads for the current
-request.
+
+On macOS, Windows and Linux, a failed read of an album's page shows its error
+and Retry in the page's place, also when the page showed the release before it,
+and Retry starts fresh reads for the current request. The page comes back when
+the failed read answers again.
 
 On macOS, Windows and Linux, the library search keeps the previous results
 while the trimmed text changes, until core answers the new text. One live read

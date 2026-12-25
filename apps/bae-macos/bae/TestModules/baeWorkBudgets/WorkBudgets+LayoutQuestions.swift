@@ -833,6 +833,7 @@ extension WorkBudgets {
         .chooseRelease: 170,
         .chooseReleaseThatFails: 53,
         .retryAlbumPageRead: 182,
+        .albumPageReadAgain: 182,
         .clearPickedTracks: 0,
         .closeDetails: 116,
         .exportRelease: 78,

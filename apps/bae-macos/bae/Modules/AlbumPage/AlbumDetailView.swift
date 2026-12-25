@@ -95,7 +95,18 @@ public struct AlbumDetailView: View, Equatable {
 
     public var body: some View {
         Group {
-            if let detail = albumRead.value {
+            // A read that failed after the page showed keeps its last value
+            // beside the error, and the error takes the page's place.
+            if let error = pageReader.state.error {
+                MacNotice(
+                    error: error,
+                    look: .centered,
+                    action: error.retryAction {
+                        pageReader.retry()
+                    }
+                )
+            }
+            else if let detail = albumRead.value {
                 let selectedDetail = detail.shownRelease
                 let selectedReleaseId = selectedDetail.id
                 MacAlbumPanel(
@@ -189,7 +200,7 @@ public struct AlbumDetailView: View, Equatable {
                 .stoppingAlignmentQuestions()
             }
             else {
-                detailPlaceholder
+                Color.clear
             }
         }
         // The picks are tracks of the release the page shows, so the page
@@ -235,23 +246,6 @@ public struct AlbumDetailView: View, Equatable {
             catch {
                 uiStore.showDeleteFailure(error)
             }
-        }
-    }
-
-    /// The error and Retry when the page has no value to show.
-    @ViewBuilder
-    private var detailPlaceholder: some View {
-        if let error = albumRead.error {
-            MacNotice(
-                error: error,
-                look: .centered,
-                action: error.retryAction {
-                    pageReader.retry()
-                }
-            )
-        }
-        else {
-            Color.clear
         }
     }
 

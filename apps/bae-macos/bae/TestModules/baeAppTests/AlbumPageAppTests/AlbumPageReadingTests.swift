@@ -14,10 +14,10 @@ import Testing
 @testable import baeWorkBudgets
 
 /// The person opens an album's page, which reads what it shows: a read fails
-/// and they try it again, they click another card before the reads answer,
-/// they read the page with VoiceOver, and they leave before Edit… opens the
-/// editor. Each test checks what the app then shows, and each interaction
-/// each view's work against its budget.
+/// and they try it again, a read that failed answers again, they click another
+/// card before the reads answer, they read the page with VoiceOver, and they
+/// leave before Edit… opens the editor. Each test checks what the app then
+/// shows, and each interaction each view's work against its budget.
 ///
 /// Spec, §2.1: the release picker chooses the shown release; §6.4: a screen's
 /// failed read of the library shows why in its place.
@@ -81,6 +81,26 @@ struct AlbumPageReadingTests {
                         count: 2
                     )
             )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A read that answers after it failed shows the page again")
+    func aReadThatAnswersAfterItFailedShowsThePageAgain() async throws {
+        try await PageAlbum.open { run in
+            let albums = try #require(run.app.handle.albumArea)
+            albums.releaseFailure.change { $0 = Self.failure }
+            albums.releaseChanged(albumId: PageAlbum.albumId)
+            try await run.settled()
+            #expect(try run.element(named: "Retry", as: .button) != nil)
+            #expect(try !run.windowWords().contains(PageAlbum.track))
+
+            albums.releaseFailure.change { $0 = nil }
+            let over = try await run.overBudget(.albumPageReadAgain) {
+                albums.releaseChanged(albumId: PageAlbum.albumId)
+            }
+            #expect(try run.element(named: "Retry", as: .button) == nil)
+            #expect(try run.windowWords().contains(PageAlbum.track))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

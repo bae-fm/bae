@@ -316,6 +316,12 @@
             for read in headReads.all { read.changed(id: album.id) }
         }
 
+        /// The reads of a release of `albumId` run again, and fail with
+        /// `releaseFailure` while the test has it set.
+        public func releaseChanged(albumId: String) {
+            for read in releaseReads.all { read.changed(albumId: albumId) }
+        }
+
         /// The page its test gave for `albumId`: the chosen release's, or the
         /// primary release's when the choice is gone. Nil is an explicit
         /// answer that the album is absent.

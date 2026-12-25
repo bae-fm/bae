@@ -367,6 +367,9 @@ enum Interaction: Hashable {
     case pickAlbumRelease
     /// An interaction that deletes an album from its page.
     case albumDelete(AlbumDeleteInteraction)
+    /// A read of an album's page that answers after it failed shows the page
+    /// again.
+    case albumPageReadAgain
     /// A change on another device takes what a screen shows from the library.
     case leftLibrary(LeftLibraryInteraction)
     /// Tapping Show where it is names the device with the release.
@@ -525,6 +528,7 @@ enum WorkBudgets: WorkBudgetTable {
 
     static let exceptions: [Exception] =
         [
+            albumPageReadAgainExceptions,
             askToRemoveLibraryExceptions,
             backToPersonMergeFinderExceptions,
             cancelPersonEditExceptions,

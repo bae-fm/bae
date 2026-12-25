@@ -581,6 +581,33 @@ extension AlbumPageTests {
 
 extension AlbumPageTests {
     @objc
+    func testAReadThatAnswersAfterItFailedShowsThePageAgain() async throws {
+        let (library, screen) = try await albumScreen()
+        let albums = try XCTUnwrap(library.handle.albumArea)
+        let failed = HostedQuery.text("Could not load this album")
+        albums.releaseFailure.change {
+            $0 = BridgeError.Diagnostic(category: .network, detail: "offline")
+        }
+        albums.releaseChanged(albumId: Self.album.id)
+        try await screen.untilSettled("the page to show the failure") { screen.find(failed) != nil }
+        XCTAssertNotNil(screen.find(.button("Retry")))
+        XCTAssertNil(screen.find(Self.track))
+
+        albums.releaseFailure.change { $0 = nil }
+        let over = try await screen.performing(
+            .albumPageReadAgain,
+            settling: "the album page to show again",
+            until: { screen.find(Self.track) != nil }
+        ) {
+            albums.releaseChanged(albumId: Self.album.id)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(failed))
+    }
+}
+
+extension AlbumPageTests {
+    @objc
     func testPlayShowsTheFirstTrackInTheMiniPlayer() async throws {
         try await checkPlay(.playAlbum, control: .button("Play"))
     }
