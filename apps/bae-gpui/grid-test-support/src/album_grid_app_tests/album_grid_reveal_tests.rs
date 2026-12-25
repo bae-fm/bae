@@ -29,7 +29,7 @@ async fn far_track_scrolled_into_view(_cx: &mut TestAppContext) {
 async fn grouped_track_scrolled_into_view(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[20, 20, 20])).await;
     fixture.list_tracks(30);
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     let reads = fixture.line.arguments("subscribe_album_place").len();
     fixture.reveal("album-45", Some(28));
     // The reveal asks for the album's card in no artist's group.

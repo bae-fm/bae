@@ -182,18 +182,10 @@ async fn group_by_artist_again_shows_the_flat_grid(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// The Library with the page of Singer, its albums grouped by artist in
-/// `groups`, each an artist and how many albums they have.
-async fn grouped_with_singers_page(
-    albums: usize,
-    groups: &[(&str, u64)],
-    cx: &mut TestAppContext,
-) -> LibraryStage {
+/// The Library of `albums` albums, which has the page of Singer.
+async fn with_singers_page(albums: usize, cx: &mut TestAppContext) -> LibraryStage {
     let people = people_with_albums("Singer", "Singer");
-    let mut stage = LibraryStage::open(Fixture { albums, people, ..Fixture::default() }, cx).await;
-    stage.group_albums((1..=albums).collect(), groups);
-    stage.click_named("Group by artist");
-    stage
+    LibraryStage::open(Fixture { albums, people, ..Fixture::default() }, cx).await
 }
 
 /// Click `id`, which names Singer: the app reads Singer's page, which shows.
@@ -207,7 +199,9 @@ fn open_singer(stage: &mut LibraryStage, id: &'static str) {
 
 #[gpui::test]
 async fn heading_opens_the_artist(cx: &mut TestAppContext) {
-    let mut stage = grouped_with_singers_page(6, &[("Singer", 4), ("Artist 05", 2)], cx).await;
+    let mut stage = with_singers_page(6, cx).await;
+    group_six_albums(&mut stage);
+    stage.click_named("Group by artist");
 
     open_singer(&mut stage, "artist-group-heading-Singer");
     stage.close();
@@ -215,8 +209,22 @@ async fn heading_opens_the_artist(cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn pinned_strip_opens_the_artist(cx: &mut TestAppContext) {
-    let mut stage = grouped_with_singers_page(40, &[("Singer", 20), ("Artist 05", 20)], cx).await;
-    stage.wheel(-20.);
+    let mut stage = with_singers_page(10, cx).await;
+    // Oldest first: Singer's four albums, and then one album of each other artist.
+    stage.click_named("Descending");
+    let groups = [
+        ("Singer", 4),
+        ("Artist 05", 1),
+        ("Artist 06", 1),
+        ("Artist 07", 1),
+        ("Artist 08", 1),
+        ("Artist 09", 1),
+        ("Artist 10", 1),
+    ];
+    stage.group_albums((1..=10).collect(), &groups);
+    stage.click_named("Group by artist");
+    // Singer's heading scrolls off, and the next artist's stays below the top.
+    stage.wheel(-4.);
 
     open_singer(&mut stage, "artist-group-pinned-Singer");
     stage.close();

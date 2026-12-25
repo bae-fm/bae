@@ -91,7 +91,7 @@ const ALBUM_1_BY_ARTIST_2: &str = "album-card-album-1-artist-2";
 async fn grouped_by_artist(albums: Albums) -> GridFixture {
     let mut fixture = GridFixture::open(albums).await;
     fixture.window.resize(size(px(800.), px(900.)));
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture
 }
 
@@ -102,7 +102,7 @@ async fn the_open_card_closes_after_grouping(_cx: &mut TestAppContext) {
     fixture.assert_shows_open(&[ALBUM_1]);
     let regroup = grouping_budget()
         .allow_draws(7, "grouping's six draws and the list's rows for the open album's card");
-    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
+    fixture.within(regroup, |fixture| fixture.group_by_artist());
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
     fixture.within(opening_budget("Press the open card"), |fixture| {
         fixture.click(ALBUM_1_BY_ARTIST_1);
@@ -139,7 +139,7 @@ async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
         "grouping's six draws, core's place of the open album's card, the list's rows at the \
          positions the card on top moves to, and the list's rows for the open album's card",
     );
-    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
+    fixture.within(regroup, |fixture| fixture.group_by_artist());
     assert_eq!(fixture.offsets.borrow().len(), 1);
     let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
     assert_eq!(after.origin.y, top);
@@ -157,7 +157,7 @@ async fn grouping_after_a_jump_keeps_the_card_on_top(_cx: &mut TestAppContext) {
         7,
         "grouping's six draws and the list's rows at the positions the card on top moves to",
     );
-    fixture.within(regroup, |fixture| fixture.group_by_artist(true));
+    fixture.within(regroup, |fixture| fixture.group_by_artist());
     let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
     assert_eq!(after.origin.y, top);
     fixture.finish();

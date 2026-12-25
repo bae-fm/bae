@@ -227,7 +227,7 @@ async fn the_last_albums_detail_stays_as_the_rows_answer_first(_cx: &mut TestApp
 async fn a_grouped_detail_stays_as_its_place_answers_first(_cx: &mut TestAppContext) {
     const CARD: &str = "album-card-album-7-artist-2";
     let mut fixture = open_tall(Albums::grouped(&[3, 4]), 1150.).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.click(CARD);
     keep_the_first_album_on_top(&mut fixture);
     let mut added = Albums::grouped(&[3, 4]);
@@ -247,7 +247,7 @@ const LAST_GROUPED: &str = "album-card-album-6-artist-2";
 async fn detail_follows_the_last_grouped_card(first: First) {
     // Tall enough for the detail under the third row of cards.
     let mut fixture = open_tall(Albums::grouped(&[3, 3]), 1400.).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.click(LAST_GROUPED);
     let mut added = Albums::grouped(&[3, 3]);
     added.groups[1].1.insert(0, album(7, "artist-2"));
@@ -299,7 +299,7 @@ fn assert_open_card_at(fixture: &mut GridFixture, top: Pixels) {
 /// first.
 async fn the_open_album_moves_there_and_back(first: First) {
     let mut fixture = open_tall(Albums::grouped(&[3, 3, 12]), 1050.).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.scroll(80.);
     let card = "album-card-album-4-artist-2";
     fixture.click(card);

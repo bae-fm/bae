@@ -10,7 +10,7 @@ const PINNED: &str = "artist-group-pinned-artist-1";
 async fn group_by_artist_gives_each_artist_a_heading(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
     assert!(fixture.bounds(HEADING).is_none());
-    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist());
     // The grid stays at its top, where the first artist's heading comes above its albums.
     let first = fixture.bounds(HEADING).expect("the first artist has a heading");
     let second =
@@ -30,7 +30,7 @@ async fn group_by_artist_gives_each_artist_a_heading(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn scroll_pins_the_artists_heading(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     assert!(fixture.bounds(PINNED).is_none());
     fixture.within(scroll_budget(), |fixture| fixture.scroll(100.));
     let pinned = fixture.bounds(PINNED).expect("the scrolled-past heading is pinned");

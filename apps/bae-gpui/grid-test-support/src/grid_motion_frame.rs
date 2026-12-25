@@ -117,10 +117,7 @@ fn rect(bounds: Bounds<Pixels>) -> BridgeAlbumGridRect {
 
 /// Whether `bounds` is inside one of `cards`.
 fn within_a_card(cards: &[(&str, Bounds<Pixels>)], bounds: Bounds<ScaledPixels>) -> bool {
-    cards.iter().any(|(_, card)| {
-        let card = card.scale(1.);
-        card.contains(&bounds.origin) && card.contains(&bounds.bottom_right())
-    })
+    cards.iter().any(|(_, card)| bounds.is_contained_within(&card.scale(1.)))
 }
 
 /// `bounds` of the window, in the grid's `view`.
@@ -228,14 +225,13 @@ impl GridFixture {
         );
         let over = self.painted_over(panel).expect("the strip paints its background");
         let panel = panel.scale(1.);
-        // The strip's own picture is inside the strip.
-        let inside = |bounds: &Bounds<ScaledPixels>| {
-            panel.contains(&bounds.origin) && panel.contains(&bounds.bottom_right())
-        };
         let cards_over: Vec<_> = over
             .into_iter()
             .filter(|(bounds, shows)| {
-                shows.intersects(&panel) && !inside(bounds) && within_a_card(&cards, *bounds)
+                // The strip's own picture is inside the strip.
+                shows.intersects(&panel)
+                    && !bounds.is_contained_within(&panel)
+                    && within_a_card(&cards, *bounds)
             })
             .collect();
         assert!(cards_over.is_empty(), "cards paint over the strip: {cards_over:?}");
@@ -257,7 +253,7 @@ impl GridFixture {
             .iter()
             .filter_map(|quad| {
                 let color = quad.background.as_solid().filter(|color| color.a > 0.)?;
-                Some((quad.bounds, color.a, quad.order))
+                Some((quad.bounds, color.a))
             })
             .collect();
         // What a detail paints over draws before its panel. A card's quad or picture
@@ -284,7 +280,7 @@ impl GridFixture {
                 let pictures = pictures.iter().map(|picture| (picture.bounds, picture.opacity));
                 let opacity = painted
                     .iter()
-                    .map(|(quad, alpha, _)| (*quad, *alpha))
+                    .copied()
                     .chain(pictures)
                     .filter(|(painted, _)| scaled.contains(&painted.center()))
                     .fold(0., |most: f32, (_, alpha)| most.max(alpha));

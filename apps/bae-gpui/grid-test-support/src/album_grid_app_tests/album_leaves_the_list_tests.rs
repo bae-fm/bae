@@ -54,7 +54,7 @@ async fn the_last_albums_detail_closes_on_the_spring(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_grouped_grids_last_album_leaves_before_the_count_answers(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.click("album-card-album-4-artist-2");
     fixture.allow_motion();
     fixture.change_before_the_count(Albums::grouped(&[2, 1]));
@@ -71,7 +71,7 @@ async fn a_grouped_grid_keeps_its_rows_until_they_answer_as_its_groups_do(
     _cx: &mut TestAppContext,
 ) {
     let mut fixture = GridFixture::open(Albums::grouped(&[2, 2])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     let stays = "album-card-album-2-artist-1";
     let before = fixture.bounds(stays);
     assert!(before.is_some());
@@ -110,7 +110,7 @@ fn sharing_album_seven(first: &[usize]) -> Albums {
 /// middle of a view whose pointer is over the cards.
 async fn album_seven_on_top() -> GridFixture {
     let mut fixture = GridFixture::open(sharing_album_seven(&[1, 2, 3, 4, 5, 6, 7])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.scroll(680.);
     fixture
 }
@@ -151,7 +151,7 @@ async fn a_grouped_grid_with_a_failed_read_rests_until_its_groups_answer(_cx: &m
 /// A grid grouped by artist over `albums`, scrolled until the card `on_top` is on top.
 async fn grouped_with_on_top(albums: Albums, on_top: &'static str) -> GridFixture {
     let mut fixture = GridFixture::open(albums).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     while fixture.bounds(on_top).is_none() {
         fixture.scroll(300.);
     }

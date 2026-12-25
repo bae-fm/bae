@@ -800,9 +800,9 @@ impl GridFixture {
         });
     }
 
-    /// Turn grouping by artist on or off, as the library's heading does.
-    pub(crate) fn group_by_artist(&mut self, grouped: bool) {
-        self.ask_to_group(grouped);
+    /// Turn grouping by artist on, as the library's heading does.
+    pub(crate) fn group_by_artist(&mut self) {
+        self.ask_to_group(true);
         self.settle();
     }
 

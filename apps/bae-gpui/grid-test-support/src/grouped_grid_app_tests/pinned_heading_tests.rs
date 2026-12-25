@@ -9,7 +9,7 @@ const NEXT_HEADING: &str = "artist-group-heading-artist-2";
 #[gpui::test]
 async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.within(scroll_budget(), |fixture| fixture.scroll(700.));
     assert_eq!(fixture.bounds(FIRST).expect("the strip stays").origin.y, Pixels::ZERO);
     let next = fixture.bounds(NEXT_HEADING).expect("the next heading is in view");
@@ -29,7 +29,7 @@ async fn stays_and_is_pushed(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn stays_through_a_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.within(scroll_budget(), |fixture| fixture.scroll(210.));
     // The detail takes the third row out of view, so the list reads a shorter
     // window.
@@ -56,7 +56,7 @@ async fn stays_through_a_detail(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn an_open_detail_covers_the_strip(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[9, 9])).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.click("album-card-album-1-artist-1");
     let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
     fixture.scroll(f32::from(top));
@@ -71,7 +71,7 @@ async fn an_open_detail_covers_the_strip(_cx: &mut TestAppContext) {
 async fn strip_keeps_to_the_grids_column(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[30, 30])).await;
     fixture.window.resize(size(px(1600.), px(600.)));
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     fixture.within(scroll_budget(), |fixture| fixture.scroll(100.));
     let pinned = fixture.bounds(FIRST).expect("the strip stays");
     assert_eq!((pinned.origin.x, pinned.size.width), (px(180.), px(1240.)));

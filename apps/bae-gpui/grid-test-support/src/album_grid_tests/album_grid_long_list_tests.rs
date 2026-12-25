@@ -21,7 +21,7 @@ async fn grouped_pass(_cx: &mut TestAppContext) {
 async fn pass(albums: Albums, by_artist: bool, first_card: &'static str) {
     let mut fixture = GridFixture::open(albums).await;
     if by_artist {
-        fixture.group_by_artist(true);
+        fixture.group_by_artist();
     }
     assert!(fixture.bounds(first_card).is_some());
     fixture.work();

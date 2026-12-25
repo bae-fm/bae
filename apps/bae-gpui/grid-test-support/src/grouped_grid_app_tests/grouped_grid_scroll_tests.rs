@@ -47,7 +47,7 @@ fn sweep(fixture: &mut GridFixture, from: Pixels, step: Pixels) -> Pixels {
 
 async fn scroll_both_ways(open_shared: bool) {
     let mut fixture = GridFixture::open(shared_by_three_artists()).await;
-    fixture.group_by_artist(true);
+    fixture.group_by_artist();
     if open_shared {
         fixture.within(opening_budget("Press a card"), |fixture| {
             fixture.click("album-card-album-20-artist-1");

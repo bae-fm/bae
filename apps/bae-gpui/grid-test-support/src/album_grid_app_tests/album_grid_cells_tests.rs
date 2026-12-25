@@ -17,7 +17,7 @@ async fn grouped_card_credits(_cx: &mut TestAppContext) {
         groups: vec![("Mara Quill".into(), albums)],
     })
     .await;
-    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist(true));
+    fixture.within(grouping_budget(), |fixture| fixture.group_by_artist());
     let names =
         |read: Vec<(String, String)>| read.into_iter().map(|(_, name)| name).collect::<Vec<_>>();
     assert_eq!(
