@@ -166,7 +166,7 @@ struct MacMainWindowContainer: View {
         }
         .macLayers(layers)
         .overlay {
-            MacSearchOverlay(
+            MacSearchCardContainer(
                 searchText: $searchText,
                 place: searchFieldPlace
             )

@@ -12,7 +12,7 @@ struct MacSearchCard: View {
     @CountsBody(MacSearchCard.self)
     private var countsBody
 
-    /// The card's width, which the overlay reads to align it under the field.
+    /// The card's width, which its container reads to align it under the field.
     static let width: CGFloat = 440
 
     let results: SearchResults

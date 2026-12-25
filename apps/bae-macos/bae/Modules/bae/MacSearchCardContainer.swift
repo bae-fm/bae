@@ -7,8 +7,8 @@ import SwiftUI
 /// The search's results card under the title bar's field, while the card shows
 /// and the live search has results. It reads the results itself, so a new set
 /// redraws the card and not the window.
-struct MacSearchOverlay: View {
-    @CountsBody(MacSearchOverlay.self)
+struct MacSearchCardContainer: View {
+    @CountsBody(MacSearchCardContainer.self)
     private var countsBody
 
     @Environment(UiStore.self)

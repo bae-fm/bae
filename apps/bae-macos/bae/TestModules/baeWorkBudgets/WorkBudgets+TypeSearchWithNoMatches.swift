@@ -11,10 +11,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the card's overlay reads the live search and draws the No matches card under the field",
+                "the card's container reads the live search and draws the No matches card under the field",
                 [
                     "MacSearchCard": [.body: 2],
-                    "MacSearchOverlay": [.body: 2],
+                    "MacSearchCardContainer": [.body: 2],
                 ]
             ),
         ]

@@ -11,9 +11,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "the card's overlay reads the live search, so it draws as the card shows, takes the result and reports its measured height",
+                "the card's container reads the live search, so it draws as the card shows, takes the result and reports its measured height",
                 [
-                    "MacSearchOverlay": [.body: 3]
+                    "MacSearchCardContainer": [.body: 3]
                 ]
             ),
             (
