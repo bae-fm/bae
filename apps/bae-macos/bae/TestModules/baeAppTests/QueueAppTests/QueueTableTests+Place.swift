@@ -82,7 +82,7 @@ extension QueueTableTests {
         try await Self.withContextQueue(context, calls: calls) {
             table,
             host,
-            _ in
+            recorder in
             // A heading and the entries: the third entry is table row 3.
             let payload = try #require(
                 try Self.startDrag(of: table, row: 3)
@@ -91,6 +91,7 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             let before = try Self.placedEntries(of: table)
             #expect(before.first == PlacedEntry(id: "entry-40", top: 0))
+            let bodies = try Self.bodies(recorder)
 
             // Between the entries 42 and 43.
             Self.drop(payload, on: table, at: table.rect(ofRow: 44).minY + 2)
@@ -108,11 +109,20 @@ extension QueueTableTests {
                     "entry-40", "entry-41", "entry-42", "entry-2", "entry-43",
                 ]
             )
+            // The dragged row comes into view from above the screen, so it
+            // alone runs its body.
+            let afterDrop = [bodies[0] + 1, bodies[1]]
+            #expect(try Self.bodies(recorder) == afterDrop)
 
             // The write returns with the lane as it was.
             try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == before)
+            // The row that the drop pushed off the bottom comes back into
+            // view, and it alone runs its body.
+            #expect(
+                try Self.bodies(recorder) == [afterDrop[0] + 1, afterDrop[1]]
+            )
         }
     }
 
@@ -214,7 +224,7 @@ extension QueueTableTests {
         try await Self.withContextQueue(context, calls: calls) {
             table,
             host,
-            _ in
+            recorder in
             // A heading and the entries: the third entry is table row 3.
             let payload = try #require(
                 try Self.startDrag(of: table, row: 3)
@@ -225,6 +235,7 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             let before = try Self.placedEntries(of: table)
             #expect(before.first == PlacedEntry(id: "entry-40", top: 0))
+            let bodies = try Self.bodies(recorder)
 
             // Between the entries 43 and 44.
             Self.drop(payload, on: table, at: table.rect(ofRow: 44).minY + 2)
@@ -243,6 +254,10 @@ extension QueueTableTests {
                     "entry-44",
                 ]
             )
+            // The dragged row comes into view from above the screen, so it
+            // alone runs its body.
+            let afterDrop = [bodies[0] + 1, bodies[1]]
+            #expect(try Self.bodies(recorder) == afterDrop)
 
             // Core's rows arrive in the new order before its write returns.
             var order = context.items
@@ -254,6 +269,7 @@ extension QueueTableTests {
             try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == dropped)
+            #expect(try Self.bodies(recorder) == afterDrop)
         }
     }
 
