@@ -20,6 +20,11 @@ use crate::FakeApp;
 
 const MESSAGE: &str = "Something went wrong.";
 
+/// A message longer than the alert shows at once.
+fn long_message() -> String {
+    (1..=60).map(|line| format!("Row {line} failed.")).collect::<Vec<_>>().join("\n")
+}
+
 struct AlertFixture {
     root: FocusHandle,
     first: FocusHandle,
@@ -175,8 +180,8 @@ async fn destructive_default_does_not_answer_on_return(_cx: &mut TestAppContext)
 #[gpui::test]
 async fn a_long_message_scrolls_above_the_alerts_buttons(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let lines = (1..=60).map(|line| format!("Row {line} failed.")).collect::<Vec<_>>().join("\n");
-    let (_, mut window, counter) = open_alert(&app, AlertButtonRole::Action, "OK", lines).await;
+    let (_, mut window, counter) =
+        open_alert(&app, AlertButtonRole::Action, "OK", long_message()).await;
     let shown = window
         .visual
         .update(|window, _| Bounds { origin: point(px(0.), px(0.)), size: window.viewport_size() });
@@ -202,6 +207,22 @@ async fn a_long_message_scrolls_above_the_alerts_buttons(_cx: &mut TestAppContex
     app.finish();
 }
 
+/// Gives the open alert the details of an error with `causes`.
+fn set_causes(
+    app: &mut FakeApp,
+    handle: WindowHandle<AlertFixture>,
+    causes: impl Into<SharedString>,
+) {
+    let causes = causes.into();
+    handle
+        .update(&mut app.cx, |fixture, _, cx| {
+            fixture.causes = Some(causes);
+            cx.notify();
+        })
+        .unwrap();
+    app.settle().unwrap();
+}
+
 /// The launch and update notices show their alert in a window of this size.
 #[gpui::test]
 async fn long_causes_leave_a_short_message_in_full(_cx: &mut TestAppContext) {
@@ -209,13 +230,7 @@ async fn long_causes_leave_a_short_message_in_full(_cx: &mut TestAppContext) {
     let (handle, mut window, _) = open_alert(&app, AlertButtonRole::Action, "OK", MESSAGE).await;
     window.resize(size(px(480.), px(360.)));
     let causes = (1..=20).map(|line| format!("Cause {line}.")).collect::<Vec<_>>().join("\n");
-    handle
-        .update(&mut app.cx, |fixture, _, cx| {
-            fixture.causes = Some(causes.into());
-            cx.notify();
-        })
-        .unwrap();
-    app.settle().unwrap();
+    set_causes(&mut app, handle, causes);
     let shown = window
         .visual
         .update(|window, _| Bounds { origin: point(px(0.), px(0.)), size: window.viewport_size() });
@@ -232,4 +247,52 @@ async fn long_causes_leave_a_short_message_in_full(_cx: &mut TestAppContext) {
     assert!(message.bottom() <= causes.top());
     window.visual.update(|window, _| window.remove_window());
     app.finish();
+}
+
+/// Presses `key` on an alert whose first answer is in `role`, one with `causes` when there are
+/// any, and checks that the alert takes `answered`.
+async fn assert_a_key_answers(
+    message: impl Into<SharedString>,
+    causes: Option<&'static str>,
+    role: AlertButtonRole,
+    key: &'static str,
+    answered: &'static str,
+) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (handle, mut window, counter) = open_alert(&app, role, "OK", message).await;
+    if let Some(causes) = causes {
+        set_causes(&mut app, handle, causes);
+        counter.take();
+    }
+    window.shortcut(key);
+    app.settle().unwrap();
+    WorkBudget::discrete("Answer the alert with a key").check(&counter.take()).unwrap();
+    assert_eq!(app.cx.read(|cx| handle.read(cx).unwrap().answers.clone()), [answered]);
+    window.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+const CAUSES: &str = "SqliteFailure(DatabaseBusy)\ndatabase is locked";
+
+#[gpui::test]
+async fn return_answers_an_alert_with_a_long_message(_cx: &mut TestAppContext) {
+    assert_a_key_answers(long_message(), None, AlertButtonRole::Action, "enter", "answer").await;
+}
+
+#[gpui::test]
+async fn escape_cancels_an_alert_with_a_long_message(_cx: &mut TestAppContext) {
+    let role = AlertButtonRole::Destructive;
+    assert_a_key_answers(long_message(), None, role, "escape", "cancel").await;
+}
+
+#[gpui::test]
+async fn return_answers_an_alert_with_causes(_cx: &mut TestAppContext) {
+    let role = AlertButtonRole::Action;
+    assert_a_key_answers(MESSAGE, Some(CAUSES), role, "enter", "answer").await;
+}
+
+#[gpui::test]
+async fn escape_cancels_an_alert_with_causes(_cx: &mut TestAppContext) {
+    let role = AlertButtonRole::Destructive;
+    assert_a_key_answers(MESSAGE, Some(CAUSES), role, "escape", "cancel").await;
 }
