@@ -298,6 +298,39 @@ extension QueueTableTests {
         }
     }
 
+    /// Up next is above the screen, and a drop over what's playing from moves
+    /// its entry to Up next's end, up there: the rows on screen stay.
+    @MainActor
+    @Test("an entry dropped past a lane above the screen keeps the rows")
+    func anEntryDroppedPastALaneAboveTheScreenKeepsTheRows() async throws {
+        let calls = Calls()
+        let manual = Lane(Self.numberedEntries(20, prefix: "u"))
+        let context = Lane(Self.numberedEntries(40, prefix: "c"))
+        try await Self.withLaneTable(
+            manual: manual,
+            context: context,
+            calls: calls
+        ) { table, host, _ in
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 1)
+            )
+            // Past Up next's heading and twenty entries, and Playing from's
+            // heading.
+            try Self.scroll(table, toRow: 25, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.placedEntries(of: table)
+            #expect(before.first == PlacedEntry(id: "c-3", top: 0))
+
+            Self.drop(payload, on: table, at: table.rect(ofRow: 27).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.below(entryId: "u-19")
+            #expect(calls.reorders.all == ["u-0 \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            #expect(try Self.placedEntries(of: table) == before)
+            await calls.releaseWrites()
+        }
+    }
+
     /// Shows the queue with `context` as its only lane with entries, settled,
     /// and runs `body` with its table.
     @MainActor
