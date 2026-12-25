@@ -7,7 +7,12 @@ use bae_gpui_bae_kit_services::{
 use gpui::{Context, Pixels, RenderImage, Task};
 
 enum State<H> {
-    Loading { demand: ImageRequest<H>, _task: Task<()> },
+    Loading {
+        demand: ImageRequest<H>,
+        _task: Task<()>,
+        /// The same picture at the size it was asked for before.
+        previous: Option<Arc<RenderImage>>,
+    },
     Missing,
     Ready(Arc<RenderImage>),
     Failed(ImageFailure),
@@ -49,6 +54,24 @@ impl<H: ImageCore> PictureLoad<H> {
         Self { images: images.clone(), source, pixels, fit, scale, turn, state }
     }
 
+    /// Ask for the same picture for a slot `side` points wide at `scale`. Until the library
+    /// answers, the load gives the picture at the size it had.
+    pub fn resized<T: 'static>(
+        self,
+        side: Pixels,
+        scale: f32,
+        cx: &Context<T>,
+        receive: impl FnOnce(&mut T, ImageResult, &mut Context<T>) + 'static,
+    ) -> Self {
+        let shown = self.image().cloned();
+        let Self { images, source, fit, turn, .. } = self;
+        let mut load = Self::ask(&images, source, side, fit, scale, turn, cx, receive);
+        if let State::Loading { previous, .. } = &mut load.state {
+            *previous = shown;
+        }
+        load
+    }
+
     /// Whether this load asked for `source` of the same library at the size
     /// `side` points take at `scale`, for a slot that shows it as `fit` says.
     pub fn asks_for(
@@ -59,11 +82,20 @@ impl<H: ImageCore> PictureLoad<H> {
         fit: BridgePictureFit,
         scale: f32,
     ) -> bool {
-        self.images.same_store(images)
-            && self.source == *source
-            && self.fit == fit
+        self.asks_for_picture(images, source, fit)
             && self.scale == scale
             && self.pixels == ImageStore::<H>::pixel_width(side.into(), scale)
+    }
+
+    /// Whether this load asked for `source` of the same library, at any size, for a slot that
+    /// shows it as `fit` says.
+    pub fn asks_for_picture(
+        &self,
+        images: &ImageStore<H>,
+        source: &ImageContent,
+        fit: BridgePictureFit,
+    ) -> bool {
+        self.images.same_store(images) && self.source == *source && self.fit == fit
     }
 
     pub fn set_turn(&mut self, turn: ImageTurn) {
@@ -106,13 +138,16 @@ impl<H: ImageCore> PictureLoad<H> {
     ) -> State<H> {
         let demand = images.request(source.clone(), pixels, fit, turn);
         let task = demand.present(cx, receive);
-        State::Loading { demand, _task: task }
+        State::Loading { demand, _task: task, previous: None }
     }
 
+    /// The picture to show now: the one asked for, or while it loads, the one that
+    /// [`PictureLoad::resized`] kept.
     pub fn image(&self) -> Option<&Arc<RenderImage>> {
         match &self.state {
             State::Ready(image) => Some(image),
-            _ => None,
+            State::Loading { previous, .. } => previous.as_ref(),
+            State::Missing | State::Failed(_) => None,
         }
     }
 

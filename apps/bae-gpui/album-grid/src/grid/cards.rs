@@ -141,18 +141,17 @@ impl<H: ImageCore> Slot<H> {
             return;
         }
         let answered = key.clone();
-        self.cover = Some(PictureLoad::ask(
-            images,
-            source,
-            side,
-            fit,
-            scale,
-            ImageTurn::Visible,
-            cx,
-            move |grid: &mut GpuiAlbumGrid<H>, answer, cx| {
-                grid.cover_answered(&answered, answer, cx)
-            },
-        ));
+        let receive = move |grid: &mut GpuiAlbumGrid<H>, answer, cx: &mut Context<_>| {
+            grid.cover_answered(&answered, answer, cx)
+        };
+        let same = self.cover.take().filter(|load| load.asks_for_picture(images, &source, fit));
+        self.cover = Some(match same {
+            Some(load) => load.resized(side, scale, cx, receive),
+            None => {
+                let turn = ImageTurn::Visible;
+                PictureLoad::ask(images, source, side, fit, scale, turn, cx, receive)
+            }
+        });
     }
 }
 

@@ -1282,8 +1282,9 @@ An animated change of the grid, including the side pane's toggle, begins its
 springs once its one layout has built and placed the views the motion moves, so
 a slow first layout skips no part of the spring. The change then runs with no
 layout of the grid on any frame, and every frame draws each card in view at the
-size and place the motion gives it, never blank. Every frame draws the open
-detail only inside its row.
+size and place the motion gives it, never blank. A card whose size changes keeps
+showing its cover, scaled to the card, until bae has decoded the cover at the new
+size. Every frame draws the open detail only inside its row.
 On every frame of a detail's opening and closing, the panel shows as the board
 draws it, a rounded rectangle with its border and shadow, at the height the
 motion gives it. Cards and artist headings draw over each other as they slide,

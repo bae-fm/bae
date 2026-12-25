@@ -2,7 +2,7 @@ use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
-    grid_motion_frame::{holds, shares},
+    grid_motion_frame::{covers_keep_their_size_and_picture, holds, shares},
     grid_window::WIDTH,
 };
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
@@ -29,6 +29,25 @@ async fn column_change_keeps_top_slot(_cx: &mut TestAppContext) {
     let back = change(&mut fixture, WIDTH);
     assert_eq!(change(&mut fixture, 560.), narrow);
     assert_eq!(change(&mut fixture, WIDTH), back);
+    fixture.finish();
+}
+
+/// A card that another column count resizes keeps painting its cover, at the card's new size,
+/// while the library has yet to answer the picture of that size.
+#[gpui::test]
+async fn column_change_keeps_covers_until_their_new_size_arrives(_cx: &mut TestAppContext) {
+    const CARD: &str = "album-card-album-1-";
+    let mut fixture = GridFixture::open(Albums::covered(30)).await;
+    let before = fixture.bounds(CARD).unwrap().size.width;
+    fixture.resize_to_first_draw(560.);
+    assert_ne!(fixture.bounds(CARD).unwrap().size.width, before);
+    assert!(fixture.line.snapshot().images_owed > 0, "the new size is yet to arrive");
+    let (frame, pictures) = (fixture.shown(), fixture.pictures());
+    assert!(frame.shows_middle(frame.cards[CARD].rect));
+    holds(covers_keep_their_size_and_picture(&frame, &pictures));
+    fixture.settle();
+    let (frame, pictures) = (fixture.shown(), fixture.pictures());
+    holds(covers_keep_their_size_and_picture(&frame, &pictures));
     fixture.finish();
 }
 
