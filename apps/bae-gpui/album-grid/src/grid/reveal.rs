@@ -79,7 +79,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         match place_in_rows(self.places.read(cx), order, details, &card) {
             BridgeAlbumGridPlaced::At(position) => {
                 let at = BridgeAlbumGridAnchor::on_card(position as usize, 0., 0.);
-                self.anchor = Some(KeptSlot { at, card: Some(card) });
+                self.keep(Some(KeptSlot { at, card: Some(card) }));
                 self.reveal = next;
             }
             BridgeAlbumGridPlaced::Unanswered => {}
@@ -132,7 +132,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let slot = BridgeAlbumGridSlot::Detail(shown.position() as u64);
         let at = BridgeAlbumGridAnchor { slot, delta: middle - detail.top };
-        self.anchor = Some(KeptSlot { at, card: Some(shown.card().clone()) });
+        let kept = KeptSlot { at, card: Some(shown.card().clone()) };
+        self.keep(Some(kept));
         let grid = cx.entity_id();
         cx.defer(move |cx| cx.notify(grid));
     }

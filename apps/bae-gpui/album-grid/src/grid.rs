@@ -177,6 +177,10 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// The heading over the rows, for a grid that has one.
     heading: Option<AlbumGridHeading>,
     anchor: Option<KeptSlot>,
+    /// The anchor that the content's end kept a change of the columns' width
+    /// from reaching. The next change of the width starts from it. What the
+    /// person chooses ends it.
+    stopped_short_of: Option<KeptSlot>,
     /// What the last draw drew, which stays until the next list can be drawn
     /// with the anchor where it was.
     frame: Option<Frame>,
@@ -294,6 +298,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             offset: 0.,
             heading: None,
             anchor: None,
+            stopped_short_of: None,
             frame: None,
             slots: HashMap::new(),
             posed: HashMap::new(),
@@ -335,10 +340,16 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx.notify();
     }
 
-    /// An album that opens from anywhere but its card ends the picks.
+    /// An album that opens from anywhere but its card ends the picks. Opening
+    /// or closing an album also ends the way back to what a change of the width
+    /// stopped short of, which an album that closes as it leaves the list does
+    /// not.
     fn album_changed(&mut self, album: Option<String>, cx: &mut Context<Self>) {
         if self.album == album {
             return;
+        }
+        if !(album.is_none() && self.open_album_left(cx)) {
+            self.stopped_short_of = None;
         }
         self.album = album;
         self.reveal.take_if(|reveal| self.album.as_deref() != Some(reveal.album_id()));
@@ -395,7 +406,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.stores.selection.update(cx, |selection, cx| selection.clear(cx));
         // The card stays where it is on screen.
         let at = BridgeAlbumGridAnchor::on_card(drawn.position, self.offset, drawn.row_top);
-        self.anchor = Some(KeptSlot { at, card: Some(card.clone()) });
+        self.keep(Some(KeptSlot { at, card: Some(card.clone()) }));
         self.opened = open.then(|| card.clone());
         let album = open.then_some(card.album_id);
         self.stores.ui.update(cx, |ui, cx| ui.select_album(album, cx));
@@ -413,12 +424,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// The slot on top of the drawn rows at the grid's offset.
     fn top_slot(&self) -> Option<KeptSlot> {
         let frame = self.frame.as_ref()?;
+        self.slot_on_top(&|position| frame.card_at(position))
+    }
+
+    /// The slot on top of the rows at the grid's offset, with the album that
+    /// `card_at` names at its position.
+    fn slot_on_top(&self, card_at: &dyn Fn(usize) -> Option<AlbumCard>) -> Option<KeptSlot> {
+        let frame = self.frame.as_ref()?;
         let at = BridgeAlbumGridAnchor::on_top(&frame.rows, self.offset)?;
-        Some(KeptSlot::reading(
-            at,
-            &|position| frame.card_at(position),
-            self.shown.as_ref().map(detail::ShownDetail::card),
-        ))
+        Some(KeptSlot::reading(at, card_at, self.shown.as_ref().map(detail::ShownDetail::card)))
     }
 
     /// The person scrolls to `offset`: the slot then on top is the one the
@@ -434,7 +448,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             motion.scroll(offset - self.offset);
         }
         self.offset = offset;
-        self.anchor = self.top_slot();
+        let top = self.top_slot();
+        self.keep(top);
         cx.notify();
     }
 

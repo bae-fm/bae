@@ -241,6 +241,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.places.read(cx).answer(&self.open_request(order)?)?.as_ref().ok()?.as_ref()
     }
 
+    /// Whether core places the open album's card nowhere in the drawn order.
+    pub(super) fn open_album_left(&self, cx: &gpui::App) -> bool {
+        self.frame
+            .as_ref()
+            .and_then(|frame| self.open_request(&frame.listed.order))
+            .is_some_and(|open| matches!(self.places.read(cx).answer(&open), Some(Ok(None))))
+    }
+
     /// The group whose card of the open album shows as open: the one the album's drawn detail
     /// stands in, or until the grid draws that detail, the one core places the card in.
     fn open_section<'a>(&'a self, order: &AlbumOrder, cx: &'a gpui::App) -> Option<&'a str> {
@@ -333,18 +341,19 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// Follow core's places in the order about to be drawn, of the card on top,
-    /// of the open album's card and of the card under the drawn detail, and in
-    /// the order drawn now of the open album's card, and have the list's window
-    /// mark the rows of the detail cards and of the card on top.
+    /// of the one a change of the width stopped short of, of the open album's
+    /// card and of the card under the drawn detail, and in the order drawn now
+    /// of the open album's card, and have the list's window mark the rows of
+    /// the detail cards and of the card on top.
     fn follow_places(&mut self, order: &AlbumOrder, cx: &mut Context<Self>) {
-        let anchored = self
-            .anchor
-            .as_ref()
-            .and_then(|kept| kept.card.as_ref())
-            .map(|card| Self::place_request(order, card.clone()));
+        let request = |kept: &Option<KeptSlot>| {
+            let card = kept.as_ref()?.card.clone()?;
+            Some(Self::place_request(order, card))
+        };
         let drawn = self.frame.as_ref().map(|frame| &frame.listed.order);
         let wanted: Vec<_> = [
-            anchored,
+            request(&self.anchor),
+            request(&self.stopped_short_of),
             self.open_request(order),
             self.detail_request(order),
             drawn.and_then(|drawn| self.open_request(drawn)),
@@ -470,6 +479,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> (Option<MeasuredDetail>, Option<Wanted>) {
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
+        let width_changed =
+            self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -482,6 +493,19 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         // A change keeps the slot on top, also before the person first scrolls.
         if self.anchor.is_none() {
             self.anchor = self.top_slot();
+        }
+        // A list in another order ends the way back to what a change of the
+        // width stopped short of.
+        let drawn = self.frame.as_ref().map(|frame| &frame.listed);
+        if next
+            .as_ref()
+            .is_some_and(|(listed, _)| listed.change_from(drawn) == BridgeAlbumGridChange::Order)
+        {
+            self.stopped_short_of = None;
+        }
+        if let (true, Some(order), Some(frame)) = (width_changed, &order, &self.frame) {
+            let rows = next.as_ref().map_or(&frame.rows, |(_, rows)| rows).clone();
+            self.width_changes(order, &rows, cx);
         }
         if let Some(order) = &order {
             self.follow_places(order, cx);
@@ -579,7 +603,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.follow_reveal(&order, &details, keeps_scroll, cx);
         }
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
-        self.settle(area, detail.as_ref());
+        self.settle(area, detail.as_ref(), width_changed, cx);
         let open_section = self.open_section(&order, cx).map(str::to_owned);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         let height = frame.settled_view_height(self.offset);
@@ -624,8 +648,15 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     }
 
     /// Size the frame to the grid's area, put the open detail under its card and put
-    /// the anchor where it was on screen, as far as the content allows.
-    fn settle(&mut self, area: BridgeAlbumGridArea, detail: Option<&MeasuredDetail>) {
+    /// the anchor where it was on screen, as far as the content allows. Where
+    /// it does not, another slot becomes the anchor (`anchor_at_stop`).
+    fn settle(
+        &mut self,
+        area: BridgeAlbumGridArea,
+        detail: Option<&MeasuredDetail>,
+        width_changed: bool,
+        cx: &gpui::App,
+    ) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.area = area;
@@ -644,6 +675,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         });
         let anchor = self.anchor.as_ref().map(|kept| kept.at);
         self.offset = area.stand_keeping(anchor, &frame.rows, self.offset).offset;
+        self.anchor_at_stop(width_changed, cx);
     }
 }
 
@@ -663,7 +695,11 @@ pub(super) fn place_in_rows(
 }
 
 /// What core's latest answer says of where `card` is in `order`.
-fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> BridgeAlbumGridPlaced {
+pub(super) fn placed(
+    places: &AlbumPlaceReads,
+    order: &AlbumOrder,
+    card: &AlbumCard,
+) -> BridgeAlbumGridPlaced {
     let request = AlbumPlaceRequest { order: order.clone(), card: card.clone() };
     match places.answer(&request) {
         None => BridgeAlbumGridPlaced::Unanswered,
