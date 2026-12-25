@@ -26,7 +26,7 @@ extension ShotScene {
         let art = ["cover": "", "back": " back", "disc": " disc"]
         return component(
             id,
-            width: 580,
+            width: 842,
             height: 190,
             images: PreviewData.artImageStore()
         ) {
@@ -41,7 +41,7 @@ extension ShotScene {
                     )
                 }
             )
-            .frame(width: 580, alignment: .leading)
+            .frame(width: 842, alignment: .leading)
         }
     }
 }

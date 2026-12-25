@@ -26,11 +26,7 @@ extension ShotScene {
                 title: { $0.title },
                 onSelect: { _ in },
                 picture: { _ in
-                    PreviewSlot("Picture")
-                        .fixedSize(
-                            horizontal: true,
-                            vertical: false
-                        )
+                    PreviewSlot("Picture").frame(width: 70)
                 }
             )
         }
