@@ -79,7 +79,7 @@ extension MacNoticeTests {
             size: size
         ) { panel in
             let picture = try SnapshotTestSupport.bitmap(of: panel.host)
-            let top = try #require(picture.inkedLines().first?.top)
+            let top = try #require(try picture.inkedLines().first?.top)
             let scale = CGFloat(picture.pixelsHigh) / size.height
             #expect(CGFloat(top) / scale == ThemeSpace.line)
         }

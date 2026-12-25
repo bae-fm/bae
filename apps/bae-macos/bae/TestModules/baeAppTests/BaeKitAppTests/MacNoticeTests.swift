@@ -107,12 +107,7 @@ struct MacNoticeTests {
                     == "Could not reach the cloud."
             )
 
-            let content = try #require(sheet.contentView)
-            let ok = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? NSButton }
-                    .first { $0.title == "OK" }
-            )
+            let ok = try sheet.button(titled: "OK")
             try await notice.interact(.notice(.closeDetails)) {
                 HostedInput.press(ok)
                 try await SnapshotTestSupport.untilSheet(
@@ -247,7 +242,7 @@ struct MacNoticeTests {
                         height: node.height
                     )
                 )
-                let inked = picture.inkedLines().map(\.columns)
+                let inked = try picture.inkedLines().map(\.columns)
                 let first = try #require(inked.map(\.lowerBound).min())
                 let last = try #require(inked.map(\.upperBound).max())
                 let scale = CGFloat(picture.pixelsWide) / node.width

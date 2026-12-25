@@ -123,7 +123,7 @@ struct MacPopoverTests {
                     height: node.height + 8
                 )
             )
-            let lines = picture.inkedLines().map(\.columns)
+            let lines = try picture.inkedLines().map(\.columns)
             try #require(lines.count == 2, "\(lines)")
             let scale = CGFloat(picture.pixelsWide) / (node.width + 8)
             #expect(

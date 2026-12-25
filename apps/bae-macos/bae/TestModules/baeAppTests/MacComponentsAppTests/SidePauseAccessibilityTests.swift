@@ -126,45 +126,61 @@ struct SidePauseAccessibilityTests {
     @Observable
     final class Shown {
         var prompt: BridgeSidePausePrompt?
+        /// The moment the card counts down from, or nil for the system
+        /// clock.
+        var now: Date?
         var answers: [Bool] = []
+
+        /// Shows the card of a pause whose next side starts at `until`.
+        func countDown(to until: Date) {
+            prompt = BridgeSidePausePrompt(
+                id: "side-pause",
+                ended: .sided(sideLetter: "A"),
+                countdown: BridgeCountdown(
+                    key: "core.playback.pause.side_ended.countdown",
+                    until: until
+                )
+            )
+        }
     }
 
     @Test(
         "the countdown counts down each second to zero, and the card answers nothing itself"
     )
     func cardDrawsOnceASecondAndAnswersNothing() async throws {
+        let zero = "The next side starts in 0 seconds."
         let shown = Shown()
         try await HostedComponent.hosting(
             ShownCard(shown: shown),
             size: Self.size
         ) { card in
-            @MainActor
-            func countDown(to until: Date) {
-                shown.prompt = BridgeSidePausePrompt(
-                    id: "side-pause",
-                    ended: .sided(sideLetter: "A"),
-                    countdown: BridgeCountdown(
-                        key: "core.playback.pause.side_ended.countdown",
-                        until: until
-                    )
-                )
-            }
-            @MainActor
-            func untilLine(_ line: String) async throws {
-                try await SnapshotTestSupport.untilWindows {
-                    try card.elements().contains { $0.textWords == line }
-                }
-            }
-            countDown(to: Date().addingTimeInterval(1.9))
-            try await untilLine("The next side starts in 2 seconds.")
-            try await card.interact(.sidePause(.countDown)) {
-                try await untilLine("The next side starts in 1 second.")
-                try await untilLine("The next side starts in 0 seconds.")
-            }
-            // Long past its moment, the line is still at zero.
-            countDown(to: Date().addingTimeInterval(-5))
+            let until = Date(timeIntervalSinceReferenceDate: 0)
+            shown.now = until.addingTimeInterval(-1.9)
+            shown.countDown(to: until)
             try await card.settle()
-            try await untilLine("The next side starts in 0 seconds.")
+            _ = try card.element("The next side starts in 2 seconds.")
+            try await card.interact(.sidePause(.countDown)) {
+                shown.now = until.addingTimeInterval(-0.9)
+            }
+            _ = try card.element("The next side starts in 1 second.")
+            try await card.interact(.sidePause(.countDown)) {
+                shown.now = until
+            }
+            _ = try card.element(zero)
+            // Long past its moment, the line is still at zero.
+            shown.now = until.addingTimeInterval(5)
+            try await card.settle()
+            _ = try card.element(zero)
+
+            // On the system clock the line reaches zero by itself. This comes
+            // after the counted steps: a layout question asked here would not
+            // count again there.
+            shown.now = nil
+            shown.countDown(to: Date().addingTimeInterval(0.5))
+            try await card.settle()
+            try await SnapshotTestSupport.untilWindows {
+                try card.elements().contains { $0.textWords == zero }
+            }
             #expect(shown.answers.isEmpty)
         }
     }
@@ -179,7 +195,18 @@ struct SidePauseAccessibilityTests {
                     keepPausing: .constant(true),
                     onAnswer: { shown.answers.append($0) }
                 )
+                .modifier(ShownClock(shown: shown))
             }
+        }
+    }
+
+    /// Hands the card the test's moment from a body of its own, so that a new
+    /// moment runs no body but those of the views that read the clock.
+    private struct ShownClock: ViewModifier {
+        let shown: Shown
+
+        func body(content: Content) -> some View {
+            content.environment(\.clockNow, shown.now)
         }
     }
 

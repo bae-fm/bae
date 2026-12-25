@@ -711,12 +711,20 @@ extension HarnessWindow {
     /// button comes from the alert's views: the accessibility tree lists no
     /// window for a sheet.
     func button(_ name: String, of panel: NSWindow) throws -> NSButton {
-        let content = try #require(panel.contentView)
+        try panel.button(titled: name)
+    }
+}
+
+extension NSWindow {
+    /// The enabled AppKit button of the window that says `name`, as an alert's
+    /// or a panel's does.
+    func button(titled name: String) throws -> NSButton {
+        let content = try #require(contentView)
         return try #require(
             SnapshotTestSupport.descendants(of: content)
                 .compactMap { $0 as? NSButton }
                 .first { $0.isEnabled && $0.title == name },
-            "the question has no \(name) button"
+            "the window has no \(name) button"
         )
     }
 }
