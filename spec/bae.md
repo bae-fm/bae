@@ -1209,13 +1209,12 @@ of the first column on every frame.
 window lays itself out once, for where the pane ends, and the pane's motion is a
 spring that begins when the window commits that layout, at one time for the pane
 and for every part of the content area that moves with it on the compositor, so
-that however long the layout takes, the screen shows the whole slide. In Arabic
-and Hebrew the pane is at the window's left and slides in from there, and the
-content area keeps its right edge at the window's right edge. The album grid's
-cards, heading and scroll view are such parts, and no frame of the slide lays
-the window out while the grid is the section. Every other screen in the content
-area (Import, the artists and composers lists, a person's page, the other
-sections) follows the slide with no jump. The rounded fill of the card that the artists and
+that however long the layout takes, the screen shows the whole slide. The album
+grid's cards, heading and
+scroll view are such parts, and no frame of the slide lays the window out while
+the grid is the section. Every other screen in the content area (Import, the
+artists and composers lists, a person's page, the other sections) follows the
+slide with no jump. The rounded fill of the card that the artists and
 composers lists, a person's page and a work's page show their detail in is a
 plain layer that the window draws behind the section: it moves and resizes on
 the pane's spring, from where it stands to where the section puts it once the
@@ -1229,7 +1228,9 @@ where the list's width puts it and moves only with that width.
 The page's background shows in the space the pane has still to cover while it
 opens. A pane that opens from closed builds its content once the window has
 sent the slide's first frame to the screen, so that the first frame waits for no
-part of the pane: until then the pane slides in as its plain surface.
+part of the pane: until then the pane slides in as its plain surface. In Arabic
+and Hebrew the pane is at the window's left and slides in from there, and the
+content area keeps its right edge at the window's right edge.
 
 On Windows and Linux the main window lays the title bar across the top, the
 section and the side pane side by side under it, and the playback bar under
