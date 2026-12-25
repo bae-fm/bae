@@ -12,11 +12,14 @@ import android.widget.LinearLayout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
@@ -144,25 +147,28 @@ fun AndroidSeekBar(
     val colors = MaterialTheme.colorScheme
     val hairline = BaeTheme.colors.hairline
     val tintStrong = colors.primary.copy(alpha = ThemeOpacity.tintStrong)
-    AndroidView(
-        modifier = modifier.fillMaxWidth().seekRowLayout(look).countsLayout("AndroidSeekBar"),
-        factory = { viewContext -> PlaybackProgressView(viewContext, look) },
-        update = { view ->
-            view.applyColors(
-                accent = colors.primary.toArgb(),
-                held = tintStrong.toArgb(),
-                track = (if (look == SeekLineLook.LARGE) tintStrong else hairline).toArgb(),
-                text = colors.onSurfaceVariant.toArgb(),
-            )
-            view.bind(
-                line = line,
-                buffered = buffered,
-                words = words,
-                onSeekRatio = onSeekRatio,
-                onToggleRemaining = onToggleRemaining,
-            )
-        },
-    )
+    // The times and the line follow the track's time, not the text.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        AndroidView(
+            modifier = modifier.fillMaxWidth().seekRowLayout(look).countsLayout("AndroidSeekBar"),
+            factory = { viewContext -> PlaybackProgressView(viewContext, look) },
+            update = { view ->
+                view.applyColors(
+                    accent = colors.primary.toArgb(),
+                    held = tintStrong.toArgb(),
+                    track = (if (look == SeekLineLook.LARGE) tintStrong else hairline).toArgb(),
+                    text = colors.onSurfaceVariant.toArgb(),
+                )
+                view.bind(
+                    line = line,
+                    buffered = buffered,
+                    words = words,
+                    onSeekRatio = onSeekRatio,
+                    onToggleRemaining = onToggleRemaining,
+                )
+            },
+        )
+    }
 }
 
 /**

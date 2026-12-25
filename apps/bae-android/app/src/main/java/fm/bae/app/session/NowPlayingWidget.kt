@@ -2,6 +2,7 @@ package fm.bae.app.session
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
@@ -161,20 +162,45 @@ private fun NowPlayingWidgetContent(
         }
         if (content is WidgetContent.Track) {
             Spacer(GlanceModifier.width(ThemeSpace.related))
-            TransportButton(
-                iconRes = if (content.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
-                descriptionRes = if (content.isPlaying) R.string.pause else R.string.play,
-                command = COMMAND_TOGGLE,
-            )
-            Spacer(GlanceModifier.width(ThemeSpace.inline))
-            TransportButton(
-                iconRes = R.drawable.ic_widget_next,
-                descriptionRes = R.string.player_next,
-                command = COMMAND_NEXT,
-            )
+            val buttons = widgetButtons(context.resources.configuration.layoutDirection)
+            buttons.forEachIndexed { index, button ->
+                if (index > 0) Spacer(GlanceModifier.width(ThemeSpace.inline))
+                when (button) {
+                    WidgetButton.PLAY_PAUSE -> {
+                        TransportButton(
+                            iconRes = if (content.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+                            descriptionRes = if (content.isPlaying) R.string.pause else R.string.play,
+                            command = COMMAND_TOGGLE,
+                        )
+                    }
+
+                    WidgetButton.NEXT -> {
+                        TransportButton(
+                            iconRes = R.drawable.ic_widget_next,
+                            descriptionRes = R.string.player_next,
+                            command = COMMAND_NEXT,
+                        )
+                    }
+                }
+            }
         }
     }
 }
+
+/** A button the widget shows beside the track. */
+enum class WidgetButton { PLAY_PAUSE, NEXT }
+
+/**
+ * The widget's buttons, in the order its row places them in [layoutDirection], one of [View]'s. The home screen
+ * mirrors the row from right to left and Glance has no setting for a row's direction, so there the row places Next
+ * first, which shows as Play, Next, as playback controls keep their order.
+ */
+fun widgetButtons(layoutDirection: Int): List<WidgetButton> =
+    if (layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+        listOf(WidgetButton.NEXT, WidgetButton.PLAY_PAUSE)
+    } else {
+        listOf(WidgetButton.PLAY_PAUSE, WidgetButton.NEXT)
+    }
 
 @Composable
 private fun Cover(

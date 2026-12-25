@@ -1,5 +1,6 @@
 package fm.bae.app.widget
 
+import android.view.View
 import fm.bae.app.BaeRobolectricTestRunner
 import fm.bae.app.fakecore.FakeAppHandle
 import fm.bae.app.plainCreditText
@@ -15,7 +16,9 @@ import fm.bae.app.playback.playingState
 import fm.bae.app.playback.removedPlayingState
 import fm.bae.app.playback.title
 import fm.bae.app.session.PlaybackService
+import fm.bae.app.session.WidgetButton
 import fm.bae.app.session.WidgetContent
+import fm.bae.app.session.widgetButtons
 import fm.bae.app.session.widgetContent
 import fm.bae.app.testCoverRef
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +38,7 @@ import uniffi.bae_bridge_playback.BridgePlaybackValueState
  * The widget draws what the open library's player plays: its track, shown as
  * playing only while the player plays it, a track the library no longer holds
  * as removed, and no track when no library is open or the player plays
- * nothing.
+ * nothing. Play and Next keep their order on screen in Arabic and Hebrew.
  */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -87,6 +90,17 @@ class WidgetContentTest {
     @Test
     fun noOpenLibraryShowsNothingPlaying() {
         assertEquals(WidgetContent.NothingPlaying, widgetContent(player = null))
+    }
+
+    @Test
+    fun fromLeftToRightTheWidgetPlacesPlayBeforeNext() {
+        assertEquals(listOf(WidgetButton.PLAY_PAUSE, WidgetButton.NEXT), widgetButtons(View.LAYOUT_DIRECTION_LTR))
+    }
+
+    /** The home screen mirrors the row from right to left, which shows these two as Play, Next. */
+    @Test
+    fun fromRightToLeftTheWidgetPlacesNextBeforePlay() {
+        assertEquals(listOf(WidgetButton.NEXT, WidgetButton.PLAY_PAUSE), widgetButtons(View.LAYOUT_DIRECTION_RTL))
     }
 
     private fun playingPlayer(): BaeCorePlayer =

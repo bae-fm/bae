@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
 import fm.bae.app.ui.appearance.SymbolIcons
@@ -34,33 +37,36 @@ fun AndroidTransport(
 ) {
     val skipGlyph = if (full) ThemeIcon.androidTransport else null
     val skipBox = if (full) FULL_SKIP_BOX else ICON_BUTTON_BAR_BOX
-    Row(
-        modifier = (if (full) Modifier.fillMaxWidth() else Modifier).countsLayout("AndroidTransport"),
-        horizontalArrangement = if (full) Arrangement.Center else Arrangement.Start,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AndroidIconButton(
-            icon = SymbolIcons.SkipPrevious,
-            contentDescription = stringResource(R.string.player_previous),
-            onClick = onPrevious,
-            glyph = skipGlyph,
-            box = skipBox,
-        )
-        if (full) Spacer(modifier = Modifier.width(ThemeSpace.section))
-        AndroidPlayPause(
-            isPlaying = isPlaying,
-            size = if (full) PlayPauseSize.FULL else PlayPauseSize.BAR,
-            waitsOnStorage = waitsOnStorage,
-            onToggle = onPlayPause,
-        )
-        if (full) Spacer(modifier = Modifier.width(ThemeSpace.section))
-        AndroidIconButton(
-            icon = SymbolIcons.SkipNext,
-            contentDescription = stringResource(R.string.player_next),
-            onClick = onNext,
-            glyph = skipGlyph,
-            box = skipBox,
-        )
+    // Playback controls follow time, not text: they keep their order in Arabic and Hebrew.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = (if (full) Modifier.fillMaxWidth() else Modifier).countsLayout("AndroidTransport"),
+            horizontalArrangement = if (full) Arrangement.Center else Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AndroidIconButton(
+                icon = SymbolIcons.SkipPrevious,
+                contentDescription = stringResource(R.string.player_previous),
+                onClick = onPrevious,
+                glyph = skipGlyph,
+                box = skipBox,
+            )
+            if (full) Spacer(modifier = Modifier.width(ThemeSpace.section))
+            AndroidPlayPause(
+                isPlaying = isPlaying,
+                size = if (full) PlayPauseSize.FULL else PlayPauseSize.BAR,
+                waitsOnStorage = waitsOnStorage,
+                onToggle = onPlayPause,
+            )
+            if (full) Spacer(modifier = Modifier.width(ThemeSpace.section))
+            AndroidIconButton(
+                icon = SymbolIcons.SkipNext,
+                contentDescription = stringResource(R.string.player_next),
+                onClick = onNext,
+                glyph = skipGlyph,
+                box = skipBox,
+            )
+        }
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import fm.bae.app.R
@@ -116,32 +119,35 @@ fun AndroidVolumeRow(
     // shows [volume].
     var dragVolume by remember { mutableStateOf<Float?>(null) }
     val scope = rememberCoroutineScope()
-    Row(
-        modifier = Modifier.fillMaxWidth().countsLayout("AndroidVolumeRow"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AndroidIconButton(
-            icon = if (isMuted) SymbolIcons.VolumeOff else SymbolIcons.VolumeUp,
-            contentDescription = stringResource(if (isMuted) R.string.unmute else R.string.mute),
-            onClick = { onSetMuted(!isMuted) },
-            tone = IconTone.MUTED,
-        )
-        AndroidVolumeSlider(
-            value = dragVolume ?: volume,
-            onValueChange = {
-                dragVolume = it
-                onDragVolume(it)
-            },
-            onValueChangeFinished = {
-                dragVolume?.let { level ->
-                    scope.launch {
-                        onSetVolume(level)
-                        // When a new drag started while onSetVolume ran, keep that drag's level.
-                        if (dragVolume == level) dragVolume = null
+    // Mute and the slider follow the level, not the text.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier.fillMaxWidth().countsLayout("AndroidVolumeRow"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AndroidIconButton(
+                icon = if (isMuted) SymbolIcons.VolumeOff else SymbolIcons.VolumeUp,
+                contentDescription = stringResource(if (isMuted) R.string.unmute else R.string.mute),
+                onClick = { onSetMuted(!isMuted) },
+                tone = IconTone.MUTED,
+            )
+            AndroidVolumeSlider(
+                value = dragVolume ?: volume,
+                onValueChange = {
+                    dragVolume = it
+                    onDragVolume(it)
+                },
+                onValueChangeFinished = {
+                    dragVolume?.let { level ->
+                        scope.launch {
+                            onSetVolume(level)
+                            // When a new drag started while onSetVolume ran, keep that drag's level.
+                            if (dragVolume == level) dragVolume = null
+                        }
                     }
-                }
-            },
-            modifier = Modifier.weight(1f),
-        )
+                },
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }

@@ -3,7 +3,6 @@ package fm.bae.app.ui.playback
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.util.LayoutDirection
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -54,7 +53,7 @@ class SeekLineView(
 ) : ViewGroup(context) {
     private val density = resources.displayMetrics.density
 
-    /** Everything that is the line, mirrored as a whole when the layout reads right to left. */
+    /** Everything that is the line, which a disabled line fades as a whole. */
     private val content = LayoutlessGroup(context)
 
     /** The rounded stretch of [content] that clips the track, the held and the played parts. */
@@ -220,7 +219,6 @@ class SeekLineView(
         thumb.layout(-thumbWidth / 2, thumbTop, thumbWidth - thumbWidth / 2, thumbTop + thumbHeight)
         // A layout that keeps the line's size leaves the held parts, and any glide of their ends, as they are.
         if (changed) placeHeld()
-        content.scaleX = if (layoutDirection == LayoutDirection.RTL) -1f else 1f
         place()
     }
 
@@ -312,8 +310,7 @@ class SeekLineView(
     private fun moveTo(x: Float) {
         val lineWidth = trackWidth()
         if (lineWidth == 0) return
-        val along = if (layoutDirection == LayoutDirection.RTL) width - paddingRight - x else x - paddingLeft
-        fraction = (along / lineWidth).toDouble()
+        fraction = ((x - paddingLeft) / lineWidth).toDouble()
         onTrackedTo()
     }
 
@@ -332,10 +329,9 @@ class SeekLineView(
         event: KeyEvent,
     ): Boolean {
         if (!isEnabled) return super.onKeyDown(keyCode, event)
-        val toEnd = if (layoutDirection == LayoutDirection.RTL) -1 else 1
         return when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_RIGHT -> true.also { step(KEY_STEP * toEnd) }
-            KeyEvent.KEYCODE_DPAD_LEFT -> true.also { step(-KEY_STEP * toEnd) }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> true.also { step(KEY_STEP) }
+            KeyEvent.KEYCODE_DPAD_LEFT -> true.also { step(-KEY_STEP) }
             else -> super.onKeyDown(keyCode, event)
         }
     }
