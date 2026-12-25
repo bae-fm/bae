@@ -13,8 +13,8 @@ use bae_gpui::storage_list_failed;
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
-    BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageInspector,
-    BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
+    BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageRow,
+    BridgeStorageRowStatus, BridgeStorageSelection, BridgeStorageSoleRelease,
     BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -39,7 +39,7 @@ use gpui::{
     MouseUpEvent, Pixels, PlatformInput, Point, Subscription,
 };
 
-use super::inspector_window::file;
+use super::inspector_window::{file, inspector};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::english,
@@ -483,12 +483,7 @@ impl WindowStage {
 
     /// Owe the inspector's read of `release`, which has one file named after its id.
     pub(super) fn owe_inspector(storage: &FakeStorage, release: String) {
-        let value = BridgeStorageInspector {
-            transfers: Vec::new(),
-            waiting_file: None,
-            has_files: true,
-            files: vec![file(&release)],
-        };
+        let value = inspector(Vec::new(), vec![file(&release)]);
         let answer = KeyedDetailDelivery { id: Some(release), value: Some(value) };
         storage.inspector_read().owe(Ok(answer));
     }
