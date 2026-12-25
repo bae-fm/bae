@@ -83,8 +83,7 @@ pub(crate) struct DirectedText {
 impl DirectedText {
     /// `line`, which reads in `direction`, as GPUI lays it out in that direction. GPUI reads a
     /// text in the direction of its first strong letter, so a line that reads in another, as a
-    /// line with chips can, goes between the marks of its direction. A strong mark after the
-    /// line's text keeps a space at its end on the side where the line ends.
+    /// line with chips can, goes between the marks of its direction.
     pub(crate) fn new(line: &str, direction: TextDirection) -> Self {
         if !direction.is_rtl() && !BidiInfo::new(line, Some(LTR_LEVEL)).has_rtl() {
             return Self { text: line.to_owned(), skip: 0 };
