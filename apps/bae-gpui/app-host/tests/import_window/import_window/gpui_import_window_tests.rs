@@ -97,27 +97,6 @@ async fn looks_into_a_folder_that_failed_the_scan(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_second_selection_whose_answers_arrive_in_parts_shows_no_row_of_both(
-    _cx: &mut TestAppContext,
-) {
-    let mut stage = SectionStage::open().await;
-    stage.select(&[FIRST]);
-    stage.answer(draft(FIRST, "Northern Sound"));
-
-    stage.select(&[SECOND]);
-    draft(SECOND, "Harbor Songs").answer_all_but_left_out(&stage.candidates);
-    stage.settle();
-    assert!(stage.paints("Northern Sound"), "the folder before stays");
-    assert!(!stage.paints("Harbor Songs"));
-
-    stage.candidates.left_out.answer(SECOND.to_vec(), None);
-    stage.settle();
-    assert!(stage.paints("Harbor Songs"));
-    assert!(!stage.paints("Northern Sound"));
-    stage.finish();
-}
-
-#[gpui::test]
 async fn shows_the_step_of_an_import_that_runs(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
@@ -209,16 +188,19 @@ async fn a_cancelled_drag_takes_in_nothing(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_library_that_closes_during_a_drop_shows_nothing(_cx: &mut TestAppContext) {
+async fn a_refused_drop_is_told_after_the_section_closes(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     let (_directory, first, ..) = dragged();
+    let refusal = BridgeError::config("Test refusal");
+    stage.app.host.line.refuse_next("add_watched_folder", refusal);
     stage.app.host.line.hold("add_watched_folder");
     drop_on_section(&mut stage, vec![first.clone()]);
     stage.close_section();
     stage.app.host.line.release("add_watched_folder");
     stage.settle();
     assert_eq!(stage.calls("add_watched_folder"), [added(&first)]);
-    assert_eq!(stage.error(), None);
+    let line = "Could not add folder: Something went wrong with your settings.";
+    assert_eq!(stage.error().as_deref(), Some(line));
     stage.finish();
 }
 

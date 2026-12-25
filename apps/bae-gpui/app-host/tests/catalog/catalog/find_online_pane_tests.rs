@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::{
-    BridgeCandidateCards, BridgeCatalog, BridgeCatalogApplyStep, BridgeErrorCategory,
-    BridgeIdentifierKind, BridgeIdentifyState, BridgeInternalFailure, BridgeLookupCatalog,
-    BridgeLookupRef, BridgeSearchHead, BridgeSignals, BridgeTextSignal, BridgeYearStatement,
+    BridgeCandidateCards, BridgeCatalog, BridgeCatalogApplyStep, BridgeIdentifierKind,
+    BridgeIdentifyState, BridgeInternalFailure, BridgeLookupCatalog, BridgeLookupRef,
+    BridgeSearchHead, BridgeSignals, BridgeTextSignal, BridgeYearStatement,
 };
 use bae_gpui_fake_core::fake_config;
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -98,31 +98,6 @@ async fn a_wide_table_takes_the_panes_width(_cx: &mut TestAppContext) {
     let mut stage = Stage::sized(vec![row], kinds, px(480.)).await;
 
     assert_eq!(bounds(&mut stage, "pressing-table").size.width, px(480.));
-    stage.window.finish();
-}
-
-#[gpui::test]
-async fn a_failed_pressing_retries_and_is_accepted(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(two_pressings()).await;
-    let error = BridgeError::Diagnostic {
-        category: BridgeErrorCategory::Import,
-        detail: "Provider returned 500".into(),
-    };
-    stage.importer.outcomes.lock().unwrap().push_back(Err(error));
-
-    stage.press_and_answer("Press a row whose read fails", FIRST);
-
-    assert_eq!(stage.picks().len(), 1);
-    let retry = bounds(&mut stage, FIRST_RETRY);
-    assert!(retry.origin.y < bounds(&mut stage, SECOND).origin.y, "the failure is the first's");
-    assert_eq!(stage.times_painted("Retry"), 1);
-
-    stage.press_and_answer("Press Retry", FIRST_RETRY);
-
-    let picks = stage.picks();
-    assert_eq!(picks.len(), 2);
-    assert_eq!(picks[0], picks[1]);
-    assert_eq!(stage.times_painted("Retry"), 0);
     stage.window.finish();
 }
 

@@ -1,10 +1,10 @@
 //! What a person does in a saved release's editor: the sheet, its commands and its search.
 
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeArtistField, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
-    BridgeCatalog, BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
+    theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
+    BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
     BridgeIdentifyState, BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead,
     BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer,
     BridgeShownIdentifyState, BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
@@ -528,50 +528,6 @@ async fn the_record_row_stands_close_under_its_divider(_cx: &mut TestAppContext)
         quads.iter().any(|quad| quad.bounds.origin.y == top && quad.bounds.size.height == line)
     });
     assert!(divided, "no divider at {divider_top}");
-    editor.finish();
-}
-
-#[gpui::test]
-async fn saves_an_added_release_artist(_cx: &mut TestAppContext) {
-    let added = "Guest Four";
-    let mut people = FakePeopleFixtures::default();
-    library_finds(&mut people, added, &[]);
-    catalogs_find(&mut people, added, &[], None);
-    // No track rows, so that the release's artist field is the one artist field.
-    let mut credited = saved(one_side(Vec::new()));
-    credited.album_artists = field_of(&[typed("Guest One")]);
-    let saved_artists: Rc<RefCell<Vec<Option<BridgeArtistField>>>> = Rc::default();
-    let given = saved_artists.clone();
-    let mut editor = SavedEditor::open_with(
-        credited,
-        Fixtures { people, ..Default::default() },
-        |before, edit| {
-            let FakeReleaseEdit::Change(change) = edit else {
-                panic!("the field sends a change of the form, not {edit:?}");
-            };
-            let mut after = before.clone();
-            change_album_people(&mut after, change);
-            after.changed_parts = [ReleaseEditPart::AlbumArtists].into();
-            after.changed = true;
-            Ok(after)
-        },
-        move |editing| {
-            editing.answer_saves(move |form, _| {
-                given.borrow_mut().push(form.album_artists.clone());
-                Ok((ALBUM.into(), form.clone()))
-            })
-        },
-    )
-    .await;
-    editor.press_answering("Open the artist field", "album-artist-field", 1);
-    editor.window.type_keys_then_pass(added, Duration::from_millis(500));
-    editor.press_answering("Add the artist", "pick-list-add", 2);
-    let changes = editor.calls("release_edit.change");
-    assert!(changes.len() == 1 && changes[0].contains(added), "{changes:?}");
-
-    editor.press_answering("Save", SAVE, 2);
-    assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
-    assert_eq!(*saved_artists.borrow(), [field_of(&[typed("Guest One"), typed(added)])]);
     editor.finish();
 }
 

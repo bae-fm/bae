@@ -11,7 +11,7 @@ use bae_gpui_app_host::{
     release_gallery::RELEASE,
 };
 use bae_gpui_bae_kit::{
-    BridgeAlbumDetailRequest, BridgeCreditLine, BridgeCreditedName, BridgePersonAssignment,
+    BridgeAlbumDetailRequest, BridgeArtistField, BridgeCreditLine, BridgeCreditedName,
     BridgePersonLink,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -46,7 +46,7 @@ async fn closes_edit_release(_cx: &mut TestAppContext) {
 async fn saves_release_artist(_cx: &mut TestAppContext) {
     let added = "Guest Four";
     let credited = ["Guest One", "Guest Two", "Guest Three"];
-    let saved_artists: Arc<Mutex<Vec<String>>> = Arc::default();
+    let saved_artists: Arc<Mutex<Option<BridgeArtistField>>> = Arc::default();
     let given = saved_artists.clone();
     let mut app = open(move |library| {
         // No track rows, so that the release's artist field is the one artist field.
@@ -64,12 +64,7 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
             Ok(after)
         });
         library.release_edit_save = Some(Arc::new(move |form, _| {
-            let credits = form.album_artists.iter().flat_map(|field| &field.credits);
-            let names = credits.map(|credit| match &credit.credited.artist {
-                BridgePersonAssignment::Credit { credit } => credit.name.clone(),
-                BridgePersonAssignment::Picked { artist, .. } => artist.name.clone(),
-            });
-            *given.lock().unwrap() = names.collect();
+            given.lock().unwrap().clone_from(&form.album_artists);
             Ok(("album-1".into(), form.clone()))
         }));
         let people = Arc::get_mut(&mut library.people).expect("no session reads the people");
@@ -89,17 +84,20 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("Save")
         .allow_draws(4, "GPUI draws the press, the release and each answer");
     app.interaction(budget, |window| window.click("release-editor-identify-save"));
-    let saved_artists = saved_artists.lock().unwrap().clone();
-    assert_eq!(saved_artists, ["Guest One", "Guest Two", "Guest Three", added]);
+    let changes = app.host.line.arguments("release_edit.change");
+    assert!(changes.len() == 1 && changes[0].contains(added), "{changes:?}");
+    assert_eq!(app.host.line.arguments("save_release_edit"), [format!("{RELEASE}, false")]);
+    let artists = ["Guest One", "Guest Two", "Guest Three", added];
+    assert_eq!(*saved_artists.lock().unwrap(), field_of(&artists.map(typed)));
 
     // Core reads the page again, with the credits the save gave it.
     let mut read = page(1, &[RELEASE], RELEASE);
-    let names = saved_artists.iter().map(|name| BridgeCreditedName {
-        name: name.clone(),
+    let names = artists.map(|name| BridgeCreditedName {
+        name: name.into(),
         join: None,
-        link: Some(BridgePersonLink::Artist { id: name.clone() }),
+        link: Some(BridgePersonLink::Artist { id: name.into() }),
     });
-    read.head.album.artist_line = BridgeCreditLine { names: names.collect() };
+    read.head.album.artist_line = BridgeCreditLine { names: names.into() };
     let request = BridgeAlbumDetailRequest {
         album_id: "album-1".into(),
         chosen_release_id: None,
@@ -110,8 +108,8 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     let painted = app.window.painted_elements().into_iter();
     let links = painted.filter(|(role, ..)| *role == Role::Link).map(|(_, name, _)| name);
     let links: Vec<_> = links.collect();
-    for name in &saved_artists {
-        assert!(links.contains(name), "{links:?}");
+    for name in artists {
+        assert!(links.iter().any(|link| link == name), "{links:?}");
     }
     app.finish();
 }

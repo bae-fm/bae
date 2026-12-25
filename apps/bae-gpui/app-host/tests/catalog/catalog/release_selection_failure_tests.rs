@@ -52,6 +52,10 @@ async fn row_owns_failure_and_retry(_cx: &mut TestAppContext) {
     let line = stage.failure().line;
     assert_eq!(stage.times_painted(&line), 1);
     assert!(!stage.has(SECOND_RETRY));
+    let visual = &mut stage.window.input.visual;
+    let retry = visual.debug_bounds(FIRST_RETRY).expect("the first row retries");
+    let second = visual.debug_bounds(SECOND).expect("the second row shows");
+    assert!(retry.origin.y < second.origin.y, "the failure is the first's");
     stage.press_and_answer("Press Retry", FIRST_RETRY);
     let picks = stage.picks();
     assert_eq!(picks.len(), 2);

@@ -452,7 +452,7 @@ reason = "SwiftUI calls the Mac's drop handler at a drop alone, and the GPUI app
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_library_that_closes_during_a_drop_shows_nothing",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_refused_drop_is_told_after_the_section_closes",
 ]
 reason = "GPUI drops a closed section's state while core still owes it an answer, and a Mac task keeps the state it uses until it ends."
 
@@ -2104,9 +2104,8 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs::a_new_candidate_shows_once_all_reads_returned",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_second_selection_whose_answers_arrive_in_parts_shows_no_row_of_both",
 ]
-reason = "The two apps split these cases into tests differently."
+reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
@@ -2432,16 +2431,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::opens_edit_release",
 ]
 reason = "The GPUI app has a test of Edit in the album's menu and one of the editor that opens, and the Mac's test opens the editor from the menu."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::savesReleaseArtist",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::saves_an_added_release_artist",
-    "apps/bae-gpui/grid-test-support/src/main_window/release_editor_tests.rs::saves_release_artist",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2881,7 +2870,6 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/ReleaseEditingTests/ReleaseSelectionFailureTests.swift::rowOwnsFailureAndRetry",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::a_failed_pressing_retries_and_is_accepted",
     "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::a_failed_pressing_retries_and_is_accepted_over_re_reads",
     "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::retry_replaces_failure",
     "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::row_owns_failure_and_retry",
