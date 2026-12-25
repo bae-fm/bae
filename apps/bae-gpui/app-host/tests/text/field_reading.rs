@@ -17,7 +17,7 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, painted_caret, ComponentWindow},
-    right_to_left_fields::boxes,
+    right_to_left_fields::caret_x,
     test_strings::strings_in,
 };
 
@@ -73,7 +73,7 @@ async fn an_empty_pin_at_the_right_reads_its_caret_at_the_first_box(_cx: &mut Te
 /// Checks that a screen reader reads the caret of `field`, which is empty, at the left edge of
 /// what the field reports for it.
 fn reads_the_caret_where_it_shows(field: &mut Field) {
-    let shown = boxes(field, 0..0)[0].left();
+    let shown = caret_x(field, 0);
     let tree = field.base.input.reader_tree();
     let notes = reader_field(&tree, "Notes");
     let read = notes.text_selection().expect("a caret").bounding_boxes();
