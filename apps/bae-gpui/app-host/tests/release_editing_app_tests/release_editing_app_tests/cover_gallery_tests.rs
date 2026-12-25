@@ -386,11 +386,14 @@ async fn left_shows_the_next_cover_in_hebrew(_cx: &mut TestAppContext) {
     let next = cover_browse("left_arrow_shows_the_back_from_right_to_left");
     sheet.browse(next, "left", back.picture.key.clone());
     assert_eq!(sheet.gallery_requests().last(), Some(&asked(&back.picture.key)));
+    assert!(sheet.shows("2 מתוך 3"));
     let previous = cover_browse("right_arrow_shows_the_front_from_right_to_left");
     sheet.browse(previous, "right", front.clone());
     assert_eq!(sheet.gallery_requests().last(), Some(&asked(front)));
+    assert!(sheet.shows("1 מתוך 3"));
     let again = cover_browse("left_arrow_shows_the_back_again_from_right_to_left");
     sheet.browse(again, "left", back.picture.key.clone());
+    assert!(sheet.shows("2 מתוך 3"));
 
     sheet.save(cover_save("return_saves_the_picture_left_showed"), "enter");
     assert_eq!(sheet.saved.borrow()[..], [selects(&back)]);
