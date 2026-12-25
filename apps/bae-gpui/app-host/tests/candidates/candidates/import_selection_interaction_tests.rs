@@ -134,8 +134,11 @@ async fn a_shift_arrow_back_takes_out_the_release_it_leaves(_cx: &mut TestAppCon
     let mut stage = SidebarStage::open(fixtures).await;
     stage.click("Release 1");
     stage.keys("shift-down");
-    stage.keys("shift-down");
+    stage.counted(import_list_shift_arrow("extend to the row after that"), |stage| {
+        stage.keys("shift-down");
+    });
     assert_eq!(stage.selected().len(), 3);
+    assert_eq!(stage.highlighted(), ["Release 1", "Release 2", "Release 3"]);
     stage.counted(import_list_shift_arrow("take out the release the range leaves"), |stage| {
         stage.keys("shift-up");
     });

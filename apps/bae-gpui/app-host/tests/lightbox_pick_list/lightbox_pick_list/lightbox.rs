@@ -442,24 +442,6 @@ async fn a_screen_reader_keeps_the_stage_through_a_glide(_cx: &mut TestAppContex
     stage.finish();
 }
 
-mod left_goes_to_the_previous_picture_from_left_to_right {
-    use super::*;
-
-    #[gpui::test]
-    async fn an_arrow_key_shows_the_picture_beside(_cx: &mut TestAppContext) {
-        let mut stage = Stage::open(PAIR).await;
-        stage.input("Press Left", 3, "the new name, its picture and the strip", |window| {
-            window.shortcut("left");
-        });
-        assert_eq!(stage.told().0, "back");
-        stage.input("Press Right", 3, "the new name, its picture and the strip", |window| {
-            window.shortcut("right");
-        });
-        assert_eq!(stage.told().0, "front");
-        stage.finish();
-    }
-}
-
 /// The pictures that the Left key and then the Right key show, from the first of three.
 async fn shown_by_left_then_right(language: &'static str) -> [String; 2] {
     let mut stage = Stage::window_in(language, THREE, None).await;
@@ -490,15 +472,6 @@ async fn close_closes_the_lightbox(_cx: &mut TestAppContext) {
     stage.input("Press Close", 2, "the lightbox leaving", |window| {
         window.click("lightbox-close");
     });
-    assert_eq!(stage.told().1, 1);
-    assert!(!stage.open_now());
-    stage.finish();
-}
-
-#[gpui::test]
-async fn escape_closes_the_lightbox(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(PAIR).await;
-    stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
     assert_eq!(stage.told().1, 1);
     assert!(!stage.open_now());
     stage.finish();
@@ -745,13 +718,6 @@ async fn an_arrow_from_retry_keeps_the_keys(_cx: &mut TestAppContext) {
     assert_eq!(stage.told().0, "back");
     stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
     assert_eq!(stage.told().1, 1, "the lightbox takes its keys back as Retry leaves");
-    stage.finish();
-}
-
-#[gpui::test]
-async fn tab_stays_in_the_lightbox(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(PAIR).await;
-    stage.assert_tab_stays_inside();
     stage.finish();
 }
 

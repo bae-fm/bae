@@ -43,6 +43,10 @@ async fn pressing_it_opens_import_settings(_cx: &mut TestAppContext) {
 async fn import_folder_asks_for_a_folder(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
     stage.show_empty_state();
+    assert_eq!(
+        stage.window.painted_words(),
+        ["Add a folder to import music from", "Import folder…", "Add Discogs key…"]
+    );
     stage.counted(import_list_add_folder(), |stage| {
         stage.click_named("Import folder…");
     });

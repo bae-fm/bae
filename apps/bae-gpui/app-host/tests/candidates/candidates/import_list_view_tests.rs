@@ -5,7 +5,7 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeTriageTab};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{
-    import_list_open, import_list_tab, import_list_typing, import_list_view_change,
+    import_list_open, import_list_tab, import_list_typing, import_list_view_change, WorkBudget,
 };
 use gpui::TestAppContext;
 
@@ -19,19 +19,6 @@ fn found(window: &mut HarnessWindow) -> [bool; 3] {
     let painted = window.painted_texts();
     ["Release 1", "Release 2", "Release 3"]
         .map(|release| painted.iter().any(|(words, _)| words == release))
-}
-
-mod opens_import {
-    use super::*;
-
-    #[gpui::test]
-    async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
-        let mut stage = SidebarStage::open(found_releases()).await;
-        assert_eq!(found(&mut stage.window), [true; 3]);
-        assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
-        assert_eq!(stage.calls("view_change"), Vec::<String>::new());
-        stage.finish();
-    }
 }
 
 #[gpui::test]
@@ -57,8 +44,10 @@ async fn opens_import(_cx: &mut TestAppContext) {
 async fn shows_the_empty(name: &'static str, tab: BridgeTriageTab) {
     let mut stage = SidebarStage::open(found_releases()).await;
     stage.counted(import_list_tab("choose a tab"), |stage| stage.click(name));
-    assert!(stage.lists("Nothing here yet"));
-    assert!(!stage.lists("Release 1"));
+    assert_eq!(
+        stage.window.painted_words(),
+        ["Found", "3", "Imported", "0", "Skipped", "0", "Nothing here yet"]
+    );
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
     stage.assert_reads_rows(&on_tab(tab));
     stage.finish();
@@ -96,7 +85,11 @@ async fn changes_order(_cx: &mut TestAppContext) {
     fixtures.pages.set(reversed.clone(), vec![Ok(page(releases(&[3, 2, 1]), (3, 0, 0)))]);
     changes(&mut fixtures, request(), reversed.clone(), Vec::new());
     let mut stage = SidebarStage::open(fixtures).await;
-    stage.open_menu();
+    stage.counted(WorkBudget::discrete("open the list's menu"), SidebarStage::open_menu);
+    stage.window.activate_accessibility();
+    stage.redraw();
+    let newest = stage.window.accessible_node("MenuItemRadio", "Newest first");
+    assert_eq!(newest["aria"]["toggled"], "True");
     stage.counted(import_list_view_change("change the order"), |stage| {
         stage.click("Folder name (Z–A)");
     });

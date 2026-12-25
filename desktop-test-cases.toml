@@ -2122,16 +2122,6 @@ reason = "One GPUI test checks part of what each of two Mac tests checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListGroupTests.swift::expandsAllGroups",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::expand_all_opens_every_group",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::expands_all_groups",
-]
-reason = "Two GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListSplitResizeTests.swift::dragAsksForNothing",
 ]
 gpui = [
@@ -2139,47 +2129,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::a_resize_of_the_split_sends_no_read",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::changesOrder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_order_is_chosen",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::a_press_on_the_menu_button_opens_the_menu",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::changes_order",
-]
-reason = "Three GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::filtersByText",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_row_shows_the_narrowed_count",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::filters_by_text",
-]
-reason = "Two GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListViewTests.swift::showsImported",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::an_empty_tab_says_so",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_view_tests.rs::shows_imported",
-]
-reason = "Two GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowBackTakesOutTheReleaseItLeaves",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests.rs::a_shift_arrow_back_takes_out_the_release_it_leaves",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_selection_interaction_tests_single.rs::shift_arrow_twice_extends_by_two",
-]
-reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2194,26 +2143,6 @@ reason = "The Mac checks the line's words and what VoiceOver reads of it, and tw
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::refreshesFolder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::refresh_reads_the_folder_again",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_watched_folder_tests.rs::refreshes_folder",
-]
-reason = "Two GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::removesFolder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::remove_folder_stops_watching_it",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_watched_folder_tests.rs::removes_folder",
-]
-reason = "Two GPUI tests check what one Mac test checks."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests+Stack.swift::closingTheWindowWithdrawsItsEntries",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertEndsWithTheWindowUnderItsLayer",
 ]
@@ -2221,16 +2150,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::closing_the_window_withdraws_its_entries",
 ]
 reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests.swift::folderLightbox",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/import_window/import_window/modal_focus_tests.rs::folder_lightbox",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::tab_stays_in_the_lightbox",
-]
-reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2543,16 +2462,6 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/release_editor_leaving_tests.rs::cover_picks_keep_their_order",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorPressingAppTests/ReleaseEditorPressingInteractionTests+Media.swift::closesEditorLightbox",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_media_tests.rs::closes_editor_lightbox",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::escape_closes_the_lightbox",
-]
-reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2896,7 +2805,6 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/AddDiscogsKeyButtonTests.swift::pressingItOpensImportSettings",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::add_discogs_key_opens_the_key_settings",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::pressing_it_opens_import_settings",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::add_discogs_key_opens_the_key_settings",
 ]
@@ -3173,7 +3081,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::expand_all_and_collapse_all_need_groups",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::show_in_file_manager_reveals_the_folder",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::a_usable_discogs_takes_the_key_button_away",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::import_folder_asks_for_the_folder_picker",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::a_press_on_the_row_puts_the_caret_in_the_field",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::clearing_empties_the_field",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_filters_dot_is_at_the_left_corner_in_hebrew",

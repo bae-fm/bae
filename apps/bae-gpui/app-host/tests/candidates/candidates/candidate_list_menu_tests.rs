@@ -1,7 +1,7 @@
 //! The candidate list's menu: what it lists, what each line asks, and what an open menu takes up
 //! as the list changes.
 
-use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgeImportListOrder, BridgePendingFilter};
+use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgePendingFilter};
 use bae_gpui_import_window::{ImportListControls, ImportListControlsState};
 use bae_gpui_work_budgets::{import_folder_lines, WorkBudget};
 use gpui::TestAppContext;
@@ -144,14 +144,6 @@ async fn folder_opened(state: ImportListControlsState) -> Stage<ImportListContro
 }
 
 #[gpui::test]
-async fn refresh_reads_the_folder_again(_cx: &mut TestAppContext) {
-    let mut stage = folder_opened(menu_state(entries(0), complete())).await;
-    stage.press_named(WorkBudget::discrete("refresh a folder"), "Refresh");
-    assert_eq!(stage.log(), ["refresh Imports"]);
-    stage.close();
-}
-
-#[gpui::test]
 async fn a_folder_being_refreshed_cannot_be_refreshed_again(_cx: &mut TestAppContext) {
     let mut state = menu_state(entries(0), complete());
     let path = folders(&mut state)[0].folder.path.clone();
@@ -167,23 +159,6 @@ async fn show_in_file_manager_reveals_the_folder(_cx: &mut TestAppContext) {
     let mut stage = folder_opened(menu_state(entries(0), complete())).await;
     stage.press_named(WorkBudget::discrete("reveal a folder"), "Show in file manager");
     assert_eq!(stage.log(), [format!("reveal {:?}", b"/Imports")]);
-    stage.close();
-}
-
-#[gpui::test]
-async fn remove_folder_stops_watching_it(_cx: &mut TestAppContext) {
-    let mut stage = folder_opened(menu_state(entries(0), complete())).await;
-    stage.press_named(WorkBudget::discrete("remove a folder"), "Remove folder");
-    assert_eq!(stage.log(), [format!("remove {:?}", b"/Imports")]);
-    stage.close();
-}
-
-#[gpui::test]
-async fn an_order_is_chosen(_cx: &mut TestAppContext) {
-    let mut stage = opened(menu_state(entries(0), complete())).await;
-    assert_eq!(stage.node("MenuItemRadio", "Newest first")["aria"]["toggled"], "True");
-    stage.press_named(WorkBudget::discrete("choose an order"), "Oldest first");
-    assert_eq!(stage.log(), [format!("sort {:?}", BridgeImportListOrder::OldestFirst)]);
     stage.close();
 }
 
@@ -207,16 +182,6 @@ async fn expand_all_and_collapse_all_need_groups(_cx: &mut TestAppContext) {
     show(&mut stage, "groups arrive", state);
     stage.press_named(WorkBudget::discrete("collapse every group"), "Collapse all");
     assert_eq!(stage.log(), ["groups false"]);
-    stage.close();
-}
-
-#[gpui::test]
-async fn expand_all_opens_every_group(_cx: &mut TestAppContext) {
-    let mut state = menu_state(entries(0), complete());
-    menu(&mut state).has_groups = true;
-    let mut stage = opened(state).await;
-    stage.press_named(WorkBudget::discrete("open every group"), "Expand all");
-    assert_eq!(stage.log(), ["groups true"]);
     stage.close();
 }
 

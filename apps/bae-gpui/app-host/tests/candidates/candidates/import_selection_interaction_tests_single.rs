@@ -116,16 +116,3 @@ async fn shift_arrows_down(_cx: &mut TestAppContext) {
     assert_eq!(stage.calls("keys_between"), Vec::<String>::new());
     stage.finish();
 }
-
-#[gpui::test]
-async fn shift_arrow_twice_extends_by_two(_cx: &mut TestAppContext) {
-    let mut stage = skipped().await;
-    stage.click("Folder 1");
-    stage.keys("shift-down");
-    stage.counted(import_list_shift_arrow("extend to the row after that"), |stage| {
-        stage.keys("shift-down");
-    });
-    assert_eq!(stage.selected(), folders(&[1, 2, 3]));
-    assert_eq!(stage.highlighted(), names(&[1, 2, 3]));
-    stage.finish();
-}

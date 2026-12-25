@@ -11,7 +11,6 @@ use super::stage::{press_of, Log, Stage};
 #[derive(Clone, Copy)]
 enum Read {
     Reading,
-    Empty,
     NoMatches,
     Failed,
 }
@@ -29,7 +28,6 @@ impl Render for States {
         let theme = self.theme.read(cx).theme();
         let content = match self.read {
             Read::Reading => ImportListContent::Reading,
-            Read::Empty => ImportListContent::Empty,
             Read::NoMatches => ImportListContent::NoMatches,
             Read::Failed => ImportListContent::Failed {
                 failure: DisplayError::new("The disk is full.".into()),
@@ -53,13 +51,6 @@ async fn states(read: Read) -> Stage<States> {
 async fn an_unanswered_read_shows_nothing(_cx: &mut TestAppContext) {
     let mut stage = states(Read::Reading).await;
     assert!(stage.words().is_empty(), "{:?}", stage.words());
-    stage.close();
-}
-
-#[gpui::test]
-async fn an_empty_tab_says_so(_cx: &mut TestAppContext) {
-    let mut stage = states(Read::Empty).await;
-    assert_eq!(stage.words(), ["Nothing here yet"]);
     stage.close();
 }
 

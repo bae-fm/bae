@@ -1,8 +1,8 @@
-//! The filter row: typing, clearing, the narrowed count, and presses on the row.
+//! The filter row: typing, clearing and presses on the row.
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgeNarrowedCount, BridgePendingFilter};
+use bae_gpui_bae_kit::{BridgeFolderScanStatus, BridgePendingFilter};
 use bae_gpui_import_window::{GpuiImportFilterRow, ImportListControls};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{point, px, AppContext, Modifiers, TestAppContext};
@@ -63,25 +63,6 @@ async fn clearing_empties_the_field(_cx: &mut TestAppContext) {
         .component
         .counted(WorkBudget::discrete("type a letter"), |window| window.type_text("a"));
     assert_eq!(stage.log(), ["edit ", "edit a"]);
-    stage.close();
-}
-
-#[gpui::test]
-async fn the_row_shows_the_narrowed_count(_cx: &mut TestAppContext) {
-    let mut stage = row("tide").await;
-    stage.change("core counts under the filter", |row, window, cx| {
-        let narrowed = BridgeNarrowedCount { shown: 2, total: 14 };
-        row.show("tide".into(), Some(narrowed), window, cx)
-    });
-    assert!(stage.words().contains(&"2 of 14".to_owned()), "{:?}", stage.words());
-    stage.close();
-}
-
-#[gpui::test]
-async fn a_press_on_the_menu_button_opens_the_menu(_cx: &mut TestAppContext) {
-    let mut stage = row("").await;
-    stage.press(WorkBudget::discrete("open the list's menu"), "import-list-menu");
-    assert!(stage.words().contains(&"Newest first".to_owned()), "{:?}", stage.words());
     stage.close();
 }
 
