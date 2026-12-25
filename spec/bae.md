@@ -4398,13 +4398,13 @@ library no longer holds a picked artist, the field shows a plain credit, and
 core matches that credit to the picked credit at the same place.
 
 **Finding a label or a barcode.** Each label row and barcode row has an id, and
-a change or a removal names its row by that id. A change to a label's name sets
-the name alone, and one to its catalog number sets the number alone. A list can
-lose a row because the person removed it, or because a pick, a reset or another
-write replaced the list. When one replaces the list, a new row with the same
-values as an old row keeps the old row's id, and each other new row gets a new
-id. A removal of a row that the list no longer has changes nothing, and core
-refuses a change of such a row.
+a change or a removal names its row by that id. A change to a label's name keeps
+its catalog number and sets the row's catalog ids as §3.6 says. A change to its
+catalog number keeps its name and ids. A list can lose a row because the person
+removed it, or because a pick, a reset or another write replaced the list. When
+one replaces the list, a new row with the same values as an old row keeps the
+old row's id, and each other new row gets a new id. A removal of a row that the
+list no longer has changes nothing, and core refuses a change of such a row.
 
 **The pressing's fields.** On macOS, Windows and Linux, the editor lists the
 year, the media with each one's count, the labels with their catalog numbers,
