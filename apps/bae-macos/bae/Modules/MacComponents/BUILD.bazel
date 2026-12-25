@@ -133,6 +133,7 @@ bae_swift_library(
         "View+AccessibilityBox.swift",
         "View+HoverPlate.swift",
         "View+OpensWithoutFieldFocus.swift",
+        "View+PictureArrowKeys.swift",
         "WindowCrossfade.swift",
         "WindowNoticeWatch.swift",
     ],

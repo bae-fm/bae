@@ -143,14 +143,16 @@ public struct MacLightbox<Item: LightboxImage>: View {
             onDismiss()
             return .handled
         }
-        .onKeyPress(.leftArrow) {
-            goPrevious()
-            return .handled
-        }
-        .onKeyPress(.rightArrow) {
-            goNext()
-            return .handled
-        }
+        .onPictureArrowKeys(
+            previous: {
+                goPrevious()
+                return .handled
+            },
+            next: {
+                goNext()
+                return .handled
+            }
+        )
         .onAppear { focused = true }
         .onDisappear { load.close() }
         .countsLayout(countsBody)

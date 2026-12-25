@@ -168,12 +168,10 @@ struct MacCoverGallery: View {
             .onChange(of: previewShown, initial: true) { _, shown in
                 if shown { previewFocused = true }
             }
-            .onKeyPress(.leftArrow) {
-                step(to: content?.shown?.neighbors?.previous)
-            }
-            .onKeyPress(.rightArrow) {
-                step(to: content?.shown?.neighbors?.next)
-            }
+            .onPictureArrowKeys(
+                previous: { step(to: content?.shown?.neighbors?.previous) },
+                next: { step(to: content?.shown?.neighbors?.next) }
+            )
             .countsLayout(countsBody)
     }
 

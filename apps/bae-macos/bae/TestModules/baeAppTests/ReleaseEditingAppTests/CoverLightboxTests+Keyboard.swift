@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import FakeCore
 import SwiftUI
 import Testing
@@ -39,10 +40,11 @@ extension CoverLightboxTests {
         }
     }
 
-    /// Hosts the gallery with two remote covers, its images read, and runs
-    /// `body` on its window.
+    /// Hosts the gallery with two remote covers and the fixture's files, laid
+    /// out in `direction`, its images read, and runs `body` on its window.
     func withGallery(
         _ gallery: CoverGalleryFixture,
+        direction: LayoutDirection = .leftToRight,
         _ body: (NSWindow, NSView) async throws -> Void
     ) async throws {
         defer { answers.close() }
@@ -52,11 +54,35 @@ extension CoverLightboxTests {
             gallery
                 .lightboxLayerEnvironment(images)
                 .modalWindows(modals)
-                .frame(width: size.width, height: size.height),
+                .frame(width: size.width, height: size.height)
+                .environment(\.layoutDirection, direction),
             size: size,
             fake: answers,
             body
         )
+    }
+
+    @Test(
+        "Left shows the next cover from right to left",
+        AppHost.foreground
+    )
+    func leftShowsTheNextCoverFromRightToLeft() async throws {
+        var selected: BridgeCoverSelection?
+        let scan = releaseFile(CoverGalleryFixture.localFile)
+        let gallery = CoverGalleryFixture(
+            files: [scan],
+            onSelect: { selected = $0 }
+        )
+        // Front is shown, Booklet is after it and the file is before it.
+        try await withGallery(gallery, direction: .rightToLeft) {
+            window,
+            host in
+            try HostedInput.keyDown(.leftArrow, in: window)
+            try await Wait.untilSettled(window: window, fake: answers)
+            try HostedInput.keyEquivalent(.return, in: host)
+            try await Wait.untilSettled(window: window, fake: answers)
+            #expect(selected == CoverGalleryFixture.booklet.selection)
+        }
     }
 
     /// What has the keyboard focus after each of `steps` presses of Tab:
