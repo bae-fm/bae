@@ -127,6 +127,9 @@ try {
             $stores.found
         }
         $store = @($stores.found)[0].FullName
+        # The database file appears while the app is still making the library, so
+        # the test goes on once the app logs that it has opened the library.
+        Wait-For 60 'the open library' { (Read-AppLog).Contains('Application bootstrap completed') }
 
         # The package is staged when the updater's storage has its folder and no
         # other.
