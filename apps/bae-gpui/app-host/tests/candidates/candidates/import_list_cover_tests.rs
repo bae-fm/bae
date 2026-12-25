@@ -59,8 +59,7 @@ fn turn(table: &mut TableStage, index: usize) -> ImageTurn {
 fn asks(table: &mut TableStage, index: usize) -> usize {
     let slot = BridgePictureSlot { pixels: pixels(table), fit: BridgePictureFit::Cover };
     let asked = format!("{:?}, {slot:?}", cover(index));
-    let calls = table.app.host.line.calls();
-    calls.iter().filter(|call| call.name == "picture" && call.arguments == asked).count()
+    table.calls("picture").iter().filter(|arguments| **arguments == asked).count()
 }
 
 #[gpui::test]
