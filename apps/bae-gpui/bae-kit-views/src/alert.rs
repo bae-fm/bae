@@ -68,7 +68,8 @@ impl GpuiAlertButton {
     }
 }
 
-/// A centered confirmation panel and its optional diagnostics.
+/// A centered confirmation panel and its optional diagnostics. The panel stays inside the
+/// window: a message longer than the room left for it scrolls.
 #[derive(IntoElement)]
 pub struct GpuiAlert {
     pub theme: GpuiTheme,
@@ -98,6 +99,7 @@ impl RenderOnce for GpuiAlert {
         let strong = GpuiThemeTextStyle::STRONG;
         let width =
             PANEL_WIDTH.min(window.viewport_size().width - ThemeSpace::EDGE * 2.).max(px(0.));
+        let max_height = (window.viewport_size().height - ThemeSpace::EDGE * 2.).max(px(0.));
         let text_width = width - (ThemeSpace::EDGE + ThemeSpace::COMPACT) * 2.;
         let centered = self.details.is_none()
             && self.suppression.is_none()
@@ -129,6 +131,7 @@ impl RenderOnce for GpuiAlert {
         icon_semantics.label = Some("alert".into());
         let icon = div()
             .size(ICON_BOX)
+            .flex_shrink_0()
             .mt(-ThemeSpace::HAIRLINE)
             .mx(ThemeSpace::ROW)
             .flex()
@@ -144,6 +147,7 @@ impl RenderOnce for GpuiAlert {
             .aria_label(self.title.clone())
             .when_some(self.message.clone(), |panel, message| panel.aria_description(message))
             .w(width)
+            .max_h(max_height)
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
             .shadow(face_shadow(theme))
@@ -159,12 +163,25 @@ impl RenderOnce for GpuiAlert {
                 div()
                     .mt(ThemeSpace::EDGE - ThemeSpace::HAIRLINE)
                     .mx(ThemeSpace::COMPACT)
+                    .min_h_0()
                     .flex()
                     .flex_col()
                     .gap(ThemeSpace::FIELD_INSET)
                     .when(centered, |text| text.text_center())
                     .child(strong.styled_div(self.bundled_fonts).child(shown_text(title, cx)))
-                    .children(self.message.map(|message| shown_text(message, cx)))
+                    .children(self.message.map(|message| {
+                        // The one part that gives up height in a panel as tall as the window allows.
+                        div()
+                            .id("alert-message")
+                            .debug_selector(|| "alert-message".into())
+                            .min_h_0()
+                            .overflow_y_scroll()
+                            .child(
+                                div()
+                                    .debug_selector(|| "alert-message-text".into())
+                                    .child(shown_text(message, cx)),
+                            )
+                    }))
                     .when(self.spinner, |text| {
                         text.child(
                             div()

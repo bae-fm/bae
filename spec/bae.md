@@ -254,8 +254,10 @@ screens with the same layout, colours and controls, with these differences:
   offers *Share…* (§5.6).
 - The app draws menus, popovers, sheets and alerts inside the window. Sheets
   and alerts use opaque panels in bae's colours. A sheet centres in the
-  window. When a sheet opens another sheet or an alert, bae dims the covered
-  sheet and keeps the window's existing dimming.
+  window. An alert stays inside the window: a message longer than the room
+  left for it scrolls, and the title, the causes and the buttons stay in place.
+  When a sheet opens another sheet or an alert, bae dims the covered sheet and
+  keeps the window's existing dimming.
 - A menu or popover opens beside the control it belongs to and stays inside
   the window. It opens above the control when there is no room below. A press
   outside closes it and does nothing else. It also closes when the window

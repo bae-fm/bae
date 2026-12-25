@@ -12,11 +12,13 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    TestAppContext, Window, WindowHandle,
+    div, point, px, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement, Render,
+    SharedString, Styled, TestAppContext, Window, WindowHandle,
 };
 
 use crate::FakeApp;
+
+const MESSAGE: &str = "Something went wrong.";
 
 struct AlertFixture {
     root: FocusHandle,
@@ -24,6 +26,7 @@ struct AlertFixture {
     cancel: FocusHandle,
     role: AlertButtonRole,
     label: &'static str,
+    message: SharedString,
     answers: Vec<&'static str>,
 }
 
@@ -35,7 +38,7 @@ impl Render for AlertFixture {
         let alert = GpuiAlert {
             theme: GpuiTheme::resolve(Default::default(), window.appearance()),
             title: "Error".into(),
-            message: Some("Something went wrong.".into()),
+            message: Some(self.message.clone()),
             spinner: false,
             details: None,
             suppression: None,
@@ -65,7 +68,9 @@ async fn open_alert(
     app: &FakeApp,
     role: AlertButtonRole,
     label: &'static str,
+    message: impl Into<SharedString>,
 ) -> (WindowHandle<AlertFixture>, HarnessWindow, ViewWorkCounter) {
+    let message = message.into();
     let (counter, opening) = app.cx.update(|cx| {
         let counter = ViewWorkCounter::install(cx);
         let opening = cx.open_window(Default::default(), move |window, cx| {
@@ -78,6 +83,7 @@ async fn open_alert(
                     cancel: cx.focus_handle(),
                     role,
                     label,
+                    message,
                     answers: Vec::new(),
                 }
             })
@@ -96,7 +102,8 @@ async fn open_alert(
 #[gpui::test]
 async fn the_alert_holds_its_words(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (handle, mut window, counter) = open_alert(&app, AlertButtonRole::Action, "OK").await;
+    let (handle, mut window, counter) =
+        open_alert(&app, AlertButtonRole::Action, "OK", MESSAGE).await;
     let panel = window.visual.debug_bounds("alert").unwrap();
     let ok = window.visual.debug_bounds("test-answer").unwrap();
     let cancel = window.visual.debug_bounds("test-cancel").unwrap();
@@ -136,7 +143,7 @@ async fn the_alert_holds_its_words(_cx: &mut TestAppContext) {
 async fn destructive_default_does_not_answer_on_return(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (handle, mut window, counter) =
-        open_alert(&app, AlertButtonRole::Destructive, "Remove from this computer").await;
+        open_alert(&app, AlertButtonRole::Destructive, "Remove from this computer", MESSAGE).await;
     let first = window.visual.debug_bounds("test-answer").unwrap();
     let cancel = window.visual.debug_bounds("test-cancel").unwrap();
     assert_eq!(first.size.width, cancel.size.width);
@@ -155,6 +162,36 @@ async fn destructive_default_does_not_answer_on_return(_cx: &mut TestAppContext)
     assert_eq!(app.cx.read(|cx| handle.read(cx).unwrap().answers.clone()), ["cancel"]);
     app.settle().unwrap();
     assert!(counter.take().is_empty());
+    window.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_long_message_scrolls_above_the_alerts_buttons(_cx: &mut TestAppContext) {
+    let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let lines = (1..=60).map(|line| format!("Row {line} failed.")).collect::<Vec<_>>().join("\n");
+    let (_, mut window, counter) = open_alert(&app, AlertButtonRole::Action, "OK", lines).await;
+    let shown = window
+        .visual
+        .update(|window, _| Bounds { origin: point(px(0.), px(0.)), size: window.viewport_size() });
+    let buttons = |window: &mut HarnessWindow| {
+        ["test-answer", "test-cancel"].map(|button| window.visual.debug_bounds(button).unwrap())
+    };
+    let before = buttons(&mut window);
+    for button in before {
+        assert!(button.is_contained_within(&shown), "{button:?} is outside {shown:?}");
+    }
+    let message = window.visual.debug_bounds("alert-message").unwrap();
+    let text = window.visual.debug_bounds("alert-message-text").unwrap();
+    assert!(text.bottom() > message.bottom());
+
+    // Further than the message is long, so it stops at its last line.
+    window.wheel(message.center(), point(0., -200.));
+    app.settle().unwrap();
+    WorkBudget::discrete("Scroll the alert's message").check(&counter.take()).unwrap();
+    let text = window.visual.debug_bounds("alert-message-text").unwrap();
+    assert_eq!(text.bottom(), message.bottom());
+    assert_eq!(buttons(&mut window), before);
     window.visual.update(|window, _| window.remove_window());
     app.finish();
 }
