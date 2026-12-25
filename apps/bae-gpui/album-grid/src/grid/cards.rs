@@ -269,7 +269,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.follow_motion(before, cx);
         let heading = self.draw_heading(cx);
         let rows_top = area.heading_height(heading.collapse);
-        let view = size(area_size.width, px((area.height - rows_top) as f32));
+        let view = size(area_size.width, px(area.visible_height(heading.collapse) as f32));
         let mut drawn =
             Drawn { heading: heading.element, rows_top: px(rows_top as f32), ..Default::default() };
         let Some(frame) = &self.frame else { return drawn };

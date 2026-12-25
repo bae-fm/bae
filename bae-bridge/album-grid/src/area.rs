@@ -61,7 +61,7 @@ impl BridgeAlbumGridArea {
     }
 
     /// The height the rows show in under the heading at `collapse`.
-    fn visible_height(&self, collapse: f64) -> f64 {
+    pub fn visible_height(&self, collapse: f64) -> f64 {
         self.height - self.heading_height(collapse)
     }
 

@@ -98,7 +98,7 @@ impl Frame {
     /// The height the rows show in under the heading as the last draw placed
     /// it.
     pub(super) fn view_height(&self) -> f64 {
-        self.area.height - self.area.heading_height(self.collapse)
+        self.area.visible_height(self.collapse)
     }
 
     /// The height the rows show in once the grid has settled at `offset`.
@@ -500,7 +500,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if self.frame.is_none() {
             // The list reads the rows that fit before it has answered at all.
             let card = metrics.card_width + cards::row_heights().card_text + ALBUM_GRID_ROW_GAP;
-            let height = area.height - area.open_heading;
+            let height = area.visible_height(0.);
             let fit = metrics.columns as usize * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
             return (None, None);
@@ -626,7 +626,7 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
 
 /// The height `rows` show in once the grid has settled at `offset` in `area`.
 fn view_height_at(area: BridgeAlbumGridArea, rows: &BridgeAlbumGridRows, offset: f64) -> f64 {
-    area.height - area.settle(offset, rows.content_height()).heading_height
+    area.visible_height(area.settle(offset, rows.content_height()).collapse)
 }
 
 /// The positions of the rows a view of `height` shows around `position`.
