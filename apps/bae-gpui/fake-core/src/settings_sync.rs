@@ -22,14 +22,14 @@ pub struct FakeAddDevice {
 struct FollowedPairing {
     id: String,
     statuses: Arc<PullQueue<BridgeAddDeviceStatus>>,
-    /// The device of the request its read delivered last.
-    asking: Option<String>,
+    /// The request its read delivered last.
+    asking: Option<Arc<BridgeAddDeviceRequest>>,
 }
 
 impl FollowedPairing {
     fn answer(&mut self, status: Result<BridgeAddDeviceStatus, BridgeError>) {
         if let Ok(BridgeAddDeviceStatus::Waiting { request: Some(request) }) = &status {
-            self.asking = Some(request.info().device_name);
+            self.asking = Some(request.clone());
         }
         self.statuses.owe(status);
     }
@@ -93,35 +93,6 @@ impl FakeAddDevice {
         });
         Ok(PulledValues::map(source, std::convert::identity))
     }
-
-    pub(super) async fn decide(&self, device_name: &str, approve: bool) -> Result<(), BridgeError> {
-        let (command, status) = if approve {
-            (
-                "approve_add_device",
-                BridgeAddDeviceStatus::Approved { device_name: device_name.into() },
-            )
-        } else {
-            (
-                "decline_add_device",
-                BridgeAddDeviceStatus::Ended { end: BridgeAddDeviceEnd::Declined },
-            )
-        };
-        self.line
-            .write(command, device_name, || {
-                let mut followed = self.followed.lock().unwrap();
-                // The pairing that asked for this device, or the last followed for a decision on a
-                // request that no read delivered.
-                let asked = followed
-                    .iter()
-                    .position(|pairing| pairing.asking.as_deref() == Some(device_name))
-                    .or_else(|| followed.len().checked_sub(1));
-                if let Some(asked) = asked {
-                    followed[asked].answer(Ok(status));
-                }
-                Ok(())
-            })
-            .await
-    }
 }
 
 impl AddDeviceCalls for FakeAddDevice {
@@ -146,7 +117,34 @@ impl AddDeviceCalls for FakeAddDevice {
         request: Arc<BridgeAddDeviceRequest>,
         approve: bool,
     ) -> Result<(), BridgeError> {
-        self.decide(&request.info().device_name, approve).await
+        let device_name = request.info().device_name;
+        let (command, status) = if approve {
+            (
+                "approve_add_device",
+                BridgeAddDeviceStatus::Approved { device_name: device_name.clone() },
+            )
+        } else {
+            (
+                "decline_add_device",
+                BridgeAddDeviceStatus::Ended { end: BridgeAddDeviceEnd::Declined },
+            )
+        };
+        self.line
+            .write(command, &device_name, || {
+                self.followed
+                    .lock()
+                    .unwrap()
+                    .iter_mut()
+                    .find(|pairing| {
+                        pairing.asking.as_ref().is_some_and(|asked| Arc::ptr_eq(asked, &request))
+                    })
+                    .ok_or_else(|| {
+                        BridgeError::internal("No followed pairing delivered this request")
+                    })?
+                    .answer(Ok(status));
+                Ok(())
+            })
+            .await
     }
 }
 

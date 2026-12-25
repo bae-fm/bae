@@ -4,13 +4,13 @@ use bae_gpui_bae_kit::*;
 use bae_gpui_bae_kit_services::{
     AddDeviceCalls, LibrarySessionHandle, LibrarySettings, MembershipReads, RestoreCodeCalls,
 };
-use bae_gpui_bae_kit_store::PulledSubscription;
+use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use bae_gpui_services::{
     desktop_services::DesktopServices, importer::Importer, rating_systems_store::RatingSystemsCalls,
 };
 
 use crate::fake_core_contract::{answer, open, poll};
-use crate::{FakeBridgeHost, FakeSync, OwedAnswers};
+use crate::{FakeAddDevice, FakeBridgeHost, FakeSync, OwedAnswers};
 
 fn command<T, F: Future<Output = Result<T, BridgeError>>>(
     line: &OwedAnswers,
@@ -282,17 +282,30 @@ fn end_add_device() {
     );
 }
 
+/// The read of a pairing whose new device asks to be added, and the request it asks with.
+fn asking(
+    line: &OwedAnswers,
+    pairing: &FakeAddDevice,
+) -> (Arc<PulledValues<BridgeAddDeviceStatus>>, Arc<BridgeAddDeviceRequest>) {
+    let read = pairing.follow_add_device("1".into()).unwrap();
+    let request = BridgeAddDeviceRequest::for_test("Test device", 412_778);
+    pairing.deliver(BridgeAddDeviceStatus::Waiting { request: Some(request.clone()) });
+    drop(answer(line, read.clone().next()).unwrap());
+    (read, request)
+}
+
 #[test]
 fn approve_device() {
     let host = host();
     let handle = open(&host, "library-1");
     let settings = handle.settings();
     let pairing = &settings.personal.pairing;
+    let (read, request) = asking(handle.answers(), pairing);
     change(
         handle.answers(),
         "approve_add_device",
-        pairing.follow_add_device("1".into()).unwrap(),
-        || pairing.decide("Test device", true),
+        read,
+        || pairing.clone().decide_add_device(request.clone(), true),
         |status, ()| {
             assert!(
                 matches!(status, BridgeAddDeviceStatus::Approved { device_name } if device_name == "Test device")
@@ -307,11 +320,12 @@ fn decline_device() {
     let handle = open(&host, "library-1");
     let settings = handle.settings();
     let pairing = &settings.personal.pairing;
+    let (read, request) = asking(handle.answers(), pairing);
     change(
         handle.answers(),
         "decline_add_device",
-        pairing.follow_add_device("1".into()).unwrap(),
-        || pairing.decide("Test device", false),
+        read,
+        || pairing.clone().decide_add_device(request.clone(), false),
         |status, ()| {
             assert!(matches!(
                 status,
