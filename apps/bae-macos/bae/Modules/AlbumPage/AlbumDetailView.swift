@@ -136,7 +136,10 @@ public struct AlbumDetailView: View, Equatable {
                         queue.addToQueue(detail.tracks.map(\.id))
                     },
                     onEdit: {
-                        presentReleaseEditor(release: selectedDetail)
+                        presentReleaseEditor(
+                            release: selectedDetail,
+                            albumTitle: detail.album.title
+                        )
                     },
                     onOpenStorage: {
                         presentReleaseStorageSheet(
@@ -281,9 +284,11 @@ extension AlbumDetailView {
     }
 
     /// Open the one release editor on `release`, as the library holds it.
-    private func presentReleaseEditor(release: ReleaseDetail) {
+    private func presentReleaseEditor(
+        release: ReleaseDetail,
+        albumTitle: String
+    ) {
         let releaseId = release.id
-        let displayName = release.displayName
         let currentAlbumId = albumId
         let releaseEditor = releaseEditor
         editTask.replace(counting: commandCount) {
@@ -295,7 +300,7 @@ extension AlbumDetailView {
                 ) { _ in
                     MacAlbumEdit(
                         releaseId: releaseId,
-                        displayName: displayName,
+                        albumTitle: albumTitle,
                         opened: opened,
                         commands: releaseEditor.editCommands(),
                         onSaved: { albumId in

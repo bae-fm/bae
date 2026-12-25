@@ -33,6 +33,13 @@ struct ReleaseEditorInteractionTests {
             let words = try run.layerWords(in: sheet)
             #expect(words.contains("Edit release"))
             let fields = try AccessibilityTree.layerNodes(in: sheet)
+            // The line under the header's title names the album.
+            let texts = fields.compactMap(\.textWords)
+            let heading = try #require(texts.firstIndex(of: "Edit release"))
+            #expect(
+                texts.dropFirst(heading + 1).first
+                    == EditorFixture.album.album.title
+            )
             try EditorFixture.expectTitle(
                 EditorFixture.album.album.title,
                 in: sheet,

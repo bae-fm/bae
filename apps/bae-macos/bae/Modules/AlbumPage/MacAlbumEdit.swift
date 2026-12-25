@@ -11,7 +11,7 @@ struct MacAlbumEdit: View {
     @CountsBody(MacAlbumEdit.self)
     private var countsBody
 
-    let displayName: String
+    let albumTitle: String
     let onClose: @MainActor @Sendable () -> Void
     /// The save landed; receives the album the release is on after it.
     let onSaved: @MainActor @Sendable (String) -> Void
@@ -23,7 +23,7 @@ struct MacAlbumEdit: View {
 
     init(
         releaseId: String,
-        displayName: String,
+        albumTitle: String,
         opened: OpenedReleaseEdit,
         commands: ReleaseEditCommands,
         onSaved: @escaping @MainActor @Sendable (String) -> Void,
@@ -35,21 +35,21 @@ struct MacAlbumEdit: View {
                 opened: opened,
                 commands: commands
             ),
-            displayName: displayName,
+            albumTitle: albumTitle,
             onSaved: onSaved,
             onClose: onClose
         )
     }
 
-    /// The sheet over `session`, the editor of the release `displayName`
-    /// names.
+    /// The sheet over `session`, the editor of a release of the album titled
+    /// `albumTitle`.
     init(
         session: ReleaseMetadataEditSession,
-        displayName: String,
+        albumTitle: String,
         onSaved: @escaping @MainActor @Sendable (String) -> Void,
         onClose: @escaping @MainActor @Sendable () -> Void
     ) {
-        self.displayName = displayName
+        self.albumTitle = albumTitle
         self.onClose = onClose
         self.onSaved = onSaved
         _session = State(initialValue: session)
@@ -61,7 +61,7 @@ struct MacAlbumEdit: View {
             ScrollView {
                 ReleaseEditorView(
                     session: session,
-                    displayName: displayName,
+                    displayName: albumTitle,
                     onPlayTrack: playTrack,
                     images: .release,
                     onSaved: onSaved
@@ -104,7 +104,7 @@ struct MacAlbumEdit: View {
     }
 
     private var header: some View {
-        MacModalHeader(title: "Edit release", subtitle: displayName) {
+        MacModalHeader(title: "Edit release", subtitle: albumTitle) {
             MacButton("Close") { onClose() }
                 .keyboardShortcut(.cancelAction)
         }

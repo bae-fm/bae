@@ -328,7 +328,7 @@ extension ShotScene {
             opened(
                 over: MacAlbumEdit(
                     session: session,
-                    displayName: "Northbound",
+                    albumTitle: "Northbound",
                     onSaved: { _ in },
                     onClose: {}
                 )
