@@ -112,6 +112,32 @@ struct AlbumGridStoppedShortWindowTests {
         }
     }
 
+    @Test("an album leaving with its detail on top keeps the row on top")
+    func anAlbumLeavingWithItsDetailOnTopKeepsTheRowOnTop() async throws {
+        try await Self.open { run in
+            try await Self.resize(run, to: Self.home)
+            let first = try #require(
+                run.recording.cardRows().first?.first?.title
+            )
+            _ = try await run.click(card: first, then: .open)
+            try await run.scroll(by: 500)
+            let pass = try #require(run.recording.passes().last)
+            try #require(pass.anchor == "detail", "on top: \(pass.anchor)")
+            let albumId = try run.albumId(of: first)
+            let albums = try #require(run.handle.albumArea)
+            _ = try await run.closingDetail {
+                albums.removeFromList(albumId)
+            }
+            let onTop = try Self.cardOnTop(run)
+            let stood = try Self.screenTop(of: onTop, in: run)
+
+            // The grid keeps what shows now on top through a new column
+            // count.
+            try await Self.resize(run, to: Self.stopping)
+            #expect(abs(try Self.screenTop(of: onTop, in: run) - stood) < 0.5)
+        }
+    }
+
     /// Where a window stopped short with an album open.
     private struct StoppedShort {
         /// The open album's title.

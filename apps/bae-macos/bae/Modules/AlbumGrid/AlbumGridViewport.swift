@@ -415,6 +415,15 @@ final class AlbumGridViewport {
         applyAndRequestLayout()
     }
 
+    /// The open detail closes. An anchor still on it, which no card took
+    /// over, names a slot that the rows are about to drop, so the grid keeps
+    /// no slot on top.
+    func releaseDetailAnchor() {
+        if case .detail = state.anchor?.shows {
+            state.anchorMoved(to: nil)
+        }
+    }
+
     /// The album on top has left the list: the grid keeps no slot on top, and
     /// its scroll stays at its offset.
     func albumOnTopLeft() {
