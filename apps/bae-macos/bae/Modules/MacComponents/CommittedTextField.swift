@@ -432,8 +432,7 @@ public struct CommittedTextField: View {
                     name: name,
                     role: role,
                     textColor: textColor,
-                    insets: FieldChrome.padding(of: chrome),
-                    truncatesTail: true
+                    insets: FieldChrome.padding(of: chrome)
                 )
                 .onFieldSubmit { commit(draft) }
             }

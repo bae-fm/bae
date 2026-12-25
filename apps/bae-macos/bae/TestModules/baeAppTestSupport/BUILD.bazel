@@ -26,6 +26,7 @@ bae_swift_test_library(
         "LayerPanels.swift",
         "LeasedDisplay.swift",
         "MenuLookup.swift",
+        "NSTextView+CharacterBox.swift",
         "NSView+FirstDescendant.swift",
         "NSWindow+CloseSheet.swift",
         "OpenMenu.swift",

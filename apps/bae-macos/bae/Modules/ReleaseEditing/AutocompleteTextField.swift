@@ -149,6 +149,7 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
         }
         cell.insets = FieldChrome.padding(of: .boxed)
         cell.accent = context.environment.accentChoice
+        field.startText(in: context.environment.layoutDirection)
         field.setBoxedPlaceholder(placeholder, font: ThemeText.body.nsFont)
         field.setAccessibilityLabel(placeholder)
         field.setTakesInput(context.environment.isEnabled)

@@ -349,6 +349,7 @@ private struct KeyTextField: NSViewRepresentable {
         let font = ThemeText.body.nsFont
         field.font = font
         field.textColor = NSColor(Theme.textPrimary)
+        field.startText(in: context.environment.layoutDirection)
         field.setBoxedPlaceholder(prompt, font: font)
         field.delegate = context.coordinator
         field.cell?.usesSingleLineMode = true

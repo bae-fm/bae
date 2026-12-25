@@ -35,9 +35,6 @@ public struct BoxedTextEditor: NSViewRepresentable {
     /// How far the text sits inside the field's frame.
     var insets: NSSize
     var contentType: NSTextContentType?
-    /// Whether text too long for the field ends in "…" while nobody edits it,
-    /// and not cut off at the field's edge.
-    var truncatesTail: Bool
     @Environment(BugReports.self)
     var bugReports: BugReports?
 
@@ -50,8 +47,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         role: ThemeText = .body,
         textColor: NSColor = NSColor(Theme.textPrimary),
         insets: NSSize = .zero,
-        contentType: NSTextContentType? = nil,
-        truncatesTail: Bool = false
+        contentType: NSTextContentType? = nil
     ) {
         _text = text
         self.kind = kind
@@ -62,7 +58,6 @@ public struct BoxedTextEditor: NSViewRepresentable {
         self.textColor = textColor
         self.insets = insets
         self.contentType = contentType
-        self.truncatesTail = truncatesTail
     }
 
     public func makeCoordinator() -> Coordinator {
@@ -95,7 +90,6 @@ public struct BoxedTextEditor: NSViewRepresentable {
             )
         }
         field.useAsBoxedEditor(cell: cell)
-        if !truncatesTail { field.lineBreakMode = .byClipping }
         field.delegate = context.coordinator
         field.contentType = contentType
         return field
@@ -130,6 +124,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
             ? role.tabularNSFont : role.nsFont
         field.font = font
         field.textColor = textColor
+        field.startText(in: context.environment.layoutDirection)
         if role.macOSTracking != 0 { track(field, in: font) }
         // A disabled field refuses focus but is not AppKit-disabled, because
         // AppKit would dim its text to 50 percent; the view that disables the
@@ -174,6 +169,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         }
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = field.lineBreakMode
+        style.alignment = field.alignment
         field.attributedStringValue = NSAttributedString(
             string: text,
             attributes: [

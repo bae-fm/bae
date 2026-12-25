@@ -96,6 +96,7 @@ private struct CodeEditor: NSViewRepresentable {
         field.lineBreakMode = .byWordWrapping
         field.font = ThemeText.mono.nsFont
         field.textColor = NSColor(Theme.textPrimary)
+        field.startText(in: context.environment.layoutDirection)
         field.setBoxedPlaceholder(placeholder, font: ThemeText.mono.nsFont)
         field.setAccessibilityLabel(placeholder)
         field.stringValue = code

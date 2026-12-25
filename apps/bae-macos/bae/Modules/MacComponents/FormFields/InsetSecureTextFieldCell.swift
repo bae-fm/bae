@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import SwiftUI
 
 /// `EditedInsetTextFieldCell` for a secure field.
 final class InsetSecureTextFieldCell: NSSecureTextFieldCell, InsetCell,
@@ -101,6 +102,13 @@ extension NSTextField {
         setAccessibilityEnabled(takesInput)
     }
 
+    /// Puts the field's text and placeholder at the edge where the window's
+    /// layout starts, which is the right one in the Arabic and Hebrew
+    /// translations. The text still reads in its first letter's direction.
+    public func startText(in direction: LayoutDirection) {
+        alignment = direction == .rightToLeft ? .right : .left
+    }
+
     /// The placeholder in the tertiary colour, in `font` with its letters
     /// spaced by `tracking`.
     public func setBoxedPlaceholder(
@@ -108,12 +116,15 @@ extension NSTextField {
         font: NSFont,
         tracking: CGFloat = 0
     ) {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = alignment
         placeholderAttributedString = NSAttributedString(
             string: placeholder,
             attributes: [
                 .font: font,
                 .kern: tracking,
                 .foregroundColor: NSColor(Theme.textTertiary),
+                .paragraphStyle: paragraph,
             ]
         )
     }
