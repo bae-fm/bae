@@ -6,24 +6,26 @@ use bae_gpui_bae_kit::{
     theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
     BridgeCatalogApplyStep, BridgeError, BridgeErrorCategory, BridgeIdentifyState,
     BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
-    BridgeSearchSources, BridgeSearchStatus, BridgeShownIdentifyState, BridgeTypedSearchHead,
-    BridgeValidationReason,
+    BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer, BridgeShownIdentifyState,
+    BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
     FakePeopleFixtures, FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart,
 };
 use bae_gpui_fixtures::pressings;
-use gpui::TestAppContext;
+use gpui::{px, size, TestAppContext};
 
 use super::{
+    album_fixtures::untitled,
     host::change_album_people,
-    people_fixtures::{catalogs_find, field_of, library_finds, typed},
+    people_fixtures::{catalogs_find, field_of, library_finds, picked, typed},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
         changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE,
         SAVE,
     },
+    sheet_caption_part::{container, offer, one_line_sheet},
 };
 
 pub(super) const SEARCH: &str = "release-editor-identify-search";
@@ -444,5 +446,106 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
 
     editor.press_answering("Save", SAVE, 2);
     assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
+    editor.finish();
+}
+
+/// A release with three album artists, a filed album, a track on a file of its own, and a CUE
+/// sheet that offers a second file and one it refuses.
+fn card_and_tracks() -> FakeReleaseEditSnapshot {
+    let options = vec![
+        offer("disc.flac", "Disc audio.flac", BridgeSheetBindingOffer::Offered),
+        offer("disc-rip.flac", "Disc audio (rip).flac", BridgeSheetBindingOffer::Offered),
+        offer("short.flac", "Short clip.flac", BridgeSheetBindingOffer::RefusedTiming),
+    ];
+    let sheet = one_line_sheet(container("disc.flac", "Disc audio.flac"), options);
+    let mut sides = one_side(vec![track_row(1)]);
+    sides[0].runs.push(BridgeTrackTableRun::Sheet { sheet, rows: Vec::new() });
+    let mut form = saved(sides);
+    form.album_artists =
+        field_of(&[picked("Guest One"), picked("Guest Two"), picked("Guest Three")]);
+    form.filed_album = Some(untitled(None));
+    form
+}
+
+impl SavedEditor {
+    /// Click `id` and let the app settle.
+    fn click(&mut self, id: &'static str) {
+        self.window.input.click(id);
+        self.window.app.settle().unwrap();
+    }
+
+    /// Open the artist field a screen reader calls `name`.
+    fn open_artist_field(&mut self, name: &str) {
+        self.window.input.activate_accessibility();
+        self.window.app.settle().unwrap();
+        self.window.input.screen_reader_click("Button", name);
+        self.window.app.settle().unwrap();
+    }
+
+    /// Type `text` over what the field `id` shows and press Return.
+    fn commit(&mut self, id: &'static str, text: &str) {
+        self.window.input.click(id);
+        self.window.input.shortcut("ctrl-a");
+        self.window.input.type_text(text);
+        self.window.input.shortcut("enter");
+        self.window.app.settle().unwrap();
+    }
+
+    /// The form has taken `changes` changes, and the editor has saved none of them.
+    fn assert_unsaved(&self, changes: usize) {
+        assert_eq!(self.calls("release_edit.change").len(), changes);
+        assert_eq!(self.calls("save_release_edit"), Vec::<String>::new());
+    }
+}
+
+/// The parts that send these edits are tested in windows of their own, which have no save.
+#[gpui::test]
+async fn edits_of_the_card_and_the_tracks_save_nothing(_cx: &mut TestAppContext) {
+    let mut people = FakePeopleFixtures::default();
+    for name in ["Guest One", "Guest Four"] {
+        library_finds(&mut people, name, &[]);
+        catalogs_find(&mut people, name, &[], None);
+    }
+    let fixtures = Fixtures { people, pictures: Vec::new() };
+    let mut editor = SavedEditor::open_with(card_and_tracks(), fixtures, changed, |_| {}).await;
+    // Tall enough that the table below the card draws.
+    editor.window.input.resize(size(px(1200.), px(1600.)));
+    editor.window.app.settle().unwrap();
+
+    editor.click("sheet-audio-disc.cue");
+    // The refused file sends nothing and leaves the menu open.
+    editor.click("menu-line-2");
+    editor.assert_unsaved(0);
+    editor.click("menu-line-1");
+    editor.assert_unsaved(1);
+
+    editor.open_artist_field("Guest One, Guest Two, and Guest Three");
+    editor.click("people-credit-2-remove");
+    editor.assert_unsaved(2);
+    editor.window.type_keys_then_pass("Guest Four", Duration::from_millis(500));
+    editor.click("pick-list-add");
+    editor.assert_unsaved(3);
+
+    // The track's artist field, which credits the album artist until it has its own.
+    editor.open_artist_field("Album artist");
+    editor.window.type_keys_then_pass("Guest One", Duration::from_millis(500));
+    editor.click("pick-list-add");
+    editor.assert_unsaved(4);
+
+    editor.commit("album-year", "1989");
+    editor.assert_unsaved(5);
+    editor.commit("release-year", "2004");
+    editor.assert_unsaved(6);
+
+    // *New album* and a found album are lines of one picker with one action.
+    editor.click("album-picker");
+    editor.click("menu-line-1");
+    editor.assert_unsaved(7);
+
+    editor.commit("track-title-track-1", "Harbor");
+    editor.assert_unsaved(8);
+    editor.commit("album-title", "Harbor Lights");
+    editor.assert_unsaved(9);
+    assert!(editor.is_open());
     editor.finish();
 }

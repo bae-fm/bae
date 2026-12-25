@@ -2,9 +2,10 @@
 //! audio they pick for its FILE line.
 
 use bae_gpui_bae_kit::{
-    BridgeDurationClock, BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeDurationClock, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
+    BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetGroup,
+    BridgeSheetLines, BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRun,
+    BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart};
@@ -83,6 +84,16 @@ fn picked(
             sheet.bound = BridgeSheetBound::Describes { container: audio };
             after.files_to_read = Some(vec![REPLACEMENT.1.into()]);
             after.changed_parts.insert(ReleaseEditPart::FilesToRead);
+            // The file that the sheet no longer plays is one of the release's other files.
+            let file = BridgeMappingFile {
+                file_id: "disc.flac".into(),
+                name: "Disc audio.flac".into(),
+                size: 4_000,
+                audition: None,
+                role: BridgeMappingRole::Audio,
+            };
+            after.files = Some(vec![BridgeMappingFileRow::File { file }]);
+            after.changed_parts.insert(ReleaseEditPart::Files);
         }
         other => panic!("the caption takes a side or a file, not {other:?}"),
     }
@@ -174,8 +185,9 @@ async fn ignores_cue_sheet(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn file_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
     let mut editor = open().await;
-    editor.pick_line("sheet-audio-disc.cue", "menu-line-1", 3);
+    editor.pick_line("sheet-audio-disc.cue", "menu-line-1", 4);
     assert_eq!(editor.pop_up_reads("Audio file"), REPLACEMENT.1);
+    assert!(editor.paints("Disc audio.flac"));
 
     // A save that reads the picked audio names it.
     editor.window.app.host.line.hold("save_release_edit");

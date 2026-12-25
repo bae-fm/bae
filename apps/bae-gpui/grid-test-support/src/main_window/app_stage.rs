@@ -6,9 +6,9 @@ use std::sync::Arc;
 use bae_gpui_app_host::{release_gallery::RELEASE, FakeApp};
 use bae_gpui_bae_kit::{
     BridgeAlbumDetailRequest, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCanCreatePlaylist,
-    BridgeCountLabel, BridgeNowPlayingDisplay, BridgePlayOutcome, BridgePlaybackPauseReason,
-    BridgePlaybackValueState, BridgePlaylistCard, BridgePlaylistCover, BridgePlaylistListRow,
-    BridgeSharing, BridgeStorageSelection,
+    BridgeCountLabel, BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlayOutcome,
+    BridgePlaybackPauseReason, BridgePlaybackValueState, BridgePlaylistCard, BridgePlaylistCover,
+    BridgePlaylistListRow, BridgeSharing, BridgeStorageSelection,
 };
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_current_track, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary};
@@ -177,12 +177,18 @@ pub(super) fn open_release_editor(app: &mut FakeApp) {
     app.settle().unwrap();
 }
 
-/// Core saying that the track `id` titled `title`, of the first album, is paused by the person.
-pub(super) fn paused_on(id: &str, title: &str) -> BridgePlaybackValueState {
+/// The track `id` titled `title`, of the first album, as core says it plays.
+pub(super) fn current_track(id: &str, title: &str) -> BridgeNowPlayingTrack {
     let mut track = fake_current_track(id);
     let BridgeNowPlayingDisplay::Library { track: listed } = &mut track.display else {
         unreachable!("the fake's current track is one of the library's");
     };
     listed.display.title = title.into();
+    track
+}
+
+/// Core saying that the track `id` titled `title`, of the first album, is paused by the person.
+pub(super) fn paused_on(id: &str, title: &str) -> BridgePlaybackValueState {
+    let track = current_track(id, title);
     BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
 }

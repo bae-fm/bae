@@ -16,7 +16,7 @@ use super::{
     album_fixtures::{open, untitled, AlbumFixture, FOUND_TITLE, RECORDS_TITLE},
     people_fixtures::{catalogs_find, library_finds, typed},
     release_editor_interaction_tests_pressing::{commits_text, sent_field, types_and_commits},
-    release_table_fixtures::{one_side, open_header, open_table, played, track_row, TableWindow},
+    release_table_fixtures::{one_side, open_header, open_table, track_row, TableWindow},
 };
 
 fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str) {
@@ -99,6 +99,7 @@ async fn commits_track_title(_cx: &mut TestAppContext) {
     let (id, file) = (row.track.id, row.track.file);
     let sent = format!("{:?}", ReleaseFormChange::Track { id, file, change });
     types_and_commits(&mut window, "track-title-track-1", "Harbor", sent);
+    assert!(window.paints("track-1.flac"));
     window.finish();
 }
 
@@ -120,19 +121,6 @@ async fn credits_track_artist(_cx: &mut TestAppContext) {
     let (id, file) = (row.track.id, row.track.file);
     assert_eq!(changes(&window), [format!("{:?}", ReleaseFormChange::Track { id, file, change })]);
     assert!(window.input.painted_words().iter().any(|word| word == "Guest One"));
-    window.finish();
-}
-
-#[gpui::test]
-async fn plays_track_in_editor(_cx: &mut TestAppContext) {
-    let mut row = track_row(1);
-    row.audition = BridgeTrackAudition::LibraryTrack;
-    let mut window = open_table(one_side(vec![row]), px(560.), FakePeopleFixtures::default()).await;
-
-    window.input("Play the track", |window| window.click("track-audition-track-1"));
-
-    assert_eq!(played(&mut window), ["play track-1"]);
-    assert!(changes(&window).is_empty());
     window.finish();
 }
 

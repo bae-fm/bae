@@ -160,6 +160,11 @@ pub fn press_previous() -> WorkBudget {
     WorkBudget::discrete("press_previous")
 }
 
+/// A press on a track's *Play* in the release editor, which core answers later.
+pub fn play_track_in_editor() -> WorkBudget {
+    WorkBudget::discrete("play_track_in_editor")
+}
+
 /// Core saying that another track is paused, and where it stands.
 pub fn playing_track_changes() -> WorkBudget {
     WorkBudget::discrete("playing_track_changes")

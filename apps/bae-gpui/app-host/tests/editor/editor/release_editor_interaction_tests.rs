@@ -180,7 +180,6 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     assert!(words.iter().any(|word| word == "1 new"), "{words:?}");
     let added = BridgeCreditsEdit::Add { credit: typed(ADDED) };
     assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
-    assert!(calls(&window, "save_release_edit").is_empty());
     window.finish();
 }
 
