@@ -6495,7 +6495,9 @@ takes it out of the library. Your devices offers *Add device…* on
 a Mac, Windows and Linux and offers *Add…* last on Android and *Add device* last on iOS. *People* shows each other person's
 picture or initials, role and device count, then the open invites. An admin
 can choose *Invite…* on a Mac, Windows and Linux or *Invite* on Android and
-iOS, where it comes last.
+iOS, where it comes last. On a Mac, Windows and Linux, when a synced
+library's storage cannot be read from its settings, *Invite…* opens no sheet
+and the page says *Something went wrong.*
 Choosing a person opens their page for an admin. The page shows their role
 and devices, offers *Make admin* or *Make member* and *Remove from library…*,
 and offers *Remove…* in each device's menu. If the viewer loses their admin

@@ -26,6 +26,7 @@
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
+        let recordedStorageReads = CallLog<SilentRecordedStorage>()
 
         /// Settings of the library `libraryId` whose people read answers
         /// `people`, when the test gives it.
@@ -144,7 +145,9 @@
         public override func subscribeRecordedStorage()
             -> RecordedStorageSubscription
         {
-            SilentRecordedStorage(line: line)
+            let read = SilentRecordedStorage(line: line)
+            recordedStorageReads.record(read)
+            return read
         }
 
         public override func subscribeLibraryName() -> LibraryNameSubscription {

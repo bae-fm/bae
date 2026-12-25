@@ -200,6 +200,9 @@ extension WorkBudgets {
         // The case runs in a launch of its own (PersonRenameSheetTests).
         .peoplePage(.openRenameProfile): 323,
         .peoplePage(.openInviteSheet): 397,
+        // The failure's notice takes its place over the page's sections, which
+        // move down and answer again.
+        .peoplePage(.openInviteWithNoStorage): 170,
         .peoplePage(.openPerson): 115,
         .peoplePage(.openDevices): 81,
         .peoplePage(.openRemovedDevices): 16,

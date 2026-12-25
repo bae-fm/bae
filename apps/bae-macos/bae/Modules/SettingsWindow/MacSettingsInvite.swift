@@ -19,16 +19,20 @@ public struct MacSettingsInvite: View {
     @CountsBody(MacSettingsInvite.self)
     private var countsBody
 
+    /// Where the library is stored, which decides what the form asks for.
+    let storage: InviteStorage
     /// Whether the state that presents the sheet still presents this form.
     let isPresented: @MainActor () -> Bool
     let onCreated: (String) -> Void
     let onDismiss: () -> Void
 
     public init(
+        storage: InviteStorage,
         isPresented: @escaping @MainActor () -> Bool,
         onCreated: @escaping (String) -> Void,
         onDismiss: @escaping () -> Void
     ) {
+        self.storage = storage
         self.isPresented = isPresented
         self.onCreated = onCreated
         self.onDismiss = onDismiss
@@ -36,8 +40,6 @@ public struct MacSettingsInvite: View {
 
     @Environment(Sync.self)
     private var sync
-    @Environment(ConfigStore.self)
-    private var configStore
     @Environment(UiStore.self)
     private var uiStore
     @Environment(\.commandCount)
@@ -62,41 +64,30 @@ public struct MacSettingsInvite: View {
     @State
     private var presence = ScreenPresence()
 
-    /// Where the library is stored; none until it is set up, which an invite
-    /// needs.
-    private var storage: InviteStorage? {
-        configStore.storage.map(InviteStorage.init)
-    }
-
     private var access: BridgeInviteAccess? {
-        storage?
-            .access(
-                email: email,
-                keyId: accessKeyId,
-                secret: secretAccessKey,
-                usesOwnKey: usesOwnKey
-            )
+        storage.access(
+            email: email,
+            keyId: accessKeyId,
+            secret: secretAccessKey,
+            usesOwnKey: usesOwnKey
+        )
     }
 
     public var body: some View {
-        Group {
-            if let storage {
-                MacSettingsInviteContent(
-                    storage: storage,
-                    email: $email,
-                    accessKeyId: $accessKeyId,
-                    secretAccessKey: $secretAccessKey,
-                    usesOwnKey: $usesOwnKey,
-                    role: $role,
-                    lifetime: $lifetime,
-                    error: error,
-                    canCreate: access != nil && !isCreating,
-                    isCreating: isCreating,
-                    onCreate: create,
-                    onCancel: onDismiss
-                )
-            }
-        }
+        MacSettingsInviteContent(
+            storage: storage,
+            email: $email,
+            accessKeyId: $accessKeyId,
+            secretAccessKey: $secretAccessKey,
+            usesOwnKey: $usesOwnKey,
+            role: $role,
+            lifetime: $lifetime,
+            error: error,
+            canCreate: access != nil && !isCreating,
+            isCreating: isCreating,
+            onCreate: create,
+            onCancel: onDismiss
+        )
         .tracksPresence(presence, while: isPresented)
         .countsLayout(countsBody)
     }

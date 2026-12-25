@@ -4684,7 +4684,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::closing_the_window_ends_the_pairing",
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::the_next_sheet_starts_with_the_code",
     "apps/bae-gpui/app-host/tests/membership/membership/gpui_settings_people_tests.rs::a_failed_read_of_the_people_shows_on_the_reopened_page",
-    "apps/bae-gpui/app-host/tests/membership/membership/gpui_settings_people_tests.rs::invite_with_no_recorded_storage_says_something_went_wrong",
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_failed_picture_removal_says_so_on_the_page",
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_failed_rename_keeps_the_name_for_a_second_try",
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_lost_admin_role_takes_the_person_pages_changes",

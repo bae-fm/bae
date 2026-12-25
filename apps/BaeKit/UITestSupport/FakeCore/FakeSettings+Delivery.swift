@@ -12,6 +12,12 @@
             for read in storageReads.all { read.values.deliver(storage) }
         }
 
+        public func deliverRecordedStorage(_ recorded: BridgeRecordedStorage) {
+            for read in recordedStorageReads.all {
+                read.values.deliver(recorded)
+            }
+        }
+
         /// The read of what this device keeps failed with `error`.
         public func failDeviceStorage(_ error: any Error) {
             for read in storageReads.all { read.values.fail(error) }

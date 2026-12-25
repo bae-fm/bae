@@ -34,6 +34,10 @@ struct MacSettingsPeople: View {
     private var sync
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(ConfigStore.self)
+    private var configStore
+    @Environment(BugReports.self)
+    private var bugReports
     @Environment(\.commandCount)
     private var commandCount
 
@@ -157,8 +161,9 @@ struct MacSettingsPeople: View {
         }
         .sheet(item: $inviteSheet, onDismiss: inviteSheetDismissed) { sheet in
             switch sheet {
-            case .form:
+            case .form(let storage):
                 MacSettingsInvite(
+                    storage: storage,
                     isPresented: { inviteSheet?.id == sheet.id },
                     onCreated: { inviteSheet = .code(inviteId: $0) },
                     onDismiss: { inviteSheet = nil }
@@ -312,7 +317,7 @@ extension MacSettingsPeople {
 extension MacSettingsPeople {
     /// The invite sheet showing: the form, or an open invite's code.
     private enum InviteSheet: Identifiable {
-        case form
+        case form(InviteStorage)
         case code(inviteId: String)
 
         var id: String {
@@ -415,7 +420,7 @@ extension MacSettingsPeople {
             // Settings puts "Add Account…".
             if store.selfIsAdmin {
                 MacSheetFooter {
-                    MacButton("Invite…") { inviteSheet = .form }
+                    MacButton("Invite…") { invite() }
                 }
             }
         }
@@ -540,6 +545,23 @@ extension MacSettingsPeople {
     /// query, and the sheet stays until the query returns without it.
     private var requestShown: BridgeInvite? {
         store.waitingRequest.shown?.value
+    }
+
+    /// Opens the form of a new invite. Only a library that syncs shows this
+    /// page, so one with no recorded storage is a bug, which the page says.
+    private func invite() {
+        actionError = nil
+        guard let location = configStore.storage else {
+            let failure = logger.reportBug(
+                operation: "Open an invite",
+                detail:
+                    "People and devices found no recorded storage to invite to",
+                to: bugReports
+            )
+            actionError = DisplayError(failure)
+            return
+        }
+        inviteSheet = .form(InviteStorage(location))
     }
 
     /// Open an invite from its row: its request to decide, or its code.

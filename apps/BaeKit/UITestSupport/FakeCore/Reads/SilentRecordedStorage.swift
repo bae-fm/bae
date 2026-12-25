@@ -3,8 +3,9 @@
     import BaeKitStore
     import Foundation
 
-    /// Recorded storage that never changes after the one the service was built
-    /// with: a pull waits until the caller cancels it.
+    /// A read of the recorded storage, which changes from the one the service
+    /// was built with only when its test delivers another: until then a pull
+    /// waits until the caller cancels it.
     public final class SilentRecordedStorage: RecordedStorageSubscription,
         @unchecked Sendable
     {

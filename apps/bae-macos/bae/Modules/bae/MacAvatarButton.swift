@@ -23,6 +23,8 @@ struct MacAvatarButton: View {
     private var syncStatus
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(ConfigStore.self)
+    private var configStore
     @Environment(\.openSettingsWindow)
     private var openSettings
 
@@ -93,8 +95,9 @@ struct MacAvatarButton: View {
                 pairing: pairing,
                 onDismiss: { sheet = nil }
             )
-        case .invite:
+        case .invite(let storage):
             MacSettingsInvite(
+                storage: storage,
                 isPresented: { sheet?.id == shown.id },
                 onCreated: { sheet = .inviteCode($0) },
                 onDismiss: { sheet = nil }
@@ -129,7 +132,11 @@ struct MacAvatarButton: View {
                 sheet = hasCloudHome ? .addDevice : .cloudHomeFirst(.addDevice)
             },
             onInvite: {
-                sheet = hasCloudHome ? .invite : .cloudHomeFirst(.invite)
+                // The invite goes to the recorded storage, and a library
+                // with none yet has no cloud home to invite anyone to.
+                sheet =
+                    configStore.storage.map { .invite(InviteStorage($0)) }
+                    ?? .cloudHomeFirst(.invite)
             },
             onPlaylists: { uiStore.openSidePane(.playlists) },
             onHistory: { uiStore.openSidePane(.history) },
@@ -142,7 +149,7 @@ struct MacAvatarButton: View {
 /// The sheet the person's menu has up.
 private enum PersonMenuSheet: Identifiable {
     case addDevice
-    case invite
+    case invite(InviteStorage)
     /// An open invite's code, once the invite form created it.
     case inviteCode(String)
     /// Add device or Invite someone on a library with no cloud home yet.

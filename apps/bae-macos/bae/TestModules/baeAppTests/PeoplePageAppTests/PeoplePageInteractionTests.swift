@@ -67,6 +67,33 @@ struct PeoplePageInteractionTests {
         }
     }
 
+    @Test("Invite… with no recorded storage says something went wrong")
+    func inviteWithNoRecordedStorageSaysSomethingWentWrong() async throws {
+        try await PeoplePageWindow.open { settings in
+            settings.app.handle.fakeSettings.deliverRecordedStorage(
+                BridgeRecordedStorage(location: nil, access: nil)
+            )
+            try await settings.settled()
+            try await settings.reveal("Invite…", role: kAXButtonRole)
+            let invite = try settings.control("Invite…", role: kAXButtonRole)
+            try await settings.interact(
+                .peoplePage(.openInviteWithNoStorage)
+            ) {
+                try settings.click(invite)
+                try await settings.settled("the failure to show") {
+                    try settings.nodes()
+                        .contains { $0.textWords == "Something went wrong." }
+                }
+            } check: {
+                try settings.expectText("Something went wrong.")
+                #expect(settings.window.attachedSheet == nil)
+                #expect(
+                    settings.app.reportedBugs.operations == ["Open an invite"]
+                )
+            }
+        }
+    }
+
     @Test("A person's row opens their page, with the role change")
     func personRowOpensTheirPage() async throws {
         try await PeoplePageWindow.open { settings in

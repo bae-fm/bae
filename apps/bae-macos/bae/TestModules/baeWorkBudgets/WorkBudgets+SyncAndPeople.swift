@@ -42,6 +42,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case openRenameProfile
     /// Invite… opens the invite sheet.
     case openInviteSheet
+    /// Invite… with no recorded storage says so on the page.
+    case openInviteWithNoStorage
     /// A click on a person's row opens their page.
     case openPerson
     /// The Devices row opens the person's devices.
