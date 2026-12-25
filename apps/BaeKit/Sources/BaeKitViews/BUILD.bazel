@@ -96,6 +96,8 @@ baekit_swift_library(
         "View+Card.swift",
         "View+ChoiceKeys.swift",
         "View+KeepsPlaybackDirection.swift",
+        "View+OnWidthChange.swift",
+        "View+PaddedByHalfScrollWidth.swift",
         "View+ReadTask.swift",
         "View+SelectableAsOneText.swift",
         "View+SheetFace.swift",

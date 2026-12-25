@@ -36,22 +36,15 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
     var body: some View {
         ScrollViewReader { scrollProxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    // Room on both sides, half the strip's width each, so the
-                    // first and the last thumbnail can sit at the middle. The
-                    // scroll view's own layout sizes it, so a resize runs no
-                    // body.
-                    edgeRoom
-                    HStack(alignment: .top, spacing: ThemeSpace.section) {
-                        ForEach(groups) { group in
-                            groupView(group, scrollProxy)
-                        }
+                HStack(alignment: .top, spacing: ThemeSpace.section) {
+                    ForEach(groups) { group in
+                        groupView(group, scrollProxy)
                     }
-                    .onWidthChange {
-                        putBack(scrollProxy)
-                    }
-                    edgeRoom
                 }
+                .onWidthChange {
+                    putBack(scrollProxy)
+                }
+                .paddedByHalfScrollWidth()
                 .background(ThumbnailGlideAnchor(glide: glide))
                 .padding(.vertical, MacThumbnailStripLayout.ringRoom)
                 .contentShape(Rectangle())
@@ -87,13 +80,6 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
     private func putBack(_ scrollProxy: ScrollViewProxy) {
         glide.cancel()
         scrollProxy.scrollTo(current, anchor: .center)
-    }
-
-    /// Half the strip's width, empty.
-    private var edgeRoom: some View {
-        Color.clear
-            .frame(height: 0)
-            .containerRelativeFrame(.horizontal) { width, _ in width / 2 }
     }
 
     private func groupView(
@@ -165,17 +151,5 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
         // The picture and the ring both accept any width, so without this
         // the row shares its width equally among its thumbnails.
         .fixedSize(horizontal: true, vertical: false)
-    }
-}
-
-extension View {
-    fileprivate func onWidthChange(
-        _ action: @escaping () -> Void
-    ) -> some View {
-        onGeometryChange(for: CGFloat.self) { proxy in
-            proxy.size.width
-        } action: { _ in
-            action()
-        }
     }
 }
