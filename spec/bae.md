@@ -11740,10 +11740,10 @@ libvips.
 The same folder has `third-party-notices.txt`, which lists the app's other
 third-party code (its Rust crates, Swift packages, Android libraries and crash
 reporter), fonts and glyphs, each with its name, its version where it has one,
-its licence, source and licence text, and says which packages bae changed. On
-Linux the list also has the two programs that packaging adds to the AppImage,
-the updater and the AppImage runtime, with the code and fonts compiled into
-each. The folder also has `rust-standard-library.html`, the Rust project's
+its licence, source and licence text, and says which packages bae changed. The
+Linux and Windows lists also have the programs that packaging adds, with the
+code and fonts compiled into each: on Linux the updater and the AppImage
+runtime, and on Windows Setup, the launcher and the updater. The folder also has `rust-standard-library.html`, the Rust project's
 notices for its standard library. These files are in English in each language
 of the app.
 

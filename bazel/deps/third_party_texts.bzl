@@ -109,6 +109,9 @@ CRATE_ROWS = {
     "uniffi_udl": _UNIFFI,
     "v4l2-sys-mit": {"versions": ["0.3.0"], "authors": True},
     "velopack": {"versions": ["1.2.161"], "texts": ["velopack-1.2.161.txt"]},
+    # Its x64/ and arm64/ folders have Microsoft's WebView2 loader, whose
+    # notice and version are in packaging_parts.bzl.
+    "webview2-com-sys": {"versions": ["0.39.1"], "texts": ["webview2-rs-edc2caf8.txt"]},
     "zed-xim-ctext": _XIM,
     "zed-xim-parser": _XIM,
 }

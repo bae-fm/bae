@@ -14,7 +14,9 @@ import zipfile
 SCRIPTS = Path(__file__).absolute().parent.parent
 CHECK = SCRIPTS / "check-bundled-licenses.py"
 TABLE = runpy.run_path(str(SCRIPTS.parent / "bazel/deps/bundled_libraries.bzl"))
-APPIMAGE = runpy.run_path(str(SCRIPTS.parent / "bazel/deps/appimage_parts.bzl"))
+PACKAGING = runpy.run_path(str(SCRIPTS.parent / "bazel/deps/packaging_parts.bzl"))
+# What packaging adds to the app of each platform that it adds programs to.
+PARTS = {"linux": PACKAGING["APPIMAGE_PARTS"], "windows": PACKAGING["WINDOWS_PARTS"]}
 RUNTIME_CHECK = SCRIPTS / "check-appimage-runtime.py"
 
 # The downloads of scripts/libvips/sources that build libvips and are not in
@@ -29,6 +31,7 @@ APPS = [
     ("ios", "bae.app", "licenses"),
     ("android", "bae.apk", "assets/licenses"),
     ("linux", "bae", "licenses"),
+    ("windows", "bae", "licenses"),
 ]
 
 
@@ -43,12 +46,12 @@ def texts(platform):
     ]
 
 
-def appimage_notices(without=()):
-    """A notices file with an entry for each part that the AppImage's packaging
-    adds, but for those named in `without`."""
+def packaging_notices(platform, without=()):
+    """A notices file with an entry for each part that packaging adds to the
+    platform's app, but for those named in `without`."""
     return "".join(
         f"\n{part['name']} {part['version']}".rstrip() + f"\nLicence: {part['licence']}\n"
-        for part in APPIMAGE["APPIMAGE_PARTS"] if part["name"] not in without)
+        for part in PARTS[platform] if part["name"] not in without)
 
 
 class CheckTest(unittest.TestCase):
@@ -70,8 +73,8 @@ class CheckTest(unittest.TestCase):
 
     def folder(self, folder, platform):
         files = {f"{folder}/{name}": "text" for name in texts(platform)}
-        if platform == "linux":
-            files[f"{folder}/third-party-notices.txt"] = appimage_notices()
+        if platform in PARTS:
+            files[f"{folder}/third-party-notices.txt"] = packaging_notices(platform)
         return files
 
     def test_an_app_without_licenses_fails(self):
@@ -116,16 +119,17 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(f"licenses/{empty} is empty", result.stderr)
 
-    def test_an_appimage_without_a_part_of_its_packaging_in_its_notices_fails(self):
-        for part in APPIMAGE["APPIMAGE_PARTS"]:
-            with self.subTest(part=part["name"]):
-                files = self.folder("licenses", "linux")
-                files["licenses/third-party-notices.txt"] = appimage_notices(
-                    without=[part["name"]])
-                result = self.check("linux", "bae", files)
-                self.assertEqual(result.returncode, 1)
-                self.assertIn(f"lacks the notice of {part['name']}", result.stderr)
-                self.assertEqual(result.stderr.count("lacks"), 1, result.stderr)
+    def test_an_app_without_a_part_of_its_packaging_in_its_notices_fails(self):
+        for platform, parts in PARTS.items():
+            for part in parts:
+                with self.subTest(platform=platform, part=part["name"]):
+                    files = self.folder("licenses", platform)
+                    files["licenses/third-party-notices.txt"] = packaging_notices(
+                        platform, without=[part["name"]])
+                    result = self.check(platform, "bae", files)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(f"lacks the notice of {part['name']}", result.stderr)
+                    self.assertEqual(result.stderr.count("lacks"), 1, result.stderr)
 
     def test_an_iphone_app_needs_ffmpeg_alone(self):
         self.assertEqual(
@@ -156,7 +160,7 @@ class RuntimeCheckTest(unittest.TestCase):
     def test_an_image_with_another_runtime_fails_and_names_the_rows(self):
         result = self.check(elf(256) + b"files")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("appimage_parts.bzl", result.stderr)
+        self.assertIn("packaging_parts.bzl", result.stderr)
 
     def test_the_pinned_runtime_gives_where_the_files_start(self):
         check = runpy.run_path(str(RUNTIME_CHECK))

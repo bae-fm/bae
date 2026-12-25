@@ -3,9 +3,9 @@
 
 Fails unless the finished app of PLATFORM has the licence text of each library
 that bundled_libraries.bzl names for the platform, the list of them, and the
-notices of the other third-party code, none of them empty. A Linux app's
-notices must also list what packaging adds to the AppImage
-(bazel/deps/appimage_parts.bzl). APP is the app's `.app` or folder, or a zip of
+notices of the other third-party code, none of them empty. A Linux or Windows
+app's notices must also list what packaging adds to its release
+(bazel/deps/packaging_parts.bzl). APP is the app's `.app` or folder, or a zip of
 it: an `.apk`, or the Mac release's archive.
 
 check-bundled-libraries.py checks what a finished app loads. This check is its
@@ -22,8 +22,11 @@ import zipfile
 TABLE = runpy.run_path(
     str(Path(__file__).absolute().parent.parent / "bazel/deps/bundled_libraries.bzl"))
 
-APPIMAGE = runpy.run_path(
-    str(Path(__file__).absolute().parent.parent / "bazel/deps/appimage_parts.bzl"))
+PACKAGING = runpy.run_path(
+    str(Path(__file__).absolute().parent.parent / "bazel/deps/packaging_parts.bzl"))
+
+# What packaging adds to the release of each platform that it adds code to.
+PARTS = {"linux": PACKAGING["APPIMAGE_PARTS"], "windows": PACKAGING["WINDOWS_PARTS"]}
 
 # The notices of the other third-party code (bazel/deps/third_party_notices.bzl).
 NOTICES = ["third-party-notices.txt", "rust-standard-library.html"]
@@ -65,15 +68,15 @@ def problems(platform, app):
             yield f"{app}: lacks {path}"
         elif not found[path]:
             yield f"{app}: {path} is empty"
-        elif platform == "linux" and name == "third-party-notices.txt":
-            yield from unlisted_parts(app, path)
+        elif platform in PARTS and name == "third-party-notices.txt":
+            yield from unlisted_parts(platform, app, path)
 
 
-def unlisted_parts(app, path):
-    """The parts that packaging adds to the AppImage whose entry the notices at
-    `path` of the app's folder lack."""
+def unlisted_parts(platform, app, path):
+    """The parts that packaging adds to the platform's release whose entry the
+    notices at `path` of the app's folder lack."""
     notices = (app / path).read_text(encoding="utf-8")
-    for part in APPIMAGE["APPIMAGE_PARTS"]:
+    for part in PARTS[platform]:
         title = f"{part['name']} {part['version']}".rstrip()
         if not re.search(rf"(?m)^{re.escape(title)}\nLicence: ", notices):
             yield f"{app}: {path} lacks the notice of {part['name']}"

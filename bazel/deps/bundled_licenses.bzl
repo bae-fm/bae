@@ -2,7 +2,7 @@
 bundles: the licenses folder in the app, with their licence texts and the list
 of them, and the archive of the source of those under the LGPL. On Linux the
 archive also has the source of libfuse, which the AppImage runtime contains
-(appimage_parts.bzl).
+(packaging_parts.bzl).
 
 The folder is `bundled/licenses` in the target's package. The texts and the
 sources come from the archives that the builds pin (dists.bzl), so a new version
@@ -10,8 +10,8 @@ of a library brings its own text, and the build fails when an archive lacks a
 file that bundled_libraries.bzl names.
 """
 
-load(":appimage_parts.bzl", "APPIMAGE_SOURCES")
 load(":bundled_libraries.bzl", "BAE_FFMPEG_SCRIPTS", "OVERVIEW", "libraries_of", "text_name")
+load(":packaging_parts.bzl", "APPIMAGE_SOURCES")
 
 def _platform(ctx):
     for platform, constraint in [

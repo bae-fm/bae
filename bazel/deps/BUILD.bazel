@@ -16,7 +16,9 @@ exports_files([
     "android_libvips.sh",
     "macos_libvips.sh",
     "third_party_texts.bzl",
-    "velopack_crates.txt",
+    "velopack_linux_crates.txt",
+    "velopack_windows_crates.txt",
+    "webview2_loader_license.txt",
     "windows_libvips.cmd",
     "windows_libvips.sh",
     "write_bundled_licenses.py",
@@ -30,8 +32,8 @@ exports_files([
 filegroup(
     name = "license_check_tables",
     srcs = [
-        "appimage_parts.bzl",
         "bundled_libraries.bzl",
+        "packaging_parts.bzl",
     ],
     visibility = ["//visibility:public"],
 )

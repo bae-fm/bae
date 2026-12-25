@@ -3,7 +3,7 @@
 
 Prints the byte of the AppImage IMAGE at which its files start, where its
 runtime ends. Fails unless the runtime is the one that the notices are for
-(bazel/deps/appimage_parts.bzl). CPU is x64 or arm64.
+(bazel/deps/packaging_parts.bzl). CPU is x64 or arm64.
 """
 
 import argparse
@@ -14,10 +14,10 @@ import struct
 import sys
 
 TABLE = runpy.run_path(
-    str(Path(__file__).absolute().parent.parent / "bazel/deps/appimage_parts.bzl"))
+    str(Path(__file__).absolute().parent.parent / "bazel/deps/packaging_parts.bzl"))
 
-READ_AGAIN = ("read vpk's two programs again and correct bazel/deps/appimage_parts.bzl "
-              "and bazel/deps/velopack_crates.txt")
+READ_AGAIN = ("read vpk's programs again and correct bazel/deps/packaging_parts.bzl "
+              "and bazel/deps/velopack_linux_crates.txt")
 
 
 def files_start(image, cpu, checksums):

@@ -3,7 +3,7 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:test_kind.bzl", "kind_tag")
-load("//bazel/deps:appimage_parts.bzl", "APPIMAGE_PARTS")
+load("//bazel/deps:packaging_parts.bzl", "APPIMAGE_PARTS", "WINDOWS_PARTS")
 load(
     "//bazel/deps:third_party_notices.bzl",
     "third_party_crates",
@@ -69,8 +69,9 @@ _EMBEDDED_NOTICES = [
     "//bazel/deps:material_symbols_notice",
 ]
 
-# What packaging adds to the Linux AppImage (bazel/deps/appimage_parts.bzl): a
-# notice for each part, and the crates of Velopack's updater.
+# What packaging adds to the Linux AppImage and to the Windows installer and
+# portable zip (bazel/deps/packaging_parts.bzl): a notice for each part, and the
+# crates of Velopack's programs.
 [
     third_party_package(
         name = part["target"],
@@ -78,22 +79,29 @@ _EMBEDDED_NOTICES = [
         licence = part["licence"],
         package = part["name"],
         source = part["source"],
-        texts = ["@android_dist_sources//:third_party_texts/" + text for text in part["texts"]],
+        texts = ["@android_dist_sources//:third_party_texts/" + text for text in part.get("texts", [])] +
+                part.get("files", []),
         version = part["version"],
     )
-    for part in APPIMAGE_PARTS
+    # A part of both releases has one target.
+    for part in {part["target"]: part for part in APPIMAGE_PARTS + WINDOWS_PARTS}.values()
 ]
 
 third_party_crates(
-    name = "velopack_updater_crates",
-    crates = "@velopack_crates//:crates",
+    name = "velopack_linux_crates",
+    crates = "@velopack_linux_crates//:crates",
     tags = ["manual"],
 )
 
-_APPIMAGE_NOTICES = select({
-    "@platforms//os:linux": [":velopack_updater_crates"] + [":" + part["target"] for part in APPIMAGE_PARTS],
-    "//conditions:default": [],
-})
+third_party_crates(
+    name = "velopack_windows_crates",
+    crates = "@velopack_windows_crates//:crates",
+    tags = ["manual"],
+)
+
+_APPIMAGE_NOTICES = [":velopack_linux_crates"] + [":" + part["target"] for part in APPIMAGE_PARTS]
+
+_WINDOWS_PACKAGING_NOTICES = [":velopack_windows_crates"] + [":" + part["target"] for part in WINDOWS_PARTS]
 
 # The notices of the third-party code, fonts and glyphs in an edition's folder.
 third_party_notices(
@@ -102,7 +110,11 @@ third_party_notices(
         "//apps/bae-gpui:bae_release",
     ] + select({config: [] for config in _BAEIUM} | {
         "//conditions:default": [":sentry_native_notice"],
-    }) + _APPIMAGE_NOTICES,
+    }) + select({
+        "@platforms//os:linux": _APPIMAGE_NOTICES,
+        "@platforms//os:windows": _WINDOWS_PACKAGING_NOTICES,
+        "//conditions:default": [],
+    }),
     tags = ["manual"],
 )
 
@@ -199,7 +211,8 @@ generated_files(
 
 # Fail bae's checks when a dependency of a release has no licence text. CI's
 # tests build the Linux program, and its Windows check compiles the release
-# program.
+# program. The test reads what packaging adds to both releases, whatever its
+# platform.
 third_party_notices_test(
     name = "third_party_notices_test",
     size = "small",
@@ -207,7 +220,11 @@ third_party_notices_test(
         ":sentry_native_notice",
         "//apps/bae-gpui:bae",
         "//apps/bae-gpui/windows:bae_release_metadata",
-    ] + _APPIMAGE_NOTICES,
+    ] + _APPIMAGE_NOTICES + [
+        label
+        for label in _WINDOWS_PACKAGING_NOTICES
+        if label not in _APPIMAGE_NOTICES
+    ],
     tags = ["check", kind_tag("unit")],
 )
 

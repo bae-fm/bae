@@ -626,7 +626,7 @@ windows_tools = use_repo_rule("//bazel/deps:windows_dists.bzl", "windows_tools")
 windows_tools(name = "windows_tools")
 
 android_sources = use_extension("//bazel/deps:dists.bzl", "android_sources")
-use_repo(android_sources, "android_dist_sources", "velopack_crates")
+use_repo(android_sources, "android_dist_sources", "velopack_linux_crates", "velopack_windows_crates")
 
 # Every third-party crate: one repository for the workspace's own build, which
 # also has every build's tools, and one for the shipping bridges, both of which

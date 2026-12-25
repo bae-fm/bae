@@ -1,23 +1,26 @@
-"""What packaging adds to a Linux AppImage, which no dependency graph of bae's
-shows: Velopack's updater (usr/bin/UpdateNix) and the AppImage runtime at the
-start of the file, both from vpk, with the code and fonts compiled into them.
+"""What packaging adds to a Linux or Windows release, which no dependency graph of
+bae's shows. vpk adds these programs: to a Linux AppImage, Velopack's updater
+(usr/bin/UpdateNix) and the AppImage runtime at the start of the file; to the
+Windows installer and portable zip, Velopack's updater (Update.exe), its
+installer (Setup.exe) and its launcher (<edition>.exe). Each has code compiled
+into it, and on Linux fonts too.
 
-apps/bae-gpui/release/BUILD.bazel makes each part's notice from this table,
+apps/bae-gpui/release/BUILD.bazel makes each part's notice from these tables,
 scripts/check-bundled-licenses.py fails a release whose notices lack one, and
 scripts/check-appimage-runtime.py fails a release whose image has another
-runtime. The crates of the updater are in velopack_crates.txt. A release's
-source archive of its LGPL libraries has APPIMAGE_SOURCES
-(bundled_licenses.bzl).
+runtime. The crates of Velopack's programs are in velopack_linux_crates.txt and
+velopack_windows_crates.txt. A release's source archive of its LGPL libraries
+has APPIMAGE_SOURCES (bundled_licenses.bzl).
 
 Bazel reads this file and Python runs it, so it stays valid in both languages.
 
-For another version of vpk, read its two programs again: the rows below, the
-runtime's checksums, and velopack_crates.txt.
+For another version of vpk, read its programs again: the rows below, the
+runtime's checksums, and the two lists of crates.
 """
 
 # The version of vpk that .github/actions/install-vpk installs, which is also
 # the tag of Velopack's source that the updater is built from. The download of
-# the updater's crates fails when the action installs another (dists.bzl).
+# Velopack's crates fails when the action installs another (dists.bzl).
 VPK_VERSION = "1.2.161"
 
 # The commit of github.com/AppImage/type2-runtime that vpk's runtime is built
@@ -43,9 +46,21 @@ APPIMAGE_SOURCES = {
     ),
 }
 
+# Google's code, which Velopack's source has a copy of
+# (src/bins/src/shared/fastzip), and its updater and installer contain.
+_RIPUNZIP = dict(
+    target = "ripunzip_notice",
+    name = "ripunzip",
+    version = "",
+    licence = "Apache-2.0 OR MIT",
+    source = "https://github.com/google/ripunzip",
+    texts = ["apache-2.0.txt"],
+    copyright = "Copyright 2022 Google LLC",
+)
+
 # Each part's notice: the target that states it, what the notices say of it, and
-# the downloads of its texts (dists.bzl). `copyright` is for a part whose texts
-# lack its copyright notice.
+# its texts, which are downloads (`texts`, dists.bzl) or files of this repo
+# (`files`). `copyright` is for a part whose texts lack its copyright notice.
 APPIMAGE_PARTS = [
     dict(
         target = "velopack_updater_notice",
@@ -55,17 +70,7 @@ APPIMAGE_PARTS = [
         source = "https://github.com/velopack/velopack/tree/" + VPK_VERSION,
         texts = ["velopack-1.2.161.txt"],
     ),
-    # Google's code, which the updater's source has a copy of
-    # (src/bins/src/shared/fastzip).
-    dict(
-        target = "ripunzip_notice",
-        name = "ripunzip",
-        version = "",
-        licence = "Apache-2.0 OR MIT",
-        source = "https://github.com/google/ripunzip",
-        texts = ["apache-2.0.txt"],
-        copyright = "Copyright 2022 Google LLC",
-    ),
+    _RIPUNZIP,
     # The fonts that two of the updater's crates embed, without their licences:
     # sctk-adwaita and xdialog.
     dict(
@@ -141,5 +146,29 @@ APPIMAGE_PARTS = [
         licence = "MIT",
         source = "https://musl.libc.org",
         texts = ["musl-1.2.5.txt"],
+    ),
+]
+
+WINDOWS_PARTS = [
+    dict(
+        target = "velopack_windows_notice",
+        name = "Velopack installer, launcher and updater",
+        version = VPK_VERSION,
+        licence = "MIT",
+        source = "https://github.com/velopack/velopack/tree/" + VPK_VERSION,
+        texts = ["velopack-1.2.161.txt"],
+    ),
+    _RIPUNZIP,
+    # Microsoft's WebView2LoaderStatic.lib, which the crate webview2-com-sys has
+    # and Velopack's installer and updater link. The crate has no text of its
+    # licence, and the file here is the SDK's licence as nuget.org shows it for
+    # this version.
+    dict(
+        target = "webview2_loader_notice",
+        name = "Microsoft WebView2 loader",
+        version = "1.0.3800.47",
+        licence = "BSD-3-Clause",
+        source = "https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3800.47",
+        files = ["//bazel/deps:webview2_loader_license.txt"],
     ),
 ]

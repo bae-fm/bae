@@ -12,11 +12,12 @@ Intel Macs too (bazel/deps/macos_dists.bzl). Each app's licence texts of these
 libraries come from those archives too (bazel/deps/bundled_licenses.bzl).
 `android_sources` also downloads the licence texts that other third-party
 packages lack (bazel/deps/third_party_notices.bzl), and the crates of the
-updater that packaging adds to the Linux AppImage (appimage_parts.bzl).
+programs that packaging adds to the Linux and Windows releases
+(packaging_parts.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load(":appimage_parts.bzl", "APPIMAGE_SOURCES", "VPK_VERSION")
+load(":packaging_parts.bzl", "APPIMAGE_SOURCES", "VPK_VERSION")
 
 # The archives of the release scripts/bae-ffmpeg-release names, by the name of
 # the repository that unpacks each.
@@ -265,6 +266,10 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "facebook/zstd/v1.5.6/LICENSE",
         "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
     ),
+    "third_party_texts/webview2-rs-edc2caf8.txt": (
+        _GITHUB_FILES + "wravery/webview2-rs/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE",
+        "0dcf41516e608bbcb6cdc5229feb7b86fe4a643b85e7df251133c93408fdac73",
+    ),
     "third_party_texts/xim-79288e8e.txt": (
         _GITHUB_FILES + "Riey/xim-rs/79288e8e39c58620da46eb2be632b304e81b05bb/LICENSE",
         "efa1224931b98468f5005f77285457f8d2eab0a77a15941aa10abbab1ae9a74e",
@@ -414,7 +419,7 @@ def _crates_repository_impl(rctx):
     if "VPK_VERSION: %s\n" % VPK_VERSION not in rctx.read(Label(action)):
         fail("%s installs another vpk than %s, which the notices are for: " %
              (action, VPK_VERSION) + "read vpk's programs again and correct " +
-             "bazel/deps/appimage_parts.bzl")
+             "bazel/deps/packaging_parts.bzl")
     url, sha256 = _VELOPACK_LOCK
     rctx.download(url = url, sha256 = sha256, output = "Cargo.lock")
     checksums = _lock_checksums(rctx.read("Cargo.lock"))
@@ -464,7 +469,11 @@ def _android_sources_impl(mctx):
         for name, (url, sha256) in APPIMAGE_SOURCES.items()
     })
     _sources_repository(name = "android_dist_sources", files = files)
-    _crates_repository(name = "velopack_crates", crates = "//bazel/deps:velopack_crates.txt")
+    for platform in ["linux", "windows"]:
+        _crates_repository(
+            name = "velopack_%s_crates" % platform,
+            crates = "//bazel/deps:velopack_%s_crates.txt" % platform,
+        )
     return mctx.extension_metadata(reproducible = True)
 
 android_sources = module_extension(implementation = _android_sources_impl)
