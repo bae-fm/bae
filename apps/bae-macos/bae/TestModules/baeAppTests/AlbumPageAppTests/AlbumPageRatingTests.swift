@@ -149,10 +149,7 @@ struct AlbumPageRatingTests {
                     }
                 }
                 let alert = try #require(run.questionPanel)
-                // The alert joins the last two words of each paragraph with a
-                // no-break space.
-                let words = try run.layerWords(in: alert)
-                    .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+                let words = try run.alertWords(in: alert)
                 #expect(
                     words.contains { $0.hasSuffix("the heart was refused") },
                     "\(words)"
