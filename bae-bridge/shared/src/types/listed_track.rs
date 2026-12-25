@@ -28,14 +28,7 @@ impl BridgeTrackDisplay {
             album_title,
             cover_image,
         } = display;
-        Self {
-            title,
-            artist_line: (!artist_line.is_empty()).then_some(artist_line),
-            album_id,
-            release_id,
-            album_title,
-            cover_image,
-        }
+        Self { title, artist_line, album_id, release_id, album_title, cover_image }
     }
 }
 

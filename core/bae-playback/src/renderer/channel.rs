@@ -31,7 +31,8 @@ pub struct RendererMedia {
     /// The MIME type of `url`'s bytes (`audio/flac`, `audio/mpeg`, …).
     pub content_type: String,
     pub title: String,
-    pub artist: String,
+    /// `None` when neither the track nor its album credits an artist.
+    pub artist: Option<String>,
     pub album: String,
     /// An HTTP URL to cover art, shown on renderers with a screen. `None` when
     /// the track has no cover.

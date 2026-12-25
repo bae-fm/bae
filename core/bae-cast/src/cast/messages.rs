@@ -131,11 +131,13 @@ fn load_media(media: &RendererMedia) -> Value {
             "metadataType": 3,
             "title": media.title,
             "albumName": media.album,
-            "artist": media.artist,
-            "albumArtist": media.artist,
             "images": images,
         },
     });
+    if let Some(artist) = &media.artist {
+        loaded["metadata"]["artist"] = json!(artist);
+        loaded["metadata"]["albumArtist"] = json!(artist);
+    }
     if let Some(duration) = media.duration {
         loaded["duration"] = json!(duration.as_secs_f64());
     }

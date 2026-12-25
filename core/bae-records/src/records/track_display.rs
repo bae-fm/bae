@@ -9,8 +9,9 @@ use super::*;
 #[derive(Debug, Clone, PartialEq)]
 pub struct TrackDisplay {
     pub title: String,
-    /// The artists the track credits, or its album's when it credits none.
-    pub artist_line: bae_types::credits::CreditLine,
+    /// The artists the track credits, or its album's when it credits none;
+    /// `None` when neither credits an artist.
+    pub artist_line: Option<bae_types::credits::CreditLine>,
     pub album_id: String,
     /// The release the track is on, which may be any of its album's releases.
     pub release_id: String,
@@ -31,7 +32,7 @@ impl TrackDisplay {
     ) -> Self {
         Self {
             title,
-            artist_line,
+            artist_line: (!artist_line.is_empty()).then_some(artist_line),
             // A release's cover image is keyed by the release's id.
             cover_image: crate::cover_ref(&release_id, release.cover_version),
             album_id: release.album_id,

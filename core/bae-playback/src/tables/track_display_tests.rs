@@ -22,6 +22,21 @@ async fn track_display_names_the_track_s_own_release_not_the_album_s_primary() {
     assert_eq!(display.release_id, other_release);
 }
 
+#[tokio::test]
+async fn a_track_with_no_credits_displays_no_credit_line() {
+    let (db, _tmp) = temp_db(crate::TEST_SCHEMA).await;
+    let track = bae_util::test_ids::test_uuid("track");
+    bae_records::test_fixtures::library::RecordsFixture::new()
+        .album(ALBUM_A, "Album Title", None, &[])
+        .release(ALBUM_A, RELEASE_A)
+        .tracks(RELEASE_A, &[(&track, "Track Title")])
+        .write(&test_records(&db))
+        .await;
+
+    let display = track_display(&db, &track).await.unwrap().expect("the library holds the track");
+    assert_eq!(display.artist_line, None);
+}
+
 const INFO_ALBUM: &str = "e1a5c9b6-7f83-4a0c-9b42-5d6e7f8a9b01";
 const INFO_RECORD: &str = "e1a5c9b6-7f83-4a0c-9b42-5d6e7f8a9b02";
 const INFO_DISCS: &str = "e1a5c9b6-7f83-4a0c-9b42-5d6e7f8a9b03";

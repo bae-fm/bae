@@ -5,7 +5,7 @@ fn listed_track(duration_ms: u64) -> bae_members::profiles::ListedTrack {
         track_id: "track-1".to_string(),
         display: bae_playback::TrackDisplay {
             title: "Track".to_string(),
-            artist_line: bae_types::credits::CreditLine::of_name("Artist"),
+            artist_line: Some(bae_types::credits::CreditLine::of_name("Artist")),
             album_id: "album-1".to_string(),
             release_id: "release-1".to_string(),
             album_title: "Album".to_string(),

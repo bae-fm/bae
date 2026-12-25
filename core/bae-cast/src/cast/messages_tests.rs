@@ -8,7 +8,7 @@ fn media() -> RendererMedia {
         url: "http://192.0.2.10:4000/stream/track-1".to_string(),
         content_type: "audio/flac".to_string(),
         title: "Track Title".to_string(),
-        artist: "Artist Name".to_string(),
+        artist: Some("Artist Name".to_string()),
         album: "Album Title".to_string(),
         cover_url: Some("http://192.0.2.10:4000/cover/1".to_string()),
         duration: Some(Duration::from_millis(215_500)),
@@ -113,6 +113,16 @@ async fn a_load_without_a_cover_or_a_duration_states_neither() {
         sent_payload(Request::Load { request_id: 1, session_id: "s", media: &bare }).await;
     assert_eq!(payload["media"]["metadata"]["images"], json!([]));
     assert!(payload["media"].get("duration").is_none());
+}
+
+#[tokio::test]
+async fn a_load_without_an_artist_names_none() {
+    let uncredited = RendererMedia { artist: None, ..media() };
+    let (_, payload) =
+        sent_payload(Request::Load { request_id: 1, session_id: "s", media: &uncredited }).await;
+    let metadata = &payload["media"]["metadata"];
+    assert!(metadata.get("artist").is_none(), "{metadata}");
+    assert!(metadata.get("albumArtist").is_none(), "{metadata}");
 }
 
 fn frame(namespace: &str, payload: Value) -> CastMessage {

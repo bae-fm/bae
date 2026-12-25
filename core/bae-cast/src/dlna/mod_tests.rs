@@ -314,7 +314,7 @@ fn set_av_transport_uri_carries_url_and_escaped_didl() {
         "http://10.0.0.5:9000/stream?id=tr-1&format=raw",
         &DidlMetadata {
             title: "Song",
-            artist: "Artist",
+            artist: Some("Artist"),
             album: "Album",
             cover_url: Some("http://10.0.0.5:9000/cover?id=tr-1"),
             content_type: "audio/flac",
@@ -353,7 +353,7 @@ fn didl_escapes_special_characters_and_keeps_unicode() {
         "http://host/s",
         &DidlMetadata {
             title: "Rock & <Roll>",
-            artist: "Sigur Rós",
+            artist: Some("Sigur Rós"),
             album: "( )",
             cover_url: None,
             content_type: "audio/mpeg",
@@ -374,6 +374,22 @@ fn didl_escapes_special_characters_and_keeps_unicode() {
         "a track with no cover omits albumArtURI: {}",
         request.body
     );
+}
+
+#[test]
+fn didl_without_an_artist_names_none() {
+    let request = soap::set_av_transport_uri(
+        "http://host/s",
+        &DidlMetadata {
+            title: "Title",
+            artist: None,
+            album: "Album",
+            cover_url: None,
+            content_type: "audio/flac",
+        },
+    );
+    assert!(!request.body.contains("dc:creator"), "{}", request.body);
+    assert!(!request.body.contains("upnp:artist"), "{}", request.body);
 }
 
 #[test]
@@ -562,7 +578,7 @@ fn test_media() -> RendererMedia {
         url: "http://source/stream?id=t1".to_string(),
         content_type: "audio/flac".to_string(),
         title: "Title".to_string(),
-        artist: "Artist".to_string(),
+        artist: Some("Artist".to_string()),
         album: "Album".to_string(),
         cover_url: None,
         duration: Some(Duration::from_secs(180)),

@@ -16,7 +16,7 @@ fn media() -> RendererMedia {
         url: "http://192.0.2.10:4000/stream/track-1".to_string(),
         content_type: "audio/flac".to_string(),
         title: "Track Title".to_string(),
-        artist: "Artist Name".to_string(),
+        artist: Some("Artist Name".to_string()),
         album: "Album Title".to_string(),
         cover_url: None,
         duration: Some(Duration::from_millis(215_500)),

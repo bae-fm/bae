@@ -61,7 +61,7 @@ fn media(url: &str) -> RendererMedia {
         url: url.to_string(),
         content_type: "audio/flac".to_string(),
         title: "Track Title".to_string(),
-        artist: "Artist Name".to_string(),
+        artist: Some("Artist Name".to_string()),
         album: "Album Title".to_string(),
         cover_url: None,
         duration: Some(Duration::from_secs(180)),

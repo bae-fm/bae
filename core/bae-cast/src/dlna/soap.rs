@@ -36,7 +36,8 @@ pub(crate) struct SoapRequest {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DidlMetadata<'a> {
     pub title: &'a str,
-    pub artist: &'a str,
+    /// `None` when the track has no credits.
+    pub artist: Option<&'a str>,
     pub album: &'a str,
     /// Cover-art URL, shown by renderers with a screen. `None` when absent.
     pub cover_url: Option<&'a str>,
@@ -134,14 +135,20 @@ fn didl_lite(url: &str, metadata: &DidlMetadata) -> String {
         }
         None => String::new(),
     };
+    let artist = match metadata.artist {
+        Some(artist) => {
+            let artist = xml_escape(artist);
+            format!("<dc:creator>{artist}</dc:creator><upnp:artist>{artist}</upnp:artist>")
+        }
+        None => String::new(),
+    };
     format!(
         "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" \
          xmlns:dc=\"http://purl.org/dc/elements/1.1/\" \
          xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">\
          <item id=\"0\" parentID=\"-1\" restricted=\"1\">\
          <dc:title>{title}</dc:title>\
-         <dc:creator>{artist}</dc:creator>\
-         <upnp:artist>{artist}</upnp:artist>\
+         {artist}\
          <upnp:album>{album}</upnp:album>\
          {cover}\
          <upnp:class>object.item.audioItem.musicTrack</upnp:class>\
@@ -149,7 +156,6 @@ fn didl_lite(url: &str, metadata: &DidlMetadata) -> String {
          </item>\
          </DIDL-Lite>",
         title = xml_escape(metadata.title),
-        artist = xml_escape(metadata.artist),
         album = xml_escape(metadata.album),
         content_type = xml_escape(metadata.content_type),
         url = xml_escape(url),

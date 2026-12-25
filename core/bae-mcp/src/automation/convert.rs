@@ -663,7 +663,11 @@ pub(crate) fn automation_library_search_results(
                 duration_ms: track.duration_ms,
                 album_id: track.display.album_id,
                 album_title: track.display.album_title,
-                person_name: track.display.artist_line.plain_text(),
+                person_name: track
+                    .display
+                    .artist_line
+                    .map(|line| line.plain_text())
+                    .unwrap_or_default(),
             })
             .collect(),
     }

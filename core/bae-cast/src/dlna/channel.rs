@@ -185,7 +185,7 @@ impl RendererChannel for DlnaChannel {
             PlaybackTracking { duration: media.duration, ..PlaybackTracking::default() };
         let metadata = DidlMetadata {
             title: &media.title,
-            artist: &media.artist,
+            artist: media.artist.as_deref(),
             album: &media.album,
             cover_url: media.cover_url.as_deref(),
             content_type: &media.content_type,
