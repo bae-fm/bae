@@ -205,6 +205,8 @@ extension WorkBudgets {
         .storageAction(.askWhereToMoveToThisMac): 0,
         .leaving(.closeAlbumPageWhilePinning): 0,
         .leaving(.closeAlbumPageWhileSavingTrack): 39,
+        .leaving(.closeAlbumPageWhileSavingHeart): 0,
+        .leaving(.closeAlbumPageWhileOpeningEditor): 0,
         .leaving(.leaveImportPaneWhileSavingKey): 213,
         .leaving(.leaveAutomationPaneWhileSaving): 210,
         .leaving(.switchMcpWhileRotatingToken): 26,
@@ -852,6 +854,8 @@ extension WorkBudgets {
         .cancelNewPlaylist: 456,
         // the picked release lists four tracks
         .chooseRelease: 170,
+        .chooseReleaseThatFails: 53,
+        .retryAlbumPageRead: 182,
         .clearPickedTracks: 0,
         .closeDetails: 116,
         .exportRelease: 78,

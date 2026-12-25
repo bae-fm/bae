@@ -117,6 +117,56 @@ struct AlbumPageRatingTests {
         }
     }
 
+    @Test("A heart that core refuses after the page closed shows why")
+    func failingAHeartAfterThePageClosed() async throws {
+        try await WindowAlbum.open(
+            rating: albumHeart(false),
+            systems: .init(albums: .heart, tracks: .stars, canChange: true)
+        ) { run, app in
+            app.handle.fakeSettings.heartSaveFailure =
+                .Diagnostic(
+                    category: .database,
+                    detail: "the heart was refused"
+                )
+            try await run.openPage(of: PageAlbum.title)
+            app.line.hold(call: "setHearted")
+            try await run.withKeyFocus {
+                let options = try run.pageControl("Album options")
+                try run.click(centerOf: options)
+                try await run.chooseInMenu("Add heart")
+                let close = try run.pageControl("Close")
+                let over = try await run.overBudget(
+                    .leaving(.closeAlbumPageWhileSavingHeart)
+                ) {
+                    try run.click(centerOf: close)
+                    try await run.settled("the page to close") {
+                        run.showsDetail(of: nil)
+                    }
+                    #expect(run.questionPanel == nil)
+                    try #require(app.line.handOnHeld(call: "setHearted"))
+                    try await run.settled("the alert to show") {
+                        run.questionPanel != nil
+                    }
+                }
+                let alert = try #require(run.questionPanel)
+                // The alert joins the last two words of each paragraph with a
+                // no-break space.
+                let words = try run.layerWords(in: alert)
+                    .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+                #expect(
+                    words.contains { $0.hasSuffix("the heart was refused") },
+                    "\(words)"
+                )
+                #expect(run.calls("setHearted") == ["\(target(nil)), true"])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.questionPanel == nil
+                }
+            }
+        }
+    }
+
     private func changeStars(
         _ interaction: Interaction,
         track: Int? = nil,

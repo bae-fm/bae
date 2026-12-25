@@ -1583,6 +1583,12 @@ reason = "The Mac's album grid takes the keyboard in its scroll view and its car
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_read_that_answers_after_it_failed_shows_the_page_again",
+]
+reason = "A read of the Mac's album page that fails after the page showed leaves the page on screen, so the Mac has no page to bring back, and Windows and Linux put the error in the page's place."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::rapid_sequence::a_rapid_sequence_stays_within_its_draws",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::rapid_sequence::a_rapid_sequence_stays_within_its_draws_at_120_hz",
 ]
@@ -2527,6 +2533,15 @@ gpui = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::picked_tracks_play_from_these_tracks",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReadingTests.swift::aScreenReaderReadsCloseBeforeTheAlbumsControls",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_screen_reader_and_tab_reach_close_before_the_albums_controls",
+]
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
 
 [[pair]]
 mac = [
@@ -4973,13 +4988,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/library_list_change_tests.rs::albums_arriving_at_the_top_show_first",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/placeholder_tests.rs::unread_places_show_placeholders",
     "apps/bae-gpui/grid-test-support/src/album_grid_tests/album_card_element_tests.rs::a_card_that_cannot_play_here_describes_why",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_rating_tests.rs::failing_a_heart_after_the_page_closed",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_failed_read_of_a_picked_release_shows_its_error",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_failed_read_shows_its_error_and_retry_reads_again",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_read_that_answers_after_it_failed_shows_the_page_again",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_screen_reader_and_tab_reach_close_before_the_albums_controls",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::closing_the_page_drops_the_task_of_edit",
-    "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::retargets_during_an_answer_closes_and_opens_again",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_close_paths_tests.rs::a_menu_closed_during_a_close_gives_the_detail_no_focus",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_close_paths_tests.rs::the_open_detail_takes_a_press_over_a_closing_one",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_detail_switch_tests.rs::a_detail_that_takes_a_fading_slot_is_as_faded_as_the_slot",

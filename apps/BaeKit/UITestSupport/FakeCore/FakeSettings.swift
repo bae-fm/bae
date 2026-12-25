@@ -22,6 +22,7 @@
         public let renameLibraryError = Recorded<BridgeError?>(nil)
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
+        private let heartSaveFailureState = Recorded<BridgeError?>(nil)
         let nameReads = CallLog<SilentLibraryName>()
         let storageReads = CallLog<FakeDeviceStorage>()
         let ratingReads = CallLog<FakeRatingSystems>()
@@ -78,6 +79,7 @@
             hearted: Bool
         ) async throws {
             try await line.write("setHearted", "\(target), \(hearted)") {
+                if let failure = self.heartSaveFailure { throw failure }
                 ratingChanged(target)
             }
         }
@@ -264,6 +266,12 @@
         public var ratingSaveFailure: BridgeError? {
             get { ratingSaveFailureState.value }
             set { ratingSaveFailureState.change { $0 = newValue } }
+        }
+
+        /// The error `setHearted` answers with instead of saving.
+        public var heartSaveFailure: BridgeError? {
+            get { heartSaveFailureState.value }
+            set { heartSaveFailureState.change { $0 = newValue } }
         }
 
         private func changeRatingSystem(

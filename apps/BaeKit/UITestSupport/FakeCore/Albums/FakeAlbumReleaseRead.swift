@@ -12,14 +12,15 @@
         init(
             line: OwedAnswers,
             answer:
-                @escaping @Sendable (BridgeAlbumDetailRequest) -> BridgeRelease?
+                @escaping @Sendable (BridgeAlbumDetailRequest) throws
+                -> BridgeRelease?
         ) {
             read = SelectedRead(
                 line: line,
                 name: "AlbumReleaseSubscription",
                 setIdCall: "albumRelease.setId"
             ) { id in
-                BridgeAlbumReleaseSnapshot(id: id, value: answer(id))
+                BridgeAlbumReleaseSnapshot(id: id, value: try answer(id))
             }
             super.init(noHandle: AlbumReleaseSubscription.NoHandle())
         }

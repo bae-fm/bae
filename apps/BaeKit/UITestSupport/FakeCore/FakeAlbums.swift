@@ -20,6 +20,9 @@
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
+        /// What the album page's read of a release fails with, when a test
+        /// sets it.
+        public let releaseFailure = Recorded<BridgeError?>(nil)
         private let storageReads = CallLog<FakeReleaseStorageBandRead>()
         #if os(macOS)
             private let releaseMedia = Recorded<ReleaseMedia?>(nil)
@@ -95,8 +98,9 @@
         public override func subscribeAlbumRelease() -> AlbumReleaseSubscription
         {
             let read = FakeAlbumReleaseRead(line: line) {
-                [pages, missingAlbums] request in
-                Self.page(
+                [pages, missingAlbums, releaseFailure] request in
+                if let failure = releaseFailure.value { throw failure }
+                return Self.page(
                     for: request,
                     in: pages.value,
                     missingAlbums: missingAlbums.value,
@@ -197,23 +201,6 @@
             for read in headReads.all { read.changed(id: id) }
         }
 
-        /// The tracks from `anchorId` to `targetId`, both included, in the
-        /// order the album page that lists `targetId` shows them: only the
-        /// target when the page lacks the anchor, and none when no page lists
-        /// the target, as core answers a shift-click's range.
-        func trackIds(from anchorId: String, to targetId: String) -> [String] {
-            let lists = pages.value.map {
-                $0.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
-            }
-            guard let ids = lists.first(where: { $0.contains(targetId) }),
-                let target = ids.firstIndex(of: targetId)
-            else { return [] }
-            guard let anchor = ids.firstIndex(of: anchorId) else {
-                return [targetId]
-            }
-            return Array(ids[min(anchor, target)...max(anchor, target)])
-        }
-
         #if os(macOS)
             public override func subscribeReleaseFiles()
                 -> ReleaseFilesSubscription
@@ -281,6 +268,23 @@
     }
 
     extension FakeAlbumPages {
+        /// The tracks from `anchorId` to `targetId`, both included, in the
+        /// order the album page that lists `targetId` shows them: only the
+        /// target when the page lacks the anchor, and none when no page lists
+        /// the target, as core answers a shift-click's range.
+        func trackIds(from anchorId: String, to targetId: String) -> [String] {
+            let lists = pages.value.map {
+                $0.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
+            }
+            guard let ids = lists.first(where: { $0.contains(targetId) }),
+                let target = ids.firstIndex(of: targetId)
+            else { return [] }
+            guard let anchor = ids.firstIndex(of: anchorId) else {
+                return [targetId]
+            }
+            return Array(ids[min(anchor, target)...max(anchor, target)])
+        }
+
         public func publishAlbum(_ album: BridgeAlbum) {
             changedAlbums.change { $0[album.id] = album }
             for read in headReads.all { read.changed(id: album.id) }

@@ -406,6 +406,11 @@ enum Interaction: Hashable, Sendable {
     case clearPickedTracks
     /// A click on a release in the release picker shows that release.
     case chooseRelease
+    /// A click on a release in the release picker whose read fails
+    /// shows why, with Retry.
+    case chooseReleaseThatFails
+    /// Retry on an album's page whose read failed reads the page again.
+    case retryAlbumPageRead
     /// Set as primary release in the album's menu makes the shown release the
     /// primary one.
     case setPrimaryRelease

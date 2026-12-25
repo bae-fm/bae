@@ -7,6 +7,11 @@ enum LeavingInteraction: Hashable, Sendable {
     case closeAlbumPageWhilePinning
     /// A track's Save as…, then the album's page closes, then the save fails.
     case closeAlbumPageWhileSavingTrack
+    /// Add heart on the album, then its page closes, then the save fails.
+    case closeAlbumPageWhileSavingHeart
+    /// Edit…, then the album's page closes, then core answers with the
+    /// release to edit.
+    case closeAlbumPageWhileOpeningEditor
     /// Save on the Discogs key, then another Settings pane, then Discogs
     /// turns the key down.
     case leaveImportPaneWhileSavingKey
