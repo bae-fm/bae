@@ -8,12 +8,14 @@ bae_swift_test_library(
         "AutocompletePrefixMatchTests.swift",
         "CoverPickerStateTests.swift",
         "ImportMappingColumnsTests.swift",
+        "LookupWordsTests.swift",
         "MacAlbumPickerTests.swift",
         "MacIdentifierChipValuesTests.swift",
         "MacImportFolderLineTests.swift",
         "NeedsYouReasonTests.swift",
         "PressingTextTests.swift",
         "ReleaseSelectionFailureTests.swift",
+        "SignalBadgeStyleTests.swift",
     ],
     module_name = "ReleaseEditingTests",
     deps = [
@@ -26,6 +28,7 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/Modules/MacServices",
         "//apps/bae-macos/bae/Modules/ReleaseEditing",
         "//apps/bae-macos/bae/Modules/ReleaseEditing/ImportConfirmation",
+        "//apps/bae-macos/bae/Modules/ReleaseEditing/SearchSignals",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
     ],
 )

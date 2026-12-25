@@ -3624,12 +3624,21 @@ chip, an outline, is an identifier the run leaves out. An on chip, a fill, is
 one the run asks about. A found chip, in the accent's tint, is one that found
 releases. A chip whose lookup is still out says *Searching…* after its value,
 and one whose lookup failed shows a warning and a *Retry* button there.
+Hovering over the warning shows the reason: bae could not reach the metadata
+provider, the provider did not answer in time, or it returned an error. The
+reason for a returned error states the HTTP status where the provider gave one:
+"The metadata provider returned an error (503)".
 
-The pane lists each failure that no chip shows as a line with a warning, and
-one *Retry* follows the lines. A line names the catalog and says what happened,
-and not which identifier bae asked it about: "Discogs did not answer in time.",
-"Could not reach Discogs." or "Discogs returned an error.". A catalog that
-failed several lookups the same way has one line.
+Where the pane offers no releases, it lists each failure that no chip shows as
+a line with a warning, and one *Retry* follows the lines. A line names the
+catalog and says what happened, and not which identifier bae asked it about:
+"Discogs did not answer in time.", "Could not reach Discogs." or "Discogs
+returned an error.". A catalog that failed several lookups the same way has one
+line. Where the pane offers releases, these lines name only the failed fetches
+of the picked release. For each other failed lookup the pane adds a line under
+the releases that names the catalog and the lookup, such as "Discogs barcode
+results are missing from this list.". The line calls the lookup "Disc ID",
+"barcode", "catalog number", "ISRC", "title search" or "pressing lookup".
 
 The ISRC chip shows the first ISRC from the files' tags and, when the tags
 carry more, a "+N" button with the count of the rest. Pressing it opens a
@@ -3709,8 +3718,9 @@ again can get past the failure (§9.6), and with *Details* where the failure has
 causes its line doesn't state, which open with *Copy details*. On macOS,
 Windows and Linux, when the person has left Find online by the time the pick
 fails, an alert says why too, as the changes that waited on the pick do nothing.
-The other rows stay pickable. A row whose record a run couldn't read says so,
-and its *Retry* identifies the folder again.
+The other rows stay pickable. A row whose record a run couldn't read says
+"Failed to load release details:" and the reason, and its *Retry* identifies the
+folder again.
 
 When the run doesn't pick, the pane says why: nothing found, several
 pressings, a record that couldn't be read, or a tracklist that couldn't be
