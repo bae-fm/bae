@@ -137,6 +137,19 @@ try {
             $staged = Join-Path $folders[0].FullName $package.Name
             (Test-Path $staged) -and (Get-FileHash $staged).Hash -eq $next
         }
+        # The runner's own agent, provjobd, reads each program that starts, and
+        # keeps it open for seconds. Update.exe moves the app's folder as the app
+        # quits and gives up after 10 s, so the app quits once its program is
+        # free.
+        Wait-For 120 "the runner to close $program" {
+            try {
+                # An open that shares nothing fails while another program has the file open.
+                [IO.File]::Open($program, 'Open', 'Read', 'None').Dispose()
+                $true
+            } catch [IO.IOException] {
+                $false
+            }
+        }
         Close-App $app
         # Update.exe runs the installed program once before it exits.
         Wait-For 60 "the update to $version to install" {
