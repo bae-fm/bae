@@ -178,8 +178,7 @@ jobs:
           "--extra_execution_platforms=$env:PLATFORM",
           '--stamp', '--workspace_status_command=bash bazel/workspace_status.sh'
         )
-        $icon = '//apps/bae-gpui/release:windows_icon'
-        bae-bazel build @flags --output_groups=+symbols $env:TARGET $icon
+        bae-bazel build @flags --output_groups=+symbols $env:TARGET
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         # cquery prints each output's path in Bazel's execution root.
         $root = bae-bazel info execution_root
@@ -188,7 +187,9 @@ jobs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $symbols = bae-bazel cquery @flags --output_groups=symbols --output=files $env:TARGET
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
-        $iconFile = bae-bazel cquery @flags --output=files $icon
+        # The icon that the program links, which the build made in the release's
+        # settings. Naming the icon's target would build a second one.
+        $iconFile = bae-bazel cquery @flags --output=files "filter(':windows_icon', deps($env:TARGET))"
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         Copy-Item "$root/$iconFile" .
         New-Item -ItemType Directory dist | Out-Null
