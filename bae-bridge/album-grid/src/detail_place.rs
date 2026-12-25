@@ -34,6 +34,17 @@ impl BridgeAlbumGridWindowGroup {
     }
 }
 
+/// The section of the window's row at `position`, as
+/// [`BridgeAlbumGridWindowGroup::of`] finds its group, for an app across the
+/// bindings.
+#[uniffi::export]
+pub fn bridge_album_grid_window_section(
+    groups: Vec<BridgeAlbumGridWindowGroup>,
+    position: u64,
+) -> Option<String> {
+    BridgeAlbumGridWindowGroup::of(&groups, position).map(|group| group.section_id.clone())
+}
+
 /// What the list's latest window says of a card that its read answered for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeAlbumGridWindowMark {

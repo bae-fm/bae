@@ -35,10 +35,12 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
         return { position in
             delivered?.row(at: position)
                 .map { row in
-                    let group = groups.last { $0.firstPosition <= position }
-                    return BridgeAlbumCard(
+                    BridgeAlbumCard(
                         albumId: row.id,
-                        sectionId: group?.sectionId
+                        sectionId: bridgeAlbumGridWindowSection(
+                            groups: groups,
+                            position: UInt64(position)
+                        )
                     )
                 }
         }
