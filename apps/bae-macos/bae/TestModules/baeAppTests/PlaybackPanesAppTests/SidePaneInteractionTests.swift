@@ -296,6 +296,7 @@ extension SidePaneInteractionTests {
             // Leaving History cancels its reads, so either may have no
             // answer left to hand on.
             line.handOn(read: "ListCountSubscription")
+            try await run.settled()
             line.handOn(read: "ListViewSubscription")
             try await run.settled()
             #expect(try run.lists("Queue is empty"))
