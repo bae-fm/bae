@@ -10,9 +10,9 @@ import VisionKit
 private let logger = Logger.bae("MacZoomablePicture")
 
 /// The lightbox's picture, which the person pinches or double-clicks to zoom
-/// and scrolls to pan. A double-click zooms to the picture's own pixels, or to
-/// twice the fitted size when that is more, about the point clicked, and back
-/// to the fitted size while zoomed. It shows the copy decoded to fit the
+/// and drags or scrolls to pan. A double-click zooms to the picture's own
+/// pixels, or to twice the fitted size when that is more, about the point
+/// clicked, and back to the fitted size while zoomed. It shows the copy decoded to fit the
 /// stage, and once zoomed past it draws the picture from the tiles core cuts,
 /// asking for those on screen at the level the zoom needs. Live Text reads
 /// what is on screen: the fitted copy's text at rest, and the visible tiles'
@@ -218,6 +218,8 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     /// The point of the picture a double-click zoomed about before the
     /// picture's size was known, while that zoom still waits for the size.
     private var zoomAwaitingSize: CGPoint?
+    /// Whether the button that is down went down beside the picture.
+    private var pressedBeside = false
 
     init(fit: DecodedImage) {
         picture = ZoomedPictureView(fit: fit)
@@ -241,6 +243,14 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         doubleClick.delaysPrimaryMouseButtonEvents = false
         doubleClick.delegate = self
         addGestureRecognizer(doubleClick)
+        let drag = NSPanGestureRecognizer(
+            target: self,
+            action: #selector(dragged(_:))
+        )
+        // The press reaches Live Text at once, which may start a selection.
+        drag.delaysPrimaryMouseButtonEvents = false
+        drag.delegate = self
+        addGestureRecognizer(drag)
     }
 
     @available(*, unavailable)
@@ -288,14 +298,27 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         }
     }
 
+    override func mouseDown(with event: NSEvent) {
+        pressedBeside = isBeside(event)
+        super.mouseDown(with: event)
+    }
+
     override func mouseUp(with event: NSEvent) {
-        let point = picture.convert(event.locationInWindow, from: nil)
-        if !picture.bounds.contains(point) {
+        // A drag from the picture that ends beside it is no click there.
+        let clicked = pressedBeside && isBeside(event)
+        pressedBeside = false
+        if clicked {
             clickedBeside()
         }
         else {
             super.mouseUp(with: event)
         }
+    }
+
+    private func isBeside(_ event: NSEvent) -> Bool {
+        !picture.bounds.contains(
+            picture.convert(event.locationInWindow, from: nil)
+        )
     }
 
     func levelsArrived(_ tiles: BridgePictureTiles) {
@@ -307,7 +330,7 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         }
     }
 
-    // MARK: The double-click and the pinch
+    // MARK: The double-click, the pinch and the drag
 
     /// Live Text recognizes clicks over the picture, which would otherwise
     /// fail the double-click's recognizer at the first click.
@@ -316,6 +339,38 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         shouldRecognizeSimultaneouslyWith _: NSGestureRecognizer
     ) -> Bool {
         true
+    }
+
+    /// A drag moves a zoomed picture when it starts on the picture and off
+    /// its text, which a drag selects.
+    func gestureRecognizerShouldBegin(_ gesture: NSGestureRecognizer)
+        -> Bool
+    {
+        guard let drag = gesture as? NSPanGestureRecognizer else {
+            return true
+        }
+        let pointer = drag.location(in: nil)
+        let moved = drag.translation(in: nil)
+        let start = picture.convert(
+            CGPoint(x: pointer.x - moved.x, y: pointer.y - moved.y),
+            from: nil
+        )
+        return isZoomed && picture.bounds.contains(start)
+            && !picture.hasText(at: start)
+    }
+
+    /// Move the picture with the pointer, as far as its edges.
+    @objc
+    private func dragged(_ drag: NSPanGestureRecognizer) {
+        let moved = drag.translation(in: nil)
+        drag.setTranslation(.zero, in: nil)
+        let from = contentView.convert(CGPoint.zero, from: nil)
+        let to = contentView.convert(moved, from: nil)
+        var shown = contentView.bounds
+        shown.origin.x -= to.x - from.x
+        shown.origin.y -= to.y - from.y
+        contentView.scroll(to: contentView.constrainBoundsRect(shown).origin)
+        reflectScrolledClipView(contentView)
     }
 
     /// A pinch replaces the zoom that a double-click still waits to make.
@@ -493,6 +548,11 @@ final class ZoomedPictureView: NSView {
 
     func clearTextSelection() {
         overlay.resetSelection()
+    }
+
+    /// Whether Live Text read text at `point`, in the picture's points.
+    func hasText(at point: CGPoint) -> Bool {
+        overlay.hasText(at: overlay.convert(point, from: self))
     }
 
     /// Show Live Text's reading of the picture's `area`.
