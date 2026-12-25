@@ -695,7 +695,8 @@ impl GridFixture {
         self.host
             .update(&mut self.app.cx, |host, _, cx| {
                 let theme = host.theme.read(cx).theme();
-                host.parts = Some(MainWindowParts::new(grid, side_pane, theme, cx));
+                let strings = host.strings.clone();
+                host.parts = Some(MainWindowParts::new(grid, side_pane, theme, strings, cx));
                 cx.notify();
             })
             .unwrap();

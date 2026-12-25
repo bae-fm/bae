@@ -58,3 +58,45 @@ async fn the_side_pane_slides_in_from_the_left_in_hebrew(_cx: &mut TestAppContex
     assert_eq!((section.left(), section.right()), (pane.right(), px(WIDE.0)));
     fixture.finish();
 }
+
+/// The first card is at the right of its row. The pane takes the left of the window and gives
+/// it back without a card jumping, and the heading's right edge stays with the first column.
+#[gpui::test]
+async fn no_card_jumps_as_the_pane_turns_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = main_window(WIDE, 60).await;
+    let first = fixture.rows()[0][0];
+    fixture.read_in("he");
+    assert_eq!(fixture.rows()[0].last(), Some(&first));
+    for opening in [true, false] {
+        let before: Vec<_> = fixture
+            .rows()
+            .concat()
+            .into_iter()
+            .map(|card| (card, bounds(&mut fixture, card)))
+            .collect();
+        let offset = bounds(&mut fixture, "library-view-title").right()
+            - bounds(&mut fixture, first).right();
+        toggle(&mut fixture, opening);
+        for (card, stood) in before {
+            assert_eq!(bounds(&mut fixture, card), stood, "{card} moved at the first draw");
+        }
+        fixture.each_motion_frame(|fixture| {
+            let now =
+                bounds(fixture, "library-view-title").right() - bounds(fixture, first).right();
+            assert!((now - offset).abs() <= px(1.5), "the heading is {now} from the first column");
+        });
+    }
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew(_cx: &mut TestAppContext) {
+    let mut fixture = main_window(WIDE, 60).await;
+    fixture.read_in("he");
+    let card = fixture.rows()[0][0];
+    toggle(&mut fixture, true);
+    assert!(bounds(&mut fixture, card).center().x < SIDE_PANE_WIDTH);
+    fixture.click_to_first_draw(card);
+    assert!(fixture.open_album().is_some());
+    fixture.finish();
+}

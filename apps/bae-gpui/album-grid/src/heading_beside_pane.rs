@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::BridgeAlbumGridMetrics;
+use bae_gpui_bae_kit::{text_direction::TextDirection, BridgeAlbumGridMetrics};
 use bae_gpui_components::{SidePaneMotion, SIDE_PANE_WIDTH};
 use gpui::{
     point, px, relative, size, AnyElement, App, Bounds, Display, Element, ElementId, FlexDirection,
@@ -10,17 +10,19 @@ use gpui::{
 };
 
 /// The heading above a grid that moves its cards on the side pane's clock. The heading lays
-/// out at the width the grid has once the pane stops, and keeps its left edge in line with
-/// the cards of the first column on each frame on the way there.
+/// out at the width the grid has once the pane stops, and on each frame on the way there
+/// keeps its edge at the side where a row starts in line with the cards of the first column.
 pub struct GpuiHeadingBesidePane {
     pub side_pane: Rc<SidePaneMotion>,
     /// Whether the grid takes the view's whole width.
     pub full_width: bool,
+    pub direction: TextDirection,
     pub heading: AnyElement,
 }
 
 impl GpuiHeadingBesidePane {
-    /// How far right of its laid out place the heading of a view `width` wide stands.
+    /// How far from its laid out place, away from the side where a row starts, the heading of
+    /// a view `width` wide stands.
     fn shift(&self, width: Pixels, cx: &App) -> Pixels {
         let closed = width + self.side_pane.width_at_rest();
         let left = |width: Pixels| {
@@ -73,6 +75,7 @@ impl Element for GpuiHeadingBesidePane {
         cx: &mut App,
     ) {
         let shift = self.shift(bounds.size.width, cx);
+        let shift = if self.direction.is_rtl() { -shift } else { shift };
         window.with_element_offset(point(shift, px(0.)), |window| {
             self.heading.prepaint(window, cx);
         });

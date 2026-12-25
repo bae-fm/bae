@@ -1,10 +1,11 @@
 //! The one element that draws the grid: it places the heading at the top of its
 //! area, and under it the elements of the rows near the view.
 
+use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_services::ImageCore;
 use gpui::{
-    point, size, AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId, Entity,
-    GlobalElementId, InspectorElementId, LayoutId, Pixels, Style, Window,
+    point, px, size, AnyElement, App, AvailableSpace, Bounds, ContentMask, Element, ElementId,
+    Entity, GlobalElementId, InspectorElementId, LayoutId, Pixels, Style, Window,
 };
 
 use super::{
@@ -88,9 +89,20 @@ impl<H: ImageCore> Element for GridElement<H> {
         }
         let mut listening = self.grid.update(cx, |grid, cx| grid.listening(cx));
         listening.prepaint_as_root(rows.origin, definite(rows.size), window, cx);
-        let right = rows.right() + self.grid.read(cx).uncovered(cx);
+        let grid = self.grid.read(cx);
+        // The grid's places count from the side where a row starts, which stays where it is
+        // as the side pane takes the other side and gives it back.
+        let direction = TextDirection::translated(grid.look.strings.read(cx));
+        let placed_at = |part: Bounds<Pixels>| {
+            let left =
+                rows.left() + direction.left_edge(part.origin.x, part.size.width, rows.size.width);
+            Bounds::new(point(left, rows.origin.y + part.origin.y), part.size)
+        };
+        let uncovered = grid.uncovered(cx);
+        let width = rows.size.width + uncovered;
+        let left = rows.left() + direction.left_edge(px(0.), width, rows.size.width);
         let view = |top: Pixels| {
-            Bounds::from_corners(point(rows.origin.x, top), point(right, rows.bottom()))
+            Bounds::from_corners(point(left, top), point(left + width, rows.bottom()))
         };
         // The rows reach over the heading above by an open card's ring, and
         // stop under the pinned strip.
@@ -100,7 +112,7 @@ impl<H: ImageCore> Element for GridElement<H> {
             .map(|(reading, placed)| {
                 let mut cut = view(if placed.under_pinned { top } else { rows.origin.y });
                 if let Some(clip) = placed.clip {
-                    cut = cut.intersect(&Bounds::new(rows.origin + clip.origin, clip.size));
+                    cut = cut.intersect(&placed_at(clip));
                 }
                 let mask = ContentMask { bounds: cut };
                 let mut element = placed.element;
@@ -110,7 +122,7 @@ impl<H: ImageCore> Element for GridElement<H> {
                 );
                 window.with_content_mask(Some(mask), |window| {
                     element.prepaint_as_root(
-                        rows.origin + placed.bounds.origin,
+                        placed_at(placed.bounds).origin,
                         available,
                         window,
                         cx,

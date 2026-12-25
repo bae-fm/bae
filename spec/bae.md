@@ -849,10 +849,11 @@ On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
 menu, before moving to the next tile. VoiceOver reads the grid row by row,
 each row from the left, and reads the pinned artist strip before the cards.
-In Arabic and Hebrew, the Mac grid's columns run from the right, its scroll bar
-is at the left, a card's words start at the right, its ⋯ button shows at the
-cover's left, VoiceOver reads each row from the right, and the library's heading
-has its name at the right and its controls at the left.
+In Arabic and Hebrew, the columns of the Mac, Windows and Linux grids run from
+the right, and the scroll bar is at the left. On the Mac, a card's words then
+start at the right, its ⋯ button shows at the cover's left, VoiceOver reads each
+row from the right, and the library's heading has its name at the right and its
+controls at the left.
 An open album's detail comes after the row of its card. On Windows and Linux,
 Tab moves through the grid in the same order.
 Each artist heading, the pinned strip included, is one button named by the
@@ -1277,9 +1278,9 @@ and in Arabic and Hebrew at the left, where it slides in from the window's
 left edge. The pane is 420 points wide and moves on a spring of 0.24 s with a
 bounce of 0.12. The album grid works out its new places once for a toggle, and
 its cards, its open album and the library's heading move from the time the
-pane does, on the pane's spring, the heading's left edge in line with the
-cards of the first column on every frame. A card on its way out of view shows
-until it arrives. Any other section takes the width the pane leaves it on each
+pane does, on the pane's spring, the heading's left edge, or in Arabic and
+Hebrew its right edge, in line with the cards of the first column on every
+frame. A card on its way out of view shows until it arrives. Any other section takes the width the pane leaves it on each
 frame, so Import's divider keeps its distance to its list. A second toggle
 turns the pane and the cards from where they stand, with the speed they have.
 A pane that opens from closed shows its plain surface in the first frame and

@@ -118,8 +118,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.motion = Some(Moving { springs, closing, with_pane });
     }
 
-    /// How far past its right edge the grid's cards may still be on their way, where the
-    /// side pane has yet to cover.
+    /// How far past the side where a row ends the grid's cards may still be on their way,
+    /// where the side pane has yet to cover.
     pub(super) fn uncovered(&self, cx: &App) -> Pixels {
         self.stores.side_pane.uncovered(cx.background_executor().now())
     }

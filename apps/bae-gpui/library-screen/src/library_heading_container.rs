@@ -10,6 +10,7 @@ use bae_gpui_album_grid::{
 };
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeConfig,
 };
@@ -161,7 +162,7 @@ impl GpuiLibraryHeadingContainer {
     pub(crate) fn embedded(heading: &Entity<Self>, cx: &App) -> AnyElement {
         let this = heading.read(cx);
         let cached = this.height.cached(heading, StyleRefinement::default().w_full());
-        this.beside_pane(cached)
+        this.beside_pane(cached, cx)
     }
 
     /// `heading` as the albums' grid places it at its top, which draws it in each of its draws.
@@ -175,7 +176,7 @@ impl GpuiLibraryHeadingContainer {
                 let this = heading.read(cx);
                 // The grid gives it its height, so no draw waits for a measured one.
                 this.height.forget();
-                this.beside_pane(AnyView::from(heading.clone()).into_any_element())
+                this.beside_pane(AnyView::from(heading.clone()).into_any_element(), cx)
             },
             collapse,
             height(0.),
@@ -183,14 +184,16 @@ impl GpuiLibraryHeadingContainer {
         )
     }
 
-    fn beside_pane(&self, heading: AnyElement) -> AnyElement {
+    fn beside_pane(&self, heading: AnyElement, cx: &App) -> AnyElement {
         match self.over {
             // The albums move to their new places as the side pane does, and the heading
             // stays in line with the first column.
             HeadingOver::View(LibraryBrowserMode::Albums) => {
                 let side_pane = self.side_pane.clone();
                 let full_width = self.full_width;
-                GpuiHeadingBesidePane { side_pane, full_width, heading }.into_any_element()
+                let direction = TextDirection::translated(self.strings.read(cx));
+                GpuiHeadingBesidePane { side_pane, full_width, direction, heading }
+                    .into_any_element()
             }
             HeadingOver::View(LibraryBrowserMode::Artists | LibraryBrowserMode::Composers)
             | HeadingOver::Page => heading,

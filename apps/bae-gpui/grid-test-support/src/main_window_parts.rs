@@ -8,7 +8,7 @@ use bae_gpui_album_grid::{
     AlbumGridHeading, GpuiAlbumGrid, GpuiHeadingBesidePane, GpuiLibraryHeading,
     GpuiLibraryViewTitle,
 };
-use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit::{strings::Strings, text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, AnchorBounds};
 use bae_gpui_components::SidePaneMotion;
@@ -107,6 +107,7 @@ impl<I: ImageCore> MainWindowParts<I> {
         grid: Entity<GpuiAlbumGrid<I>>,
         side_pane: Rc<SidePaneMotion>,
         theme: GpuiTheme,
+        strings: Entity<Strings>,
         cx: &mut Context<V>,
     ) -> Self {
         let mut panel = |id, height| {
@@ -123,10 +124,12 @@ impl<I: ImageCore> MainWindowParts<I> {
         });
         let height = |collapse| GpuiLibraryHeading::height(None, collapse, cx);
         let over_grid = AlbumGridHeading::new(
-            move |_| {
+            move |cx| {
                 let side_pane = side_pane.clone();
+                let direction = TextDirection::translated(strings.read(cx));
                 let heading = heading.clone().into_any_element();
-                GpuiHeadingBesidePane { side_pane, full_width: false, heading }.into_any_element()
+                GpuiHeadingBesidePane { side_pane, full_width: false, direction, heading }
+                    .into_any_element()
             },
             collapse.clone(),
             height(0.),

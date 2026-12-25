@@ -11,7 +11,8 @@ use bae_gpui_bae_kit_services::AlbumCard;
 use bae_gpui_components::{spring_config, spring_rests};
 use gpui::{SpringConfig, SpringState};
 
-/// A slot's left, top, width and height, in the grid's view, and its opacity.
+/// A slot's inset from the side where a row starts, its top, width and height, in the grid's
+/// view, and its opacity.
 pub(crate) type Axes = [f32; 5];
 
 /// Which of the axes is the opacity.
