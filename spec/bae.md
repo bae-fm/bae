@@ -877,7 +877,7 @@ and screen readers reach the button of a tile in view even while the button
 doesn't show.
 VoiceOver reads library search's results card (§2.3) after the rest of the window,
 and each track in it as one button, named by the track's title, artist and album,
-length and rating.
+length and rating, and selected when the track is picked.
 
 **Names order in the device's language.** Every list that sorts by a name
 (album titles and artists in the grid, the artist and composer lists, a

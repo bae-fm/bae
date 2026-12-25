@@ -223,6 +223,13 @@ extension SearchInteractionTests {
             let overExtend = try await run.overBudget(.extendSearchPicks) {
                 try run.queuedClick(at: last, modifiers: .shift)
             }
+            let titles = tracks.map(\.display.title)
+            let picked = try run.elements(of: .button)
+                .filter { $0.selected == true }
+                .compactMap { node in
+                    titles.first { run.isRow(node, titled: $0) }
+                }
+            #expect(picked == titles)
             #expect(showsResults(for: query, in: run))
 
             try await run.withKeyFocus {

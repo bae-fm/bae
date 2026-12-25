@@ -176,11 +176,12 @@ private struct SearchTrackRow: View {
     private var hovering = false
 
     var body: some View {
+        let picked = actions.picks.contains(track.trackId)
         MacTrackRow(
             listed: track,
             current: current,
             hover: hovering,
-            picked: actions.picks.contains(track.trackId)
+            picked: picked
         )
         .onHover { hovering = $0 }
         .contentShape(Rectangle())
@@ -194,9 +195,11 @@ private struct SearchTrackRow: View {
                 onSelect()
             }
         }
-        // One button, named by the row's words and stars.
+        // One button, named by the row's words and stars. The combined
+        // element drops the row's selected trait, so the button says it.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .accessibilityAction { onSelect() }
         .picksTrack(track.trackId, in: list)
         .listedTrackMenu(track, picksIn: list)
