@@ -717,16 +717,9 @@ extension PlaylistInteractionTests {
                 try await run.settled("the alert to show") {
                     run.window.attachedSheet != nil
                 }
-                let alert = try #require(run.window.attachedSheet)
-                let reason = try #require(DisplayError(refusal)).line
-                let words = try run.alertWords(in: alert)
-                #expect(words.contains { $0.contains(reason) }, "\(words)")
-                try run.press(
-                    try await run.layerControl(named: "OK", "the alert's OK")
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(refusal)).line
                 )
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
                 #expect(try !run.lists(Self.entries[1]))
                 #expect(try run.lists(Self.entries[0]))
                 #expect(try run.lists(Self.entries[2]))

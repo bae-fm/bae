@@ -157,10 +157,9 @@ struct DeleteAlbumInteractionTests {
                 #expect(run.recording.card(title) != nil)
                 #expect(run.calls("deleteAlbum") == [id])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.questionPanel == nil
-                }
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(failure)).line
+                )
             }
         }
     }

@@ -328,12 +328,13 @@ extension ImportListActionTests {
                         )
                     )
                 }
-                let alert = try #require(run.window.attachedSheet)
                 #expect(run.calls("importList.runSelectionAction").isEmpty)
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
+                try await run.closeAlert(
+                    saying: try #require(
+                        DisplayError(ImportPaneFixture.titleRefusal)
+                    )
+                    .line
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

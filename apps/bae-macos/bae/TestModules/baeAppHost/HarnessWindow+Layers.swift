@@ -74,16 +74,19 @@ extension HarnessWindow {
             .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
     }
 
-    /// Expects the alert over the window to say `words`, presses its OK and
-    /// waits for it to close.
-    func closeAlert(saying words: String) async throws {
-        let alert = try #require(window.attachedSheet)
+    /// Expects the alert over `host`, or else over the window's innermost
+    /// sheet, to say `words`, presses its OK and waits for it to close.
+    func closeAlert(saying words: String, over host: NSWindow? = nil)
+        async throws
+    {
+        let sheet =
+            if let host { host.attachedSheet }
+            else { questionPanel }
+        let alert = try #require(sheet)
         let shown = try alertWords(in: alert)
         #expect(shown.contains { $0.contains(words) }, "\(shown)")
-        try press(try await layerControl(named: "OK", "the alert's OK"))
-        try await settled("the alert to close") {
-            window.attachedSheet == nil
-        }
+        HostedInput.press(try button("OK", of: alert))
+        try await settled("the alert to close") { alert.sheetParent == nil }
     }
 
     /// The first enabled button, in a layer, for which `matches` holds of one

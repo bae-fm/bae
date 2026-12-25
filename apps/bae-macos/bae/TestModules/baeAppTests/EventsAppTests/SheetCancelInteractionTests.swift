@@ -79,8 +79,15 @@ struct SheetCancelInteractionTests {
                             && run.window.attachedSheet == nil
                     }
                     #expect(run.app.line.handOnHeld(call: "renameLibrary"))
-                    try await run.expectAlert(
-                        "Save failed",
+                    try await run.settled("the failure to show") {
+                        run.window.attachedSheet != nil
+                    }
+                    let alert = try #require(run.window.attachedSheet)
+                    #expect(
+                        try run.alertWords(in: alert)
+                            .contains { $0.contains("Save failed") }
+                    )
+                    try await run.closeAlert(
                         saying: try #require(DisplayError(refusal)).line
                     )
                 }
@@ -230,25 +237,6 @@ extension GridWindow {
             try enabledLayerControl(named: "Cancel", in: sheet) == nil,
             "Cancel stayed on while the name saved"
         )
-    }
-
-    /// Waits for the app's alert, checks its `title` and that it says `line`,
-    /// and presses its **OK**.
-    fileprivate func expectAlert(
-        _ title: String,
-        saying line: String
-    ) async throws {
-        try await settled("the failure to show") {
-            window.attachedSheet != nil
-        }
-        let alert = try #require(window.attachedSheet)
-        let words = try alertWords(in: alert)
-        #expect(words.contains { $0.contains(title) })
-        #expect(words.contains { $0.contains(line) })
-        HostedInput.press(try button("OK", of: alert))
-        try await settled("the alert to close") {
-            window.attachedSheet == nil
-        }
     }
 
     /// Types a character in the name field of the sheet that opens on the

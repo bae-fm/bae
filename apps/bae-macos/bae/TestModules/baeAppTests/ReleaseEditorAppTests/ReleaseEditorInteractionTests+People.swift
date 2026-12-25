@@ -98,15 +98,7 @@ extension ReleaseEditorInteractionTests {
                     add.window.attachedSheet != nil
                 }
             }
-            let alert = try #require(add.window.attachedSheet)
-            #expect(
-                try run.alertWords(in: alert)
-                    .contains { $0.contains(Self.cause) }
-            )
-            HostedInput.press(try run.button("OK", of: alert))
-            try await run.settled("the alert to close") {
-                add.window.attachedSheet == nil
-            }
+            try await run.closeAlert(saying: Self.cause, over: add.window)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

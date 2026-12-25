@@ -24,6 +24,10 @@ extension ImportPaneLookupTests {
         detail: "The label cannot be stored."
     )
 
+    private static var labelRefusalLine: String {
+        get throws { try #require(DisplayError(labelRefusal)).line }
+    }
+
     @Test("Import stores a refused label name and the catalog number typed")
     func anImportStoresEachTextOfALabelRow() async throws {
         let labels = [
@@ -155,7 +159,7 @@ extension ImportPaneLookupTests {
                 try HostedInput.click(remove, in: run.window)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(saying: Self.labelRefusalLine)
             // Another write to the draft removes the second label.
             try Self.deliverLabels([labels[0]], in: run)
             try await run.settled("the second label to leave") {
@@ -323,7 +327,7 @@ extension ImportPaneLookupTests {
                     )
                 )
             }
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(saying: Self.labelRefusalLine)
             #expect(run.calls("import.startImport").isEmpty)
             #expect(try Self.field("Catalog number", shows: "CAT-1", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -513,7 +517,7 @@ extension ImportPaneLookupTests {
             }
             let alert = try #require(run.window.attachedSheet)
             #expect(try run.alertWords(in: alert).contains(Self.rowGone))
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(saying: Self.rowGone)
             #expect(run.calls("import.startImport").isEmpty)
             #expect(try !Self.field("Label", shows: "Label New", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -557,7 +561,7 @@ extension ImportPaneLookupTests {
                 }
                 let alert = try #require(run.window.attachedSheet)
                 #expect(try run.alertWords(in: alert).contains(Self.rowGone))
-                try await Self.dismissAlert(in: run)
+                try await run.closeAlert(saying: Self.rowGone)
                 let named = BridgeLabelChange.name(
                     id: labels[1].id,
                     name: "Label New"
@@ -744,7 +748,7 @@ extension ImportPaneLookupTests {
         try await run.settled()
     }
 
-    /// Hands on core's refusal of the held removal and dismisses its alert.
+    /// Hands on core's refusal of the held removal and closes its alert.
     private static func refuseHeldRemoval(
         in run: HarnessWindow
     ) async throws {
@@ -752,7 +756,7 @@ extension ImportPaneLookupTests {
         try await run.settled("the refusal to show") {
             run.window.attachedSheet != nil
         }
-        try await dismissAlert(in: run)
+        try await run.closeAlert(saying: labelRefusalLine)
     }
 
     private static func removal(
@@ -819,7 +823,7 @@ extension ImportPaneLookupTests {
             try await run.settled("the refusal to show") {
                 run.window.attachedSheet != nil
             }
-            try await dismissAlert(in: run)
+            try await run.closeAlert(saying: labelRefusalLine)
             try await body(run)
         }
     }

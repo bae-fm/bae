@@ -61,19 +61,14 @@ extension ImportPaneLookupTests {
                     )
                 )
             }
-            let alert = try #require(run.window.attachedSheet)
             let line = try #require(
                 DisplayError(ImportPaneFixture.titleRefusal)
             )
             .line
-            #expect(
-                try run.alertWords(in: alert)
-                    .contains {
-                        $0.contains("Could not save that change: \(line)")
-                    }
-            )
             #expect(run.calls("import.startImport").isEmpty)
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(
+                saying: "Could not save that change: \(line)"
+            )
             // The field keeps the text core refused.
             #expect(
                 try Self.field(

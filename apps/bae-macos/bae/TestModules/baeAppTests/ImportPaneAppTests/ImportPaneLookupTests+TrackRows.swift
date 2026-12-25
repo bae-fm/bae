@@ -83,7 +83,7 @@ extension ImportPaneLookupTests {
                 }
                 let alert = try #require(run.window.attachedSheet)
                 #expect(try run.alertWords(in: alert).contains(trackRowGone))
-                try await dismissAlert(in: run)
+                try await run.closeAlert(saying: trackRowGone)
                 let sent = titleSent("Title New", to: rows[1])
                 #expect(
                     run.calls("import.changeCandidateTrack")

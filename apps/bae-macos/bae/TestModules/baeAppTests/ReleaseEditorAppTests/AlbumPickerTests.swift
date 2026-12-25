@@ -41,11 +41,7 @@ struct AlbumPickerTests {
             let alert = try #require(panel.attachedSheet)
             let words = try run.alertWords(in: alert)
             #expect(words.contains(line), "\(words)")
-            #expect(words.contains { $0.contains(Self.cause) }, "\(words)")
-            HostedInput.press(try run.button("OK", of: alert))
-            try await run.settled("the alert to close") {
-                panel.attachedSheet == nil
-            }
+            try await run.closeAlert(saying: Self.cause, over: panel)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

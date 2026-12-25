@@ -212,10 +212,9 @@ struct AlbumPageChangeTests {
                 let alert = try #require(run.questionPanel)
                 let words = try run.layerWords(in: alert)
                 #expect(words.contains("Delete failed"), "\(words)")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.questionPanel == nil
-                }
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(failure)).line
+                )
             }
         }
     }

@@ -143,16 +143,9 @@ struct PersonSaveInteractionTests {
                         #expect(run.app.line.handOnHeld(call: "editPerson"))
                     }
                     #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                    let alert = try #require(run.window.attachedSheet)
-                    let line = try #require(DisplayError(refusal)).line
-                    #expect(
-                        try run.alertWords(in: alert)
-                            .contains { $0.contains(line) }
+                    try await run.closeAlert(
+                        saying: try #require(DisplayError(refusal)).line
                     )
-                    HostedInput.press(try run.button("OK", of: alert))
-                    try await run.settled("the alert to close") {
-                        run.window.attachedSheet == nil
-                    }
                 }
             }
         }

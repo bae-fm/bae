@@ -65,18 +65,17 @@ struct ImportPaneFolderTests {
     @Test("A refused cover is told after the person leaves the folder")
     func aRefusedCoverIsToldAfterThePersonLeavesTheFolder() async throws {
         let write = "import.setCandidateCover"
+        let refusal = BridgeError.Diagnostic(
+            category: .import,
+            detail: "the disc would not read"
+        )
         try await ImportPaneFixture.openInMainWindow(
             candidate: Self.withPicture,
             pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
         ) { fake in
             ImportPaneFixture.addSecondFolder(to: fake)
             fake.candidates.write.change {
-                $0 = { _, _ in
-                    throw BridgeError.Diagnostic(
-                        category: .import,
-                        detail: "the disc would not read"
-                    )
-                }
+                $0 = { _, _ in throw refusal }
             }
         } _: { run in
             try await run.withKeyFocus {
@@ -104,7 +103,9 @@ struct ImportPaneFolderTests {
                             $0.hasPrefix("Could not change the cover: ")
                         }
                 )
-                try await ImportPaneLookupTests.dismissAlert(in: run)
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(refusal)).line
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

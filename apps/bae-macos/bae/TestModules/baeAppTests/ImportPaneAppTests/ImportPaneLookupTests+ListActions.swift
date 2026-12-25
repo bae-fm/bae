@@ -80,12 +80,7 @@ extension ImportPaneLookupTests {
             }
             try await run.settled()
             #expect(run.calls("import.startImport").isEmpty)
-            let alert = try #require(run.window.attachedSheet)
-            #expect(
-                try run.alertWords(in: alert)
-                    .contains { $0.contains(stated.line) }
-            )
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(saying: stated.line)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

@@ -319,12 +319,7 @@ extension ImportPaneLookupTests {
             try await run.settled()
             #expect(run.calls("import.startImport").isEmpty)
             if change != .unlink {
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains(stated) }
-                )
-                try await Self.dismissAlert(in: run)
+                try await run.closeAlert(saying: stated)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -468,12 +463,7 @@ extension ImportPaneLookupTests {
             }
             #expect(run.calls("import.startImport").isEmpty)
             if write.refusalShowsAnAlert {
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains(stated) }
-                )
-                try await Self.dismissAlert(in: run)
+                try await run.closeAlert(saying: stated)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -500,13 +490,8 @@ extension ImportPaneLookupTests {
                     )
                 )
             }
-            let alert = try #require(run.window.attachedSheet)
-            #expect(
-                try run.alertWords(in: alert)
-                    .contains { $0.contains(refusal.line) }
-            )
             #expect(run.calls(PendingWrite.unlink.call).isEmpty)
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(saying: refusal.line)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }

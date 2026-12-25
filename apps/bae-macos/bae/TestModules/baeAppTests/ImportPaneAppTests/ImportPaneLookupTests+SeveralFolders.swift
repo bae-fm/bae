@@ -189,12 +189,7 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 #expect(run.calls(Self.selectionCall).isEmpty)
                 #expect(try run.lists(ImportPaneFixture.secondTitle))
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains(refusal.line) }
-                )
-                try await Self.dismissAlert(in: run)
+                try await run.closeAlert(saying: refusal.line)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -251,12 +246,7 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 #expect(run.calls(Self.selectionCall).isEmpty)
                 #expect(run.calls("import.startImport").isEmpty)
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains(refusal.line) }
-                )
-                try await Self.dismissAlert(in: run)
+                try await run.closeAlert(saying: refusal.line)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -306,16 +296,10 @@ extension ImportPaneLookupTests {
                 #expect(table.selectedRowIndexes == [1])
                 #expect(run.calls(Self.selectionCall).isEmpty)
                 #expect(run.calls("import.startImport").isEmpty)
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains {
-                            $0.contains(
-                                "bae could not save a change in one of the selected folders"
-                            )
-                        }
+                try await run.closeAlert(
+                    saying:
+                        "bae could not save a change in one of the selected folders"
                 )
-                try await Self.dismissAlert(in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -362,16 +346,10 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 #expect(table.selectedRowIndexes == [0, 1])
                 #expect(run.calls(Self.selectionCall).isEmpty)
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains {
-                            $0.contains(
-                                "bae could not save a change in each of the selected folders"
-                            )
-                        }
+                try await run.closeAlert(
+                    saying:
+                        "bae could not save a change in each of the selected folders"
                 )
-                try await Self.dismissAlert(in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

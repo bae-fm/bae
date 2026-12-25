@@ -156,10 +156,7 @@ struct AlbumPageRatingTests {
                 )
                 #expect(run.calls("setHearted") == ["\(target(nil)), true"])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.questionPanel == nil
-                }
+                try await run.closeAlert(saying: "the heart was refused")
             }
         }
     }

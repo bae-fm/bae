@@ -182,20 +182,9 @@ struct ImportWindowLeavingTests {
                         "Leaving Import ended the save"
                     )
                 }
-                let alert = try #require(
-                    run.window.attachedSheet,
-                    "The failure showed no alert"
-                )
                 let line = try #require(DisplayError(refusal)).line
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains("Save failed: \(line)") }
-                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
+                try await run.closeAlert(saying: "Save failed: \(line)")
             }
         }
     }

@@ -250,11 +250,9 @@ extension LibraryListChangeTests {
                 )
                 let shown = try #require(run.target.uiStore.error(in: .main))
                 #expect(shown.error == DisplayError(failure))
-                let alert = try #require(run.questionPanel)
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.questionPanel == nil
-                }
+                try await run.closeAlert(
+                    saying: try #require(DisplayError(failure)).line
+                )
             }
         }
     }
@@ -345,11 +343,9 @@ extension LibraryListChangeTests {
             let kept = try #require(run.recording.passes().last)
             #expect(kept.offset == before.offset)
             #expect(GridMotionChecks.topRow(kept) == top)
-            let alert = try #require(run.questionPanel)
-            HostedInput.press(try run.button("OK", of: alert))
-            try await run.settled("the alert to close") {
-                run.questionPanel == nil
-            }
+            try await run.closeAlert(
+                saying: try #require(DisplayError(busy)).line
+            )
         }
         try await Self.expectAddToQueue(in: drawnSort, run)
         failure.change { $0 = nil }

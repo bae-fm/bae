@@ -181,7 +181,9 @@ extension ImportPaneLookupTests {
                     }
                 }
             }
-            try await Self.dismissAlert(in: run)
+            try await run.closeAlert(
+                saying: try #require(DisplayError(Self.creditRefusal)).line
+            )
             #expect(run.calls("import.startImport").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }

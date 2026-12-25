@@ -142,20 +142,12 @@ extension ReleaseEditorPressingInteractionTests {
                 ) {
                     try run.press(log)
                 }
-                let alert = try #require(log.window.attachedSheet)
                 let line = try #require(DisplayError(refusal)).line
-                let words = try run.alertWords(in: alert)
-                #expect(
-                    words.contains {
-                        $0.contains("Could not read rip.log: \(line)")
-                    },
-                    "the alert says \(words)"
-                )
                 #expect(run.target.uiStore.document == nil)
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    log.window.attachedSheet == nil
-                }
+                try await run.closeAlert(
+                    saying: "Could not read rip.log: \(line)",
+                    over: log.window
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

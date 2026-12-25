@@ -218,16 +218,8 @@ struct MacImportSidebarTests {
                 ) {
                     entry.take(.failure(CocoaError(.fileReadNoPermission)))
                 }
-                let alert = try #require(run.window.attachedSheet)
-                #expect(
-                    try run.alertWords(in: alert)
-                        .contains { $0.contains("Could not add folder") }
-                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.window.attachedSheet == nil
-                }
+                try await run.closeAlert(saying: "Could not add folder")
             }
         }
     }
