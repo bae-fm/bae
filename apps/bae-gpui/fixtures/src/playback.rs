@@ -13,61 +13,27 @@ use bae_gpui_bae_kit::{
 use bae_gpui_fake_core::{fake_now, FakeLibrary, FakeUpcomingAnswer};
 
 use crate::{
+    library::idle,
     main_window::{
-        self, answer_cover, cover, credit, playing_track, show_grid, GridAlbum, ALBUM, ALBUM_ID,
+        self, answer_cover, cover, credit, playing_track, show_grid, ALBUM, ALBUM_ID,
         PLAYING_TRACK_ID, RELEASE_ID,
     },
     playlists,
     settings::playback::receiver,
 };
 
-/// The albums of the boards' grid, newest first: the main window's four and four more.
-const MORE: [GridAlbum; 4] = [
-    GridAlbum {
-        id: "album-5",
-        release_id: "release-5",
-        title: "Long Weekend",
-        artist: "The Cold Assassins",
-        year: 1976,
-    },
-    GridAlbum {
-        id: "album-6",
-        release_id: "release-6",
-        title: "Field Recordings",
-        artist: "Mara Quill",
-        year: 1979,
-    },
-    GridAlbum {
-        id: "album-7",
-        release_id: "release-7",
-        title: "Winter Kitchen",
-        artist: "Odile Fen",
-        year: 1971,
-    },
-    GridAlbum {
-        id: "album-8",
-        release_id: "release-8",
-        title: "Small Hours",
-        artist: "Tomas Brell",
-        year: 1965,
-    },
-];
-
 /// The main window's library with eight albums in the grid, on a device that plays
 /// [`PLAYING_TRACK_ID`].
 pub fn library() -> FakeLibrary {
     let mut library = main_window::library();
-    show_grid(&mut library, &[main_window::GRID, MORE].concat(), None);
+    show_grid(&mut library, &[main_window::GRID, main_window::MORE].concat(), None);
     playlists::give(&mut library);
     library
 }
 
 /// The library on a device that has played nothing.
 pub fn nothing_played() -> FakeLibrary {
-    let mut library = library();
-    library.playback = BridgePlaybackValueState::Stopped;
-    library.buffered = Vec::new();
-    library
+    idle(library())
 }
 
 /// The library while the track waits for the cloud, with a little of it downloaded.

@@ -15,11 +15,10 @@ use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 use crate::{
     board_picture_bytes,
     library::{album, albums, appearance, composers, listing, Listing},
-    main_window::{self, answer_library_picture, cover, credit, GridAlbum, Playing},
+    main_window::{self, answer_library_picture, cover, GridAlbum, Playing},
     stand_in_picture_bytes,
 };
 
-/// The track that plays on the people boards.
 /// The track that plays on the people boards.
 pub(crate) const PLAYING: Playing = Playing {
     track_id: "track-glass-weather",
@@ -69,7 +68,6 @@ pub struct Person {
     bio: &'static str,
     links: &'static [&'static str],
     also_known_as: &'static [&'static str],
-    has_picture: bool,
     sections: Vec<Section>,
 }
 
@@ -183,14 +181,7 @@ const JUNO_LINKS: &[&str] = &[
 ];
 
 fn juno_with(sections: Vec<Section>) -> Person {
-    Person {
-        name: "Juno Vale",
-        bio: JUNO_BIO,
-        links: JUNO_LINKS,
-        also_known_as: &[],
-        has_picture: true,
-        sections,
-    }
+    Person { name: "Juno Vale", bio: JUNO_BIO, links: JUNO_LINKS, also_known_as: &[], sections }
 }
 
 pub fn juno() -> Person {
@@ -225,7 +216,6 @@ across the country, and they give one open rehearsal each month. They also teach
 and several of their students now play in orchestras and chamber groups of their own.",
         links: &["Wikipedia", "Website", "Discogs"],
         also_known_as: &[],
-        has_picture: true,
         sections: vec![
             members_section(&[
                 ("Mara Quill", "First violin"),
@@ -251,7 +241,6 @@ She has produced records for younger singers, and she keeps a small label that r
 album a year, always on vinyl first.",
         links: &["Wikipedia", "Website", "Discogs", "MusicBrainz", "Wikidata"],
         also_known_as: &["Mara Quil"],
-        has_picture: true,
         sections: vec![
             albums_section(
                 "Mara Quill",
@@ -298,7 +287,6 @@ and the piece has since been played in more than thirty countries. She also arra
 for strings, and spends part of each year as a guest teacher at a small conservatory by the sea.",
         links: &["Wikipedia", "Discogs", "MusicBrainz"],
         also_known_as: &[],
-        has_picture: true,
         sections: vec![
             works_section(
                 "Ada Lindqvist",
@@ -354,7 +342,7 @@ fn page(person: &Person) -> FakePeopleFixtures {
     let head = BridgePersonHead {
         person_id: id.clone(),
         name: id.clone(),
-        picture: person.has_picture.then(|| cover(person.name)),
+        picture: Some(cover(person.name)),
         also_known_as: (!other_names.is_empty()).then_some(other_names),
         linked: vec![BridgeLinkedRecord {
             catalog: BridgeLookupCatalog::Discogs,
@@ -427,7 +415,7 @@ pub fn library(person: &Person) -> FakeLibrary {
         ..Listing::default()
     });
     main_window::play(&mut library, &PLAYING);
-    for title in PICTURED.iter().chain(&ARTISTS).chain([&"Ada Lindqvist"]) {
+    for title in PICTURED {
         let image = cover(title);
         answer_library_picture(&library, &image, board_picture_bytes(title));
     }

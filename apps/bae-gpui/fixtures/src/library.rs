@@ -22,14 +22,6 @@ use crate::{
     settings::sync_page,
 };
 
-/// The albums of the grid after the main window's four.
-const MORE: [(&str, &str, i32); 4] = [
-    ("Long Weekend", "The Cold Assassins", 1976),
-    ("Field Recordings", "Mara Quill", 1979),
-    ("Winter Kitchen", "Odile Fen", 1971),
-    ("Small Hours", "Tomas Brell", 1965),
-];
-
 /// The albums that a grid scrolled by a row shows past the boards' eight.
 const LATER: [(&str, &str, i32); 4] = [
     ("Late Arrivals", "The Cold Assassins", 1974),
@@ -47,6 +39,25 @@ pub struct Listing {
     pub composers: Vec<BridgeComposerSummary>,
 }
 
+impl Listing {
+    /// The fake lists that answer this.
+    pub(crate) fn browse(self) -> FakeAlbumBrowse {
+        let Listing { albums, sections, artists, composers } = self;
+        let listed = move |list| match list {
+            BridgeAlbumsList::AlbumGrid { .. } => {
+                BridgeAlbumsListRows::Albums { rows: albums.clone() }
+            }
+            BridgeAlbumsList::Artists { .. } => {
+                BridgeAlbumsListRows::Artists { rows: artists.clone() }
+            }
+            BridgeAlbumsList::Composers { .. } => {
+                BridgeAlbumsListRows::Composers { rows: composers.clone() }
+            }
+        };
+        FakeAlbumBrowse::new(OwedAnswers::default(), listed, sections)
+    }
+}
+
 /// The main window's library, playing, whose lists answer `listing`, with the pictures of
 /// what they list.
 pub fn listing(listing: Listing) -> FakeLibrary {
@@ -62,15 +73,7 @@ pub fn listing(listing: Listing) -> FakeLibrary {
         let bytes = board_picture_bytes(&image.id);
         answer_library_picture(&library, image, bytes);
     }
-    let Listing { albums, sections, artists, composers } = listing;
-    let listed = move |list| match list {
-        BridgeAlbumsList::AlbumGrid { .. } => BridgeAlbumsListRows::Albums { rows: albums.clone() },
-        BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: artists.clone() },
-        BridgeAlbumsList::Composers { .. } => {
-            BridgeAlbumsListRows::Composers { rows: composers.clone() }
-        }
-    };
-    library.browse = FakeAlbumBrowse::new(OwedAnswers::default(), listed, sections);
+    library.browse = listing.browse();
     library
 }
 
@@ -102,7 +105,7 @@ pub fn first_albums() -> Vec<BridgeAlbumAppearance> {
 
 /// The boards' eight albums.
 pub fn albums() -> Vec<BridgeAlbumAppearance> {
-    let more = MORE.map(|(title, artist, year)| appearance(album(title, artist, year)));
+    let more = main_window::MORE.map(|album| appearance(main_window::grid_album(album)));
     first_albums().into_iter().chain(more).collect()
 }
 

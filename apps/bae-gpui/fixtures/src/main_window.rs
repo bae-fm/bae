@@ -4,19 +4,21 @@
 use std::time::UNIX_EPOCH;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDurationClock,
-    BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack, BridgeMemberRef,
-    BridgeNowPlayingDisplay, BridgeNowPlayingTrack, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgePlayingTrack, BridgeRendererKind, BridgeTimelinePoint,
-    BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay, BridgeTrackRating,
-    BridgeTrackSpan,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine,
+    BridgeCreditedName, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
+    BridgeListedTrack, BridgeMemberRef, BridgeNowPlayingDisplay, BridgeNowPlayingTrack,
+    BridgePlaybackTimeline, BridgePlaybackValueState, BridgePlayingTrack, BridgeRendererKind,
+    BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackDisplay,
+    BridgeTrackRating, BridgeTrackSpan,
 };
-use bae_gpui_fake_core::{
-    fake_alone, fake_now, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary, OwedAnswers,
-};
+use bae_gpui_fake_core::{fake_alone, fake_now, FakeBridgeHost, FakeLibrary};
 
-use crate::{album::editor, board_picture_bytes, library::people, settings::playback::receiver};
+use crate::{
+    album::editor,
+    board_picture_bytes,
+    library::{people, Listing},
+    settings::playback::receiver,
+};
 
 /// The album that the boards open and play.
 pub const ALBUM: &str = "Low Tide Hours";
@@ -98,6 +100,38 @@ pub(crate) const GRID: [GridAlbum; 4] = [
     },
 ];
 
+/// The albums that follow [`GRID`] in the boards' grid of eight.
+pub(crate) const MORE: [GridAlbum; 4] = [
+    GridAlbum {
+        id: "album-5",
+        release_id: "release-5",
+        title: "Long Weekend",
+        artist: "The Cold Assassins",
+        year: 1976,
+    },
+    GridAlbum {
+        id: "album-6",
+        release_id: "release-6",
+        title: "Field Recordings",
+        artist: "Mara Quill",
+        year: 1979,
+    },
+    GridAlbum {
+        id: "album-7",
+        release_id: "release-7",
+        title: "Winter Kitchen",
+        artist: "Odile Fen",
+        year: 1971,
+    },
+    GridAlbum {
+        id: "album-8",
+        release_id: "release-8",
+        title: "Small Hours",
+        artist: "Tomas Brell",
+        year: 1965,
+    },
+];
+
 /// The person the boards' library belongs to.
 pub(crate) fn person() -> BridgeMemberRef {
     BridgeMemberRef {
@@ -147,12 +181,7 @@ pub(crate) fn show_grid(library: &mut FakeLibrary, albums: &[GridAlbum], unplaya
             display_artist_line: Some(credit(album.artist)),
         })
         .collect();
-    let listed = move |list| match list {
-        BridgeAlbumsList::AlbumGrid { .. } => BridgeAlbumsListRows::Albums { rows: rows.clone() },
-        BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
-        BridgeAlbumsList::Composers { .. } => BridgeAlbumsListRows::Composers { rows: Vec::new() },
-    };
-    library.browse = FakeAlbumBrowse::new(OwedAnswers::default(), listed, Vec::new());
+    library.browse = Listing { albums: rows, ..Listing::default() }.browse();
     for album in albums {
         answer_cover(library, album.title);
     }
