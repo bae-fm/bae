@@ -404,7 +404,7 @@ async fn using_a_picture_as_main_moves_the_mark(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_cancelled_dialog_writes_nothing(_cx: &mut TestAppContext) {
+async fn a_cancelled_add_picture_writes_nothing(_cx: &mut TestAppContext) {
     let mut gallery = Gallery::open(fixtures()).await;
     gallery.click(picture_action("add a picture"), "pictures-add");
     gallery.choose(None);
@@ -414,7 +414,7 @@ async fn a_cancelled_dialog_writes_nothing(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn closing_the_sheet_ends_its_reads_and_writes(_cx: &mut TestAppContext) {
+async fn closing_the_pictures_ends_their_reads_and_writes(_cx: &mut TestAppContext) {
     let mut gallery = Gallery::open(fixtures()).await;
     gallery.click(picture_pick("pick a source picture"), DISCOGS_TILE);
     gallery.app.host.line.hold("keep_person_source_picture");

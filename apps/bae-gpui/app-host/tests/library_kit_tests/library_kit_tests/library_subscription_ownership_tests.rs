@@ -94,45 +94,49 @@ impl Projection {
     }
 }
 
-#[gpui::test]
-fn query_change_keeps_previous_results(cx: &mut TestAppContext) {
-    let page = Projection::new(cx);
-    page.type_query(" first ", cx);
-    Projection::advance(cx, 299);
-    assert!(page.queries().is_empty());
-    Projection::advance(cx, 1);
-    assert_eq!(page.queries(), ["first"]);
-    page.answer("first", 1, true);
-    page.wait(cx);
-    assert_eq!(page.shown(cx), Some(("first".into(), true)));
+mod query_change_keeps_previous_results {
+    use super::*;
 
-    page.type_query("second", cx);
-    assert_eq!(page.shown(cx), Some(("first".into(), true)));
-    page.answer("first", 1, false);
-    page.wait(cx);
-    assert_eq!(page.shown(cx), Some(("first".into(), false)));
-    Projection::advance(cx, 300);
-    assert_eq!(page.shown(cx), Some(("first".into(), false)));
-    page.answer("second", 2, true);
-    page.wait(cx);
-    assert_eq!(page.shown(cx), Some(("second".into(), true)));
-}
+    #[gpui::test]
+    fn until_the_new_query_answers(cx: &mut TestAppContext) {
+        let page = Projection::new(cx);
+        page.type_query(" first ", cx);
+        Projection::advance(cx, 299);
+        assert!(page.queries().is_empty());
+        Projection::advance(cx, 1);
+        assert_eq!(page.queries(), ["first"]);
+        page.answer("first", 1, true);
+        page.wait(cx);
+        assert_eq!(page.shown(cx), Some(("first".into(), true)));
 
-#[gpui::test]
-fn a_failed_query_keeps_the_answer_before_it(cx: &mut TestAppContext) {
-    let page = Projection::new(cx);
-    page.type_query("first", cx);
-    Projection::advance(cx, 300);
-    page.answer("first", 1, true);
-    page.wait(cx);
+        page.type_query("second", cx);
+        assert_eq!(page.shown(cx), Some(("first".into(), true)));
+        page.answer("first", 1, false);
+        page.wait(cx);
+        assert_eq!(page.shown(cx), Some(("first".into(), false)));
+        Projection::advance(cx, 300);
+        assert_eq!(page.shown(cx), Some(("first".into(), false)));
+        page.answer("second", 2, true);
+        page.wait(cx);
+        assert_eq!(page.shown(cx), Some(("second".into(), true)));
+    }
 
-    page.type_query("second", cx);
-    Projection::advance(cx, 300);
-    page.fail();
-    page.wait(cx);
+    #[gpui::test]
+    fn when_the_new_query_fails(cx: &mut TestAppContext) {
+        let page = Projection::new(cx);
+        page.type_query("first", cx);
+        Projection::advance(cx, 300);
+        page.answer("first", 1, true);
+        page.wait(cx);
 
-    assert_eq!(page.shown(cx), Some(("first".into(), true)));
-    assert!(page.failed(cx));
+        page.type_query("second", cx);
+        Projection::advance(cx, 300);
+        page.fail();
+        page.wait(cx);
+
+        assert_eq!(page.shown(cx), Some(("first".into(), true)));
+        assert!(page.failed(cx));
+    }
 }
 
 #[gpui::test]

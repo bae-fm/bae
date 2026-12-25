@@ -391,6 +391,37 @@ reason = "Save is off while another name is blank on iOS, Windows and Linux alon
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::desktop_session_locale_precedes_library_reads",
+]
+reason = "On Windows and Linux bae sets the language before it opens the library's reads, and the Mac app sets it as its reads start."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::a_drag_from_a_closed_library_adds_none",
+    "apps/bae-gpui/app-host/tests/library_stores/library_stores/track_drag_payload_tests.rs::rejects_a_payload_from_a_closed_session",
+]
+reason = "A GPUI drag carries the library it began in, and a Mac drag carries text that names no library."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::shift_f10_opens_the_focused_rows_menu",
+]
+reason = "On Windows and Linux the Menu key and Shift-F10 open a row's menu, and macOS opens no menu with them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_source_picture_stays_until_its_new_scale_arrives",
+]
+reason = "The Mac app decodes a source's picture once and SwiftUI scales it, and the GPUI app asks for the picture again at a new window scale."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_stores/library_stores/track_drag_payload_tests.rs::rejects_empty_picks",
+]
+reason = "The Mac app stops at a drag of no track, which is a bug, and the GPUI app starts no drag for one."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_frame_of_the_strips_glide_leaves_the_stage_as_it_is",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_screen_reader_keeps_the_stage_through_a_glide",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_frame_of_a_glide_builds_the_thumbnails_in_view",
@@ -435,6 +466,21 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_moves_the_strip_toward_its_later_pictures_in_hebrew",
 ]
 reason = "The GPUI app turns a wheel's movement into the strip's own, mirrored in Hebrew, and AppKit scrolls the Mac's strip."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::a_merge_updates_the_open_person_header",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_command_that_runs_keeps_the_app_unsettled_while_a_read_waits",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_failed_write_answers_after_the_reader_pulled_again",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_person_link_answers_after_the_head_read_took_the_linked_head",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_picture_that_never_arrives_leaves_the_app_settled",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_moves_waits_in_the_fake_for_a_first_answer_again",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_took_its_first_answer_hides_no_read_outside_the_fake",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_value_is_owed_once_a_reader_asks_for_it",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::neither_nested_command_counts_while_a_call_waits_in_a_new_task",
+    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::neither_nested_command_counts_while_an_awaited_call_waits",
+]
+reason = "These check the fake core written in Rust that the GPUI app's tests run against, and the Mac's tests run against a fake core written in Swift."
 
 [[one_app]]
 tests = [
@@ -565,20 +611,6 @@ tests = [
     "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_text_of_digits_and_signs_has_no_mark",
 ]
 reason = "Foundation puts the marks around a name that keep its direction in the Mac's messages, and the Windows and Linux app puts them there itself."
-
-[[one_app]]
-tests = [
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_command_that_runs_keeps_the_app_unsettled_while_a_read_waits",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_failed_write_answers_after_the_reader_pulled_again",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_person_link_answers_after_the_head_read_took_the_linked_head",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_picture_that_never_arrives_leaves_the_app_settled",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_moves_waits_in_the_fake_for_a_first_answer_again",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_read_that_took_its_first_answer_hides_no_read_outside_the_fake",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_value_is_owed_once_a_reader_asks_for_it",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::neither_nested_command_counts_while_a_call_waits_in_a_new_task",
-    "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::neither_nested_command_counts_while_an_awaited_call_waits",
-]
-reason = "These check the fake core written in Rust that the GPUI app's tests run against, and the Mac's tests run against a fake core written in Swift."
 
 [[one_app]]
 tests = [
@@ -1383,9 +1415,10 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_release_runs",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs::delete_release_runs_the_delete_once",
     "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_a_release",
 ]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+reason = "The GPUI app has a test of the press in the header alone, one of the question alone and one of both in the open page, and the Mac's test opens the page."
 
 [[pair]]
 mac = [
@@ -1393,9 +1426,10 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_album_runs",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs::delete_album_runs_the_delete_once",
     "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_the_album",
 ]
-reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+reason = "The GPUI app has a test of the press in the header alone, one of the question alone and one of both in the open page, and the Mac's test opens the page."
 
 [[pair]]
 mac = [
@@ -1583,6 +1617,26 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_window_resize_tests.rs::resize_renders_each_part_once_a_draw",
 ]
 reason = "The Mac's name names SwiftUI, which the GPUI app does not have."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::goToAlbumInTheMenuOpensTheTracksAlbum",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::go_to_album_opens_the_album_at_the_track",
+    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::go_to_album_in_the_menu_opens_the_tracks_album",
+]
+reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::playInTheMenuPlaysTheTrack",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_on_one_track_plays_its_release_from_it",
+    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::play_in_the_menu_plays_the_track",
+]
+reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
 
 [[pair]]
 mac = [
@@ -2057,6 +2111,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/PlaylistInteractionTests.swift::removingTakesTheEntryOff",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::remove_runs_the_lists_removal",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::removing_takes_the_entry_off",
+]
+reason = "The GPUI app has a test of a listed row's menu alone and one of it in its pane, and the Mac's test opens the pane."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::dropReorders",
@@ -2438,6 +2502,7 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::transfers",
 ]
 gpui = [
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::artist_search_rejects_unrelated_rows",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::another_lists_count_is_not_a_lists_own",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::history_refuses_another_lists_rows",
@@ -2473,13 +2538,24 @@ reason = "The GPUI test of a member's Library pane reads the words that the Mac 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/LibraryKitTests/LibrarySubscriptionOwnershipTests.swift::returningToTheStandingQueryShowsItsAnswer",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::restoring_the_standing_query_keeps_its_answer",
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::returning_to_the_standing_query_shows_its_answer",
+]
+reason = "The GPUI app has a test of the search's answers alone and one of the search card, and the Mac's test checks the answers."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/AddDiscogsKeyButtonTests.swift::pressingItOpensImportSettings",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::add_discogs_key_opens_the_key_settings",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::pressing_it_opens_import_settings",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::add_discogs_key_opens_the_key_settings",
 ]
-reason = "Two GPUI tests check what one Mac test checks."
+reason = "The empty library and the empty Import tab have one button, which the Mac tests alone and the GPUI app tests in each of the two."
 
 [[pair]]
 mac = [
@@ -2558,6 +2634,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/release_selection_failure_tests.rs::row_owns_failure_and_retry",
 ]
 reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/AlbumDetailWriteTests.swift::replacedRefusalReportsError",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_stores/library_stores/fake_app_handle_tests.rs::refused_album_head_writes_arrive_in_order_and_reach_their_callers",
+    "apps/bae-gpui/app-host/tests/settings/settings/album_detail_write_tests.rs::replaced_refusal_reports_error",
+]
+reason = "The GPUI app has a test of the library's writes alone and one of the choice in Settings, and the Mac's test checks a refused write through the choice."
 
 [[pair]]
 mac = [
@@ -2903,6 +2989,58 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::a_save_that_fails_keeps_the_draft_and_works_again",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_see_all_read_failure_tests.rs::details_show_why_a_whole_list_failed",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_failure_tests.rs::each_failure_over_a_shown_work_is_shown",
+    "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/track_lead_box_tests.rs::current_row_names_one_glyph",
+    "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/track_lead_box_tests.rs::play_resumes_the_paused_row",
+    "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/track_lead_box_tests.rs::pointer_swaps_the_current_rows_glyph",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs::cancel_deletes_nothing",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs::a_failed_title_read_is_reported_and_back_still_goes_back",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs::back_beside_a_list_names_the_view_and_reads_nothing",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs::back_over_a_page_moves_one_read_from_page_to_page",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs::back_over_an_album_names_it_once_read",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs::back_to_a_persons_page_from_a_section_reads_the_persons_name",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::a_config_change_draws_nothing_without_buttons",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::a_screen_reader_reads_the_empty_librarys_title_and_description",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::a_usable_discogs_takes_the_key_button_away",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::empty_library_offers_import_and_a_discogs_key",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::import_folder_presents_the_folder_picker",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::populated_library_says_only_what_is_not_credited",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs::uncounted_library_shows_the_title_alone",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_row_tests.rs::a_row_that_opens_is_one_button",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_row_tests.rs::a_row_with_a_remove_button_reads_its_words_then_the_button",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::album_list_read_that_fails_again_is_shown_again",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::failed_album_list_read_is_shown",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs::failed_first_album_list_read_is_logged_and_not_alerted",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_failed_credits_read_opens_its_causes_from_details",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_list_clears_the_picks_as_it_appears_and_as_it_goes",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::a_screen_reader_reads_each_word_of_the_credits",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::add_to_playlist_appends_the_track",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_close_when_their_track_leaves_the_library",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_ignore_a_late_answer_for_an_earlier_track",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_show_their_first_answer_and_a_name_opens_its_person",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::a_drop_that_names_no_track_adds_none_and_says_why",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::grouped_albums_drop_in_the_grids_order",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::drop_preserves_source_order::reverse_picks_drop_in_the_order_core_reads",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::failed_heart_write_returns_the_row_to_its_stored_heart",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::new_playlist_asks_for_one_of_the_picked_tracks",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::no_menu_opens_for_a_playing_track_that_left_the_library",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_next_on_picked_tracks_queues_them_next",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::play_on_picked_tracks_plays_them",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::rate_gives_the_track_the_chosen_stars",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::reverse_picks_send_one_queue_command",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::save_as_shows_the_format_sheet_of_the_track",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::shift_click_picks_the_rows_between_and_a_click_clears",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::the_playing_tracks_menu_acts_on_that_track_alone",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_cancelled_add_picture_writes_nothing",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_file_that_is_no_picture_is_refused",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_late_source_picture_is_dropped",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_tile_is_named_by_its_source_and_chip",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::closing_the_pictures_ends_their_reads_and_writes",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::keeping_a_source_picture_turns_keep_off",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::removing_the_main_picture_shows_the_next_main",
+    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::using_a_picture_as_main_moves_the_mark",
+    "apps/bae-gpui/app-host/tests/library_stores/library_stores/album_page_reader_tests.rs::discards_old_release_answers_and_retries_the_current_request",
+    "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_picture_closes_the_lightbox",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_thumbnails_closes_the_lightbox_once",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_failed_tile_shows_why_and_retry_fits_the_picture",
@@ -2934,6 +3072,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::the_first_thumbnail_is_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::thumbnails_stay_until_their_new_scale_arrives",
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_edit_draft_tests.rs::save_submits_once_and_preserves_the_failed_draft",
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::changing_source_picture_cancels_the_previous_request",
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::language_and_width_replace_independent_reads",
+    "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::replacing_a_merge_preview_uses_the_selected_pair",
+    "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_cover_stays_until_its_new_scale_arrives",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_under_a_fixed_clock",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_logo_that_does_not_float_is_at_rest",
@@ -3204,138 +3347,11 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_app_tests/library_kit_app_tests/track_lead_box_tests.rs"
-tests = [
-    "current_row_names_one_glyph",
-    "play_resumes_the_paused_row",
-    "pointer_swaps_the_current_rows_glyph",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/delete_confirmation_tests.rs"
-tests = [
-    "cancel_deletes_nothing",
-    "delete_album_runs_the_delete_once",
-    "delete_release_runs_the_delete_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_back_tests.rs"
-tests = [
-    "a_failed_title_read_is_reported_and_back_still_goes_back",
-    "back_beside_a_list_names_the_view_and_reads_nothing",
-    "back_over_a_page_moves_one_read_from_page_to_page",
-    "back_over_an_album_names_it_once_read",
-    "back_to_a_persons_page_from_a_section_reads_the_persons_name",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_empty_state_tests.rs"
-tests = [
-    "a_config_change_draws_nothing_without_buttons",
-    "a_screen_reader_reads_the_empty_librarys_title_and_description",
-    "a_usable_discogs_takes_the_key_button_away",
-    "add_discogs_key_opens_the_key_settings",
-    "empty_library_offers_import_and_a_discogs_key",
-    "import_folder_presents_the_folder_picker",
-    "populated_library_says_only_what_is_not_credited",
-    "uncounted_library_shows_the_title_alone",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_row_tests.rs"
-tests = [
-    "a_row_that_opens_is_one_button",
-    "a_row_with_a_remove_button_reads_its_words_then_the_button",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/library_subscription_ownership_tests.rs"
-tests = [
-    "a_failed_query_keeps_the_answer_before_it",
-    "album_list_read_that_fails_again_is_shown_again",
-    "desktop_session_locale_precedes_library_reads",
-    "failed_album_list_read_is_shown",
-    "failed_first_album_list_read_is_logged_and_not_alerted",
-    "restoring_the_standing_query_keeps_its_answer",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs"
-tests = [
-    "a_failed_credits_read_opens_its_causes_from_details",
-    "a_list_clears_the_picks_as_it_appears_and_as_it_goes",
-    "a_reader_hears_the_picks_and_gets_the_row_back_from_its_menu",
-    "a_screen_reader_reads_each_word_of_the_credits",
-    "add_to_playlist_appends_the_track",
-    "credits_close_when_their_track_leaves_the_library",
-    "credits_ignore_a_late_answer_for_an_earlier_track",
-    "credits_show_their_first_answer_and_a_name_opens_its_person",
-    "drop_preserves_source_order::a_drag_from_a_closed_library_adds_none",
-    "drop_preserves_source_order::a_drop_that_names_no_track_adds_none_and_says_why",
-    "drop_preserves_source_order::grouped_albums_drop_in_the_grids_order",
-    "drop_preserves_source_order::reverse_picks_drop_in_the_order_core_reads",
-    "failed_heart_write_returns_the_row_to_its_stored_heart",
-    "go_to_album_opens_the_album_at_the_track",
-    "new_playlist_asks_for_one_of_the_picked_tracks",
-    "no_menu_opens_for_a_playing_track_that_left_the_library",
-    "play_next_on_picked_tracks_queues_them_next",
-    "play_on_one_track_plays_its_release_from_it",
-    "play_on_picked_tracks_plays_them",
-    "rate_gives_the_track_the_chosen_stars",
-    "remove_runs_the_lists_removal",
-    "reverse_picks_send_one_queue_command",
-    "save_as_shows_the_format_sheet_of_the_track",
-    "shift_click_picks_the_rows_between_and_a_click_clears",
-    "shift_f10_opens_the_focused_rows_menu",
-    "the_playing_tracks_menu_acts_on_that_track_alone",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs"
-tests = [
-    "a_cancelled_dialog_writes_nothing",
-    "a_file_that_is_no_picture_is_refused",
-    "a_late_source_picture_is_dropped",
-    "a_source_picture_stays_until_its_new_scale_arrives",
-    "a_tile_is_named_by_its_source_and_chip",
-    "closing_the_sheet_ends_its_reads_and_writes",
-    "keeping_a_source_picture_turns_keep_off",
-    "removing_the_main_picture_shows_the_next_main",
-    "using_a_picture_as_main_moves_the_mark",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/library_setup/library_setup/welcome_listings_tests.rs"
 tests = [
     "a_failed_reload_drops_a_list_with_no_answer_about_the_asked_library",
     "a_failed_reload_keeps_the_list",
     "a_failed_reload_with_no_list_shows_the_failure",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_stores/library_stores/album_page_reader_tests.rs"
-tests = [
-    "discards_old_release_answers_and_retries_the_current_request",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_stores/library_stores/fake_app_handle_tests.rs"
-tests = [
-    "refused_album_head_writes_arrive_in_order_and_reach_their_callers",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs"
-tests = [
-    "a_target_keeps_one_pending_heart_until_the_write_returns",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_stores/library_stores/track_drag_payload_tests.rs"
-tests = [
-    "rejects_a_payload_from_a_closed_session",
-    "rejects_empty_picks",
 ]
 
 [[uncompared]]
@@ -3667,28 +3683,6 @@ tests = [
     "a_heart_on_a_queued_track_renders_only_its_row",
     "each_tab_comes_back_as_it_was_left",
     "the_pane_names_its_controls_in_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/people_works/people_works/person_edit_draft_tests.rs"
-tests = [
-    "save_submits_once_and_preserves_the_failed_draft",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs"
-tests = [
-    "a_merge_updates_the_open_person_header",
-    "artist_search_rejects_unrelated_rows",
-    "changing_source_picture_cancels_the_previous_request",
-    "language_and_width_replace_independent_reads",
-    "replacing_a_merge_preview_uses_the_selected_pair",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs"
-tests = [
-    "reopening_forgets_the_failure",
 ]
 
 [[uncompared]]
