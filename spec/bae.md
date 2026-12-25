@@ -331,6 +331,9 @@ screens with the same layout, colours and controls, with these differences:
   could not select the folder. bae also says when the folder is no longer
   there, and when the system could not show it.
 
+In Arabic and Hebrew, the Mac app's controls and its AppKit views put their
+leading content on the right.
+
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
@@ -1206,12 +1209,13 @@ of the first column on every frame.
 window lays itself out once, for where the pane ends, and the pane's motion is a
 spring that begins when the window commits that layout, at one time for the pane
 and for every part of the content area that moves with it on the compositor, so
-that however long the layout takes, the screen shows the whole slide. The album
-grid's cards, heading and
-scroll view are such parts, and no frame of the slide lays the window out while
-the grid is the section. Every other screen in the content area (Import, the
-artists and composers lists, a person's page, the other sections) follows the
-slide with no jump. The rounded fill of the card that the artists and
+that however long the layout takes, the screen shows the whole slide. In Arabic
+and Hebrew the pane is at the window's left and slides in from there, and the
+content area keeps its right edge at the window's right edge. The album grid's
+cards, heading and scroll view are such parts, and no frame of the slide lays
+the window out while the grid is the section. Every other screen in the content
+area (Import, the artists and composers lists, a person's page, the other
+sections) follows the slide with no jump. The rounded fill of the card that the artists and
 composers lists, a person's page and a work's page show their detail in is a
 plain layer that the window draws behind the section: it moves and resizes on
 the pane's spring, from where it stands to where the section puts it once the
@@ -2962,6 +2966,8 @@ On the desktops the list stands beside the folder's pane, 420 points wide at
 first, and the person drags the divider after it between 410 and 460, never
 leaving the pane less than the pane's least width. A wider or narrower window
 keeps the list's width, down to the 410 it needs once the pane is at its least.
+In Arabic and Hebrew the list is at the right of the divider, and a drag to the
+left widens it.
 
 Revealing a candidate (the first one still being identified, or one the person
 asks for) shows it on the tab its placement puts it on, with the filters

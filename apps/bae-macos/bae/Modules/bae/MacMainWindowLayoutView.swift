@@ -11,7 +11,9 @@ private let layoutLogger = Logger.bae("MacMainWindowLayout")
 
 /// The main window's parts as AppKit lays them out: the title bar across the
 /// top, the active section and the docked side pane side by side under it,
-/// and the now playing bar along the bottom, each in a hosting view.
+/// and the now playing bar along the bottom, each in a hosting view. The
+/// section is at the pane's leading side, so from right to left the pane is at
+/// the window's left.
 ///
 /// A toggle of the side pane lays the window out once, for where the pane
 /// ends, and plays the pane's motion as a Core Animation spring of the pane's
@@ -34,8 +36,8 @@ final class MacMainWindowLayoutView: NSView {
         set { fills.bugReporter = newValue }
     }
     private let titleBar = ResizeReportingHostingView()
-    private let content = NSHostingView<AnyView>.intrinsic()
-    private let sidePane = NSHostingView<AnyView>.intrinsic()
+    let content = NSHostingView<AnyView>.intrinsic()
+    let sidePane = NSHostingView<AnyView>.intrinsic()
     private let nowPlayingBar = ResizeReportingHostingView()
     /// Each bar's height as the window last measured it, nil once the bar
     /// reports a new size.
@@ -147,7 +149,7 @@ final class MacMainWindowLayoutView: NSView {
 
     override func layout() {
         super.layout()
-        guard let parts else { return }
+        guard let parts, let hosted else { return }
         sidePaneShown = readSidePane()
         let toggled = laidOutShown.map { $0 != sidePaneShown } ?? false
         laidOutShown = sidePaneShown
@@ -164,36 +166,37 @@ final class MacMainWindowLayoutView: NSView {
         nowPlayingHeight = barHeight
         let middleHeight = max(0, bounds.height - titleHeight - barHeight)
 
-        // The window lays out for where the pane ends. A section that is not
-        // on the compositor follows the pane's layer frame by frame.
-        let paneX = sidePaneShown ? width - MacSidePaneLayout.width : width
+        // The window lays out for where the pane ends, counting x from its
+        // leading edge. A section that is not on the compositor follows the
+        // pane's layer frame by frame.
+        let direction = hosted.layoutDirection
+        let paneStart =
+            sidePaneShown ? width - MacSidePaneLayout.width : width
         let follows = motion.isMoving && slideFollows
-        let contentWidth = follows ? min(width, shownPaneX) : paneX
+        let contentWidth =
+            follows
+            ? min(width, direction.placed(shownPaneFrame, inWidth: width).minX)
+            : paneStart
+        func middle(x: CGFloat, width partWidth: CGFloat) -> CGRect {
+            direction.placed(
+                CGRect(
+                    x: x,
+                    y: titleHeight,
+                    width: partWidth,
+                    height: middleHeight
+                ),
+                inWidth: width
+            )
+        }
+        let paneFrame = middle(x: paneStart, width: MacSidePaneLayout.width)
         let wasPaneX = sidePane.frame.minX
         let finalFills =
             toggled && follows
-            ? measureFills(
-                contentFrame: CGRect(
-                    x: 0,
-                    y: titleHeight,
-                    width: paneX,
-                    height: middleHeight
-                )
-            ) : nil
+            ? measureFills(contentFrame: middle(x: 0, width: paneStart)) : nil
 
         titleBar.frame = CGRect(x: 0, y: 0, width: width, height: titleHeight)
-        content.frame = CGRect(
-            x: 0,
-            y: titleHeight,
-            width: contentWidth,
-            height: middleHeight
-        )
-        sidePane.frame = CGRect(
-            x: paneX,
-            y: titleHeight,
-            width: MacSidePaneLayout.width,
-            height: middleHeight
-        )
+        content.frame = middle(x: 0, width: contentWidth)
+        sidePane.frame = paneFrame
         nowPlayingBar.frame = CGRect(
             x: 0,
             y: bounds.height - barHeight,
@@ -207,7 +210,7 @@ final class MacMainWindowLayoutView: NSView {
             part.layoutSubtreeIfNeeded()
         }
         if toggled {
-            movePane(from: wasPaneX, to: paneX)
+            movePane(from: wasPaneX, to: paneFrame.minX)
             slideFills(to: finalFills)
         }
         fills.resync()
@@ -343,18 +346,18 @@ final class MacMainWindowLayoutView: NSView {
 // MARK: The pane's layer
 
 extension MacMainWindowLayoutView {
-    /// Where the pane's left edge stands now on the screen: its layer as the
-    /// pane's springs have moved it.
-    private var shownPaneX: CGFloat {
+    /// Where the pane stands now on the screen: its layer as the pane's
+    /// springs have moved it.
+    private var shownPaneFrame: CGRect {
         guard let layer = paneLayer(for: "place the section beside the pane")
-        else { return sidePane.frame.minX }
+        else { return sidePane.frame }
         guard let shown = layer.presentation() else {
             layoutLogger.debug(
                 "The side pane's layer is not on the screen yet; it stands at its frame"
             )
-            return sidePane.frame.minX
+            return sidePane.frame
         }
-        return shown.frame.minX
+        return shown.frame
     }
 
     /// The pane's backing layer, which the window asks for as it is made. A

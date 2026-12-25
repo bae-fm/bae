@@ -19,22 +19,32 @@ struct SearchDismissMonitor: NSViewRepresentable {
     /// An outside scroll: the dropdown closes; the field keeps focus.
     let onScrollAway: () -> Void
 
-    func makeNSView(context _: Context) -> MonitorView {
-        MonitorView(dismissal: self)
+    func makeNSView(context: Context) -> MonitorView {
+        MonitorView(
+            dismissal: self,
+            layoutDirection: context.environment.layoutDirection
+        )
     }
 
-    func updateNSView(_ view: MonitorView, context _: Context) {
+    func updateNSView(_ view: MonitorView, context: Context) {
         view.dismissal = self
+        view.layoutDirection = context.environment.layoutDirection
     }
 
     final class MonitorView: NSView {
         /// The field's region and what an outside event calls, as the view's
         /// latest update gave them.
         var dismissal: SearchDismissMonitor
+        /// The direction the field's region is placed in.
+        var layoutDirection: LayoutDirection
         private var monitor: Any?
 
-        init(dismissal: SearchDismissMonitor) {
+        init(
+            dismissal: SearchDismissMonitor,
+            layoutDirection: LayoutDirection
+        ) {
             self.dismissal = dismissal
+            self.layoutDirection = layoutDirection
             super.init(frame: .zero)
         }
 
@@ -81,7 +91,11 @@ struct SearchDismissMonitor: NSViewRepresentable {
             }
             let point = convert(event.locationInWindow, from: nil)
             if bounds.contains(point)
-                || dismissal.searchField.rect(inWidth: bounds.width)
+                || dismissal.searchField
+                    .rect(
+                        inWidth: bounds.width,
+                        direction: layoutDirection
+                    )
                     .contains(point)
             {
                 return event

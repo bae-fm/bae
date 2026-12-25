@@ -9,6 +9,8 @@ import SwiftUI
 /// The list opens at its ideal width, 420 points, as the board draws it, with
 /// the divider's hairline after it, and the divider moves it between its floor,
 /// 410, and its ceiling, 460, never leaving the pane less than its own floor.
+/// The list is at the divider's leading side, so from right to left it is at
+/// the right, and a drag to the left widens it.
 ///
 /// The split is an AppKit view that lays the list's and the pane's hosting
 /// views out from its own bounds and the divider's position, in its own
@@ -28,6 +30,7 @@ struct ImportListSplit<List: View, Pane: View>: NSViewRepresentable {
     func updateNSView(_ view: ImportSplitNSView, context: Context) {
         view.paneFloor = paneFloor
         let hosted = context.environment.hostedEnvironment
+        view.layoutDirection = hosted.layoutDirection
         view.take(
             list: AnyView(SplitRoot(hosted: hosted, content: list)),
             hairline: AnyView(
@@ -85,6 +88,12 @@ final class ImportSplitNSView: NSView {
         didSet { needsLayout = true }
     }
 
+    /// The direction the split reads in, which puts the list at its leading
+    /// side.
+    var layoutDirection = LayoutDirection.leftToRight {
+        didSet { needsLayout = true }
+    }
+
     private let list = NSHostingView<AnyView>.fixed()
     private let hairline = NSHostingView<AnyView>.fixed()
     private let pane = NSHostingView<AnyView>.fixed()
@@ -129,28 +138,26 @@ final class ImportSplitNSView: NSView {
     override func layout() {
         super.layout()
         let width = clamped(listWidth, in: bounds.width)
-        let height = bounds.height
         let line = ThemeSpace.hairline
-        list.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        place(list, x: 0, width: width)
         // The hairline stands after the list, outside its width as the
         // board's border is, and the grip's wider strip takes the drag.
-        hairline.frame = CGRect(x: width, y: 0, width: line, height: height)
+        place(hairline, x: width, width: line)
         let grabWidth = ThemeSpace.inline * 2
-        grip.frame = CGRect(
-            x: width + (line - grabWidth) / 2,
-            y: 0,
-            width: grabWidth,
-            height: height
-        )
-        pane.frame = CGRect(
-            x: width + line,
-            y: 0,
-            width: max(0, bounds.width - width - line),
-            height: height
-        )
+        place(grip, x: width + (line - grabWidth) / 2, width: grabWidth)
+        place(pane, x: width + line, width: max(0, bounds.width - width - line))
         for part in [list, hairline, pane] {
             part.layoutSubtreeIfNeeded()
         }
+    }
+
+    /// Gives `part` the split's height and `width`, at `x` from the split's
+    /// leading edge.
+    private func place(_ part: NSView, x: CGFloat, width: CGFloat) {
+        part.frame = layoutDirection.placed(
+            CGRect(x: x, y: 0, width: width, height: bounds.height),
+            inWidth: bounds.width
+        )
     }
 
     // MARK: The divider's drag
@@ -160,9 +167,11 @@ final class ImportSplitNSView: NSView {
         clamped(listWidth, in: bounds.width)
     }
 
-    /// Moves the divider to `width`.
-    fileprivate func drag(to width: CGFloat) {
-        listWidth = clamped(width, in: bounds.width)
+    /// Moves the divider for a drag that began with the list `width` wide and
+    /// has moved the pointer `moved` points to the right.
+    fileprivate func drag(from width: CGFloat, pointerMoved moved: CGFloat) {
+        let widened = layoutDirection == .rightToLeft ? -moved : moved
+        listWidth = clamped(width + widened, in: bounds.width)
         needsLayout = true
         layoutSubtreeIfNeeded()
     }
@@ -193,7 +202,8 @@ final class ImportSplitGrip: NSView {
     override func mouseDragged(with event: NSEvent) {
         guard let split else { return }
         split.drag(
-            to: widthAtStart + event.locationInWindow.x - pointerAtStart
+            from: widthAtStart,
+            pointerMoved: event.locationInWindow.x - pointerAtStart
         )
     }
 

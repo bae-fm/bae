@@ -11,6 +11,7 @@ bae_swift_test_library(
         "ImportListActionTests+Selection.swift",
         "ImportListEntryCellTests.swift",
         "ImportListGroupTests.swift",
+        "ImportListSplitDirectionTests.swift",
         "ImportListSplitResizeTests.swift",
         "ImportListViewTests.swift",
         "ImportSelectionInteractionTests.swift",

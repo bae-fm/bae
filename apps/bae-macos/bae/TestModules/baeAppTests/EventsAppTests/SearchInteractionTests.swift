@@ -531,6 +531,78 @@ extension SearchInteractionTests {
 }
 
 extension SearchInteractionTests {
+    @Test("A picked album opens in a right-to-left window")
+    func pickedAlbumOpensFromRightToLeft() async throws {
+        let title = SearchFixture.farAlbum
+        try await SearchFixture.open(
+            query: title,
+            layoutDirection: .rightToLeft
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                let result = try await search(
+                    for: title,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+
+                // The field and its card are at the window's left.
+                #expect(result.x < run.window.frame.width / 2)
+
+                // The card's monitor of clicks outside it sees the press,
+                // and the app answers the press before the release, as it
+                // does while the person holds the button.
+                try run.take(.leftMouseDown, at: result)
+                try await run.settled("the app to answer the press")
+                try run.take(.leftMouseUp, at: result)
+                try await run.settled("the picked album to open") {
+                    try run.gridShows("\(title) Track 1")
+                }
+                expectSelectedAlbum(title, line: line)
+                expectDismissedSearch(title, in: run, line: line)
+            }
+        }
+    }
+
+    @Test(
+        "From right to left, a click on the end of the field keeps the results"
+    )
+    func clickOnTheFieldsEndKeepsTheResultsFromRightToLeft() async throws {
+        let query = "Album 0"
+        try await SearchFixture.open(
+            results: SearchFixture.responses,
+            layoutDirection: .rightToLeft
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let field = run.frame(
+                    of: try #require(
+                        try run.elements(of: .textField).first
+                    )
+                )
+                let calls = line.calls.all
+
+                // The field reads from the right, so it ends at its left.
+                let over = try await clickKeepingResults(
+                    of: query,
+                    at: CGPoint(x: field.minX + 8, y: field.midY),
+                    as: .clickSearchFieldWithResults,
+                    in: run
+                )
+
+                #expect(line.calls.all == calls)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
+extension SearchInteractionTests {
     fileprivate func type(
         _ query: String,
         as interaction: Interaction,

@@ -95,6 +95,7 @@ private enum GridWindowSession {
 
     func controller(
         size: GridWindowSize,
+        layoutDirection: LayoutDirection,
         recorder: MotionRecorder,
         panels: SystemPanel.Asked,
         debounceClock: any Clock<Duration>
@@ -102,6 +103,7 @@ private enum GridWindowSession {
         switch self {
         case .fake(let app, .mainWindow):
             return app.mainWindow(
+                layoutDirection: layoutDirection,
                 motionRecorder: recorder,
                 filePanels: panels,
                 debounceClock: debounceClock
@@ -112,6 +114,7 @@ private enum GridWindowSession {
                 content: app.primaryContent(
                     MainWindowChrome { libraryContent },
                     searchFocusRequests: PassthroughSubject(),
+                    layoutDirection: layoutDirection,
                     motionRecorder: recorder,
                     filePanels: panels,
                     debounceClock: debounceClock
@@ -166,6 +169,7 @@ final class GridWindow: HarnessWindow {
     private init(
         _ size: GridWindowSize,
         session windowSession: GridWindowSession,
+        layoutDirection: LayoutDirection,
         debounceClock: any Clock<Duration>,
         pictures: Bool
     ) async throws {
@@ -187,6 +191,7 @@ final class GridWindow: HarnessWindow {
         let panels = SystemPanel.Asked()
         let controller = windowSession.controller(
             size: size,
+            layoutDirection: layoutDirection,
             recorder: recorder,
             panels: panels,
             debounceClock: debounceClock
@@ -350,6 +355,7 @@ extension GridWindow {
         _ size: GridWindowSize,
         hosting content: GridWindowContent = .mainWindow,
         on fake: FakeApp,
+        layoutDirection: LayoutDirection = .leftToRight,
         minimumCardRows: Int = 2,
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
@@ -358,6 +364,7 @@ extension GridWindow {
             try await withWindow(
                 size,
                 session: .fake(fake, content),
+                layoutDirection: layoutDirection,
                 minimumCardRows: minimumCardRows,
                 pictures: pictures,
                 body
@@ -383,12 +390,14 @@ extension GridWindow {
     static func openFake<Result>(
         _ size: GridWindowSize,
         hosting content: GridWindowContent = .mainWindow,
+        layoutDirection: LayoutDirection = .leftToRight,
         pictures: Bool = false,
         _ body: (GridWindow) async throws -> Result
     ) async throws -> Result {
         try await openFake(
             size,
             hosting: content,
+            layoutDirection: layoutDirection,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums
             ),
@@ -400,6 +409,7 @@ extension GridWindow {
     static func openFake<Result>(
         _ size: GridWindowSize,
         hosting content: GridWindowContent = .mainWindow,
+        layoutDirection: LayoutDirection = .leftToRight,
         handle: @autoclosure () throws -> FakeAppHandle,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
@@ -411,6 +421,7 @@ extension GridWindow {
                 try await withWindow(
                     size,
                     session: .fake(app, content),
+                    layoutDirection: layoutDirection,
                     minimumCardRows: minimumCardRows,
                     debounceClock: debounceClock,
                     pictures: pictures,
@@ -424,6 +435,7 @@ extension GridWindow {
     private static func withWindow<Result>(
         _ size: GridWindowSize,
         session windowSession: GridWindowSession,
+        layoutDirection: LayoutDirection = .leftToRight,
         minimumCardRows: Int = 2,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         pictures: Bool,
@@ -435,6 +447,7 @@ extension GridWindow {
             let grid = try await GridWindow(
                 size,
                 session: windowSession,
+                layoutDirection: layoutDirection,
                 debounceClock: debounceClock,
                 pictures: pictures
             )

@@ -12,10 +12,12 @@ import SwiftUI
 extension FakeApp {
     /// A library window over this fake core's library: the content the
     /// primary window shows once a library is open, with the window's size
-    /// limits and the recorder and file panels a test gives it. The window is
-    /// of the test's own, not the started bae's, and has no app session, so
-    /// it takes none of the File menu's session commands.
+    /// limits and the recorder and file panels a test gives it, laid out in
+    /// `layoutDirection`. The window is of the test's own, not the started
+    /// bae's, and has no app session, so it takes none of the File menu's
+    /// session commands.
     func mainWindow(
+        layoutDirection: LayoutDirection,
         motionRecorder: MotionRecorderHandle?,
         filePanels: any FilePanelPresenter,
         debounceClock: any Clock<Duration>
@@ -30,6 +32,7 @@ extension FakeApp {
             content: primaryContent(
                 MainWindowChrome { MacMainWindowContainer() },
                 searchFocusRequests: searchFocusRequests,
+                layoutDirection: layoutDirection,
                 motionRecorder: motionRecorder,
                 filePanels: filePanels,
                 debounceClock: debounceClock
@@ -44,6 +47,7 @@ extension FakeApp {
     func primaryContent(
         _ content: some View,
         searchFocusRequests: PassthroughSubject<Void, Never>,
+        layoutDirection: LayoutDirection = .leftToRight,
         motionRecorder: MotionRecorderHandle?,
         filePanels: any FilePanelPresenter,
         debounceClock: any Clock<Duration>
@@ -59,6 +63,7 @@ extension FakeApp {
             .mainWindowPreviewEnvironment(
                 searchFocusRequests: searchFocusRequests
             )
+            .environment(\.layoutDirection, layoutDirection)
             .mainWindowShell(
                 motionRecorder: motionRecorder,
                 filePanels: filePanels,

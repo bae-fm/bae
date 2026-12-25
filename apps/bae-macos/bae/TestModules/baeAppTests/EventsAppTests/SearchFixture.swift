@@ -1,5 +1,6 @@
 import BaeKit
 import FakeCore
+import SwiftUI
 import Testing
 
 @testable import baeAppHost
@@ -85,18 +86,24 @@ enum SearchFixture {
         "Work 01": .fake(works: [people.works[0].work]),
     ]
 
-    /// Runs `body` in a window over the fake library, whose search answers
-    /// `query` with its entry in `responses`, and whose search waits for typing
-    /// to pause on the clock `body` gets.
+    /// Runs `body` in a window over the fake library, laid out in
+    /// `layoutDirection`, whose search answers `query` with its entry in
+    /// `responses`, and whose search waits for typing to pause on the clock
+    /// `body` gets.
     static func open(
         query: String? = nil,
+        layoutDirection: LayoutDirection = .leftToRight,
         _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
     ) async throws {
         let results =
             try query.map { query in
                 [query: try #require(responses[query])]
             } ?? [:]
-        try await open(results: results, body)
+        try await open(
+            results: results,
+            layoutDirection: layoutDirection,
+            body
+        )
     }
 
     /// Runs `body` in a window over the fake library, whose search answers
@@ -104,6 +111,7 @@ enum SearchFixture {
     /// the clock `body` gets.
     static func open(
         results: [String: BridgeSearchResults],
+        layoutDirection: LayoutDirection = .leftToRight,
         _ body: (GridWindow, OwedAnswers, ManualClock) async throws -> Void
     ) async throws {
         let clock = ManualClock()
@@ -116,7 +124,11 @@ enum SearchFixture {
             // The title bar places the results card after its person menu
             // appears.
             app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
-            try await GridWindow.open(.landscape, on: app) { run in
+            try await GridWindow.open(
+                .landscape,
+                on: app,
+                layoutDirection: layoutDirection
+            ) { run in
                 try await body(run, app.line, clock)
             }
         }

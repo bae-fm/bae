@@ -280,7 +280,11 @@ extension HarnessWindow {
         NSPoint(x: point.x, y: window.frame.height - point.y)
     }
 
-    private func take(
+    /// One mouse event at `point`, which the application takes from its
+    /// queue as it takes the person's, so that local event monitors see it. A
+    /// test that lets the app answer a press before the release takes the two
+    /// apart.
+    func take(
         _ type: NSEvent.EventType,
         at point: CGPoint,
         modifiers: NSEvent.ModifierFlags = [],

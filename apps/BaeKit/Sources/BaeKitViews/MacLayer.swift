@@ -57,14 +57,17 @@ import BaeKit
     }
 
     /// What a view that the window hosts apart from its own SwiftUI tree draws
-    /// with: the values the window's host installs, its modal stack and its
-    /// look, as a layer's content gets them. Copying a whole `EnvironmentValues`
-    /// into such a view instead hides the view's content from accessibility.
+    /// with: the values the window's host installs, its modal stack, its look
+    /// and its layout direction, as a layer's content gets them. Copying a
+    /// whole `EnvironmentValues` into such a view instead hides the view's
+    /// content from accessibility.
     public struct HostedEnvironment: Equatable {
         let layers: LayerEnvironment
         let modals: ModalWindows?
         let appearance: HostedAppearance
         let scheme: ColorScheme
+        /// The direction an AppKit view places its subviews in.
+        public let layoutDirection: LayoutDirection
 
         /// Equal values install the same, so SwiftUI runs no view that reads
         /// them again while its host's look stays.
@@ -73,12 +76,14 @@ import BaeKit
         }
 
         /// Whether a view that `other` installed draws the same once these
-        /// values install it: the same modal stack, look and colour scheme,
-        /// from as many hosts, whose values stay for their window's life.
+        /// values install it: the same modal stack, look, colour scheme and
+        /// layout direction, from as many hosts, whose values stay for their
+        /// window's life.
         public func installsTheSame(as other: HostedEnvironment?) -> Bool {
             guard let other else { return false }
             return modals === other.modals && appearance == other.appearance
                 && scheme == other.scheme
+                && layoutDirection == other.layoutDirection
                 && layers.installations.count
                     == other.layers.installations.count
         }
@@ -90,6 +95,7 @@ import BaeKit
                 .environment(\.layerEnvironment, layers)
                 .hostedAppearance(appearance)
                 .environment(\.colorScheme, scheme)
+                .environment(\.layoutDirection, layoutDirection)
             guard let modals else { return AnyView(installed) }
             return AnyView(installed.modalWindows(modals))
         }
@@ -105,7 +111,8 @@ import BaeKit
                     tone: surfaceTone,
                     accent: accentChoice
                 ),
-                scheme: colorScheme
+                scheme: colorScheme,
+                layoutDirection: layoutDirection
             )
         }
     }
