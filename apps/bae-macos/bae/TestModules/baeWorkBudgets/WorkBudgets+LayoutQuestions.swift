@@ -242,7 +242,9 @@ extension WorkBudgets {
         // The failure's notice takes its place over the page's sections, which
         // move down and answer again.
         .peoplePage(.openInviteWithNoStorage): 170,
-        .peoplePage(.retryPeopleRead): 150,
+        // The page's form is made anew as it takes the place of the centred
+        // notice.
+        .peoplePage(.retryPeopleRead): 152,
         .peoplePage(.choosePicture): 47,
         .peoplePage(.removePicture): 208,
         .peoplePage(.declineDevice): 134,

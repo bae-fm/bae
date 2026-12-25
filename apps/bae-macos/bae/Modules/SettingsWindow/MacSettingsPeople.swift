@@ -96,29 +96,38 @@ struct MacSettingsPeople: View {
                 back: .init(title: backTitle, action: backAction)
             )
             .placedInPane()
-            Form {
-                MembershipFailureSection()
-                if let actionError {
-                    MacSection { MacNotice(error: actionError) }
-                }
-                switch shown {
-                case .people:
-                    AdminChangesSection(place: .members)
-                    if store.people != nil {
+            // With no people read, the failure is all the page has to show.
+            if store.people == nil, let error = store.error {
+                MacNotice(
+                    error: error,
+                    look: .centered,
+                    action: error.retryAction(perform: store.retry)
+                )
+                .frame(maxHeight: .infinity)
+            }
+            else {
+                Form {
+                    MembershipFailureSection()
+                    if let actionError {
+                        MacSection { MacNotice(error: actionError) }
+                    }
+                    switch shown {
+                    case .people:
+                        AdminChangesSection(place: .members)
                         youSection
                         peopleSection
-                    }
-                case .person(let memberId):
-                    if let person = person(memberId) {
-                        personSections(person)
-                    }
-                case .devices:
-                    if let me = selfPerson {
-                        devicesSections(me)
+                    case .person(let memberId):
+                        if let person = person(memberId) {
+                            personSections(person)
+                        }
+                    case .devices:
+                        if let me = selfPerson {
+                            devicesSections(me)
+                        }
                     }
                 }
+                .formStyle(.settings)
             }
-            .formStyle(.settings)
         }
         // The page's heading has its own back button, for the pages inside
         // it too, so the stack's is hidden.
@@ -662,10 +671,10 @@ extension MacSettingsPeople {
     }
 }
 
-/// Why one of the store's reads failed, while one has, with Retry, which
-/// reads them again. The section reads the failure itself, so opening or
-/// closing an invite's code, which changes the reads the store looks through
-/// for one, does not run the page's body.
+/// Why one of the store's reads failed once the people have been read, with
+/// Retry, which reads them again. The section reads the failure itself, so
+/// opening or closing an invite's code, which changes the reads the store looks
+/// through for one, does not run the page's body.
 private struct MembershipFailureSection: View {
     @CountsBody(MembershipFailureSection.self)
     private var countsBody
