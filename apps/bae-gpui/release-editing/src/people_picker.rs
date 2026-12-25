@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, keep_anchor, resize_run, search_failure, top_anchor,
+    focus::kept_focus, keep_anchor, resize_run, search_failure, splice_changed, top_anchor,
     view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
@@ -103,18 +103,27 @@ pub struct GpuiPeoplePicker<S, H> {
     catalogs: AsyncSubscriptionReader<BridgeCatalogPeopleState>,
     catalog_pause: Task<()>,
     /// The found rows that `list.found` has: the library's part, then the catalogs'.
-    library_rows: FoundPart,
-    catalog_rows: FoundPart,
+    library_rows: LibraryPart,
+    catalog_rows: Vec<CatalogRow>,
     on_edit: CreditsEditAction,
     on_close: WindowAction,
     _observe: [Subscription; 4],
 }
 
-/// One part of the found rows: how many it has, and whether the first says why its read failed.
+/// The library's part of the found rows: how many it has, and whether the first says why its
+/// read failed.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct FoundPart {
+struct LibraryPart {
     rows: usize,
     failed: bool,
+}
+
+/// A row of the catalogs' part of the found rows.
+#[derive(PartialEq, Eq)]
+enum CatalogRow {
+    Loading,
+    Failure,
+    Person { record_id: String },
 }
 
 impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
@@ -172,8 +181,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             followed: String::new(),
             catalogs: AsyncSubscriptionReader::default(),
             catalog_pause: Task::ready(()),
-            library_rows: FoundPart::default(),
-            catalog_rows: FoundPart::default(),
+            library_rows: LibraryPart::default(),
+            catalog_rows: Vec::new(),
             on_edit,
             on_close,
             _observe: observe,
@@ -206,7 +215,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         self.followed.clone_from(&text);
         self.search.update(cx, |search, cx| search.search(text, cx));
         // A new search shows from its first row.
-        self.list.found.reset(self.library_rows.rows + self.catalog_rows.rows);
+        self.list.found.reset(self.library_rows.rows + self.catalog_rows.len());
         if new_name {
             drop(self.catalogs.close());
             self.catalog_pause = if name.is_empty() {
@@ -405,7 +414,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let failed = search.error(cx).is_some();
         // A search with no list yet, or one whose first read failed, has no rows.
         let found = search.position_count(cx).unwrap_or(0);
-        let library = FoundPart { rows: found + usize::from(failed), failed };
+        let library = LibraryPart { rows: found + usize::from(failed), failed };
         if library != self.library_rows {
             let old_failure = usize::from(self.library_rows.failed);
             let failure = usize::from(library.failed);
@@ -418,23 +427,20 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             resize_run(&self.list.found, people, library.rows - failure);
             self.library_rows = library;
         }
-        let (rows, failed) = if self.followed.trim().is_empty() {
-            (0, false)
+        let catalog = if self.followed.trim().is_empty() {
+            Vec::new()
         } else {
             match self.catalogs.answer() {
-                Some(Err(_)) => (1, true),
-                Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => {
-                    (people.len(), false)
-                }
-                Some(Ok(BridgeCatalogPeopleState::Searching)) | None => (1, false),
+                Some(Err(_)) => vec![CatalogRow::Failure],
+                Some(Ok(BridgeCatalogPeopleState::Answered { people, .. })) => people
+                    .iter()
+                    .map(|person| CatalogRow::Person { record_id: person.found.record_id.clone() })
+                    .collect(),
+                Some(Ok(BridgeCatalogPeopleState::Searching)) | None => vec![CatalogRow::Loading],
             }
         };
-        let catalog = FoundPart { rows, failed };
-        if catalog != self.catalog_rows {
-            let start = library.rows;
-            self.list.found.splice(start..start + self.catalog_rows.rows, catalog.rows);
-            self.catalog_rows = catalog;
-        }
+        splice_changed(&self.list.found, library.rows, &self.catalog_rows, &catalog);
+        self.catalog_rows = catalog;
     }
 
     fn found_row(&self, index: usize, window: &mut Window, cx: &mut App) -> AnyElement {

@@ -437,3 +437,38 @@ async fn a_scroll_before_the_count_answers_keeps_the_row_scrolled_to(_cx: &mut T
     assert_eq!(picker.row_top("people-found-person-0"), top);
     picker.finish();
 }
+
+#[gpui::test]
+async fn a_catalogs_person_who_leaves_above_leaves_the_pickers_rows_still(
+    _cx: &mut TestAppContext,
+) {
+    let catalog: Vec<_> = (0..20).map(|n| format!("Catalog {n}")).collect();
+    let mut catalog: Vec<_> = catalog.iter().map(String::as_str).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Person", &["Person 0", "Person 1"]);
+    catalogs_find(&mut fixtures, "Person", &catalog, None);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Person");
+    picker.pause(500);
+    let top = picker.row_top("people-found-person-0");
+    // Past the library's two people and three of the catalogs'.
+    picker.scroll("people-found-person-1", GpuiLibraryRow::height() * 5.);
+    assert_eq!(picker.row_top("people-catalog-catalog-3"), top);
+
+    // The library links Catalog 1's record, so the catalogs' read drops them.
+    catalog.retain(|name| *name != "Catalog 1");
+    picker.people.answer_catalog_people("Person", catalogs_answer(&catalog, None));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-catalog-catalog-3"), top);
+
+    // Two leave at once, one above the row on top and one below the rows in view.
+    catalog.retain(|name| !["Catalog 0", "Catalog 15"].contains(name));
+    picker.people.answer_catalog_people("Person", catalogs_answer(&catalog, None));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-catalog-catalog-3"), top);
+
+    // Catalog 2 is the one row left between the library's people and the row that was on top.
+    picker.scroll("people-catalog-catalog-3", -GpuiLibraryRow::height());
+    assert_eq!(picker.row_top("people-catalog-catalog-2"), top);
+    picker.finish();
+}

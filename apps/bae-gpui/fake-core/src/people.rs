@@ -135,6 +135,7 @@ pub struct FakePeople {
     picture: Mutex<KeyedReaders<(String, String), Option<BridgePersonPicture>>>,
     kept: Mutex<KeyedReaders<(String, String), bool>>,
     previews: Mutex<KeyedReaders<(String, String), Option<BridgeMergePreview>>>,
+    catalog_people: Mutex<KeyedReaders<String, BridgeCatalogPeopleState>>,
     fixtures: Arc<FakePeopleFixtures>,
     works: FakeWorkReads,
     heads: Arc<Mutex<PersonHeads>>,
@@ -158,6 +159,7 @@ impl FakePeople {
             picture: Mutex::default(),
             kept: Mutex::default(),
             previews: Mutex::default(),
+            catalog_people: Mutex::default(),
             fixtures,
             works,
             heads: Arc::default(),
@@ -210,6 +212,12 @@ impl FakePeople {
     ) {
         let key = (person_id.to_owned(), other_id.to_owned());
         self.previews.lock().unwrap().owe(&key, preview);
+    }
+
+    /// Answer the live reads of the catalogs' people who go by `name` again, as a write that
+    /// linked one of their records does.
+    pub fn answer_catalog_people(&self, name: &str, answer: BridgeCatalogPeopleState) {
+        self.catalog_people.lock().unwrap().owe(&name.to_owned(), answer);
     }
 
     /// Answer the edits of `person_id` with `answer` from now on.
@@ -595,7 +603,9 @@ impl PersonSources for FakePeople {
         let call = "subscribe_catalog_people";
         self.line
             .open_read(call, &format!("{key:?}"), || {
-                self.read(call, key, &self.fixtures.editor.catalog_people)
+                let read = self.queue(call, &key, &self.fixtures.editor.catalog_people)?;
+                self.catalog_people.lock().unwrap().point(key, &read);
+                Ok(PulledValues::map(read, std::convert::identity))
             })
             .await
     }

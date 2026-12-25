@@ -22,7 +22,8 @@ pub fn resize_run(list: &ListState, run: Range<usize>, count: usize) {
 
 /// Splice `list`, whose items from `first` on are `old`, so that they are
 /// `new`. Items the two share at their start and end keep their measures, so
-/// the list keeps its scroll position.
+/// the list keeps its scroll position. When items only left or only came, the
+/// item on top stays on top, also when it is among those spliced.
 pub fn splice_changed<T: PartialEq>(list: &ListState, first: usize, old: &[T], new: &[T]) {
     let start = old.iter().zip(new).take_while(|(old, new)| old == new).count();
     let end = old[start..]
@@ -34,6 +35,19 @@ pub fn splice_changed<T: PartialEq>(list: &ListState, first: usize, old: &[T], n
     let replaced = first + start..first + old.len() - end;
     let added = new.len() - start - end;
     if !replaced.is_empty() || added > 0 {
-        list.splice(replaced, added);
+        let top = list.logical_scroll_top();
+        list.splice(replaced.clone(), added);
+        if replaced.contains(&top.item_ix) && (in_order(new, old) || in_order(old, new)) {
+            let item = &old[top.item_ix - first];
+            if let Some(at) = new.iter().position(|new| new == item) {
+                list.scroll_to(ListOffset { item_ix: first + at, ..top });
+            }
+        }
     }
+}
+
+/// Whether `whole` has each of `part`'s items, in `part`'s order.
+fn in_order<T: PartialEq>(part: &[T], whole: &[T]) -> bool {
+    let mut whole = whole.iter();
+    part.iter().all(|item| whole.any(|other| other == item))
 }
