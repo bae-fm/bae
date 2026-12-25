@@ -4355,7 +4355,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_open_folder_stays_open_as_the_counts_move",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_scroll_by_the_person_cancels_a_reveal_that_waits",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_button_shows_only_while_its_work_runs",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::a_popover_closes_as_its_work_ends",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_controls_tests.rs::cancel_on_running_imports_sends_one_call",

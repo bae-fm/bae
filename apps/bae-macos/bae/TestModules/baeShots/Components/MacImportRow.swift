@@ -251,7 +251,7 @@ extension ShotScene {
             ),
             reveals: Empty().eraseToAnyPublisher(),
             revealInProgress: false,
-            onPersonSelected: {}
+            onPersonActed: {}
         )
         .frame(height: ImportCandidateTableLayout.height(for: row))
     }

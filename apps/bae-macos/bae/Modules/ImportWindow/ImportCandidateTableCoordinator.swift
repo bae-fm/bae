@@ -23,7 +23,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     let listSlot: ImportListSlot
     var actions: ImportListEntryActions
     var environment: ImportListRowEnvironment
-    var onPersonSelected: () -> Void
+    var onPersonActed: () -> Void
     private(set) weak var tableView: ImportCandidateTableView?
     private weak var scrollView: NSScrollView?
     /// Reveals, openings, and the clip view's and scroll view's
@@ -86,7 +86,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         listSlot: ImportListSlot,
         actions: ImportListEntryActions,
         environment: ImportListRowEnvironment,
-        onPersonSelected: @escaping () -> Void,
+        onPersonActed: @escaping () -> Void,
         counting commandCount: UnansweredCount?
     ) {
         keyStep = KeyStep(counting: commandCount)
@@ -95,7 +95,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         self.listSlot = listSlot
         self.actions = actions
         self.environment = environment
-        self.onPersonSelected = onPersonSelected
+        self.onPersonActed = onPersonActed
         drawnAppearance = environment.appearance
     }
 
@@ -166,7 +166,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
                 object: scrollView
             )
             .sink { [weak self] _ in
-                MainActor.assumeIsolated { self?.keyStep.drop() }
+                MainActor.assumeIsolated { self?.personScrolled() }
             },
         ]
     }
@@ -612,6 +612,13 @@ extension ImportCandidateTableCoordinator {
             settle()
         }
         recordPlace()
+    }
+
+    /// A scroll the person makes drops the pressed arrows' step, and counts
+    /// as the person acting.
+    private func personScrolled() {
+        keyStep.drop()
+        onPersonActed()
     }
 
     private func clipViewResized() {

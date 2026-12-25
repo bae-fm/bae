@@ -28,8 +28,8 @@ struct ImportCandidateTable: NSViewRepresentable {
     /// Whether a reveal is on its way, which does the scrolling until it
     /// lands.
     let revealInProgress: Bool
-    /// The person changed the selection.
-    let onPersonSelected: () -> Void
+    /// The person changed the selection or scrolled the list.
+    let onPersonActed: () -> Void
 
     @Environment(ImageStore.self)
     private var imageStore
@@ -66,7 +66,7 @@ struct ImportCandidateTable: NSViewRepresentable {
             listSlot: listSlot,
             actions: actions,
             environment: rowEnvironment,
-            onPersonSelected: onPersonSelected,
+            onPersonActed: onPersonActed,
             counting: commandCount
         )
     }
@@ -113,7 +113,7 @@ struct ImportCandidateTable: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.actions = actions
         coordinator.environment = rowEnvironment
-        coordinator.onPersonSelected = onPersonSelected
+        coordinator.onPersonActed = onPersonActed
         // Reading these `@Observable` fields here is what makes SwiftUI
         // update the table when the list delivers or the kept keys change.
         let rows = ImportCandidateTableRows(

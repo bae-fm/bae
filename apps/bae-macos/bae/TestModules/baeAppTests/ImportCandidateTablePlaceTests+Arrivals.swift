@@ -228,6 +228,27 @@ extension ImportCandidateTablePlaceTests {
             )
         }
     }
+
+    @MainActor
+    @Test("a scroll by the person cancels a reveal that waits")
+    func aScrollByThePersonCancelsARevealThatWaits() async throws {
+        try await Self.withPlacedList { list, table, window in
+            let line = list.app.line
+            line.hold(call: "importList.revealCandidate")
+            list.stores.uiStore.navigateToImportCandidate(
+                Data("Release 061".utf8)
+            )
+            try await list.settled(in: window)
+
+            try await Self.wheel(table, by: table.rect(ofRow: 0).height)
+            try await list.settled(in: window)
+            try #require(line.handOnHeld(call: "importList.revealCandidate"))
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 1)
+            #expect(list.slot.place?.position == 1)
+        }
+    }
 }
 
 // MARK: - Fixtures

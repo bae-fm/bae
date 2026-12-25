@@ -251,7 +251,7 @@ private final class SecondTable {
                 menuOffers: shown.actions.menuOffers
             ),
             environment: shown.environment,
-            onPersonSelected: {},
+            onPersonActed: {},
             counting: nil
         )
         coordinator.attach(

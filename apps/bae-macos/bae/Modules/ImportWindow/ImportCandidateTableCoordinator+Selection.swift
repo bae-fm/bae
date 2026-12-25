@@ -39,7 +39,7 @@ extension ImportCandidateTableCoordinator {
             return tableView.selectedRowIndexes
         case .change(let edit, let pick):
             endPendingPlace()
-            onPersonSelected()
+            onPersonActed()
             listSlot.editSelection(edit, pick: pick)
             return rows(selecting: listSlot.selection.keys)
         }
@@ -49,7 +49,7 @@ extension ImportCandidateTableCoordinator {
     /// table's Select All, which knows only the rows it has loaded.
     func selectAllShown() {
         keyStep.drop()
-        onPersonSelected()
+        onPersonActed()
         listSlot.selection.selectAll()
     }
 
@@ -65,7 +65,7 @@ extension ImportCandidateTableCoordinator {
             UnansweredCommand.apart {
                 loadCurrentRows()
                 endPendingPlace()
-                onPersonSelected()
+                onPersonActed()
                 showBelowPinnedHeader(Int(release.position))
             }
             return true

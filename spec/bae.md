@@ -3030,7 +3030,8 @@ Revealing a candidate (the first one still being identified, or one the person
 asks for) shows it on the tab its placement puts it on, with the filters
 cleared and its group opened, the list's other folds kept. The list then
 scrolls it to the middle of the view; a candidate the view no longer shows is
-scrolled to nowhere.
+scrolled to nowhere. The person's own scroll ends a reveal that has not
+finished.
 
 The folder button in the import pane says *Reveal in Finder* on macOS
 and *Show in file manager* on Windows and Linux.

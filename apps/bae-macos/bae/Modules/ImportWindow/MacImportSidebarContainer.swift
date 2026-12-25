@@ -184,7 +184,7 @@ struct MacImportSidebarContainer: View {
                 actions: entryActions,
                 reveals: reveals.eraseToAnyPublisher(),
                 revealInProgress: isRevealing,
-                onPersonSelected: cancelReveal
+                onPersonActed: cancelReveal
             )
             .background(Theme.surface)
         }
