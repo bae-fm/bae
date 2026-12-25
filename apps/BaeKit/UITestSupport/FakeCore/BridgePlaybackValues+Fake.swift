@@ -7,12 +7,20 @@
         public static func fake(_ listed: BridgeListedTrack)
             -> BridgeNowPlayingTrack
         {
+            .fake(listed, shows: .library(track: listed))
+        }
+
+        /// The playing track `listed`, of which core reports `shows`.
+        public static func fake(
+            _ listed: BridgeListedTrack,
+            shows: BridgeNowPlayingDisplay
+        ) -> BridgeNowPlayingTrack {
             BridgeNowPlayingTrack(
                 track: BridgePlayingTrack(
                     trackId: listed.trackId,
                     durationMs: listed.durationMs
                 ),
-                display: .library(track: listed)
+                display: shows
             )
         }
     }

@@ -248,10 +248,7 @@ extension FakePlayback {
         volume: Float,
         muted: Bool
     ) {
-        let track = BridgeNowPlayingTrack(
-            listed,
-            shows: .library(track: listed)
-        )
+        let track = BridgeNowPlayingTrack.fake(listed)
         oweState(
             playing
                 ? .playing(track: track)
@@ -275,19 +272,6 @@ extension FakePlayback {
                 remote: .local,
                 failure: nil
             )
-        )
-    }
-}
-
-extension BridgeNowPlayingTrack {
-    /// The playing track `listed`, of which the library shows `shows`.
-    init(_ listed: BridgeListedTrack, shows: BridgeNowPlayingDisplay) {
-        self.init(
-            track: BridgePlayingTrack(
-                trackId: listed.trackId,
-                durationMs: listed.durationMs
-            ),
-            display: shows
         )
     }
 }

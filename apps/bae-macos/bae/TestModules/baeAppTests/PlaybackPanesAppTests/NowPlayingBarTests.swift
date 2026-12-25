@@ -197,10 +197,7 @@ struct NowPlayingBarTests {
             )
             playback.oweState(
                 .paused(
-                    track: BridgeNowPlayingTrack(
-                        Fixture.current,
-                        shows: .library(track: Fixture.current)
-                    ),
+                    track: .fake(Fixture.current),
                     reason: .sideEnded(prompt: prompt)
                 )
             )
@@ -235,10 +232,7 @@ struct NowPlayingBarTests {
         try await Fixture.open { playback, run, line in
             playback.oweState(
                 .playing(
-                    track: BridgeNowPlayingTrack(
-                        Fixture.current,
-                        shows: .removed
-                    )
+                    track: .fake(Fixture.current, shows: .removed)
                 )
             )
             run.target.uiStore.activeSection = .importing
@@ -292,11 +286,11 @@ extension NowPlayingBarTests {
     }
 
     /// The fixture's bar in a window of its own, laid out in `direction`,
-    /// whose Queue button's badge takes `adds` and waits on `clock`.
+    /// whose Queue button's badge takes `adds` and keeps each number, because
+    /// its clock stands still.
     private func withBar(
         _ direction: LayoutDirection,
         adds: PassthroughSubject<Int, Never> = PassthroughSubject(),
-        clock: ManualClock = ManualClock(),
         _ body: (NSWindow, NSView) async throws -> Void
     ) async throws {
         let size = NSSize(width: 1_200, height: 140)
@@ -311,7 +305,7 @@ extension NowPlayingBarTests {
         try await AppHostedWindow.with(
             bar
                 .environment(\.layoutDirection, direction)
-                .environment(\.debounceClock, DebounceClock(clock))
+                .environment(\.debounceClock, DebounceClock(ManualClock()))
                 .frame(width: size.width, height: size.height),
             in: .stores,
             size: size
