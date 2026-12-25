@@ -10,6 +10,6 @@
 
 /* A GPUI field that fits its value keeps room for the caret after its words. */
 .bae-g.bae-m-icell.bae-m-icell-fit { padding-right: calc(var(--space-compact) + var(--space-hairline)); }
-/* The app's editor gives Find online a set height: the open section takes the room left, and its results scroll inside it. */
-.bae-g.bae-m-reditor .bae-m-fo { height: 560px; flex: none; }
-.bae-g.bae-m-reditor .bae-m-fo > .bae-m-fo-body { flex: 1; min-height: 0; }
+/* Find online's `pane` form has a set height: the open section takes the room left, and its results scroll inside it. */
+.bae-g.bae-m-fo.bae-m-fo-pane { height: 560px; flex: none; }
+.bae-g.bae-m-fo.bae-m-fo-pane > .bae-m-fo-body { flex: 1; min-height: 0; }

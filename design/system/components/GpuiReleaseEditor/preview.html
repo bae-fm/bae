@@ -27,7 +27,7 @@
         inherited: !options.blank, length: length, listed: options.check || options.blank ? null : listed });
     }
     return box(720, h(B.GpuiReleaseEditor, Object.assign(props, options),
-      options.searching ? h(B.GpuiFindOnline, { automatic: 'nothing-found', chips: chips, titleSearch: titleSearch, offered: offered }) : null,
+      options.searching ? h(B.GpuiFindOnline, { pane: true, automatic: 'nothing-found', chips: chips, titleSearch: titleSearch, offered: offered }) : null,
       h(B.GpuiImportSheetCaption, { disc: 'Disc 1', sheet: 'Northbound.cue', bound: 'Northbound (2019 rip).flac' }),
       track('0:00', '1', 'Northbound', '4:51'), track('4:51', '2', 'Margins', '3:58'),
       track('8:49', '3', 'Salt Road', '5:20', '5:27'), track('14:09', '4', 'Winter Light', '4:07')));

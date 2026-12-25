@@ -33,7 +33,7 @@ body{margin:0;background:var(--background)}
     </x-import>
     <x-import component-from-global-scope="Bae.GpuiImportFolderLine" folder="Odile Fen - Copper Sky"></x-import>
     <x-import component-from-global-scope="Bae.GpuiReleaseEditor" actions="import" searching="{{yes}}" images="Copper Sky|Copper Sky.jpg">
-      <x-import component-from-global-scope="Bae.GpuiFindOnline" open="Search" automatic="nothing-found" dimmed="Automatic">
+      <x-import component-from-global-scope="Bae.GpuiFindOnline" pane="{{yes}}" open="Search" automatic="nothing-found" dimmed="Automatic">
         <div style="display:flex;flex-direction:column;gap:8px">
           <x-import component-from-global-scope="Bae.GpuiSegmentedControl" options="General, Catalog #, Barcode" selected="General"></x-import>
           <x-import component-from-global-scope="Bae.GpuiTextField" label="Artist" label-hidden="{{yes}}" value="Odile Fen"></x-import>

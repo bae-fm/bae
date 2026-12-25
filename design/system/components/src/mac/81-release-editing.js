@@ -298,7 +298,7 @@
           ? h('button', { type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-warning', style: { flex: 'none' } }, 'Choose audio…')
           : h('button', Object.assign({ type: 'button', role: 'combobox', 'aria-label': 'Audio file', 'aria-expanded': false, className: 'bae-plainbtn bae-mono bae-muted' }, name('a')), words('a', bound)));
     }
-    // Find online: Back (a button) and Identify, the Discogs bar, `commandFailure` (why the pane's last command failed), then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found. `runFailure`, `matchesFailure` and `searchFailure`: why the read of the run's state, of the matches or of the typed search failed, in a notice with Details in that read's place.
+    // Find online: Back (a button) and Identify, the Discogs bar, `commandFailure` (why the pane's last command failed), then Automatic and Search, each heading a button that opens its section, one open at a time; the open section's heading is the current one, as the Mac marks it selected. `automatic`: the Automatic run's state, `not-started`, `working`, `failed`, `nothing-found` or `found` (the default); `chips`, `titleSearch` and `offered`: its identifier band (MacIdentifierBand). `sentence`: why the folder waits on the person, heading Automatic over a rule. The children fill Search when it is open, and follow the band in Automatic, or follow Search manually when nothing was found. `runFailure`, `matchesFailure` and `searchFailure`: why the read of the run's state, of the matches or of the typed search failed, in a notice with Details in that read's place. `pane`: on Windows and Linux, the form an editor shows it in, at a set height.
     function FindOnline(props) {
       var open = props.open || 'Automatic';
       var disclose = function (label, trailing, body) {
@@ -315,7 +315,7 @@
         props.discogsBar ? h(P.Notice, { key: 'discogs', tone: 'info', title: 'Add Discogs to find more pressings', subtitle: 'Many regional releases, reissues and vinyl pressings are only on Discogs. Tokens are free: create one in your Discogs account settings.', action: 'Open settings', dismiss: true }) : null,
         props.commandFailure ? h(P.Notice, { key: 'command', tone: 'danger', title: props.commandFailure, secondary: 'Details' }) : null
       ].filter(Boolean);
-      return h('div', { className: 'bae-m-card bae-m-fo' },
+      return h('div', { className: cx('bae-m-card bae-m-fo', props.pane && 'bae-m-fo-pane') },
         h('div', { className: 'bae-m-fo-head' }, h('button', { type: 'button', className: 'bae-plainbtn bae-accent bae-m-fo-back' }, h(Glyph, { set: P.glyphs, name: 'down', point: 'backward', size: 'small' }), 'Back'), h('span', { className: 'bae-strong', style: { position: 'absolute', left: 0, right: 0, margin: '0 auto', textAlign: 'center', pointerEvents: 'none' } }, 'Identify')),
         h('div', { className: 'bae-divider' }),
         notices.length ? h('div', { className: 'bae-m-fo-notices' }, notices) : null,

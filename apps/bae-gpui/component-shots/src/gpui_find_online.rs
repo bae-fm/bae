@@ -28,8 +28,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
-    div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    Styled, Window,
+    div, prelude::FluentBuilder as _, AnyElement, AnyView, App, AppContext, Context, Entity,
+    IntoElement, ParentElement, Pixels, Render, Styled, Window,
 };
 
 use crate::{
@@ -46,6 +46,8 @@ struct Board {
     /// Whether the surface has a draft of its own to keep.
     /// Whether the pane's host answers for an import folder.
     candidate: bool,
+    /// The height the preview gives the pane, for a row that states one.
+    height: Option<Pixels>,
 }
 
 /// The album's cover, whose picture the fake library answers with the board's.
@@ -99,6 +101,7 @@ fn board(state: Option<BridgeIdentifyState>, rows: Vec<BridgePressing>) -> Board
         section: FindOnlineSection::Automatic,
         set_aside_shown: false,
         candidate: true,
+        height: None,
     }
 }
 
@@ -146,6 +149,12 @@ impl Board {
     /// A pane that offers no answer about the folder.
     fn unanswerable(mut self) -> Self {
         self.candidate = false;
+        self
+    }
+
+    /// At the height the app gives the pane in an editor.
+    fn in_the_editor(mut self) -> Self {
+        self.height = Some(FIND_ONLINE_HEIGHT);
         self
     }
 
@@ -283,7 +292,7 @@ fn artwork_read() -> Board {
     built
 }
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 26] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 27] = [
     component("gpui.component.find-online.default", |window, cx| {
         draw(
             "find-online-default",
@@ -537,12 +546,21 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 26] = [
             cx,
         )
     }),
+    component("gpui.component.find-online.in-the-editor", |window, cx| {
+        draw(
+            "find-online-in-the-editor",
+            || board(Some(nothing_found()), Vec::new()).discogs_bar().in_the_editor(),
+            window,
+            cx,
+        )
+    }),
 ];
 
 fn draw(key: &'static str, build: fn() -> Board, window: &mut Window, cx: &mut App) -> AnyElement {
     let view = pane(key, build, window, cx);
     let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
-    preview(div().w_full().overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
+    let room = div().w_full().when_some(build().height, |room, height| room.h(height));
+    preview(room.overflow_hidden().rounded(ThemeRadius::CARD).bg(surface).child(view))
 }
 
 /// The search of a saved release as its editor shows it: nothing found, the release's Disc ID,
@@ -597,7 +615,7 @@ fn pane(
 ) -> Entity<GpuiFindOnline<FakeImages>> {
     let parts = band_window(window, cx);
     window.use_keyed_state(key, cx, |window, cx| {
-        let Board { shown, section, set_aside_shown, candidate } = build();
+        let Board { shown, section, set_aside_shown, candidate, height: _ } = build();
         let pane = cx.new(|_| CandidatePaneState::default());
         pane.update(cx, |pane, cx| {
             pane.move_pane(PaneMove::Open(section), cx);
