@@ -259,7 +259,8 @@ struct ImportPaneLookupTests {
         }
     }
 
-    /// The results' row of the pressing whose catalog number is 6006-2.
+    /// The results' row of the pressing whose catalog number is
+    /// `catalogNumber`.
     static func pressing(
         _ catalogNumber: String,
         in run: HarnessWindow
