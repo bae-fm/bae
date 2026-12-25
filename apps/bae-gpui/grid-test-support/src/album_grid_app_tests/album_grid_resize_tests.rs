@@ -1,7 +1,7 @@
 use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
+    grid_fixture::{columns_budget, scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
     grid_motion_frame::{covers_keep_their_size_and_picture, holds, shares},
     grid_window::WIDTH,
 };
@@ -90,9 +90,7 @@ async fn a_leaving_cards_words_take_its_width(_cx: &mut TestAppContext) {
     let narrow = before.cards[CARD].rect;
     assert!(before.shows_middle(narrow));
     let narrow_title = fixture.painted_box(TITLE).size.width;
-    let budget = WorkBudget::discrete("Draw the first frame of a change of columns")
-        .allow_draws(3, "the resize's draws and the list's rows at the positions now in view");
-    let work = fixture.within(budget, |fixture| fixture.resize_to_first_draw(560.));
+    let work = fixture.within(columns_budget(), |fixture| fixture.resize_to_first_draw(560.));
     // Each card the grid draws, one that leaves included, takes words for the new width.
     assert_eq!(shaped_cards(&work), fixture.shown().cards.len());
     fixture.frame();
