@@ -247,6 +247,8 @@ extension WorkBudgets {
         .confirmDeleteSavedCode: 260,
         .cancelLibraryCreation: 314,
         .createWelcomeLibrary: 1433,
+        .escapeLibraryCreation: 0,
+        .escapeNewLibrarySheet: 0,
         .showAddLibraryMenu: 48,
         // The library window lays out the title bar and its search field together.
         .openWelcomeLibrary: 1254,

@@ -24,6 +24,10 @@ enum Interaction: Hashable, Sendable {
     case cancelLibraryCreation
     /// Create makes a library and opens it.
     case createWelcomeLibrary
+    /// Escape on the name step does nothing while the library is created.
+    case escapeLibraryCreation
+    /// Escape leaves the Add library sheet open while the library is created.
+    case escapeNewLibrarySheet
     /// Add library opens the menu for creating, scanning or entering a code.
     case showAddLibraryMenu
     /// Clicking a library on the welcome list opens it.

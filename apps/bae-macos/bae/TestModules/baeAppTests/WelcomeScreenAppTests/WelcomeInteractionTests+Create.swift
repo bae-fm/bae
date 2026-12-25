@@ -56,8 +56,9 @@ extension WelcomeInteractionTests {
                 try await welcome.held("createLibrary")
                 try await welcome.settle()
                 #expect(try welcome.control("Cancel")?.enabled == false)
-                try HostedInput.dispatch(.escape, in: welcome.window)
-                try await welcome.settle()
+                try await welcome.count(.escapeLibraryCreation) {
+                    try HostedInput.dispatch(.escape, in: welcome.window)
+                }
                 #expect(try welcome.shows("Start a new library"))
                 try #require(
                     welcome.host.line.handOnHeld(call: "createLibrary")
@@ -88,8 +89,9 @@ extension WelcomeInteractionTests {
                 try await welcome.held("createLibrary")
                 try await welcome.settle()
                 let sheet = try #require(welcome.window.attachedSheet)
-                try HostedInput.dispatch(.escape, in: sheet)
-                try await welcome.settle()
+                try await welcome.count(.escapeNewLibrarySheet) {
+                    try HostedInput.dispatch(.escape, in: sheet)
+                }
                 #expect(welcome.window.attachedSheet === sheet)
                 #expect(try welcome.shows("Start a new library"))
                 try #require(
