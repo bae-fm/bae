@@ -49,6 +49,9 @@ def parallel_swift_library(name, srcs, copts, source_count = None, **kwargs):
     swift_library(
         name = name,
         srcs = srcs,
+        # One package for bae's modules: the repo generates BaeBridge and builds
+        # the modules that add conformances to its types.
+        package_name = "bae",
         copts = copts + ["-j%d" % jobs],
         exec_properties = {"swift_compile.cpu_count": str(min(_SLOTS, jobs))},
         **kwargs
