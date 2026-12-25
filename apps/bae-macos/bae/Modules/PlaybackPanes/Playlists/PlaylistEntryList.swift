@@ -110,7 +110,6 @@ struct PlaylistEntryList: View {
         .onPreferenceChange(PlaylistEntrySpansKey.self) {
             reorder.rowSpans = $0
         }
-        .onChange(of: shown, initial: true) { reorder.rows = $1 }
         .onDrop(
             of: [UTType.plainText],
             delegate: PlaylistDropDelegate(

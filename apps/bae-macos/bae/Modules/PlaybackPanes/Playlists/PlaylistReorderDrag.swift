@@ -21,11 +21,6 @@ final class PlaylistReorderDrag {
     var rowSpans: [String: PlaylistRowSpan] = [:] {
         didSet { refreshTarget() }
     }
-    /// The entries in the order the list draws them.
-    @ObservationIgnored
-    var rows: [BridgePlaylistEntryRow] = [] {
-        didSet { refreshTarget() }
-    }
     /// What places the floating copy.
     @ObservationIgnored
     let floating = FloatingRowPointer()
@@ -65,11 +60,7 @@ final class PlaylistReorderDrag {
         guard let finished = lifted else { return nil }
         lifted = nil
         guard
-            let target = finished.landing(
-                over: rowSpans,
-                in: rows,
-                pointerY: pointerY
-            )
+            let target = finished.landing(over: rowSpans, pointerY: pointerY)
         else {
             return nil
         }
@@ -80,11 +71,7 @@ final class PlaylistReorderDrag {
     /// when it changed.
     private func refreshTarget() {
         guard let current = lifted else { return }
-        let target = current.landing(
-            over: rowSpans,
-            in: rows,
-            pointerY: pointerY
-        )
+        let target = current.landing(over: rowSpans, pointerY: pointerY)
         if target != current.target { lifted?.target = target }
     }
 }
@@ -101,6 +88,12 @@ struct PlaylistRowSpan: Equatable {
 
     var midY: CGFloat { (minY + maxY) / 2 }
     var height: CGFloat { maxY - minY }
+
+    /// Whether the row's top or bottom is at `y`. Two rows that meet at an
+    /// edge each measure it, so the comparison allows for rounding.
+    func hasEdge(at y: CGFloat) -> Bool {
+        abs(y - minY) < 1 || abs(y - maxY) < 1
+    }
 }
 
 /// The entry the person is dragging, where in its row the pointer took hold,
@@ -115,18 +108,15 @@ struct PlaylistEntryDrag {
 
     /// The row the dragged copy's middle is over, from the rows' `spans`,
     /// and whether the entry goes before or after it; nil while the middle
-    /// is over no row, or where the drop would leave `rows` in their order:
-    /// over the dragged entry's own row, the lower half of the row above it
-    /// or the upper half of the row below it.
+    /// is over no row, or where the line would mark the top or bottom of the
+    /// dragged entry's own row, which leaves the entry where it is.
     func landing(
         over spans: [String: PlaylistRowSpan],
-        in rows: [BridgePlaylistEntryRow],
         pointerY: CGFloat
     ) -> PlaylistEntryTarget? {
         let middle = pointerY - grab + height / 2
         guard let target = PlaylistEntryTarget(at: middle, over: spans),
-            target.beside != entry.positionId,
-            target.order(moving: entry, in: rows) != rows.map(\.positionId)
+            spans[entry.positionId]?.hasEdge(at: target.edge) != true
         else {
             return nil
         }
