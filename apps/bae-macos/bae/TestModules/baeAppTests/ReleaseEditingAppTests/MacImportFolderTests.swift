@@ -294,13 +294,14 @@ struct MacImportFolderTests {
             MappingFixtures.mapping(of: store)?.trackRows.last?.track
         )
         let recorder = Recorder()
-        await ImportMappingFlow.editTrack(
+        let answer = await ImportMappingFlow.editTrack(
             key: MappingFixtures.candidateKey,
             track: unnamed,
             change: .title(title: "Hidden Track"),
             services: recorder.services(store)
         )
 
+        #expect(answer == .stored)
         #expect(recorder.trackChanges.count == 1)
         #expect(
             recorder.trackChanges.first?.key == MappingFixtures.candidateKey

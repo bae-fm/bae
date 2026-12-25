@@ -550,7 +550,7 @@ struct LibraryBrowseSessionAlbumProjectionTests {
             uiStore: UiStore(),
             defaults: ScratchDefaults()
         )
-        weak var weakSession = session
+        weak let weakSession = session
 
         session?.albumSelection
             .setSelected("album-a", selected: true)

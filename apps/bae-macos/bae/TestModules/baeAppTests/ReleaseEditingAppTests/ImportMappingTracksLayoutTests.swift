@@ -75,9 +75,6 @@ struct ImportMappingTracksLayoutTests {
         ] as [CGFloat]
     )
     func playableSourceLeadsTheRow(tableWidth: CGFloat) async throws {
-        let columns = ReleaseMetadataTrackColumns.resolved(
-            tableWidth: tableWidth
-        )
         let recorder = MappingTrackActionRecorder()
         let size = NSSize(width: tableWidth, height: 40)
         try await AppHostedWindow.with(
@@ -297,9 +294,6 @@ extension ImportMappingTracksLayoutTests {
         tableWidth: CGFloat,
         previewing: Bool
     ) async throws -> (height: CGFloat, recorder: MappingTrackActionRecorder) {
-        let columns = ReleaseMetadataTrackColumns.resolved(
-            tableWidth: tableWidth
-        )
         let size = NSSize(width: tableWidth, height: 40)
         let recorder = MappingTrackActionRecorder()
         return try await AppHostedWindow.with(

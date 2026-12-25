@@ -46,7 +46,10 @@ struct ReleaseEditorTests {
             release: release,
             library: library
         )
-        await session.fieldWriter.setField(.albumTitle, "Saved title")
+        #expect(
+            await session.fieldWriter.setField(.albumTitle, "Saved title")
+                == .stored
+        )
 
         await withCheckedContinuation { continuation in
             session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in
@@ -58,7 +61,10 @@ struct ReleaseEditorTests {
         #expect(session.values.albumTitle == "Saved title")
         try await Wait.until { session.facts.changed == false }
 
-        await session.fieldWriter.setField(.albumTitle, "Unsaved title")
+        #expect(
+            await session.fieldWriter.setField(.albumTitle, "Unsaved title")
+                == .stored
+        )
         #expect(session.values.albumTitle == "Unsaved title")
         try await Wait.until { session.facts.changed == true }
         session.cancelChanges()
@@ -253,7 +259,10 @@ extension ReleaseEditorTests {
             release: release,
             library: library
         )
-        await session.fieldWriter.setField(.albumTitle, "Saved title")
+        #expect(
+            await session.fieldWriter.setField(.albumTitle, "Saved title")
+                == .stored
+        )
 
         session.save(presence: ScreenPresence(), uiStore: UiStore()) { _ in }
         try await Wait.until { session.asksToDeleteTrackData }
@@ -285,7 +294,10 @@ extension ReleaseEditorTests {
             releaseId: "release-test",
             release: release
         )
-        await session.fieldWriter.setField(.albumTitle, "Edited title")
+        #expect(
+            await session.fieldWriter.setField(.albumTitle, "Edited title")
+                == .stored
+        )
         await session.fieldWriter.setPressingFact(fact)
         try await Wait.until { session.facts.changed == true }
 
@@ -308,23 +320,31 @@ extension ReleaseEditorTests {
         )
         let barcodes = ["123456789012", ""]
 
-        await session.fieldWriter.changeLabels(
-            session.values.pressing.labels.map { .remove(id: $0.label.id) }
-                + [.add]
+        #expect(
+            await session.fieldWriter.changeLabels(
+                session.values.pressing.labels.map { .remove(id: $0.label.id) }
+                    + [.add]
+            ) == .stored
         )
         let label = try #require(session.values.pressing.labels.first).label.id
-        await session.fieldWriter.changeLabels([
-            .name(id: label, name: "Label C"),
-            .catalogNumber(id: label, catalogNumber: "C 1"),
-        ])
-        await session.fieldWriter.changeBarcodes(
-            session.values.pressing.barcodes.map {
-                .remove(id: $0.barcode.id)
-            } + barcodes.map { _ in .add }
+        #expect(
+            await session.fieldWriter.changeLabels([
+                .name(id: label, name: "Label C"),
+                .catalogNumber(id: label, catalogNumber: "C 1"),
+            ]) == .stored
+        )
+        #expect(
+            await session.fieldWriter.changeBarcodes(
+                session.values.pressing.barcodes.map {
+                    .remove(id: $0.barcode.id)
+                } + barcodes.map { _ in .add }
+            ) == .stored
         )
         let added = session.values.pressing.barcodes.map(\.barcode.id)
-        await session.fieldWriter.changeBarcodes(
-            zip(added, barcodes).map { .code(id: $0, code: $1) }
+        #expect(
+            await session.fieldWriter.changeBarcodes(
+                zip(added, barcodes).map { .code(id: $0, code: $1) }
+            ) == .stored
         )
 
         #expect(
@@ -523,8 +543,12 @@ extension ReleaseEditorTests {
             await writer.setField(.albumTitle, "Album Title")
         }
         await core.releaseFirstChange()
-        await first.value
-        await second.value
+        #expect(
+            await first.value == .stored
+        )
+        #expect(
+            await second.value == .stored
+        )
         #expect(await core.titles == ["", "Album Title"])
         #expect(session.values.albumTitle == "Album Title")
         // The editor reads what the form answers after each change returns:
@@ -533,7 +557,9 @@ extension ReleaseEditorTests {
             session.facts.changed == true && session.validationMessage == nil
         }
 
-        await session.fieldWriter.setField(.albumTitle, "")
+        #expect(
+            await session.fieldWriter.setField(.albumTitle, "") == .stored
+        )
         try await Wait.until { session.validationMessage != nil }
         #expect(session.facts.changed == true)
     }

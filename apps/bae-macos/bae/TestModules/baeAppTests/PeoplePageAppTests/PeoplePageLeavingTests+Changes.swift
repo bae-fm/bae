@@ -40,9 +40,10 @@ extension PeoplePageLeavingTests {
                     )
                 } check: {
                     try Self.expectRefusalAlert(settings)
+                    let sheet = try #require(settings.window.attachedSheet)
                     try settings.expectLabel(
                         containing: "Role change failed",
-                        in: #require(settings.window.attachedSheet)
+                        in: sheet
                     )
                 }
             }
@@ -184,9 +185,10 @@ extension PeoplePageLeavingTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 #expect(settings.screen.calls("closeLibrary").count == 1)
                 try Self.expectRefusalAlert(settings)
+                let sheet = try #require(settings.window.attachedSheet)
                 try settings.expectLabel(
                     containing: "Role change failed",
-                    in: #require(settings.window.attachedSheet)
+                    in: sheet
                 )
             }
         }

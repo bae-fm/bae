@@ -140,7 +140,11 @@ extension ImportMetadataSourceTests {
         )
 
         let edit = Task {
-            await actions.editTrack(track, .title(title: "Edited"))
+            let answer = await actions.editTrack(
+                track,
+                .title(title: "Edited")
+            )
+            #expect(answer == .stored)
             return recorder.trackEditsStored
         }
         try await Wait.until { recorder.trackEditsAsked == 1 }

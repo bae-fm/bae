@@ -12,6 +12,7 @@ import Testing
 /// stored. The debounce interval is stated once, next to the field.
 @Suite("Committed text field")
 struct CommittedTextFieldTests {
+    @MainActor
     @Test("the pause that counts as done typing is stated once")
     func commitDelayIsStated() {
         #expect(CommittedTextField.commitDelay == .milliseconds(400))
@@ -31,10 +32,12 @@ struct CommittedTextFieldTests {
         )
 
         // Leaving the field with what it was handed is not an edit.
-        await field.commit("Album Title")?.latest.value
+        #expect(await field.commit("Album Title")?.latest.value == nil)
         #expect(sent.isEmpty)
 
-        await field.commit("Album Title Two")?.latest.value
+        #expect(
+            await field.commit("Album Title Two")?.latest.value == .stored
+        )
         #expect(sent == ["Album Title Two"])
     }
 
@@ -51,7 +54,7 @@ struct CommittedTextFieldTests {
             },
         )
 
-        await field.commit("")?.latest.value
+        #expect(await field.commit("")?.latest.value == .stored)
         #expect(sent == [""])
     }
 }

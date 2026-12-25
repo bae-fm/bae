@@ -15,7 +15,7 @@ enum OpenMenu {
             guard let content = window.contentView,
                 content.accessibilityRole() == .menu
             else { continue }
-            let children = content.accessibilityChildren() as? [Any] ?? []
+            let children = content.accessibilityChildren() ?? []
             return children.compactMap { $0 as? NSAccessibilityElement }
         }
         return nil
@@ -62,7 +62,7 @@ enum OpenMenu {
         NSApp.windows.filter(\.isVisible)
             .compactMap(\.contentView)
             .filter { $0.accessibilityRole() == .menu }
-            .flatMap { $0.accessibilityChildren() as? [Any] ?? [] }
+            .flatMap { $0.accessibilityChildren() ?? [] }
             .compactMap { $0 as? NSAccessibilityElement }
     }
 }

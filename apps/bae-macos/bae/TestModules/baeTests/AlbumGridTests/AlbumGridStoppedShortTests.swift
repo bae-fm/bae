@@ -31,7 +31,7 @@ struct AlbumGridStoppedShortTests {
 
     @Test("a width change while the grid waits keeps the place")
     func aWidthChangeWhileTheGridWaitsKeepsThePlace() throws {
-        var grid = try leftAtEnd()
+        let grid = try leftAtEnd()
         let card = try #require(grid.left.anchor?.shows.card)
 
         // The list's window says that the card has left its position.
@@ -180,7 +180,7 @@ struct AlbumGridStoppedShortTests {
     /// A grid left at its end, then laid out in columns so narrow that the
     /// end stops the scroll short of the card on top.
     private func stoppedShort() throws -> PassedGrid {
-        var grid = try leftAtEnd()
+        let grid = try leftAtEnd()
         grid.pass(at: grid.other)
         return grid
     }
