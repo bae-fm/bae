@@ -55,8 +55,7 @@ mirror_enum! {
 }
 
 /// Not a `mirror_struct`: the editor draws the rows core lays out
-/// ([`bae_import::RawPressingEdit::label_rows`]) and a form's rows come back
-/// from them.
+/// ([`bae_import::RawPressingEdit::label_rows`]).
 impl BridgeRawPressingEdit {
     pub fn from_core(pressing: bae_import::RawPressingEdit) -> Self {
         let media_is_empty = pressing.media_is_empty();
@@ -72,15 +71,6 @@ impl BridgeRawPressingEdit {
             facts: BridgePressingFacts::from_core(pressing.facts),
             media_is_empty,
             discogs_details_are_empty,
-        }
-    }
-
-    pub fn into_core(self) -> bae_import::RawPressingEdit {
-        bae_import::RawPressingEdit {
-            year: self.year,
-            labels: self.labels.into_iter().map(BridgeLabelRow::into_core).collect(),
-            barcodes: self.barcodes.into_iter().map(|row| row.barcode).collect(),
-            facts: self.facts.into_core(),
         }
     }
 }
@@ -107,10 +97,6 @@ impl BridgeLabelRow {
             place,
             removal_name,
         }
-    }
-
-    fn into_core(self) -> bae_import::RawLabelEdit {
-        self.label.into_core()
     }
 }
 

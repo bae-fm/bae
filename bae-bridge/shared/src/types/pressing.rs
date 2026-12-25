@@ -66,8 +66,6 @@ pub struct BridgePressingFacts {
 mirror_struct! {
     BridgePressingFacts = bae_types::pressing::PressingFacts,
     from_core: pub fn,
-    #[cfg(desktop)]
-    into_core: pub fn,
     fields: {
         area: (opt BridgeReleaseArea),
         media: (each BridgeMediaCount),

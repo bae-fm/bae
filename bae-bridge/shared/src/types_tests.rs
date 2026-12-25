@@ -1,24 +1,6 @@
 use super::*;
 
 #[test]
-fn a_forms_pressing_round_trips() {
-    let pressing = bae_import::RawPressingEdit {
-        year: "1990".to_string(),
-        labels: vec![
-            bae_import::RawLabelEdit {
-                name: "Label A".to_string(),
-                catalog_number: "AB 100".to_string(),
-                ..Default::default()
-            },
-            bae_import::RawLabelEdit::default(),
-        ],
-        barcodes: vec!["012345678905".to_string(), String::new()],
-        facts: every_kind_of_fact(),
-    };
-    assert_eq!(pressing, BridgeRawPressingEdit::from_core(pressing.clone()).into_core());
-}
-
-#[test]
 fn a_draft_album_and_a_track_table_cross_with_what_they_hold() {
     let edit = bae_import::RawReleaseEdit {
         album_title: "Album Title".to_string(),
@@ -87,21 +69,5 @@ fn a_draft_album_and_a_track_table_cross_with_what_they_hold() {
         assert_eq!((clock.minutes, clock.seconds), (2, 3));
         let listed = row.listed_length.expect("the track keeps its listed length");
         assert_eq!((listed.minutes, listed.seconds), (2, 10));
-    }
-}
-
-/// Facts stating one of every kind: a region, two media, a status, a
-/// packaging and details of both wordings.
-fn every_kind_of_fact() -> bae_types::pressing::PressingFacts {
-    use bae_types::pressing::*;
-    PressingFacts {
-        area: Some(ReleaseArea::Region(Region::UkAndEurope)),
-        media: vec![
-            MediaCount { medium: Medium::Cd, count: 2 },
-            MediaCount { medium: Medium::Dvd, count: 1 },
-        ],
-        status: Some(ReleaseStatus::Promotion),
-        packaging: Some(Packaging::Digipak),
-        discogs_details: vec![DiscogsDetail::Reissue, DiscogsDetail::Size12In],
     }
 }
