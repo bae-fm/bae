@@ -549,6 +549,7 @@ extension AlbumGridLists {
         models: AlbumGridModels
     ) -> AlbumGridNames {
         return AlbumGridNames(
+            list: ObjectIdentifier(source.list),
             model: models.model(
                 totalCount: source.list.positionCount,
                 grouping: source.grouping,

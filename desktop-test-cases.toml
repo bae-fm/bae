@@ -4969,7 +4969,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::an_open_of_a_stopped_reset_finishes_it",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::cancel_leaves_the_reset_screen",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_new_column_count_drawn_with_a_new_order_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_width_change_before_a_new_order_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::albums_arriving_after_others_left_leave_the_rows_where_they_are",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::albums_arriving_at_the_end_leave_the_rows_where_they_are",

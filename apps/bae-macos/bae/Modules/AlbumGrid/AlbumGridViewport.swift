@@ -208,6 +208,9 @@ final class AlbumGridViewport {
     /// has loaded, and an anchor on `albumPlace`'s card moves to where core
     /// places that card. New columns start from the anchor that the last ones
     /// stopped short of, where core's answer `stoppedPlace` has its card.
+    /// A change of the columns drawn with the rows of another list than the
+    /// drawn ones starts from no such anchor and keeps none for a later
+    /// change: the other list ends the way back.
     /// With `before`, what the grid drew before a change,
     /// the pass also says how the change moves. Until the grid has measured
     /// what its rows stand by, it lays out none.
@@ -221,7 +224,8 @@ final class AlbumGridViewport {
         let laid = drawn
         var changed = false
         moveAnchorOffGoneDetail(into: names)
-        if metrics != self.metrics {
+        let otherList = laid.map { $0.names.list != names.list } ?? false
+        if metrics != self.metrics, !otherList {
             state.widthChanges(in: names, placed: stoppedPlace)
         }
         takeLoaded(names)

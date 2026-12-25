@@ -17,6 +17,8 @@ import Testing
 @Suite("The album grid over a long list")
 struct AlbumGridLongListTests {
     private static let count = 100_000
+    /// The list whose rows the cases lay out.
+    private let list = NSObject()
     private let metrics = bridgeAlbumGridColumns(width: 1000, fullWidth: false)
 
     /// Counts the albums the grid reads.
@@ -78,6 +80,7 @@ struct AlbumGridLongListTests {
         let reads = Reads()
         let open = Self.count / 2
         let names = AlbumGridNames(
+            list: ObjectIdentifier(list),
             model: AlbumGridModel(
                 totalCount: Self.count,
                 grouping: sections.isEmpty

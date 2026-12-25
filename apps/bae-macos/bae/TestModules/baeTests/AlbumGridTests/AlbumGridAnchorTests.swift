@@ -12,6 +12,9 @@ import Testing
 @MainActor
 @Suite("AlbumGridViewport anchor")
 struct AlbumGridAnchorTests {
+    /// The list whose rows the cases lay out.
+    private let list = NSObject()
+
     private let metrics = bridgeAlbumGridColumns(width: 1000, fullWidth: false)
     private var columns: Int { Int(metrics.columns) }
     private var pitch: CGFloat { metrics.cardWidth + 60 + ThemeSpace.page }
@@ -100,6 +103,7 @@ struct AlbumGridAnchorTests {
     func aCardThatLeftItsPositionHasNoPlace(row: UInt64?, placed: Bool) {
         let shows = album(at: 5)
         let names = AlbumGridNames(
+            list: ObjectIdentifier(list),
             model: AlbumGridModel(
                 totalCount: 20,
                 grouping: .flat(everyCardShowsArtistLine: true),
@@ -317,6 +321,7 @@ extension AlbumGridAnchorTests {
             else { [] }
         viewport.lay(
             AlbumGridNames(
+                list: ObjectIdentifier(list),
                 model: AlbumGridModel(
                     totalCount: rowCount * columns,
                     grouping: grouping,

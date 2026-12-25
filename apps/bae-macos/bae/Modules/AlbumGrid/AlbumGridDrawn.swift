@@ -6,6 +6,8 @@ import SwiftUI
 /// The names at the places of one layout's rows, which core knows only by
 /// list position: what the grid reads from the list's loaded rows.
 struct AlbumGridNames {
+    /// The list the rows are of.
+    let list: ObjectIdentifier
     let model: AlbumGridModel
     /// The card that the list's window has at a position, with the artist
     /// whose group the window says its row is in; nil where the window has no

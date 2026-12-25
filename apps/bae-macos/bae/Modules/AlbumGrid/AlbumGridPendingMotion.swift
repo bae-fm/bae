@@ -10,8 +10,6 @@ struct AlbumGridPendingMotion {
     /// The side pane's toggle began the change.
     let sidePaneMoved: Bool
     let drawn: AlbumGridDrawn?
-    /// The list those rows are of.
-    let list: ObjectIdentifier?
     /// The scroll offset, and the part of the document the scroll view
     /// showed.
     let offset: CGFloat
@@ -21,14 +19,12 @@ struct AlbumGridPendingMotion {
     /// The change that began the animated change has reached the rows.
     var armed = false
 
-    /// What core starts the change's motion from, with the rows of `names`,
-    /// of `list`, next; nil when the grid had drawn no rows.
-    func before(_ names: AlbumGridNames, of list: ObjectIdentifier)
-        -> BridgeAlbumGridBefore?
-    {
+    /// What core starts the change's motion from, with the rows of `names`
+    /// next; nil when the grid had drawn no rows.
+    func before(_ names: AlbumGridNames) -> BridgeAlbumGridBefore? {
         guard let drawn else { return nil }
         let change: BridgeAlbumGridChange =
-            if list != self.list {
+            if names.list != drawn.names.list {
                 .order
             }
             else if drawn.names.model.listed == names.model.listed {

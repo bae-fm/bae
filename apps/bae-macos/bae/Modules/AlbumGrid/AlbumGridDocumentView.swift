@@ -195,8 +195,6 @@ final class AlbumGridDocumentView: NSView {
     var panelShadows: [AlbumGridCell.Identity: AlbumGridShadowView] = [:]
     /// An animated change that has begun and not reached the rows yet.
     var pending: AlbumGridPendingMotion?
-    /// The list the last pass laid out.
-    private var laidList: ObjectIdentifier?
     /// The animated changes whose springs run, oldest first.
     var springs: [AlbumGridSpringMotion] = []
     var nextSpringId = 0
@@ -388,22 +386,21 @@ extension AlbumGridDocumentView {
             viewport: viewport
         )
         let names = AlbumGridNames(
+            list: ObjectIdentifier(input.list),
             model: model,
             loadedCard: input.loadedCard,
             detail: detail,
             anchorMark: input.anchorMark
         )
-        let list = ObjectIdentifier(input.list)
         viewport.lay(
             names,
             at: metrics,
             albumPlace: keepsDrawnInput ? nil : input.albumPlace(),
             stoppedPlace: keepsDrawnInput ? nil : input.stoppedPlace(),
             before: pending.flatMap {
-                $0.armed ? $0.before(names, of: list) : nil
+                $0.armed ? $0.before(names) : nil
             }
         )
-        laidList = list
         beginPendingMotion(viewport: viewport)
     }
 
@@ -607,7 +604,6 @@ extension AlbumGridDocumentView {
             direction: direction,
             sidePaneMoved: sidePaneMoved,
             drawn: viewport.drawn,
-            list: laidList,
             offset: viewport.state.offset,
             shownSpan: viewport.state
                 .offset...(viewport.state.offset

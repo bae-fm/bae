@@ -177,6 +177,25 @@ struct AlbumGridStoppedShortTests {
         #expect(grid.viewport.anchor == nil)
     }
 
+    @Test("a new column count drawn with a new order gives no place back")
+    func aNewColumnCountDrawnWithANewOrderGivesNoPlaceBack() throws {
+        var grid = try leftAtEnd()
+        // The first card stays on top, and the new order lists it last.
+        grid.pass(at: grid.other)
+        grid.viewport.scrolled(to: 40)
+        let first = try #require(grid.viewport.anchor?.shows.card?.albumId)
+        try #require(first == "a0")
+        let last = grid.count - 1
+        try grid.drawNewOrder { $0 == last ? 0 : $0 + 1 }
+        grid.pass(at: grid.home)
+        let stood = try grid.screenTop(of: first)
+
+        // A view shorter than a card has room to scroll past that card's top.
+        grid.resize(height: 200)
+        grid.pass(at: grid.other)
+        #expect(try grid.screenTop(of: first) == stood)
+    }
+
     /// A grid left at its end, then laid out in columns so narrow that the
     /// end stops the scroll short of the card on top.
     private func stoppedShort() throws -> PassedGrid {
@@ -245,32 +264,77 @@ private struct PassedGrid {
     let scrollView: NSScrollView
     let document: NSView
     var count: Int
+    /// The list whose rows the grid lays out.
+    private var list = NSObject()
     /// The columns of the width the person left the grid at.
     let home: BridgeAlbumGridMetrics
     /// The columns of the other width the grid goes to.
     let other: BridgeAlbumGridMetrics
     var left = AlbumGridScrollState()
+    /// The number of the album that the list's order puts at each position.
+    private var album: (Int) -> Int = { $0 }
+
+    /// How far below the view's top the card of the album `albumId` stands.
+    func screenTop(of albumId: String) throws -> CGFloat {
+        let drawn = try #require(viewport.drawn)
+        let position = try #require(
+            (0..<count).first { "a\(album($0))" == albumId }
+        )
+        let frame = try #require(drawn.frame(of: .position(position)))
+        return frame.minY - viewport.state.offset
+    }
+
+    /// Gives the grid a view `height` high.
+    func resize(height: CGFloat) {
+        viewport.area?.height = height
+        scrollView.setFrameSize(NSSize(width: 900, height: height))
+    }
+
+    /// Takes the grid to a list whose order puts `album(position)` at each
+    /// position, with the card on top still on top, as its list switch does.
+    mutating func drawNewOrder(_ album: @escaping (Int) -> Int) throws {
+        let held = try #require(viewport.held)
+        let card = try #require(held.shows.card)
+        let position = try #require(
+            (0..<count).first { "a\(album($0))" == card.albumId }
+        )
+        self.album = album
+        list = NSObject()
+        viewport.leavesList()
+        viewport.carryAnchor(
+            to: .album(
+                albumId: card.albumId,
+                position: position,
+                sectionId: nil
+            ),
+            delta: held.delta
+        )
+        viewport.inputArrived()
+    }
 
     /// Runs a layout pass at `metrics`, with the card `loadedCard` at each
-    /// position, core's place of the card that `kept` keeps, its answer
-    /// `stopped` for the card that the columns stopped short of, and the
-    /// list's `anchorMark` of the card on top.
+    /// position, or the card of the list's order when nil; core's place of the
+    /// card that `kept` keeps; its answer `stopped` for the card that the
+    /// columns stopped short of; and the list's `anchorMark` of the card on
+    /// top.
     func pass(
         at metrics: BridgeAlbumGridMetrics,
         placing kept: AlbumGridAnchor? = nil,
         stopped: BridgeAlbumPlace?? = nil,
         anchorMark: AlbumGridAnchorMark? = nil,
-        loadedCard: @escaping (Int) -> BridgeAlbumCard? = {
-            BridgeAlbumCard(albumId: "a\($0)", sectionId: nil)
-        }
+        loadedCard: ((Int) -> BridgeAlbumCard?)? = nil
     ) {
+        let album = self.album
         var names = AlbumGridNames(
+            list: ObjectIdentifier(list),
             model: AlbumGridModel(
                 totalCount: count,
                 grouping: .flat(everyCardShowsArtistLine: true),
                 metrics: metrics
             ),
-            loadedCard: loadedCard,
+            loadedCard: loadedCard ?? {
+                BridgeAlbumCard(albumId: "a\(album($0))", sectionId: nil)
+            },
             detail: nil
         )
         names.anchorMark = anchorMark
