@@ -7,36 +7,10 @@ extension NSBitmapImageRep {
     /// Each run of rows of pixels that draw something, from the top: its first
     /// row, and the columns that its drawing spans.
     func inkedLines() throws -> [(top: Int, columns: ClosedRange<Int>)] {
-        let background = try color(column: 0, row: 0)
-        var lines: [(top: Int, columns: ClosedRange<Int>)] = []
-        var previousInked = false
-        for row in 0..<pixelsHigh {
-            let inked = try (0..<pixelsWide)
-                .filter { column in
-                    try color(column: column, row: row)
-                        .differs(from: background)
-                }
-            guard let first = inked.first, let last = inked.last else {
-                previousInked = false
-                continue
-            }
-            if previousInked, let line = lines.popLast() {
-                lines.append(
-                    (
-                        line.top,
-                        min(
-                            line.columns.lowerBound,
-                            first
-                        )...max(line.columns.upperBound, last)
-                    )
-                )
-            }
-            else {
-                lines.append((row, first...last))
-            }
-            previousInked = true
+        try inkedRuns(count: pixelsHigh, length: pixelsWide) { row, column in
+            try color(column: column, row: row)
         }
-        return lines
+        .map { ($0.lines.lowerBound, $0.span) }
     }
 
     /// Each run of columns of pixels that draw something, from the left: its
@@ -44,15 +18,27 @@ extension NSBitmapImageRep {
     func inkedColumns() throws
         -> [(columns: ClosedRange<Int>, rows: ClosedRange<Int>)]
     {
+        try inkedRuns(count: pixelsWide, length: pixelsHigh) { column, row in
+            try color(column: column, row: row)
+        }
+        .map { ($0.lines, $0.span) }
+    }
+
+    /// Each run of neighbouring lines of pixels that draw something, out of
+    /// `count` lines of `length` pixels: the run's lines, and the places along
+    /// them that its drawing spans. `pixel` reads the pixel at a place of a
+    /// line.
+    private func inkedRuns(
+        count: Int,
+        length: Int,
+        pixel: (_ line: Int, _ place: Int) throws -> NSColor
+    ) throws -> [(lines: ClosedRange<Int>, span: ClosedRange<Int>)] {
         let background = try color(column: 0, row: 0)
-        var runs: [(columns: ClosedRange<Int>, rows: ClosedRange<Int>)] = []
+        var runs: [(lines: ClosedRange<Int>, span: ClosedRange<Int>)] = []
         var previousInked = false
-        for column in 0..<pixelsWide {
-            let inked = try (0..<pixelsHigh)
-                .filter { row in
-                    try color(column: column, row: row)
-                        .differs(from: background)
-                }
+        for line in 0..<count {
+            let inked = try (0..<length)
+                .filter { try pixel(line, $0).differs(from: background) }
             guard let first = inked.first, let last = inked.last else {
                 previousInked = false
                 continue
@@ -60,16 +46,16 @@ extension NSBitmapImageRep {
             if previousInked, let run = runs.popLast() {
                 runs.append(
                     (
-                        run.columns.lowerBound...column,
+                        run.lines.lowerBound...line,
                         min(
-                            run.rows.lowerBound,
+                            run.span.lowerBound,
                             first
-                        )...max(run.rows.upperBound, last)
+                        )...max(run.span.upperBound, last)
                     )
                 )
             }
             else {
-                runs.append((column...column, first...last))
+                runs.append((line...line, first...last))
             }
             previousInked = true
         }

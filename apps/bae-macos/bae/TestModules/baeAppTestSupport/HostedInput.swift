@@ -700,16 +700,12 @@ extension HostedInput {
         in window: NSWindow,
         at timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
     ) throws {
-        try autoreleasepool {
-            NSApp.sendEvent(
-                try keyEvent(
-                    key.characters,
-                    code: key.code,
-                    in: window,
-                    at: timestamp
-                )
-            )
-        }
+        try dispatchKey(
+            key.characters,
+            code: key.code,
+            in: window,
+            at: timestamp
+        )
     }
 
     /// Sends `character`, typed at `timestamp`, through AppKit's
@@ -719,11 +715,20 @@ extension HostedInput {
         in window: NSWindow,
         at timestamp: TimeInterval
     ) throws {
+        try dispatchKey(String(character), code: 0, in: window, at: timestamp)
+    }
+
+    private static func dispatchKey(
+        _ characters: String,
+        code: UInt16,
+        in window: NSWindow,
+        at timestamp: TimeInterval
+    ) throws {
         try autoreleasepool {
             NSApp.sendEvent(
                 try keyEvent(
-                    String(character),
-                    code: 0,
+                    characters,
+                    code: code,
                     in: window,
                     at: timestamp
                 )
