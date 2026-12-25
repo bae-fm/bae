@@ -88,21 +88,18 @@ struct HistoryPaneInteractionTests {
         let clock = DayClock(now: { moment.now }, center: center)
         try await Self.open(dayClock: clock) { _, run in
             try await run.showHistory()
-            #expect(try run.shows("Today"))
-            #expect(try run.shows("Yesterday"))
+            #expect(try run.lists("Today"))
+            #expect(try run.lists("Yesterday"))
 
-            let over = try await run.overBudget(
-                .changeDayInHistory,
-                settling: "History to word its days again",
-                until: { try !run.shows("Today") }
-            ) {
+            let over = try await run.overBudget(.changeDayInHistory) {
                 moment.now = pastMidnight
                 center.post(name: .NSCalendarDayChanged, object: nil)
             }
 
-            #expect(try run.shows("Yesterday"))
+            #expect(try !run.lists("Today"))
+            #expect(try run.lists("Yesterday"))
             #expect(
-                try run.shows(HistoryWords.day(older, now: pastMidnight))
+                try run.lists(HistoryWords.day(older, now: pastMidnight))
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -347,11 +344,6 @@ private final class MovableMoment {
 }
 
 extension HarnessWindow {
-    /// Whether a text of the window reads `words`.
-    fileprivate func shows(_ words: String) throws -> Bool {
-        try texts().contains { $0.text == words }
-    }
-
     /// Checks a History command's call and hands on its effect before the
     /// test reads the screen.
     fileprivate func historyMenuCall(

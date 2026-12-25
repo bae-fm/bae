@@ -35,9 +35,10 @@ public struct CalendarDayReader<Content: View>: View {
     @Environment(\.clockNow)
     private var clockNow
 
-    /// The moment of the latest change of day that the view heard of.
+    /// How many changes of day the view heard of. `body` reads the count, so
+    /// that SwiftUI draws the content again at each change.
     @State
-    private var dayChangedAt: Date?
+    private var dayChanges = 0
 
     private let content: (Date) -> Content
 
@@ -46,18 +47,15 @@ public struct CalendarDayReader<Content: View>: View {
     }
 
     public var body: some View {
-        content(dayChangedAt ?? moment)
+        _ = dayChanges
+        return content(clockNow ?? clock.now())
             // The system posts the change off the main thread.
             .onReceive(
                 clock.center.publisher(for: .NSCalendarDayChanged)
                     .receive(on: DispatchQueue.main)
             ) { _ in
-                dayChangedAt = moment
+                dayChanges += 1
             }
             .countsLayout(countsBody)
-    }
-
-    private var moment: Date {
-        clockNow ?? clock.now()
     }
 }
