@@ -87,14 +87,13 @@ async fn a_cached_cover_is_not_asked_for_again(_cx: &mut TestAppContext) {
     let mut table = coverless().await;
     let index = rows_in_view() + 1;
     let slot_pixels = pixels(&mut table);
-    let shown = table.images.request(
-        cover(index).into(),
-        slot_pixels,
-        BridgePictureFit::Cover,
-        ImageTurn::Visible,
-    );
+    // The picture decodes on a worker thread, which `settle` waits for once it counts the
+    // table's pictures. Warming drops its request when the picture is cached.
+    let images = table.images.clone();
+    table.app.also_await(move |_| images.unanswered_images());
+    let warming = table.images.warm(cover(index).into(), slot_pixels, BridgePictureFit::Cover);
+    table.app.cx.executor().spawn(warming).detach();
     table.app.settle().unwrap();
-    drop(shown);
 
     table.deliver(covered(200));
 
