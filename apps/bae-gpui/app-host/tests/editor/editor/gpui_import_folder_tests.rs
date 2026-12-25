@@ -7,16 +7,16 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeImportCandidateHead,
     BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
     BridgeMetadataPresentation, BridgeMetadataProvenance, BridgePaneCommand, BridgePaneFailure,
-    BridgePressingLink, BridgeReleaseLink, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchSources, BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace,
-    BridgeShownIdentifyState, BridgeTrackAudition, BridgeTrackChange, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgePressingLink, BridgeReleaseLink, BridgeSheetBindingOffer, BridgeSheetGroup,
+    BridgeSheetPlace, BridgeShownIdentifyState, BridgeTrackAudition, BridgeTrackChange,
+    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
+    BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::{
-    import_folder_stage::{FolderStage, Reads, FIRST, SECOND},
+    import_folder_stage::{owe_identify, FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{assert_focus_order, named, one_side, owned, preview, track_row},
     sheet_caption_part::{container, disc, offer, one_line_sheet},
 };
@@ -108,6 +108,19 @@ async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppConte
     assert!(stage.window.shows(PRESSING));
     assert!(!stage.window.shows("release-editor-identify-search"));
 
+    // With nothing to look up and no matches, the pane says so.
+    let state = BridgeIdentifyState::ManualOnly { track_count: 2, run: None };
+    stage.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
+        identify_state: BridgeShownIdentifyState::State { state },
+        has_groups: false,
+    });
+    stage.identify.owe_cards(BridgeCandidateCards { groups: Vec::new() });
+    stage.window.app.settle().unwrap();
+    assert!(stage.window.paints("No Disc ID, barcode, or catalog number found"));
+    owe_identify(&stage.identify);
+    stage.window.app.settle().unwrap();
+    assert!(stage.window.shows(PRESSING));
+
     // A stored pick settles the identity: core opens the pane on the draft.
     let reads = Reads::draft(FIRST, "Low Tide Hours", BridgeMetadataPresentation::Draft);
     stage.window.app.counted(WorkBudget::discrete("The pick is stored"), |_| {
@@ -117,27 +130,6 @@ async fn match_lists_appear_inline_until_identity_settles(_cx: &mut TestAppConte
     assert!(!stage.window.shows(PRESSING));
     assert!(stage.fills("Northern Sound"));
     stage.finish();
-
-    // A folder with nothing to look up and no matches says so.
-    let mut bare = FolderStage::open().await;
-    bare.select(FIRST);
-    let mut reads = Reads::draft(FIRST, "", BridgeMetadataPresentation::FindOnline);
-    // The folder's identification is answered below, with nothing found.
-    reads.finds = false;
-    bare.answer(reads);
-    let state = BridgeIdentifyState::ManualOnly { track_count: 2, run: None };
-    bare.identify.owe_runtime(BridgeCandidateRuntimeSnapshot {
-        identify_state: BridgeShownIdentifyState::State { state },
-        has_groups: false,
-    });
-    bare.identify.owe_cards(BridgeCandidateCards { groups: Vec::new() });
-    bare.identify.owe_search_head(BridgeSearchHead { typed: None, signals: None });
-    bare.identify.owe_search_sources(BridgeSearchSources { sources: Vec::new() });
-    bare.identify.owe_search_cards(BridgeSearchCards { groups: Vec::new() });
-    bare.window.app.settle().unwrap();
-
-    assert!(bare.window.paints("No Disc ID, barcode, or catalog number found"));
-    bare.finish();
 }
 
 /// The sheet of one FILE line over `disc.flac`, bound to it or not.
