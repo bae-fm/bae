@@ -61,7 +61,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
     private var accent
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(accent: accent.appKitColor)
+        Coordinator(accent: accent)
     }
 
     func makeNSView(context: Context) -> SaveNameFieldView {
@@ -78,7 +78,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         coordinator.setFocused = { focused = $0 }
         field.isEditable = context.environment.isEnabled
         field.isSelectable = context.environment.isEnabled
-        coordinator.accent = accent.appKitColor
+        coordinator.accent = accent
         coordinator.stored(pieces)
     }
 
@@ -109,6 +109,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         field.isHorizontallyResizable = false
         field.isVerticallyResizable = false
         field.typingAttributes = SaveNameFieldView.textAttributes
+        field.colourSelectionAndCaret(in: coordinator.accent)
         field.delegate = coordinator
         field.chip = { [weak coordinator] id in coordinator?.chip(dragId: id) }
         field.dragId = { attachment in (attachment as? Chip)?.value.dragId }
@@ -128,10 +129,12 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         var setFocused: @MainActor (Bool) -> Void = { _ in }
         /// Where the field's writes count.
         var commandCount: UnansweredCount?
-        /// The accent the chips draw in; a change redraws them.
-        var accent: NSColor {
+        /// The accent the chips, the selection and the caret draw in; a change
+        /// redraws them.
+        var accent: AccentChoice {
             didSet {
                 guard accent != oldValue, let field else { return }
+                field.colourSelectionAndCaret(in: accent)
                 let pieces = pieces(in: field)
                 field.storage.setAttributedString(text(for: pieces))
             }
@@ -147,7 +150,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         /// pattern after.
         private(set) var writes: SaveNameWrites<Piece>?
 
-        init(accent: NSColor) {
+        init(accent: AccentChoice) {
             self.accent = accent
         }
 
@@ -218,7 +221,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
                 case .value(let value):
                     text.append(
                         NSAttributedString(
-                            attachment: Chip(value, accent: accent)
+                            attachment: Chip(value, accent: accent.appKitColor)
                         )
                     )
                 case .text(let typed):
@@ -236,7 +239,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         /// The chip of the value whose drag id is `id`.
         func chip(dragId id: String) -> NSTextAttachment? {
             Piece.Value.allValues.first { $0.dragId == id }
-                .map { Chip($0, accent: accent) }
+                .map { Chip($0, accent: accent.appKitColor) }
         }
 
         /// Add each value the Add row sends. The row sends from its button's

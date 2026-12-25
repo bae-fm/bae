@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import Combine
 import Foundation
 import SwiftUI
@@ -18,9 +19,7 @@ struct SaveNameFieldTests {
     /// handed recorded in order.
     @MainActor
     final class Bench {
-        let coordinator = Field.Coordinator(
-            accent: AccentChoice.standard.appKitColor
-        )
+        let coordinator = Field.Coordinator(accent: .standard)
         let field: SaveNameFieldView
         let window: NSWindow
         /// The Add row's values.
@@ -57,6 +56,36 @@ struct SaveNameFieldTests {
     static let defaultPieces: [BridgeSaveFilenamePiece] = [
         .value(value: .trackNumber), .text(text: " "), .value(value: .title),
     ]
+
+    @Test("the name field selects its text and points in the chosen accent")
+    func theNameFieldSelectsInTheChosenAccent() async throws {
+        let size = NSSize(width: 400, height: 60)
+        let accent = AccentChoice.mint
+        try await SnapshotTestSupport.withHostedWindow(
+            Field(
+                pieces: Self.defaultPieces,
+                adds: Empty().eraseToAnyPublisher(),
+                focused: .constant(false),
+                setPieces: { _ in },
+                fail: { _ in }
+            )
+            .frame(width: size.width, height: size.height)
+            .appearance(mode: .dark, accent: accent, tone: .midnight),
+            size: size
+        ) { window, host in
+            window.appearance = NSAppearance(named: .darkAqua)
+            try await SnapshotTestSupport.settle(host)
+            let field = try #require(
+                host.firstDescendant(ofType: SaveNameFieldView.self)
+            )
+            #expect(window.makeFirstResponder(field))
+            try SnapshotTestSupport.expectColours(
+                of: field,
+                in: window,
+                are: accent
+            )
+        }
+    }
 
     @Test("a stored pattern shows as chips and text kept exactly")
     func showsTheStoredPatternAsItIs() {
