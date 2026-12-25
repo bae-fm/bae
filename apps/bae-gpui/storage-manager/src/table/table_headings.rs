@@ -109,8 +109,7 @@ impl<H: ImageCore> GpuiTable<H> {
                 .size_full()
                 .when(index > 0, |view| {
                     // The hairline is on the heading's leading edge.
-                    let view =
-                        if direction.is_rtl() { view.border_r_1() } else { view.border_l_1() };
+                    let view = direction.border_leading(view);
                     view.border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 })
                 .child(control.pressed_button(view, OnReturn::PassOn, press, cx))

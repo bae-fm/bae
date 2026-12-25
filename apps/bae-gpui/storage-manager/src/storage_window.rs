@@ -271,10 +271,7 @@ impl GpuiStorageWindow {
                 .h_full()
                 .flex()
                 .flex_col()
-                .map(|pane| match direction.is_rtl() {
-                    true => pane.border_r_1(),
-                    false => pane.border_l_1(),
-                })
+                .map(|pane| direction.border_leading(pane))
                 .border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 .child(inspector)
         });

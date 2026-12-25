@@ -165,10 +165,7 @@ impl GpuiReleaseFileTable {
         let cell = column.place(div()).h_full().flex().items_center().when(
             !matches!(column, Column::Name),
             |cell| {
-                let cell = match direction.is_rtl() {
-                    true => cell.border_r_1(),
-                    false => cell.border_l_1(),
-                };
+                let cell = direction.border_leading(cell);
                 cell.border_color(theme.color(GpuiThemeColor::HAIRLINE))
             },
         );

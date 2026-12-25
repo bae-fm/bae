@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, ElementId, Entity, IntoElement,
-    ParentElement, Pixels, RenderOnce, SharedString, Styled, Window,
+    div, px, AnyElement, App, ElementId, Entity, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Styled, Window,
 };
 
 use crate::GpuiImportDestination;
@@ -176,13 +176,8 @@ impl GpuiIdentifyBar {
                 .margin(div(), Pixels::ZERO, ThemeSpace::INLINE)
                 .child(GpuiSpinner::new(reading, theme).sized(px(14.)).render(window, cx))
         });
-        let trailing =
-            div().flex_none().items_center().gap(ThemeSpace::RELATED).flex().map(|group| {
-                match direction {
-                    TextDirection::LeftToRight => group.ml_auto(),
-                    TextDirection::RightToLeft => group.mr_auto(),
-                }
-            });
+        let trailing = direction
+            .margin_leading_auto(div().flex_none().items_center().gap(ThemeSpace::RELATED).flex());
         let trailing = match end {
             IdentifyBarEnd::Import(commit) => {
                 let untitled = (commit.untitled_tracks > 0).then(|| {

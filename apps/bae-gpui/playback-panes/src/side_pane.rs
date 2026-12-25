@@ -3,7 +3,9 @@
 use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::GpuiDivider;
 use bae_gpui_components::SIDE_PANE_WIDTH;
-use gpui::{div, prelude::FluentBuilder, AnyElement, IntoElement, ParentElement, Styled, Window};
+use gpui::{
+    div, prelude::FluentBuilder, px, AnyElement, IntoElement, ParentElement, Styled, Window,
+};
 
 /// The pane docked at the window's end: its head over the tab's content, one surface step above
 /// the content beside it, with a hairline on the docked edge.
@@ -21,10 +23,7 @@ impl GpuiSidePane {
             .absolute()
             .top_0()
             .bottom_0()
-            .map(|edge| match direction {
-                TextDirection::LeftToRight => edge.left_0(),
-                TextDirection::RightToLeft => edge.right_0(),
-            })
+            .map(|edge| direction.inset_leading(edge, px(0.)))
             .child(GpuiDivider::vertical().element(theme, window));
         div()
             .relative()

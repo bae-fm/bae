@@ -80,6 +80,22 @@ impl TextDirection {
         }
     }
 
+    /// Gives the side the text starts at a margin that takes the free room of the row.
+    pub fn margin_leading_auto<E: Styled>(self, view: E) -> E {
+        match self {
+            Self::LeftToRight => view.ml_auto(),
+            Self::RightToLeft => view.mr_auto(),
+        }
+    }
+
+    /// Gives the side the text starts at a border 1 px wide.
+    pub fn border_leading<E: Styled>(self, view: E) -> E {
+        match self {
+            Self::LeftToRight => view.border_l_1(),
+            Self::RightToLeft => view.border_r_1(),
+        }
+    }
+
     /// Places `view`, which has an absolute position, `inset` in from the side the text starts at.
     pub fn inset_leading<E: Styled>(self, view: E, inset: Pixels) -> E {
         match self {

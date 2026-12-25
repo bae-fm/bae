@@ -95,7 +95,7 @@ impl RenderOnce for GpuiReleaseFileRow {
             .flex_none()
             .items_center()
             .gap(ThemeSpace::GROUP)
-            .map(|view| if direction.is_rtl() { view.mr_auto() } else { view.ml_auto() })
+            .map(|view| direction.margin_leading_auto(view))
             .children(audition)
             .child(size);
         let content = div()
