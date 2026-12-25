@@ -190,6 +190,13 @@ pub fn cover_change_fails_after_the_page_closed() -> WorkBudget {
     )
 }
 
+/// A press on *Use as cover* while an earlier pick's save is unanswered, which sends no change
+/// yet and leaves the sheet saving.
+pub fn pick_cover_while_an_earlier_pick_saves() -> WorkBudget {
+    WorkBudget::discrete("pick_cover_while_an_earlier_pick_saves")
+        .allow_draws(3, "GPUI draws the press, the release and the saving sheet")
+}
+
 /// A press on the document viewer's *Done*, which closes it and gives back the keys.
 pub fn close_document_in_main_window() -> WorkBudget {
     WorkBudget::discrete("close_document_in_main_window")

@@ -9,11 +9,16 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, LibrarySessionHandle};
 use bae_gpui_fake_core::{FakeImages, FakeLibrary};
-use bae_gpui_work_budgets::cover_change_fails_after_the_page_closed;
+use bae_gpui_work_budgets::{
+    cover_change_fails_after_the_page_closed, pick_cover_while_an_earlier_pick_saves,
+};
 use gpui::TestAppContext;
 use release_gallery::{file, gallery, request, RELEASE};
 
-use super::app_stage::{called, open, open_release_editor, says};
+use super::app_stage::{
+    called, open, open_release_editor, open_release_editor_waiting, run_while_held, says, settle,
+    Wait,
+};
 
 fn key(id: &str) -> BridgeCoverKey {
     BridgeCoverKey::File { file_id: id.into() }
@@ -54,19 +59,31 @@ fn two_pictures(library: &mut FakeLibrary) {
     }
 }
 
-/// Clicks the control `id` and waits for the app to settle.
-fn press(app: &mut FakeApp, id: &'static str) {
+/// Clicks the control `id` and waits for the app.
+fn press(app: &mut FakeApp, id: &'static str, wait: Wait) {
     app.window.click(id);
-    app.settle().unwrap();
+    wait(app);
+}
+
+/// Opens the sheet of the editor's cover and picks the back picture in it.
+fn choose_back_picture(app: &mut FakeApp, wait: Wait) {
+    press(app, "release-editor-cover", wait);
+    let back: &'static str = format!("cover-tile:{:?}", key("back")).leak();
+    press(app, back, wait);
+}
+
+/// The album leaves the library, which closes its page and the page's sheets.
+fn remove_album(app: &mut FakeApp) {
+    app.host.opened_library().album_page_reads().answer_head("album-1".into(), None);
+    run_while_held(app);
+    assert!(app.window.visual.debug_bounds("cover-done").is_none());
 }
 
 #[gpui::test]
 async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
     let mut app = open(two_pictures).await;
     open_release_editor(&mut app);
-    press(&mut app, "release-editor-cover");
-    let back: &'static str = format!("cover-tile:{:?}", key("back")).leak();
-    press(&mut app, back);
+    choose_back_picture(&mut app, settle);
 
     let line = app.host.line.clone();
     line.refuse_next("change_cover", BridgeError::config("Test refusal"));
@@ -78,17 +95,46 @@ async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
     assert_eq!(called(&app, "change_cover").len(), 1);
     app.take_work();
 
-    // The album leaves the library, which closes its page.
-    app.host.opened_library().album_page_reads().answer_head("album-1".into(), None);
-    line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
-    assert!(app.window.visual.debug_bounds("cover-done").is_none());
+    remove_album(&mut app);
     line.release("change_cover");
-    line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
+    run_while_held(&mut app);
     app.settle().unwrap();
     let work = app.take_work();
     cover_change_fails_after_the_page_closed()
         .check(&work)
         .unwrap_or_else(|error| panic!("{error}"));
-    assert!(says(&mut app, "Test refusal"));
+    let line = "Could not change the cover: Something went wrong with your settings.";
+    assert!(says(&mut app, line));
+    app.finish();
+}
+
+#[gpui::test]
+async fn cover_picks_keep_their_order(_cx: &mut TestAppContext) {
+    let mut app = open(two_pictures).await;
+    open_release_editor(&mut app);
+    choose_back_picture(&mut app, settle);
+
+    let line = app.host.line.clone();
+    line.hold("change_cover");
+    press(&mut app, "cover-use", run_while_held);
+    assert_eq!(called(&app, "change_cover").len(), 1);
+    remove_album(&mut app);
+    open_release_editor_waiting(&mut app, run_while_held);
+    choose_back_picture(&mut app, run_while_held);
+
+    app.take_work();
+    press(&mut app, "cover-use", run_while_held);
+    let work = app.take_work();
+    pick_cover_while_an_earlier_pick_saves().check(&work).unwrap_or_else(|error| panic!("{error}"));
+    // The second pick waits for the first, though the first's editor is gone, so its sheet
+    // stays up.
+    assert!(app.window.visual.debug_bounds("cover-done").is_some());
+    assert_eq!(called(&app, "change_cover").len(), 1);
+
+    line.release("change_cover");
+    run_while_held(&mut app);
+    app.settle().unwrap();
+    assert!(app.window.visual.debug_bounds("cover-done").is_none());
+    assert_eq!(called(&app, "change_cover").len(), 2);
     app.finish();
 }

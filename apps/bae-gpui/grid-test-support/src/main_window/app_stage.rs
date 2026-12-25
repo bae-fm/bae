@@ -90,10 +90,29 @@ pub(super) fn called(app: &FakeApp, name: &str) -> Vec<String> {
     calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
 }
 
+/// How a test waits for the app to take what it asked for.
+pub(super) type Wait = fn(&mut FakeApp);
+
+/// Waits for the app to settle.
+pub(super) fn settle(app: &mut FakeApp) {
+    app.settle().unwrap();
+}
+
+/// Runs the app until it waits, handing on each answer but a held call's. A test that holds a
+/// call waits this way, as the app does not settle then.
+pub(super) fn run_while_held(app: &mut FakeApp) {
+    let line = app.host.line.clone();
+    line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
+}
+
 /// Draws the window again, so that the words of its cached views are recorded.
 pub(super) fn redraw(app: &mut FakeApp) {
+    redraw_waiting(app, settle);
+}
+
+fn redraw_waiting(app: &mut FakeApp, wait: Wait) {
     app.window.visual.update(|window, _| window.refresh());
-    app.settle().unwrap();
+    wait(app);
 }
 
 /// Whether the window paints `words`.
@@ -112,7 +131,11 @@ pub(super) fn says(app: &mut FakeApp, label: &str) -> bool {
 
 /// Where the topmost element that says `label` stands.
 pub(super) fn at(app: &mut FakeApp, label: &str) -> Point<Pixels> {
-    redraw(app);
+    at_waiting(app, label, settle)
+}
+
+fn at_waiting(app: &mut FakeApp, label: &str, wait: Wait) -> Point<Pixels> {
+    redraw_waiting(app, wait);
     let painted = app.window.painted_elements();
     let found = painted.iter().rev().find(|(_, said, _)| said == label);
     let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
@@ -154,27 +177,37 @@ pub(super) fn answer_album_page(
 /// Makes the window tall, opens the page of the grid's first album and answers its reads with
 /// `page`. The page opens its reads on the click, and the app settles once they are answered.
 pub(super) fn open_first_album(app: &mut FakeApp, page: &AlbumDetail) {
+    open_first_album_waiting(app, page, settle);
+}
+
+fn open_first_album_waiting(app: &mut FakeApp, page: &AlbumDetail, wait: Wait) {
     app.window.resize(PAGE_WINDOW_SIZE);
-    app.settle().unwrap();
-    let card = at(app, FIRST_ALBUM);
+    wait(app);
+    let card = at_waiting(app, FIRST_ALBUM, wait);
     click(&mut app.window, card);
     let request = BridgeAlbumDetailRequest {
         album_id: "album-1".into(),
         chosen_release_id: None,
         track_id: None,
     };
-    answer_album_page(app, &request, page);
+    owe_album_page(&app.host.opened_library(), &request, page);
+    wait(app);
 }
 
 /// Opens the release editor from the page of the grid's first album, whose release is
 /// [`RELEASE`], the one the fake library's editor opens on.
 pub(super) fn open_release_editor(app: &mut FakeApp) {
-    open_first_album(app, &page(1, &[RELEASE], RELEASE));
+    open_release_editor_waiting(app, settle);
+}
+
+/// [`open_release_editor`] for a test that says how to `wait` for the app.
+pub(super) fn open_release_editor_waiting(app: &mut FakeApp, wait: Wait) {
+    open_first_album_waiting(app, &page(1, &[RELEASE], RELEASE), wait);
     app.window.click("album-header-options");
-    app.settle().unwrap();
-    let edit = at(app, "Edit…");
+    wait(app);
+    let edit = at_waiting(app, "Edit…", wait);
     click(&mut app.window, edit);
-    app.settle().unwrap();
+    wait(app);
 }
 
 /// The track `id` titled `title`, of the first album, as core says it plays.
