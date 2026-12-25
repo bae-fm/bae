@@ -13,4 +13,9 @@ extension ViewWorkCounter {
         )
         .bodies
     }
+
+    /// How many times each view that ran its body in the interaction ran it.
+    var bodyRuns: [String: Int] {
+        allWork.mapValues(\.bodies).filter { $0.value > 0 }
+    }
 }

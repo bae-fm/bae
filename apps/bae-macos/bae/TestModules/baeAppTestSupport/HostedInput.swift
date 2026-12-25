@@ -230,6 +230,11 @@ enum HostedInput {
         try sendUpTheChain("redo:", in: window)
     }
 
+    /// The Edit menu's Select All.
+    static func selectAll(in window: NSWindow) throws {
+        try sendUpTheChain("selectAll:", in: window)
+    }
+
     /// Sends `action` up from `window`'s first responder, as a menu command
     /// does. A hosted window is never key, so the menu can't reach it.
     private static func sendUpTheChain(
@@ -510,6 +515,43 @@ extension HostedInput {
             inMode: .default,
             dequeue: true
         )
+    }
+
+    /// The pointer moved into `view` at `point`, in `window`'s coordinates,
+    /// as `view`'s tracking areas hear it. The system pointer stays where it
+    /// is.
+    static func hover(
+        at point: NSPoint,
+        in view: NSView,
+        of window: NSWindow
+    ) throws {
+        let pointed = try #require(window as? PointerOutsideWindow)
+        pointed.pointer = point
+        try autoreleasepool {
+            for area in view.trackingAreas
+            where area.options.contains(.mouseEnteredAndExited) {
+                // AppKit reads the event's tracking area, which SwiftUI
+                // needs, from a tracking number that is the area's address.
+                let number = Int(
+                    bitPattern: Unmanaged.passUnretained(area).toOpaque()
+                )
+                view.mouseEntered(
+                    with: try #require(
+                        NSEvent.enterExitEvent(
+                            with: .mouseEntered,
+                            location: point,
+                            modifierFlags: [],
+                            timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: window.windowNumber,
+                            context: nil,
+                            eventNumber: 0,
+                            trackingNumber: number,
+                            userData: nil
+                        )
+                    )
+                )
+            }
+        }
     }
 
     static func sendPointer(

@@ -3147,6 +3147,15 @@ reason = "A Windows and Linux password field keeps no Undo, so the GPUI test che
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacDisclosureTests.swift::disclosureRemovesChildren",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
+]
+reason = "Closing a section returns the focus to its header on Windows and Linux alone, which the GPUI test checks too."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacLightboxKeyTests.swift::leftGoesToTheNextPictureFromRightToLeft",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacLightboxKeyTests.swift::rightGoesToThePreviousPictureFromRightToLeft",
 ]
@@ -4388,10 +4397,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
     "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
     "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
-    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::boxed_icon_button_mixes_primary_text_into_its_fill_on_hover",
-    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::choices_that_do_not_fill_keep_their_width_in_a_column",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
-    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::named_choice_groups_expose_one_selected_child",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_open_folder_stays_open_as_the_counts_move",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_delivery_past_the_window_keeps_the_row_on_top",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_delivery_to_100_000_folders_renders_the_rows_on_screen_alone",
@@ -4717,7 +4723,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::menu_keeps_current_row_visible",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::type_to_select_forgets_its_prefix_after_a_pause",
-    "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/rows_links.rs::record_links_wrap_onto_a_second_line",
     "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::a_failed_first_read_offers_retry",
     "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::a_failure_that_outlasts_a_later_one_is_reported_once",
     "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::a_play_above_moves_no_row_on_the_screen",
@@ -4854,11 +4859,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::an_answered_read_leaves_another_reads_failure",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_after_a_retry_leave_the_old_ones_unanswered",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_first_fails_the_first_read",
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes.rs::copy_control_writes_plain_text_on_click",
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_address_keeps_its_geometry_and_excludes_the_network_label",
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_button_has_an_accessible_name_before_hover",
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_selection_preserves_the_full_file_name",
-    "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_a_hebrew_paragraph_opens_from_its_words",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_an_arabic_paragraph_opens_from_its_words",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_screen_reader_reads_each_word_of_an_info_tip_once",
@@ -5039,12 +5039,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::dismiss_removes_the_undone_setup_notice",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::reset_from_cloud_closes_the_library_before_it_resets",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::the_page_follows_a_running_setup_to_its_storage",
-    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_modal_header_in_a_centered_parent_starts_its_title_at_the_right_in_hebrew",
-    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::a_sheet_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_edit_form_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
-    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::a_narrow_windows_step_leaves_no_word_alone_under_its_headline",
-    "apps/bae-gpui/app-host/tests/text/wrapped_text.rs::the_line_under_a_steps_headline_leaves_no_word_alone",
-    "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::changing_the_step_key_ignores_a_late_value",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_changed_restore_count_draws_the_bar_once",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_request_that_leaves_no_join_under_way_says_something_went_wrong",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_waiting_restore_says_what_waits_and_why",

@@ -79,6 +79,141 @@ struct ButtonsChoicesTests {
         }
     }
 
+    @Test("a boxed icon button mixes primary text into its fill on hover")
+    func boxedIconButtonMixesPrimaryTextIntoItsFillOnHover() async throws {
+        let size = NSSize(width: 80, height: 80)
+        // A point of the button's fill, left of its glyph.
+        let sample = CGPoint(
+            x: (size.width - BoxedIconButtonStyle.Size.control.side) / 2 + 3,
+            y: size.height / 2
+        )
+        // The fill with 15 percent of the text colour over it.
+        let mixed = try await SnapshotTestSupport.withHostedWindow(
+            Rectangle()
+                .fill(Theme.control)
+                .overlay(Theme.textPrimary.opacity(0.15))
+                .frame(width: size.width, height: size.height),
+            size: size
+        ) { window, host in
+            window.appearance = NSAppearance(named: .aqua)
+            try await SnapshotTestSupport.settle(host)
+            return try colour(of: host, at: sample)
+        }
+
+        let counter = ViewWorkCounter()
+        try await SnapshotTestSupport.withHostedWindow(
+            MacIconButton(
+                symbol: "shuffle",
+                label: "Shuffle",
+                iconSize: .large,
+                look: .boxed(small: false)
+            ) {}
+            .frame(width: size.width, height: size.height)
+            .environment(\.viewWorkCounter, counter),
+            size: size
+        ) { window, host in
+            window.appearance = NSAppearance(named: .aqua)
+            try await SnapshotTestSupport.settle(host)
+            #expect(try colour(of: host, at: sample) != mixed)
+
+            counter.startInteraction()
+            try HostedInput.hover(
+                at: host.convert(sample, to: nil),
+                in: host,
+                of: window
+            )
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try colour(of: host, at: sample) == mixed)
+            #expect(counter.bodyRuns == ["BoxedIconFace": 1])
+        }
+    }
+
+    @Test("choices that do not fill keep their width in a column")
+    func choicesThatDoNotFillKeepTheirWidthInAColumn() async throws {
+        let size = NSSize(width: 640, height: 80)
+        var width: CGFloat = 0
+        try await SnapshotTestSupport.withHostedWindow(
+            VStack(alignment: .leading) {
+                MacSegmentedControl(segments: [
+                    .init(label: "One", systemImage: nil, isSelected: true),
+                    .init(label: "Two", systemImage: nil),
+                ])
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    width = $0
+                }
+            }
+            .frame(width: 600, alignment: .leading),
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let choices = try #require(
+                SnapshotTestSupport.descendants(of: host)
+                    .compactMap {
+                        $0 as? MacRadioGroupAccessibility.RadioGroupView
+                    }
+                    .first
+            )
+            // The track ends its own padding after its last choice.
+            #expect(abs(width - (choices.frame.width + 6)) < 0.5)
+            #expect(width < 600)
+        }
+    }
+
+    @Test("named choice groups expose one selected child")
+    func namedChoiceGroupsExposeOneSelectedChild() async throws {
+        let tree = try await SnapshotTestSupport.withHostedWindow(
+            VStack(alignment: .leading) {
+                MacPictureChoice(
+                    label: "Detail",
+                    values: [false, true],
+                    selected: true,
+                    title: { $0 ? "More detail" : "Less detail" },
+                    onSelect: { _ in },
+                    picture: { _ in
+                        Color.gray.frame(width: 40, height: 40)
+                    }
+                )
+                MacAccentPicker(selected: .mint, onSelect: { _ in })
+            }
+            .padding(),
+            size: NSSize(width: 480, height: 200)
+        ) { window, host in
+            try await SnapshotTestSupport.settle(host)
+            return try AccessibilityTree.read(
+                of: window,
+                subject: "named choice groups"
+            )
+        }
+
+        for (name, chosen) in [
+            ("Detail", "More detail"),
+            ("Accent", AccentChoice.mint.title),
+        ] {
+            let group = try #require(
+                tree.nodes.firstIndex {
+                    $0.role == NSAccessibility.Role.radioGroup.rawValue
+                        && $0.names.contains(name)
+                },
+                "\(tree.nodes.map { "\($0.role) \($0.names)" })"
+            )
+            let selected =
+                AccessibilityTree.nodes(
+                    under: group,
+                    in: tree.nodes
+                )
+                .filter { $0.selected == true }
+            #expect(selected.count == 1, "\(name): \(selected)")
+            #expect(
+                selected.first?.role
+                    == NSAccessibility.Role.radioButton.rawValue
+            )
+            #expect(selected.first?.names.contains(chosen) == true)
+        }
+    }
+
     /// Whether the white knob is at the track's right end, the end that is
     /// on, after checking that it is at one end and not the other.
     private func knobIsOn(_ host: NSView) throws -> Bool {
@@ -235,6 +370,19 @@ struct ButtonsChoicesTests {
             try await takeTheKeyboard(window, host)
             try await body(window, host)
         }
+    }
+
+    /// What `host` draws at `point`, from its top left.
+    private func colour(of host: NSView, at point: CGPoint) throws -> NSColor {
+        let bitmap = try SnapshotTestSupport.bitmap(of: host)
+        let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
+        return try #require(
+            bitmap.colorAt(
+                x: Int(point.x * scale),
+                y: Int(point.y * scale)
+            )?
+            .usingColorSpace(.sRGB)
+        )
     }
 }
 

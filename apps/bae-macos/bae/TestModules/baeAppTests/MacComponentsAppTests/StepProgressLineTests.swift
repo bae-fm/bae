@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitStore
+import BaeKitViews
 import SwiftUI
 import Testing
 
@@ -17,6 +18,15 @@ struct StepProgressLineTests {
     static let stoppingSync = BridgeClosingProgress(
         step: .stoppingSync,
         key: "core.library.closing_step.stopping_sync"
+    )
+
+    static let stoppingPlayback = BridgeClosingProgress(
+        step: .stoppingPlayback,
+        key: "core.library.closing_step.stopping_playback"
+    )
+    static let stoppingImports = BridgeClosingProgress(
+        step: .stoppingImports,
+        key: "core.library.closing_step.stopping_imports"
     )
 
     @Test("a running step keeps its line's height")
@@ -131,6 +141,50 @@ struct StepProgressLineTests {
 
             steps.remove()
             try await Wait.untilLaidOut(host) { Self.showsIdle(host) }
+        }
+    }
+
+    @Test("a line that follows a new step ignores the old step's later value")
+    func changingTheStepKeyIgnoresALateValue() async throws {
+        let size = NSSize(width: 360, height: 120)
+        let steps = LatestStream<BridgeClosingProgress>.written()
+        steps.set(Self.stoppingSync, for: "old")
+        steps.set(Self.stoppingPlayback, for: "next")
+        let counter = ViewWorkCounter()
+        func line(following key: String) -> some View {
+            MacProgressContainer(steps: steps.stream.source(for: key)) {
+                EmptyView()
+            }
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .environment(\.viewWorkCounter, counter)
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            line(following: "old"),
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            host.rootView.content = line(following: "next")
+            try await SnapshotTestSupport.settle(host)
+            let shown = try #require(
+                SnapshotTestSupport.descendants(of: host)
+                    .compactMap {
+                        $0 as? StepProgressNSView<BridgeClosingProgress>
+                    }
+                    .first
+            )
+            let label = try #require(
+                SnapshotTestSupport.descendants(of: shown)
+                    .compactMap { $0 as? NSTextField }
+                    .first
+            )
+            #expect(label.stringValue == Self.stoppingPlayback.title)
+
+            counter.startInteraction()
+            steps.set(Self.stoppingImports, for: "old")
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(label.stringValue == Self.stoppingPlayback.title)
+            #expect(counter.allWork.isEmpty)
         }
     }
 

@@ -22,7 +22,12 @@ public enum SystemActions {
 
     /// Replace the general pasteboard's contents with `value` as a string.
     public static func copyToPasteboard(_ value: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(value, forType: .string)
+        write(value, to: .general)
+    }
+
+    /// Replace `pasteboard`'s contents with `value` as a string.
+    public static func write(_ value: String, to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        pasteboard.setString(value, forType: .string)
     }
 }

@@ -5,9 +5,11 @@ import AppKit
 /// under it, with no event that `PersonInputDrop` could stop, so the pointer
 /// of the Mac that runs the tests would hover a test's views whenever it
 /// rests where the virtual display lies. A test hovers a view through the
-/// view's own tracking, as it sends its own clicks.
+/// view's own tracking, as it sends its own clicks, and sets `pointer` to the
+/// point it hovers, which the window then answers.
 class PointerOutsideWindow: NSWindow {
-    override var mouseLocationOutsideOfEventStream: NSPoint {
-        NSPoint(x: -1, y: -1)
-    }
+    /// Where the window answers that the pointer is, in its coordinates.
+    var pointer = NSPoint(x: -1, y: -1)
+
+    override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }
