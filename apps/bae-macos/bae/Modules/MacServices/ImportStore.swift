@@ -185,7 +185,7 @@ public class ImportStore {
     /// Look up a candidate by key across both source dicts. Used when the
     /// caller doesn't know (or doesn't care about) the candidate's source —
     /// the shared search/confirmation flow.
-    func candidate(forKey key: Data) -> Candidate? {
+    public func candidate(forKey key: Data) -> Candidate? {
         selectedCandidates[key] ?? reIdentifyCandidates[key]
     }
 

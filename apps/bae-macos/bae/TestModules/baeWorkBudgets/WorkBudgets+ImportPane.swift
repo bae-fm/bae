@@ -63,6 +63,18 @@ enum ImportPaneInteraction: Hashable {
     /// Add label twice before core's answers, while another write to the
     /// draft removes a label.
     case addLabelsOverAnotherRemoval
+    /// Add label twice before core's answers, while another write to the
+    /// draft adds a label.
+    case addLabelsOverAnotherAdd
+    /// Import over the text of a label that another write removes before
+    /// core can take it.
+    case importOverTextOfARemovedLabel
+    /// Another write removes the label above the one being typed in, which
+    /// the person then leaves.
+    case removeLabelAboveATypedOne
+    /// Remove on the label row being typed in, then Import, before core's
+    /// answer.
+    case importAfterRemovingATypedLabel
     /// Remove on two of the album's artists, the second before core stores
     /// the first removal.
     case removeTwoAlbumArtists
@@ -150,6 +162,7 @@ extension WorkBudgets {
         removeTwoAlbumArtistsTurns,
         pickTrackArtistWhileTitleStoredTurns,
         refuseSelectionImportOverPendingUnlinkTurns,
+        importOverTextOfARemovedLabelTurns,
     ]
 
     static let importPaneExceptions: [[Exception]] = [
@@ -174,6 +187,9 @@ extension WorkBudgets {
         importDuringRemovalsExceptions,
         importDuringRefusedRemovalExceptions,
         addLabelsOverAnotherRemovalExceptions,
+        importOverTextOfARemovedLabelExceptions,
+        removeLabelAboveATypedOneExceptions,
+        importAfterRemovingATypedLabelExceptions,
         removeTwoAlbumArtistsExceptions,
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
@@ -632,6 +648,67 @@ extension WorkBudgets {
 
     static let importDuringRefusedRemovalExceptions = exceptions(
         of: .importPane(.importDuringRefusedRemoval),
+        [
+            (
+                "The pointer moves from the Remove button to Import.",
+                ["IconHoverButtonStyle.Hovering": [.body: 2]]
+            )
+        ]
+    )
+
+    static let importOverTextOfARemovedLabelTurns = TurnException(
+        interaction: .importPane(.importOverTextOfARemovedLabel),
+        turns: 3,
+        reason:
+            "The window lays out the typed name, then the other write's removal, then the added row."
+    )
+
+    static let importOverTextOfARemovedLabelExceptions = exceptions(
+        of: .importPane(.importOverTextOfARemovedLabel),
+        [
+            (
+                "The pane is drawn once as the other write's removal arrives and once as the added row is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 11],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let removeLabelAboveATypedOneExceptions = exceptions(
+        of: .importPane(.removeLabelAboveATypedOne),
+        [
+            (
+                "The pane is drawn once as the other write's removal arrives and once as the typed name is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 12],
+                    "MacIconButton": [.body: 4],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 10],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let importAfterRemovingATypedLabelExceptions = exceptions(
+        of: .importPane(.importAfterRemovingATypedLabel),
         [
             (
                 "The pointer moves from the Remove button to Import.",

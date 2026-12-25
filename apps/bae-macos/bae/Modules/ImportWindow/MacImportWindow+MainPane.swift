@@ -186,6 +186,12 @@ extension MacImportWindow {
                 }
             },
             listWrites: importer.draftWrites[key],
+            // Nil once the person selects another folder, whose pane alone is
+            // read.
+            pressing: {
+                importStore.candidate(forKey: key)?.draft.summary?
+                    .metadataDraft.pressing
+            },
             setPressingFact: { fact in
                 _ = await saveCandidateEdit(key) {
                     try await importer.setCandidatePressingFact(key, fact)

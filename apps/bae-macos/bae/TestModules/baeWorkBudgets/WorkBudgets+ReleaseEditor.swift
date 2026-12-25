@@ -28,6 +28,10 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case refuseToSaveClearedRelease
     /// Save, then Close, then core refuses the save.
     case closeReleaseEditorWhileSaving
+    /// Two texts in one label field, then Save, before the first one's list.
+    case saveOverAReplacedLabelList
+    /// Add label twice, then Save, where core refuses the first list.
+    case saveAfterARefusedLabelList
     /// Use as cover, then the sheets close, then core refuses the cover.
     case closeCoverPickerWhileSaving
     /// Change cover opens again while an earlier pick still saves, and **Use
@@ -135,6 +139,7 @@ extension WorkBudgets {
         identifyReleaseAutomaticallyTurns,
         pickReleasePressingTurns,
         refuseSaveOverRefusedTrackTitleTurns,
+        saveAfterARefusedLabelListTurns,
     ]
 
     static let releaseEditorExceptions: [[Exception]] = [
@@ -150,6 +155,8 @@ extension WorkBudgets {
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
         closeReleaseEditorWhileSavingExceptions,
+        saveOverAReplacedLabelListExceptions,
+        saveAfterARefusedLabelListExceptions,
         closeCoverPickerWhileSavingExceptions,
         editReleaseAlbumTitleExceptions,
         askToDropReleaseTrackDataExceptions,

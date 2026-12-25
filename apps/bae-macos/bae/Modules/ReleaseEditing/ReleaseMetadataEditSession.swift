@@ -348,18 +348,25 @@ public final class ReleaseMetadataEditSession {
         following = nil
     }
 
-    /// Make one change of the form, and hold the values it leaves. Answers
-    /// whether the form took the change.
+    /// Make the change of the form the person just made, as `send` does.
     private func write(
         _ change:
             @escaping @MainActor (ReleaseEditFormCommands) async throws ->
             BridgeRawReleaseEdit
     ) async -> CommitAnswer {
+        // A failure shown is that of an earlier edit.
+        failure = nil
+        return await send(change)
+    }
+
+    /// Make one change of the form, and hold the values it leaves. Answers
+    /// whether the form took the change, and shows why core refused it.
+    private func send(
+        _ change:
+            @escaping @MainActor (ReleaseEditFormCommands) async throws ->
+            BridgeRawReleaseEdit
+    ) async -> CommitAnswer {
         await UnansweredCommand.run(counting: unanswered) {
-            // A failure shown is that of an earlier edit. Cleared as the write
-            // starts, so that another write of the same commit request that
-            // is stored leaves a refused one's failure shown.
-            failure = nil
             do {
                 try await serially(applying: { self.values = $0 }) { [form] in
                     try await change(form)
@@ -427,15 +434,20 @@ extension ReleaseMetadataEditSession {
                 guard let self else { return .notStored }
                 return await write { try await $0.setField(field, value) }
             },
+            // A list is sent at its turn, which can come after core refused
+            // the list before it, so its failure clears as the person makes
+            // the change (`listChanging`), not as it is sent.
             setLabels: { [weak self] labels in
                 guard let self else { return .notStored }
-                return await write { try await $0.setLabels(labels) }
+                return await send { try await $0.setLabels(labels) }
             },
             setBarcodes: { [weak self] barcodes in
                 guard let self else { return .notStored }
-                return await write { try await $0.setBarcodes(barcodes) }
+                return await send { try await $0.setBarcodes(barcodes) }
             },
             listWrites: listWrites,
+            pressing: { [weak self] in self?.values.pressing },
+            listChanging: { [weak self] in self?.failure = nil },
             setPressingFact: { [weak self] fact in
                 _ = await self?.write { try await $0.setPressingFact(fact) }
             },

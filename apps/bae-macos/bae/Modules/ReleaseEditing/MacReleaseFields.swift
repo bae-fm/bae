@@ -28,11 +28,15 @@ struct MacReleaseFields: View, @MainActor Equatable {
     @State
     private var labelFields = PressingListRows<
         BridgeLabelRow, LabelFields, BridgeRawLabelEdit
-    >()
+    >(key: \.label, shown: Self.sentLabel, makeFields: { LabelFields() })
     @State
     private var barcodeFields = PressingListRows<
         BridgeBarcodeRow, CommittedFieldWrites, String
-    >()
+    >(
+        key: \.barcode,
+        shown: { row in row.fields.unstoredText ?? row.entry.barcode },
+        makeFields: { CommittedFieldWrites() }
+    )
 
     /// The writes of one label row's two fields.
     @MainActor
@@ -195,7 +199,7 @@ extension MacReleaseFields {
     /// row, or beside the heading while there is none.
     @ViewBuilder
     private var labelRows: some View {
-        let rows = labelFields.showing(values.pressing.labels) { LabelFields() }
+        let rows = labelFields.showing(values.pressing.labels)
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Label"))
@@ -247,22 +251,30 @@ extension MacReleaseFields {
     private func sendLabels(
         _ change: PressingListChange<BridgeRawLabelEdit>
     ) async -> CommitAnswer {
-        await labelFields.send(
+        writer.listChanging()
+        return await labelFields.send(
             change,
             in: writer.listWrites,
             counting: commandCount,
-            shown: { row in
-                var label = row.entry.label
-                if let name = row.fields.name.unstoredText {
-                    label.name = name
-                }
-                if let number = row.fields.catalogNumber.unstoredText {
-                    label.catalogNumber = number
-                }
-                return label
-            },
+            entries: { writer.pressing()?.labels },
             write: writer.setLabels
         )
+    }
+
+    /// A label row as it is sent: its entry with each text its fields keep.
+    private static func sentLabel(
+        _ row: PressingListRows<
+            BridgeLabelRow, LabelFields, BridgeRawLabelEdit
+        >.Row
+    ) -> BridgeRawLabelEdit {
+        var label = row.entry.label
+        if let name = row.fields.name.unstoredText {
+            label.name = name
+        }
+        if let number = row.fields.catalogNumber.unstoredText {
+            label.catalogNumber = number
+        }
+        return label
     }
 
     private var addLabel: some View {
@@ -283,9 +295,7 @@ extension MacReleaseFields {
     /// heading while there is none.
     @ViewBuilder
     private var barcodeRows: some View {
-        let rows = barcodeFields.showing(values.pressing.barcodes) {
-            CommittedFieldWrites()
-        }
+        let rows = barcodeFields.showing(values.pressing.barcodes)
         if rows.isEmpty {
             GridRow {
                 rowLabel(String(localized: "Barcode"))
@@ -328,11 +338,12 @@ extension MacReleaseFields {
     private func sendBarcodes(
         _ change: PressingListChange<String>
     ) async -> CommitAnswer {
-        await barcodeFields.send(
+        writer.listChanging()
+        return await barcodeFields.send(
             change,
             in: writer.listWrites,
             counting: commandCount,
-            shown: { row in row.fields.unstoredText ?? row.entry.barcode },
+            entries: { writer.pressing()?.barcodes },
             write: writer.setBarcodes
         )
     }

@@ -16,7 +16,8 @@ extension ReleaseFieldWriter {
             setField: setField,
             setLabels: { _ in .stored },
             setBarcodes: { _ in .stored },
-            listWrites: SerialCommands()
+            listWrites: SerialCommands(),
+            pressing: { nil }
         )
     }
 }

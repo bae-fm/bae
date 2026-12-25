@@ -157,6 +157,48 @@ extension WorkBudgets {
         ]
     )
 
+    static let saveOverAReplacedLabelListExceptions = exceptions(
+        of: .releaseEditor(.saveOverAReplacedLabelList),
+        [
+            (
+                "The label field is drawn as each of the two texts is typed and the stored list redraws the form. The editor turns its controls off as the save starts, and closes once it succeeds. Whether the save ends in the run-loop turn that stores the list or the one after varies from run to run.",
+                [
+                    "CommittedTextField": [.body: 10],
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 13],
+                    "MacInlineField": [.body: 26],
+                    "ReleaseEditControls": [.body: 5],
+                    "SaveRowControls": [.body: 5],
+                    "SaveRowNotices": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let saveAfterARefusedLabelListTurns = TurnException(
+        interaction: .releaseEditor(.saveAfterARefusedLabelList),
+        turns: 4,
+        reason:
+            "The window lays out the save's start, the refusal, the second list's row and the save's end."
+    )
+
+    static let saveAfterARefusedLabelListExceptions = exceptions(
+        of: .releaseEditor(.saveAfterARefusedLabelList),
+        [
+            (
+                "The editor turns its controls off as the save starts and on again as it stops, the refusal shows under the action row and the second list adds a row. Whether the refusal and that row arrive in one run-loop turn or two varies from run to run.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 10],
+                    "MacButton": [.body: 15],
+                    "MacInlineField": [.body: 30],
+                    "ReleaseEditControls": [.body: 6],
+                    "SaveRowControls": [.body: 6],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            )
+        ]
+    )
+
     static let closeReleaseEditorWhileSavingExceptions = exceptions(
         of: .releaseEditor(.closeReleaseEditorWhileSaving),
         [

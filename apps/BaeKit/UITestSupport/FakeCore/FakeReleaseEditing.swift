@@ -222,6 +222,9 @@
         public var filesToRead: [String]?
         /// The live reads that owe a new value when a command returns this form.
         public var changedParts: Set<Part> = []
+        /// What a read throws when the editor points it at this form, as core
+        /// does when it cannot move the read.
+        public var readFailure: BridgeError?
 
         public init(
             values: BridgeRawReleaseEdit,

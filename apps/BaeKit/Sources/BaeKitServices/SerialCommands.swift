@@ -229,7 +229,8 @@ public final class SerialCommands {
     }
 
     /// `enqueue` of work that answers `refusal` when core refuses it, which
-    /// counts as a failure.
+    /// counts as a failure. Work the caller cancelled does not count as
+    /// failed.
     public func enqueue<Value: Sendable & Equatable>(
         counting unanswered: UnansweredCount?,
         refusal: Value,
@@ -237,7 +238,7 @@ public final class SerialCommands {
     ) -> Task<Value, Never> {
         enqueue(counting: unanswered) { () -> Value in
             let value = await work()
-            if value == refusal { self.failures += 1 }
+            if value == refusal, !Task.isCancelled { self.failures += 1 }
             return value
         }
     }

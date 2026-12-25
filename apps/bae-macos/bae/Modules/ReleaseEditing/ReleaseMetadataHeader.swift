@@ -17,6 +17,11 @@ public struct ReleaseFieldWriter {
     /// The queue in which each change to the rows takes its turn. `setLabels`
     /// and `setBarcodes` run in that turn, so they take none of their own.
     let listWrites: SerialCommands
+    /// The pressing as the form or the read behind the fields has it now, which
+    /// a list is made from at its turn; nil once nothing reads it.
+    let pressing: @MainActor () -> BridgeRawPressingEdit?
+    /// The person changed a label or barcode row; its list may wait its turn.
+    let listChanging: @MainActor () -> Void
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
     let editAlbumPeople: @MainActor (BridgeCreditsEdit) async -> Void
@@ -35,6 +40,8 @@ public struct ReleaseFieldWriter {
                 [String]
             ) async -> CommitAnswer,
         listWrites: SerialCommands,
+        pressing: @escaping @MainActor () -> BridgeRawPressingEdit?,
+        listChanging: @escaping @MainActor () -> Void = {},
         setPressingFact:
             @escaping @MainActor (
                 BridgePressingFactEdit
@@ -48,6 +55,8 @@ public struct ReleaseFieldWriter {
         self.setLabels = setLabels
         self.setBarcodes = setBarcodes
         self.listWrites = listWrites
+        self.pressing = pressing
+        self.listChanging = listChanging
         self.setPressingFact = setPressingFact
         self.editAlbumPeople = editAlbumPeople
     }

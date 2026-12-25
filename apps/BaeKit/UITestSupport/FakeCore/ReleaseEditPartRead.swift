@@ -32,6 +32,7 @@
                 )
             }
             line.record("releaseEdit.\(part).setForm", form.releaseId())
+            if let failure = form.snapshot.readFailure { throw failure }
             changedSinceOpening.change { changed in
                 let partChanged = form.snapshot.changedParts.contains(part)
                 if changed == nil || partChanged

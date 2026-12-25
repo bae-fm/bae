@@ -1,6 +1,10 @@
+import BaeKit
 import BaeKitServices
 import BaeKitStore
 import MacServices
+import os.log
+
+private let logger = Logger.bae("PressingListRows")
 
 /// The one change a list of the pressing makes to its rows.
 enum PressingListChange<Sent> {
@@ -13,18 +17,17 @@ enum PressingListChange<Sent> {
 }
 
 /// The rows of one list of the pressing, its labels or its barcodes, each with
-/// its entry and what its fields keep. A removal takes out its own row, so a
-/// field's kept text stays with its entry. The Windows and Linux app keys its
-/// rows the same way.
+/// its entry and what its fields keep. A removal takes out its own row, this
+/// view's or another write's, so a field's kept text stays with its entry.
 ///
 /// A field sends its text after a pause, from the view that was drawn as the
 /// person typed, so each change to the list reads it from here as it is when it
 /// is sent.
 ///
 /// Each change takes its turn in the queue of the pressing's writes as the
-/// person makes it, so that the lists go to core one at a time. A list that
-/// waits its turn has the entries of the last one core stored, so it keeps each
-/// entry an earlier list added, and each one whose removal core refused.
+/// person makes it, so that the lists go to core one at a time. A list is made
+/// at its turn from the entries the pressing has then, so it keeps what core
+/// stored and what another write changed while it waited.
 @MainActor
 final class PressingListRows<Entry, Fields, Sent> {
     struct Row: Identifiable {
@@ -39,6 +42,20 @@ final class PressingListRows<Entry, Fields, Sent> {
         var sent: Sent
     }
 
+    /// A list with a change made to it.
+    private struct Changed {
+        var list: [Listed]
+        /// The id of the row the change adds.
+        var added: Int?
+        /// The id of the row the change removes.
+        var removed: Int?
+    }
+
+    /// Whether two values are of one entry, wherever it stands in the list.
+    private let isSameEntry: (Entry, Entry) -> Bool
+    /// What is sent for a row: its entry with the text its fields keep.
+    private let shown: @MainActor (Row) -> Sent
+    private let makeFields: () -> Fields
     private var rows: [Row] = []
     private var nextId = 0
     /// How many lists core has yet to answer, the ones that wait their turn
@@ -48,21 +65,40 @@ final class PressingListRows<Entry, Fields, Sent> {
     private var refused = 0
     /// The row whose removal core has yet to answer.
     private var leaving: Int?
+    /// The rows whose removal core stored.
+    private var removedRows: Set<Int> = []
     /// The ids of the added entries that have no row yet, in the order of the
     /// adds.
     private var arriving: [Int] = []
-    /// The last list core stored while a later one waits for its answer.
-    private var stored: [Listed]?
+    /// The last list core stored while a later one waits for its answer, for
+    /// the later one to be made from when nothing reads the pressing any more,
+    /// as after the person selects another folder to import.
+    private var storedUnread: [Listed]?
 
-    /// The rows of `entries`. When the list lost an entry to a removal, its
-    /// row goes, and otherwise the last rows go; each new entry gets the fields
-    /// `make` makes.
-    func showing(_ entries: [Entry], make: () -> Fields) -> [Row] {
+    /// `key` is what tells one entry of the list from another; `shown` reads
+    /// what is sent for a row; `makeFields` makes what a new row's fields keep.
+    init(
+        key: KeyPath<Entry, some Equatable>,
+        shown: @escaping @MainActor (Row) -> Sent,
+        makeFields: @escaping () -> Fields
+    ) {
+        isSameEntry = { $0[keyPath: key] == $1[keyPath: key] }
+        self.shown = shown
+        self.makeFields = makeFields
+    }
+
+    /// The rows of `entries`. When the list lost an entry to this view's
+    /// removal, its row goes, and otherwise the row of the first entry that
+    /// left; each new entry gets a row after the others.
+    func showing(_ entries: [Entry]) -> [Row] {
         while rows.count > entries.count {
-            let position = leaving.flatMap { id in
+            let removing = leaving.flatMap { id in
                 rows.firstIndex { $0.id == id }
             }
-            rows.remove(at: position ?? rows.count - 1)
+            let kept = zip(rows, entries)
+                .prefix { isSameEntry($0.entry, $1) }
+                .count
+            rows.remove(at: removing ?? kept)
         }
         for (position, entry) in entries.enumerated() {
             if position < rows.count {
@@ -70,65 +106,68 @@ final class PressingListRows<Entry, Fields, Sent> {
             }
             else {
                 let id = arriving.isEmpty ? newId() : arriving.removeFirst()
-                rows.append(Row(id: id, entry: entry, fields: make()))
+                rows.append(Row(id: id, entry: entry, fields: makeFields()))
             }
         }
         return rows
     }
 
     /// Sends a list with `change` made to it through `write`, in a turn of
-    /// `writes` taken now, which `write` runs in: the entries of the last list
-    /// core
-    /// stored while this one waited, or of the rows, each as `shown` reads its
-    /// row now.
+    /// `writes` taken now, which `write` runs in. The list has the rows of
+    /// what `entries` reads at that turn, each as `shown` reads its row then.
+    /// `entries` reads nil when nothing reads the pressing any more, and the
+    /// list then has the last one core stored while it waited, or else the
+    /// rows as they are now.
+    ///
+    /// An edit of a row that another write removed sends nothing and answers
+    /// `notStored`, so the field keeps its text.
     func send(
         _ change: PressingListChange<Sent>,
         in writes: SerialCommands,
         counting unansweredCount: UnansweredCount?,
-        shown: (Row) -> Sent,
+        entries: @escaping @MainActor () -> [Entry]?,
         write: @escaping @MainActor ([Sent]) async -> CommitAnswer
     ) async -> CommitAnswer {
-        let read = rows.map { Listed(id: $0.id, sent: shown($0)) }
+        let drawn = listed(rows)
         unanswered += 1
         let list = writes.enqueue(
             counting: unansweredCount,
             refusal: CommitAnswer.notStored
         ) { [self] in
-            var next = listed(after: read)
-            var added: Int?
-            var removed: Int?
-            switch change {
-            case .edit(let id, let edit):
-                if let position = next.firstIndex(where: { $0.id == id }) {
-                    edit(&next[position].sent)
+            defer {
+                unanswered -= 1
+                if unanswered == 0 {
+                    storedUnread = nil
+                    arriving = []
                 }
-            case .add(let entry):
-                let id = newId()
-                next.append(Listed(id: id, sent: entry))
-                arriving.append(id)
-                added = id
-            case .remove(let id):
-                next.removeAll { $0.id == id }
-                removed = id
             }
-            leaving = removed
-            let answer = await write(next.map(\.sent))
+            let current =
+                if let entries = entries() { listed(showing(entries)) }
+                else { listed(after: drawn) }
+            guard let next = making(change, to: current) else {
+                return CommitAnswer.notStored
+            }
+            leaving = next.removed
+            let answer = await write(next.list.map(\.sent))
             leaving = nil
-            unanswered -= 1
             if answer == .stored {
-                stored = next
-                // Core's new values have reached the app, but its view may not
-                // have drawn them yet, and `leaving` no longer names the row:
-                // without this, that draw would drop the last row instead.
-                rows.removeAll { $0.id == removed }
+                storedUnread = next.list
+                if let removed = next.removed {
+                    removedRows.insert(removed)
+                    // Core's new values have reached the app, but its view may
+                    // not have drawn them yet, and `leaving` no longer names
+                    // the row.
+                    rows.removeAll { $0.id == removed }
+                }
             }
             else {
-                refused += 1
-                arriving.removeAll { $0 == added }
-            }
-            if unanswered == 0 {
-                stored = nil
-                arriving = []
+                // A list that later text replaced is cancelled: the later
+                // list carries its text, and core refused nothing the person
+                // still asks for.
+                if !Task.isCancelled {
+                    refused += 1
+                }
+                arriving.removeAll { $0 == next.added }
             }
             return answer
         }
@@ -137,6 +176,42 @@ final class PressingListRows<Entry, Fields, Sent> {
         } onCancel: {
             list.cancel()
         }
+    }
+
+    /// `current` with `change` made to it; nil for an edit of a row that
+    /// another write removed.
+    private func making(
+        _ change: PressingListChange<Sent>,
+        to current: [Listed]
+    ) -> Changed? {
+        var next = Changed(list: current)
+        switch change {
+        case .edit(let id, let edit):
+            if let position = next.list.firstIndex(where: { $0.id == id }) {
+                edit(&next.list[position].sent)
+            }
+            // The person's own removal of the row takes its text with it.
+            else if !removedRows.contains(id) {
+                logger.warning(
+                    "another write removed row \(id), whose text is not stored"
+                )
+                return nil
+            }
+        case .add(let entry):
+            let id = newId()
+            next.list.append(Listed(id: id, sent: entry))
+            arriving.append(id)
+            next.added = id
+        case .remove(let id):
+            next.list.removeAll { $0.id == id }
+            next.removed = id
+        }
+        return next
+    }
+
+    /// `rows`, each as it is sent now.
+    private func listed(_ rows: [Row]) -> [Listed] {
+        rows.map { Listed(id: $0.id, sent: shown($0)) }
     }
 
     /// Ends once core has answered each list sent so far; `nil` while none
@@ -153,14 +228,16 @@ final class PressingListRows<Entry, Fields, Sent> {
         }
     }
 
-    /// The entries core has for a list whose rows read `read` when it was
-    /// asked for.
-    private func listed(after read: [Listed]) -> [Listed] {
-        guard let stored else { return read }
+    /// The entries core has, when nothing reads them, for a list whose rows
+    /// read `drawn` when it was asked for.
+    private func listed(after drawn: [Listed]) -> [Listed] {
+        guard let storedUnread else { return drawn }
         let texts = Dictionary(
-            uniqueKeysWithValues: read.map { ($0.id, $0.sent) }
+            uniqueKeysWithValues: drawn.map { ($0.id, $0.sent) }
         )
-        return stored.map { Listed(id: $0.id, sent: texts[$0.id] ?? $0.sent) }
+        return storedUnread.map {
+            Listed(id: $0.id, sent: texts[$0.id] ?? $0.sent)
+        }
     }
 
     private func newId() -> Int {
