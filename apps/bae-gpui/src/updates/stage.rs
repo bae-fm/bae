@@ -7,7 +7,7 @@ use std::{
     sync::atomic::AtomicBool,
 };
 
-use bae_gpui_bae_kit::device_preferences::replace_json_file;
+use bae_gpui_bae_kit::device_preferences::{read_json_file, replace_json_file};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -25,7 +25,6 @@ use super::{
 };
 
 const ATTEMPT: &str = "attempt.json";
-const ATTEMPT_LIMIT: u64 = MAX_FEED_BYTES * 2 + 4096;
 
 #[derive(Deserialize, Serialize)]
 struct Attempt {
@@ -76,14 +75,8 @@ impl FailedAttempt {
     }
 }
 
-#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
-fn read_attempt(path: &Path) -> Result<Option<Attempt>, UpdateError> {
-    let file = match File::open(path) {
-        Ok(file) => file,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error.into()),
-    };
-    serde_json::from_reader(file.take(ATTEMPT_LIMIT)).map(Some).map_err(UpdateError::Feed)
+fn read_attempt(path: &Path) -> io::Result<Option<Attempt>> {
+    read_json_file("the attempted update", path)
 }
 
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
