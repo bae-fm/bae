@@ -1976,7 +1976,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_newly_shown_thumbnail_glides_to_the_middle",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
-    "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::holds_still_while_a_thumbnail_widens_under_a_longer_title",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::the_first_thumbnail_is_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::thumbnails_stay_until_their_new_scale_arrives",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_cover_stays_until_its_new_scale_arrives",

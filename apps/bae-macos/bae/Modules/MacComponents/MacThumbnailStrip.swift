@@ -44,15 +44,10 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                     edgeRoom
                     HStack(alignment: .top, spacing: ThemeSpace.section) {
                         ForEach(groups) { group in
-                            groupView(group)
+                            groupView(group, scrollProxy)
                         }
                     }
-                    // A thumbnail takes its picture's width when the picture
-                    // arrives, with no change of the groups, so each change
-                    // of the sources' width puts the shown one back.
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.width
-                    } action: { _ in
+                    .onWidthChange {
                         putBack(scrollProxy)
                     }
                     edgeRoom
@@ -101,7 +96,10 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
             .containerRelativeFrame(.horizontal) { width, _ in width / 2 }
     }
 
-    private func groupView(_ group: LightboxGroup<Item>) -> some View {
+    private func groupView(
+        _ group: LightboxGroup<Item>,
+        _ scrollProxy: ScrollViewProxy
+    ) -> some View {
         VStack(alignment: .leading, spacing: ThemeSpace.compact) {
             Text(verbatim: group.title)
                 .themeText(.detail)
@@ -111,6 +109,12 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
                 ForEach(group.items) { item in
                     thumbnail(item)
                         .id(item.id)
+                        // A thumbnail takes its picture's width when the
+                        // picture arrives, with no change of the groups, and
+                        // under a longer name its source stays as wide.
+                        .onWidthChange {
+                            putBack(scrollProxy)
+                        }
                 }
                 if group.waiting {
                     MacSpinner()
@@ -161,5 +165,17 @@ struct MacThumbnailStrip<Item: LightboxImage, Content: View>: View {
         // The picture and the ring both accept any width, so without this
         // the row shares its width equally among its thumbnails.
         .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+extension View {
+    fileprivate func onWidthChange(
+        _ action: @escaping () -> Void
+    ) -> some View {
+        onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.width
+        } action: { _ in
+            action()
+        }
     }
 }

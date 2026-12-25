@@ -68,33 +68,62 @@ struct MacThumbnailStripTests {
         "The shown thumbnail stays at the centre while an earlier one widens"
     )
     func holdsStillWhileAnEarlierThumbnailWidens() async throws {
+        try await expectShownCentred(
+            whileWidening: "Early",
+            of: ["Early", "Shown"],
+            under: "Pictures"
+        )
+    }
+
+    /// A source is as wide as the wider of its name and its thumbnails, so
+    /// under a longer name a thumbnail widens and its source does not.
+    @Test(
+        "The shown thumbnail stays at the centre while it widens under a longer title"
+    )
+    func holdsStillWhileAThumbnailWidensUnderALongerTitle() async throws {
+        try await expectShownCentred(
+            whileWidening: "Shown",
+            of: ["Shown"],
+            under: "A catalog with a very long name"
+        )
+    }
+
+    /// Shows one source of the thumbnails named `names` under `title`, widens
+    /// the one named `widening` from 56 to 112 points, and expects the one
+    /// named "Shown" at the strip's centre before and after.
+    private func expectShownCentred(
+        whileWidening widening: String,
+        of names: [String],
+        under title: String
+    ) async throws {
         let size = NSSize(width: 600, height: 90)
-        let early = item("Early")
-        let shown = item("Shown")
-        func view(earlyWidth: CGFloat) -> some View {
+        let items = names.map(item)
+        func view(wideningWidth: CGFloat) -> some View {
             MacThumbnailStrip(
-                groups: [
-                    LightboxGroup(title: "Pictures", items: [early, shown])
-                ],
-                current: shown.id,
+                groups: [LightboxGroup(title: title, items: items)],
+                current: "Shown",
                 onSelect: { _ in },
                 onClickBeside: {}
             ) { item in
-                Color.gray.frame(width: item.id == early.id ? earlyWidth : 80)
+                Color.gray.frame(
+                    width: item.id == widening ? wideningWidth : 80
+                )
             }
             .frame(width: size.width, height: size.height)
         }
         try await SnapshotTestSupport.withHostedWindow(
-            view(earlyWidth: 56),
+            view(wideningWidth: 56),
             size: size
         ) { window, host in
             try await Wait.untilLaidOut(host) {
                 try centre(of: "Shown", in: window) != nil
             }
             try await SnapshotTestSupport.settle(host)
-            host.rootView.content = view(earlyWidth: 112)
+            let before = try #require(try centre(of: "Shown", in: window))
+            #expect(abs(before - size.width / 2) < 1)
+            host.rootView.content = view(wideningWidth: 112)
             try await Wait.untilLaidOut(host) {
-                try width(of: "Early", in: window) == 112
+                try width(of: widening, in: window) == 112
             }
             try await SnapshotTestSupport.settle(host)
             let after = try #require(try centre(of: "Shown", in: window))
