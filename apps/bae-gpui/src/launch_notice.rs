@@ -22,6 +22,7 @@ use gpui::{
 use crate::{
     diagnostics,
     instance::{Edition, LaunchError},
+    window_frame,
 };
 
 pub fn show_launch_error(
@@ -167,7 +168,8 @@ fn open_notice(
     dismiss: Option<Rc<dyn Fn() -> bool>>,
 ) -> Task<gpui::Result<WindowHandle<LaunchNotice>>> {
     focus::bind_keys(cx);
-    cx.open_window(notice_window_options(edition, cx), move |window, cx| {
+    let options = notice_window_options(edition, cx);
+    window_frame::open(cx, options, move |window, cx| {
         let theme = window_theme(window, cx);
         notice_root(edition, copy, theme, bundled_fonts, dismiss, window, cx)
     })

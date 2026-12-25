@@ -26,7 +26,7 @@ use super::{
 use crate::{
     instance::Edition,
     launch_notice::{error_causes, notice_window_options},
-    window_titles,
+    window_frame, window_titles,
 };
 
 /// What the notice takes from the window whose control asked.
@@ -53,7 +53,8 @@ pub(super) fn open(
     look: NoticeLook,
     cx: &mut App,
 ) -> Task<gpui::Result<WindowHandle<UpdateNotice>>> {
-    cx.open_window(notice_window_options(edition, cx), move |window, cx| {
+    let options = notice_window_options(edition, cx);
+    window_frame::open(cx, options, move |window, cx| {
         let theme = GpuiWindowTheme::observe(window, cx);
         notice_root(updates, edition, look, theme, window, cx)
     })

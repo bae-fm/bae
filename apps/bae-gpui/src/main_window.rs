@@ -130,7 +130,7 @@ pub(crate) fn open<H: LibraryBootstrapHost<Handle: DesktopServices>>(
     root: impl FnOnce(&mut Window, &mut App) -> Entity<RootView<H>> + 'static,
 ) -> Task<gpui::Result<WindowHandle<RootView<H>>>> {
     let (options, unplaced) = options(cx);
-    let opening = cx.open_window(options, root);
+    let opening = window_frame::open(cx, options, root);
     let Some(error) = unplaced else { return opening };
     cx.spawn(async move |cx| {
         let opened = opening.await?;

@@ -271,7 +271,7 @@ where
             }
         };
         let root = cx.entity();
-        Some(cx.open_window(options, move |window, cx| {
+        Some(window_frame::open(cx, options, move |window, cx| {
             let view = CompanionRoot::new(role, &root, placement, warnings, window, cx);
             root.update(cx, |_, cx| {
                 cx.observe_release(&view, move |root, _, _| root.set_companion(role, None))

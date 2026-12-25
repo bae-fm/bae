@@ -1,4 +1,11 @@
-use gpui::{bounds, point, px, size};
+use std::time::Duration;
+
+use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiSpinner};
+use gpui::{
+    bounds, div, point, px, size, AppContext, Context, IntoElement, ParentElement, Render,
+    TestAppContext, Window, WindowAppearance, WindowOptions, WindowVisibility,
+};
 
 use super::{
     placement::{Anchor, Display, SavedFrame},
@@ -124,7 +131,6 @@ fn desktop_restore_and_deferred_quit_selects_one_output_on_an_x11_screen() {
 )]
 fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui::TestAppContext) {
     use bae_gpui_bae_kit::strings::{LocalePreferences, MessageBugs, Strings};
-    use gpui::WindowVisibility;
 
     use super::{CompanionPlacement, SETTLE};
 
@@ -167,4 +173,43 @@ fn desktop_restore_and_deferred_quit_writes_settled_normal_bounds(cx: &mut gpui:
         })
         .unwrap();
     assert_eq!(saved().saved(), Some(&normal));
+}
+
+/// A window that shows a spinner and nothing else.
+struct SpinnerWindow;
+
+impl Render for SpinnerWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
+        ViewWorkCounter::root(div().child(GpuiSpinner::unread(theme)), cx)
+    }
+}
+
+#[gpui::test]
+async fn a_spinner_turns_once_its_window_is_shown(cx: &mut TestAppContext) {
+    let counter = cx.update(ViewWorkCounter::install);
+    let window = cx
+        .update(|cx| super::open(cx, WindowOptions::default(), |_, cx| cx.new(|_| SpinnerWindow)))
+        .await
+        .unwrap();
+    // X11 hides a new window until it maps it, which is after GPUI first draws it. The test
+    // platform opens every window shown, so this hides the window and draws it again.
+    cx.simulate_window_visibility_change(window.into(), WindowVisibility::Hidden);
+    window.update(cx, |_, window, _| window.refresh()).unwrap();
+    cx.run_until_parked();
+    let draws_after = |cx: &mut TestAppContext, elapsed| {
+        counter.take();
+        cx.executor().advance_clock(elapsed);
+        cx.run_until_parked();
+        counter.take().get(&window.window_id()).map_or(0, |work| work.draws)
+    };
+    let step = Duration::from_millis(100);
+    assert_eq!(draws_after(cx, step), 0);
+
+    counter.take();
+    cx.simulate_window_visibility_change(window.into(), WindowVisibility::Visible);
+    cx.run_until_parked();
+    assert_eq!(counter.take()[&window.window_id()].draws, 1);
+    assert_eq!(draws_after(cx, step), 1);
 }

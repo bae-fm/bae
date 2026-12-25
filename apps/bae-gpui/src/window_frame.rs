@@ -1,4 +1,4 @@
-use gpui::{TitlebarOptions, WindowDecorations, WindowOptions};
+use gpui::{Render, TitlebarOptions, WindowDecorations, WindowHandle, WindowOptions};
 
 pub(super) fn primary_options() -> WindowOptions {
     WindowOptions {
@@ -9,6 +9,26 @@ pub(super) fn primary_options() -> WindowOptions {
         window_decorations: cfg!(target_os = "linux").then_some(WindowDecorations::Client),
         ..Default::default()
     }
+}
+
+/// Opens one of the app's windows over what `build` makes. The window draws again each time the
+/// desktop starts showing it: GPUI draws nothing on that change, and what a hidden window drew
+/// is at rest.
+pub(super) fn open<V: Render>(
+    cx: &mut App,
+    options: WindowOptions,
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V> + 'static,
+) -> Task<gpui::Result<WindowHandle<V>>> {
+    cx.open_window(options, move |window, cx| {
+        window
+            .observe_window_visibility(|visibility, window, _| {
+                if visibility.is_visible() {
+                    window.refresh();
+                }
+            })
+            .detach();
+        build(window, cx)
+    })
 }
 
 mod placement;

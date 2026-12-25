@@ -12259,7 +12259,10 @@ fills change immediately and the pill on a track with unknown length holds
 still. A spinner advances in eight steps over 800 milliseconds, or over
 2.4 seconds with reduced motion. An unnamed spinner announces “Loading”.
 Shots freeze the indicators. A child window or sheet uses the parent's
-fixed motion setting unless it sets its own.
+fixed motion setting unless it sets its own. On Windows and Linux, spinners,
+progress fills and the logo also rest in a window that the desktop does not
+show. The window draws again each time the desktop starts showing it, the
+first time after it opens hidden included, and their motion starts then.
 
 On Windows and Linux, bae saves the order, widths and visibility of the
 Storage manager's columns on this computer, apart from the library's settings
