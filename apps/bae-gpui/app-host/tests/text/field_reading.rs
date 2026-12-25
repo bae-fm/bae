@@ -348,3 +348,21 @@ async fn end_among_spaces_past_a_wrapped_line_does_not_scroll_the_field(_cx: &mu
     assert_eq!(field.painted_caret(start.len()).top(), inside.top());
     assert_eq!(field.painted_caret(6), inside);
 }
+
+#[gpui::test]
+async fn ctrl_home_and_ctrl_end_go_to_the_whole_text_s_ends(_cx: &mut TestAppContext) {
+    let mut field = Field::open_wrapping(PARAGRAPH).await;
+    // A place on a line that is neither the first nor the last.
+    let (middle, end) = (100, PARAGRAPH.len());
+    field.place(middle);
+    field.keys("ctrl-home");
+    assert_eq!(field.selection(), (0, 0));
+    field.keys("ctrl-end");
+    assert_eq!(field.selection(), (end, end));
+    field.place(middle);
+    field.keys("ctrl-shift-home");
+    assert_eq!(field.selection(), (middle, 0));
+    field.place(middle);
+    field.keys("ctrl-shift-end");
+    assert_eq!(field.selection(), (middle, end));
+}

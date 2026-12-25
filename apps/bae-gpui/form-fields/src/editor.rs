@@ -605,6 +605,17 @@ impl TextEditor {
         self.select(Selection { anchor, head }, window, cx);
     }
 
+    /// Moves the caret to the start or the end of the whole text, or with `extend` selects to
+    /// there.
+    fn text_end(&mut self, end: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
+        if self.marked().is_some() {
+            return;
+        }
+        let head = if end { self.display_text().len() } else { 0 };
+        let anchor = if extend { self.selection().anchor } else { head };
+        self.select(Selection::new(anchor, head), window, cx);
+    }
+
     fn delete(&mut self, right: bool, window: &Window, cx: &mut Context<Self>) {
         if self.marked().is_some() {
             return;
