@@ -37,7 +37,9 @@ public struct MacSettingsAddDevice: View {
         MacSettingsAddDeviceContent(
             phase: pairing.phase,
             face: pairing.face,
-            busy: pairing.isDeciding,
+            // Read only while Add and Decline show, so a decision that ends
+            // after the request has gone runs nothing again.
+            busy: pairing.face.isRequest && pairing.isDeciding,
             error: pairing.decisionError,
             onApprove: {
                 pairing.decide(
