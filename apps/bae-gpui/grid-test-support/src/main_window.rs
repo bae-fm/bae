@@ -33,12 +33,7 @@ use crate::grid_fixture::{Albums, GridFixture};
 
 /// The grid of 40 albums in the main window of `size`, with its motions running at `hz`.
 async fn main_window(size: (f32, f32), hz: u32) -> GridFixture {
-    moving_main_window(Albums::flat(40), size, hz).await
-}
-
-/// The grid of `albums` in the main window of `size`, with its motions running at `hz`.
-async fn moving_main_window(albums: Albums, size: (f32, f32), hz: u32) -> GridFixture {
-    let mut fixture = still_main_window(albums, size).await;
+    let mut fixture = still_main_window(Albums::flat(40), size).await;
     fixture.show_at(hz);
     fixture.allow_motion();
     fixture

@@ -19,6 +19,7 @@ async fn opens_and_closes(size: (f32, f32)) {
     let mut fixture = GridFixture::open(Albums::covered(40)).await;
     fixture.resize(size.0, size.1);
     fixture.scroll_to_the_middle();
+    fixture.decode_covers();
     fixture.allow_motion();
     let rest = fixture.shown();
     let card = fixture.rows_of(&rest)[0][0];

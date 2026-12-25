@@ -10,7 +10,7 @@ use std::cmp::Ordering;
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
 use gpui::TestAppContext;
 
-use super::{bounds, first_column, main_window, moving_main_window, still_main_window, toggle};
+use super::{bounds, first_column, main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{Albums, GridFixture},
     grid_motion_frame::{
@@ -56,7 +56,16 @@ fn whole_rows(fixture: &GridFixture, frame: &BridgeAlbumGridFrame) -> Vec<Vec<&'
 }
 
 async fn run(size: (f32, f32), place: Place, open: Opened) {
-    let mut fixture = moving_main_window(Albums::covered(40), size, 60).await;
+    let mut fixture = still_main_window(Albums::covered(40), size).await;
+    if matches!(open, Opened::None) {
+        // The cards have one size beside the open pane and another without it.
+        for opening in [true, false] {
+            toggle(&mut fixture, opening);
+            fixture.settle();
+            fixture.decode_covers();
+        }
+    }
+    fixture.allow_motion();
     match place {
         Place::Top => {}
         Place::Middle => fixture.scroll(MIDDLE),

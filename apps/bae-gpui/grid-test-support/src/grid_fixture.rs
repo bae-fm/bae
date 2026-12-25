@@ -15,9 +15,10 @@ use bae_gpui_album_grid::{AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, Gp
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
-    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
+    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeError, BridgeErrorCategory,
+    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -171,6 +172,8 @@ pub(crate) struct GridFixture {
     settling: Settling,
     count: UnansweredCount,
     images: ImageStore<FakeImages>,
+    /// The covers of the albums the fixture opened with.
+    covers: Vec<BridgeCoverImageSource>,
     pub(crate) ui: Entity<UiStore>,
     grouped: Rc<Cell<bool>>,
     slot: Entity<AlbumGridListSlot>,
@@ -353,7 +356,7 @@ impl GridFixture {
         let library =
             Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
         let pictures = FakeImages::new(line.clone());
-        albums.answer_covers(&pictures);
+        let covers = albums.answer_covers(&pictures);
         let images = ImageStore::new(Arc::new(pictures.clone()), app.cx.executor());
         let preferences = tempfile::tempdir().unwrap();
         let count = UnansweredCount::default();
@@ -403,6 +406,7 @@ impl GridFixture {
             settling,
             count,
             images,
+            covers,
             ui,
             grouped,
             slot,
