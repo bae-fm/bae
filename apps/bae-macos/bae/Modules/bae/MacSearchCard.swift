@@ -34,7 +34,7 @@ struct MacSearchCard: View {
             if results.found {
                 ContentSizedScrollView(
                     maxHeight: 455,
-                    onMeasure: { _ in measured = true }
+                    onMeasure: { measured = true }
                 ) {
                     resultsList(results)
                 }
