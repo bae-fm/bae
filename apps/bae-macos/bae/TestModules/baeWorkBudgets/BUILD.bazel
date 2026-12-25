@@ -214,6 +214,7 @@ bae_swift_test_library(
         "WorkBudgets+ToggleQueueFromViewMenu.swift",
         "WorkBudgets+ToggleSettingsMcp.swift",
         "WorkBudgets+ToggleSettingsSubsonic.swift",
+        "WorkBudgets+TurnExceptions.swift",
         "WorkBudgets+TurnOffQueueShuffle.swift",
         "WorkBudgets+TurnOnQueueShuffle.swift",
         "WorkBudgets+TypeSearch.swift",
