@@ -185,3 +185,120 @@ final class HistoryScreenTests: HostedTestCase {
         )
     }
 }
+
+/// What stays on screen as plays arrive, and as another choice of whose
+/// plays replaces the list, under a scrolled History.
+extension HistoryScreenTests {
+    @MainActor
+    func testAPlayThatArrivesAboveLeavesTheTopRowInPlace() async throws {
+        let (screen, library) = try await history(
+            FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),
+            showing: .button(containing: "Track 1-01")
+        )
+        try await screen.scroll(600)
+        try await screen.untilSettled("History to scroll")
+        let before = try await screen.element(.button(containing: "Track 1-14")).frame
+
+        let over = try await screen.performing(
+            .history(.playArrivesAbove),
+            settling: "History to take the new play"
+        ) {
+            library.handle.publishHistory(
+                [HistoryFixture.laterPlay] + HistoryFixture.manyPlays
+            )
+        }
+
+        let after = try XCTUnwrap(screen.find(.button(containing: "Track 1-14"))).frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        // The new play is above the screen.
+        try await screen.scroll(-700, step: -8)
+        _ = try await screen.element(.button(containing: "Track 4-01"))
+    }
+
+    @MainActor
+    func testAPlayThatArrivesBehindAnAlbumLeavesTheTopRowInPlace() async throws {
+        let (screen, library) = try await history(
+            FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),
+            showing: .button(containing: "Track 1-01")
+        )
+        try await screen.scroll(600)
+        try await screen.untilSettled("History to scroll")
+        let row = try await screen.element(.button(containing: "Track 1-14"))
+        let before = row.frame
+        try await screen.activate(row)
+        try await screen.untilSettled("the album to list its tracks") {
+            screen.work.work(of: "AlbumTrackRow") != nil
+        }
+
+        library.handle.publishHistory([HistoryFixture.laterPlay] + HistoryFixture.manyPlays)
+        try await screen.untilSettled("History to take the new play")
+        let over = try await screen.performing(
+            .history(.backFromPlayedAlbum),
+            settling: "History to return"
+        ) {
+            try await screen.tap(.button("History"))
+        }
+
+        let after = try await screen.element(.button(containing: "Track 1-14")).frame
+        XCTAssertEqual(after.minY, before.minY, accuracy: 0.5)
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
+            ["everyone", "everyone"]
+        )
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    @MainActor
+    func testAtItsTopHistoryShowsAPlayThatArrives() async throws {
+        let (screen, library) = try await history(
+            FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),
+            showing: .button(containing: "Track 1-01")
+        )
+        let first = try await screen.element(.button(containing: "Track 1-01")).frame
+
+        let over = try await screen.performing(
+            .history(.playArrivesAtTop),
+            settling: "History to take the new play"
+        ) {
+            library.handle.publishHistory(
+                [HistoryFixture.laterPlay] + HistoryFixture.manyPlays
+            )
+        }
+
+        let arrived = try XCTUnwrap(screen.find(.button(containing: "Track 4-01"))).frame
+        XCTAssertEqual(arrived.minY, first.minY, accuracy: 0.5)
+        let second = try XCTUnwrap(screen.find(.button(containing: "Track 1-01"))).frame
+        XCTAssertGreaterThan(second.minY, arrived.minY)
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+
+    @MainActor
+    func testAPersonsPlaysShowFromTheFirstOne() async throws {
+        let (screen, library) = try await history(
+            FakeHistory(plays: HistoryFixture.manyPlays, people: HistoryFixture.people),
+            showing: .button(containing: "Track 1-01")
+        )
+        let first = try await screen.element(.button(containing: "Track 1-01")).frame
+        try await screen.scroll(600)
+        try await screen.tap(.button("Everyone"))
+        _ = try await screen.element(.button(HistoryFixture.ana.name))
+        let over = try await screen.counting("choosing Ana in a scrolled History's menu") {
+            try await screen.tap(.button(HistoryFixture.ana.name))
+            try await screen.untilSettled("History to name Ana") {
+                screen.find(.button(HistoryFixture.ana.name)) != nil
+            }
+            return WorkBudgets.overBudget(
+                .history(.showAPersonsPlaysWhenScrolled),
+                counter: screen.work
+            )
+        }
+        let shown = try await screen.element(.button(containing: "Track 1-01")).frame
+        XCTAssertEqual(shown.minY, first.minY, accuracy: 0.5)
+        XCTAssertEqual(
+            library.line.calls.all.filter { $0.name == "listView.history" }.map(\.arguments),
+            ["everyone", HistoryFixture.ana.member]
+        )
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+}

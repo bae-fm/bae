@@ -13,7 +13,10 @@ import SwiftUI
 /// plays it shows and offers Everyone and each person by name, which the
 /// list's count carries. Each play is the track row with the track menu: its
 /// time, cover, title, credit line and album, the picture of who played it
-/// and its length. A tap opens the track's album at the track.
+/// and its length. A tap opens the track's album at the track. As plays come
+/// or go above the rows on screen, those stay where they are, and at its top
+/// History shows the plays that arrive. Another choice of whose plays shows
+/// from the first one.
 public struct IosHistoryPage: View {
     @CountsBody(IosHistoryPage.self)
     private var countsBody
@@ -46,6 +49,10 @@ public struct IosHistoryPage: View {
                     HistoryContents(store: store)
                         .iosFillsScrollView()
                 }
+                .keepsTopRow(
+                    list: { store.shown?.epoch },
+                    revision: { store.contentRevision }
+                )
             }
             // The track's height is a lower bound even when a day heading
             // or large text makes a row taller.
@@ -124,7 +131,14 @@ private struct HistoryContents: View {
                     }
                 ) {
                     TrackMenuOpenerHost { opener in
-                        HistoryPlays(store: store, epoch: shown.epoch, opener: opener)
+                        CalendarDayReader { now in
+                            HistoryPlays(
+                                store: store,
+                                epoch: shown.epoch,
+                                now: now,
+                                opener: opener
+                            )
+                        }
                     }
                 }
             }
@@ -172,27 +186,33 @@ private struct HistoryPlays: View {
 
     let store: HistoryStore
     let epoch: LoadEpoch
+    /// The moment every day heading words Today and Yesterday against.
+    let now: Date
     let opener: TrackMenuOpener
 
     var body: some View {
-        CalendarDayReader { now in
-            LazyVStack(spacing: 0) {
-                if let positionCount = store.positionCount {
-                    ForEach(0..<positionCount, id: \.self) { position in
-                        let rowID = RowLoadID(epoch: epoch, index: position)
-                        row(store.row(at: position), now: now)
-                            .task(id: rowID) {
-                                await store.hold(rowID)
-                            }
-                    }
+        // Read here, so that each delivery gives the rows their ids again.
+        let delivered = store.delivered
+        LazyVStack(spacing: 0) {
+            if let positionCount = store.positionCount {
+                let places = ListPlace.places(in: epoch, count: positionCount) {
+                    delivered?.row(at: $0)?.id
+                }
+                ForEach(places) { place in
+                    row(store.row(at: place.load.index))
+                        .keptRow(id: place.id)
+                        .task(id: place.load) {
+                            await store.hold(place.load)
+                        }
                 }
             }
         }
+        .scrollTargetLayout()
         .countsLayout(countsBody)
     }
 
     @ViewBuilder
-    private func row(_ play: BridgeHistoryPlay?, now: Date) -> some View {
+    private func row(_ play: BridgeHistoryPlay?) -> some View {
         if let play {
             VStack(spacing: 0) {
                 if play.opensDay {

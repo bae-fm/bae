@@ -152,6 +152,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+PickPersonCatalogRecord.swift",
         "WorkBudgets+PickPersonLinkSource.swift",
         "WorkBudgets+PickPersonNameSource.swift",
+        "WorkBudgets+PlayArrivesInHistory.swift",
         "WorkBudgets+PreviewPersonMerge.swift",
         "WorkBudgets+RemoveFromQueue.swift",
         "WorkBudgets+RemoveLibrary.swift",

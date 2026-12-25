@@ -39,6 +39,28 @@ enum HistoryFixture {
         ),
     ]
 
+    /// Ana's plays of the first three discs' tracks on one day, newest first,
+    /// which fill more than the screen.
+    static let manyPlays = FakeAlbumPage.twelveDiscTrackCounts.prefix(3).enumerated()
+        .flatMap { disc, count in
+            (1...count).map { play(of: "\(disc + 1)-\($0)", at: (17, 0)) }
+        }
+
+    /// A play that starts after `manyPlays`.
+    static let laterPlay = play(of: "4-1", at: (19, 0))
+
+    private static func play(of track: String, at time: (hour: Int, minute: Int))
+        -> BridgeHistoryPlay
+    {
+        FakeHistory.play(
+            of: .twelveDiscs,
+            trackId: "\(FakeAlbumPage.twelveDiscsId)-\(track)",
+            by: ana,
+            on: newerDay,
+            at: time
+        )
+    }
+
     static let withPlays = FakeHistory(plays: plays, people: people)
     static let withoutPlays = FakeHistory(plays: [], people: people)
 }

@@ -61,11 +61,11 @@ extension EnvironmentValues {
 extension View {
     /// Keep the scroll view's top row in place as rows come or go above it:
     /// each time `revision` changes, the `keptRow`s on screen stay where they
-    /// are. When `list`, the list the rows are of, changes, the rows show from
-    /// the first one. A scroll view that `staysAtTop` stays there while it is
-    /// at its top. A scroll view that starts at `offset` has no
-    /// `scrollTargetLayout`, with which SwiftUI leaves the top inset out of
-    /// the offset.
+    /// are. When another `list` takes the place of the one the rows are of,
+    /// its rows show from the first one. A scroll view that `staysAtTop`
+    /// stays there while it is at its top. A scroll view that starts at
+    /// `offset` has no `scrollTargetLayout`, with which SwiftUI leaves the top
+    /// inset out of the offset.
     public func keepsTopRow<Revision: Equatable>(
         from offset: Double? = nil,
         staysAtTop: Bool = true,
@@ -95,12 +95,23 @@ private struct KeptRow<ID: Hashable & Sendable>: ViewModifier {
     @Environment(\.keptRows)
     private var rows
 
+    /// Where the row last stood. A row under a pushed page disappears, and
+    /// appears again where it was with no geometry change to report.
+    @State
+    private var frame: CGRect?
+
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .scrollView)
             } action: {
+                frame = $0
                 rows?.place(id, at: $0)
+            }
+            .onAppear {
+                if let frame {
+                    rows?.place(id, at: frame)
+                }
             }
             .onDisappear { rows?.remove(id) }
     }
@@ -163,7 +174,10 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
                 if old.list == new.list {
                     rows.keepTopRow(&position, staysAtTop: staysAtTop)
                 }
-                else {
+                // A scroll view at its top shows the new list from the first
+                // row already. A position set for it would be applied again
+                // when the scroll view returns from under a pushed page.
+                else if !rows.atTop {
                     position.scrollTo(edge: .top)
                 }
             }

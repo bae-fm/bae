@@ -24,9 +24,15 @@ extension WorkBudgets {
         .history(.open): 369,
         .history(.openEmpty): 240,
         .history(.showAPersonsPlays): 139,
+        // The chosen person's list is long, so a screenful of its rows, each
+        // with a cover and a picture, replaces the rows on screen.
+        .history(.showAPersonsPlaysWhenScrolled): 558,
         .history(.showAPersonWithNoPlays): 144,
         .history(.openPlayedAlbum): 548,
+        .history(.backFromPlayedAlbum): 185,
         .history(.changeDay): 0,
+        .history(.playArrivesAbove): 181,
+        .history(.playArrivesAtTop): 143,
         .openLibraries: 345,
         .leaveLibraries: 128,
         .openLibraryDetails: 481,
