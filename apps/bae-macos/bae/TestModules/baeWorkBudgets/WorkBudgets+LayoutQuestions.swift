@@ -290,7 +290,11 @@ extension WorkBudgets {
         .goToNowPlaying: 0,
         // The picker's words, and the popover's face, backdrop and shadow.
         .openPlayOn: 47,
-        .pairAirPlayPinThenPassword: 198,
+        .pairAirPlayPinThenPassword: 190,
+        .pairAirPlayRefusedPin: 148,
+        .pairAirPlayRefusedPassword: 161,
+        .undoAirPlayPin: 0,
+        .redoAirPlayPin: 0,
         // The cover and play button take their intrinsic sizes on both
         // paths into the queue. The text takes the remaining width.
         .openQueuePane: 118,

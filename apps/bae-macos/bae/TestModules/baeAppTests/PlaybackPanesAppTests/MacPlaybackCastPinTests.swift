@@ -2,11 +2,9 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import FakeCore
-import Observation
 import SwiftUI
 import Testing
 
-@testable import NowPlaying
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -23,24 +21,27 @@ import Testing
 struct MacPlaybackCastPinTests {
     @Test("a refused PIN keeps the keyboard with the PIN selected")
     func refusedPinKeepsTheKeyboard() async throws {
-        try await expectRefusedCodeSelected(.pin, typed: "4821")
+        try await expectRefusedCodeSelected(
+            .pin,
+            typed: "4821",
+            retyped: "7302",
+            pairing: .pairAirPlayRefusedPin
+        )
     }
 
     @Test("a refused password keeps the keyboard with the password selected")
     func refusedPasswordKeepsTheKeyboard() async throws {
-        try await expectRefusedCodeSelected(.password, typed: "gardenwall")
+        try await expectRefusedCodeSelected(
+            .password,
+            typed: "gardenwall",
+            retyped: "riverstone",
+            pairing: .pairAirPlayRefusedPassword
+        )
     }
 
-    @Test("a password asked for after a PIN starts empty")
-    func aPasswordAfterAPinStartsEmpty() async throws {
-        let requests = [BridgeAirPlayCode.pin, .password]
-            .map {
-                BridgeAirPlayCodeRequest(
-                    code: $0,
-                    why: .firstPairing,
-                    lastTry: nil
-                )
-            }
+    @Test("a password asked for after a PIN starts empty with the keyboard")
+    func aPasswordAfterAPinStartsEmptyWithTheKeyboard() async throws {
+        let requests = [Self.request(.pin), Self.request(.password)]
         try await Self.pairing(requests) { run, line, sheet in
             try HostedInput.type("4821", in: sheet)
             let pair = try await run.layerControl(
@@ -62,12 +63,119 @@ struct MacPlaybackCastPinTests {
                     run: run
                 )
             }
+            try await Self.cancel(run)
+        }
+    }
+
+    @Test("Undo and Redo change the PIN that Pair sends")
+    func undoAndRedoChangeThePin() async throws {
+        try await Self.pairing([Self.request(.pin)]) { run, line, sheet in
+            try HostedInput.type("4821", in: sheet)
+
+            try await run.checkPlaybackInteraction(
+                .undoAirPlayPin,
+                on: line
+            ) {
+                try HostedInput.undo(in: sheet)
+            } shows: { () throws in
+                #expect(Self.editor(in: sheet)?.string == "")
+                let nodes = try AccessibilityTree.layerNodes(in: sheet)
+                #expect(Self.pairIsOff(nodes, run: run), "Pair is off")
+            }
+            try await run.checkPlaybackInteraction(
+                .redoAirPlayPin,
+                on: line
+            ) {
+                try HostedInput.redo(in: sheet)
+            } shows: {
+                #expect(Self.editor(in: sheet)?.string == "4821")
+            }
+            try await Self.expectPairSends("4821", run: run)
+        }
+    }
+
+    @Test("Undo takes the digits back after a typed letter")
+    func undoAfterADroppedLetter() async throws {
+        try await Self.pairing([Self.request(.pin)]) { run, line, sheet in
+            try HostedInput.type("4x8", in: sheet)
+            #expect(Self.editor(in: sheet)?.string == "48")
+
+            try await run.checkPlaybackInteraction(
+                .undoAirPlayPin,
+                on: line
+            ) {
+                try HostedInput.undo(in: sheet)
+            } shows: {
+                #expect(Self.editor(in: sheet)?.string == "")
+            }
+            try await run.checkPlaybackInteraction(
+                .redoAirPlayPin,
+                on: line
+            ) {
+                try HostedInput.redo(in: sheet)
+            } shows: {
+                #expect(Self.editor(in: sheet)?.string == "48")
+            }
+            try HostedInput.type("21", in: sheet)
+            try await Self.expectPairSends("4821", run: run)
+        }
+    }
+
+    /// Sends `typed`, has the receiver refuse it, checks that the field has
+    /// the keyboard with all of `typed` selected, and that typing `retyped`
+    /// replaces it.
+    private func expectRefusedCodeSelected(
+        _ code: BridgeAirPlayCode,
+        typed: String,
+        retyped: String,
+        pairing interaction: baeWorkBudgets.Interaction
+    ) async throws {
+        let requests = [
+            Self.request(code),
+            Self.request(code, lastTry: .wrongCode),
+        ]
+        try await Self.pairing(requests) { run, line, sheet in
+            try HostedInput.type(typed, in: sheet)
+            #expect(
+                Self.editor(in: sheet)?.string == typed,
+                "the field takes the keyboard as the sheet opens"
+            )
+            let pair = try await run.layerControl(
+                named: "Pair",
+                "the sheet's Pair button"
+            )
+            // Holds the receiver's answer to the code that Pair sends.
+            line.hold(call: "castTo")
+            try await run.checkPlaybackInteraction(interaction, on: line) {
+                try run.press(pair)
+                try await run.settled()
+                #expect(
+                    Self.editor(in: sheet) == nil,
+                    "the field is off while the code is out"
+                )
+                #expect(line.handOnHeld(call: "castTo"))
+            } shows: { () throws in
+                let editor = try #require(Self.editor(in: sheet))
+                #expect(editor.string == typed)
+                #expect(
+                    editor.selectedRange
+                        == NSRange(location: 0, length: typed.utf16.count)
+                )
+                let refused = try #require(requests[1].localizedFieldLine)
+                #expect(try run.layerWords(in: sheet).contains(refused))
+                #expect(
+                    run.app.handle.fakePlayback.airPlayCodesEntered == [typed]
+                )
+            }
+            try HostedInput.type(retyped, in: sheet)
+            try await run.settled()
+            #expect(Self.editor(in: sheet)?.string == retyped)
+            try await Self.cancel(run)
         }
     }
 
     /// Casts to the Kitchen receiver from **Play on…**, whose pairing asks for
-    /// each of `requests`, runs `body` on the sheet that asks, and then
-    /// cancels it.
+    /// each of `requests`, and runs `body` on the sheet that asks.
     private static func pairing(
         _ requests: [BridgeAirPlayCodeRequest],
         _ body: (GridWindow, OwedAnswers, NSWindow) async throws -> Void
@@ -92,20 +200,42 @@ struct MacPlaybackCastPinTests {
                     line,
                     try #require(run.window.attachedSheet)
                 )
-                try run.press(
-                    try await run.layerControl(
-                        named: "Cancel",
-                        "the sheet's Cancel button"
-                    )
-                )
-                try await run.settled("the sheet to close") {
-                    run.window.attachedSheet == nil
-                }
             }
         }
     }
 
-    /// Expects `sheet` to ask `request` with nothing in its password field.
+    /// Presses the sheet's Cancel, for a test whose cast still asks.
+    private static func cancel(_ run: GridWindow) async throws {
+        try run.press(
+            try await run.layerControl(
+                named: "Cancel",
+                "the sheet's Cancel button"
+            )
+        )
+        try await run.settled("the sheet to close") {
+            run.window.attachedSheet == nil
+        }
+    }
+
+    /// Presses Pair, and expects the cast to take `code` and close the sheet.
+    private static func expectPairSends(
+        _ code: String,
+        run: GridWindow
+    ) async throws {
+        try run.press(
+            try await run.layerControl(
+                named: "Pair",
+                "the sheet's Pair button"
+            )
+        )
+        try await run.settled("the sheet to close") {
+            run.window.attachedSheet == nil
+        }
+        #expect(run.app.handle.fakePlayback.airPlayCodesEntered == [code])
+    }
+
+    /// Expects `sheet` to ask `request` with nothing in its password field,
+    /// which has the keyboard.
     private static func expectEmptyPassword(
         asking request: BridgeAirPlayCodeRequest,
         in sheet: NSWindow,
@@ -115,103 +245,24 @@ struct MacPlaybackCastPinTests {
             try run.layerWords(in: sheet)
                 .contains(request.localizedMessage(receiver: kitchen.name))
         )
-        let nodes = try AccessibilityTree.layerNodes(in: sheet)
-        let field = try #require(
-            nodes.first { $0.role == "AXTextField" },
-            "no password field: \(nodes)"
+        let editor = try #require(
+            editor(in: sheet),
+            "the keyboard is at \(String(describing: sheet.firstResponder))"
         )
-        guard case .text(let entered) = field.value else {
-            Issue.record("the password field has no value: \(field)")
-            return
-        }
-        #expect(entered == "")
+        #expect(editor.delegate is NSSecureTextField)
+        #expect(editor.string == "")
         // A PIN left in the field would turn Pair on.
-        #expect(
-            nodes.contains {
-                $0.role == "AXButton" && run.names($0).contains("Pair")
-                    && !$0.enabled
-            }
-        )
+        let nodes = try AccessibilityTree.layerNodes(in: sheet)
+        #expect(pairIsOff(nodes, run: run))
     }
 
-    @Test("Undo and Redo change the PIN that Pair sends")
-    func undoAndRedoChangeThePin() async throws {
-        var paired: [String] = []
-        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
-        try await SnapshotTestSupport.withHostedWindow(
-            AskingSheet(asking: asking, typed: "482") { paired.append($0) }
-                .environment(BugReports.recording()),
-            size: NSSize(width: 420, height: 260)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            try HostedInput.keyDown(.rightArrow, in: window)
-            try HostedInput.type("1", in: window)
-            try await SnapshotTestSupport.settle(host)
-
-            try HostedInput.undo(in: window)
-            try await SnapshotTestSupport.settle(host)
-            #expect(Self.editor(in: window)?.string == "482")
-            try HostedInput.keyEquivalent(.return, in: host)
-            #expect(paired.isEmpty, "Pair is off with a digit short")
-
-            try HostedInput.redo(in: window)
-            try await SnapshotTestSupport.settle(host)
-            try HostedInput.keyEquivalent(.return, in: host)
-            #expect(paired == ["4821"])
-        }
-    }
-
-    @Test("Undo takes the digits back after a typed letter")
-    func undoAfterADroppedLetter() async throws {
-        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
-        try await SnapshotTestSupport.withHostedWindow(
-            AskingSheet(asking: asking, typed: "")
-                .environment(BugReports.recording()),
-            size: NSSize(width: 420, height: 260)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            try HostedInput.type("4x8", in: window)
-            #expect(Self.editor(in: window)?.string == "48")
-            try HostedInput.undo(in: window)
-            #expect(Self.editor(in: window)?.string == "")
-            try HostedInput.redo(in: window)
-            #expect(Self.editor(in: window)?.string == "48")
-        }
-    }
-
-    /// Sends `typed`, has the receiver refuse it, and checks that the field
-    /// has the keyboard with all of `typed` selected.
-    private func expectRefusedCodeSelected(
-        _ code: BridgeAirPlayCode,
-        typed: String
-    ) async throws {
-        let asking = Asking(Self.sheet(code, lastTry: nil, pairing: false))
-        try await SnapshotTestSupport.withHostedWindow(
-            AskingSheet(asking: asking, typed: typed)
-                .environment(BugReports.recording()),
-            size: NSSize(width: 420, height: 260)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            #expect(
-                Self.editor(in: window)?.string == typed,
-                "the field takes the keyboard as the sheet opens"
-            )
-
-            asking.sheet = Self.sheet(code, lastTry: nil, pairing: true)
-            try await SnapshotTestSupport.settle(host)
-            #expect(
-                Self.editor(in: window) == nil,
-                "the field is off while the code is out"
-            )
-
-            asking.sheet = Self.sheet(code, lastTry: .wrongCode, pairing: false)
-            try await SnapshotTestSupport.settle(host)
-            let editor = try #require(Self.editor(in: window))
-            #expect(editor.string == typed)
-            #expect(
-                editor.selectedRange
-                    == NSRange(location: 0, length: typed.utf16.count)
-            )
+    private static func pairIsOff(
+        _ nodes: [AccessibilityTree.Node],
+        run: HarnessWindow
+    ) -> Bool {
+        nodes.contains {
+            $0.role == "AXButton" && run.names($0).contains("Pair")
+                && !$0.enabled
         }
     }
 
@@ -232,47 +283,14 @@ struct MacPlaybackCastPinTests {
         takesVolume: true
     )
 
-    private static func sheet(
+    private static func request(
         _ code: BridgeAirPlayCode,
-        lastTry: BridgeAirPlayCodeRefused?,
-        pairing: Bool
-    ) -> CastStart.CodeSheet {
-        .drawn(
-            BridgeAirPlayCodeRequest(
-                code: code,
-                why: .firstPairing,
-                lastTry: lastTry
-            ),
-            of: kitchen,
-            pairing: pairing
-        )
-    }
-}
-
-/// What the receiver asks, which the test moves through a pairing.
-@MainActor
-@Observable
-private final class Asking {
-    var sheet: CastStart.CodeSheet
-
-    init(_ sheet: CastStart.CodeSheet) {
-        self.sheet = sheet
-    }
-}
-
-/// The pairing sheet for what `asking` holds, its field first holding
-/// `typed`.
-private struct AskingSheet: View {
-    let asking: Asking
-    let typed: String
-    var onPair: (String) -> Void = { _ in }
-
-    var body: some View {
-        MacPlaybackCastPin(
-            sheet: asking.sheet,
-            typed: typed,
-            onPair: onPair,
-            onCancel: {}
+        lastTry: BridgeAirPlayCodeRefused? = nil
+    ) -> BridgeAirPlayCodeRequest {
+        BridgeAirPlayCodeRequest(
+            code: code,
+            why: .firstPairing,
+            lastTry: lastTry
         )
     }
 }

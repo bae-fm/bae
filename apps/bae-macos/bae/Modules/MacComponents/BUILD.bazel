@@ -101,7 +101,6 @@ bae_swift_library(
         "NSHostingView+Intrinsic.swift",
         "NSScrollView+ClipViewChanges.swift",
         "NSTableView+Presentation.swift",
-        "OnTurnedOff.swift",
         "OutputTarget.swift",
         "PictureTile.swift",
         "PlaylistPicture.swift",

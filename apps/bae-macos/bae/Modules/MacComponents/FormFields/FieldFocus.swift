@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// A text field's pending request to take the keyboard: served at once when
 /// the field is in a window, else as soon as it is put in one, by the
@@ -40,6 +41,32 @@ public final class FieldFocus {
         }
         pending = false
         window.makeFirstResponder(field)
+    }
+}
+
+/// Asks `focus` for the keyboard each time the content is on: as it appears,
+/// and again when it turns back on, since turning a field off takes the
+/// keyboard from it and AppKit gives it back to no field. The modifier asks
+/// from outside the view update, where the field can report to SwiftUI's
+/// state that it has the keyboard.
+private struct TakesKeyboardWhenOn: ViewModifier {
+    @Environment(\.isEnabled)
+    private var isEnabled
+
+    let focus: FieldFocus?
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isEnabled, initial: true) { _, enabled in
+            if enabled { focus?.request() }
+        }
+    }
+}
+
+extension View {
+    /// The view, having its field take the keyboard through `focus` whenever
+    /// it is on; `nil` for a field that doesn't.
+    public func takesKeyboardWhenOn(_ focus: FieldFocus?) -> some View {
+        modifier(TakesKeyboardWhenOn(focus: focus))
     }
 }
 

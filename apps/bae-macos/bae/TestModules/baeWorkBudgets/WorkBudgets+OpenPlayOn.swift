@@ -30,4 +30,47 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let pairAirPlayRefusedPinExceptions = exceptions(
+        of: .pairAirPlayRefusedPin,
+        [
+            (
+                "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused PIN.",
+                [
+                    "MacButton": [.body: 6],
+                    "MacMainWindow": [.body: 2],
+                    "MacMainWindowContainer": [.body: 2],
+                    "MacPinField": [.body: 2],
+                    "MacPlaybackCastCodeEntry": [.body: 3],
+                    "MacPlaybackCastPin": [.body: 2],
+                    "MacSheet": [.body: 3],
+                    "MacSheetFooter": [.body: 3],
+                    "ModalHosted": [.body: 6],
+                    "PlaybackFailureAlert": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let pairAirPlayRefusedPasswordExceptions = exceptions(
+        of: .pairAirPlayRefusedPassword,
+        [
+            (
+                "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused password.",
+                [
+                    "FieldColumn": [.body: 2],
+                    "MacButton": [.body: 6],
+                    "MacMainWindow": [.body: 2],
+                    "MacMainWindowContainer": [.body: 2],
+                    "MacPlaybackCastCodeEntry": [.body: 3],
+                    "MacPlaybackCastPin": [.body: 2],
+                    "MacSheet": [.body: 3],
+                    "MacSheetFooter": [.body: 3],
+                    "MacTextField": [.body: 2],
+                    "ModalHosted": [.body: 6],
+                    "PlaybackFailureAlert": [.body: 2],
+                ]
+            )
+        ]
+    )
 }

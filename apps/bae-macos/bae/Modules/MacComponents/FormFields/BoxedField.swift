@@ -32,11 +32,20 @@ public struct BoxedField<Focus: Hashable>: View {
     let contentType: NSTextContentType?
     let owner: FocusOwner
 
+    /// The focus of a field that owns it. This body hands it on and reads
+    /// nothing of it, so a change to it runs this body no more.
+    @State
+    private var ownFocus = OwnFocus()
+
     public var body: some View {
         Group {
             let box =
                 editor.modifier(
-                    BoxedFieldFocus(owner: owner, invalid: invalid)
+                    BoxedFieldFocus(
+                        owner: owner,
+                        ownFocus: ownFocus,
+                        invalid: invalid
+                    )
                 )
             if let placeholder {
                 box.accessibilityLabel(Text(placeholder))
@@ -48,13 +57,15 @@ public struct BoxedField<Focus: Hashable>: View {
         .countsLayout(countsBody)
     }
 
-    private var editor: some View {
-        BoxedTextEditor(
+    private var editor: BoxedTextEditor {
+        var editor = BoxedTextEditor(
             text: text.binding,
             kind: secret ? .secret : .plain(),
             placeholder: placeholder.map { String(localized: $0) },
             contentType: contentType
         )
+        if case .own = owner { editor.ownFocus = ownFocus }
+        return editor
     }
 
     /// A field that owns its focus, and takes the keyboard whenever it is
@@ -94,39 +105,45 @@ public struct BoxedField<Focus: Hashable>: View {
     }
 }
 
-/// Gives the editor its focus binding, puts it in the frame of a line of body
-/// type, and draws the chrome round that line, ringed while the field has the
-/// focus. The focus binding goes on the editor itself: on a view round it,
-/// SwiftUI does not learn that the AppKit field took the keyboard.
+/// The focus of a field that owns it.
+@MainActor
+@Observable
+final class OwnFocus {
+    /// Whether the person is typing in the field, as its editor reports.
+    var editing = false
+    /// What the field takes the keyboard through.
+    let keyboard = FieldFocus()
+}
+
+/// Gives the editor its focus, puts it in the frame of a line of body type,
+/// and draws the chrome round that line, ringed while the field has the focus.
+/// A field that owns its focus draws the ring from `ownFocus`. A caller's
+/// focus binding goes on the editor itself: on a view round it, SwiftUI does
+/// not learn that the AppKit field took the keyboard.
 private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     let owner: BoxedField<Focus>.FocusOwner
+    let ownFocus: OwnFocus
     let invalid: Bool
 
-    @FocusState
-    private var ownFocus: Bool
     @Environment(\.isEnabled)
     private var isEnabled
 
-    init(owner: BoxedField<Focus>.FocusOwner, invalid: Bool) {
+    init(
+        owner: BoxedField<Focus>.FocusOwner,
+        ownFocus: OwnFocus,
+        invalid: Bool
+    ) {
         self.owner = owner
+        self.ownFocus = ownFocus
         self.invalid = invalid
     }
 
     func body(content: Content) -> some View {
         switch owner {
         case .own(let whenOn):
-            // SwiftUI's state gives the field the keyboard: a field that
-            // takes it from AppKit as it enters its window does so before
-            // SwiftUI follows it, and draws no ring.
-            chrome(
-                content
-                    .focused($ownFocus)
-                    .task { if whenOn, isEnabled { ownFocus = true } }
-                    .onChange(of: isEnabled) { _, on in
-                        if whenOn, on { ownFocus = true }
-                    },
-                focused: ownFocus
-            )
+            chrome(content, focused: ownFocus.editing)
+                .takesKeyboardWhenOn(whenOn ? ownFocus.keyboard : nil)
+                .onTurnedOff { ownFocus.editing = false }
         case .shared(let binding, let value):
             chrome(
                 content.focused(binding, equals: value),

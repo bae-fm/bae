@@ -24,6 +24,9 @@ public struct BoxedTextEditor: NSViewRepresentable {
     /// `FocusState` owns the focus passes none and applies `focused` to the
     /// editor.
     var focused: Binding<Bool>?
+    /// The focus of a `BoxedField` that owns it: the field reports its
+    /// editing there, and takes the keyboard when it is asked to there.
+    var ownFocus: OwnFocus?
     var placeholder: String?
     /// What assistive technology calls the field.
     var name: String?
@@ -74,6 +77,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
         switch kind {
         case .secret:
             let secure = SecureEditorField(onEditingChange: reportEditing)
+            secure.focus = ownFocus?.keyboard
             field = secure
             cell = InsetSecureTextFieldCell(
                 accent: accent,
@@ -83,6 +87,7 @@ public struct BoxedTextEditor: NSViewRepresentable {
             let editor = UndimmedTextField()
             editor.onEditingChange = reportEditing
             editor.rewrite = rewrite
+            editor.focus = ownFocus?.keyboard
             field = editor
             cell = EditedInsetTextFieldCell(
                 accent: accent,
@@ -98,6 +103,9 @@ public struct BoxedTextEditor: NSViewRepresentable {
 
     private func onEditingChange(_ coordinator: Coordinator) -> (Bool) -> Void {
         { [coordinator] editing in
+            if let own = coordinator.parent.ownFocus, own.editing != editing {
+                own.editing = editing
+            }
             guard let focused = coordinator.parent.focused else { return }
             if focused.wrappedValue != editing {
                 focused.wrappedValue = editing
@@ -226,6 +234,10 @@ public struct BoxedTextEditor: NSViewRepresentable {
     /// characters shown as dots.
     final class SecureEditorField: NSSecureTextField, EditingField {
         let onEditingChange: (Bool) -> Void
+        /// Served as `FocusingTextField` serves its own.
+        var focus: FieldFocus? {
+            didSet { focus?.attach(self) }
+        }
 
         init(onEditingChange: @escaping (Bool) -> Void) {
             self.onEditingChange = onEditingChange
@@ -234,6 +246,11 @@ public struct BoxedTextEditor: NSViewRepresentable {
 
         @available(*, unavailable)
         required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            focus?.serve()
+        }
 
         /// Never dimmed by AppKit, as `UndimmedTextField`.
         override var isEnabled: Bool {

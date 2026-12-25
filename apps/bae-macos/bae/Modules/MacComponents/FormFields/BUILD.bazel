@@ -11,6 +11,7 @@ bae_swift_library(
         "FieldFocus.swift",
         "InsetSecureTextFieldCell.swift",
         "NSTextView+Undo.swift",
+        "OnTurnedOff.swift",
         "TextEdits.swift",
         "View+FieldActions.swift",
         "View+FillingLine.swift",

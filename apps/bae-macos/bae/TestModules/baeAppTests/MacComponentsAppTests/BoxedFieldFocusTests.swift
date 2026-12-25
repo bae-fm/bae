@@ -11,9 +11,10 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// A boxed field's `FocusState` and its AppKit field move the keyboard
-/// together: the state gives it to the field it names, or to the field that
-/// takes it whenever it is on, and follows it where the person puts it.
+/// A boxed field's focus and its AppKit field move the keyboard together: a
+/// caller's `FocusState` gives it to the field it names and follows it where
+/// the person puts it, and a field that takes it whenever it is on has it as
+/// it appears and as it turns on.
 @MainActor
 @Suite("Boxed field focus")
 struct BoxedFieldFocusTests {

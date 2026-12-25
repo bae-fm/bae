@@ -457,6 +457,14 @@ enum Interaction: Hashable, Sendable {
     /// Pair on the pairing sheet's PIN, after which the receiver asks for a
     /// password.
     case pairAirPlayPinThenPassword
+    /// Pair on the pairing sheet's PIN, which the receiver refuses.
+    case pairAirPlayRefusedPin
+    /// Pair on the pairing sheet's password, which the receiver refuses.
+    case pairAirPlayRefusedPassword
+    /// Undo in the pairing sheet's PIN.
+    case undoAirPlayPin
+    /// Redo in the pairing sheet's PIN.
+    case redoAirPlayPin
     /// Press Queue while the side pane is closed.
     case openQueuePane
     /// Press Queue while the side pane is open.
@@ -971,6 +979,8 @@ extension WorkBudgets {
         repeatOffExceptions,
         openPlayOnExceptions,
         pairAirPlayPinThenPasswordExceptions,
+        pairAirPlayRefusedPinExceptions,
+        pairAirPlayRefusedPasswordExceptions,
         openQueuePaneExceptions,
         closeQueuePaneExceptions,
         selectHistoryTabExceptions,
