@@ -284,8 +284,11 @@ extension WorkBudgets {
         .cancelSignInOnWelcome: 233,
         .cancelSignInOnUnfinishedReset: 80,
         // AppKit places the title-bar controls as the library window opens.
-        .signInAgainOnResetScreen: 764,
-        .signInAgainOnWelcome: 758,
+        // The title bar also asks how narrow its search field can get (5
+        // questions), because the field narrows where the window is short of
+        // room.
+        .signInAgainOnResetScreen: 765,
+        .signInAgainOnWelcome: 759,
         .resumeNowPlaying: 0,
         .pauseNowPlaying: 0,
         .nextTrack: 0,
@@ -714,8 +717,10 @@ extension WorkBudgets {
         .cancelLibraryRename: 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these
-        // questions.
-        .openALibraryUnderRenameLibrary: 704,
+        // questions. The title bar asks how narrow its search field can get
+        // (5 questions), because the field narrows where the window is short
+        // of room.
+        .openALibraryUnderRenameLibrary: 705,
         .cancelPlaylistEdit: 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it. The stack includes the

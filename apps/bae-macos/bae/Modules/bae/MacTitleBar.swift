@@ -109,7 +109,10 @@ struct MacTitleBar: View {
                     }
                 )
                 .equatable()
-                .frame(maxWidth: 300)
+                // Without an ideal width, the window's measure of the bar's
+                // height, which proposes no width, also measures the field at
+                // a width that the bar never shows.
+                .frame(idealWidth: 300, maxWidth: 300)
                 .onGeometryChange(for: CGRect.self) { geometry in
                     // The field's top and size, not its left: the left
                     // follows the window's width.
