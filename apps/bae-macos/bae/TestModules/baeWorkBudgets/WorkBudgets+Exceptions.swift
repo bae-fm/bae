@@ -228,5 +228,6 @@ extension WorkBudgets {
         pickComposerInListExceptions,
         previewMergeExceptions,
         openActivityPanelExceptions,
+        pressImportBulkRowExceptions,
     ]
 }

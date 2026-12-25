@@ -36,6 +36,20 @@ extension WorkBudgets {
         .notice(.clickRow): 0,
         .notice(.copyCauses): 0,
         .notice(.copyCausesByScreenReader): 0,
+        .importBulk(.pressRow): 0,
+        .importBulk(.pressRowThatIsOff): 0,
+        // The menu's panel answers as it opens: its face, content and shadow.
+        .importBulk(.openDestinationMenu): 29,
+        .importBulk(.pickDestination): 0,
+        .previewOverlay(.close): 0,
+        .previewOverlay(.pressEscape): 0,
+        .previewOverlay(.clickScrim): 0,
+        .previewOverlay(.clickSheet): 0,
+        // The seek bar's view answers as the button beside it changes its
+        // glyph.
+        .previewOverlay(.pause): 4,
+        .previewOverlay(.play): 0,
+        .previewOverlay(.seek): 0,
         .restoreCode(.copy): 0,
         .restoreCode(.print): 0,
         .restoreCode(.copyScanCode): 0,

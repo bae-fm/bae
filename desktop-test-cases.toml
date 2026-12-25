@@ -3099,6 +3099,15 @@ reason = "One Mac test checks what two GPUI tests check: the broken folder row's
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/MacImportBulkTests.swift::theRowsHaveNamesInOrder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::the_rows_have_names_in_order_and_take_focus",
+]
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::installsTheRead",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/DesktopSubscriptionsTests.swift::aNewCandidateShowsOnceAllReadsReturned",
 ]
@@ -4557,10 +4566,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::rows_that_answer_first_keep_the_last_person_on_top",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_a_row_passes_its_offer",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_the_destinations_menu_sends_no_import",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_running_action_takes_no_press_and_cancels",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::the_rows_have_names_in_order_and_take_focus",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_new_selection_closes_the_folders_lightbox",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_before_an_action_replaces_metadata",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_for_a_folder_until_one_is_selected",
@@ -4574,13 +4580,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_pane_for_several_folders",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_release_an_import_made",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_step_of_an_import_that_runs",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_beside_the_sheet_stops_the_preview_once",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_on_the_seek_bar_seeks_the_preview",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_on_the_sheet_keeps_the_preview",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::close_stops_the_preview_once",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::escape_stops_the_preview_once",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::the_button_pauses_a_playing_preview_and_plays_a_paused_one",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::the_sheet_has_named_controls_and_keeps_the_keys",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::a_clear_refused_for_the_other_folder_leaves_the_import",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_field",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::an_import_waits_for_a_clear_run_over_two_folders",

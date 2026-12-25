@@ -389,6 +389,8 @@ enum Interaction: Hashable, Sendable {
     case identifierBand(IdentifierBandInteraction)
     case searchForm(SearchFormInteraction)
     case importPane(ImportPaneInteraction)
+    case importBulk(ImportBulkInteraction)
+    case previewOverlay(PreviewOverlayInteraction)
     case importSettings(ImportSettingsInteraction)
     /// A click on *Import to* while it is off opens no menu.
     case pressDisabledImportDestination

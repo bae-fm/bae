@@ -7,9 +7,11 @@ import Testing
 @testable import Fixtures
 @testable import ImportWindow
 @testable import MacServices
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The card a selection of several folders is acted on through: what it lists,
 /// what each row says it applies to, and where the card sits in the pane.
@@ -105,20 +107,53 @@ struct MacImportBulkTests {
     ) async throws -> Value {
         try await SnapshotTestSupport.withHostedWindow(
             AnyView(
-                MacImportBulk(
-                    onSelectDestination: { _ in },
-                    onPerform: { _ in }
-                )
-                .environment(selection())
-                .environment(configStore)
-                .environment(BugReports.recording())
-                .background(Theme.background)
-                .frame(width: paneSize.width, height: paneSize.height)
+                pane(selection: selection(), configStore: configStore)
+                    .environment(BugReports.recording())
             ),
             size: paneSize
         ) {
             try await body($0, $1)
         }
+    }
+
+    /// What the pane under test sends.
+    @MainActor
+    private final class Sent {
+        var destinations: [BridgeImportDestination] = []
+        var actions: [BridgeCandidateAction] = []
+    }
+
+    /// The same pane, with the count of its views' work.
+    private static func withCountedPane(
+        selection: ImportSelection = selection(),
+        configStore: ConfigStore = PreviewData.configStore(),
+        sent: Sent = Sent(),
+        _ body: (HostedComponent) async throws -> Void
+    ) async throws {
+        try await HostedComponent.hosting(
+            pane(selection: selection, configStore: configStore, sent: sent),
+            size: paneSize,
+            body
+        )
+    }
+
+    private static func pane(
+        selection: ImportSelection,
+        configStore: ConfigStore,
+        sent: Sent = Sent()
+    ) -> some View {
+        MacImportBulk(
+            onSelectDestination: { sent.destinations.append($0) },
+            onPerform: { sent.actions.append($0.action) }
+        )
+        .environment(selection)
+        .environment(configStore)
+        .background(Theme.background)
+        .frame(width: paneSize.width, height: paneSize.height)
+    }
+
+    private static func syncingConfigStore() -> ConfigStore {
+        PreviewData.connectedConfigStore(storage: PreviewData.previewStorage)
     }
 
     private static func cardSize(showsStorageChoices: Bool) -> NSSize {
@@ -132,5 +167,73 @@ struct MacImportBulkTests {
     /// The destination choice is the pop-up the hosted tree holds.
     private static func popUps(in host: NSView) throws -> [NSRect] {
         try HostedMenus.controls(in: host)
+    }
+}
+
+extension MacImportBulkTests {
+    // MARK: - Presses
+
+    @Test("A press on a row runs its action, and a row that is off takes none")
+    func aPressOnARowPassesItsOffer() async throws {
+        let sent = Sent()
+        try await Self.withCountedPane(sent: sent) { component in
+            try await component.interact(.importBulk(.pressRow)) {
+                try component.click("Skip selected 2")
+            }
+            #expect(sent.actions == [.skip])
+            try await component.interact(.importBulk(.pressRowThatIsOff)) {
+                #expect(
+                    try !component.element("Combine as one release 0").enabled
+                )
+                try component.click("Combine as one release 0")
+            }
+            #expect(sent.actions == [.skip])
+        }
+    }
+
+    @Test(
+        "A destination picked on the Import row is sent, and nothing is imported",
+        AppHost.foreground
+    )
+    func aPressOnTheDestinationsMenuSendsNoImport() async throws {
+        let sent = Sent()
+        try await Self.withCountedPane(
+            configStore: Self.syncingConfigStore(),
+            sent: sent
+        ) { component in
+            try await component.interact(.importBulk(.openDestinationMenu)) {
+                try component.click("Import to")
+            }
+            try await component.interact(.importBulk(.pickDestination)) {
+                try OpenMenu.press("This Mac")
+            }
+            #expect(sent.destinations == [.thisDevice])
+            #expect(sent.actions.isEmpty)
+        }
+    }
+
+    /// The names are the ones VoiceOver reads. No step presses Tab: AppKit
+    /// puts a button in Tab's order while macOS's Keyboard navigation setting
+    /// is on, which a test can't set.
+    @Test("VoiceOver reads each row as its name and count, in order")
+    func theRowsHaveNamesInOrder() async throws {
+        try await Self.withCountedPane(
+            configStore: Self.syncingConfigStore()
+        ) { component in
+            try await component.settle()
+            let controls = try component.elements()
+                .filter {
+                    $0.role == kAXButtonRole || $0.role == kAXPopUpButtonRole
+                        || $0.role == kAXMenuButtonRole
+                }
+                .compactMap(\.controlName)
+            #expect(
+                controls == [
+                    "Import Cloud 1", "Import to", "Combine as one release 0",
+                    "Reset to file metadata 2", "Clear metadata 2",
+                    "Skip selected 2", "Reveal in Finder 2",
+                ]
+            )
+        }
     }
 }
