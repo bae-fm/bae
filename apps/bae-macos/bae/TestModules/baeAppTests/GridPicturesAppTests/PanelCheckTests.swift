@@ -101,19 +101,30 @@ struct PanelCheckTests {
         )
     }
 
-    /// The grid's own spring begins long after the sample before it, as
-    /// when a detail closes a second after it opened, and moves the panel
-    /// fast in its first frames.
-    @Test("Refined samples stand a point apart after an idle wait")
-    func refinedAfterIdleWait() throws {
+    /// The spring begins long after the sample before it, as when a side
+    /// pane closes after the test has read the pictures of its opening, and
+    /// the next sample comes in the first frames or later in the motion. The
+    /// longer travel is that of a card that crosses the window.
+    @Test(
+        "Refined samples stand a point apart after an idle wait",
+        arguments: [
+            (travel: 500.0, idle: 1.5, first: 0.02),
+            (travel: 980.0, idle: 7.5, first: 0.08),
+        ]
+    )
+    func refinedAfterIdleWait(travel: Double, idle: Double, first: Double)
+        throws
+    {
         let spring = GridMotionChecks.ChangeSpring(
             spring: Spring(response: 0.3, dampingRatio: 0.85),
-            begin: 1.5
+            begin: idle
         )
-        let samples = [0, 1.52, 1.54, 1.56]
-            .map { time in
-                sample(time, 500 * (1 - spring.share(at: time)))
-            }
+        let samples = [
+            0, idle + first, idle + first + 0.02, idle + first + 0.2,
+        ]
+        .map { time in
+            sample(time, travel * spring.share(at: time))
+        }
         let heights = GridMotionChecks.refined(samples, spring: spring)
             .samples.compactMap(\.detail?.height)
         let apart = try #require(

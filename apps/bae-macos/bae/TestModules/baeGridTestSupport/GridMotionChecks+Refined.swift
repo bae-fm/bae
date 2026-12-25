@@ -41,15 +41,15 @@ extension GridMotionChecks {
     /// nearest sample.
     static let refinedStep = 1.0
 
-    /// The most samples `refined` puts between two: two samples further
-    /// apart than this many points show the rows of a change that the grid
-    /// draws in one frame, not a motion.
+    /// The most samples `refined` puts between two for what moves off the
+    /// change's spring: two samples further apart than this many points show
+    /// the rows of a change that the grid draws in one frame, not a motion.
     static let refinedStepsMost = 400
 
     /// How many times `refined` halves a sixty-fourth of the time between
-    /// two samples at most: down to about six microseconds of a second and
-    /// a half.
-    static let refinedHalvingsMost = 12
+    /// two samples at most: down to about ten microseconds of ten seconds,
+    /// in which a card that crosses the window moves a tenth of a point.
+    static let refinedHalvingsMost = 14
 
     /// The one spring a change's motion runs on, and when it began, on
     /// `CACurrentMediaTime`'s clock.
@@ -151,27 +151,26 @@ extension GridMotionChecks {
         let bend: Double
     }
 
-    /// The moments at which `refined` adds samples between the samples at
-    /// `from` and `to`, `distance` points apart, so that no slot moves more
-    /// than `refinedStep` from one to the next: evenly in time on a straight
-    /// line, and on the change's spring, `path`, more where the spring bends
-    /// the slots away from it. Two samples of one moment, which two reads of
-    /// one evaluation of the presentations give, have no time between them
-    /// for the spring to bend, and their steps follow the straight line.
+    /// The moments at which `refined` adds samples between the samples `a`
+    /// and `b`, so that no slot moves more than `refinedStep` from one to the
+    /// next: evenly in time on a straight line, and on the change's spring,
+    /// `path`, where the spring moves the slots, and none while it stands
+    /// still. Two samples of one moment, which two reads of one evaluation of
+    /// the presentations give, have no time between them for the spring to
+    /// bend, and their steps follow the straight line.
     private static func steps(
-        from: Double,
-        to: Double,
-        distance: Double,
+        from a: MotionRecording.Sample,
+        to b: MotionRecording.Sample,
         path: SpringPath?
     ) -> [Step] {
+        let (from, to) = (a.time, b.time)
         precondition(
             to >= from,
             "a sample at \(to) follows a sample at \(from)"
         )
         guard let path, path.longest > 0, to > from else {
-            let count = min(
-                Int((distance / refinedStep).rounded(.up)),
-                refinedStepsMost
+            let count = Int(
+                (distance(a, b, along: nil) / refinedStep).rounded(.up)
             )
             guard count > 1 else { return [] }
             return (1..<count)
@@ -187,10 +186,16 @@ extension GridMotionChecks {
                 )
             )
         }
-        /// How far the slots move from moment `a` to moment `b`.
+        let whole = path.spring.share(at: to) - path.spring.share(at: from)
+        let offSpring = distance(a, b, along: (path, whole))
+        /// How far the slots move from moment `a` to moment `b` at most: the
+        /// longest travel by what the spring comes on between them, which is
+        /// the line's part of `whole` and the bend, and what moves off the
+        /// spring on the line.
         func distanceMoved(_ a: Step, _ b: Step) -> Double {
-            distance * (b.line - a.line)
-                + path.longest * abs(b.bend - a.bend)
+            let line = b.line - a.line
+            return offSpring * line
+                + path.longest * abs(whole * line + b.bend - a.bend)
         }
         /// The moments after `a` up to `b`, with each span between two
         /// halved until it moves the slots at most an eighth of a step, so
@@ -213,10 +218,7 @@ extension GridMotionChecks {
         }
         let moved = zip(grid, grid.dropFirst()).map { distanceMoved($0, $1) }
         let total = moved.reduce(0, +)
-        let count = min(
-            Int((total / refinedStep).rounded(.up)),
-            refinedStepsMost
-        )
+        let count = Int((total / refinedStep).rounded(.up))
         guard count > 1 else { return [] }
         let each = total / Double(count)
         var steps: [Step] = []
@@ -262,12 +264,7 @@ extension GridMotionChecks {
             all.append(sample)
             guard index + 1 < samples.count else { continue }
             let next = samples[index + 1]
-            for step in steps(
-                from: sample.time,
-                to: next.time,
-                distance: distance(sample, next),
-                path: path
-            ) {
+            for step in steps(from: sample, to: next, path: path) {
                 all.append(
                     interpolated(
                         samples,
@@ -308,10 +305,13 @@ extension GridMotionChecks {
     }
 
     /// How far the furthest edge of a slot, of the visible area or of the
-    /// pinned strip moves from sample `a` to sample `b`, in points.
+    /// pinned strip moves from sample `a` to sample `b`, in points, at most
+    /// `refinedStepsMost`; with `spring`, how far it moves beyond its travel
+    /// on the spring's path, which comes on by the share `come` between them.
     private static func distance(
         _ a: MotionRecording.Sample,
-        _ b: MotionRecording.Sample
+        _ b: MotionRecording.Sample,
+        along spring: (path: SpringPath, come: Double)?
     ) -> Double {
         var furthest = distance(a.visible, b.visible)
         if let from = a.pinned, let to = b.pinned {
@@ -319,10 +319,13 @@ extension GridMotionChecks {
         }
         for key in Set(a.slots.keys).union(b.slots.keys) {
             if case (let from?, let to?) = endpoints(of: key, from: a, to: b) {
-                furthest = max(furthest, distance(from, to))
+                let moved = spring.flatMap { spring in
+                    spring.path.travels[key]?.moving(from, by: spring.come)
+                }
+                furthest = max(furthest, distance(moved ?? from, to))
             }
         }
-        return furthest
+        return min(furthest, refinedStep * Double(refinedStepsMost))
     }
 
     /// A card's frame at a time.
