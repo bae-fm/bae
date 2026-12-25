@@ -205,7 +205,13 @@ fn lock_packages(
             let folder = entry.path();
             match lock_package(&folder)? {
                 Some(lock) => packages.free.push(LockedPackage { folder, _lock: lock }),
-                None => packages.installing = true,
+                None => {
+                    tracing::warn!(
+                        folder = %folder.display(),
+                        "An installer has the lock of a package folder, so bae leaves the folder"
+                    );
+                    packages.installing = true;
+                }
             }
         }
     }
