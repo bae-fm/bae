@@ -1,7 +1,7 @@
 //! What a text field does with a screen reader's requests to move its caret, select a range and
 //! set its value.
 
-use bae_gpui_app_test_support::{reader_field, reader_selection, reader_text};
+use bae_gpui_app_test_support::{reader_field, reader_selection};
 use bae_gpui_form_fields::InputKind;
 use gpui::{
     accesskit::ActionData, AccessibleAction, EntityInputHandler, Focusable, TestAppContext,
@@ -22,8 +22,9 @@ fn ask_to_set(field: &mut Field, value: &str) {
 
 impl Field {
     fn ask(&mut self, action: AccessibleAction, data: ActionData) {
-        self.base.input.screen_reader_action("TextInput", "Notes", action, Some(data));
-        self.base.app.settle().unwrap();
+        self.base.input("a screen reader's request", |window| {
+            window.screen_reader_action("TextInput", "Notes", action, Some(data))
+        });
     }
 
     fn set_enabled(&mut self, enabled: bool) {
@@ -71,26 +72,14 @@ impl Field {
     fn selected(&mut self) -> String {
         let tree = self.base.input.reader_tree();
         let notes = reader_field(&tree, "Notes");
-        let anchor = notes.text_selection_anchor().expect("the field states its caret");
-        let focus = notes.text_selection_focus().expect("the field states its caret");
-        if anchor.to_global_usv_index() <= focus.to_global_usv_index() {
-            reader_text(anchor, focus)
-        } else {
-            reader_text(focus, anchor)
-        }
+        notes.text_selection().expect("the field states its caret").text()
     }
 }
 
 #[gpui::test]
 async fn a_screen_reader_moves_the_caret(_cx: &mut TestAppContext) {
     let value = "Paper kites drift above the quiet harbour wall until the tide turns back";
-    let mut field = Field::open(InputKind::Text, value).await;
-    let editor = field.editor.clone();
-    // With chips, as in a name pattern's field, typed text is on lines that wrap.
-    field.base.input.visual.update(|_, cx| {
-        editor.update(cx, |editor, cx| editor.set_chips(Vec::new(), cx));
-    });
-    field.base.app.settle().unwrap();
+    let mut field = Field::open_wrapping(value).await;
     let first = field.lines()[0].chars().count();
     assert!(first < value.len(), "the value wraps");
 
@@ -99,8 +88,7 @@ async fn a_screen_reader_moves_the_caret(_cx: &mut TestAppContext) {
     let second = first + 3;
     ask_to_select(&mut field, second, second);
     assert_eq!(field.selection(), (second, second));
-    field.base.input.type_text("!");
-    field.base.app.settle().unwrap();
+    field.base.type_keys("a key in a field", "!");
     let typed = format!("{}!{}", &value[..second], &value[second..]);
     assert_eq!(field.read(), typed);
 }
@@ -127,8 +115,7 @@ async fn a_screen_reader_selects_a_range(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_new_value_is_one_edit_that_undo_takes_back(_cx: &mut TestAppContext) {
     let mut field = Field::open(InputKind::Text, "Paper ").await;
-    field.base.input.type_text("kites");
-    field.base.app.settle().unwrap();
+    field.base.type_keys("a key in a field", "kites");
 
     ask_to_set(&mut field, "Harbour lights");
     assert_eq!(field.read(), "Harbour lights");
@@ -147,13 +134,10 @@ async fn a_new_value_follows_the_fields_kind(_cx: &mut TestAppContext) {
     assert_eq!(digits.text(), "");
 
     let mut password = Field::open(InputKind::Secret, "tide").await;
-    password.base.input.screen_reader_action(
-        "PasswordInput",
-        "Notes",
-        AccessibleAction::SetValue,
-        Some(ActionData::Value("harbour".into())),
-    );
-    password.base.app.settle().unwrap();
+    password.base.input("a screen reader's request", |window| {
+        let value = Some(ActionData::Value("harbour".into()));
+        window.screen_reader_action("PasswordInput", "Notes", AccessibleAction::SetValue, value);
+    });
     assert_eq!(password.text(), "harbour");
     password.keys("ctrl-z");
     assert_eq!(password.text(), "harbour");
@@ -212,10 +196,11 @@ async fn a_request_for_an_older_text_does_nothing(_cx: &mut TestAppContext) {
     );
     let editor = field.editor.clone();
     // The request arrives before the field draws its new text.
-    field.base.input.visual.update(|window, cx| {
-        editor.update(cx, |editor, cx| editor.set_text("Reeds".into(), window, cx));
-        window.handle_test_accessibility_action(request, cx);
+    field.base.input("a request for an older text", |window| {
+        window.visual.update(|window, cx| {
+            editor.update(cx, |editor, cx| editor.set_text("Reeds".into(), window, cx));
+            window.handle_test_accessibility_action(request, cx);
+        })
     });
-    field.base.app.settle().unwrap();
     assert_eq!(field.selection(), (5, 5));
 }

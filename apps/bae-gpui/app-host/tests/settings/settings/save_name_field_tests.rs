@@ -181,8 +181,9 @@ impl Bench {
 
     /// Asks the field for `action` with `data`, as a screen reader does.
     fn ask(&mut self, action: AccessibleAction, data: ActionData) {
-        self.window.screen_reader_action("TextInput", "File name", action, Some(data));
-        self.window.visual.run_until_parked();
+        self.counted("a screen reader's request", |window| {
+            window.screen_reader_action("TextInput", "File name", action, Some(data))
+        });
     }
 
     /// Asks the field to select from the character `anchor` to the character `focus`.
@@ -407,24 +408,42 @@ fn a_range_over_part_of_a_chips_name_selects_the_chip(cx: &mut TestAppContext) {
     let tree = bench.window.reader_tree();
     let field = reader_field(&tree, "File name");
     assert_eq!(field.text_selection().expect("a selection").text(), "Track №");
-    bench.window.shortcut("backspace");
-    bench.window.visual.run_until_parked();
+    bench.counted("Delete the chip", |window| window.shortcut("backspace"));
     assert_eq!(bench.pieces(), [text(" "), chip(TITLE)]);
 }
 
-#[gpui::test]
-fn a_caret_inside_a_chips_name_goes_beside_the_chip(cx: &mut TestAppContext) {
+/// Asks for a caret before the character `asked`, inside a chip's name, and checks that it goes
+/// before the character `goes`.
+fn asks_for_a_caret_inside_a_chip(cx: &mut TestAppContext, asked: usize, goes: usize) {
     let mut bench = Bench::open(cx, default_pieces());
     bench.window.activate_accessibility();
     bench.window.visual.run_until_parked();
 
-    for (asked, goes) in [(2, 0), (5, 7), (9, 8), (12, 13)] {
-        bench.ask_to_select(asked, asked);
-        let tree = bench.window.reader_tree();
-        let field = reader_field(&tree, "File name");
-        let caret = field.text_selection_focus().expect("a caret");
-        assert_eq!(caret.to_global_usv_index(), goes, "a caret asked for at {asked}");
-    }
+    bench.ask_to_select(asked, asked);
+    let tree = bench.window.reader_tree();
+    let field = reader_field(&tree, "File name");
+    let caret = field.text_selection_focus().expect("a caret");
+    assert_eq!(caret.to_global_usv_index(), goes);
+}
+
+#[gpui::test]
+fn a_caret_in_the_first_half_of_the_first_chips_name_goes_before_it(cx: &mut TestAppContext) {
+    asks_for_a_caret_inside_a_chip(cx, 2, 0);
+}
+
+#[gpui::test]
+fn a_caret_in_the_second_half_of_the_first_chips_name_goes_after_it(cx: &mut TestAppContext) {
+    asks_for_a_caret_inside_a_chip(cx, 5, 7);
+}
+
+#[gpui::test]
+fn a_caret_in_the_first_half_of_the_last_chips_name_goes_before_it(cx: &mut TestAppContext) {
+    asks_for_a_caret_inside_a_chip(cx, 9, 8);
+}
+
+#[gpui::test]
+fn a_caret_in_the_second_half_of_the_last_chips_name_goes_after_it(cx: &mut TestAppContext) {
+    asks_for_a_caret_inside_a_chip(cx, 12, 13);
 }
 
 #[gpui::test]
@@ -435,8 +454,7 @@ fn a_new_value_keeps_the_chips_it_names(cx: &mut TestAppContext) {
 
     bench.ask(AccessibleAction::SetValue, ActionData::Value("Track № - Title".into()));
     assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text(" - "), chip(TITLE)]);
-    bench.window.shortcut("ctrl-z");
-    bench.window.visual.run_until_parked();
+    bench.counted("Undo the new value", |window| window.shortcut("ctrl-z"));
     assert_eq!(bench.pieces(), default_pieces());
 
     bench.ask(AccessibleAction::SetValue, ActionData::Value("Track № - Song".into()));
