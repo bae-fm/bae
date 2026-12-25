@@ -4509,7 +4509,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
-    "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_searching_tests.rs::results_and_their_source_line_are_a_group_apart",
     "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::search_manually_starts_artist_with_the_folders_first_text",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_dropped_cover",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_newer_pick_goes_after_the_older_one_core_refuses",

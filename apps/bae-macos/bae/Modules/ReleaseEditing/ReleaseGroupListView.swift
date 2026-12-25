@@ -58,17 +58,20 @@ struct ReleaseGroupListContent<Trailing: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.group) {
-            MacPressingTable(kinds: kinds) {
-                ForEach(groups) { group in
-                    MacReleaseGroup(
-                        group: group,
-                        showsNarrowedOut: showsNarrowedOut,
-                        isImporting: isImporting,
-                        loadingPick: loadingPick,
-                        releaseSelectionFailure: releaseSelectionFailure,
-                        onRetryUnread: onRetryUnread,
-                        onSelect: onSelect,
-                    )
+            // A table of no groups would still take its spacing in the list.
+            if !groups.isEmpty {
+                MacPressingTable(kinds: kinds) {
+                    ForEach(groups) { group in
+                        MacReleaseGroup(
+                            group: group,
+                            showsNarrowedOut: showsNarrowedOut,
+                            isImporting: isImporting,
+                            loadingPick: loadingPick,
+                            releaseSelectionFailure: releaseSelectionFailure,
+                            onRetryUnread: onRetryUnread,
+                            onSelect: onSelect,
+                        )
+                    }
                 }
             }
             trailing()

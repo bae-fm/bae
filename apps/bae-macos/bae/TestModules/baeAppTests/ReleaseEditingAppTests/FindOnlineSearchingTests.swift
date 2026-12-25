@@ -1,8 +1,10 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import MacServices
 @testable import ReleaseEditing
 @testable import ShotsHarness
@@ -44,6 +46,45 @@ struct FindOnlineSearchingTests {
         }
     }
 
+    /// The results stand a group's gap under the form, and a catalog still
+    /// searching a group's gap under the results.
+    @Test
+    func resultsAndTheirSourceLineAreAGroupApart() async throws {
+        let searching = BridgeSourceSearchEntry(
+            source: .musicBrainz,
+            state: .searching
+        )
+        try await withResults(
+            search(status: .searching, sources: [searching])
+        ) { window, _ in
+            let line = try sourceLine(window)
+            let list = try #require(
+                try nodes(window)
+                    .first {
+                        $0.role == NSAccessibility.Role.scrollArea.rawValue
+                    }
+            )
+            #expect(line.minY - list.frame.minY == ThemeSpace.group)
+        }
+        try await withResults(
+            search(
+                status: .searching,
+                sources: [searching],
+                groups: PreviewData.searchRunInFlight.groups
+            )
+        ) { window, _ in
+            let line = try sourceLine(window)
+            // A pressing's row ends a compact space under its cells' text.
+            let cells = try nodes(window)
+                .filter { $0.textWords != nil && $0.frame.maxY <= line.minY }
+                .map(\.frame.maxY)
+            let above = try #require(cells.max())
+            #expect(
+                line.minY - above == ThemeSpace.compact + ThemeSpace.group
+            )
+        }
+    }
+
     private func search(
         status: BridgeSearchStatus,
         sources: [BridgeSourceSearchEntry],
@@ -58,6 +99,18 @@ struct FindOnlineSearchingTests {
             sources: sources,
             groups: groups
         )
+    }
+
+    private func nodes(_ window: NSWindow) throws -> [AccessibilityTree.Node] {
+        try AccessibilityTree.read(of: window, subject: "the results").nodes
+    }
+
+    private func sourceLine(_ window: NSWindow) throws -> CGRect {
+        let text = try #require(
+            try nodes(window)
+                .first { $0.textWords == "Searching MusicBrainz…" }
+        )
+        return try #require(text.wordsBox)
     }
 
     private func spinners(_ search: TypedSearch) async throws -> Int {
