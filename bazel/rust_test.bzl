@@ -1,13 +1,14 @@
 """rust_test as the crates' BUILD files call it (build_gen_config.py's
 RUST_TEST_LOAD). A target that SHARDS names runs in that many shards, each an
 action of the target's cores that runs its part of the tests. libtest has no sharding of its
-own, so such a target runs its binary through rust_test_shard.sh. The binary is
-the target <name>_binary, which is manual: it builds as the data of the target
-and no run of `bazel test //...` runs it whole. Each test target of the GPUI
-app's crates states its kind (test_kind.bzl) by its package and name."""
+own, so such a target runs its binary through rust_test_shard.sh. A binary that
+another test target runs is the target <name>_binary (launched_rust_test.bzl).
+Each test target of the GPUI app's crates states its kind (test_kind.bzl) by its
+package and name."""
 
 load("//bazel/deps:gpui_display.bzl", "gpui_display_test")
 load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
+load("//bazel:launched_rust_test.bzl", "launched_rust_test")
 load("//bazel:test_kind.bzl", "kind_tag")
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
@@ -76,8 +77,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
             "@platforms//os:linux",
             "@platforms//cpu:x86_64",
         ]
-        _rust_test(name = binary, **(kwargs | {
-            "tags": kwargs.get("tags", []) + ["manual"],
+        launched_rust_test(name = binary, **(kwargs | {
             "target_compatible_with": compatibility,
         }))
         tests = []
@@ -122,11 +122,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
         _rust_test(name = name, **kwargs)
         return
 
-    _rust_test(name = binary, tags = kwargs.get("tags", []) + ["manual"], **{
-        key: value
-        for key, value in kwargs.items()
-        if key != "tags"
-    })
+    launched_rust_test(name = binary, **kwargs)
     if renderer:
         linux = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
         gpui_renderer_test(name = name, binary = ":" + binary, tags = kwargs.get("tags"), target_compatible_with = linux)
