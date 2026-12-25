@@ -8,13 +8,15 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The person switches the Library's view with the view name's menu, sorts
-/// the views and scrolls the album grid, in a window of the running app that
-/// shows the Library alone: with the grid's recording for what the grid's
-/// cards show, and without it for the switches to a list and the lists'
-/// sorts.
+/// the views, scrolls the album grid, plays albums from their cards' menus
+/// and reads the Library with VoiceOver, in a window of the running app: with
+/// the grid's recording for what the grid's cards show, and without it for
+/// the switches to a list and the lists' sorts. The window shows the Library
+/// alone, but for Play, which the main window's now playing bar shows.
 ///
 /// Spec, §2.1: "The library shows one view at a time: albums, artists or
 /// composers. The view's name identifies its page, and its menu switches
@@ -258,6 +260,96 @@ struct LibraryViewInteractionTests {
                 #expect(try run.element(named: line, as: .popUpButton) != nil)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+}
+
+extension LibraryViewInteractionTests {
+    @Test("VoiceOver reads the view's name and controls before the albums")
+    func aScreenReaderReadsTheHeadingThenTheView() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let read = try run.nodes().flatMap { run.names($0) }
+            let start = try #require(
+                read.firstIndex(of: "Albums"),
+                "VoiceOver reads \(read)"
+            )
+
+            #expect(
+                Array(read[start...].prefix(5)) == [
+                    "Albums", "Group by artist", "Date added", "Descending",
+                    "Add sort criterion",
+                ],
+                "VoiceOver reads \(read)"
+            )
+            let album = try #require(
+                read.firstIndex { $0.hasPrefix("Album ") },
+                "VoiceOver reads \(read)"
+            )
+            #expect(start < album, "VoiceOver reads \(read)")
+        }
+    }
+
+    /// Play reads the releases of the album's card from core, so a second
+    /// Play before the answer leaves the first with nothing to play.
+    @Test("A second Play replaces one still waiting for its releases")
+    func aSecondPlayReplacesOneStillWaitingForItsReleases() async throws {
+        let first = GridLibraryFixture.albums[2]
+        let second = GridLibraryFixture.albums[3]
+        let listed = try #require(
+            second.page.trackList.trackGroups.first?.tracks.first
+        )
+        let track = second.listedTrack(listed)
+        try await GridWindow.openFake(
+            .landscape,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                orderedReleaseIds: [second.release.id],
+                playAnswer: .fakePlaying(
+                    .init(
+                        track: .init(
+                            trackId: track.trackId,
+                            durationMs: track.durationMs
+                        ),
+                        display: .library(track: track)
+                    )
+                )
+            )
+        ) { run in
+            let line = run.app.line
+            let store = run.target.playbackStore
+            line.hold(call: "releaseIdsInBrowseOrder")
+            try run.chooseFromCardMenu("Play", of: first.album.title)
+            try await run.settled("core to receive the first Play's read") {
+                run.calls("releaseIdsInBrowseOrder").count == 1
+            }
+
+            let over = try await run.overBudget(
+                .playAlbumFromCardMenu,
+                settling: "the second album to play",
+                until: { store.nowPlaying.isPlaying }
+            ) {
+                try run.chooseFromCardMenu("Play", of: second.album.title)
+                try await run.settled("core to receive the second's read") {
+                    run.calls("releaseIdsInBrowseOrder").count == 2
+                }
+                // The first Play's answer, then the second's.
+                try #require(
+                    line.handOnHeld(call: "releaseIdsInBrowseOrder")
+                )
+                try #require(
+                    line.handOnHeld(call: "releaseIdsInBrowseOrder")
+                )
+            }
+
+            #expect(
+                run.calls("releaseIdsInBrowseOrder")
+                    == [first, second]
+                    .map {
+                        "\(GridLibraryFixture.newestFirst), \([$0.album.id]), false"
+                    }
+            )
+            #expect(run.calls("playReleases") == ["\([second.release.id])"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

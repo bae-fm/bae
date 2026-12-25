@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import FakeCore
 import SwiftUI
 import Testing
@@ -14,14 +15,16 @@ import Testing
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person switches the Library between its views, in a window of the
-/// running app over a library of eighty artists and eighty composers. The
-/// artists list returns at the offset it was left at, with the heading
-/// collapsed as that offset collapses it, and the composers list, opened for
-/// the first time, starts at its top with the heading expanded.
+/// The person switches the Library between its views, scrolls them and works
+/// the heading over them, in a window of the running app. The switches run
+/// over a library of eighty artists and eighty composers: the artists list
+/// returns at the offset it was left at, with the heading collapsed as that
+/// offset collapses it, and the composers list, opened for the first time,
+/// starts at its top with the heading expanded.
 ///
 /// Spec, §1, *Browsing*: "Each of the library's views, albums, artists and
 /// composers, keeps its own scroll when the person switches views and comes
@@ -287,6 +290,110 @@ struct LibraryModeScrollTests {
 }
 
 extension LibraryModeScrollTests {
+    @Test("A collapsed heading stays where it is while the albums scroll on")
+    func aCollapsedHeadingStaysWhereItIs() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            try await collapseHeading(run)
+            let collapsed = try #require(run.recording.passes().last)
+            let heading = try #require(collapsed.heading)
+
+            let over = try await run.overBudget(
+                .scrollAlbumGrid,
+                settling: "the grid to have scrolled on",
+                until: {
+                    (run.recording.passes().last?.offset ?? 0)
+                        > collapsed.offset
+                }
+            ) {
+                try await run.scroll(by: 100)
+            }
+
+            let after = try #require(run.recording.passes().last?.heading)
+            #expect(after == heading)
+            #expect(headingCollapse(in: try content(of: run)) == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The controls share the view's name's baseline and reach lower than the
+    /// name, and the collapsed heading still keeps its bottom padding under
+    /// them.
+    @Test("The collapsed heading keeps its padding under its controls")
+    func theCollapsedHeadingsRowGrowsToHoldItsLoweredControls() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            try await run.checkBudget(.scrollAlbumGrid) {
+                try await collapseHeading(run)
+            }
+
+            let heading = try #require(
+                try content(of: run)
+                    .firstDescendant(ofType: MacLibraryHeading.self)
+            )
+            let controls = try #require(
+                heading.firstDescendant(
+                    ofType: ResizeReportingHostingView.self
+                )
+            )
+            let below =
+                heading.bounds.maxY
+                - heading.convert(controls.bounds, from: controls).maxY
+            // Layout rounds to whole pixels, so the space under the controls
+            // is off by less than a point.
+            #expect(
+                abs(below - ThemeSpace.group) < 1,
+                "\(below) points are under the controls"
+            )
+        }
+    }
+
+    @Test("Retry under Could not read your library shows the albums")
+    func aFailedReadOfTheAlbumsIsRetriedInItsPlace() async throws {
+        let failure = Recorded<BridgeError?>(
+            .Diagnostic(
+                category: .databaseBusy,
+                detail: "The library file is busy."
+            )
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                browseFailure: { _ in failure.value }
+            ),
+            minimumCardRows: 0
+        ) { run in
+            #expect(try run.lists("Could not read your library"))
+            let reads = run.calls("subscribeListView").count
+            failure.change { $0 = nil }
+
+            let over = try await run.overBudget(
+                .retryFailedAlbums,
+                settling: "the albums to show",
+                until: { run.recording.cardRows().count >= 2 }
+            ) {
+                try run.press("Retry")
+            }
+
+            #expect(run.calls("subscribeListView").count == reads + 1)
+            #expect(run.recording.card("Album 39") != nil)
+            #expect(try !run.lists("Could not read your library"))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Scrolls the album grid until the heading has collapsed.
+    private func collapseHeading(_ run: GridWindow) async throws {
+        try await run.scroll(by: 300)
+        try await run.settled("the heading to collapse") {
+            headingCollapse(in: try content(of: run)) == 1
+        }
+    }
+
+    private func content(of run: HarnessWindow) throws -> NSView {
+        try #require(run.window.contentView)
+    }
+
     /// Hosts the Library over the app's service, with a test-owned fake
     /// and a recorder when the test counts heading input, and runs `body`
     /// once the Library has settled with the app active. Each case's steps

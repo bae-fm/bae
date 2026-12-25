@@ -170,6 +170,7 @@ bae_swift_test_library(
         "WorkBudgets+RestoreFromCode.swift",
         "WorkBudgets+RestoreSavedCode.swift",
         "WorkBudgets+RetryBusyWelcomeLibrary.swift",
+        "WorkBudgets+RetryFailedAlbums.swift",
         "WorkBudgets+RetryLockedWelcomeLibrary.swift",
         "WorkBudgets+ReverseAlbumSort.swift",
         "WorkBudgets+SavePlaylist.swift",

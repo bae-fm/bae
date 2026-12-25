@@ -270,6 +270,8 @@ enum Interaction: Hashable, Sendable {
     case scrollAlbumGrid
     /// A turn of the wheel scrolls the grouped grid and pins a heading.
     case scrollGroupedAlbumGrid
+    /// Retry under *Could not read your library* reads the albums again.
+    case retryFailedAlbums
     /// A click on an artist's heading in the grid opens the artist.
     case openArtistFromGridHeading
     /// A click on the pinned strip opens its artist.
