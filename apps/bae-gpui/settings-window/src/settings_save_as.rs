@@ -214,7 +214,6 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                 cancel,
             ],
             states_failure: false,
-            scrim: true,
         };
         self.parts.presentations.update(cx, |presentations, cx| {
             presentations.open_alert(request, window, cx);

@@ -69,6 +69,5 @@ pub(crate) fn cut_off_alert(
         // The step stays when a sheet under it closes: an answer that the person never gave would
         // lose what is left to do at the provider.
         states_failure: true,
-        scrim: true,
     }
 }

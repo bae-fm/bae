@@ -448,7 +448,6 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
             suppression: None,
             answers: vec![discard, cancel],
             states_failure: false,
-            scrim: true,
         };
         self.context.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     }

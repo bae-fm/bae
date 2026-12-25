@@ -146,7 +146,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiMainWindow<H> {
                     AlertAnswer::cancel(dismiss, strings),
                 ],
                 states_failure: true,
-                scrim: true,
             },
             _ => failure_alert(
                 text!(strings, Localizable, "Error").into_owned().into(),

@@ -81,6 +81,5 @@ fn request(
         suppression: None,
         answers,
         states_failure,
-        scrim: true,
     }
 }

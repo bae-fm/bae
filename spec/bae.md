@@ -264,6 +264,7 @@ screens with the same layout, colours and controls, with these differences:
   window. An alert stays inside the window. When the window is too short for
   the whole alert, the box of causes shrinks first, down to one line, and then
   the message does. Both scroll, and the title and the buttons stay in place.
+  A sheet or an alert dims the whole window behind it, title bar included.
   When a sheet opens another sheet or an alert, bae dims the covered sheet and
   keeps the window's existing dimming.
 - A menu or popover opens beside the control it belongs to and stays inside

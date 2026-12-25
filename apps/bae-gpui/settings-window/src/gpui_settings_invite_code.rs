@@ -321,7 +321,6 @@ where
             suppression: None,
             answers: vec![cancel, keep],
             states_failure: false,
-            scrim: true,
         };
         // A released stack has closed with its window.
         drop(self.parts.stack.update(cx, |stack, cx| stack.open_alert(alert, window, cx)));

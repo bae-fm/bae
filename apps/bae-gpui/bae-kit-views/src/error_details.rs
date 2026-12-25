@@ -150,7 +150,6 @@ pub fn error_details_alert(
         answers: vec![ok],
         // The notice it opened from goes on stating the failure.
         states_failure: false,
-        scrim: true,
     }
 }
 

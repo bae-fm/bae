@@ -24,7 +24,6 @@ pub fn failure_alert(
         suppression: None,
         answers,
         states_failure: true,
-        scrim: true,
     }
 }
 

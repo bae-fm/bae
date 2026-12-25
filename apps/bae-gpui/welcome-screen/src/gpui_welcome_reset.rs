@@ -263,7 +263,6 @@ fn confirm(
         suppression: None,
         answers: vec![reset, cancel],
         states_failure: false,
-        scrim: true,
     };
     stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
 }

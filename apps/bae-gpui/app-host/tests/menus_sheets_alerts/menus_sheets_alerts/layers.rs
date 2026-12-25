@@ -58,7 +58,6 @@ fn alert_request(answers: &Answers, title: &'static str, states_failure: bool) -
             answer("Cancel", AlertButtonRole::Cancel),
         ],
         states_failure,
-        scrim: true,
     }
 }
 

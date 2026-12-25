@@ -66,6 +66,5 @@ pub fn unpin_confirmation(
             ),
         ],
         states_failure: false,
-        scrim: false,
     }
 }

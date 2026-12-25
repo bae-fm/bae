@@ -10,6 +10,6 @@ Set `spinner` to show a spinner under the words while the app is still doing wha
 
 Use `details` to show the causes of an error with a Copy button, or `suppress` to label a checkbox that stops the alert asking again. Set `suppressOn` to check the box.
 
-When a sheet opens an alert, set `dimmed` on the sheet and `overSheet` on the alert. The window keeps its original dimming. Use `undimmed` over Storage Manager to leave its window at full brightness.
+When a sheet opens an alert, set `dimmed` on the sheet and `overSheet` on the alert. The window keeps its original dimming. Set `undimmed` on an alert that is all its window shows, as the update and launch notices are.
 
 **In the code:** Windows and Linux: `apps/bae-gpui/bae-kit-views/src/alert.rs`.

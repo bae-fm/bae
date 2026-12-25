@@ -22,6 +22,5 @@ pub fn move_to_cloud_confirmation(strings: &Strings, on_confirm: WindowAction) -
             AlertAnswer::cancel(Rc::new(|_, _| {}), strings),
         ],
         states_failure: false,
-        scrim: false,
     }
 }

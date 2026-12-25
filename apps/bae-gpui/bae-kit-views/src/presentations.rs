@@ -133,8 +133,6 @@ pub struct AlertRequest {
     /// sheet under it closes, it stays, where another alert answers as
     /// cancelled.
     pub states_failure: bool,
-    /// Whether the alert dims the window when no sheet is under it.
-    pub scrim: bool,
 }
 
 impl AlertRequest {
@@ -155,7 +153,6 @@ impl AlertRequest {
             suppression: None,
             answers: vec![AlertAnswer { label, role, choose: act }, cancel],
             states_failure: false,
-            scrim: true,
         }
     }
 }
@@ -823,10 +820,7 @@ impl Presentations {
                 let face = (request.face)(covered, window, cx);
                 layer.child(modal_overlay(face, theme, request.scrim && first, window))
             }
-            Face::Alert(alert) => {
-                let dimmed = alert.request.scrim && first;
-                layer.child(self.alert_face(id, alert, dimmed, cx))
-            }
+            Face::Alert(alert) => layer.child(self.alert_face(id, alert, first, cx)),
         }
     }
 }
