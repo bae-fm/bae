@@ -38,7 +38,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// The appearance the table's rows were last drawn in.
     private var drawnAppearance: HostedAppearance?
     /// Each row in view's hold on its page, by row.
-    private let rowHolds = PageHolds()
+    private let rowHolds = TaskHolds<Int>()
     /// Each row drawn for display before its page landed asking for the
     /// page, by row, for as long as the table draws it.
     private var drawnHolds: [Int: Task<Void, Never>] = [:]

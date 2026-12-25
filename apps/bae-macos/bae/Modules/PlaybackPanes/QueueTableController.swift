@@ -57,7 +57,7 @@ final class QueueTableController: NSObject {
     private let measurer = QueueRowMeasurer()
     private let rowHover = QueueRowHover()
     /// Each context row in view's hold on its place in the lane's list.
-    private let rowHolds = PageHolds()
+    private let rowHolds = TaskHolds<Int>()
 
     override init() {
         super.init()

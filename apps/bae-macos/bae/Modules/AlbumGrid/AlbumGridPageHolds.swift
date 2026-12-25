@@ -7,7 +7,7 @@ import BaeKitServices
 @MainActor
 final class AlbumGridPageHolds {
     private var epoch: LoadEpoch?
-    private let holds = PageHolds()
+    private let holds = TaskHolds<Int>()
 
     /// Holds the pages of `positions` of `list`, and lets every other go.
     func hold(_ positions: Set<Int>, of list: AlbumList) {

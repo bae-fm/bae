@@ -247,7 +247,7 @@ extension MacTable {
         private var rootEpoch: LoadEpoch?
         private(set) var rootCount = 0
         /// Each row in view's hold on its page, by row.
-        private let rowHolds = PageHolds()
+        private let rowHolds = TaskHolds<Int>()
 
         /// True while the coordinator sets the table's highlight, which is
         /// no person's change to the selection.
