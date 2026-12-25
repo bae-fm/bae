@@ -1,6 +1,9 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import FakeCore
+import Observation
+import SwiftUI
 import Testing
 
 @testable import MacComponents
@@ -240,5 +243,91 @@ struct NowPlayingSettingsTests {
                 _ = try await run.layerElement("Test Room, Chromecast")
             }
         }
+    }
+}
+
+extension NowPlayingSettingsTests {
+    /// The receiver's line takes the slider's place during the drag, so
+    /// neither the rest of the drag nor its release reaches the slider.
+    @Test("A receiver that takes no volume ends a drag of the volume")
+    func aDragEndsWhenAReceiverTakesTheVolume() async throws {
+        let size = NSSize(width: 240, height: 60)
+        let shown = ShownVolume()
+        var moved: [Float] = []
+        var stored: [Float] = []
+        var takeTheVolume: () -> Void = {}
+        try await HostedComponent.hosting(
+            ShownVolumeSlider(
+                shown: shown,
+                onDrag: {
+                    moved.append($0)
+                    takeTheVolume()
+                },
+                onChange: { stored.append($0) }
+            )
+            .frame(width: size.width, height: size.height),
+            size: size
+        ) { component in
+            let host = component.host
+            try await component.settle()
+            let control = try #require(
+                host.firstDescendant(ofType: VolumeSliderInput.Control.self)
+            )
+            let start = control.convert(
+                CGPoint(x: control.bounds.width / 4, y: control.bounds.midY),
+                to: nil
+            )
+            let end = control.convert(
+                CGPoint(x: control.bounds.midX, y: control.bounds.midY),
+                to: nil
+            )
+            takeTheVolume = {
+                shown.controls = .setOnReceiver("Living Room")
+                host.layoutSubtreeIfNeeded()
+            }
+            try await component.interact(.dragVolumeAsAReceiverTakesIt) {
+                try HostedInput.track(
+                    in: component.window,
+                    at: start,
+                    draggedTo: end,
+                    releasedAt: end
+                )
+            }
+            #expect(control.window == nil, "the line took the slider's place")
+
+            shown.controls = ShownVolume.stored
+            try await component.settle()
+            let slider = try #require(
+                host.firstDescendant(ofType: VolumeSliderInput.Control.self)
+            )
+            #expect(slider.accessibilityValue() as? Int == 80)
+            #expect(moved.count == 1, "moved to \(moved)")
+            #expect(stored == [])
+        }
+    }
+}
+
+/// What the volume's slider shows, which a test changes as core would.
+@MainActor
+@Observable
+private final class ShownVolume {
+    static let stored = MacVolumeSlider.Controls.controls(
+        PlaybackSettings(volume: 0.8, isMuted: false, repeatMode: .off)
+    )
+    var controls = stored
+}
+
+private struct ShownVolumeSlider: View {
+    let shown: ShownVolume
+    let onDrag: (Float) -> Void
+    let onChange: (Float) async -> Void
+
+    var body: some View {
+        MacVolumeSlider(
+            controls: shown.controls,
+            onDrag: onDrag,
+            onChange: onChange,
+            onSetMuted: { _ in }
+        )
     }
 }

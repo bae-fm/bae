@@ -8728,9 +8728,9 @@ has a RenderingControl service. For one that does not, the now-playing bar on
 macOS, Windows and Linux and the full player on Android and iOS show no mute and
 no slider, and say
 "Volume is set on" the receiver's name in their place, so the refusal is never
-reached from the screen. On Windows and Linux, when playback moves to such a
-receiver while the person drags the slider, the drag ends and bae stores no
-level for it.
+reached from the screen. On macOS, Windows and Linux, when playback moves to
+such a receiver while the person drags the slider, the drag ends and bae stores
+no level for it.
 
 **Fetching receivers.** A Chromecast or UPnP renderer fetches each track from
 a small HTTP server bae runs for the session, on the local network, with a

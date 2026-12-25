@@ -202,6 +202,8 @@ struct VolumeSliderInput: NSViewRepresentable {
             gesture = id
             var previous: Double?
             trackHorizontalPointer(from: event, in: track) { level, released in
+                // The drag ended when the control left the window.
+                guard gesture == id else { return }
                 if released {
                     commit(level, gesture: id)
                 }
@@ -211,6 +213,14 @@ struct VolumeSliderInput: NSViewRepresentable {
                     previous = level
                 }
             }
+        }
+
+        /// A control that leaves the window, as when playback moves to a
+        /// receiver that takes no volume, ends its drag, so that nothing
+        /// sends that receiver a level.
+        override func viewWillMove(toWindow newWindow: NSWindow?) {
+            super.viewWillMove(toWindow: newWindow)
+            if newWindow == nil { gesture = nil }
         }
 
         private func show(_ level: Double) {

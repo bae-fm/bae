@@ -377,6 +377,8 @@ extension WorkBudgets {
         .restartTrack: 0,
         .seekNowPlaying: 0,
         .changePlaybackVolume: 0,
+        // The receiver's line takes the slider's place.
+        .dragVolumeAsAReceiverTakesIt: 3,
         .mutePlayback: 0,
         .unmutePlayback: 0,
         .repeatContext: 0,

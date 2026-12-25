@@ -4753,7 +4753,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_queues_badge_is_at_its_right_corner_in_english",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::the_seek_bar_keeps_its_order_in_hebrew",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_interaction_tests.rs::a_press_on_a_removed_track_does_nothing",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_drag_ends_when_a_receiver_takes_the_volume",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_failed_volume_write_shows_the_stored_level",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::the_keyboard_reaches_each_transport_control_in_order",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_storage_wait_tests.rs::a_track_that_does_not_wait_shows_no_arc",

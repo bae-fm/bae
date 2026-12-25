@@ -541,6 +541,9 @@ enum Interaction: Hashable, Sendable {
     case seekNowPlaying
     /// Drag the playback volume slider.
     case changePlaybackVolume
+    /// Drag the volume slider while playback moves to a receiver that takes
+    /// no volume.
+    case dragVolumeAsAReceiverTakesIt
     /// Press Mute in the now playing bar.
     case mutePlayback
     /// Press Unmute in the now playing bar.
