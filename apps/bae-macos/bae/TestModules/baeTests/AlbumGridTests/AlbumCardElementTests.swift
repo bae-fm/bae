@@ -49,7 +49,8 @@ struct AlbumCardElementTests {
             "Low Tide Hours",
             role: .rowTitle,
             color: color,
-            width: 160
+            width: 160,
+            direction: .leftToRight
         )
         let title = try #require(tile.elements?.lines.first)
         // The accessibility API asks for the words by AppKit's selector.
@@ -93,7 +94,8 @@ struct AlbumCardElementTests {
             "Low Tide Hours",
             role: .rowTitle,
             color: CGColor(gray: 1, alpha: 1),
-            width: 160
+            width: 160,
+            direction: .leftToRight
         )
         // The new props remake the elements at once; the line layer takes
         // the new words only at the next layout, which no case runs.
