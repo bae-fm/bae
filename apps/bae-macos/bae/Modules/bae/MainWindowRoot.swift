@@ -122,7 +122,7 @@ struct MainWindowRoot: View {
         case .loading(let work):
             MacWelcomeOpeningContainer(
                 title: work.title,
-                leading: appDelegate.closingSteps?.steps,
+                leading: work.closingSteps?.steps,
                 opening: appDelegate.openProgress?.steps,
                 reset: work.resetSteps
             )

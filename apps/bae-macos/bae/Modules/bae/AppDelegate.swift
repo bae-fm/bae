@@ -54,9 +54,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The setup call in flight before any library opens, such as a dev
     /// reset, whose steps the loading screen shows; nil while none runs.
     var setupSteps: LibrarySetupSteps?
-    /// A close of the open library in flight, whose steps the loading screen
-    /// shows; nil while none runs.
-    var closingSteps: LibraryClosingSteps?
     var loadError: LoadError?
     /// What launch found wrong. Set once, at launch, and kept for the run
     /// whatever opens or fails after.
@@ -396,11 +393,11 @@ extension AppDelegate {
             return
         }
         prepareForLibraryShutdown()
-        screen = .loading(.closing)
+        let closing = showClosing()
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
         ) {
-            let failure = await self.close(open)
+            let failure = await self.close(open, showing: closing)
             self.screen = .restoreRequired(libraryId: libraryId)
             if let failure { self.uiStore.showError(failure) }
         }
@@ -495,9 +492,9 @@ extension AppDelegate {
         // closed.
         let resettingSteps: @MainActor () async -> DeviceResetSteps
         if let open {
-            screen = .loading(.closing)
+            let closing = showClosing()
             resettingSteps = {
-                let failure = await self.close(open)
+                let failure = await self.close(open, showing: closing)
                 let steps = self.showResetting()
                 if let failure { self.uiStore.showError(failure) }
                 return steps
@@ -704,10 +701,15 @@ extension AppDelegate {
     func closeLibrary() {
         guard let service = appService else { return }
         prepareForLibraryShutdown()
-        screen = .loading(.closing)
+        beginLibraryShutdown(service, showing: showClosing())
+    }
+
+    /// Show the closing screen over the steps of a new close, which the
+    /// caller hands to that close.
+    private func showClosing() -> LibraryClosingSteps {
         let steps = requiredApplicationServices.wiring.closingSteps()
-        closingSteps = steps
-        beginLibraryShutdown(service, showing: steps)
+        screen = .loading(.closing(steps))
+        return steps
     }
 
     /// Close `service`'s library once, whoever asks first, writing its steps
@@ -742,7 +744,6 @@ extension AppDelegate {
             return
         }
         shutdownCoordinator.finish(for: service)
-        closingSteps = nil
         if releaseLibrarySession(service) {
             screen = .home
         }
@@ -784,14 +785,14 @@ extension AppDelegate {
         }
     }
 
-    /// Close `service`'s library, showing its steps on the loading screen,
-    /// and end its session. Gives the failure for the caller to show once it
-    /// has gone on, none when the close succeeded.
-    private func close(_ service: AppService) async -> DisplayError? {
-        let steps = requiredApplicationServices.wiring.closingSteps()
-        closingSteps = steps
-        let failure = await Self.close(service, showing: steps)
-        closingSteps = nil
+    /// Close `service`'s library, writing its steps to `closing`, which the
+    /// loading screen shows, and end its session. Gives the failure for the
+    /// caller to show once it has gone on, none when the close succeeded.
+    private func close(
+        _ service: AppService,
+        showing closing: LibraryClosingSteps
+    ) async -> DisplayError? {
+        let failure = await Self.close(service, showing: closing)
         releaseLibrarySession(service)
         return failure
     }

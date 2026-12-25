@@ -55,10 +55,21 @@ enum AppScreen {
         /// reset.
         case settingUp
         case opening
-        case closing
+        /// Closing the open library, with the steps of the close.
+        case closing(LibraryClosingSteps)
         /// Resetting this device's copy of a library, with the steps of the
         /// reset.
         case resetting(DeviceResetSteps)
+
+        /// The close the screen follows; nil when it waits on other work.
+        var closingSteps: LibraryClosingSteps? {
+            if case .closing(let steps) = self {
+                steps
+            }
+            else {
+                nil
+            }
+        }
 
         /// The reset the screen follows; nil when it waits on other work.
         var resetSteps: DeviceResetSteps? {
