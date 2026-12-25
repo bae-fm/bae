@@ -15,7 +15,7 @@ struct MacSearchCard: View {
     /// The card's width, which the overlay reads to align it under the field.
     static let width: CGFloat = 440
 
-    let results: SearchResults?
+    let results: SearchResults
     let onSelectAlbum: (String) -> Void
     let onSelectTrack: (BridgeListedTrack) -> Void
     let onSelectArtist: (String) -> Void
@@ -28,19 +28,17 @@ struct MacSearchCard: View {
 
     var body: some View {
         Group {
-            if let results {
-                if showsEmptyState {
-                    MacContentUnavailable(title: "No matches")
-                        .frame(height: 240)
+            if results.found {
+                ContentSizedScrollView(
+                    maxHeight: 455,
+                    onMeasure: { contentHeight = $0 }
+                ) {
+                    resultsList(results)
                 }
-                else {
-                    ContentSizedScrollView(
-                        maxHeight: 455,
-                        onMeasure: { contentHeight = $0 }
-                    ) {
-                        resultsList(results)
-                    }
-                }
+            }
+            else {
+                MacContentUnavailable(title: "No matches")
+                    .frame(height: 240)
             }
         }
         .frame(width: Self.width)
@@ -50,17 +48,9 @@ struct MacSearchCard: View {
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         }
         // Hidden until the list is measured, so it never shows as a sliver.
-        .opacity(showsEmptyState || contentHeight > 0 ? 1 : 0)
+        .opacity(!results.found || contentHeight > 0 ? 1 : 0)
         .clearsPicksWhenShown()
         .countsLayout(countsBody)
-    }
-
-    /// Whether the card shows the no-results state.
-    private var showsEmptyState: Bool {
-        guard let results else {
-            return false
-        }
-        return !results.found
     }
 
     private func resultsList(_ results: SearchResults) -> some View {

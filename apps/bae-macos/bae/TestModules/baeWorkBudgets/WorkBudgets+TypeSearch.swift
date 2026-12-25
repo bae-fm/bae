@@ -1,27 +1,19 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let typeSearchTurns = TurnException(
-        interaction: .typeSearch,
-        turns: 4,
-        reason:
-            "the window lays out for the typed text and the result card's size"
-    )
     static let typeSearchExceptions = exceptions(
         of: .typeSearch,
         [
             (
-                "the search field and title bar draw for the text, the result and the open card",
+                "the search field and title bar draw for the text and the result",
                 [
-                    "MacTitleBar": [.body: 5]
+                    "MacTitleBar": [.body: 2]
                 ]
             ),
             (
-                "the window redraws when the results card reports its measured height",
+                "the card's overlay reads the live search, so it draws as the card shows, takes the result and reports its measured height",
                 [
-                    "MacMainWindow": [.body: 3],
-                    "MacMainWindowContainer": [.body: 3],
-                    "PlaybackFailureAlert": [.body: 3],
+                    "MacSearchOverlay": [.body: 3]
                 ]
             ),
             (
@@ -41,7 +33,7 @@ extension WorkBudgets {
             (
                 "the search field and title bar draw for the space and the emptied search",
                 [
-                    "MacTitleBar": [.body: 3]
+                    "MacTitleBar": [.body: 2]
                 ]
             )
         ]

@@ -40,8 +40,6 @@ struct MacMainWindowContainer: View {
     var previewAudio
     @Environment(UiStore.self)
     var uiStore
-    @Environment(LibraryProjectionStore.self)
-    private var libraryProjections
     @Environment(PlaybackStore.self)
     var playbackStore
     @Environment(Playback.self)
@@ -58,11 +56,6 @@ struct MacMainWindowContainer: View {
     /// The lightbox's image as it loads.
     @State
     private var lightboxLoad: LightboxImageLoad
-    /// The dropdown card's height, which with its place sets the region the
-    /// dismiss monitor leaves alone, so interactions inside the card don't
-    /// close it.
-    @State
-    private var searchCardHeight: CGFloat = 0
     /// Where the search field is, measured from the window's trailing edge,
     /// as the title bar reports it. It holds no width of the window, so a
     /// resize does not change it and does not rerun this view.
@@ -171,58 +164,10 @@ struct MacMainWindowContainer: View {
         }
         .macLayers(layers)
         .overlay {
-            if uiStore.showSearchPopover,
-                let results = libraryProjections.search.value,
-                let place = searchFieldPlace
-            {
-                // Hangs under the title bar, 4 points below it, with its
-                // trailing edge on the field's; the monitor below dismisses it
-                // and lets the click through.
-                MacSearchCard(
-                    results: results,
-                    onSelectAlbum: selectAlbum,
-                    onSelectTrack: selectTrack,
-                    onSelectArtist: selectPerson,
-                    onSelectComposer: selectPerson,
-                    onSelectWork: selectWork,
-                )
-                // VoiceOver reads the card after the window it hangs over,
-                // with results and with none.
-                .accessibilityElement(children: .contain)
-                .accessibilitySortPriority(-1)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.height
-                } action: {
-                    searchCardHeight = $0
-                }
-                .padding(.trailing, place.field.trailingInset)
-                .padding(.top, place.cardTop)
-                .frame(
-                    maxWidth: .infinity,
-                    maxHeight: .infinity,
-                    alignment: .topTrailing
-                )
-                .background(
-                    SearchDismissMonitor(
-                        insideRegions: [
-                            TrailingRegion(
-                                trailingInset: place.field.trailingInset,
-                                top: place.cardTop,
-                                width: MacSearchCard.width,
-                                height: searchCardHeight
-                            ),
-                            place.field,
-                        ],
-                        onClickAway: {
-                            uiStore.showSearchPopover = false
-                            NSApp.keyWindow?.makeFirstResponder(nil)
-                        },
-                        onScrollAway: {
-                            uiStore.showSearchPopover = false
-                        }
-                    )
-                )
-            }
+            MacSearchOverlay(
+                searchText: $searchText,
+                place: searchFieldPlace
+            )
         }
         .coordinateSpace(name: SearchOverlaySpace.name)
         // Clicking anywhere that is not a text field ends the active field
@@ -310,39 +255,5 @@ private struct MacAlbumLightbox: View {
             }
         }
         .countsLayout(countsBody)
-    }
-}
-
-// MARK: - Search selection
-
-extension MacMainWindowContainer {
-    private func selectAlbum(_ albumId: String) {
-        closeSearchPopover()
-        uiStore.navigateToAlbum(albumId)
-    }
-
-    private func selectTrack(_ track: BridgeListedTrack) {
-        closeSearchPopover()
-        uiStore.navigateToAlbum(
-            track.display.albumId,
-            trackId: track.trackId,
-            releaseId: track.display.releaseId
-        )
-    }
-
-    private func selectPerson(_ personId: String) {
-        closeSearchPopover()
-        uiStore.openPerson(personId)
-    }
-
-    private func selectWork(_ workId: String) {
-        closeSearchPopover()
-        uiStore.openWork(workId)
-    }
-
-    private func closeSearchPopover() {
-        uiStore.showSearchPopover = false
-        searchText = ""
-        NSApp.keyWindow?.makeFirstResponder(nil)
     }
 }

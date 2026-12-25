@@ -750,8 +750,6 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             showUnreadableComposers.turns,
             switchAlbumDetailInRowTurns,
             switchAlbumDetailToAnotherRowTurns,
-            typeSearchTurns,
-            typeSearchWithNoMatchesTurns,
             ungroupAlbumsTurns,
             addAlbumToQueueTurns,
             addPickedToPlaylistTurns,

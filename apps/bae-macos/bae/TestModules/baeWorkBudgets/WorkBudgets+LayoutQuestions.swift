@@ -507,8 +507,8 @@ extension WorkBudgets {
         // Repeats count 92 or 104: in some, the field lays out once more as it takes the keyboard.
         .focusSearchByClick: 104,
         // SwiftUI repeats layout as the results card measures its content.
-        .typeSearch: 414,
-        .typeSearchWithNoMatches: 302,
+        .typeSearch: 114,
+        .typeSearchWithNoMatches: 22,
         .typeSearchAfterWheel: 77,
         .replaceSearchWithSpace: 0,
         // The card shows a track's row beside the album's.

@@ -5,11 +5,9 @@ extension WorkBudgets {
     private static let searchCardShownAgain:
         [(reason: String, views: [String: [ViewWork: Int]])] = [
             (
-                "the window redraws when the results card reports its measured height",
+                "the card's overlay reads the live search, so it draws as the card shows and reports its measured height",
                 [
-                    "MacMainWindow": [.body: 3],
-                    "MacMainWindowContainer": [.body: 3],
-                    "PlaybackFailureAlert": [.body: 3],
+                    "MacSearchOverlay": [.body: 3]
                 ]
             ),
             (
@@ -25,9 +23,9 @@ extension WorkBudgets {
         of: .typeSearchAfterWheel,
         [
             (
-                "the search field and title bar draw for the text, the result and the open card",
+                "the search field and title bar draw for the text and the result",
                 [
-                    "MacTitleBar": [.body: 4]
+                    "MacTitleBar": [.body: 3]
                 ]
             )
         ] + searchCardShownAgain
@@ -36,9 +34,9 @@ extension WorkBudgets {
         of: .deleteTypedSearchAfterWheel,
         [
             (
-                "the search field and title bar draw for the text, the result and the open card",
+                "the search field and title bar draw for the text and the result",
                 [
-                    "MacTitleBar": [.body: 4]
+                    "MacTitleBar": [.body: 2]
                 ]
             ),
             (

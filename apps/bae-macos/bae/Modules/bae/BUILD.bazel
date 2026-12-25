@@ -27,6 +27,7 @@ bae_swift_library(
         "MacMainWindowContainer.swift",
         "MacMainWindowLayoutView.swift",
         "MacSearchCard.swift",
+        "MacSearchOverlay.swift",
         "MacSectionTabs.swift",
         "MacSettingsLibraryRename.swift",
         "MacTitleBar.swift",

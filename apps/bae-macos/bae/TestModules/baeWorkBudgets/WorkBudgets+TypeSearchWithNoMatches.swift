@@ -1,28 +1,20 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    static let typeSearchWithNoMatchesTurns = TurnException(
-        interaction: .typeSearchWithNoMatches,
-        turns: 4,
-        reason:
-            "the window lays out for the typed text and the No matches card"
-    )
     static let typeSearchWithNoMatchesExceptions = exceptions(
         of: .typeSearchWithNoMatches,
         [
             (
-                "the search field and title bar draw for the text, the result and the open card",
+                "the search field and title bar draw for the text and the result",
                 [
-                    "MacTitleBar": [.body: 5]
+                    "MacTitleBar": [.body: 2]
                 ]
             ),
             (
-                "the window draws the No matches card and places it under the field",
+                "the card's overlay reads the live search and draws the No matches card under the field",
                 [
-                    "MacMainWindow": [.body: 2],
-                    "MacMainWindowContainer": [.body: 2],
                     "MacSearchCard": [.body: 2],
-                    "PlaybackFailureAlert": [.body: 2],
+                    "MacSearchOverlay": [.body: 2],
                 ]
             ),
         ]
