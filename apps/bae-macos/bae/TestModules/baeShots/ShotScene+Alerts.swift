@@ -255,19 +255,21 @@ extension ShotScene {
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
             let uiStore = UiStore()
-            let error = DisplayError(
-                line: "Could not read your library",
-                detail: LibraryView.unreadableDetail
-            )
+            guard
+                let error = DisplayError(LibraryView.unreadableError),
+                let details = ErrorDetails(
+                    title: String(localized: "Could not read your library"),
+                    advice: nil,
+                    error: error
+                )
+            else {
+                preconditionFailure("the library's read error has details")
+            }
             let backing = LibraryView.previewUnreadableBacking(uiStore: uiStore)
             let images = coverStore()
             return ShotStage(
                 OverWindow.alert(
-                    ErrorDetails(error: error)?.alert
-                        ?? ErrorAlertContent.alert(
-                            title: String(localized: "Error"),
-                            error: error
-                        ),
+                    details.alert,
                     over: ShotScenes.libraryWindow(
                         uiStore: uiStore,
                         backing: backing,
@@ -722,10 +724,12 @@ extension ShotScene {
 }
 
 extension LibraryView {
-    /// What the library window's failure says below its line, as the board
-    /// words it.
-    nonisolated static let unreadableDetail =
-        "SqliteFailure(DatabaseCorrupt)\ndatabase disk image is malformed"
+    /// What a read of the library fails with in the scenes of a read that
+    /// failed: a busy database, which a notice offers Retry for.
+    nonisolated static let unreadableError = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "SqliteFailure(DatabaseBusy)\ndatabase is locked"
+    )
 
     /// A library whose album read fails in a way the board offers Retry
     /// for, with a started `LibraryBrowseSession` that reads it, so the
@@ -739,10 +743,7 @@ extension LibraryView {
             albumList: { _, _ in
                 .unmarked(
                     .failing(
-                        BridgeError.Diagnostic(
-                            category: .databaseBusy,
-                            detail: LibraryView.unreadableDetail
-                        ),
+                        LibraryView.unreadableError,
                         answers: UnansweredCount()
                     )
                 )

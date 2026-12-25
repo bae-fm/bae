@@ -202,10 +202,7 @@ extension ShotScene {
                 return .fixed(upcoming, answers: answers)
             }
             return .failing(
-                BridgeError.Diagnostic(
-                    category: .databaseBusy,
-                    detail: LibraryView.unreadableDetail
-                ),
+                LibraryView.unreadableError,
                 after: unreadFrom,
                 of: upcoming,
                 answers: answers

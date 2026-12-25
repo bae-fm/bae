@@ -67,10 +67,7 @@ extension ShotScene {
                 selection: ImportSelection(),
                 defaults: ScratchDefaults(),
                 makeHandle: {
-                    throw BridgeError.Diagnostic(
-                        category: .databaseBusy,
-                        detail: LibraryView.unreadableDetail
-                    )
+                    throw LibraryView.unreadableError
                 }
             )
             slot.startLoad()
