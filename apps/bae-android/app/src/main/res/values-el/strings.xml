@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">Όλοι στη βιβλιοθήκη βλέπουν αυτό το όνομα.</string>
     <string name="name_save_failed">Δεν ήταν δυνατή η αποθήκευση του ονόματος.</string>
     <string name="onboarding_restoring_title">Γίνεται επαναφορά της βιβλιοθήκης σας</string>
+    <string name="onboarding_status_signing_in">Σύνδεση στο %1$s…</string>
     <string name="onboarding_status_connecting">Γίνεται σύνδεση…</string>
     <string name="onboarding_status_registering">Γίνεται καταχώριση αυτής της συσκευής…</string>
     <string name="onboarding_status_finishing">Γίνεται ολοκλήρωση…</string>

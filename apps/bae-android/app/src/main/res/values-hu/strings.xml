@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">A könyvtárban mindenki ezt a nevet látja.</string>
     <string name="name_save_failed">Nem sikerült menteni a nevet.</string>
     <string name="onboarding_restoring_title">A könyvtárad visszaállítása folyamatban</string>
+    <string name="onboarding_status_signing_in">Bejelentkezés a(z) %1$s szolgáltatásba…</string>
     <string name="onboarding_status_connecting">Csatlakozás…</string>
     <string name="onboarding_status_registering">Az eszköz regisztrálása…</string>
     <string name="onboarding_status_finishing">Befejezés…</string>

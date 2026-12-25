@@ -6,6 +6,11 @@ use super::*;
 /// sends at most four times a second.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeBootstrapStatus {
+    /// Waiting for the person to sign in on `provider`'s page, before the
+    /// call's first step.
+    SigningIn {
+        provider: BridgeCloudProvider,
+    },
     /// A new installation's database opening, which runs every migration,
     /// before it connects.
     Opening,
@@ -31,13 +36,15 @@ pub enum BridgeBootstrapStatus {
     },
 }
 
-/// Where a restore or a join stands, and whether Cancel can still stop it.
+/// Where a restore, a join or a reset stands, and whether Cancel can still
+/// stop it.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeBootstrapState {
     pub status: BridgeBootstrapStatus,
     /// Whether the call can still be cancelled: a restore until it ends, a
-    /// join while it opens or connects, a device reset never. A join that
-    /// has found its approval opens the library whatever a cancel says.
+    /// join while it signs in, opens or connects, a device reset only while
+    /// it signs in. A join that has found its approval opens the library
+    /// whatever a cancel says.
     pub cancellable: bool,
 }
 

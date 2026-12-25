@@ -344,6 +344,7 @@
     <string name="name_shown_to_everyone">Всички в библиотеката виждат това име.</string>
     <string name="name_save_failed">Името не можа да се запази.</string>
     <string name="onboarding_restoring_title">Библиотеката ви се възстановява</string>
+    <string name="onboarding_status_signing_in">Влизане в %1$s…</string>
     <string name="onboarding_status_connecting">Свързване…</string>
     <string name="onboarding_status_registering">Това устройство се регистрира…</string>
     <string name="onboarding_status_finishing">Завършване…</string>

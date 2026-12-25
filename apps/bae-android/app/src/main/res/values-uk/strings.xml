@@ -358,6 +358,7 @@
     <string name="name_shown_to_everyone">Це ім’я бачать усі в бібліотеці.</string>
     <string name="name_save_failed">Не вдалося зберегти ім’я.</string>
     <string name="onboarding_restoring_title">Відновлення бібліотеки</string>
+    <string name="onboarding_status_signing_in">Вхід у %1$s…</string>
     <string name="onboarding_status_connecting">Підключення…</string>
     <string name="onboarding_status_registering">Реєстрація цього пристрою…</string>
     <string name="onboarding_status_finishing">Завершення…</string>

@@ -337,6 +337,7 @@
     <string name="name_shown_to_everyone">库中的每个人都能看到这个名字。</string>
     <string name="name_save_failed">无法保存姓名。</string>
     <string name="onboarding_restoring_title">正在恢复你的库</string>
+    <string name="onboarding_status_signing_in">正在登录 %1$s…</string>
     <string name="onboarding_status_connecting">正在连接…</string>
     <string name="onboarding_status_registering">正在注册此设备…</string>
     <string name="onboarding_status_finishing">正在完成…</string>

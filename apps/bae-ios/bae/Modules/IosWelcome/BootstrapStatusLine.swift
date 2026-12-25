@@ -19,6 +19,8 @@ struct BootstrapStatusLine: View {
             switch status {
             case nil:
                 IosSpinner(waiting)
+            case .signingIn(let provider):
+                IosSpinner(Text("Signing in to \(provider.displayName)…"))
             case .opening, .loading:
                 IosSpinner()
             case .connecting:

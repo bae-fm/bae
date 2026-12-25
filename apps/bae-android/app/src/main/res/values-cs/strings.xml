@@ -358,6 +358,7 @@
     <string name="name_shown_to_everyone">Toto jméno vidí všichni v knihovně.</string>
     <string name="name_save_failed">Jméno se nepodařilo uložit.</string>
     <string name="onboarding_restoring_title">Obnovování knihovny</string>
+    <string name="onboarding_status_signing_in">Přihlašování k %1$s…</string>
     <string name="onboarding_status_connecting">Připojování…</string>
     <string name="onboarding_status_registering">Registrace tohoto zařízení…</string>
     <string name="onboarding_status_finishing">Dokončování…</string>

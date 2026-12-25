@@ -344,6 +344,7 @@
     <string name="name_shown_to_everyone">Iedereen in de bibliotheek ziet deze naam.</string>
     <string name="name_save_failed">Kan de naam niet opslaan.</string>
     <string name="onboarding_restoring_title">Je bibliotheek wordt hersteld</string>
+    <string name="onboarding_status_signing_in">Inloggen bij %1$s…</string>
     <string name="onboarding_status_connecting">Verbinden…</string>
     <string name="onboarding_status_registering">Dit apparaat wordt geregistreerd…</string>
     <string name="onboarding_status_finishing">Afronden…</string>

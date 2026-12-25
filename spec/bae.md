@@ -6533,8 +6533,9 @@ does bae show the sign-in again. A join under way goes on first, and the restore
 the next time the first screen shows after it. A finishing that fails shows its
 error on the Enter code sheet, where the person's restore code finishes the restore
 too. A restore whose person's keys another of their devices replaced since ends,
-and says that the current restore code restores the library. Cancel stops it as
-it stops any restore: until the device was added, coven takes the restore back
+and says that the current restore code restores the library. Cancelling while it
+signs in gives up only the sign-in, and the restore stays to finish. Cancel
+stops it as it stops any restore: until the device was added, coven takes the restore back
 and nothing of it stays; after, it can't be taken back, and bae says that only
 finishing the restore goes on from there.
 
@@ -7792,7 +7793,8 @@ provider's sign-in, then finishes the reset. A restore
 finishes on the screen that asks for the person's current restore code,
 which shows how far it has come and offers *Cancel*. If it fails, the screen
 says why and the code finishes it too, signing in to the provider again, as a
-refused Dropbox or OneDrive sign-in needs. A reset under way can't be
+refused Dropbox or OneDrive sign-in needs; *Cancel* while it signs in gives up
+only the sign-in, and the restore stays to finish. A reset under way can't be
 cancelled, so finishing one offers no *Cancel*. The Mac's screen offers *Close*, which
 leaves the reset waiting. Cancelling a restore before
 its new device registered gives it up, and this device's copy is the library
@@ -9186,7 +9188,8 @@ how much of it is done. The app indicates progress without a count for a step
 with no units and for each storage setup step other than loading.
 
 A restore, a join and a device reset load the library from storage, and say
-where they stand state by state: a new installation's database opening, then
+where they stand state by state: signing in to Dropbox or OneDrive, when they
+need to, then a new installation's database opening, then
 connecting, waiting for approval (a join's), loading, registering this device
 (a restore's and a reset's: the admin's approval registered a joining device),
 and finishing: keeping this device's keys and publishing the library, the last
@@ -9201,12 +9204,16 @@ then each circle's, counted in bytes; writing the copies into the library
 here, counted in tables; applying the changes saved with them, then
 downloading and applying the changes made since, counted in changes. A step
 runs only when it has work. The apps name each step and show its progress
-when restoring, joining or resetting. Registering
-and finishing have no count, since how much the registration reads isn't
+when restoring, joining or resetting. While they
+sign in, macOS, Windows and Linux say "Signing in to Dropbox in your browser…",
+and Android and iOS "Signing in to Dropbox…", each naming the provider.
+Registering and finishing have no count, since how much the registration reads isn't
 known until it has read it: the apps name each as they name connecting, and a
 join that has found its approval can no longer be cancelled. A restore can be
-cancelled until it ends, a join while it opens or connects, and a reset never;
-the apps show Cancel only while it can.
+cancelled until it ends, a join while it signs in, opens or connects, and a
+reset while it signs in and not after; the apps show Cancel only while it can.
+On Android and iOS a reset's screen shows none: closing the provider's page
+gives the sign-in up.
 
 On Windows and Linux, a failed open offers *Reset from cloud…* under its
 library's row, with "Something is wrong with this library’s data.", when core

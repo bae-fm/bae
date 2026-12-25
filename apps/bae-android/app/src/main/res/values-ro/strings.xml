@@ -349,6 +349,7 @@
     <string name="name_shown_to_everyone">Toți cei din bibliotecă văd acest nume.</string>
     <string name="name_save_failed">Numele nu a putut fi salvat.</string>
     <string name="onboarding_restoring_title">Se restaurează biblioteca</string>
+    <string name="onboarding_status_signing_in">Se face autentificarea în %1$s…</string>
     <string name="onboarding_status_connecting">Se conectează…</string>
     <string name="onboarding_status_registering">Se înregistrează acest dispozitiv…</string>
     <string name="onboarding_status_finishing">Se finalizează…</string>

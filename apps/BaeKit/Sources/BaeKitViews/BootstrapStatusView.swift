@@ -17,6 +17,10 @@ public struct BootstrapStatusView: View {
     public var body: some View {
         Group {
             switch status {
+            case .signingIn(let provider):
+                progress(
+                    "Signing in to \(provider.displayName) in your browser…"
+                )
             case .opening, .loading:
                 // The step's own line takes over as soon as it draws.
                 MacSpinner()

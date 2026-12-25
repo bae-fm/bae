@@ -372,6 +372,7 @@
     <string name="name_shown_to_everyone">يرى هذا الاسم كل من في المكتبة.</string>
     <string name="name_save_failed">تعذّر حفظ الاسم.</string>
     <string name="onboarding_restoring_title">جارٍ استعادة مكتبتك</string>
+    <string name="onboarding_status_signing_in">جارٍ تسجيل الدخول إلى %1$s…</string>
     <string name="onboarding_status_connecting">جارٍ الاتصال…</string>
     <string name="onboarding_status_registering">جارٍ تسجيل هذا الجهاز…</string>
     <string name="onboarding_status_finishing">جارٍ الإنهاء…</string>

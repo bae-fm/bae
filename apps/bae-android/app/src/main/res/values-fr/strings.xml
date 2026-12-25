@@ -350,6 +350,7 @@
     <string name="name_shown_to_everyone">Tout le monde dans la bibliothèque voit ce nom.</string>
     <string name="name_save_failed">Impossible d’enregistrer le nom.</string>
     <string name="onboarding_restoring_title">Restauration de votre bibliothèque</string>
+    <string name="onboarding_status_signing_in">Connexion à %1$s…</string>
     <string name="onboarding_status_connecting">Connexion…</string>
     <string name="onboarding_status_registering">Enregistrement de cet appareil…</string>
     <string name="onboarding_status_finishing">Finalisation…</string>

@@ -3,8 +3,8 @@
 use super::*;
 use crate::screens::BridgeFastValueChange;
 use bae_bridge_shared::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeLoadProgress,
-    BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCloudProvider,
+    BridgeLoadProgress, BridgeLoadStep, BridgeSetupProgress, BridgeSetupStep,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -171,5 +171,46 @@ fn a_restore_s_states_are_pulled_and_its_counts_are_streamed() {
         next_state(),
         Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Registering, cancellable: true }),
         "the count that moved woke no pull: the next is the next state"
+    );
+}
+
+/// A reset can be cancelled while it signs in, and not from coven's first
+/// state on.
+#[test]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "test code: the runtime it builds ends with the test"
+)]
+fn a_reset_can_be_cancelled_only_while_it_signs_in() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let setup = library_setup(OperationRuntime::new(
+        runtime.handle().clone(),
+        bae_diagnostics::Diagnostics::noop(),
+    ));
+    let states = setup.subscribe_states();
+    let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
+    let next_state = || {
+        runtime.block_on(async {
+            tokio::time::timeout(HANG_GUARD, states.clone().next())
+                .await
+                .expect("a changed state is pulled")
+        })
+    };
+
+    steps.reset(bae_app_base::BootstrapStatus::SigningIn {
+        provider: coven::CloudProvider::Dropbox,
+    });
+    assert_eq!(
+        next_state(),
+        Ok(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::SigningIn { provider: BridgeCloudProvider::Dropbox },
+            cancellable: true,
+        })
+    );
+
+    steps.reset(coven::BootstrapStatus::Connecting);
+    assert_eq!(
+        next_state(),
+        Ok(BridgeBootstrapState { status: BridgeBootstrapStatus::Connecting, cancellable: false })
     );
 }

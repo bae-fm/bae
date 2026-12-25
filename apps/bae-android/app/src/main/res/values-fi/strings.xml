@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">Kaikki kirjastossa näkevät tämän nimen.</string>
     <string name="name_save_failed">Nimeä ei voitu tallentaa.</string>
     <string name="onboarding_restoring_title">Kirjastoasi palautetaan</string>
+    <string name="onboarding_status_signing_in">Kirjaudutaan palveluun %1$s…</string>
     <string name="onboarding_status_connecting">Yhdistetään…</string>
     <string name="onboarding_status_registering">Rekisteröidään tätä laitetta…</string>
     <string name="onboarding_status_finishing">Viimeistellään…</string>

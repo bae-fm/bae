@@ -344,6 +344,7 @@
     <string name="name_shown_to_everyone">Todos na biblioteca veem este nome.</string>
     <string name="name_save_failed">Não foi possível guardar o nome.</string>
     <string name="onboarding_restoring_title">A restaurar a sua biblioteca</string>
+    <string name="onboarding_status_signing_in">A iniciar sessão no %1$s…</string>
     <string name="onboarding_status_connecting">A ligar…</string>
     <string name="onboarding_status_registering">A registar este dispositivo…</string>
     <string name="onboarding_status_finishing">A concluir…</string>

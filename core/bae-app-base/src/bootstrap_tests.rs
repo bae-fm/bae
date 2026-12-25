@@ -55,13 +55,15 @@ fn the_waiting_screen_holds_the_checks_while_it_shows() {
 }
 
 /// A join's cancel takes the join back only until its request may have been
-/// sent: while it opens its database and while it connects and sends.
+/// sent: while it signs in, opens its database and connects and sends.
 #[test]
 fn a_join_can_be_cancelled_until_its_request_may_have_been_sent() {
     let open = coven::Progress { step: coven::OpenStep::Migrating, done: 1, total: 4 };
     let load = coven::Progress { step: coven::LoadStep::FindingKeys, done: 0, total: 1 };
-    assert!(join_cancellable(&coven::BootstrapStatus::Opening(open)));
-    assert!(join_cancellable(&coven::BootstrapStatus::Connecting));
+    let provider = coven::CloudProvider::Dropbox;
+    assert!(join_cancellable(&BootstrapStatus::SigningIn { provider }));
+    assert!(join_cancellable(&coven::BootstrapStatus::Opening(open).into()));
+    assert!(join_cancellable(&coven::BootstrapStatus::Connecting.into()));
     for status in [
         coven::BootstrapStatus::WaitingForApproval {
             confirmation: coven::ConfirmationNumber(41_778),
@@ -70,7 +72,7 @@ fn a_join_can_be_cancelled_until_its_request_may_have_been_sent() {
         coven::BootstrapStatus::Committing,
         coven::BootstrapStatus::Pending(Vec::new()),
     ] {
-        assert!(!join_cancellable(&status), "{status:?}");
+        assert!(!join_cancellable(&status.clone().into()), "{status:?}");
     }
 }
 

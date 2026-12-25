@@ -306,7 +306,12 @@ fn a_stopped_join_resumes_and_writes_the_profile() {
             "Guest Device",
             household.sources.clock().clone(),
             |status| {
-                if matches!(status, coven::BootstrapStatus::WaitingForApproval { .. }) {
+                if matches!(
+                    status,
+                    bae_app_base::BootstrapStatus::Coven(
+                        coven::BootstrapStatus::WaitingForApproval { .. }
+                    )
+                ) {
                     waiting.send_replace(true);
                 }
             },
@@ -371,7 +376,12 @@ fn a_restore_onto_a_device_whose_join_waits_leaves_the_join() {
             "Guest Device",
             household.sources.clock().clone(),
             |status| {
-                if matches!(status, coven::BootstrapStatus::WaitingForApproval { .. }) {
+                if matches!(
+                    status,
+                    bae_app_base::BootstrapStatus::Coven(
+                        coven::BootstrapStatus::WaitingForApproval { .. }
+                    )
+                ) {
                     waiting.send_replace(true);
                 }
             },
@@ -449,7 +459,12 @@ async fn stopped_dropbox_join(
         "Guest Device",
         household.sources.clock().clone(),
         |status| {
-            if matches!(status, coven::BootstrapStatus::WaitingForApproval { .. }) {
+            if matches!(
+                status,
+                bae_app_base::BootstrapStatus::Coven(
+                    coven::BootstrapStatus::WaitingForApproval { .. }
+                )
+            ) {
                 waiting.send_replace(true);
             }
         },

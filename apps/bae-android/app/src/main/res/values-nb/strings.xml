@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">Alle i biblioteket ser dette navnet.</string>
     <string name="name_save_failed">Kunne ikke lagre navnet.</string>
     <string name="onboarding_restoring_title">Gjenoppretter biblioteket ditt</string>
+    <string name="onboarding_status_signing_in">Logger på %1$s…</string>
     <string name="onboarding_status_connecting">Kobler til …</string>
     <string name="onboarding_status_registering">Registrerer denne enheten …</string>
     <string name="onboarding_status_finishing">Fullfører …</string>

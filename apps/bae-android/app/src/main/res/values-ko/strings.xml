@@ -337,6 +337,7 @@
     <string name="name_shown_to_everyone">라이브러리의 모든 사람이 이 이름을 봅니다.</string>
     <string name="name_save_failed">이름을 저장할 수 없습니다.</string>
     <string name="onboarding_restoring_title">라이브러리를 복원하는 중</string>
+    <string name="onboarding_status_signing_in">%1$s에 로그인하는 중…</string>
     <string name="onboarding_status_connecting">연결 중…</string>
     <string name="onboarding_status_registering">이 기기를 등록하는 중…</string>
     <string name="onboarding_status_finishing">마무리하는 중…</string>

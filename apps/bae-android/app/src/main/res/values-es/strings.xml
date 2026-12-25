@@ -350,6 +350,7 @@
     <string name="name_shown_to_everyone">Todos en la biblioteca ven este nombre.</string>
     <string name="name_save_failed">No se pudo guardar el nombre.</string>
     <string name="onboarding_restoring_title">Restaurando tu biblioteca</string>
+    <string name="onboarding_status_signing_in">Iniciando sesión en %1$s…</string>
     <string name="onboarding_status_connecting">Conectando…</string>
     <string name="onboarding_status_registering">Registrando este dispositivo…</string>
     <string name="onboarding_status_finishing">Finalizando…</string>

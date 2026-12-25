@@ -14,8 +14,8 @@ use crate::types::BridgeFastValue;
 use bae_bridge_shared::fast_value_stream::{ProgressStream, ProgressWriter};
 use bae_bridge_shared::OperationRuntime;
 use bae_bridge_shared::{
-    BridgeBootstrapState, BridgeBootstrapStatus, BridgeOpenProgress, BridgeSetupProgress,
-    BridgeSetupStep, SetupStateWatch, SetupStateWriter, SetupStates,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeOpenProgress,
+    BridgeSetupProgress, BridgeSetupStep, SetupStateWatch, SetupStateWriter, SetupStates,
 };
 
 /// The app makes one for each call that opens a library, starts reading its
@@ -173,8 +173,20 @@ impl SetupSteps {
     /// still stop it: a state that changed wakes its subscriptions, and the
     /// counts of the step it runs go to the stream, which holds nothing
     /// between counted steps.
-    pub(crate) fn bootstrap(&self, status: coven::BootstrapStatus, cancellable: bool) {
-        let (status, step) = BridgeBootstrapStatus::from_core(status);
+    pub(crate) fn bootstrap(
+        &self,
+        status: impl Into<bae_app_base::BootstrapStatus>,
+        cancellable: bool,
+    ) {
+        let (status, step) = match status.into() {
+            bae_app_base::BootstrapStatus::SigningIn { provider } => {
+                let provider = BridgeCloudProvider::from_core(provider);
+                (BridgeBootstrapStatus::SigningIn { provider }, None)
+            }
+            bae_app_base::BootstrapStatus::Coven(status) => {
+                BridgeBootstrapStatus::from_core(status)
+            }
+        };
         if let Some((_, states)) = &self.shown {
             states.say(BridgeBootstrapState { status, cancellable });
         }
@@ -182,6 +194,14 @@ impl SetupSteps {
             Some(step) => self.set(BridgeFastValue::BootstrapStep { step }),
             None => self.clear(),
         }
+    }
+
+    /// [`Self::bootstrap`] for a reset, which can be cancelled only while it
+    /// signs in.
+    pub(crate) fn reset(&self, status: impl Into<bae_app_base::BootstrapStatus>) {
+        let status = status.into();
+        let cancellable = bae_app_base::reset_cancellable(&status);
+        self.bootstrap(status, cancellable)
     }
 
     fn set(&self, value: BridgeFastValue) {

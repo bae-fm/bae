@@ -144,7 +144,12 @@ fn a_stopped_join_whose_settings_cannot_be_read_is_discarded_by_library() {
             "Guest Device",
             household.sources.clock().clone(),
             |status| {
-                if matches!(status, coven::BootstrapStatus::WaitingForApproval { .. }) {
+                if matches!(
+                    status,
+                    bae_app_base::BootstrapStatus::Coven(
+                        coven::BootstrapStatus::WaitingForApproval { .. }
+                    )
+                ) {
                     waiting.send_replace(true);
                 }
             },

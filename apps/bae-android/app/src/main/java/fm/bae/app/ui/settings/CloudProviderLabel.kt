@@ -9,7 +9,7 @@ import uniffi.bae_bridge_shared.BridgeStorageLocation
 
 /** The provider's name as the person knows it. */
 @Composable
-internal fun cloudProviderLabel(provider: BridgeCloudProvider): String = stringResource(cloudProviderName(provider))
+fun cloudProviderLabel(provider: BridgeCloudProvider): String = stringResource(cloudProviderName(provider))
 
 /** The string resource of the provider's name, for code that reads resources through a context. */
 @StringRes

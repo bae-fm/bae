@@ -351,6 +351,7 @@
     <string name="name_shown_to_everyone">כל מי שבספרייה רואה את השם הזה.</string>
     <string name="name_save_failed">לא ניתן לשמור את השם.</string>
     <string name="onboarding_restoring_title">משחזרים את הספרייה שלך</string>
+    <string name="onboarding_status_signing_in">מתחברים ל-%1$s…</string>
     <string name="onboarding_status_connecting">מתחברים…</string>
     <string name="onboarding_status_registering">רושמים את המכשיר הזה…</string>
     <string name="onboarding_status_finishing">מסיימים…</string>

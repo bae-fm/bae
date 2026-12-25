@@ -95,7 +95,9 @@ async fn restore_runs(
         let started = Instant::now();
         let builder = bae_store::store_builder(&installation, clock.clone(), ids.clone());
         let device_name = format!("Restore bench {run}");
-        let on_status = |status| eprintln!("run {run}: {status:?} at {:?}", started.elapsed());
+        let report = |status: &dyn std::fmt::Debug| {
+            eprintln!("run {run}: {status:?} at {:?}", started.elapsed())
+        };
         let restored = match downloads {
             // bae loads a library from storage at the default limits; a run
             // at another download limit asks coven directly, configured as
@@ -107,7 +109,7 @@ async fn restore_runs(
                 code,
                 Some(credentials.clone()),
                 &device_name,
-                on_status,
+                |status| report(&status),
                 &cancel,
             )
             .await
@@ -117,7 +119,7 @@ async fn restore_runs(
                 code,
                 Some(credentials.clone()),
                 &device_name,
-                on_status,
+                |status| report(&status),
                 &cancel,
                 &bae_diagnostics::Diagnostics::noop(),
             )

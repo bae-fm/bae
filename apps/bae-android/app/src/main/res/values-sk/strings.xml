@@ -356,6 +356,7 @@
     <string name="name_shown_to_everyone">Toto meno vidia všetci v knižnici.</string>
     <string name="name_save_failed">Meno sa nepodarilo uložiť.</string>
     <string name="onboarding_restoring_title">Obnovuje sa knižnica</string>
+    <string name="onboarding_status_signing_in">Prihlasovanie do %1$s…</string>
     <string name="onboarding_status_connecting">Pripája sa…</string>
     <string name="onboarding_status_registering">Registruje sa toto zariadenie…</string>
     <string name="onboarding_status_finishing">Dokončuje sa…</string>

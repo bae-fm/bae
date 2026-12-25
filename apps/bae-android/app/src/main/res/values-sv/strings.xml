@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">Alla i biblioteket ser det här namnet.</string>
     <string name="name_save_failed">Det gick inte att spara namnet.</string>
     <string name="onboarding_restoring_title">Återställer ditt bibliotek</string>
+    <string name="onboarding_status_signing_in">Loggar in på %1$s…</string>
     <string name="onboarding_status_connecting">Ansluter …</string>
     <string name="onboarding_status_registering">Registrerar den här enheten …</string>
     <string name="onboarding_status_finishing">Slutför …</string>

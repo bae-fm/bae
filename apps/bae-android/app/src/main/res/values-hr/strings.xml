@@ -351,6 +351,7 @@
     <string name="name_shown_to_everyone">Svi u fonoteci vide ovo ime.</string>
     <string name="name_save_failed">Nije moguće spremiti ime.</string>
     <string name="onboarding_restoring_title">Vraćanje fonoteke</string>
+    <string name="onboarding_status_signing_in">Prijava na %1$s…</string>
     <string name="onboarding_status_connecting">Povezivanje…</string>
     <string name="onboarding_status_registering">Registriranje ovog uređaja…</string>
     <string name="onboarding_status_finishing">Dovršavanje…</string>

@@ -1,8 +1,11 @@
 use super::*;
 
+/// Sign `builder` in with `access`, saying so to `on_status` as the
+/// provider's page opens. `None` is a location with no sign-in.
 pub(super) async fn authenticate(
     builder: &mut coven::CovenBuilder,
     access: Option<coven::OAuthAccess>,
+    on_status: &impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<(), RestoreFromCodeError> {
@@ -13,6 +16,7 @@ pub(super) async fn authenticate(
     if *cancel.borrow() {
         return Err(RestoreFromCodeError::Cancelled);
     }
+    on_status(BootstrapStatus::SigningIn { provider: access.provider() });
     tokio::select! {
         result = builder.authenticate(access) => result.map_err(|error| match coven::task::reported(diagnostics, error) {
             coven::OAuthError::Cancelled => RestoreFromCodeError::Cancelled,

@@ -337,6 +337,7 @@
     <string name="name_shown_to_everyone">資料庫中的每個人都能看到這個名字。</string>
     <string name="name_save_failed">無法儲存姓名。</string>
     <string name="onboarding_restoring_title">正在還原你的資料庫</string>
+    <string name="onboarding_status_signing_in">正在登入 %1$s…</string>
     <string name="onboarding_status_connecting">正在連線…</string>
     <string name="onboarding_status_registering">正在註冊此裝置…</string>
     <string name="onboarding_status_finishing">正在完成…</string>

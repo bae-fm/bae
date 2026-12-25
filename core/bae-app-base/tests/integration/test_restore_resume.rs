@@ -40,8 +40,8 @@ struct RegisteringSeen(std::sync::atomic::AtomicBool);
 
 impl RegisteringSeen {
     /// The call's `on_status`.
-    fn watch(&self, status: coven::BootstrapStatus) {
-        if matches!(status, coven::BootstrapStatus::Registering) {
+    fn watch(&self, status: impl Into<bae_app_base::BootstrapStatus>) {
+        if status.into() == coven::BootstrapStatus::Registering.into() {
             self.0.store(true, std::sync::atomic::Ordering::Relaxed);
         }
     }
@@ -146,9 +146,10 @@ fn a_stopped_restore_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes()
 }
 
 /// Dropbox refuses the sign-in a reset kept when it stopped, and it can't be
-/// refreshed: finishing the reset as it is fails and asks for a sign-in, and
-/// finishing it after signing in again signs the person in once more, then
-/// loads the library, and nothing is left under way.
+/// refreshed: finishing the reset as it is fails and asks for a sign-in.
+/// Finishing it after signing in again says that it is signing in, which a
+/// cancel gives up, the reset still under way. Trying once more signs the
+/// person in, then loads the library, and nothing is left under way.
 #[test]
 fn a_stopped_reset_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes() {
     on_app_runtime(async {
@@ -215,17 +216,47 @@ fn a_stopped_reset_whose_sign_in_dropbox_refuses_signs_in_again_and_finishes() {
             "{refused:?}"
         );
         assert!(replacing().await);
+        let signing_in =
+            bae_app_base::BootstrapStatus::SigningIn { provider: coven::CloudProvider::Dropbox };
+
+        sign_in.hold();
         let presented = sign_in.presented();
+        let statuses = std::sync::Mutex::new(Vec::new());
+        let (cancel_sender, cancelling) = tokio::sync::watch::channel(false);
+        let (cancelled, ()) = tokio::join!(
+            bae_app_base::finish_reset_signed_in(
+                &installation,
+                builder(),
+                store,
+                |status| statuses.lock().unwrap().push(status),
+                &cancelling,
+                &noop,
+            ),
+            async {
+                sign_in.presented_past(presented).await;
+                cancel_sender.send_replace(true);
+            }
+        );
+        assert!(matches!(cancelled.err(), Some(bae_app_base::RestoreFromCodeError::Cancelled)));
+        assert_eq!(statuses.into_inner().unwrap(), std::slice::from_ref(&signing_in));
+        assert!(replacing().await);
+        sign_in.let_go();
+
+        let presented = sign_in.presented();
+        let statuses = std::sync::Mutex::new(Vec::new());
         let reset = bae_app_base::finish_reset_signed_in(
             &installation,
             builder(),
             store,
-            |_| {},
+            |status| statuses.lock().unwrap().push(status),
             &cancel,
             &noop,
         )
         .await
         .unwrap();
+        let statuses = statuses.into_inner().unwrap();
+        assert_eq!(statuses.first(), Some(&signing_in));
+        assert!(matches!(statuses.get(1), Some(bae_app_base::BootstrapStatus::Coven(_))));
         assert_eq!(sign_in.presented(), presented + 1);
         assert_eq!(reset.store_name().await.unwrap(), "Household");
         reset.close().await.unwrap();

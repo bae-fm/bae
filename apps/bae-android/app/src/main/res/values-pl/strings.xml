@@ -358,6 +358,7 @@
     <string name="name_shown_to_everyone">Tę nazwę widzą wszyscy w bibliotece.</string>
     <string name="name_save_failed">Nie udało się zapisać imienia.</string>
     <string name="onboarding_restoring_title">Przywracanie biblioteki</string>
+    <string name="onboarding_status_signing_in">Logowanie do %1$s…</string>
     <string name="onboarding_status_connecting">Łączenie…</string>
     <string name="onboarding_status_registering">Rejestrowanie tego urządzenia…</string>
     <string name="onboarding_status_finishing">Kończenie…</string>

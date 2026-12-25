@@ -29,8 +29,8 @@ struct RegisteringSeen(std::cell::Cell<bool>);
 
 impl RegisteringSeen {
     /// The work's `on_status`.
-    fn watch(&self, status: coven::BootstrapStatus) {
-        if matches!(status, coven::BootstrapStatus::Registering) {
+    fn watch(&self, status: impl Into<BootstrapStatus>) {
+        if status.into() == coven::BootstrapStatus::Registering.into() {
             self.0.set(true);
         }
     }

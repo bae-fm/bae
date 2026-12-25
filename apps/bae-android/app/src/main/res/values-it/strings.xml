@@ -350,6 +350,7 @@
     <string name="name_shown_to_everyone">Tutti nella libreria vedono questo nome.</string>
     <string name="name_save_failed">Impossibile salvare il nome.</string>
     <string name="onboarding_restoring_title">Ripristino della libreria in corso</string>
+    <string name="onboarding_status_signing_in">Accesso a %1$s…</string>
     <string name="onboarding_status_connecting">Connessione…</string>
     <string name="onboarding_status_registering">Registrazione del dispositivo in corso…</string>
     <string name="onboarding_status_finishing">Completamento in corso…</string>

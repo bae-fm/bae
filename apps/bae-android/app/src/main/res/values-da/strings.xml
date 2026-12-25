@@ -342,6 +342,7 @@
     <string name="name_shown_to_everyone">Alle i biblioteket kan se dette navn.</string>
     <string name="name_save_failed">Navnet kunne ikke gemmes.</string>
     <string name="onboarding_restoring_title">Gendanner dit bibliotek</string>
+    <string name="onboarding_status_signing_in">Logger ind på %1$s…</string>
     <string name="onboarding_status_connecting">Opretter forbindelse…</string>
     <string name="onboarding_status_registering">Registrerer denne enhed…</string>
     <string name="onboarding_status_finishing">Afslutter…</string>

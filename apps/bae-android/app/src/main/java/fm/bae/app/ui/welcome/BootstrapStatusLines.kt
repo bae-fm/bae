@@ -26,6 +26,7 @@ import fm.bae.app.ui.appearance.ThemeText
 import fm.bae.app.ui.components.AndroidProgress
 import fm.bae.app.ui.components.AndroidSpinner
 import fm.bae.app.ui.components.STEP_LINE_MAX_WIDTH
+import fm.bae.app.ui.settings.cloudProviderLabel
 import fm.bae.app.ui.work.countsLayout
 import fm.bae.fastvalues.LatestSource
 import uniffi.bae_bridge_shared.BridgeBootstrapStatus
@@ -78,6 +79,10 @@ fun StatusLines(status: BridgeBootstrapStatus?) {
         when (status) {
             null, BridgeBootstrapStatus.Opening, BridgeBootstrapStatus.Loading -> {
                 emptyList()
+            }
+
+            is BridgeBootstrapStatus.SigningIn -> {
+                listOf(stringResource(R.string.onboarding_status_signing_in, cloudProviderLabel(status.provider)))
             }
 
             BridgeBootstrapStatus.Connecting -> {

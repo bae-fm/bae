@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::bridge_words::PendingReasonFailure;
+use bae_gpui_bae_kit::bridge_words::{DisplayName, PendingReasonFailure};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -164,6 +164,13 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
         match status {
             None | Some(BridgeBootstrapStatus::WaitingForApproval { .. }) => {
                 div().into_any_element()
+            }
+            Some(BridgeBootstrapStatus::SigningIn { provider }) => {
+                let name = provider.display_name(strings);
+                spinner(
+                    text!(strings, Localizable, "Signing in to %@ in your browser…", name)
+                        .into_owned(),
+                )
             }
             // The step's own line takes over as soon as it shows.
             Some(BridgeBootstrapStatus::Opening | BridgeBootstrapStatus::Loading) => {

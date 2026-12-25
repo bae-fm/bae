@@ -337,6 +337,7 @@
     <string name="name_shown_to_everyone">この名前はライブラリの全員に表示されます。</string>
     <string name="name_save_failed">名前を保存できませんでした。</string>
     <string name="onboarding_restoring_title">ライブラリを復元しています</string>
+    <string name="onboarding_status_signing_in">%1$s にサインインしています…</string>
     <string name="onboarding_status_connecting">接続しています…</string>
     <string name="onboarding_status_registering">このデバイスを登録しています…</string>
     <string name="onboarding_status_finishing">最終処理をしています…</string>

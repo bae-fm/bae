@@ -30,6 +30,23 @@ impl RestoreFromCodeError {
     }
 }
 
+/// Where a setup call stands: signing in to a provider, which bae runs before
+/// coven's call, or the step coven runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BootstrapStatus {
+    /// Waiting for the person to sign in on `provider`'s page.
+    SigningIn {
+        provider: coven::CloudProvider,
+    },
+    Coven(coven::BootstrapStatus),
+}
+
+impl From<coven::BootstrapStatus> for BootstrapStatus {
+    fn from(status: coven::BootstrapStatus) -> Self {
+        Self::Coven(status)
+    }
+}
+
 /// `builder` with its file transfers limited as `limits` says, per direction.
 pub(crate) fn with_transfer_limits(
     builder: coven::CovenBuilder,
@@ -84,19 +101,20 @@ pub async fn restore_from_code(
     code: &str,
     s3_credentials: Option<coven::S3Credentials>,
     device_name: &str,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
     let code = &bae_members::membership::entered(code);
     let metadata = auth::code_metadata(code)?;
-    auth::authenticate(&mut builder, metadata.oauth_access, cancel, diagnostics).await?;
+    auth::authenticate(&mut builder, metadata.oauth_access, &on_status, cancel, diagnostics)
+        .await?;
     coven::restore_from_code(
         loading_builder(builder),
         code,
         s3_credentials,
         device_name,
-        on_status,
+        move |status| on_status(status.into()),
         cancel,
     )
     .await
@@ -108,17 +126,18 @@ pub async fn restore_from_saved_code(
     saved: &coven::SavedRestoreCode,
     s3_credentials: Option<coven::S3Credentials>,
     device_name: &str,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<coven::CovenHandle>, RestoreFromCodeError> {
-    auth::authenticate(&mut builder, saved.location.oauth_access(), cancel, diagnostics).await?;
+    let access = saved.location.oauth_access();
+    auth::authenticate(&mut builder, access, &on_status, cancel, diagnostics).await?;
     coven::restore_from_saved_code(
         loading_builder(builder),
         saved,
         s3_credentials,
         device_name,
-        on_status,
+        move |status| on_status(status.into()),
         cancel,
     )
     .await
@@ -206,12 +225,18 @@ impl JoinControl {
 }
 
 /// Whether a join's cancel can still take the join back at `status`: until
-/// its request may have been sent, which is while it opens its database and
-/// while it connects. After that coven keeps the join and the cancel ends in
+/// its request may have been sent, which is while it signs in, opens its
+/// database and connects. After that coven keeps the join and the cancel ends in
 /// `BootstrapError::JoinRequestSent`, and once the join has found its
 /// approval, publishing and loading the library, nothing stops it.
-pub fn join_cancellable(status: &coven::BootstrapStatus) -> bool {
-    matches!(status, coven::BootstrapStatus::Opening(_) | coven::BootstrapStatus::Connecting)
+pub fn join_cancellable(status: &BootstrapStatus) -> bool {
+    matches!(
+        status,
+        BootstrapStatus::SigningIn { .. }
+            | BootstrapStatus::Coven(
+                coven::BootstrapStatus::Opening(_) | coven::BootstrapStatus::Connecting
+            )
+    )
 }
 
 /// Join a library from an invite as the person named `joiner`, the name they
@@ -231,7 +256,7 @@ pub async fn join_with_invite(
     joiner: bae_store::EnteredName,
     device_name: &str,
     clock: coven::ClockRef,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     control: &JoinControl,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
@@ -251,6 +276,7 @@ pub async fn join_with_invite(
     auth::authenticate(
         &mut builder,
         invite.metadata.oauth_access,
+        &on_status,
         &control.sign_in.subscribe(),
         diagnostics,
     )
@@ -261,7 +287,7 @@ pub async fn join_with_invite(
         Some(joiner.into_string()),
         &bae_members::profiles::private_circle_name(&invite.metadata.member),
         device_name,
-        on_status,
+        move |status| on_status(status.into()),
         &control.join,
     ))
     .await;
@@ -284,7 +310,7 @@ pub async fn join_with_pairing(
     s3_credentials: Option<coven::S3Credentials>,
     device_name: &str,
     clock: coven::ClockRef,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     control: &JoinControl,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<coven::CovenHandle>, RestoreFromCodeError> {
@@ -299,6 +325,7 @@ pub async fn join_with_pairing(
     auth::authenticate(
         &mut builder,
         pairing.metadata.oauth_access,
+        &on_status,
         &control.sign_in.subscribe(),
         diagnostics,
     )
@@ -308,7 +335,7 @@ pub async fn join_with_pairing(
         code,
         s3_credentials,
         device_name,
-        on_status,
+        move |status| on_status(status.into()),
         &control.join,
     ))
     .await
@@ -345,13 +372,15 @@ pub async fn unfinished_join_for(
 pub async fn resume_join(
     builder: impl Fn() -> coven::CovenBuilder,
     join: &coven::InviteInfo,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     control: &JoinControl,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<Option<JoinedLibrary>, RestoreFromCodeError> {
-    let (store, on_status, coven_control) = (join.metadata.store_id, &on_status, &control.join);
+    let coven_status = |status: coven::BootstrapStatus| on_status(status.into());
+    let (store, coven_status, coven_control) =
+        (join.metadata.store_id, &coven_status, &control.join);
     let resume = move |builder: coven::CovenBuilder| {
-        Box::pin(loading_builder(builder).resume_join(store, on_status, coven_control))
+        Box::pin(loading_builder(builder).resume_join(store, coven_status, coven_control))
     };
     let joined = match resume(builder()).await {
         Err(coven::BootstrapError::OAuth(coven::OAuthError::Reauthorize(_))) => {
@@ -359,6 +388,7 @@ pub async fn resume_join(
             auth::authenticate(
                 &mut signed_in,
                 join.metadata.oauth_access,
+                &on_status,
                 &control.sign_in.subscribe(),
                 diagnostics,
             )
@@ -405,23 +435,26 @@ pub async fn discard_unfinished_installation(
 /// listed restore names, and then resumes once more. A cancel ends the
 /// restore as `restore_from_code`'s does: before this device registered,
 /// coven removes what the restore kept; after, it fails as
-/// `RestoreRegistered`, the restore still unfinished. Each call consumes its
-/// builder, so `builder` makes one for each.
+/// `RestoreRegistered`, the restore still unfinished. A cancel while this
+/// signs in gives up the sign-in only, the restore still unfinished. Each call
+/// consumes its builder, so `builder` makes one for each.
 pub async fn resume_restore(
     builder: impl Fn() -> coven::CovenBuilder,
     restore: &coven::CodeMetadata,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
-    let (store, on_status) = (restore.store_id, &on_status);
+    let coven_status = |status: coven::BootstrapStatus| on_status(status.into());
+    let (store, coven_status) = (restore.store_id, &coven_status);
     let resume = move |builder: coven::CovenBuilder| {
-        Box::pin(loading_builder(builder).resume_restore(store, on_status, cancel))
+        Box::pin(loading_builder(builder).resume_restore(store, coven_status, cancel))
     };
     match resume(builder()).await {
         Err(coven::BootstrapError::OAuth(coven::OAuthError::Reauthorize(_))) => {
             let mut signed_in = builder();
-            auth::authenticate(&mut signed_in, restore.oauth_access, cancel, diagnostics).await?;
+            let access = restore.oauth_access;
+            auth::authenticate(&mut signed_in, access, &on_status, cancel, diagnostics).await?;
             resume(signed_in).await
         }
         resumed => resumed,
@@ -494,7 +527,7 @@ pub async fn restore_replacing_device(
     code: &str,
     s3_credentials: Option<coven::S3Credentials>,
     device_name: &str,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     on_open_progress: impl Fn(coven::Progress<coven::OpenStep>),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
@@ -504,10 +537,10 @@ pub async fn restore_replacing_device(
     let code = &bae_members::membership::entered(code);
     let access = coven::restore_sign_in(store, code)
         .map_err(|error| restore_error(coven::BootstrapError::Code(error)))?;
-    auth::authenticate(&mut builder, access, cancel, diagnostics).await?;
+    auth::authenticate(&mut builder, access, &on_status, cancel, diagnostics).await?;
     let status = |status| match status {
         coven::BootstrapStatus::Opening(progress) => on_open_progress(progress),
-        status => on_status(status),
+        status => on_status(status.into()),
     };
     loading_builder(builder)
         .restore_device(store, code, s3_credentials, device_name, |_| Ok(()), status, cancel)
@@ -546,18 +579,19 @@ pub async fn resume_replacement(
 /// kept for it: sign in to the provider of the library's location, with the
 /// access that location needs, then finish the reset through the new
 /// sign-in, which coven keeps. A location with no sign-in finishes as
-/// `resume_replacement` does. A cancel stops only the sign-in: coven goes on
-/// with a reset once it is under way.
+/// `resume_replacement` does. A cancel stops the sign-in, or a finish coven
+/// hasn't started: coven goes on with a reset once it is under way.
 pub async fn finish_reset_signed_in(
     installation: &coven::Coven,
     mut builder: coven::CovenBuilder,
     store: coven::StoreId,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
-    sign_in_to_location(installation, &mut builder, store, cancel, diagnostics).await?;
-    resume_replacement(builder, store, on_status, cancel, diagnostics).await
+    sign_in_to_location(installation, &mut builder, store, &on_status, cancel, diagnostics).await?;
+    let status = move |status: coven::BootstrapStatus| on_status(status.into());
+    resume_replacement(builder, store, status, cancel, diagnostics).await
 }
 
 /// `reset_device` once the provider refused the Dropbox or OneDrive sign-in coven kept for
@@ -568,12 +602,13 @@ pub async fn reset_device_signed_in(
     mut builder: coven::CovenBuilder,
     store: coven::StoreId,
     device_name: &str,
-    on_status: impl Fn(coven::BootstrapStatus),
+    on_status: impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<coven::CovenHandle, RestoreFromCodeError> {
-    sign_in_to_location(installation, &mut builder, store, cancel, diagnostics).await?;
-    reset_device(builder, store, device_name, on_status, diagnostics).await
+    sign_in_to_location(installation, &mut builder, store, &on_status, cancel, diagnostics).await?;
+    let status = move |status: coven::BootstrapStatus| on_status(status.into());
+    reset_device(builder, store, device_name, status, diagnostics).await
 }
 
 /// Sign `builder` in to the provider of the location `store`'s library syncs to, with the
@@ -582,6 +617,7 @@ async fn sign_in_to_location(
     installation: &coven::Coven,
     builder: &mut coven::CovenBuilder,
     store: coven::StoreId,
+    on_status: &impl Fn(BootstrapStatus),
     cancel: &watch::Receiver<bool>,
     diagnostics: &bae_diagnostics::Diagnostics,
 ) -> Result<(), RestoreFromCodeError> {
@@ -589,7 +625,13 @@ async fn sign_in_to_location(
         .await
         .map_err(|error| reported_restore_error(diagnostics, coven::BootstrapError::Sync(error)))?;
     let access = location.and_then(|location| location.oauth_access());
-    auth::authenticate(builder, access, cancel, diagnostics).await
+    auth::authenticate(builder, access, on_status, cancel, diagnostics).await
+}
+
+/// Whether a cancel can still stop a reset that may sign in, at `status`:
+/// while it signs in, since coven goes on with a reset once it is under way.
+pub fn reset_cancellable(status: &BootstrapStatus) -> bool {
+    matches!(status, BootstrapStatus::SigningIn { .. })
 }
 
 /// Whether a cancel can stop the call finishing a replacement that `by`

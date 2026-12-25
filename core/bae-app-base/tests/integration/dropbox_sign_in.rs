@@ -2,10 +2,13 @@
 
 /// Signs bae in to a fake Dropbox. The presenter answers every authorization
 /// with a code, and the token endpoint grants `access-N` for the Nth code. It
-/// refuses every refresh, so a token Dropbox rejects needs a new sign-in.
+/// refuses every refresh, so a token Dropbox rejects needs a new sign-in. While
+/// a test holds it, the presenter waits, as Dropbox's page does until the
+/// person answers it.
 pub(super) struct DropboxSignIn {
     endpoint: String,
-    presented: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    presented: std::sync::Arc<tokio::sync::watch::Sender<usize>>,
+    held: std::sync::Arc<tokio::sync::watch::Sender<bool>>,
     server: tokio::task::JoinHandle<()>,
 }
 
@@ -40,7 +43,12 @@ impl DropboxSignIn {
         let endpoint = format!("http://{}", listener.local_addr().unwrap());
         let server =
             bae_util::test_spawn::task(async move { axum::serve(listener, router).await.unwrap() });
-        Self { endpoint, presented: std::sync::Arc::default(), server }
+        Self {
+            endpoint,
+            presented: std::sync::Arc::new(tokio::sync::watch::Sender::new(0)),
+            held: std::sync::Arc::new(tokio::sync::watch::Sender::new(false)),
+            server,
+        }
     }
 
     pub(super) fn configure(&self, builder: coven::CovenBuilder) -> coven::CovenBuilder {
@@ -54,12 +62,31 @@ impl DropboxSignIn {
             )
             .oauth_presenter(std::sync::Arc::new(CodePresenter {
                 presented: self.presented.clone(),
+                held: self.held.clone(),
             }))
     }
 
     /// How many sign-ins bae has presented.
     pub(super) fn presented(&self) -> usize {
-        self.presented.load(std::sync::atomic::Ordering::SeqCst)
+        *self.presented.borrow()
+    }
+
+    /// Wait for bae to present a sign-in past the first `count`.
+    pub(super) async fn presented_past(&self, count: usize) {
+        self.presented
+            .subscribe()
+            .wait_for(|presented| *presented > count)
+            .await
+            .expect("the sender lives as long as this");
+    }
+
+    /// Leave each sign-in unanswered until [`Self::let_go`].
+    pub(super) fn hold(&self) {
+        self.held.send_replace(true);
+    }
+
+    pub(super) fn let_go(&self) {
+        self.held.send_replace(false);
     }
 }
 
@@ -72,7 +99,8 @@ impl Drop for DropboxSignIn {
 /// Answers each authorization with a code for its own state, as the person
 /// approving it in Dropbox's sheet would.
 struct CodePresenter {
-    presented: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    presented: std::sync::Arc<tokio::sync::watch::Sender<usize>>,
+    held: std::sync::Arc<tokio::sync::watch::Sender<bool>>,
 }
 
 #[async_trait::async_trait]
@@ -85,7 +113,8 @@ impl coven::OAuthPresenter for CodePresenter {
         &self,
         authorization_url: &str,
     ) -> Result<coven::SecretText, coven::OAuthError> {
-        self.presented.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        self.presented.send_modify(|presented| *presented += 1);
+        self.held.subscribe().wait_for(|held| !held).await.expect("this keeps the sender");
         let url = reqwest::Url::parse(authorization_url).unwrap();
         let (_, state) = url.query_pairs().find(|(name, _)| name == "state").unwrap();
         Ok(coven::SecretText::new(format!("bae-test:/oauth?code=approved&state={state}")))

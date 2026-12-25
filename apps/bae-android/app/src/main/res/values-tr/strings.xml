@@ -344,6 +344,7 @@
     <string name="name_shown_to_everyone">Kitaplıktaki herkes bu adı görür.</string>
     <string name="name_save_failed">Ad kaydedilemedi.</string>
     <string name="onboarding_restoring_title">Kitaplığınız geri yükleniyor</string>
+    <string name="onboarding_status_signing_in">%1$s hesabında oturum açılıyor…</string>
     <string name="onboarding_status_connecting">Bağlanıyor…</string>
     <string name="onboarding_status_registering">Bu cihaz kaydediliyor…</string>
     <string name="onboarding_status_finishing">Tamamlanıyor…</string>

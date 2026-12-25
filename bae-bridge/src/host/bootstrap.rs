@@ -225,7 +225,7 @@ impl BridgeHost {
                         &self.coven,
                         self.library_builder(),
                         store,
-                        |status| steps.bootstrap(status, false),
+                        |status| steps.reset(status),
                         &cancel,
                         &self.diagnostics,
                     )
@@ -539,7 +539,7 @@ impl BridgeDeviceReset {
                     self.host.library_builder(),
                     self.store,
                     &self.device_name,
-                    |status| steps.bootstrap(status, false),
+                    |status| steps.reset(status),
                     &self.host.diagnostics,
                 )
                 .await
@@ -570,7 +570,7 @@ impl BridgeDeviceReset {
                     self.host.library_builder(),
                     self.store,
                     &self.device_name,
-                    |status| steps.bootstrap(status, false),
+                    |status| steps.reset(status),
                     &cancel,
                     &self.host.diagnostics,
                 )
