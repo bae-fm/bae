@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumGridRect, BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
-use gpui::{px, Bounds, Pixels, SpringState};
+use gpui::{Bounds, Pixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
 
@@ -169,13 +169,9 @@ impl GridFixture {
     /// The pictures the window's last frame paints.
     pub(crate) fn pictures(&mut self) -> Vec<PaintedPicture> {
         let view = self.view();
-        let pictures = self.window.visual.update(|window, _| window.painted_pictures());
+        let pictures = self.window.painted_pictures().into_iter();
         pictures
-            .into_iter()
-            .map(|picture| PaintedPicture {
-                rect: in_view(view, picture.bounds.map(|length| px(length.as_f32()))),
-                side: picture.tile.bounds.size.width.0,
-            })
+            .map(|(bounds, side)| PaintedPicture { rect: in_view(view, bounds), side })
             .collect()
     }
 

@@ -96,7 +96,12 @@ async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
     let calls = stage.calls("set_candidate_cover");
     assert_eq!(calls.len(), 1);
     assert!(calls[0].starts_with(&key()) && calls[0].contains("back"), "{calls:?}");
-    assert!(stage.calls("picture").contains(&cover_read), "the pane's cover shows the new picture");
+    assert!(stage.calls("picture").contains(&cover_read), "the pane reads the new cover");
     assert!(!stage.shows("cover-done"), "the sheet closes on the new cover");
+    // The second folder's picture is two pixels across, and the pane's cover paints it.
+    let well = stage.window.visual.debug_bounds("release-editor-cover").expect("the pane's cover");
+    let painted = stage.window.painted_pictures().into_iter();
+    let in_well = painted.filter(|(bounds, _)| well.contains(&bounds.center()));
+    assert_eq!(in_well.map(|(_, pixels)| pixels).collect::<Vec<_>>(), [2]);
     stage.finish();
 }

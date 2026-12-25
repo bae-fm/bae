@@ -178,6 +178,20 @@ impl HarnessWindow {
         self.painted_texts().into_iter().map(|(words, _)| words).collect()
     }
 
+    /// Each picture the window's last frame paints: the box it paints over, and how many
+    /// pixels across its image is.
+    pub fn painted_pictures(&mut self) -> Vec<(Bounds<Pixels>, i32)> {
+        self.visual.update(|window, _| {
+            let scale = window.scale_factor();
+            let pictures = window.painted_pictures().into_iter();
+            let painted = pictures.map(|picture| {
+                let bounds = picture.bounds.map(|length| px(length.as_f32() / scale));
+                (bounds, picture.tile.bounds.size.width.0)
+            });
+            painted.collect()
+        })
+    }
+
     /// Whether the window paints a quad with `fill` at `target`, an element's bounds.
     pub fn paints_fill(&mut self, target: Bounds<Pixels>, fill: Background) -> bool {
         self.visual.update(|window, _| {

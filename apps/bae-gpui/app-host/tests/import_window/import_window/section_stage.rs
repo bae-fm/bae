@@ -179,15 +179,17 @@ impl SectionStage {
         } = parts;
         let line = app.host.line.clone();
         // The sides the pane's tiles and cover, the lightbox and its strip ask for in this window
-        // at scale 1.
+        // at scale 1. A folder's picture is as many pixels across as the folder's place in
+        // this list, so a painted picture tells whose it is.
         let thumbnail = ImageStore::<FakeImages>::pixel_width(128., 1.);
         let sides = release_gallery::PIXELS.map(|side| side as u32);
-        for key in [FIRST, SECOND] {
+        for (pixels, key) in (1..).zip([FIRST, SECOND]) {
             let source = BridgeCoverImageSource::Local { file: picture_of(key) };
             let content = ImageContent::from(source);
             for side in sides.into_iter().chain([128, 132, thumbnail, 1556]) {
                 for fit in [BridgePictureFit::Cover, BridgePictureFit::Contain] {
-                    pictured.answer_image(&content, side, fit, Ok(Some(pictures::png())));
+                    let png = pictures::blank_png(pixels, pixels);
+                    pictured.answer_image(&content, side, fit, Ok(Some(png)));
                 }
             }
         }
