@@ -4,10 +4,10 @@ licenses folder has beside the texts that bundled_licenses.bzl writes.
 third_party_notices follows the libraries that an app links, with an aspect, and
 writes `bundled/licenses/third-party-notices.txt` (write_third_party_notices.py)
 and Rust's notices for its standard library in the target's package. What no
-dependency graph shows is a third_party_package or third_party_fonts target
-among those libraries. The rule reads sources and downloads and compiles
-nothing. third_party_notices_test writes the same files from the app's targets
-that CI builds.
+dependency graph shows is a third_party_package, third_party_crates or
+third_party_fonts target among those libraries. The rule reads sources and
+downloads and compiles nothing. third_party_notices_test writes the same files
+from the app's targets that CI builds.
 """
 
 load("@rules_license//rules:providers.bzl", "LicenseInfo", "PackageInfo")
@@ -116,7 +116,8 @@ def _java_packages(target, ctx):
     return packages, unknown
 
 def _aspect_impl(target, ctx):
-    # third_party_package and third_party_fonts state their packages.
+    # third_party_package, third_party_crates and third_party_fonts state their
+    # packages.
     if _NoticesInfo in target:
         return []
     # A build script and a procedural macro run in the compiler, and so does
@@ -264,6 +265,7 @@ def _third_party_package_impl(ctx):
         licence = ctx.attr.licence,
         source = ctx.attr.source,
         changed = ctx.attr.changed,
+        copyright = ctx.attr.copyright,
         files = tuple([(file.short_path, file) for file in ctx.files.texts]),
         comments = tuple([
             (target.files.to_list()[0], words)
@@ -281,11 +283,36 @@ third_party_notices target.""",
             allow_files = True,
             doc = "A file of `texts` whose text is its one C comment with these words.",
         ),
+        "copyright": attr.string(doc = "The copyright notice, for a package whose texts lack it."),
         "licence": attr.string(mandatory = True),
         "package": attr.string(mandatory = True),
         "source": attr.string(mandatory = True),
         "texts": attr.label_list(allow_files = True),
         "version": attr.string(),
+    },
+)
+
+def _third_party_crates_impl(ctx):
+    crates = {}
+    for file in ctx.files.crates:
+        folder, _, path = file.path.removeprefix(file.owner.workspace_root + "/crates/").partition("/")
+        if path == "Cargo.toml" or is_licence_file(path):
+            crates.setdefault(folder, []).append((path, file))
+    return [_info([
+        struct(kind = "downloaded_crate", files = tuple(files))
+        for files in crates.values()
+    ])]
+
+third_party_crates = rule(
+    doc = """The crates of a program that another project builds, which the build
+downloads (dists.bzl).""",
+    implementation = _third_party_crates_impl,
+    attrs = {
+        "crates": attr.label(
+            doc = "The files of the crates, each crate in its folder of `crates/`.",
+            allow_files = True,
+            mandatory = True,
+        ),
     },
 )
 

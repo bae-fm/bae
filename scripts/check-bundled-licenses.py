@@ -3,8 +3,10 @@
 
 Fails unless the finished app of PLATFORM has the licence text of each library
 that bundled_libraries.bzl names for the platform, the list of them, and the
-notices of the other third-party code, none of them empty. APP is the app's `.app` or folder, or a zip of it: an `.apk`, or the
-Mac release's archive.
+notices of the other third-party code, none of them empty. A Linux app's
+notices must also list what packaging adds to the AppImage
+(bazel/deps/appimage_parts.bzl). APP is the app's `.app` or folder, or a zip of
+it: an `.apk`, or the Mac release's archive.
 
 check-bundled-libraries.py checks what a finished app loads. This check is its
 own script because that one is an input of the libvips builds.
@@ -12,12 +14,16 @@ own script because that one is an input of the libvips builds.
 
 import argparse
 from pathlib import Path
+import re
 import runpy
 import sys
 import zipfile
 
 TABLE = runpy.run_path(
     str(Path(__file__).absolute().parent.parent / "bazel/deps/bundled_libraries.bzl"))
+
+APPIMAGE = runpy.run_path(
+    str(Path(__file__).absolute().parent.parent / "bazel/deps/appimage_parts.bzl"))
 
 # The notices of the other third-party code (bazel/deps/third_party_notices.bzl).
 NOTICES = ["third-party-notices.txt", "rust-standard-library.html"]
@@ -59,6 +65,18 @@ def problems(platform, app):
             yield f"{app}: lacks {path}"
         elif not found[path]:
             yield f"{app}: {path} is empty"
+        elif platform == "linux" and name == "third-party-notices.txt":
+            yield from unlisted_parts(app, path)
+
+
+def unlisted_parts(app, path):
+    """The parts that packaging adds to the AppImage whose entry the notices at
+    `path` of the app's folder lack."""
+    notices = (app / path).read_text(encoding="utf-8")
+    for part in APPIMAGE["APPIMAGE_PARTS"]:
+        title = f"{part['name']} {part['version']}".rstrip()
+        if not re.search(rf"(?m)^{re.escape(title)}\nLicence: ", notices):
+            yield f"{app}: {path} lacks the notice of {part['name']}"
 
 
 def main():

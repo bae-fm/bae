@@ -11,10 +11,12 @@ For Android, Bazel builds both from the source archives that
 Intel Macs too (bazel/deps/macos_dists.bzl). Each app's licence texts of these
 libraries come from those archives too (bazel/deps/bundled_licenses.bzl).
 `android_sources` also downloads the licence texts that other third-party
-packages lack (bazel/deps/third_party_notices.bzl).
+packages lack (bazel/deps/third_party_notices.bzl), and the crates of the
+updater that packaging adds to the Linux AppImage (appimage_parts.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+load(":appimage_parts.bzl", "VPK_VERSION")
 
 # The archives of the release scripts/bae-ffmpeg-release names, by the name of
 # the repository that unpacks each.
@@ -175,6 +177,14 @@ THIRD_PARTY_TEXT_SOURCES = {
         "https://www.apache.org/licenses/LICENSE-2.0.txt",
         "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     ),
+    "third_party_texts/appimage-runtime-3d17002.txt": (
+        _GITHUB_FILES + "AppImage/type2-runtime/3d17002ee2a519a288e28aeb7bc41af5f5adaf4e/LICENSE",
+        "aa154fc9070614bbe7921f89db11efd1dba7a1f3a41685958110e2230f9c0ca1",
+    ),
+    "third_party_texts/cantarell-0.0.5.txt": (
+        _GITHUB_FILES + "GNOME/cantarell-fonts/0.0.5/COPYING",
+        "7bb92a19f8f5485713f6e96a8331289b3aae49e8e44e7cad58b567e03be16d76",
+    ),
     "third_party_texts/harfrust-efdae314.txt": (
         _GITHUB_FILES + "harfbuzz/harfrust/efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca/LICENSE",
         "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
@@ -183,6 +193,10 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "java-native-access/jna/5.15.0/native/libffi/LICENSE",
         "2c9c2acb9743e6b007b91350475308aee44691d96aa20eacef8e199988c8c388",
     ),
+    "third_party_texts/libfuse-3.15.0.txt": (
+        _GITHUB_FILES + "libfuse/libfuse/fuse-3.15.0/LGPL2.txt",
+        "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+    ),
     "third_party_texts/objc2-ee9a7ada.txt": (
         _GITHUB_FILES + "madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt",
         "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
@@ -190,6 +204,18 @@ THIRD_PARTY_TEXT_SOURCES = {
     "third_party_texts/libyuv-df421b2d.txt": (
         _GITHUB_FILES + "lemenkov/libyuv/df421b2dbd71fc5705182bcb066590ee47f5f9be/LICENSE",
         "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+    ),
+    "third_party_texts/mimalloc-2.1.7.txt": (
+        _GITHUB_FILES + "microsoft/mimalloc/v2.1.7/LICENSE",
+        "19c99805e7a44a34b297a75d1edea9985e300066dfc024d5c99d4236d4573b5d",
+    ),
+    "third_party_texts/mina-14cb3d05.txt": (
+        _GITHUB_FILES + "focustense/mina/14cb3d056e408388d95ee8f377aabd1fb570e38c/LICENSE",
+        "3617d99b86528f182acaa3d3b3cf11b610e723aeac635ca6b6323179a1ff94c4",
+    ),
+    "third_party_texts/musl-1.2.5.txt": (
+        _GITHUB_FILES + "kraj/musl/v1.2.5/COPYRIGHT",
+        "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
     ),
     "third_party_texts/protobuf-v3.22.3.txt": (
         _GITHUB_FILES + "protocolbuffers/protobuf/v3.22.3/LICENSE",
@@ -203,6 +229,10 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "getsentry/sentry-native/0.8.4/LICENSE",
         "5ef07a3d95f1f779c1597c0fbaecbb7ba242128ff0587ed1e3214c7ac6154523",
     ),
+    "third_party_texts/squashfuse-0.5.2.txt": (
+        _GITHUB_FILES + "vasi/squashfuse/0.5.2/LICENSE",
+        "9e909cc8a8ba27b1a649c964cf9eda37de911f3138c2b64e6d2f01703904ac13",
+    ),
     "third_party_texts/spdx-mit.txt": (
         _GITHUB_FILES + "spdx/license-list-data/v3.27.0/text/MIT.txt",
         "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
@@ -215,13 +245,25 @@ THIRD_PARTY_TEXT_SOURCES = {
         _GITHUB_FILES + "microsoft/tracelogging/bdd914bd827ff6b9d6d65972d622834fdf04518a/LICENSE",
         "7dc541691bf807a74bf7c1090662712af131571f9be8fb8a6f6c1e6dbfbe2fbb",
     ),
+    "third_party_texts/ubuntu-font-1.0.txt": (
+        _GITHUB_FILES + "google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ufl/ubuntu/UFL.txt",
+        "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002",
+    ),
     "third_party_texts/uniffi-af18e4eb.txt": (
         _GITHUB_FILES + "bae-fm/uniffi-rs/af18e4eb66b864e5069ba90363ecdc3764bb7c7a/LICENSE",
         "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
     ),
     "third_party_texts/velopack-1.2.161.txt": (
-        _GITHUB_FILES + "velopack/velopack/1.2.161/LICENSE",
+        _GITHUB_FILES + "velopack/velopack/%s/LICENSE" % VPK_VERSION,
         "91845db83551c877ebbb1118e0fb92e4e527290d23b995c55dcd438b3293943f",
+    ),
+    "third_party_texts/zlib-1.3.1.txt": (
+        _GITHUB_FILES + "madler/zlib/v1.3.1/LICENSE",
+        "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
+    ),
+    "third_party_texts/zstd-1.5.6.txt": (
+        _GITHUB_FILES + "facebook/zstd/v1.5.6/LICENSE",
+        "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8",
     ),
     "third_party_texts/xim-79288e8e.txt": (
         _GITHUB_FILES + "Riey/xim-rs/79288e8e39c58620da46eb2be632b304e81b05bb/LICENSE",
@@ -321,6 +363,9 @@ filegroup(
     name = "third_party_texts",
     srcs = glob(["third_party_texts/*"], allow_empty = True),
 )
+
+# A third_party_package names its texts one by one.
+exports_files(glob(["third_party_texts/*"], allow_empty = True))
 """)
 
     # Every file is a download pinned by its checksum, so Bazel's shared
@@ -337,6 +382,66 @@ _sources_repository = repository_rule(
     },
 )
 
+# The lock of Velopack's crates at the updater's version, which has the checksum
+# of each crate.
+_VELOPACK_LOCK = (
+    _GITHUB_FILES + "velopack/velopack/%s/Cargo.lock" % VPK_VERSION,
+    "4cf7bc6f4ac71341477c7d068e938849d5272f9457b4da5f35fa96c72312b01a",
+)
+
+def _lock_checksums(lock):
+    """The checksum of each registry crate of a Cargo.lock, by "name version"."""
+    checksums = {}
+    for block in lock.split("[[package]]")[1:]:
+        fields = {}
+        for line in block.splitlines():
+            name, separator, value = line.partition(" = ")
+            if separator:
+                fields[name] = value.strip('"')
+        if "checksum" in fields:
+            checksums["%s %s" % (fields["name"], fields["version"])] = fields["checksum"]
+    return checksums
+
+def _crates_repository_impl(rctx):
+    """The crates that `crates` lists, one "name version" on each line, each
+    unpacked in its folder of crates/."""
+    url, sha256 = _VELOPACK_LOCK
+    rctx.download(url = url, sha256 = sha256, output = "Cargo.lock")
+    checksums = _lock_checksums(rctx.read("Cargo.lock"))
+    downloads = []
+    for line in rctx.read(rctx.attr.crates).splitlines():
+        if line not in checksums:
+            fail("Velopack %s's lock has no crate %s: list its crates again in %s" %
+                 (VPK_VERSION, line, rctx.attr.crates))
+        name, version = line.split(" ")
+        archive = "%s-%s.tar.gz" % (name, version)
+        downloads.append((archive, rctx.download(
+            url = "https://static.crates.io/crates/%s/%s/download" % (name, version),
+            sha256 = checksums[line],
+            output = archive,
+            block = False,
+        )))
+    for archive, download in downloads:
+        download.wait()
+
+        # A crate's archive has one folder, named for the crate and version.
+        rctx.extract(archive, output = "crates")
+        rctx.delete(archive)
+    rctx.file("BUILD.bazel", """\
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "crates",
+    srcs = glob(["crates/**"]),
+)
+""")
+    return rctx.repo_metadata(reproducible = True)
+
+_crates_repository = repository_rule(
+    implementation = _crates_repository_impl,
+    attrs = {"crates": attr.label(mandatory = True)},
+)
+
 def _android_sources_impl(mctx):
     _check_pin(mctx, "//scripts:bae-ffmpeg-release", FFMPEG_RELEASE)
     files = {
@@ -345,6 +450,7 @@ def _android_sources_impl(mctx):
     }
     files.update(_libvips_downloads(mctx, ["ninja-mac", "ninja-linux"]))
     _sources_repository(name = "android_dist_sources", files = files)
+    _crates_repository(name = "velopack_crates", crates = "//bazel/deps:velopack_crates.txt")
     return mctx.extension_metadata(reproducible = True)
 
 android_sources = module_extension(implementation = _android_sources_impl)

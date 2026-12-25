@@ -3,8 +3,10 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
 load("//bazel:test_kind.bzl", "kind_tag")
+load("//bazel/deps:appimage_parts.bzl", "APPIMAGE_PARTS")
 load(
     "//bazel/deps:third_party_notices.bzl",
+    "third_party_crates",
     "third_party_notices",
     "third_party_notices_test",
     "third_party_package",
@@ -66,6 +68,32 @@ _EMBEDDED_NOTICES = [
     "//bazel/deps:material_symbols_notice",
 ]
 
+# What packaging adds to the Linux AppImage (bazel/deps/appimage_parts.bzl): a
+# notice for each part, and the crates of Velopack's updater.
+[
+    third_party_package(
+        name = part["target"],
+        copyright = part.get("copyright", ""),
+        licence = part["licence"],
+        package = part["name"],
+        source = part["source"],
+        texts = ["@android_dist_sources//:third_party_texts/" + text for text in part["texts"]],
+        version = part["version"],
+    )
+    for part in APPIMAGE_PARTS
+]
+
+third_party_crates(
+    name = "velopack_updater_crates",
+    crates = "@velopack_crates//:crates",
+    tags = ["manual"],
+)
+
+_APPIMAGE_NOTICES = select({
+    "@platforms//os:linux": [":velopack_updater_crates"] + [":" + part["target"] for part in APPIMAGE_PARTS],
+    "//conditions:default": [],
+})
+
 # The notices of the third-party code, fonts and glyphs in an edition's folder.
 third_party_notices(
     name = "third_party_notices",
@@ -73,7 +101,7 @@ third_party_notices(
         "//apps/bae-gpui:bae_release",
     ] + select({config: [] for config in _BAEIUM} | {
         "//conditions:default": [":sentry_native_notice"],
-    }),
+    }) + _APPIMAGE_NOTICES,
     tags = ["manual"],
 )
 
@@ -143,7 +171,7 @@ third_party_notices_test(
         ":sentry_native_notice",
         "//apps/bae-gpui:bae",
         "//apps/bae-gpui/windows:bae_release_metadata",
-    ],
+    ] + _APPIMAGE_NOTICES,
     tags = ["check", kind_tag("unit")],
 )
 

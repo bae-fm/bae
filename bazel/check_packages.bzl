@@ -223,7 +223,7 @@ PACKAGES = {
     "bazel/bridge": ["any", "bazel", "sh"],
     "bazel/bridge-crates": ["any", "bazel", "cargo", "json", "lock", "rs", "toml"],
     "bazel/config": ["any", "bazel"],
-    "bazel/deps": ["any", "bazel", "py", "sh"],
+    "bazel/deps": ["any", "bazel", "py", "sh", "txt"],
     "bazel/dev-crates": ["any", "bazel", "cargo", "json", "lock", "rs", "toml"],
     "bazel/ios": ["any", "bazel", "sh"],
     "bazel/macos": ["any", "bazel", "py", "sh"],

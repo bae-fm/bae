@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Tests for scripts/check-bundled-licenses.py and the table it reads."""
 
+import hashlib
 from pathlib import Path
 import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -12,6 +14,8 @@ import zipfile
 SCRIPTS = Path(__file__).absolute().parent.parent
 CHECK = SCRIPTS / "check-bundled-licenses.py"
 TABLE = runpy.run_path(str(SCRIPTS.parent / "bazel/deps/bundled_libraries.bzl"))
+APPIMAGE = runpy.run_path(str(SCRIPTS.parent / "bazel/deps/appimage_parts.bzl"))
+RUNTIME_CHECK = SCRIPTS / "check-appimage-runtime.py"
 
 # The downloads of scripts/libvips/sources that build libvips and are not in
 # it.
@@ -39,6 +43,14 @@ def texts(platform):
     ]
 
 
+def appimage_notices(without=()):
+    """A notices file with an entry for each part that the AppImage's packaging
+    adds, but for those named in `without`."""
+    return "".join(
+        f"\n{part['name']} {part['version']}".rstrip() + f"\nLicence: {part['licence']}\n"
+        for part in APPIMAGE["APPIMAGE_PARTS"] if part["name"] not in without)
+
+
 class CheckTest(unittest.TestCase):
     def check(self, platform, app, files):
         """Runs the check of `platform` on an app with `files`, each path to its
@@ -57,7 +69,10 @@ class CheckTest(unittest.TestCase):
                 [sys.executable, CHECK, platform, path], capture_output=True, text=True)
 
     def folder(self, folder, platform):
-        return {f"{folder}/{name}": "text" for name in texts(platform)}
+        files = {f"{folder}/{name}": "text" for name in texts(platform)}
+        if platform == "linux":
+            files[f"{folder}/third-party-notices.txt"] = appimage_notices()
+        return files
 
     def test_an_app_without_licenses_fails(self):
         for platform, app, folder in APPS:
@@ -101,12 +116,58 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(f"licenses/{empty} is empty", result.stderr)
 
+    def test_an_appimage_without_a_part_of_its_packaging_in_its_notices_fails(self):
+        for part in APPIMAGE["APPIMAGE_PARTS"]:
+            with self.subTest(part=part["name"]):
+                files = self.folder("licenses", "linux")
+                files["licenses/third-party-notices.txt"] = appimage_notices(
+                    without=[part["name"]])
+                result = self.check("linux", "bae", files)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(f"lacks the notice of {part['name']}", result.stderr)
+                self.assertEqual(result.stderr.count("lacks"), 1, result.stderr)
+
     def test_an_iphone_app_needs_ffmpeg_alone(self):
         self.assertEqual(
             [library["name"] for library in TABLE["libraries_of"]("ios")], ["FFmpeg"])
         files = self.folder("licenses", "ios")
         self.assertEqual(self.check("ios", "bae.app", files).returncode, 0)
         self.assertEqual(self.check("linux", "bae", files).returncode, 1)
+
+
+def elf(length):
+    """A 64-bit ELF file of `length` bytes that ends with its two section
+    headers, as the AppImage runtime does."""
+    header = bytearray(length)
+    struct.pack_into("<Q", header, 40, length - 128)
+    struct.pack_into("<HH", header, 58, 64, 2)
+    return bytes(header)
+
+
+class RuntimeCheckTest(unittest.TestCase):
+    def check(self, image, version=APPIMAGE["VPK_VERSION"], cpu="x64"):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bae.AppImage"
+            path.write_bytes(image)
+            return subprocess.run(
+                [sys.executable, RUNTIME_CHECK, path, cpu, version],
+                capture_output=True, text=True)
+
+    def test_an_image_with_another_runtime_fails_and_names_the_rows(self):
+        result = self.check(elf(256) + b"files")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("appimage_parts.bzl", result.stderr)
+
+    def test_another_vpk_version_fails(self):
+        result = self.check(elf(256) + b"files", version="9.0.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("9.0.0", result.stderr)
+
+    def test_the_pinned_runtime_gives_where_the_files_start(self):
+        check = runpy.run_path(str(RUNTIME_CHECK))
+        runtime = elf(256)
+        pinned = {"x64": hashlib.sha256(runtime).hexdigest()}
+        self.assertEqual(check["files_start"](runtime + b"files", "x64", pinned), 256)
 
 
 class TableTest(unittest.TestCase):

@@ -328,15 +328,13 @@ jobs:
     - name: Check the AppImage
       run: |
         image="dist/$PRODUCT.AppImage"
+        # The image is the runtime and then the files. This fails when the
+        # runtime is not the one that the notices are for.
+        offset=$(python3 scripts/check-appimage-runtime.py "$image" "$CPU" "$VPK_VERSION")
         if [[ "$CPU" == x64 ]]; then
           "$image" --appimage-extract >/dev/null
         else
-          # An arm64 image does not run here. Its files start where the
-          # runtime, an ELF file, ends: after its section headers.
-          offset=$(python3 -c 'import struct, sys
-        header = open(sys.argv[1], "rb").read(64)
-        size, count = struct.unpack_from("<HH", header, 58)
-        print(struct.unpack_from("<Q", header, 40)[0] + size * count)' "$image")
+          # An arm64 image does not run here.
           unsquashfs -quiet -no-progress -offset "$offset" -dest squashfs-root "$image"
         fi
         python3 scripts/check-bundled-libraries.py --platform linux-desktop squashfs-root

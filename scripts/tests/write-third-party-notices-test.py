@@ -52,6 +52,16 @@ class Packages:
         return {"kind": "crate", "hub": "crates", "name": name, "version": version,
                 "files": entries, "comments": {}}
 
+    def downloaded_crate(self, name, licence, files=None, version="1.0.0"):
+        """A crate that the build downloads, as its own Cargo.toml names it,
+        with `files`, each path to its text."""
+        manifest = f'[package]\nname = "{name}"\nversion = "{version}"\nlicense = "{licence}"\n'
+        entries = [
+            [path, str(self.file(f"downloaded/{name}-{version}/{path}", text))]
+            for path, text in ({"Cargo.toml": manifest} | (files or {})).items()
+        ]
+        return {"kind": "downloaded_crate", "files": entries, "comments": {}}
+
     def writer(self, table=TABLE):
         return writer_module.Writer(table, self.downloads, {"crates": {"crates": self.crates}})
 
@@ -71,6 +81,56 @@ class WriterTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as failure:
             self.packages.notices([entry])
         self.assertIn("textless 2.1.0 has no licence text for Zlib", str(failure.exception))
+
+    def test_a_downloaded_crate_names_its_licence_address_and_text(self):
+        entry = self.packages.downloaded_crate("updated", "MIT", {"LICENSE": MIT})
+        notices = self.packages.notices([entry])
+        self.assertIn(
+            "updated 1.0.0\nLicence: MIT\n"
+            "Source: https://static.crates.io/crates/updated/1.0.0/download\n\n", notices)
+        self.assertIn("Permission is hereby granted.", notices)
+
+    def test_a_downloaded_crate_with_no_text_fails(self):
+        entry = self.packages.downloaded_crate("textless", "Zlib", version="2.1.0")
+        with self.assertRaises(SystemExit) as failure:
+            self.packages.notices([entry])
+        self.assertIn("textless 2.1.0 has no licence text for Zlib", str(failure.exception))
+
+    def test_a_crate_that_two_programs_link_has_one_entry(self):
+        linked = self.packages.crate("shared", "MIT", {"LICENSE": MIT})
+        downloaded = self.packages.downloaded_crate("shared", "MIT", {"LICENSE": MIT})
+        notices = self.packages.notices([linked, downloaded])
+        self.assertEqual(notices.count("shared 1.0.0\nLicence:"), 1)
+        self.assertEqual(notices.count("Permission is hereby granted."), 1)
+
+    def test_one_entry_says_bae_changed_the_copy_of_one_program(self):
+        patched = self.packages.crate(
+            "shared", "MIT", {"LICENSE": MIT}, repository={"Http": {
+                "url": "https://static.crates.io/crates/shared/1.0.0/download",
+                "patches": ["@@//bazel/patches:shared.patch"],
+            }})
+        downloaded = self.packages.downloaded_crate("shared", "MIT", {"LICENSE": MIT})
+        for entries in [[patched, downloaded], [downloaded, patched]]:
+            notices = self.packages.notices(entries)
+            self.assertEqual(notices.count("shared 1.0.0\nLicence:"), 1)
+            self.assertIn("bae changed this package.", notices)
+
+    def test_a_package_of_no_graph_names_the_copyright_its_text_lacks(self):
+        text = str(self.packages.file("font/UFL.txt", "Font licence text\n"))
+        notices = self.packages.notices([{
+            "kind": "entry",
+            "name": "font",
+            "version": "0.83",
+            "licence": "Ubuntu-font-1.0",
+            "source": "https://example.invalid/font",
+            "copyright": "Copyright 2011 Sample Holder",
+            "changed": False,
+            "files": [["UFL.txt", text]],
+            "comments": {},
+        }])
+        self.assertIn(
+            "font 0.83\nLicence: Ubuntu-font-1.0\nCopyright 2011 Sample Holder\n"
+            "Source: https://example.invalid/font", notices)
 
     def test_packages_with_one_text_share_it(self):
         entries = [self.packages.crate(name, "MIT", {"LICENSE": MIT}) for name in ["one", "two"]]

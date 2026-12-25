@@ -4,7 +4,9 @@ distinct licence text under the names of the packages it is for.
 
 A package's texts are its own licence files and what its row in
 third_party_texts.bzl adds. A package with neither gets the Apache License 2.0
-when its licence allows that, and fails the build when it does not.
+when its licence allows that, and fails the build when it does not. Packages
+with one name, version and source, such as a crate that two programs link, have
+one entry.
 """
 
 import argparse
@@ -135,6 +137,30 @@ class Writer:
             "row": self.table["CRATE_ROWS"].get(name),
         }
 
+    def downloaded_crate(self, entry):
+        """A crate of a program that another project builds, as its own
+        Cargo.toml names it."""
+        files = dict(entry["files"])
+        cargo_toml = files.pop("Cargo.toml")
+        package = tomllib.loads(Path(cargo_toml).read_text(encoding="utf-8"))["package"]
+        name, version = package["name"], package["version"]
+        licence_file = package.get("license-file")
+        if licence_file and licence_file not in files:
+            sys.exit(f"{name} {version} names the licence file {licence_file}, which the "
+                     "notices did not read")
+        return {
+            "name": name,
+            "version": version,
+            "licence": package.get("license") or "see its licence text",
+            # The address in the form that bae's crate locks have.
+            "source": f"https://static.crates.io/crates/{name}/{version}/download",
+            "revision": None,
+            "changed": False,
+            "texts": [Path(path).read_bytes() for _, path in sorted(files.items())],
+            "cargo_toml": cargo_toml,
+            "row": self.table["CRATE_ROWS"].get(name),
+        }
+
     def maven(self, entry):
         parts = entry["coordinates"].split(":")
         if len(parts) != 3:
@@ -175,8 +201,8 @@ class Writer:
                 text = comment_with(text, entry["comments"][path].encode(), name)
             texts.append(text)
         return {"name": entry["name"], "version": entry["version"], "licence": entry["licence"],
-                "source": entry["source"], "changed": entry["changed"], "texts": texts,
-                "row": None}
+                "copyright": entry.get("copyright"), "source": entry["source"],
+                "changed": entry["changed"], "texts": texts, "row": None}
 
     def add_row_texts(self, package, packages):
         """Adds to the package's own texts what its row and its licence give."""
@@ -207,12 +233,20 @@ class Writer:
         package["all_texts"] = texts
 
     def packages(self, entries):
-        readers = {"crate": self.crate, "maven": self.maven, "swift": self.swift,
-                   "entry": self.entry}
-        packages = [readers[entry["kind"]](entry) for entry in entries]
+        readers = {"crate": self.crate, "downloaded_crate": self.downloaded_crate,
+                   "maven": self.maven, "swift": self.swift, "entry": self.entry}
+        merged = {}
+        for entry in entries:
+            package = readers[entry["kind"]](entry)
+            if not package:
+                continue
+            key = (package["name"], package["version"], package["source"])
+            first = merged.setdefault(key, package)
+            if first is not package:
+                first["texts"] += [text for text in package["texts"] if text not in first["texts"]]
+                first["changed"] = first.get("changed") or package.get("changed")
         packages = sorted(
-            (package for package in packages if package),
-            key=lambda package: (package["name"].lower(), package["version"]))
+            merged.values(), key=lambda package: (package["name"].lower(), package["version"]))
         for package in packages:
             self.add_row_texts(package, packages)
         missing = [package for package in packages if not package["all_texts"]]
@@ -239,7 +273,10 @@ def notices(packages):
     paragraphs = [OVERVIEW]
     texts = {}
     for package in packages:
-        lines = [title(package), f"Licence: {package['licence']}", f"Source: {package['source']}"]
+        lines = [title(package), f"Licence: {package['licence']}"]
+        if package.get("copyright"):
+            lines.append(package["copyright"])
+        lines.append(f"Source: {package['source']}")
         if package.get("changed"):
             lines.append("bae changed this package.")
         paragraphs.append("\n".join(lines))
