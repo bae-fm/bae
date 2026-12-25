@@ -38,8 +38,10 @@ pub struct FakeAlbumListing {
 struct Lists {
     rows: Arc<Rows>,
     sections: Vec<BridgeLibraryBrowseSection>,
-    /// The error each read of a list answers with.
-    failure: Option<BridgeError>,
+    /// The error each read of a list's rows answers with.
+    rows_failure: Option<BridgeError>,
+    /// The error each read of a list's count answers with.
+    count_failure: Option<BridgeError>,
 }
 
 impl FakeAlbumListing {
@@ -49,14 +51,26 @@ impl FakeAlbumListing {
         rows: impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,
         sections: Vec<BridgeLibraryBrowseSection>,
     ) {
-        *self.lists.lock().unwrap() = Lists { rows: Arc::new(rows), sections, failure: None };
+        *self.lists.lock().unwrap() =
+            Lists { rows: Arc::new(rows), sections, rows_failure: None, count_failure: None };
         self.changes.changed();
     }
 
     /// Fail each list read made from now on with `failure`, or answer them again with `None`.
     /// The reads already open owe nothing new for this.
     pub fn fail_lists(&self, failure: Option<BridgeError>) {
-        self.lists.lock().unwrap().failure = failure;
+        self.fail_rows(failure.clone());
+        self.fail_counts(failure);
+    }
+
+    /// [`Self::fail_lists`], of the reads of a list's rows alone.
+    pub fn fail_rows(&self, failure: Option<BridgeError>) {
+        self.lists.lock().unwrap().rows_failure = failure;
+    }
+
+    /// [`Self::fail_lists`], of the reads of a list's count alone.
+    pub fn fail_counts(&self, failure: Option<BridgeError>) {
+        self.lists.lock().unwrap().count_failure = failure;
     }
 
     /// Fail each list read with `failure`, the open ones included, until the listing next
@@ -133,7 +147,8 @@ impl FakeAlbumBrowse {
         rows: impl Fn(BridgeAlbumsList) -> BridgeAlbumsListRows + Send + Sync + 'static,
         sections: Vec<BridgeLibraryBrowseSection>,
     ) -> Self {
-        let lists = Lists { rows: Arc::new(rows), sections, failure: None };
+        let lists =
+            Lists { rows: Arc::new(rows), sections, rows_failure: None, count_failure: None };
         Self {
             line,
             listing: FakeAlbumListing {
@@ -180,25 +195,23 @@ impl FakeAlbumBrowse {
             }
             _ => None,
         };
-        let listing = self.listing.clone();
-        let listed = Arc::new(move || {
-            // The rows' closure locks the lists again.
-            let failure = listing.lists.lock().unwrap().failure.clone();
-            match failure {
-                Some(failure) => Err(failure),
-                None => listed(),
-            }
-        });
+        let listed = Arc::new(listed);
         let counted = listed.clone();
+        let (rows_listing, count_listing) = (self.listing.clone(), self.listing.clone());
         live_list_reads(
             &self.line,
             &self.listing.changes,
             "albums_list_view",
             format!("{list:?}"),
-            move || listed().map(|listed| listed.rows.into()),
+            move || {
+                // `listed` locks the lists again.
+                let failure = rows_listing.lists.lock().unwrap().rows_failure.clone();
+                failure.map_or_else(|| listed(), Err).map(|listed| listed.rows.into())
+            },
             beside,
             move || {
-                counted().map(|listed| LibraryListCount {
+                let failure = count_listing.lists.lock().unwrap().count_failure.clone();
+                failure.map_or_else(|| counted(), Err).map(|listed| LibraryListCount {
                     rows: listed.rows.len(),
                     items: listed.items,
                     extra: listed.extra,

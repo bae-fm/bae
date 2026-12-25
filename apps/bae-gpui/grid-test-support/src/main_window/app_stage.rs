@@ -27,7 +27,7 @@ const WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(700.));
 pub(super) const PAGE_WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(1400.));
 
 /// How many albums the library has.
-const ALBUMS: usize = 40;
+pub(super) const ALBUMS: usize = 40;
 
 /// The title of the first album the grid draws, in the order it opens in.
 pub(super) const FIRST_ALBUM: &str = "Album 1";
