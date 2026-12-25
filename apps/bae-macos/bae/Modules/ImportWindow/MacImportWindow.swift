@@ -101,6 +101,33 @@ public struct MacImportWindow: View {
             ? .stored : .notStored
     }
 
+    /// Store the field with the focus and end its editing, then run `change`,
+    /// one call that writes the drafts of `candidateKeys` and answers with
+    /// those core failed on. It takes its place among each folder's draft
+    /// writes: it runs after those asked for before this call, and not at all
+    /// when core refused one of them, and those asked for while it runs, an
+    /// import's wait included, come after it.
+    func changeDrafts(
+        of candidateKeys: Set<Data>,
+        with change: @escaping @MainActor () async -> Set<Data>
+    ) async {
+        let writes = importer.draftWrites
+        let failedBefore = writes.failures(of: candidateKeys)
+        editingCommands.sendActiveEdits()
+        endEditing()
+        // A task made now runs after those of the fields' writes, made above,
+        // so that the turns taken next come after theirs.
+        await Task {}.value
+        await writes.perform(
+            over: candidateKeys,
+            counting: importer.unanswered
+        ) {
+            guard writes.failures(of: candidateKeys) == failedBefore
+            else { return [] }
+            return await change()
+        }
+    }
+
     /// Store the field with the focus and end its editing, before a folder's
     /// *Combine as one release*, whose releases core alone knows. Returns once
     /// the draft writes of every folder asked for before it have ended, and

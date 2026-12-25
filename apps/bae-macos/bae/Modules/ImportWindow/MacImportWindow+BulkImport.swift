@@ -47,13 +47,25 @@ extension MacImportWindow {
                 revealSelectionSources()
             case .import:
                 importSelection.start(offer.action, uiStore: uiStore) {
-                    await commitAndEndEditing(toImport: $0)
+                    keys,
+                    run in
+                    guard await commitAndEndEditing(toImport: keys) == .stored
+                    else { return }
+                    _ = await run()
+                }
+            case .resetToFileMetadata, .clearMetadata:
+                // These write the draft of each folder.
+                importSelection.start(offer.action, uiStore: uiStore) {
+                    await changeDrafts(of: $0, with: $1)
                 }
             case .identify, .cancelIdentification, .cancelImport,
-                .retryIdentification, .resetToFileMetadata, .clearMetadata,
-                .separate, .skip, .restore:
+                .retryIdentification, .separate, .skip, .restore:
                 importSelection.start(offer.action, uiStore: uiStore) {
-                    await commitAndEndEditing(over: $0)
+                    keys,
+                    run in
+                    guard await commitAndEndEditing(over: keys) == .stored
+                    else { return }
+                    _ = await run()
                 }
             }
         }

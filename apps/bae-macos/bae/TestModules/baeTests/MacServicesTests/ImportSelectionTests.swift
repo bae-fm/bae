@@ -93,7 +93,7 @@ struct ImportSelectionTests {
         let started = selection.start(
             .skip,
             uiStore: uiStore,
-            before: { _ in .stored }
+            around: { _, run in _ = await run() }
         )
         let task = try #require(started)
         var iterator = entered.stream.makeAsyncIterator()
@@ -101,7 +101,7 @@ struct ImportSelectionTests {
         let second = selection.start(
             .skip,
             uiStore: uiStore,
-            before: { _ in .stored }
+            around: { _, run in _ = await run() }
         )
         #expect(second == nil)
         selection.cancel()
@@ -111,18 +111,18 @@ struct ImportSelectionTests {
         #expect(uiStore.lastError == nil)
     }
 
-    @Test("A selection action whose field is not stored runs nothing")
-    func aSelectionActionWhoseFieldIsNotStoredSendsNothing() async throws {
+    @Test("A selection action that may not start asks core for nothing")
+    func aSelectionActionThatMayNotStartSendsNothing() async throws {
         let selection = ImportSelection.onList(
             operations: .stub(run: { _, _, _, _ in
-                Issue.record("The action ran without the field's text")
+                Issue.record("The action ran though it may not start")
                 return []
             })
         )
         let started = selection.start(
             .skip,
             uiStore: UiStore(),
-            before: { _ in .notStored }
+            around: { _, _ in }
         )
         await try #require(started).value
         #expect(!selection.isRunning)
@@ -204,7 +204,7 @@ struct ImportSelectionTests {
         let started = selection.start(
             .skip,
             uiStore: UiStore(),
-            before: { _ in .stored }
+            around: { _, run in _ = await run() }
         )
         let task = try #require(started)
         try await Wait.until { selection.running != nil }

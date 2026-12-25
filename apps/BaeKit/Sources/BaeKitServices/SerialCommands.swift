@@ -18,6 +18,40 @@ public final class KeyedSerialCommands<Key: Hashable> {
         return new
     }
 
+    /// Runs `work`, one call that writes each of `keys`, as a command of each
+    /// of them: it starts once their commands asked for before this call have
+    /// ended, and those asked for after it wait until it ends. Each key that
+    /// `work` answers with counts a failure. A cancel of the caller cancels
+    /// the work, and work that has not started then does not run.
+    public func perform(
+        over keys: some Collection<Key>,
+        counting unanswered: UnansweredCount?,
+        _ work: @escaping @MainActor () async -> Set<Key>
+    ) async where Key: Sendable {
+        // A turn of each key that ends once those asked for before have.
+        let earlier = keys.map {
+            self[$0].enqueue(counting: unanswered) {}
+        }
+        let call = Task { () -> Set<Key> in
+            for turn in earlier { await turn.value }
+            guard !Task.isCancelled else { return [] }
+            return await work()
+        }
+        // Taken before anything else runs, so that no command comes between
+        // a key's two turns.
+        for key in keys {
+            _ = self[key]
+                .enqueue(counting: unanswered, refusal: true) {
+                    await call.value.contains(key)
+                }
+        }
+        await withTaskCancellationHandler {
+            _ = await call.value
+        } onCancel: {
+            call.cancel()
+        }
+    }
+
     /// How many of the calls of `perform` have failed, over the keys of
     /// `keys`.
     public func failures(of keys: some Sequence<Key>) -> Int {

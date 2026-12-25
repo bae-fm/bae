@@ -310,7 +310,11 @@ extension PreviewData {
                 )
             )
         )
-        selection.start(.identify, uiStore: UiStore(), before: { _ in .stored })
+        selection.start(
+            .identify,
+            uiStore: UiStore(),
+            around: { _, run in _ = await run() }
+        )
         return selection
     }
 

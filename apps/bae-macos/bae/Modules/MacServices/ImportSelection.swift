@@ -352,35 +352,48 @@ public final class ImportSelection {
     }
 
     /// Run `action` over every row selected now that the list shows and that
-    /// offers it, in the order the list shows them, after `before`, which
-    /// gets the keys of those rows, and over none when `before` answers that
-    /// core did not store a change. Once it ends, the app shows one error
-    /// that lists every row it failed on.
+    /// offers it, in the order the list shows them. `around` gets the keys of
+    /// those rows and `run`, which asks core for the action and answers with
+    /// the keys of the rows it failed on. `around` calls `run` when the
+    /// action may start, and not at all otherwise. Once the action ends, the
+    /// app shows one error that lists every row it failed on.
     @discardableResult
     public func start(
         _ action: BridgeCandidateAction,
         uiStore: UiStore,
-        before: @escaping @MainActor (Set<Data>) async -> CommitAnswer
+        around:
+            @escaping @MainActor (
+                Set<Data>, @escaping @MainActor () async -> Set<Data>
+            ) async -> Void
     ) -> Task<Void, Never>? {
         guard !isRunning else { return nil }
-        // The person may select other rows while `before` waits.
+        // The person may select other rows while `around` waits.
         let chosen = keys
         task = UnansweredCommand.task(counting: unanswered) { [self] in
             defer { task = nil }
-            guard await before(chosen) == .stored, !Task.isCancelled
-            else { return }
-            await perform(action, on: chosen, uiStore: uiStore)
+            await around(chosen) {
+                guard !Task.isCancelled else { return [] }
+                return await self.perform(
+                    action,
+                    on: chosen,
+                    uiStore: uiStore
+                )
+            }
         }
         return task
     }
 
     public func cancel() { task?.cancel() }
 
+    /// Ask core for `action` over the rows of `chosen`, and answer with the
+    /// keys of the rows it failed on: every one when the call itself fails,
+    /// and none when it is cancelled.
+    @discardableResult
     func perform(
         _ action: BridgeCandidateAction,
         on chosen: Set<Data>,
         uiStore: UiStore
-    ) async {
+    ) async -> Set<Data> {
         let progress = operations.progressStream()
         running = RunningSelectionAction(
             action: action,
@@ -396,18 +409,19 @@ public final class ImportSelection {
                 progress
             )
         }
-        catch is CancellationError { return }
+        catch is CancellationError { return [] }
         catch {
             uiStore.showError(error)
-            return
+            return chosen
         }
+        let failed = Set(failures.map(\.candidateKey))
         let reported = failures.compactMap { failure -> DisplayError? in
             importSelectionLogger.error(
                 "\(String(describing: action)) failed for \(bridgeCandidateKeyText(candidateKey: failure.candidateKey)): \(String(reflecting: failure.error))"
             )
             return DisplayError(failure.error)?.addingContext(failure.name)
         }
-        guard !reported.isEmpty else { return }
+        guard !reported.isEmpty else { return failed }
         let details = reported.compactMap(\.detail)
         uiStore.showError(
             DisplayError(
@@ -416,6 +430,7 @@ public final class ImportSelection {
                     ? nil : details.joined(separator: "\n\n")
             )
         )
+        return failed
     }
 }
 

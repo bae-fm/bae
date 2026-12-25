@@ -112,6 +112,15 @@ enum ImportPaneInteraction: Hashable {
     case writeTitleAfterClearMetadata
     /// Core's answer to a typed title, after which *Unlink* is stored.
     case writeUnlinkAfterTitle
+    /// Import before core answers a command of the import list that writes
+    /// the folder's draft.
+    case importOverPendingListAction
+    /// The same, where core answers that the command failed and an alert
+    /// says why.
+    case refuseImportOverPendingListAction
+    /// Core's answer to a list's command, after which the title typed during
+    /// it is stored.
+    case writeTitleAfterListAction
 }
 
 extension WorkBudgets {

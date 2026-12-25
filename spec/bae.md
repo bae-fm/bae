@@ -4287,7 +4287,11 @@ refuses one of those.
 On the Mac, a change to a CUE sheet's place or to a sheet's audio, *Unlink*,
 *Clear metadata*, *Reset to file metadata* and a pick from Find online (a
 pressing, *Keep my info* or *Not sure*) reach core after the folder's changes
-made before them, and do nothing when core refuses one of those. The pane's
+made before them, and do nothing when core refuses one of those. The import
+list's *Clear metadata* and *Reset to file metadata*, from a row or a selection,
+are such a change to each folder they run on: the folder's later changes reach
+core after them, and core failing one on a folder counts for that folder as a
+refused change does. The pane's
 *Import* and a selection's wait until core has answered each change to what
 they commit, a change to the cover included and those the person makes while
 *Import* waits, and start nothing when core refuses one, saying why. A

@@ -939,7 +939,7 @@ extension ImportPaneLookupTests {
     /// Core's answers to the pane's searches and writes and to the import. A
     /// write leaves the candidate as it was. When `refusing`, it throws, or
     /// stores on the candidate why core refused it.
-    private static func answerPendingWrites(
+    static func answerPendingWrites(
         on fake: FakeImport,
         refusing: Bool,
         refusingLater later: LaterChange? = nil
