@@ -1,5 +1,7 @@
 //! What a field's editor draws and the actions it takes.
 
+use std::{cell::OnceCell, rc::Rc};
+
 use bae_gpui_bae_kit::theme::ThemeOpacity;
 use bae_gpui_bae_kit_views::{control::ControlElement, shot_elements};
 use gpui::prelude::*;
@@ -19,7 +21,11 @@ use super::{
     },
     TextEditor,
 };
-use crate::{editor_layout::EditorLayout, pin_cells, text_buffer::InputKind};
+use crate::{
+    editor_layout::{EditorLayout, ReadOutRuns},
+    pin_cells,
+    text_buffer::InputKind,
+};
 
 impl Render for TextEditor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -33,8 +39,13 @@ impl Render for TextEditor {
         let theme = self.theme(cx);
         let id = self.options.id.clone();
         let entity = cx.entity();
+        // What a screen reader reads of the text by range, which the text's layout gives.
+        let runs = Rc::<OnceCell<ReadOutRuns>>::default();
         let text = canvas(
-            move |bounds, window, cx| EditorLayout::new(entity.read(cx), bounds, window, cx),
+            {
+                let runs = runs.clone();
+                move |bounds, window, cx| lay_out(entity.read(cx), &runs, bounds, window, cx)
+            },
             {
                 let entity = cx.entity();
                 move |bounds, layout, window, cx| paint_text(&entity, bounds, layout, window, cx)
@@ -43,10 +54,11 @@ impl Render for TextEditor {
         .w_full()
         .h(self.text_height());
 
+        // What the field shows, the text that an input method is composing with it.
         let value = if self.kind() == InputKind::Secret {
-            "•".repeat(self.text().graphemes(true).count())
+            "•".repeat(self.display_text().graphemes(true).count())
         } else {
-            self.read_out(self.text())
+            self.read_out(self.display_text())
         };
         let native = if self.kind() == InputKind::Secret { "PasswordInput" } else { "TextInput" };
         let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Field, native);
@@ -80,7 +92,7 @@ impl Render for TextEditor {
                 .child(text.absolute().inset_0())
                 .into_any_element()
         } else if self.chip_values().is_some() {
-            WrappedText { editor: cx.entity() }.into_any_element()
+            WrappedText { editor: cx.entity(), runs: runs.clone() }.into_any_element()
         } else {
             text.into_any_element()
         };
@@ -96,6 +108,9 @@ impl Render for TextEditor {
                 .role(role)
                 .aria_label(self.options.label.clone())
                 .aria_value(value)
+                .a11y_synthetic_children(move |builder| {
+                    runs.get().expect("the field laid out its text").add_to(builder)
+                })
                 .when(!self.enabled && self.parent_inks.is_none(), |view| {
                     view.opacity(ThemeOpacity::OFF)
                 })
@@ -193,6 +208,22 @@ impl Render for TextEditor {
     }
 }
 
+/// Lays out the field's text in `bounds`, and while a screen reader reads the window, gives
+/// `runs` what it reads of the text.
+fn lay_out(
+    editor: &TextEditor,
+    runs: &OnceCell<ReadOutRuns>,
+    bounds: Bounds<Pixels>,
+    window: &mut Window,
+    cx: &App,
+) -> EditorLayout {
+    let layout = EditorLayout::new(editor, bounds, window, cx);
+    if window.is_a11y_active() {
+        runs.get_or_init(|| layout.read_out_runs(editor, window.scale_factor()));
+    }
+    layout
+}
+
 /// Paints the field's text where `layout` put it, and takes the system's typing while the field
 /// has the keys.
 fn paint_text(
@@ -218,6 +249,7 @@ fn paint_text(
 /// The text of a field with chips, which is as tall as the lines that its width gives it.
 struct WrappedText {
     editor: Entity<TextEditor>,
+    runs: Rc<OnceCell<ReadOutRuns>>,
 }
 
 impl Element for WrappedText {
@@ -265,7 +297,7 @@ impl Element for WrappedText {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<EditorLayout> {
-        Some(EditorLayout::new(self.editor.read(cx), bounds, window, cx))
+        Some(lay_out(self.editor.read(cx), &self.runs, bounds, window, cx))
     }
 
     fn paint(

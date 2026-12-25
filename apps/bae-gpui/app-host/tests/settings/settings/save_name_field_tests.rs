@@ -1,7 +1,7 @@
 use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 
 use async_channel::{Receiver, Sender};
-use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_app_test_support::{reader_field, reader_text, HarnessWindow};
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::SaveNameField;
@@ -325,6 +325,25 @@ fn a_chip_reads_as_its_value(cx: &mut TestAppContext) {
     bench.window.visual.run_until_parked();
     let field = bench.window.accessible_node("TextInput", "File name");
     assert_eq!(field["aria"]["value"], "Track № Title");
+
+    let tree = bench.window.reader_tree();
+    let field = reader_field(&tree, "File name");
+    let after_chip = field.text_position_from_global_usv_index(7).expect("a place after the chip");
+    assert_eq!(reader_text(after_chip, field.document_end()), " Title");
+
+    bench.edit();
+    bench.window.shortcut("home right");
+    let tree = bench.window.reader_tree();
+    let field = reader_field(&tree, "File name");
+    let caret = field.text_selection_focus().expect("a caret");
+    assert_eq!(caret.to_global_usv_index(), 7);
+
+    let first = bench.chip_box("Track №");
+    bench.window.visual.simulate_click(first.center(), Modifiers::none());
+    let tree = bench.window.reader_tree();
+    let field = reader_field(&tree, "File name");
+    let selection = field.text_selection().expect("a selection");
+    assert_eq!(selection.text(), "Track №");
 }
 
 #[gpui::test]

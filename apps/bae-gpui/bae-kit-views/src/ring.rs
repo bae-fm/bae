@@ -2,9 +2,9 @@
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
-    accesskit::Node, px, quad, transparent_black, App, BorderStyle, Bounds, Edges, Element,
-    ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId, InteractiveElement,
-    Interactivity, LayoutId, Pixels, Rgba, Role, Style, Window,
+    accesskit::Node, px, quad, transparent_black, A11ySubtreeBuilder, App, BorderStyle, Bounds,
+    Edges, Element, ElementId, FocusHandle, GlobalElementId, Hitbox, InspectorElementId,
+    InteractiveElement, Interactivity, LayoutId, Pixels, Rgba, Role, Style, Window,
 };
 
 /// The ring's width, which is also how far it reaches past the outline it follows.
@@ -81,6 +81,14 @@ where
 
     fn write_a11y_info(&self, node: &mut Node) {
         self.view.write_a11y_info(node);
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.view.a11y_synthetic_children(prepaint, builder);
     }
 
     fn request_layout(

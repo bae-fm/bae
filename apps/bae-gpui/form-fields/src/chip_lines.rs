@@ -32,7 +32,7 @@ enum Content {
 
 impl Placed {
     /// The place across the line of the caret before the byte at `offset`.
-    fn x_for(&self, offset: usize) -> Pixels {
+    pub(super) fn x_for(&self, offset: usize) -> Pixels {
         match &self.content {
             Content::Chip(_) if offset <= self.start => self.x,
             Content::Chip(_) => self.x + self.width,
@@ -42,6 +42,14 @@ impl Placed {
 
     pub(super) fn is_chip(&self) -> bool {
         matches!(self.content, Content::Chip(_))
+    }
+
+    /// The token that draws a chip. None for typed text.
+    pub(super) fn token(&self) -> Option<&GpuiToken> {
+        match &self.content {
+            Content::Chip(token) => Some(token),
+            Content::Words(_) => None,
+        }
     }
 }
 

@@ -16,6 +16,10 @@ use crate::{
     TextEditor,
 };
 
+mod read_out_runs;
+
+pub(super) use read_out_runs::ReadOutRuns;
+
 const CARET_RADIUS: Pixels = px(1.);
 /// The least height of the lines of a field with chips, a point more than one line.
 const CHIP_FIELD_MIN_HEIGHT: Pixels = px(17.);

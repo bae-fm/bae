@@ -1599,6 +1599,7 @@ dependencies = [
 name = "bae-gpui-app-test-support"
 version = "0.0.0-dev"
 dependencies = [
+ "accesskit_consumer",
  "bae-gpui-bae-kit",
  "bae-gpui-bae-kit-services",
  "bae-gpui-bae-kit-store",

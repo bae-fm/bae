@@ -357,10 +357,15 @@ decorative glyph within its control. On Windows and Linux, a screen reader
 reads the texts a window shows, in the order the window shows them. The screen
 reader reads a button, link, tab, menu item, field, picture or heading by its
 name and value, and an import row by a name that lists the row's words, and
-does not read the words drawn inside these a second time. What a control shows
-beyond its name, such as the value under a menu item's title or why a file is
-damaged, is its description. On Windows and Linux, a menu item's keys are its
-keyboard shortcut, and the count on the *Identifying* button is its value.
+does not read the words drawn inside these a second time. On Windows and Linux,
+a screen reader reads a text field's text by character, by word and by line, and
+reads where the caret and the selection are. Punctuation is a word of its own.
+The screen reader reads a password field as its dots, a value that the field
+cuts with an ellipsis in full, and a text that an input method is still
+composing with the rest. What a control shows beyond its name, such as the value
+under a menu item's title or why a file is damaged, is its description. On
+Windows and Linux, a menu item's keys are its keyboard shortcut, and the count
+on the *Identifying* button is its value.
 When a list changes, bae keeps the focused row visible by its identity.
 If the list removes that row, focus moves to the next surviving row, then the
 previous surviving row, then the list itself.

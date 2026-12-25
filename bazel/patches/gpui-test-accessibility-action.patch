@@ -1,14 +1,21 @@
-Let a test send a window the action a screen reader asks a control for, and read
-from the tree's dump whether a node is modal.
+Let a test send a window the action a screen reader asks a control for, read the
+tree the window last sent to the screen reader, and read from the tree's dump
+whether a node is modal.
 
 diff --git a/src/app/test_context.rs b/src/app/test_context.rs
 --- a/src/app/test_context.rs
 +++ b/src/app/test_context.rs
-@@ -1068,6 +1068,14 @@
+@@ -1068,6 +1068,20 @@
      pub fn simulate_accessibility_activation(&mut self) {
          self.test_window(self.window)
              .simulate_accessibility_activation();
 +        self.background_executor.run_until_parked();
++    }
++
++    /// The last accessibility tree this window sent to its platform adapter,
++    /// once a screen reader connected.
++    pub fn last_accessibility_tree(&mut self) -> Option<accesskit::TreeUpdate> {
++        self.update(|window, _| window.a11y.last_tree_update().cloned())
 +    }
 +
 +    /// Simulates a connected screen reader asking a node of this window for an
@@ -39,10 +46,37 @@ diff --git a/src/platform/test/window.rs b/src/platform/test/window.rs
      }
  
      pub(crate) fn new(
+diff --git a/src/window/a11y.rs b/src/window/a11y.rs
+--- a/src/window/a11y.rs
++++ b/src/window/a11y.rs
+@@ -436,6 +436,11 @@
+     pub(crate) fn debug_tree_json(&self) -> Option<String> {
+         self.debug.to_json()
+     }
++
++    #[cfg(any(test, feature = "test-support"))]
++    pub(crate) fn last_tree_update(&self) -> Option<&TreeUpdate> {
++        self.debug.last_tree_update()
++    }
+ }
+ 
+ /// Builder API for synthetic children. See the docs for
 diff --git a/src/window/a11y/debug.rs b/src/window/a11y/debug.rs
 --- a/src/window/a11y/debug.rs
 +++ b/src/window/a11y/debug.rs
-@@ -310,6 +310,9 @@
+@@ -91,6 +91,11 @@
+             viewport_size: frame.viewport_size,
+             scale_factor: frame.scale_factor,
+         });
++    }
++
++    #[cfg(any(test, feature = "test-support"))]
++    pub(crate) fn last_tree_update(&self) -> Option<&TreeUpdate> {
++        self.last_tree_update.as_ref()
+     }
+ 
+     #[cfg(debug_assertions)]
+@@ -310,6 +315,9 @@
      if let Some(v) = node.column_count() {
          aria.insert("column_count".into(), json!(v));
      }

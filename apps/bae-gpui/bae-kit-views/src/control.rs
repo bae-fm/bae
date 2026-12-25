@@ -7,10 +7,11 @@ use bae_gpui_bae_kit::theme::GpuiTheme;
 use gpui::{
     accesskit::{HasPopup, Node},
     prelude::FluentBuilder,
-    AccessibleAction, AnyElement, App, AppContext, Bounds, ClickEvent, Div, Element, ElementId,
-    FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement, Interactivity,
-    IntoElement, KeyboardButton, LayoutId, MouseButton, ParentElement, Pixels, Role, SharedString,
-    Stateful, StatefulInteractiveElement, StyleRefinement, Styled, Window, WindowControlArea,
+    A11ySubtreeBuilder, AccessibleAction, AnyElement, App, AppContext, Bounds, ClickEvent, Div,
+    Element, ElementId, FocusHandle, GlobalElementId, InspectorElementId, InteractiveElement,
+    Interactivity, IntoElement, KeyboardButton, LayoutId, MouseButton, ParentElement, Pixels, Role,
+    SharedString, Stateful, StatefulInteractiveElement, StyleRefinement, Styled, Window,
+    WindowControlArea,
 };
 
 use crate::{
@@ -343,6 +344,14 @@ impl Element for ControlElement {
         if !self.enabled {
             node.set_disabled();
         }
+    }
+
+    fn a11y_synthetic_children(
+        &mut self,
+        prepaint: &mut Self::PrepaintState,
+        builder: &mut A11ySubtreeBuilder,
+    ) {
+        self.view.a11y_synthetic_children(prepaint, builder);
     }
 
     fn request_layout(

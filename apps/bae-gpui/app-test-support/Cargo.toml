@@ -10,6 +10,7 @@ publish = false
 test = false
 
 [dependencies]
+accesskit_consumer = { workspace = true }
 bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }

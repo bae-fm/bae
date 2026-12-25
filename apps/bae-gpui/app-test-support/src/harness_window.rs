@@ -1,5 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
+use accesskit_consumer::{Node, TextPosition, Tree};
 use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, Semantics, ShotPaint};
 use gpui::{
     accesskit::{ActionRequest, NodeId, TreeId},
@@ -90,6 +91,14 @@ impl HarnessWindow {
         let mut tree = self.tree();
         let focused = tree["gpui_focus"].as_str()?.to_owned();
         Some(tree["nodes"][focused].take())
+    }
+
+    /// The accessibility tree as the Windows and Linux adapters read it. The window's
+    /// accessibility tree is active.
+    pub fn reader_tree(&mut self) -> Tree {
+        let update = self.visual.last_accessibility_tree();
+        let update = update.expect("the active window has an accessibility tree");
+        Tree::new(update, true)
     }
 
     /// The node with the keyboard. The window's accessibility tree is active.
@@ -222,6 +231,33 @@ impl HarnessWindow {
     }
 }
 
+/// Each node of `tree`, the text runs of its fields too.
+pub fn reader_nodes(tree: &Tree) -> Vec<Node<'_>> {
+    let mut nodes = vec![tree.state().root()];
+    let mut next = 0;
+    while let Some(node) = nodes.get(next).copied() {
+        nodes.extend(node.children());
+        next += 1;
+    }
+    nodes
+}
+
+/// The one text input that a screen reader names `label`.
+pub fn reader_field<'tree>(tree: &'tree Tree, label: &str) -> Node<'tree> {
+    let named = |node: &Node| node.is_text_input() && node.label().as_deref() == Some(label);
+    let mut fields = reader_nodes(tree).into_iter().filter(named);
+    let field = fields.next().unwrap_or_else(|| panic!("The window has no field named {label}"));
+    assert!(fields.next().is_none(), "More than one field is named {label}");
+    field
+}
+
+/// What a screen reader reads between two positions of one field.
+pub fn reader_text(from: TextPosition<'_>, to: TextPosition<'_>) -> String {
+    let mut range = from.to_degenerate_range();
+    range.set_end(to);
+    range.text()
+}
+
 /// Each labelled element `window` paints, with its role, label and box, as a
 /// shot records them.
 pub fn painted_elements(window: &mut Window, cx: &mut App) -> Vec<(Role, String, Bounds<Pixels>)> {
@@ -245,11 +281,15 @@ fn painted_semantics(window: &mut Window, cx: &mut App) -> Vec<(Semantics, Bound
     painted.take()
 }
 
-/// Each node of `tree` below `node`, each node before its own children.
+/// Each node of `tree` below `node`, each node before its own children. A text run is a part
+/// of its field's text, which a screen reader reads by range, and is not one of them.
 fn nodes_below(tree: &Value, node: &Value) -> Vec<Value> {
     let mut nodes = Vec::new();
     for child in node["children"].as_array().into_iter().flatten() {
         let child = &tree["nodes"][child.as_str().expect("a child has an id")];
+        if child["aria"]["role"] == "TextRun" {
+            continue;
+        }
         nodes.push(child.clone());
         nodes.extend(nodes_below(tree, child));
     }

@@ -37,6 +37,22 @@ impl GpuiToken {
         self.line.width() + ThemeSpace::RELATED * 2.
     }
 
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The place across the chip of the byte at `at` of its name, whose ends are at the chip's
+    /// edges.
+    pub(crate) fn name_x(&self, at: usize) -> Pixels {
+        if at == 0 {
+            px(0.)
+        } else if at == self.name.len() {
+            self.width()
+        } else {
+            ThemeSpace::RELATED + self.line.x_for_index(at)
+        }
+    }
+
     /// Paints the chip in `bounds`, which are as wide as [`Self::width`].
     pub(crate) fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let tint = self.accent.opacity(ThemeOpacity::TINT);
