@@ -162,12 +162,17 @@ impl LibraryProjectionStore {
         self.search.visible.then_some(&self.search.state)
     }
 
-    /// Whether the results `search` has answer the field's text.
-    pub fn search_answers_text(&self) -> bool {
+    /// The results `search` has, unless it failed.
+    pub fn search_results(&self) -> Option<&SearchResults> {
         self.search()
             .filter(|search| search.error().is_none())
             .and_then(|search| search.answer().flatten())
-            .is_some_and(|answer| Some(&answer.query) == self.search.query.as_ref())
+    }
+
+    /// Whether `search_results` answers the field's text.
+    pub fn search_answers_text(&self) -> bool {
+        self.search_results()
+            .is_some_and(|results| Some(&results.query) == self.search.query.as_ref())
     }
 
     pub fn activate_search<H: LibrarySessionHandle + LibraryCalls>(

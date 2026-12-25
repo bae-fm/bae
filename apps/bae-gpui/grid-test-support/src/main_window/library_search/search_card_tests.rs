@@ -126,6 +126,8 @@ async fn an_answer_for_other_text_shows_no_card_until_the_text_is_its_own(
     app.counted(search_typed(1), |app| app.window.shortcut("backspace"));
     assert!(draws(&mut app, "search-album-album-39"));
     app.counted(search_typed(0), pause_typing);
+    assert!(draws(&mut app, "search-album-album-39"));
+    assert_eq!(searches(&app), [QUERY, "Album 400", "Album 400"]);
     app.finish();
 }
 

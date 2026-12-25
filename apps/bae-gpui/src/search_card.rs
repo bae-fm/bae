@@ -153,12 +153,8 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
     fn follow_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let projections = self.parts.projections.read(cx);
         let answers_text = projections.search_answers_text();
-        let search = projections.search();
-        let failure = search.and_then(|search| search.error()).cloned();
-        let answered = search
-            .filter(|search| search.error().is_none())
-            .and_then(|search| search.answer().flatten())
-            .map(|answer| answer.query.clone());
+        let failure = projections.search().and_then(|search| search.error()).cloned();
+        let answered = projections.search_results().map(|results| results.query.clone());
         if failure != self.failure {
             if let Some(error) = &failure {
                 self.report_failure(error.clone(), window, cx);
