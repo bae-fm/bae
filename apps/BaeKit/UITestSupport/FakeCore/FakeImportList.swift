@@ -332,7 +332,7 @@
                 line.record("importList.selectionActionProgress")
                 // The action opens this stream off the main thread. Its pull
                 // waits for cancellation and owes no turn on the answer line.
-                return NoopImportFastValueStream(line: line, registered: false)
+                return FakeImportFastValueStream(line: line, registered: false)
             }
 
             public override func runSelectionAction(

@@ -62,17 +62,20 @@ enum ImportPaneFixture {
         }
     }
 
-    /// A fake core whose Found folder is this fixture's, with `prepare`'s
-    /// answers on its import, `people` as its artist searches' answers and
-    /// `pictureBytes` as its pictures.
+    /// A fake core whose Found folder is this fixture's, with `offers` in its
+    /// row's menu, `prepare`'s answers on its import, `people` as its artist
+    /// searches' answers and `pictureBytes` as its pictures.
     static func handle(
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
+        offers: [BridgeSelectionOffer] = [],
         people: FakePeopleState? = nil,
         pictureBytes: Data? = nil,
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
         ImportListFixture.handle(
-            answers: fixture(rows: [ImportListFixture.item(title)]),
+            answers: fixture(
+                rows: [ImportListFixture.item(title, offers: offers)]
+            ),
             people: people,
             pictureBytes: pictureBytes
         ) { fake in

@@ -669,6 +669,14 @@ extension WorkBudgets {
         .importList(.clearFilter): 115,
         .importList(.openImportedAlbum): 0,
         .importList(.revealCandidate): 115,
+        .importList(.askToClearRowMetadata): 0,
+        // The alert closes, and the pane of the row lays out from nothing.
+        .importList(.clearRowMetadata): 562,
+        .importList(.revealRow): 0,
+        // The menus lay out, and then the Library replaces Import.
+        .importList(.leaveImportWhileRevealingAndImporting): 312,
+        .importList(.skipRowOverRefusedTitle): 0,
+        .pressDisabledImportDestination: 0,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,
         // In two of three runs SwiftUI lays out the window's root once more, 8

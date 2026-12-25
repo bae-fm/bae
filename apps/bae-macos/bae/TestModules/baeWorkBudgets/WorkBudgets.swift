@@ -331,6 +331,8 @@ enum Interaction: Hashable, Sendable {
     case importList(ImportListInteraction)
     case importPane(ImportPaneInteraction)
     case importSettings(ImportSettingsInteraction)
+    /// A click on *Import to* while it is off opens no menu.
+    case pressDisabledImportDestination
     /// A click on a track the search found reveals it in its album.
     case openSearchTrack
     /// A click on an artist the search found opens their page.

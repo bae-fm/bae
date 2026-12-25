@@ -1,7 +1,11 @@
 import BaeKit
+import BaeKitServices
+import FakeCore
 import Foundation
+import ScratchDefaults
 import Testing
 
+@testable import BaeKitStore
 @testable import BaeKitTests
 @testable import MacServices
 @testable import ShotsHarness
@@ -261,5 +265,181 @@ struct DesktopSubscriptionsTests {
             reads.store.selectedCandidates[key]?.draft.summary == retitled,
             "a head leaves the draft's parts as they were"
         )
+    }
+}
+
+/// The app's desktop subscriptions, started over a fake core whose import
+/// list has no rows.
+extension DesktopSubscriptionsTests {
+    @MainActor
+    private struct Subscribed {
+        let handle = FakeAppHandle()
+        let importStore = ImportStore()
+        let outputStore = OutputStore()
+        let outboxStore = OutboxStore(uploadsPaused: false)
+        let downloadStore = DownloadStore()
+        /// Nil once `stop` has dropped them, which ends them.
+        private var subscriptions: DesktopSubscriptions?
+
+        init() async throws {
+            handle.fakeImport.list.fixture.change {
+                $0 = .init(
+                    summary: .init(hasWatchedFolders: false, hasGroups: false),
+                    entries: [],
+                    list: { _ in
+                        .init(
+                            rows: [],
+                            count: .init(
+                                rows: 0,
+                                narrowed: nil,
+                                tabs: .init(pending: 0, done: 0, skipped: 0)
+                            )
+                        )
+                    },
+                    change: { _, _, _ in .init(opening: .top, left: []) }
+                )
+            }
+            subscriptions = DesktopSubscriptions(
+                appHandle: handle,
+                unanswered: handle.line.unanswered,
+                importStore: importStore,
+                outputStore: outputStore,
+                outboxStore: outboxStore,
+                downloadStore: downloadStore,
+                subsonicStore: SubsonicStore(),
+                importListDefaults: ScratchDefaults(),
+                uiStore: UiStore(),
+                bugReporter: RecordingBugReporter()
+            )
+            subscriptions?.start()
+            let list = try #require(subscriptions?.importList)
+            try await settle { list.tabCounts != nil }
+        }
+
+        /// Hands on the fake's answers until the app has taken each one and
+        /// `condition` holds.
+        func settle(until condition: @MainActor () -> Bool = { true })
+            async throws
+        {
+            try await Wait.until {
+                handle.line.handOnEverythingOwed()
+                return handle.line.isSettled && condition()
+            }
+        }
+
+        mutating func stop() async throws {
+            subscriptions = nil
+            let line = handle.line
+            try await settle { line.openReads.isEmpty }
+            try line.checkForFailure()
+        }
+    }
+
+    @Test("starting opens each read once, and dropping them ends each one")
+    func startRunsEachReadOnceAndStopEndsEachOne() async throws {
+        var test = try await Subscribed()
+
+        let opened = test.handle.line.openReads.map(\.subscription.name)
+        #expect(
+            opened.sorted() == [
+                "FolderScansSubscription",
+                "ImportCountsSubscription",
+                "ImportFastValueStream",
+                "ImportFilterEntriesSubscription",
+                "ImportListCountSubscription",
+                "ImportListViewSubscription",
+                "ImportSelectionSubscription",
+                "ImportSummarySubscription",
+                "ScanningFoldersSubscription",
+                "SubsonicSubscription",
+                "TransfersFastValueStream",
+                "TransfersFastValueStream",
+                "TransfersFastValueStream",
+                "TransfersFastValueStream",
+                "TransfersFastValueStream",
+            ]
+        )
+        #expect(test.importStore.summary?.hasWatchedFolders == false)
+
+        try await test.stop()
+    }
+
+    @Test("a value on each feed reaches the store that shows it")
+    func eachFeedFillsItsStore() async throws {
+        var test = try await Subscribed()
+        let transfers = test.handle.fakeTransfers
+        let progress = BridgeMoveToThisDeviceProgress(
+            file: nil,
+            bytesDone: 1,
+            bytesTotal: 4,
+            fraction: 0.25
+        )
+        func change(_ key: String, _ value: BridgeTransfersFastValue)
+            -> [BridgeTransfersFastValueChange]
+        {
+            [.init(key: Data(key.utf8), value: value)]
+        }
+
+        try #require(transfers.exportPercents.value)
+            .owe(change("release", .exportPercent(percent: 40)))
+        try #require(transfers.uploadFileShares.value)
+            .owe(change("file", .fileShare(fraction: 0.5)))
+        try #require(transfers.pinFileShares.value)
+            .owe(change("file", .fileShare(fraction: 0.75)))
+        try #require(transfers.movingReleases.value)
+            .owe(change("release", .moveToThisDevice(progress: progress)))
+        try #require(transfers.movingFiles.value)
+            .owe(change("file", .fileShare(fraction: 0.125)))
+        try await test.settle()
+
+        #expect(
+            test.outputStore.exportProgress(forRelease: "release").latest
+                == 40
+        )
+        #expect(test.outboxStore.fileShare(forFile: "file").latest == 0.5)
+        #expect(test.downloadStore.fileShare(forFile: "file").latest == 0.75)
+        #expect(
+            test.downloadStore.moveToThisDeviceProgress(forRelease: "release")
+                .latest == progress
+        )
+        #expect(
+            test.downloadStore.moveFileShares.source(for: "file").latest
+                == 0.125
+        )
+
+        try await test.stop()
+    }
+
+    @Test("the import counts and a folder's percent follow core")
+    func theCountsAndPercentsFollowCore() async throws {
+        var test = try await Subscribed()
+        let folder = Data("folder".utf8)
+        #expect(
+            test.importStore.importPercents.source(for: folder).latest == nil
+        )
+        let counts = BridgeImportCounts(
+            identified: 1,
+            admitted: 3,
+            identifiedFraction: 1.0 / 3.0,
+            importsInFlight: 2
+        )
+
+        test.handle.fakeImport.publishCounts(counts)
+        try #require(test.handle.fakeImport.importPercents.value)
+            .owe([.init(key: folder, value: .importPercent(percent: 40))])
+        try await test.settle()
+
+        #expect(
+            test.importStore.identificationProgress
+                == IdentificationProgress(bridge: counts)
+        )
+        #expect(test.importStore.importsInFlight == 2)
+        #expect(
+            test.importStore.importPercents.source(for: folder).latest == 40
+        )
+        #expect(test.importStore.scanningFolders.isEmpty)
+        #expect(test.importStore.folderScans?.hasProblem == false)
+
+        try await test.stop()
     }
 }

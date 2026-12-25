@@ -45,6 +45,10 @@
             /// The folders each candidate is read from, by candidate key.
             public let sourceFolders = Recorded<[Data: [Data]]>([:])
             private let folderReads = CallLog<FakeFolderScans>()
+            /// The stream the app last opened of each running import's percent,
+            /// which a test feeds.
+            public let importPercents =
+                Recorded<FakeImportFastValueStream?>(nil)
             public let folderChange = Recorded<
                 (@Sendable (FolderAction, Data) throws -> BridgeFolderScans)?
             >(nil)
@@ -507,7 +511,9 @@
             }
 
             public override func feedImportPercents() -> ImportFastValueStream {
-                NoopImportFastValueStream(line: line)
+                let stream = FakeImportFastValueStream(line: line)
+                importPercents.change { $0 = stream }
+                return stream
             }
 
             public override func subscribeFolderScans()

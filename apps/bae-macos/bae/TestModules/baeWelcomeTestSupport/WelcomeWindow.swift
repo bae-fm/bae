@@ -14,6 +14,8 @@ import Testing
 
 final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
+    /// How listing the libraries fails, when a test says it does.
+    let listError = Recorded<BridgeError?>(nil)
     private let closing = Recorded<FakeLibraryClosing?>(nil)
     private let opening = Recorded<BridgeLibraryOpening?>(nil)
     private let removalHandle = Recorded<FakeAppHandle?>(nil)
@@ -86,6 +88,12 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                 )
             )
         ])
+    }
+
+    override func listLibraries() async throws -> BridgeLibraryListing {
+        let listing = try await super.listLibraries()
+        if let error = listError.value { throw error }
+        return listing
     }
 
     override func createLibrary(

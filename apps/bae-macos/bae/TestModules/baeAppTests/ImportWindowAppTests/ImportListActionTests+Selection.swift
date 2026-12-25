@@ -7,9 +7,12 @@ import Testing
 
 @testable import Fixtures
 @testable import MacServices
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeImportTestSupport
+@testable import baeTestSupport
 @testable import baeWorkBudgets
 
 /// The bulk pane's actions on both of the Found tab's rows.
@@ -183,5 +186,259 @@ extension ImportListActionTests {
                 .fixture(.revealFolder, count: 2, enabled: true),
             ]
         )
+    }
+}
+
+/// The import screen's commands from a row's menu.
+extension ImportListActionTests {
+    @Test("A row's Clear metadata asks first, and runs once the person agrees")
+    func aQuestionSendsNoCallUntilItsAnswer() async throws {
+        let command = "Clear metadata"
+        try await Self.openRows(offering: .clearMetadata) { run in
+            let table = try ImportListFixture.table(in: run)
+            try await run.withKeyFocus {
+                try await Self.openFirstRowMenu(containing: command, in: run)
+                let asked = try await run.overBudget(
+                    .importList(.askToClearRowMetadata),
+                    settling: "the question to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    try OpenMenu.press(command)
+                }
+                #expect(run.calls("importList.runSelectionAction").isEmpty)
+                #expect(table.selectedRowIndexes.isEmpty)
+                let alert = try #require(run.window.attachedSheet)
+                let request = try #require(
+                    run.handle.fakeImport.list.countRequests.all.last
+                )
+                let ran = try await run.overBudget(
+                    .importList(.clearRowMetadata),
+                    settling: "the folder's metadata to be cleared",
+                    until: {
+                        run.window.attachedSheet == nil
+                            && !run.calls("importList.runSelectionAction")
+                                .isEmpty
+                    }
+                ) {
+                    HostedInput.press(
+                        try run.button("\(command) (1)", of: alert)
+                    )
+                }
+                let encoded = [Self.keys[0].base64EncodedString()]
+                #expect(
+                    run.calls("importList.runSelectionAction") == [
+                        "\(request), \(BridgeCandidateAction.clearMetadata), \(encoded)"
+                    ]
+                )
+                #expect(table.selectedRowIndexes == [0])
+                let over = asked + ran
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A row's Reveal in Finder shows the folder core names")
+    func aRowRevealsItsFolders() async throws {
+        let command = "Reveal in Finder"
+        try await Self.openRows(offering: .revealFolder) { run in
+            let table = try ImportListFixture.table(in: run)
+            try await run.withKeyFocus {
+                try await Self.openFirstRowMenu(containing: command, in: run)
+                let over = try await run.overBudget(
+                    .importList(.revealRow),
+                    settling: "the folder to be shown",
+                    until: { !run.panels.revealed.isEmpty }
+                ) {
+                    try OpenMenu.press(command)
+                }
+                #expect(run.panels.revealed == [Self.folders[0]])
+                #expect(
+                    run.calls("import.candidateSourceFolders") == [
+                        Self.keys[0].base64EncodedString()
+                    ]
+                )
+                #expect(table.selectedRowIndexes.isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A row's Skip does nothing when the typed album title is refused")
+    func aSelectionActionWhoseFieldIsNotStoredSendsNothing() async throws {
+        let command = "Skip"
+        try await Self.openPane(offering: [.skip], refusingTitle: true) {
+            run in
+            try await run.withKeyFocus {
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Edited Album Title",
+                    in: run
+                )
+                run.app.line.hold(call: "import.setCandidateEditField")
+                try await Self.openFirstRowMenu(containing: command, in: run)
+                let over = try await run.overBudget(
+                    .importList(.skipRowOverRefusedTitle),
+                    settling: "the refusal to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    try OpenMenu.press(command)
+                    try await run.settled("the title to be sent") {
+                        !run.calls("import.setCandidateEditField").isEmpty
+                    }
+                    #expect(
+                        run.app.line.handOnHeld(
+                            call: "import.setCandidateEditField"
+                        )
+                    )
+                }
+                let alert = try #require(run.window.attachedSheet)
+                #expect(run.calls("importList.runSelectionAction").isEmpty)
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "Leaving Import drops a folder still to be shown, and an Import goes on"
+    )
+    func leavingTheViewEndsARevealAndNoWrite() async throws {
+        let reveal = "Reveal in Finder"
+        try await Self.openPane(offering: [.revealFolder, .import]) { run in
+            try await run.withKeyFocus {
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Edited Album Title",
+                    in: run
+                )
+                run.app.line.hold(call: "import.setCandidateEditField")
+                run.app.line.hold(call: "import.candidateSourceFolders")
+                try await Self.openFirstRowMenu(containing: reveal, in: run)
+                let over = try await run.overBudget(
+                    .importList(.leaveImportWhileRevealingAndImporting),
+                    settling: "the Library to show",
+                    until: { run.target.uiStore.activeSection == .library }
+                ) {
+                    try OpenMenu.press(reveal)
+                    try await run.settled("the folder to be asked for") {
+                        !run.calls("import.candidateSourceFolders").isEmpty
+                    }
+                    try await Self.openFirstRowMenu(
+                        containing: "Import",
+                        in: run
+                    )
+                    try OpenMenu.press("Import")
+                    try await run.settled("the title to be sent") {
+                        !run.calls("import.setCandidateEditField").isEmpty
+                    }
+                    #expect(run.calls("importList.runSelectionAction").isEmpty)
+                    try run.press("Library", as: .tab)
+                    try await run.settled("the Library to show") {
+                        run.target.uiStore.activeSection == .library
+                    }
+                    #expect(
+                        run.app.line.handOnHeld(
+                            call: "import.candidateSourceFolders"
+                        )
+                    )
+                    #expect(
+                        run.app.line.handOnHeld(
+                            call: "import.setCandidateEditField"
+                        )
+                    )
+                }
+                #expect(run.calls("importList.runSelectionAction").count == 1)
+                #expect(run.panels.revealed.isEmpty)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    private static let keys = titles.map { ImportListFixture.key(for: $0) }
+
+    /// The folder core names for each of the two rows.
+    private static let folders = titles.map { Data("/imports/\($0)".utf8) }
+
+    /// The Found tab's two rows, whose menus offer `action`.
+    private static func rows(offering action: BridgeCandidateAction)
+        -> [BridgeImportListItem]
+    {
+        titles.map {
+            ImportListFixture.item(
+                $0,
+                offers: [.fixture(action, count: 1, enabled: true)]
+            )
+        }
+    }
+
+    /// The Import screen over the two rows, whose menus offer `action`, with
+    /// core's answers to it on the first.
+    private static func openRows(
+        offering action: BridgeCandidateAction,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        try await ImportListFixture.open(
+            answers: ImportPaneFixture.fixture(rows: rows(offering: action))
+        ) { fake in
+            fake.sourceFolders.change { $0 = [keys[0]: [folders[0]]] }
+            fake.candidates.candidates.change { candidates in
+                for (key, title) in zip(keys, titles) {
+                    candidates[key] = .init(
+                        MappingFixtures.reads(
+                            mapping: nil,
+                            candidateKey: key,
+                            folderName: title
+                        )
+                    )
+                }
+            }
+            fake.list.selectionSummary.change {
+                $0 = { selected in
+                    .init(
+                        count: 1,
+                        single: selected.first.map { .candidate(key: $0) },
+                        offers: []
+                    )
+                }
+            }
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await body(run)
+        }
+    }
+
+    /// The main window on the Import section, with the pane open on the one
+    /// folder, whose row's menu offers `actions`. Core refuses the album
+    /// title when `refusingTitle` says so.
+    private static func openPane(
+        offering actions: [BridgeCandidateAction],
+        refusingTitle: Bool = false,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
+        let handle = ImportPaneFixture.handle(
+            offers: actions.map { .fixture($0, count: 1, enabled: true) }
+        ) { fake in
+            ImportPaneFixture.storeTitleAndImport(
+                on: fake,
+                refusingTitle: refusingTitle
+            )
+            fake.sourceFolders.change {
+                $0 = [ImportPaneFixture.key: [folders[0]]]
+            }
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        }
+        try await GridWindow.openFake(
+            .landscape,
+            handle: handle,
+            minimumCardRows: 0,
+            // Never advanced, so a command asks for the write, not a pause.
+            debounceClock: ManualClock()
+        ) { run in
+            run.target.uiStore.navigateToImport()
+            try await run.settled()
+            try await ImportPaneFixture.selectFolder(in: run)
+            try await body(run)
+        }
     }
 }

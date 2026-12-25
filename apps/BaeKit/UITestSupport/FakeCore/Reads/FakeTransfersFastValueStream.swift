@@ -3,9 +3,9 @@
     import BaeKitStore
     import Foundation
 
-    /// A transfers stream nothing feeds, which holds nothing: a pull waits until the
-    /// stream is cancelled, then answers that it was.
-    public final class NoopTransfersFastValueStream: TransfersFastValueStream,
+    /// A transfers stream that carries the changes a test gives it: a pull waits
+    /// until the test gives more or the stream is cancelled.
+    public final class FakeTransfersFastValueStream: TransfersFastValueStream,
         @unchecked Sendable
     {
         private let keys: PullQueue<[BridgeTransfersFastValueChange]>
@@ -22,6 +22,11 @@
 
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake core read is made by init(line:)")
+        }
+
+        /// Gives the stream `changes`, which the next pull answers.
+        public func owe(_ changes: [BridgeTransfersFastValueChange]) {
+            keys.owe(changes)
         }
 
         public override func next() async throws

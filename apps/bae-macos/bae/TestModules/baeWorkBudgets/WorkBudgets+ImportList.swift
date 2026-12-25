@@ -35,6 +35,17 @@ enum ImportListInteraction: Hashable {
     case revealBrokenRow
     case revealImportedRow
     case showRowInLibrary
+    /// A row's *Clear metadata*, which asks first.
+    case askToClearRowMetadata
+    /// Yes to the question a row's *Clear metadata* asks.
+    case clearRowMetadata
+    /// A row's *Reveal in Finder*.
+    case revealRow
+    /// A row's *Reveal in Finder* and *Import*, then the Library tab before
+    /// core answers either.
+    case leaveImportWhileRevealingAndImporting
+    /// A row's *Skip* while the typed album title is one core refuses.
+    case skipRowOverRefusedTitle
     /// Combine as one release on a folder's header, then the Library tab
     /// before core combines it.
     case leaveImportWhileCombining
@@ -221,6 +232,24 @@ extension WorkBudgets {
             )
         ]
     )
+
+    static let clearImportRowExceptions = rowPaneExceptions(.clearRowMetadata)
+
+    /// The body runs of an action of a row that no one had selected, which
+    /// selects it.
+    private static func rowPaneExceptions(_ interaction: ImportListInteraction)
+        -> [Exception]
+    {
+        exceptions(
+            of: .importList(interaction),
+            [
+                (
+                    "The window selects the row and lays out its folder's pane in place of the empty one.",
+                    ["SplitPart": [.body: 2]]
+                )
+            ]
+        )
+    }
 
     static let commandClickImportTurns = importRangeTurns(.commandClickRow)
     static let shiftClickImportTurns = importRangeTurns(.shiftClickRow)

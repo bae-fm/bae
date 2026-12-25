@@ -20,6 +20,7 @@ bae_swift_test_library(
         "BrowseListSlotReplacementTests.swift",
         "BrowseListSlotSortTests.swift",
         "CloudSyncSetupTests.swift",
+        "CoverGalleryStateTests.swift",
         "DesktopSubscriptionsTests.swift",
         "FindOnlineSourceSwitchTests.swift",
         "FolderImagesLightboxTests.swift",

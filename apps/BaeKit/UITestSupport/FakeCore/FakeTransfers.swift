@@ -42,12 +42,24 @@
 
         /// What queueing a pin fails with, when a test sets it.
         public let pinError = Recorded<BridgeError?>(nil)
+        /// The streams the app last opened of the values of each file it
+        /// uploads or downloads to keep, and of each release and file moving to
+        /// this device, which a test feeds.
+        public let uploadFileShares =
+            Recorded<FakeTransfersFastValueStream?>(nil)
+        public let pinFileShares = Recorded<FakeTransfersFastValueStream?>(nil)
+        public let movingReleases = Recorded<FakeTransfersFastValueStream?>(nil)
+        public let movingFiles = Recorded<FakeTransfersFastValueStream?>(nil)
         #if os(macOS)
             /// What saving a track fails with, when a test sets it.
             public let saveTrackError = Recorded<BridgeError?>(nil)
             /// What reading a track's suggested name fails with, when a test
             /// sets it.
             public let suggestedNameError = Recorded<BridgeError?>(nil)
+            /// The stream the app last opened of each export's percent, which a
+            /// test feeds.
+            public let exportPercents =
+                Recorded<FakeTransfersFastValueStream?>(nil)
         #endif
         private let storageChanged: @Sendable (String) -> Void
         private let line: OwedAnswers
@@ -83,7 +95,7 @@
 
         public override func feedDownloadTransfers() -> TransfersFastValueStream
         {
-            NoopTransfersFastValueStream(line: line)
+            FakeTransfersFastValueStream(line: line)
         }
 
         public override func subscribeDownloadCounts()
@@ -373,20 +385,28 @@
 
         public override func feedUploadFileShares() -> TransfersFastValueStream
         {
-            NoopTransfersFastValueStream(line: line)
+            stream(into: uploadFileShares)
         }
 
         public override func feedPinFileShares() -> TransfersFastValueStream {
-            NoopTransfersFastValueStream(line: line)
+            stream(into: pinFileShares)
         }
 
         public override func feedMoveToThisDeviceTransfers()
             -> BridgeMoveToThisDeviceFeeds
         {
             .streams(
-                releases: NoopTransfersFastValueStream(line: line),
-                files: NoopTransfersFastValueStream(line: line)
+                releases: stream(into: movingReleases),
+                files: stream(into: movingFiles)
             )
+        }
+
+        private func stream(
+            into opened: Recorded<FakeTransfersFastValueStream?>
+        ) -> FakeTransfersFastValueStream {
+            let stream = FakeTransfersFastValueStream(line: line)
+            opened.change { $0 = stream }
+            return stream
         }
 
         #if os(macOS)
@@ -423,7 +443,7 @@
             public override func feedExportPercents()
                 -> TransfersFastValueStream
             {
-                NoopTransfersFastValueStream(line: line)
+                stream(into: exportPercents)
             }
 
             public override func enqueueExport(
@@ -490,8 +510,8 @@
 
         public override func feedOutboxTransfers() -> BridgeOutboxFeeds {
             .streams(
-                releases: NoopTransfersFastValueStream(line: line),
-                total: NoopTransfersFastValueStream(line: line)
+                releases: FakeTransfersFastValueStream(line: line),
+                total: FakeTransfersFastValueStream(line: line)
             )
         }
     }

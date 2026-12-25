@@ -42,6 +42,55 @@ struct OpenedFolderTests {
         }
     }
 
+    @Test(
+        "folders opened while a library opens are added to it, and to no other"
+    )
+    func incomingFoldersUseCurrentLibrary() async throws {
+        let other = BridgeLibrary.fake(id: "library-2", name: "Other library")
+        try await Self.withFolders(["First", "Second"]) { folders in
+            try await Welcome.with(libraries: [Self.library, other]) {
+                welcome in
+                let delegate = welcome.app.delegate
+                delegate.openLocalLibrary(id: Self.library.id)
+                delegate.application(NSApp, open: folders)
+                // The library takes the folders in at once, in either order.
+                let added = folders.map { $0.pathBytes.base64EncodedString() }
+                    .sorted()
+
+                try await welcome.settle {
+                    welcome.calls("import.addWatchedFolder").count == 2
+                }
+                #expect(
+                    welcome.calls("import.addWatchedFolder").sorted() == added
+                )
+
+                delegate.openLocalLibrary(id: other.id)
+                try await welcome.settle {
+                    delegate.appService?.libraryId == other.id
+                }
+                #expect(
+                    welcome.calls("import.addWatchedFolder").sorted() == added
+                )
+            }
+        }
+    }
+
+    @Test("a folder opened while a cancelled listing runs is reported")
+    func incomingFoldersAreAnsweredAfterACancelledListing() async throws {
+        try await Self.withFolder { folder in
+            try await Welcome.with { welcome in
+                let delegate = welcome.app.delegate
+                welcome.host.listError.change { $0 = .Cancelled }
+                // As the app is at launch, while it lists the libraries.
+                delegate.screen = .loading(.findingLibraries)
+                try await Self.expectNoLibraryReported(by: welcome) {
+                    delegate.loadInitialState()
+                    delegate.application(NSApp, open: [folder])
+                }
+            }
+        }
+    }
+
     @Test("a folder opened while an opening fails is reported")
     func folderOfAFailedOpeningIsReported() async throws {
         let busy = BridgeOpenError.Failed(
@@ -146,14 +195,24 @@ struct OpenedFolderTests {
     private static func withFolder(
         _ body: (URL) async throws -> Void
     ) async throws {
+        try await withFolders(["Album"]) { try await body($0[0]) }
+    }
+
+    /// Runs `body` with a new folder of each of `names`.
+    private static func withFolders(
+        _ names: [String],
+        _ body: ([URL]) async throws -> Void
+    ) async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
-        let folder = root.appendingPathComponent("Album")
-        try FileManager.default.createDirectory(
-            at: folder,
-            withIntermediateDirectories: true
-        )
+        let folders = names.map { root.appendingPathComponent($0) }
+        for folder in folders {
+            try FileManager.default.createDirectory(
+                at: folder,
+                withIntermediateDirectories: true
+            )
+        }
         defer { try? FileManager.default.removeItem(at: root) }
-        try await body(folder)
+        try await body(folders)
     }
 }
