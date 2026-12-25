@@ -223,6 +223,12 @@ impl OwedAnswers {
         self.state.lock().unwrap().log.clone()
     }
 
+    /// The arguments of each call of `name` so far.
+    pub fn arguments(&self, name: &str) -> Vec<String> {
+        let calls = self.calls().into_iter();
+        calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+    }
+
     pub fn snapshot(&self) -> FakeSettling {
         self.state.lock().unwrap().snapshot()
     }

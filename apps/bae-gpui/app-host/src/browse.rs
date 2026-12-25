@@ -9,8 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{AlbumCard, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
-    FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakeSelectableAlbums,
-    OwedAnswers, RecordedCall,
+    FakeAlbumListing, FakeAppHandle, FakeBridgeHost, FakeLibrary, FakeSelectableAlbums, OwedAnswers,
 };
 use bae_gpui_library_kit::{BrowseLists, LibraryBrowseSession};
 use bae_gpui_services::{
@@ -160,12 +159,7 @@ impl Browse {
     }
 
     pub fn calls(&self, name: &str) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call: &RecordedCall| call.name == name)
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments(name)
     }
 }
 
