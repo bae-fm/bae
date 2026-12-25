@@ -84,9 +84,10 @@ enum PeoplePageWindow {
 
     /// Your devices, the page of the person's own devices.
     static func openDevices(
+        withMainWindow: Bool = false,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
-        try await open { settings in
+        try await open(withMainWindow: withMainWindow) { settings in
             try settings.click(
                 #require(
                     try settings.screen.element(

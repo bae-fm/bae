@@ -39,7 +39,13 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
         #else
             let root = content
         #endif
-        let hosting = NSHostingController(rootView: root)
+        // The sheet modifier presents nothing. Without a sheet modifier on
+        // the window's root view, SwiftUI closes the sheet of a view that
+        // leaves inside the window's layout pass, where AppKit can crash as
+        // it ends a sheet. With one, the sheet closes after the pass.
+        let hosting = NSHostingController(
+            rootView: root.sheet(isPresented: .constant(false)) { EmptyView() }
+        )
         hosting.sizingOptions = sizing
         hosting.sceneBridgingOptions = bridging
         let window = makeWindow(hosting)

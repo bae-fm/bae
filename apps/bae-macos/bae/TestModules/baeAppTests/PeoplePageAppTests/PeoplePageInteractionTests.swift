@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeSettingsTestSupport
@@ -265,7 +266,7 @@ extension PeoplePageInteractionTests {
         try await PeoplePageWindow.openDevices { settings in
             try await settings.withKeyFocus {
                 _ = try await Self.openAddDevice(settings)
-                weak var released = autoreleasepool {
+                weak let released = autoreleasepool {
                     settings.window.attachedSheet
                 }
                 try autoreleasepool {
@@ -285,6 +286,40 @@ extension PeoplePageInteractionTests {
                     file: #filePath,
                     line: #line
                 ) { released == nil }
+            }
+        }
+    }
+
+    @Test("Another Settings page closes Add a device after the layout")
+    func anotherPageClosesAddADevice() async throws {
+        try await PeoplePageWindow.openDevices { settings in
+            try await settings.withKeyFocus {
+                _ = try await Self.openAddDevice(settings)
+                try settings.window.closeSheet {
+                    settings.navigation.selectedPage = .about
+                }
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(settings.screen.calls("endAddDevice") == ["1"])
+            }
+        }
+    }
+
+    @Test("A closing library closes Add a device after the layout")
+    func aClosingLibraryClosesAddADevice() async throws {
+        try await PeoplePageWindow.openDevices(withMainWindow: true) {
+            settings in
+            try await settings.withKeyFocus {
+                _ = try await Self.openAddDevice(settings)
+                let delegate = try #require(settings.delegate)
+                try settings.window.closeSheet {
+                    delegate.prepareForLibraryShutdown()
+                }
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(settings.screen.calls("endAddDevice") == ["1"])
             }
         }
     }
