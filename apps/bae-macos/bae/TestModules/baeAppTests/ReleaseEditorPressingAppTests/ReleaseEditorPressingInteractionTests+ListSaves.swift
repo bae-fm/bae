@@ -26,7 +26,10 @@ extension ReleaseEditorPressingInteractionTests {
             debounceClock: ManualClock()
         ) { run in
             let sheet = try await EditorFixture.openWithEditedTitle(in: run)
-            let field = try Self.field(showing: "Label A", in: sheet)
+            let field = try run.textField(
+                showing: "Label A",
+                in: sheet
+            )
             let save = try await run.layerControl(
                 named: "Save",
                 "the editor's Save button"
@@ -93,22 +96,5 @@ extension ReleaseEditorPressingInteractionTests {
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    /// The editor's text field that shows `value`.
-    private static func field(showing value: String, in sheet: NSWindow)
-        throws -> LayerControl
-    {
-        let node = try #require(
-            try AccessibilityTree.layerNodes(in: sheet)
-                .first { node in
-                    guard node.role == "AXTextField",
-                        case .text(let text) = node.value
-                    else { return false }
-                    return text == value
-                },
-            "no field shows \(value)"
-        )
-        return LayerControl(window: sheet, node: node)
     }
 }

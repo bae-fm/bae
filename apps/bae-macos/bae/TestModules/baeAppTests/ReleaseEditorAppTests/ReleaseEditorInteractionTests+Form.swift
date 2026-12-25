@@ -507,7 +507,7 @@ extension ReleaseEditorInteractionTests {
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
             var track = EditorFixture.tracks[0]
-            let field = try textField(showing: track.title, in: sheet)
+            let field = try run.textField(showing: track.title, in: sheet)
             try EditorFixture.type(
                 EditorFixture.editedTrack,
                 into: field,
@@ -526,7 +526,7 @@ extension ReleaseEditorInteractionTests {
                 run.calls("releaseEdit.withTrackChange")
                     == ["\(track.id), \(change)"]
             )
-            _ = try textField(showing: track.title, in: sheet)
+            _ = try run.textField(showing: track.title, in: sheet)
             #expect(try run.layerWords(in: sheet).contains("Track 1.flac"))
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -563,7 +563,7 @@ extension ReleaseEditorInteractionTests {
             let sheet = try #require(run.window.attachedSheet)
             try EditorFixture.type(
                 EditorFixture.editedTrack,
-                into: try textField(showing: first.title, in: sheet),
+                into: try run.textField(showing: first.title, in: sheet),
                 in: run
             )
             // A field's focus follows the responder a turn later, and one
@@ -573,7 +573,7 @@ extension ReleaseEditorInteractionTests {
             let typed = "Second Edited Title"
             try EditorFixture.type(
                 typed,
-                into: try textField(showing: second.title, in: sheet),
+                into: try run.textField(showing: second.title, in: sheet),
                 in: run
             )
             try await run.settled("core to refuse the first title") {
@@ -595,27 +595,10 @@ extension ReleaseEditorInteractionTests {
             #expect(
                 try run.layerWords(in: sheet).contains { $0.contains(line) }
             )
-            _ = try textField(showing: EditorFixture.editedTrack, in: sheet)
-            _ = try textField(showing: typed, in: sheet)
+            _ = try run.textField(showing: EditorFixture.editedTrack, in: sheet)
+            _ = try run.textField(showing: typed, in: sheet)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    /// The text field in `sheet` that shows `value`.
-    private func textField(showing value: String, in sheet: NSWindow) throws
-        -> LayerControl
-    {
-        let node = try #require(
-            try AccessibilityTree.layerNodes(in: sheet)
-                .first { node in
-                    guard case .text(let text) = node.value else {
-                        return false
-                    }
-                    return node.role == "AXTextField" && text == value
-                },
-            "no field shows \(value)"
-        )
-        return LayerControl(window: sheet, node: node)
     }
 
     private func searchForAlbum(
@@ -671,7 +654,7 @@ extension ReleaseEditorInteractionTests {
             let sheet = try #require(run.window.attachedSheet)
             try EditorFixture.type(
                 year,
-                into: try textField(showing: old, in: sheet),
+                into: try run.textField(showing: old, in: sheet),
                 in: run
             )
             let over = try await run.overBudget(interaction) {

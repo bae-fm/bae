@@ -322,15 +322,9 @@ extension ReleaseEditorPressingInteractionTests {
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let sheet = try #require(run.window.attachedSheet)
-            let nodes = try AccessibilityTree.layerNodes(in: sheet)
-            let field = try #require(
-                nodes.first {
-                    $0.role == "AXTextField" && hasValue(old, in: $0)
-                }
-            )
             try EditorFixture.type(
                 value,
-                into: LayerControl(window: sheet, node: field),
+                into: try run.textField(showing: old, in: sheet),
                 in: run
             )
             let over = try await run.overBudget(interaction) {

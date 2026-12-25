@@ -44,6 +44,23 @@ extension HarnessWindow {
             .flatMap(words)
     }
 
+    /// The text field of `sheet` that shows `value`.
+    func textField(showing value: String, in sheet: NSWindow) throws
+        -> LayerControl
+    {
+        let node = try #require(
+            try AccessibilityTree.layerNodes(in: sheet)
+                .first { node in
+                    guard case .text(let text) = node.value else {
+                        return false
+                    }
+                    return node.role == "AXTextField" && text == value
+                },
+            "no field shows \(value)"
+        )
+        return LayerControl(window: sheet, node: node)
+    }
+
     /// The words of `alert`, with plain spaces where it keeps two words on
     /// one line.
     func alertWords(in alert: NSWindow) throws -> [String] {
