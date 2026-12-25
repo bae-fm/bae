@@ -81,16 +81,16 @@ fn a_refused_credit_shows_its_own_line() {
     assert_eq!(error.category(), C::ChangedMeanwhile, "{error}");
 }
 
-/// A request whose candidate or watched folders changed under it says so,
-/// a folder that overlaps a watched one says that, and a pane's edit of what
-/// its draft doesn't hold is bae's own fault: none of them is an import.
+/// A request whose candidate, track rows or watched folders changed under it
+/// says so, a folder that overlaps a watched one says that, and a fill that
+/// names no track is bae's own fault: none of them is an import.
 #[test]
 fn a_refused_request_is_not_shown_as_an_import() {
     use crate::candidate_standing::{CandidateStateRefusal, PreparationRefusal};
     use crate::watched_folder::WatchedFolderRefusal;
     use bae_diagnostics::UiErrorCategory as C;
     use std::path::PathBuf;
-    let cases: [(ImportError, C); 6] = [
+    let cases: [(ImportError, C); 7] = [
         (CandidateStateRefusal::Superseded("hash".into()).into(), C::ChangedMeanwhile),
         (
             CandidateStateRefusal::MetadataChanged { content_hash: "hash".into(), revision: 3 }
@@ -108,6 +108,10 @@ fn a_refused_request_is_not_shown_as_an_import() {
             C::WatchedFolderOverlap,
         ),
         (crate::candidate_standing::TrackEditRefusal::NoTrackNamed.into(), C::Internal),
+        (
+            crate::candidate_standing::TrackEditRefusal::NotARow("row".into()).into(),
+            C::ChangedMeanwhile,
+        ),
     ];
     for (error, expected) in cases {
         assert_eq!(error.category(), expected, "{error}");

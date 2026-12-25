@@ -83,8 +83,8 @@ impl ImportTables {
         .await
     }
 
-    /// Make `change` to the stored mapping-table row `id`. Refused when the row
-    /// no longer plays `file`, the audio it played where the person saw it.
+    /// Make `change` to the stored mapping-table row `id`. Refused when no row
+    /// `id` plays `file`, the audio it played where the person saw it.
     pub async fn change_track_prepared(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
@@ -214,9 +214,11 @@ impl ImportTables {
     }
 }
 
-/// Make `change`, to the title or to the artists, to the row `id`. A row's
-/// audio is the folder's, so the change is refused when the row no longer
-/// plays `file`.
+/// Make `change`, to the title or to the artists, to the row `id` that plays
+/// `file`. A row's audio is the folder's, so a row that now plays other audio
+/// is not the row the person saw, and the change is refused as for a row that
+/// is gone. No metadata revision is checked first: another write can take the
+/// row before the change arrives.
 fn apply_track_change(
     draft: &mut CandidateDraft,
     id: &str,
@@ -226,11 +228,8 @@ fn apply_track_change(
     let track = draft
         .tracks
         .iter_mut()
-        .find(|track| track.edit.id == id)
-        .ok_or_else(|| TrackEditRefusal::NotARow(id.to_string()))?;
-    if file != Some(&track.edit.file) {
-        return Err(TrackEditRefusal::AudioChanged(id.to_string()).into());
-    }
+        .find(|track| track.edit.id == id && file == Some(&track.edit.file))
+        .ok_or_else(|| change.gone_row(id, TrackEditRefusal::NotARow))?;
     change.apply(&mut track.edit);
     Ok(())
 }

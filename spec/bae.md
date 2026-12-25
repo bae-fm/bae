@@ -3854,19 +3854,19 @@ or audio, combining, keeping as separate releases and the actions over a
 selection. *Identify automatically*, *Import* and a library release's *Save* and
 *Cancel* do too. When bae cannot store that text, bae says why and the command
 does nothing. The field keeps that text, also after the person leaves it, and
-the next of these commands stores it again first. When a label or barcode row is
-gone before core takes the text typed in it, bae stores nothing of that text,
-says that the row no longer exists, and the command that waits for it does
-nothing. Removing a label or barcode row sends the text typed in that row's
-field with the focus before the removal, which goes on even when bae cannot
-store that text. While *Import* or *Retry import* waits for the field to be
-stored, or for a write of the folder that core has not answered, another press
-starts no second import, and leaving the folder starts none, while an import
-already sent goes on. Since each edit is written as it is made,
-the pane has no reset and no undo: to start over, the person applies a source
-again (a catalog release, or the files' tags) or clears the metadata, and the
-file decisions stay as they are. The release editor offers the same two
-commands in both places (§3.8).
+the next of these commands stores it again first. When a label's, a barcode's or
+a track's row is gone before core takes the text typed in it, bae stores nothing
+of that text, says that the row no longer exists, and the command that waits for
+it does nothing. A track's row that now plays other audio counts as gone.
+Removing a label or barcode row sends the text typed in that row's field with
+the focus before the removal, which goes on even when bae cannot store that
+text. While *Import* or *Retry import* waits for the field to be stored, or for
+a write of the folder that core has not answered, another press starts no second
+import, and leaving the folder starts none, while an import already sent goes
+on. Since each edit is written as it is made, the pane has no reset and no undo:
+to start over, the person applies a source again (a catalog release, or the
+files' tags) or clears the metadata, and the file decisions stay as they are.
+The release editor offers the same two commands in both places (§3.8).
 
 The import pane shows the draft in the release editor (§3.8), with Import as
 its action row.
@@ -12510,8 +12510,8 @@ detail:
 | `CatalogAnswerUnreadable` | reads the detail: MusicBrainz, Discogs, Wikidata or the Cover Art Archive answered with something bae cannot read, or the service that serves a picture sent bytes that are no image, and the line names which one; a release editor's save or a link that stored nothing because Discogs' picture of a person it looks up is no image names the person in the detail |
 | `PlaylistGone` | stops: the playlist they changed was deleted, as from another device, and nothing was written |
 | `PlaylistEntryGone` | looks at the playlist as it now stands: a track the change names, such as the track dragged or the one it was dropped beside, is no longer in the playlist, and nothing was written |
-| `TypedRowGone` | looks at the labels and barcodes as they now stand: the row they typed in is no longer in its list, and nothing was written (§3.6) |
-| `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an embedded picture that left the release before *Use as cover* saved it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
+| `TypedRowGone` | looks at the labels, barcodes and tracks as they now stand: the label's, barcode's or track's row they typed in is gone, and nothing was written (§3.6) |
+| `ChangedMeanwhile` | asks again, on what now stands: what a change acted on changed before it was written, and nothing was written (a release, album or file deleted before a change of it, an embedded picture that left the release before *Use as cover* saved it, an album or release a deletion was planned against, a release whose tracks came or went under an edit, a release that changed while MCP's `release_metadata_update` edited it, a cover or artist image replaced again, a track's row gone before a change of its artists, a release picked as its album's primary that moved to another album, an artist deleted or merged away before a person gave it a printed name, edited it or merged it, an artist that an import's or MCP's credit picked and that left the library, a candidate or the watched folders that changed under a change to them, a cancel that came after the import began writing) |
 | `InvalidEdit` | fixes what they typed, as the line says: an album title, an artist, an artist's name, a year |
 | `FilenamePatternInvalid`, `FolderPatternInvalid` | fixes the file or folder name pattern in Settings: a save named by a pattern that can't make a name wrote nothing, and the detail says why |
 | `WatchedFolderOverlap` | watches another folder: the one they asked for lies in a watched folder, or holds one that bae started watching while it added theirs, and the detail names both |

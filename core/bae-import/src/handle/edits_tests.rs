@@ -540,37 +540,40 @@ async fn removing_the_last_album_artist_is_refused() {
     shut_down(handle).await;
 }
 
-/// A row's audio is the folder's to decide: an edit naming other audio is
-/// refused and the draft is left as it was.
+/// A row's audio is the folder's to decide, so a row that plays other audio is
+/// not the row the person typed in: the title is refused as for a row that is
+/// gone, and the draft is left as it was.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_track_edit_cannot_change_the_audio_it_plays() {
+async fn a_title_for_a_row_that_plays_other_audio_is_refused_as_a_gone_row() {
     let (handle, _tmp, key, hash) = pane_fixture().await;
     let before = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
-    let stored = crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
-        .await
-        .unwrap()
-        .unwrap();
+    let stored = stored_draft(&handle, &hash).await;
 
-    let error = handle
-        .change_candidate_track(
-            &key,
-            before[0].id.clone(),
-            before[1].file.clone(),
-            crate::TrackChange::Title("Renamed".to_string()),
-        )
-        .await
-        .unwrap_err();
+    let title = crate::TrackChange::Title("Renamed".to_string());
+    let refused = handle
+        .change_candidate_track(&key, before[0].id.clone(), before[1].file.clone(), title)
+        .await;
 
-    assert!(error.to_string().contains("audio"), "{error}");
-    assert_eq!(
-        crate::tables::preparations::stored_preparation(&handle.services.tables, &hash)
-            .await
-            .unwrap()
-            .unwrap()
-            .metadata
-            .draft,
-        stored.metadata.draft
-    );
+    assert!(matches!(refused, Err(crate::ImportError::TypedRowGone(_))), "{refused:?}");
+    assert_eq!(stored_draft(&handle, &hash).await, stored);
+    shut_down(handle).await;
+}
+
+/// A title typed in a row that the draft no longer has is refused, and the
+/// draft is left as it was.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_title_typed_in_a_removed_track_is_refused_as_a_gone_row() {
+    let (handle, _tmp, key, hash) = pane_fixture().await;
+    let before = track_rows(&pane(&handle, &key).await.draft().unwrap().mapping);
+    let stored = stored_draft(&handle, &hash).await;
+
+    let title = crate::TrackChange::Title("Renamed".to_string());
+    let refused = handle
+        .change_candidate_track(&key, "gone".to_string(), before[0].file.clone(), title)
+        .await;
+
+    assert!(matches!(refused, Err(crate::ImportError::TypedRowGone(_))), "{refused:?}");
+    assert_eq!(stored_draft(&handle, &hash).await, stored);
     shut_down(handle).await;
 }
 

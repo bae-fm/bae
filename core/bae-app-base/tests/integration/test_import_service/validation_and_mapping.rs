@@ -495,7 +495,7 @@ async fn the_commit_binds_each_track_to_the_audio_in_its_place() {
         .handle
         .change_candidate_track(&candidate_key, tracks[0].id.clone(), tracks[1].file.clone(), title)
         .await;
-    assert!(matches!(refused, Err(bae_import::ImportError::TrackEdit(_))), "{refused:?}");
+    assert!(matches!(refused, Err(bae_import::ImportError::TypedRowGone(_))), "{refused:?}");
     let import_id = f.handle.start_import(&candidate_key).await.unwrap().expect_queued();
     let mut rx = f.handle.subscribe_import(import_id);
     let (release_id, _album_id) = bae_import::test_imports::wait_for_import_complete(&mut rx).await;

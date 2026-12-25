@@ -198,14 +198,16 @@ pub struct AppliedCatalog {
     pub records: Vec<bae_catalogs::records::ReleaseRecord>,
 }
 
-/// Why a change to a track row of a release editor's form was refused. The
-/// editor names the rows its form showed, so each of these is bae's own fault.
+/// Why a change of the artists of a track row of a release editor's form was
+/// refused. A title for a row that the form lacks is refused as
+/// [`super::TypedRowGone`].
 #[derive(Debug, thiserror::Error)]
 pub enum FormTrackRefusal {
     /// The change names no row of the form.
     #[error("{0} is not a row of this form")]
     NotARow(String),
-    /// The change is to the artists of the row of a track a save adds.
+    /// The change is to the artists of the row of a track a save adds, which
+    /// the editor does not offer, so this is bae's own fault.
     #[error("the track a save adds for {0} takes only a title")]
     ArtistsOfAddedRow(String),
 }
@@ -394,7 +396,7 @@ impl ReleaseEditForm {
             return Ok(self);
         }
         if !self.names_audio_file(&id) {
-            return Err(FormTrackRefusal::NotARow(id).into());
+            return Err(change.gone_row(&id, FormTrackRefusal::NotARow));
         }
         match change {
             crate::TrackChange::Title(title) => {

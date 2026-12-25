@@ -127,18 +127,15 @@ impl From<CandidateMoved> for bae_store::WriteError<ImportCommitRefusal> {
     }
 }
 
-/// Why a pane's edit of a draft's tracks was refused. The pane edits the rows
-/// of the draft at the revision it read, and the revisions are checked first,
-/// so each of these is bae's own fault.
+/// Why a change of the artists of a draft's tracks was refused. A title for a
+/// row that the draft lacks is refused as [`crate::types::TypedRowGone`].
 #[derive(Debug, thiserror::Error)]
 pub enum TrackEditRefusal {
-    /// A fill of the tracks' artists named no track.
+    /// A fill of the tracks' artists named no track, which is bae's own fault.
     #[error("a track artist fill must name at least one track")]
     NoTrackNamed,
-    /// The edit names no row of the draft.
+    /// The change names no row of the draft as the person saw it: another
+    /// write removed the row, or put other audio on it.
     #[error("{0} is not a row of this draft")]
     NotARow(String),
-    /// The edit would change the audio under a row, which is the folder's.
-    #[error("the edit of row {0} changes its audio")]
-    AudioChanged(String),
 }

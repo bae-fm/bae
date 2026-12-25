@@ -45,23 +45,34 @@ async fn a_save_returns_the_form_opened_on_what_it_saved() {
         .unwrap();
 }
 
-#[tokio::test]
-async fn a_change_to_a_track_row_the_form_lacks_is_refused() {
+/// Why the form of a two-track release refused `change` to a row it does not
+/// have.
+async fn refusal_of_a_missing_row(change: bae_import::TrackChange) -> bae_import::ImportError {
     let (test, _temp_dir) = setup_test_manager().await;
     let editor = &test.library.release_editor();
     let release_id = release_of_two_tracks(test.library.manager()).await;
     let form = editor.open_release_edit(&release_id).await.unwrap();
+
+    form.with_track_change("no-row".to_string(), change).expect_err("no such row")
+}
+
+#[tokio::test]
+async fn a_title_for_a_track_row_the_form_lacks_is_refused_as_a_gone_row() {
     let change = bae_import::TrackChange::Title("Track Title".to_string());
 
-    let refused = form.with_track_change("no-row".to_string(), change).expect_err("no such row");
+    let refused = refusal_of_a_missing_row(change).await;
 
-    assert!(
-        matches!(
-            refused,
-            bae_import::ImportError::FormTrack(bae_import::FormTrackRefusal::NotARow(_))
-        ),
-        "{refused}"
-    );
+    assert!(matches!(refused, bae_import::ImportError::TypedRowGone(_)), "{refused}");
+}
+
+#[tokio::test]
+async fn a_change_of_artists_for_a_track_row_the_form_lacks_changed_meanwhile() {
+    let guest = bae_import::Credited::plain(bae_import::PersonAssignment::named("Guest Artist"));
+    let change = bae_import::TrackChange::Artists(bae_import::CreditsEdit::Add(guest));
+
+    let refused = refusal_of_a_missing_row(change).await;
+
+    assert_eq!(refused.category(), bae_diagnostics::UiErrorCategory::ChangedMeanwhile, "{refused}");
 }
 
 /// The row of a track a save adds takes the id of the audio file the track

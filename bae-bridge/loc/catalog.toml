@@ -1262,7 +1262,7 @@ nb = "Et spor som denne endringen trenger, er ikke lenger i spillelisten, så in
 fi = "Tähän muutokseen tarvittava kappale ei ole enää soittolistalla, joten mitään ei muutettu."
 
 [messages."core.error.typed_row_gone"]
-comment = "Why text typed in a label or barcode field was not saved: the row it was typed in is no longer among the release's labels or barcodes, because a change removed or replaced it. Shows where an app shows a failed change to a release's details."
+comment = "Why text typed in a label, barcode or track title field was not saved: the row it was typed in is no longer among the release's labels, barcodes or tracks, because a change removed or replaced it. Shows where an app shows a failed change to a release's details."
 value = "That row no longer exists, so bae did not save your text."
 
 [messages."core.error.typed_row_gone".translations]

@@ -191,7 +191,8 @@ pub enum ImportError {
     #[error(transparent)]
     Picture(std::sync::Arc<crate::cover_art::PictureError>),
 
-    /// A pane's edit of a draft's tracks named what the draft doesn't hold.
+    /// A change of the artists of a draft's tracks named a row that the draft
+    /// lacks, or no track.
     #[error(transparent)]
     TrackEdit(#[from] crate::candidate_standing::TrackEditRefusal),
 
@@ -199,7 +200,7 @@ pub enum ImportError {
     #[error(transparent)]
     FormTrack(#[from] crate::types::FormTrackRefusal),
 
-    /// Text typed in a label or barcode row that is gone was refused.
+    /// Text typed in a label, barcode or track row that is gone was refused.
     #[error(transparent)]
     TypedRowGone(#[from] crate::types::TypedRowGone),
 
@@ -596,7 +597,12 @@ impl ImportError {
                 | crate::cover_art::PictureError::Db(_)
                 | crate::cover_art::PictureError::CopySize { .. } => C::Internal,
             },
-            Self::TrackEdit(_) | Self::FormTrack(_) => C::Internal,
+            // Another write took the row before the change of its artists
+            // arrived.
+            Self::TrackEdit(crate::candidate_standing::TrackEditRefusal::NotARow(_))
+            | Self::FormTrack(crate::types::FormTrackRefusal::NotARow(_)) => C::ChangedMeanwhile,
+            Self::TrackEdit(crate::candidate_standing::TrackEditRefusal::NoTrackNamed)
+            | Self::FormTrack(crate::types::FormTrackRefusal::ArtistsOfAddedRow(_)) => C::Internal,
             Self::TypedRowGone(_) => C::TypedRowGone,
             Self::Edit(reason) => C::InvalidEdit(*reason),
             // Each names what the folder held when it was offered and no

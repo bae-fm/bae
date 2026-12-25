@@ -34,10 +34,10 @@ impl RawBarcodeEdit {
     }
 }
 
-/// Why a change of the label or barcode rows was refused: it sets text in a
-/// row that the list does not have.
+/// Why text that the person typed was not stored: the label, barcode or track
+/// row that they typed it in is not there.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("the list has no row {0}")]
+#[error("there is no row {0} to take the typed text")]
 pub struct TypedRowGone(pub String);
 
 /// One change to the label rows.

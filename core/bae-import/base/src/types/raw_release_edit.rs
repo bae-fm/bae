@@ -230,6 +230,21 @@ pub enum TrackChange {
 }
 
 impl TrackChange {
+    /// Why this change was refused when the row `id` it names is gone. A title
+    /// is text that the person typed, so its refusal says that bae did not
+    /// save the text. A change of artists is a choice, refused as `choice`
+    /// says.
+    pub fn gone_row<Refusal: Into<crate::ImportError>>(
+        &self,
+        id: &str,
+        choice: fn(String) -> Refusal,
+    ) -> crate::ImportError {
+        match self {
+            Self::Title(_) => super::TypedRowGone(id.to_string()).into(),
+            Self::Artists(_) => choice(id.to_string()).into(),
+        }
+    }
+
     pub fn apply<Audio>(self, track: &mut RawTrackEdit<Audio>) {
         match self {
             Self::Title(title) => track.title = title,
