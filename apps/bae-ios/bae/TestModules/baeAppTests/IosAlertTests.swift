@@ -10,15 +10,8 @@ final class IosAlertTests: HostedTestCase {
     @MainActor
     func testALongErrorKeepsTheButtonsOnScreen() async throws {
         let line = "The playlist could not be saved."
-        let detail = (1...200)
-            .map { "cause \($0): the disk refused the write" }
-            .joined(separator: "\n")
         let screen = try await HostedScreen.viewOnFakeHost(
-            FailureAlert(
-                DisplayError(line: line, detail: detail),
-                retry: {},
-                isPresented: .constant(true)
-            ),
+            longFailure(line),
             for: self
         )
 
@@ -32,6 +25,19 @@ final class IosAlertTests: HostedTestCase {
         let shown = UIAccessibility.convertToScreenCoordinates(words.bounds, in: words)
         let retry = try await screen.element(.button("Retry"))
         XCTAssertLessThanOrEqual(shown.maxY, retry.frame.minY)
+    }
+
+    /// In a sheet the top inset is about none, and the home indicator's is
+    /// the larger one.
+    @MainActor
+    func testALongErrorStaysAboveATallerFootInset() async throws {
+        let line = "The playlist could not be saved."
+        let screen = try await HostedScreen.viewOnFakeHost(longFailure(line), for: self)
+        let root = try XCTUnwrap(screen.window.rootViewController)
+        root.additionalSafeAreaInsets.bottom = 34
+        try await screen.untilSettled("the alert to clear the foot inset")
+
+        try await assertOnScreen(screen, title: line, buttons: ["Cancel", "Retry"])
     }
 
     @MainActor
@@ -78,19 +84,31 @@ final class IosAlertTests: HostedTestCase {
         XCTAssertEqual(screen.views(of: UIScrollView.self), [])
     }
 
+    /// An error with more causes than a screen holds, which offers *Retry*.
+    private func longFailure(_ line: String) -> FailureAlert {
+        let detail = (1...200)
+            .map { "cause \($0): the disk refused the write" }
+            .joined(separator: "\n")
+        return FailureAlert(
+            DisplayError(line: line, detail: detail),
+            retry: {},
+            isPresented: .constant(true)
+        )
+    }
+
     /// The alert's title starts and each of its buttons shows whole inside
-    /// the window's safe area.
+    /// the safe area.
     @MainActor
     private func assertOnScreen(
         _ screen: HostedScreen,
         title: String,
         buttons: [String]
     ) async throws {
-        let window = screen.window
+        let view = try XCTUnwrap(screen.window.rootViewController?.view)
         let heading = try await screen.element(.text(title))
         let safe = UIAccessibility.convertToScreenCoordinates(
-            window.bounds.inset(by: window.safeAreaInsets),
-            in: window
+            view.bounds.inset(by: view.safeAreaInsets),
+            in: view
         )
         XCTAssertGreaterThanOrEqual(heading.frame.minY, safe.minY)
         for words in buttons {

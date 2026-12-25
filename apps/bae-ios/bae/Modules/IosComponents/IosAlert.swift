@@ -68,21 +68,24 @@ public struct IosAlert<Content: View>: View {
     }
 
     public var body: some View {
-        // The top inset is read outside the view that ignores the safe area.
-        GeometryReader { placed in
-            ZStack {
-                Theme.scrim
-                    .ignoresSafeArea()
-                    .accessibilityHidden(true)
-                // The alert centres on the whole screen, so the margin that
-                // clears the status bar is at its foot too.
-                panel.padding(
-                    .vertical,
-                    max(placed.safeAreaInsets.top, ThemeSpace.edge)
-                )
+        // `safe` is the space inside the safe area, and `whole` the space the
+        // alert centres in: the whole screen, the bars included, and above
+        // the keyboard while it is up.
+        GeometryReader { safe in
+            GeometryReader { whole in
+                // The part of `whole` below the safe area: the home
+                // indicator's, and none while the keyboard covers it.
+                let top = safe.safeAreaInsets.top
+                let foot = whole.size.height - top - safe.size.height
+                ZStack {
+                    Theme.scrim
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                    // The alert stays in the centre, so the larger of the two
+                    // insets is its margin at both ends.
+                    panel.padding(.vertical, max(top, foot, ThemeSpace.edge))
+                }
             }
-            // The alert centres on the whole screen, the bars included, and
-            // above the keyboard while it is up.
             .ignoresSafeArea(.container)
         }
         .countsLayout(countsBody)
