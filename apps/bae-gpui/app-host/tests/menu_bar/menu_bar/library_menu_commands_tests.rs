@@ -7,7 +7,7 @@ use bae_gpui_services::ui_store::LibraryBrowserMode;
 use bae_gpui_work_budgets::{artists_from_view_menu, WorkBudget};
 use gpui::TestAppContext;
 
-use super::{handlers, library, open_menu_bar, Handled};
+use super::{handlers, library, open_menu_bar, open_menu_bar_unsettled, Handled};
 use crate::FakeApp;
 
 #[gpui::test]
@@ -43,9 +43,23 @@ async fn library_commands_follow_the_library(_cx: &mut TestAppContext) {
     let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
     use MenuCommand::*;
 
-    for command in
-        [PlayPause, CloseLibrary, Mute, CycleRepeat, ShuffleLibrary, RenameLibrary, Search]
-    {
+    for command in [
+        PlayPause,
+        CloseLibrary,
+        Mute,
+        CycleRepeat,
+        ShuffleLibrary,
+        RenameLibrary,
+        Search,
+        FullWidth(true),
+        PauseBetweenSides(true),
+        Repeat(BridgeRepeatMode::Off),
+        Repeat(BridgeRepeatMode::Context),
+        Repeat(BridgeRepeatMode::Track),
+        Browse(LibraryBrowserMode::Albums),
+        Browse(LibraryBrowserMode::Artists),
+        Browse(LibraryBrowserMode::Composers),
+    ] {
         assert!(menu.state(&mut app, command.clone()).enabled, "{command:?}");
     }
     assert!(!menu.state(&mut app, GoToNowPlaying).enabled, "nothing is playing");
@@ -74,6 +88,19 @@ async fn library_commands_follow_the_library(_cx: &mut TestAppContext) {
     library.set_members(Ok(members));
     app.settle().unwrap();
     assert!(!menu.state(&mut app, RenameLibrary).enabled, "only an admin renames");
+    app.finish();
+}
+
+#[gpui::test]
+async fn search_is_off_while_the_library_opens(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::device_with_a_library();
+    host.line.hold("open_library");
+    let mut app = FakeApp::open(host).await;
+    app.cx.run_until_parked();
+    let menu = open_menu_bar_unsettled(&mut app, handlers(&Handled::default())).await;
+    assert!(!menu.state(&mut app, MenuCommand::Search).enabled);
+    app.host.line.release("open_library");
+    app.settle().unwrap();
     app.finish();
 }
 

@@ -144,6 +144,16 @@ pub(crate) struct MenuWindow {
 
 /// Opens a window with the app's menu bar, the window's root holding the keys.
 pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> MenuWindow {
+    let window = open_menu_bar_unsettled(app, handlers).await;
+    app.settle().expect("the menu window opens settled");
+    window
+}
+
+/// [`open_menu_bar`] in an app that does not settle, as while a call of its core is held.
+pub(crate) async fn open_menu_bar_unsettled(
+    app: &mut FakeApp,
+    handlers: MenuHandlers,
+) -> MenuWindow {
     let root = app.root.entity(&app.cx).expect("the test window is open");
     let opening = app.cx.update(|cx| {
         cx.open_window(Default::default(), move |window, cx| {
@@ -200,7 +210,6 @@ pub(crate) async fn open_menu_bar(app: &mut FakeApp, handlers: MenuHandlers) -> 
     let mut input = HarnessWindow::new(handle.into(), &app.cx);
     input.set_viewport();
     input.visual.update(|window, _| window.activate_window());
-    app.settle().expect("the menu window opens settled");
     MenuWindow { handle, input }
 }
 

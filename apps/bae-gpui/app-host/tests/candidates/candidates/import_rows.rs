@@ -294,3 +294,18 @@ pub(super) fn names(window: &mut HarnessWindow, role: &str) -> Vec<String> {
     let named = nodes.iter().filter(|node| node["aria"]["role"] == role);
     named.map(|node| node["aria"]["label"].as_str().unwrap_or_default().to_owned()).collect()
 }
+
+/// The names of the rows `window` shows as selected, in reading order, each up to its first
+/// comma.
+pub(super) fn selected_names(window: &mut HarnessWindow) -> Vec<String> {
+    let nodes = window.read_in_order();
+    let selected = nodes
+        .iter()
+        .filter(|node| node["aria"]["role"] == "ListItem" && node["aria"]["selected"] == true);
+    selected
+        .map(|node| {
+            let label = node["aria"]["label"].as_str().expect("a row has a name");
+            label.split(',').next().expect("a name has a part").to_owned()
+        })
+        .collect()
+}

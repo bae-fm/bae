@@ -4,7 +4,10 @@
 use bae_gpui_bae_kit::BridgeImportListItem;
 use gpui::TestAppContext;
 
-use super::table_stage::{fixtures, release_row, releases, TableStage};
+use super::{
+    import_rows::selected_names,
+    table_stage::{fixtures, release_row, releases, TableStage},
+};
 
 #[gpui::test]
 async fn a_new_value_of_the_same_view_keeps_the_selection(_cx: &mut TestAppContext) {
@@ -25,5 +28,6 @@ async fn a_new_value_of_the_same_view_keeps_the_selection(_cx: &mut TestAppConte
     let after = table.window.focused_aria();
     assert_eq!(after["label"], "New title", "{after}");
     assert_eq!(after["selected"], true, "{after}");
+    assert_eq!(selected_names(&mut table.window), ["New title"]);
     table.finish();
 }

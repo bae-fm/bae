@@ -52,7 +52,7 @@ use gpui::{
 };
 
 use super::{
-    import_rows::names,
+    import_rows::{names, selected_names},
     stage::entry,
     table_stage::{self, release_row},
 };
@@ -447,16 +447,7 @@ impl SidebarStage {
     pub(super) fn highlighted(&mut self) -> Vec<String> {
         self.window.activate_accessibility();
         self.redraw();
-        let nodes = self.window.read_in_order();
-        let selected = nodes
-            .iter()
-            .filter(|node| node["aria"]["role"] == "ListItem" && node["aria"]["selected"] == true);
-        selected
-            .map(|node| {
-                let label = node["aria"]["label"].as_str().expect("a row has a name");
-                label.split(',').next().expect("a name has a part").to_owned()
-            })
-            .collect()
+        selected_names(&mut self.window)
     }
 
     /// Right-click the words `text`, which the window paints in one place: a header pinned over

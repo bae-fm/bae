@@ -12,7 +12,7 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, px, size, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
-    MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
+    MouseButton, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
 };
 
 use super::stage::{answering, lines, Fixture};
@@ -193,8 +193,50 @@ async fn face_height_follows_the_window(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn menu_opens_on_the_anchors_display(_cx: &mut TestAppContext) {
+mod menu_opens_on_the_anchors_display {
+    use super::*;
+
+    #[gpui::test]
+    async fn below(_cx: &mut TestAppContext) {
+        assert_the_menu_opens_inside_its_window(|corner| {
+            MenuPlacement::Below(button_ending_at(corner))
+        })
+        .await;
+    }
+
+    #[gpui::test]
+    async fn under_trailing(_cx: &mut TestAppContext) {
+        assert_the_menu_opens_inside_its_window(|corner| {
+            MenuPlacement::UnderTrailing(button_ending_at(corner))
+        })
+        .await;
+    }
+
+    #[gpui::test]
+    async fn over(_cx: &mut TestAppContext) {
+        assert_the_menu_opens_inside_its_window(|corner| MenuPlacement::Over {
+            anchor: button_ending_at(corner),
+            inset: px(8.),
+            chosen: Some(1),
+        })
+        .await;
+    }
+
+    #[gpui::test]
+    async fn at(_cx: &mut TestAppContext) {
+        assert_the_menu_opens_inside_its_window(MenuPlacement::At).await;
+    }
+}
+
+/// A button whose bottom right corner is `corner`.
+fn button_ending_at(corner: Point<Pixels>) -> Bounds<Pixels> {
+    let button = size(px(120.), px(24.));
+    Bounds::new(corner - point(button.width, button.height), button)
+}
+
+/// Checks that in each of two windows of different sizes, the menu that `placement` puts at the
+/// window's bottom right corner is inside that window.
+async fn assert_the_menu_opens_inside_its_window(placement: fn(Point<Pixels>) -> MenuPlacement) {
     let mut first = Fixture::open().await;
     let mut second = Fixture::open().await;
     second.layers.component.input.resize(size(px(500.), px(300.)));
@@ -204,7 +246,7 @@ async fn menu_opens_on_the_anchors_display(_cx: &mut TestAppContext) {
     {
         let answers = stage.answers.clone();
         let corner = point(room.width - px(2.), room.height - px(2.));
-        stage.menu(lines(3, &answers), MenuPlacement::At(corner));
+        stage.menu(lines(3, &answers), placement(corner));
         let face = stage.bounds("menu-face-0");
         assert!(face.left() >= px(0.) && face.right() <= room.width, "{face:?} in {room:?}");
         assert!(face.top() >= px(0.) && face.bottom() <= room.height, "{face:?} in {room:?}");
@@ -229,6 +271,13 @@ async fn menu_flips_above_on_its_display(_cx: &mut TestAppContext) {
 async fn scroll_range_is_what_the_face_hides(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(5, &answers));
+    let face = stage.bounds("menu-face-0");
+    let first = stage.bounds("menu-line-0").top();
+    stage.layers.component.input.wheel(face.center(), point(0., -10_000.));
+    stage.settle();
+    assert_eq!(stage.bounds("menu-line-0").top(), first, "a menu that fits does not scroll");
+    stage.keys("escape");
     stage.menu_under_opener(lines(100, &answers));
     let face = stage.bounds("menu-face-0");
     let first = stage.bounds("menu-line-0").top();
@@ -259,6 +308,12 @@ async fn showing_a_line_moves_least_far(_cx: &mut TestAppContext) {
     assert_eq!(face.bottom() - stage.bounds("menu-line-31").bottom(), px(6.));
     stage.keys("end");
     assert_eq!(face.bottom() - stage.bounds("menu-line-99").bottom(), px(6.));
+    assert!(stage.bounds("menu-line-69").bottom() <= face.top());
+    for _ in 0..30 {
+        stage.layers.component.input.shortcut("up");
+    }
+    stage.settle();
+    assert_eq!(stage.bounds("menu-line-69").top() - face.top(), px(6.));
     stage.keys("home");
     assert_eq!(stage.bounds("menu-line-0").top(), first);
     stage.finish();
@@ -269,21 +324,43 @@ async fn panel_fits_and_highlight_scrolls_in(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
     stage.menu_under_opener(lines(100, &answers));
-    stage.input("Highlight the last line", |window| window.shortcut("up"));
     let face = stage.bounds("menu-face-0");
+    assert!(face.left() >= px(0.) && face.right() <= px(800.), "{face:?}");
+    assert!(face.top() >= px(0.) && face.bottom() <= px(600.), "{face:?}");
+    assert!(!stage.highlighted("Line 0") && !stage.highlighted("Line 99"));
     let last = stage.bounds("menu-line-99");
-    assert!(face.contains(&last.center()), "{last:?} in {face:?}");
+    assert!(last.top() >= face.bottom(), "{last:?} below {face:?}");
+    stage.input("Highlight the last line", |window| window.shortcut("up"));
+    let last = stage.bounds("menu-line-99");
+    assert!(last.top() >= face.top() && last.bottom() <= face.bottom(), "{last:?} in {face:?}");
     assert!(stage.highlighted("Line 99"));
     stage.finish();
 }
 
-#[gpui::test]
-async fn face_is_on_whole_points(_cx: &mut TestAppContext) {
+mod face_is_on_whole_points {
+    use super::*;
+
+    #[gpui::test]
+    async fn at(_cx: &mut TestAppContext) {
+        assert_the_face_is_on_whole_points(MenuPlacement::At(point(px(40.3), px(50.7)))).await;
+    }
+
+    #[gpui::test]
+    async fn over(_cx: &mut TestAppContext) {
+        let anchor = Bounds::new(point(px(40.3), px(150.7)), size(px(120.4), px(24.)));
+        let placement = MenuPlacement::Over { anchor, inset: px(8.), chosen: Some(1) };
+        assert_the_face_is_on_whole_points(placement).await;
+    }
+}
+
+/// Checks that the place and the size of the face of a menu at `placement` are whole points.
+async fn assert_the_face_is_on_whole_points(placement: MenuPlacement) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
-    stage.menu(lines(3, &answers), MenuPlacement::At(point(px(40.3), px(50.7))));
-    let origin = stage.bounds("menu-face-0").origin;
-    assert_eq!(origin, point(origin.x.round(), origin.y.round()));
+    stage.menu(lines(3, &answers), placement);
+    let face = stage.bounds("menu-face-0");
+    assert_eq!(face.origin, point(face.origin.x.round(), face.origin.y.round()));
+    assert_eq!(face.size, size(face.size.width.round(), face.size.height.round()));
     stage.finish();
 }
 

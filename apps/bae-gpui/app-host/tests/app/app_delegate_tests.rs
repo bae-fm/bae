@@ -27,8 +27,9 @@ fn unfinished(by: BridgeReplacedBy, detail: &str) -> BridgeOpenError {
     }
 }
 
-fn resumed(app: &FakeApp) -> usize {
-    app.host.line.calls().iter().filter(|call| call.name == "resume_replacement").count()
+/// The arguments of each call that goes on with a replacement.
+fn resumed(app: &FakeApp) -> Vec<String> {
+    app.host.line.arguments("resume_replacement")
 }
 
 fn has(app: &mut FakeApp, id: &'static str) -> bool {
@@ -41,12 +42,12 @@ async fn unfinished_replacement_lands_on_its_call(_cx: &mut TestAppContext) {
     let mut restore =
         launched("lib-01", unfinished(BridgeReplacedBy::Restore, "restore_device")).await;
     assert!(has(&mut restore, "welcome-code-scan"));
-    assert_eq!(resumed(&restore), 1);
+    assert_eq!(resumed(&restore), ["lib-01, by=restore"]);
     restore.finish();
 
     let mut reset = launched("lib-02", unfinished(BridgeReplacedBy::Reset, "reset_device")).await;
     assert!(has(&mut reset, "reset-close"));
-    assert_eq!(resumed(&reset), 1);
+    assert_eq!(resumed(&reset), ["lib-02, by=reset"]);
     reset.finish();
 }
 
@@ -57,7 +58,7 @@ async fn other_open_failures_have_no_recovery(_cx: &mut TestAppContext) {
     let mut app = launched("lib-01", BridgeOpenError::ResetFromCloud { error }).await;
     assert!(has(&mut app, "open-library-lib-01"));
     assert!(!has(&mut app, "reset-cancel"), "the reset is offered, not started");
-    assert_eq!(resumed(&app), 0);
+    assert!(resumed(&app).is_empty());
     app.finish();
 }
 
@@ -67,7 +68,7 @@ async fn failed_open_lands_home(_cx: &mut TestAppContext) {
     let error = diagnostic(BridgeErrorCategory::Network, "offline");
     let mut app = launched("lib-02", BridgeOpenError::Failed { error }).await;
     assert!(has(&mut app, "open-library-lib-02"));
-    assert_eq!(resumed(&app), 0);
+    assert!(resumed(&app).is_empty());
     app.finish();
 }
 
