@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import fm.bae.app.R
@@ -40,7 +42,12 @@ fun AndroidTransport(
     // Playback controls follow time, not text: they keep their order in Arabic and Hebrew.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
-            modifier = (if (full) Modifier.fillMaxWidth() else Modifier).countsLayout("AndroidTransport"),
+            // TalkBack sorts what a group contains by the group's direction, so the row is a group of its own: the
+            // screen around it would have TalkBack read the row from Next to Previous there.
+            modifier =
+                (if (full) Modifier.fillMaxWidth() else Modifier)
+                    .semantics { isTraversalGroup = true }
+                    .countsLayout("AndroidTransport"),
             horizontalArrangement = if (full) Arrangement.Center else Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
         ) {
