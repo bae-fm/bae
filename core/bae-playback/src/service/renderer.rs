@@ -755,3 +755,7 @@ impl PlaybackService {
 #[cfg(test)]
 #[path = "renderer_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "airplay_renderer_tests.rs"]
+mod airplay_tests;
