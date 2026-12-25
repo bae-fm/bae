@@ -60,6 +60,9 @@ async fn create_new_library_asks_for_a_name(_cx: &mut TestAppContext) {
     let mut app = welcome(FakeBridgeHost::empty_device()).await;
     open_name_step(&mut app);
     assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
+    for text in ["Start a new library", "Your name"] {
+        assert!(shows(&mut app, text), "{text}: {:?}", texts(&mut app));
+    }
     assert!(app.window.visual.debug_bounds("welcome-create").is_none());
     // Create stays off while the name is blank.
     app.window.click("welcome-create-confirm");
