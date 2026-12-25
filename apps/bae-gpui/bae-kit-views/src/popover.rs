@@ -75,9 +75,12 @@ impl RenderOnce for GpuiPopover {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .bg(theme.surfaces().elevated)
             .rounded(ThemeRadius::CARD)
+            // GPUI draws a later shadow over an earlier one, the reverse of a
+            // board's `box-shadow` list: the hairline goes last, over the
+            // shadow.
             .shadow(vec![
-                css_shadow(theme.color(GpuiThemeColor::HAIRLINE), px(0.), px(0.), px(1.)),
                 css_shadow(theme.color(GpuiThemeColor::SHADOW), px(10.), px(30.), px(0.)),
+                css_shadow(theme.color(GpuiThemeColor::HAIRLINE), px(0.), px(0.), px(1.)),
             ])
             .when(!self.flush, |face| face.pt(ThemeSpace::INLINE).px(side).pb(side))
             .child(div().max_h(Self::BODY_HEIGHT).overflow_hidden().child(self.content))
