@@ -153,6 +153,37 @@ struct CloudHomeSetupInteractionTests {
             }
         }
     }
+
+    @Test("Escape on the restore code leaves it on screen until Done")
+    func escapeOnTheRestoreCodeDoesNothing() async throws {
+        try await Self.open { settings, sheet in
+            try await Self.fillS3(settings, sheet)
+            try settings.click(
+                settings.control("Set up", role: kAXButtonRole, in: sheet),
+                in: sheet
+            )
+            try await settings.settled("the restore code to show") {
+                try Self.find("Done", kAXButtonRole, settings, sheet) != nil
+            }
+            try await settings.interact(
+                .cloudHomeSetup(.escapeRestoreCode)
+            ) {
+                try HostedInput.dispatch(.escape, in: sheet)
+            } check: {
+                #expect(settings.window.attachedSheet === sheet)
+                try settings.expectText("Restore code", in: sheet)
+            }
+            let done = try settings.control(
+                "Done",
+                role: kAXButtonRole,
+                in: sheet
+            )
+            try settings.click(done, in: sheet)
+            try await settings.settled("the sheet to close") {
+                settings.window.attachedSheet == nil
+            }
+        }
+    }
 }
 
 extension CloudHomeSetupInteractionTests {

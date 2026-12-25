@@ -14,6 +14,8 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case setUpS3
     /// Done on the restore code closes the sheet.
     case finishSetup
+    /// Escape on the restore code leaves it on screen.
+    case escapeRestoreCode
 }
 
 extension WorkBudgets {

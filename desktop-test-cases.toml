@@ -4867,7 +4867,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_restore_code_that_answers_after_done_shows_on_the_sync_page",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_sign_in_that_answers_after_the_sheet_closed_changes_no_view",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_during_a_setup_brings_the_form_back",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::escape_on_the_restore_code_does_nothing",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::look_again_reads_the_folders_again",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::one_provider_opens_on_its_screen_and_cancel_closes",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::set_up_on_a_chosen_folder_connects_it",

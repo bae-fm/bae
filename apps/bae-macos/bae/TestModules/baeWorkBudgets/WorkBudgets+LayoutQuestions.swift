@@ -319,6 +319,7 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 311,
         .cloudHomeSetup(.finishSetup): 60,
+        .cloudHomeSetup(.escapeRestoreCode): 0,
         .lateDelete(.refuseReleaseAfterClose): 59,
         .lateDelete(.refuseAlbumAfterClose): 59,
         .lateDelete(.finishReleaseOverAnotherAlbum): 328,

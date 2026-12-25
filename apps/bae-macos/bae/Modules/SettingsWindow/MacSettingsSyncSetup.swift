@@ -121,6 +121,9 @@ public struct MacSettingsSyncSetup: View {
         } footer: {
             EmptyView()
         }
+        // Escape closes the setup until it shows the restore code, which only
+        // Done leaves.
+        .interactiveDismissDisabled(showsRestoreCode)
         .frame(maxHeight: allowedHeight)
         .background(ParentWindowHeight(height: $parentHeight))
         .background {
@@ -131,6 +134,15 @@ public struct MacSettingsSyncSetup: View {
         }
         .environment(run)
         .countsLayout(countsBody)
+    }
+
+    private var showsRestoreCode: Bool {
+        if case .restoreCode = step {
+            true
+        }
+        else {
+            false
+        }
     }
 
     /// The line under the title, where the step has one.
