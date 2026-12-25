@@ -26,6 +26,13 @@
         var bugs: EditBugs { get }
     }
 
+    /// A field that takes a value that a screen reader sets unlike text that
+    /// the person types.
+    public protocol SetValueField: NSTextField {
+        /// Runs `type`, which types the screen reader's value into the field.
+        func takeSetValue(_ type: () -> Void)
+    }
+
     extension EditedCell {
         /// Colours the selection and caret of the field editor `editor`, which
         /// AppKit sets to the Mac's accent each time it sets the editor up. An
@@ -76,7 +83,15 @@
                 location: 0,
                 length: (editor.string as NSString).length
             )
-            editor.insertText(text, replacementRange: whole)
+            let type = {
+                editor.insertText(text, replacementRange: whole)
+            }
+            if let field = field as? any SetValueField {
+                field.takeSetValue(type)
+            }
+            else {
+                type()
+            }
         }
 
         /// `copy`, which `NSCell` made of this cell, with its own reference

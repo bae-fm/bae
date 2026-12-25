@@ -98,6 +98,7 @@ extension WorkBudgets {
         .identifierBand(.leaveChangedTitle): 0,
         .identifierBand(.leaveClearedTitle): 0,
         .identifierBand(.takeIsrcAnswer): 173,
+        .searchForm(.setAlbumByScreenReader): 0,
         .searchForm(.completeTypedText): 0,
         .searchForm(.pressSearchWithNothing): 0,
         .searchForm(.openBarcodeSearch): 83,

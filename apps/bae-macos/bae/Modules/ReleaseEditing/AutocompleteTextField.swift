@@ -11,7 +11,7 @@ import SwiftUI
 /// auto-filled tail selected. Tab / Enter / losing focus commits the
 /// field value as-is (the selection just deselects — the text is
 /// already there). Only an edit that puts text in completes: a deletion, an
-/// undo and a redo complete nothing.
+/// undo, a redo and a value that a screen reader sets complete nothing.
 struct AutocompleteTextField: View, @MainActor Equatable {
     @CountsBody(AutocompleteTextField.self)
     private var countsBody
@@ -252,11 +252,21 @@ private struct InlineCompletionTextFieldNS: NSViewRepresentable {
 
 /// A field that knows whether the person's last edit put text in, from the
 /// question its editor asks before each edit.
-private final class CompletingTextField: UndimmedTextField {
+private final class CompletingTextField: UndimmedTextField, SetValueField {
     private weak var insertingEditor: NSTextView?
+    /// Whether the edit under way types a screen reader's value, which is the
+    /// whole value and takes no completion.
+    private var takesSetValue = false
 
-    /// The field editor of the edit whose change the field reports, when that
-    /// edit put text in; nil for a deletion, an undo and a redo. Each edit
+    func takeSetValue(_ type: () -> Void) {
+        takesSetValue = true
+        defer { takesSetValue = false }
+        type()
+    }
+
+    /// The field editor of the edit whose change the field reports, when the
+    /// person's edit put text in; nil for a deletion, an undo, a redo and a
+    /// screen reader's value. Each edit
     /// answers once, so the change of an undo or a redo, which the editor
     /// asked nothing about, gets no earlier edit's answer.
     func takeInsertingEditor() -> NSTextView? {
@@ -269,7 +279,9 @@ private final class CompletingTextField: UndimmedTextField {
         shouldChangeTextIn range: NSRange,
         replacementString: String?
     ) -> Bool {
-        insertingEditor = replacementString?.isEmpty == false ? editor : nil
+        insertingEditor =
+            !takesSetValue && replacementString?.isEmpty == false
+            ? editor : nil
         return super
             .textView(
                 editor,

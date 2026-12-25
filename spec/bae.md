@@ -3801,8 +3801,9 @@ picked. The person then:
   Artist and Album complete what the person types from the text bae read in
   the folder, and the catalog number from the catalog numbers among it: the
   rest of the first match appears selected, and a suggestion that arrives
-  while they type leaves their text as it is. Deleting part of the text, or
-  an undo or redo, completes nothing until the person types again. *Search
+  while they type leaves their text as it is. Deleting part of the text, an
+  undo or redo, or a value that a screen reader or voice control sets
+  completes nothing until the person types again. *Search
   manually* puts the cursor in the form's first field, and when Artist and
   Album are both empty, Artist starts with the folder's first text;
 - **links the album** when several pressings of one album are offered and they

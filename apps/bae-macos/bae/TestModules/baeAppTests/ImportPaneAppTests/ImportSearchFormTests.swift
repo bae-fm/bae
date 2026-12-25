@@ -19,6 +19,20 @@ import Testing
 @Suite("Import search form")
 struct ImportSearchFormTests {
     @Test
+    func aValueAScreenReaderSetsIsNotCompleted() async throws {
+        let pane = FormPane(signals: Self.scanned)
+        try await Self.hosting(pane) { form in
+            try await form.interact(.searchForm(.setAlbumByScreenReader)) {
+                try Self.setValue("Cop", of: "Album", in: form.window)
+            }
+
+            #expect(try form.textField("Album").valueWords == "Cop")
+            try await Self.leaveFields(form)
+            #expect(pane.stored.searchAlbum == "Cop")
+        }
+    }
+
+    @Test
     func aSuggestionThatArrivesWhileTypingKeepsTheTypedText() async throws {
         let pane = FormPane(signals: nil)
         try await Self.hosting(pane) { form in
@@ -144,6 +158,28 @@ struct ImportSearchFormTests {
     private static func leaveFields(_ form: HostedComponent) async throws {
         HostedInput.focus(nil, in: form.window)
         try await form.settle()
+    }
+
+    /// Sets the value of the field named `name` through the accessibility
+    /// API, as a screen reader does.
+    private static func setValue(
+        _ value: String,
+        of name: String,
+        in window: NSWindow
+    ) throws {
+        let field = try AccessibilityTree.element(
+            of: window,
+            role: kAXTextFieldRole,
+            saying: name,
+            subject: "the search form"
+        )
+        #expect(
+            AXUIElementSetAttributeValue(
+                field,
+                kAXValueAttribute as CFString,
+                value as CFString
+            ) == .success
+        )
     }
 }
 
