@@ -12,8 +12,7 @@ use bae_gpui_work_budgets::{
     side_pane_queue_button, side_pane_queue_heart, side_pane_tab, WorkBudget,
 };
 use gpui::{
-    point, px, Bounds, Modifiers, MouseButton, MouseUpEvent, Pixels, PlatformInput, Point,
-    TestAppContext,
+    Bounds, Modifiers, MouseButton, MouseUpEvent, Pixels, PlatformInput, Point, TestAppContext,
 };
 
 use super::{
@@ -183,28 +182,35 @@ async fn card_reveals(place: impl FnOnce(&mut SidePaneWindow, Bounds<Pixels>) ->
     window.finish();
 }
 
-#[gpui::test]
-async fn queue_card_reveals_the_playing_track_from_its_artwork(_cx: &mut TestAppContext) {
-    card_reveals(|_, card| point(card.left() + px(32.), card.center().y)).await;
-}
+/// A person can click anywhere on the card, so each part of it has its own test.
+mod queue_card_reveals_the_playing_track {
+    use gpui::{point, px, TestAppContext};
 
-#[gpui::test]
-async fn queue_card_reveals_the_playing_track_from_its_title(_cx: &mut TestAppContext) {
-    card_reveals(|window, _| window.find(Role::Text, "Current song").expect("the title shows"))
+    use super::{card_reveals, Role};
+
+    #[gpui::test]
+    async fn from_its_artwork(_cx: &mut TestAppContext) {
+        card_reveals(|_, card| point(card.left() + px(32.), card.center().y)).await;
+    }
+
+    #[gpui::test]
+    async fn from_its_title(_cx: &mut TestAppContext) {
+        card_reveals(|window, _| window.find(Role::Text, "Current song").expect("the title shows"))
+            .await;
+    }
+
+    #[gpui::test]
+    async fn from_its_progress_strip(_cx: &mut TestAppContext) {
+        card_reveals(|window, _| {
+            window.find(Role::Progress, "Playback position").expect("the strip shows")
+        })
         .await;
-}
+    }
 
-#[gpui::test]
-async fn queue_card_reveals_the_playing_track_from_its_progress_strip(_cx: &mut TestAppContext) {
-    card_reveals(|window, _| {
-        window.find(Role::Progress, "Playback position").expect("the strip shows")
-    })
-    .await;
-}
-
-#[gpui::test]
-async fn queue_card_reveals_the_playing_track_from_its_edge(_cx: &mut TestAppContext) {
-    card_reveals(|_, card| card.origin + point(px(5.), px(10.))).await;
+    #[gpui::test]
+    async fn from_its_edge(_cx: &mut TestAppContext) {
+        card_reveals(|_, card| card.origin + point(px(5.), px(10.))).await;
+    }
 }
 
 /// Core's value that removes the playing track can arrive after the card offered the click and
