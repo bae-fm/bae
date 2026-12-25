@@ -5013,7 +5013,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::press_outside_a_tracks_menu_closes_the_menu_alone",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::the_search_card_opens_under_its_field::in_english",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::the_search_card_opens_under_its_field::in_hebrew",
-    "apps/bae-gpui/grid-test-support/src/main_window/library_side_pane_tests.rs::a_far_scroll_during_the_motion_asks_for_rows_near_the_view",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",

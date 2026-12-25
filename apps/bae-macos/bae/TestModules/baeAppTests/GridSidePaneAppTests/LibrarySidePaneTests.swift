@@ -1,12 +1,16 @@
 import BaeKit
+import FakeCore
 import Foundation
 import Testing
 
+@testable import BaeKitViews
 @testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person opens the side pane and closes it, in a window of the running
 /// app, with events sent to the window, read from the app's own recording of
@@ -62,6 +66,68 @@ struct LibrarySidePaneTests {
     )
     func atTheEndWithTheLastAlbumOpen(size: GridWindowSize) async throws {
         try await run(at: .end, open: .last, in: size)
+    }
+
+    /// Spec, §2.1, *How the album grid moves*: "The grid's work for a frame,
+    /// a change or a scroll reads only the rows near the view, at any number
+    /// of albums." The wheel turns most of the way down the list while the
+    /// pane moves, so no request may cover the rows from where the cards
+    /// stood to where the view now is.
+    @Test("A far scroll during the motion asks for rows near the view")
+    func aFarScrollDuringTheMotionAsksForRowsNearTheView() async throws {
+        let albums = (0..<400)
+            .map {
+                FakeAlbumPage.album(number: $0, tracks: 1, hasCover: false)
+            }
+        try await GridWindow.openFake(
+            .landscape,
+            handle: FakeAppHandle(
+                albumRows: albums.map(\.appearance),
+                albumPages: albums,
+                pagesAlbumGrid: true
+            )
+        ) { run in
+            let line = try #require(run.fake).line
+            let queue = try run.control("Queue")
+            run.window.layoutIfNeeded()
+            var mark = 0
+            @MainActor
+            func askedRows() throws -> [ClosedRange<Int>] {
+                try line.calls.all.dropFirst(mark)
+                    .filter { $0.name == "listView.setVisible" }
+                    .map { call in
+                        let ends = call.arguments.split(separator: ", ")
+                            .compactMap { Int($0) }
+                        try #require(ends.count == 2, "\(call.arguments)")
+                        return ends[0]...ends[1]
+                    }
+            }
+            try await run.holdingMotion { clock in
+                try run.click(centerOf: queue)
+                try await clock.startMotions()
+                try await Wait.until("the pane's slide to begin") {
+                    run.recording.passes().last?.motion == true
+                }
+                let pass = try #require(run.recording.passes().last)
+                mark = line.calls.all.count
+                run.viewWork.startInteraction()
+                try await run.scrollWheel(
+                    by: (pass.content - pass.visible.height) * 0.7
+                )
+                #expect(run.recording.passes().last?.motion == true)
+                try await Wait.until("core to hear of rows far down") {
+                    try askedRows().contains { $0.upperBound >= 200 }
+                }
+            }
+            try await run.settled("the grid to draw the rows far down")
+            let over = WorkBudgets.overBudget(
+                .scrollAlbumGridFarAsSidePaneOpens,
+                counter: run.viewWork
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            let wide = try askedRows().filter { $0.count > 100 }
+            #expect(wide.isEmpty, "the grid asked for rows \(wide)")
+        }
     }
 
     /// Cards built after the detail, which the document first stacks over

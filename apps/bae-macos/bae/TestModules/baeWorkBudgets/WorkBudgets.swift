@@ -271,6 +271,9 @@ enum Interaction: Hashable, Sendable {
     case ungroupAlbums
     /// A turn of the wheel scrolls the album grid and collapses the heading.
     case scrollAlbumGrid
+    /// A turn of the wheel scrolls the album grid far down its list while the
+    /// side pane opens.
+    case scrollAlbumGridFarAsSidePaneOpens
     /// A turn of the wheel scrolls the grouped grid and pins a heading.
     case scrollGroupedAlbumGrid
     /// Retry under *Could not read your library* reads the albums again.

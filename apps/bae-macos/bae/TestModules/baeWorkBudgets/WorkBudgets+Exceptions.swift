@@ -78,6 +78,7 @@ extension WorkBudgets {
         openArtistFromGridHeadingExceptions,
         openArtistFromPinnedStripExceptions,
         openSearchAlbumExceptions,
+        scrollAlbumGridFarExceptions,
         openSearchAlbumFromImportExceptions,
         openImportListMenuExceptions,
         openImportExceptions,

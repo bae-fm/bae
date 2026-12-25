@@ -175,6 +175,7 @@ bae_swift_test_library(
         "WorkBudgets+ReverseAlbumSort.swift",
         "WorkBudgets+SavePlaylist.swift",
         "WorkBudgets+SaveSettingsDiscogsKey.swift",
+        "WorkBudgets+ScrollAlbumGridFar.swift",
         "WorkBudgets+SelectHistoryTab.swift",
         "WorkBudgets+SetPrimaryRelease.swift",
         "WorkBudgets+Settings.swift",
