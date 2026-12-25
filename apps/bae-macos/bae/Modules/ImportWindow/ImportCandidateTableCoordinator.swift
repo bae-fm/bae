@@ -313,38 +313,6 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         )
     }
 
-    /// Keep the person's place while the rows move: core says where the
-    /// candidate that was on top sits now, and the table puts it back on
-    /// top. Nothing scrolls while a reveal does the scrolling, while the
-    /// table goes back to its place, or when the rows did not change. A
-    /// place at a position alone stays at that position.
-    private func keepPlace(revealing: Bool, rowsChanged: Bool) {
-        if case .goingBack = placement { return }
-        guard !revealing, rowsChanged,
-            let place = listSlot.place, case .candidate = place.row
-        else { return }
-        placement.cancel()
-        let listSlot = listSlot
-        let task = Task { [weak self] in
-            let located = await listSlot.position(ofPlace: place)
-            guard let self, !Task.isCancelled else { return }
-            // The count and the rows are read apart, so core's answer can be
-            // ahead of the rows the list holds: another row sits there still.
-            if let located, list.row(at: located) != nil,
-                placeRow(at: located) != place.row
-            {
-                return
-            }
-            placement = .settled
-            if let located {
-                loadCurrentRows()
-                scroll(toTop: located, offset: place.offset)
-            }
-            recordPlace()
-        }
-        placement = .keeping(task)
-    }
-
     /// Put `row` on top: a view change opened the list there, and the slot
     /// already holds it as the person's place, so the table does not record
     /// its current scroll position as the place. When the slot rereads the
@@ -632,6 +600,38 @@ extension ImportCandidateTableCoordinator {
         else {
             recordPlace()
         }
+    }
+
+    /// Keep the person's place while the rows move: core says where the
+    /// candidate that was on top sits now, and the table puts it back on
+    /// top. Nothing scrolls while a reveal does the scrolling, while the
+    /// table goes back to its place, or when the rows did not change. A
+    /// place at a position alone stays at that position.
+    private func keepPlace(revealing: Bool, rowsChanged: Bool) {
+        if case .goingBack = placement { return }
+        guard !revealing, rowsChanged,
+            let place = listSlot.place, case .candidate = place.row
+        else { return }
+        placement.cancel()
+        let listSlot = listSlot
+        let task = Task { [weak self] in
+            let located = await listSlot.position(ofPlace: place)
+            guard let self, !Task.isCancelled else { return }
+            // The count and the rows are read apart, so core's answer can be
+            // ahead of the rows the list holds: another row sits there still.
+            if let located, list.row(at: located) != nil,
+                placeRow(at: located) != place.row
+            {
+                return
+            }
+            placement = .settled
+            if let located {
+                loadCurrentRows()
+                scroll(toTop: located, offset: place.offset)
+            }
+            recordPlace()
+        }
+        placement = .keeping(task)
     }
 
     /// Go back to `place` in a table mounted anew: to where the row was,
