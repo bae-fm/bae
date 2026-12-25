@@ -9941,10 +9941,14 @@ receiver's refusal to play and a failure to remove a library, and those alerts
 don't follow this order.
 Desktop and iOS alerts and Android dialogs show the causes. On iOS a bug's alert,
 "Something went wrong.", asks the person to copy the details and send them
-with a bug report, and an alert that offers *Retry* offers *Cancel* beside it.
+with a bug report, and an alert that offers *Retry* also offers *Cancel*.
 An iPhone alert too tall for the space between the status bar and the home
 indicator, or above the keyboard, scrolls its title, message and causes
-together, and its buttons stay in place. On a Mac every alert and
+together, and its buttons stay in place. An iPhone alert puts two buttons side
+by side when the words of each fit on one line there. Otherwise it stacks them,
+with the first button, such as *Cancel*, at the bottom, and VoiceOver reads the
+two in the order the person sees them. It stacks three or more buttons in their
+order. On a Mac every alert and
 confirmation is macOS's own alert (NSAlert), which macOS draws with bae's app
 icon as a sheet on the window, sheet or panel it opens from: bae draws no alert
 of its own. The alert blocks pointer, keyboard and VoiceOver access to that

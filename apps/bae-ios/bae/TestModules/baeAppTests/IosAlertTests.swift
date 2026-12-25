@@ -67,6 +67,48 @@ final class IosAlertTests: HostedTestCase {
         try await assertOnScreen(screen, title: title, buttons: ["Cancel", "Remove"])
     }
 
+    /// The words don't fit side by side at the default text size, which an
+    /// iPhone app on a Mac keeps.
+    @MainActor
+    func testButtonsWhoseWordsDoNotFitStack() async throws {
+        let (first, second) = try await buttonFrames("Not yet", "I cut off this device")
+
+        XCTAssertLessThanOrEqual(second.maxY, first.minY)
+        XCTAssertEqual(second.width, first.width)
+    }
+
+    @MainActor
+    func testButtonsWhoseWordsFitStaySideBySide() async throws {
+        let (first, second) = try await buttonFrames("Cancel", "Remove")
+
+        XCTAssertEqual(second.minY, first.minY)
+        XCTAssertLessThanOrEqual(first.maxX, second.minX)
+    }
+
+    /// Where the two buttons of an alert that offers `first` and then `second`
+    /// show.
+    @MainActor
+    private func buttonFrames(
+        _ first: String,
+        _ second: String
+    ) async throws -> (CGRect, CGRect) {
+        let screen = try await HostedScreen.viewOnFakeHost(
+            IosAlert(
+                Text(verbatim: "Remove this library?"),
+                isPresented: .constant(true),
+                buttons: [
+                    IosAlertButton(Text(verbatim: first)),
+                    IosAlertButton(Text(verbatim: second)),
+                ]
+            ),
+            for: self
+        )
+        return try await (
+            screen.element(.button(first)).frame,
+            screen.element(.button(second)).frame
+        )
+    }
+
     @MainActor
     func testAnAlertThatFitsDoesNotScroll() async throws {
         let title = "The playlist could not be saved."

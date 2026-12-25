@@ -38,10 +38,9 @@ extension ShotScene {
                 message: Text("Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Remove"), preferred: true),
-                    IosAlertButton(Text("Cancel")),
-                ],
-                stacked: true
+                    IosAlertButton(Text("Not yet")),
+                    IosAlertButton(Text("I cut off this device"), preferred: true),
+                ]
             )
         },
         component("ios.component.alert.content") {

@@ -82,12 +82,11 @@ public struct DeviceCutOffAlert: View {
                     message: Text(verbatim: instruction.text),
                     isPresented: isPresented,
                     buttons: [
+                        IosAlertButton(Text("Not yet")),
                         IosAlertButton(Text("I cut off this device"), preferred: true) {
                             confirmCutOff(device)
                         },
-                        IosAlertButton(Text("Not yet")),
-                    ],
-                    stacked: true
+                    ]
                 )
             case .provider(_, let instruction, false):
                 IosAlert(
