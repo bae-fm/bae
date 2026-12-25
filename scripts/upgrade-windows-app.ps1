@@ -47,6 +47,66 @@ function Get-InstalledVersion {
     ([xml](Get-Content -Raw "$root/current/sq.version")).package.metadata.version
 }
 
+# Windows lists the processes that have a file or folder open. A program whose
+# working folder is the app's folder has that folder open.
+Add-Type -Namespace Bae -Name Files -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+static extern IntPtr CreateFileW(string name, uint access, uint share, IntPtr security,
+    uint disposition, uint flags, IntPtr template);
+[DllImport("kernel32.dll")]
+static extern bool CloseHandle(IntPtr handle);
+[DllImport("ntdll.dll")]
+static extern int NtQueryInformationFile(IntPtr file, IntPtr[] status, IntPtr[] information,
+    int length, int kind);
+
+// The ids of the processes that have the path open, none when nothing is there.
+public static long[] Users(string path) {
+    // Read attributes alone, shared with each other use. The flag opens a folder.
+    IntPtr file = CreateFileW(path, 0x80, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+    if (file == new IntPtr(-1)) {
+        int error = Marshal.GetLastWin32Error();
+        // No file or no folder of that name.
+        if (error == 2 || error == 3) return new long[0];
+        throw new System.ComponentModel.Win32Exception(error);
+    }
+    try {
+        // FileProcessIdsUsingFileInformation: the count of ids, then each id.
+        IntPtr[] information = new IntPtr[1024];
+        int status = NtQueryInformationFile(file, new IntPtr[2], information,
+            information.Length * IntPtr.Size, 47);
+        if (status < 0) throw new Exception(String.Format("The query failed with 0x{0:X8}.", status));
+        long[] ids = new long[(uint)information[0].ToInt64()];
+        for (int i = 0; i < ids.Length; i++) ids[i] = information[i + 1].ToInt64();
+        return ids;
+    } finally {
+        CloseHandle(file);
+    }
+}
+'@
+
+# One line for each process, other than this one, that has one of the paths open:
+# its name, start, command line and those paths.
+function Get-FileUsers([string[]]$Paths) {
+    $users = @{}
+    foreach ($path in $Paths) {
+        try {
+            foreach ($id in [Bae.Files]::Users($path)) {
+                if ($id -ne $PID) { $users[$id] += @($path.Substring($root.Length + 1)) }
+            }
+        } catch [System.ComponentModel.Win32Exception] {
+            # A file that is being deleted takes no new open.
+            "  $path could not be asked about: $($_.Exception.Message)"
+        }
+    }
+    foreach ($id in $users.Keys) {
+        $process = Get-CimInstance Win32_Process -Filter "ProcessId = $id"
+        $name = if ($process) {
+            '{0}, started {1:HH:mm:ss.fff}, {2}' -f $process.Name, $process.CreationDate, $process.CommandLine
+        } else { 'which has exited' }
+        "  process $id ($name) has open: $($users[$id] -join ', ')"
+    }
+}
+
 # The updater logs to Windows' event tracing, through the provider that its name,
 # bae-bridge, gives the GUID of.
 $work = (New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\upgrade-$Mode").FullName
@@ -77,6 +137,8 @@ $authority = Import-Certificate -FilePath "$work/authority.pem" -CertStoreLocati
 $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
 $original = [IO.File]::ReadAllBytes($hosts)
 $server = $null
+# Which processes had the app's files open, each second of the update.
+$record = [Collections.Generic.List[string]]::new()
 try {
     Add-Content $hosts "`r`n127.0.0.1 github.com api.github.com"
     $server = Start-Process python -PassThru -NoNewWindow -RedirectStandardError "$work/server.log" -ArgumentList @(
@@ -153,9 +215,15 @@ try {
                 $false
             }
         }
+        # Update.exe cannot move the app's folder while a program has it or a
+        # file in it open.
+        $paths = @("$root\current") +
+            @(Get-ChildItem -Recurse -Force "$root\current" | ForEach-Object FullName)
         Close-App $app
         # Update.exe runs the installed program once before it exits.
         Wait-For 60 "the update to $version to install" {
+            $record.Add("$(Get-Date -Format 'HH:mm:ss.fff'):")
+            foreach ($line in Get-FileUsers $paths) { $record.Add($line) }
             !(Get-Process -Name Update -ErrorAction SilentlyContinue | Where-Object Path -eq "$root\Update.exe") -and
                 (Test-Path "$root/current/sq.version") -and (Get-InstalledVersion) -eq $version
         }
@@ -182,6 +250,10 @@ try {
     if (Test-Path $updaterLog) { Get-Content $updaterLog | Write-Host }
     Get-Process -Name Update, $edition -ErrorAction SilentlyContinue |
         Format-Table Id, Path, StartTime | Out-String | Write-Host
+    if ($record.Count) {
+        Write-Host "The processes that had the app's files open after it closed, each second:"
+        $record | Write-Host
+    }
     Write-Host "The installed version is $(if (Test-Path "$root/current/sq.version") { Get-InstalledVersion })."
     if (Test-Path "$work/server.log") { Get-Content "$work/server.log" | Write-Host }
     throw
