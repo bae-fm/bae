@@ -9,10 +9,8 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::{
-    gpui_import_folder_tests::{
-        answer_owed_write, change_the_album_title, drop_on_the_cover, import_while_owed, searching,
-        take_the_picture, unreadable,
-    },
+    gpui_import_folder_tests::{drop_on_the_cover, searching, take_the_picture, unreadable},
+    gpui_import_write_wait_tests::{answer_owed_write, change_the_album_title, import_while_owed},
     import_folder_stage::{FolderStage, Reads, FIRST},
 };
 
