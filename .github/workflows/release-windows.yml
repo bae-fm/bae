@@ -10,6 +10,12 @@ name: Release Windows
 # and the full package and feed through which an installed copy updates itself,
 # so that a failed packing runs again without the build.
 #
+# vpk signs each program and DLL that has no trusted signature, its launcher,
+# Update.exe and Setup. A publishing run signs with the certificate of
+# WINDOWS_CODESIGN_PFX_BASE64 and WINDOWS_CODESIGN_PASSWORD. A run with `publish`
+# off reads neither secret: it signs with a certificate it makes and trusts on
+# that runner.
+#
 # With `publish` off, as it is unless the person sets it, a run builds the app,
 # starts its portable copy on a runner of each CPU and keeps it as the run's
 # artifacts. It sends nothing to Sentry and makes no release and no tag.
@@ -65,9 +71,12 @@ jobs:
         BAE_OAUTH_CONFIG: ${{ secrets.BAE_OAUTH_CONFIG }}
         BAE_DATADOG_SITE: ${{ secrets.BAE_DATADOG_SITE }}
         BAE_DATADOG_CLIENT_TOKEN: ${{ secrets.BAE_DATADOG_CLIENT_TOKEN }}
+        WINDOWS_CODESIGN_PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+        WINDOWS_CODESIGN_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
       run: >-
         scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
         BAE_OAUTH_CONFIG BAE_DATADOG_SITE BAE_DATADOG_CLIENT_TOKEN
+        WINDOWS_CODESIGN_PFX_BASE64 WINDOWS_CODESIGN_PASSWORD
 
   calculate-version:
     name: Calculate Version
@@ -250,11 +259,35 @@ jobs:
 
     - uses: ./.github/actions/install-vpk
 
+    # Signing takes the certificate from the runner's store by its thumbprint, so
+    # that no command line has the password.
+    - name: Import the signing certificate
+      if: inputs.publish
+      env:
+        PFX_BASE64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+        PASSWORD: ${{ secrets.WINDOWS_CODESIGN_PASSWORD }}
+      run: |
+        [IO.File]::WriteAllBytes("$env:RUNNER_TEMP/codesign.pfx", [Convert]::FromBase64String($env:PFX_BASE64))
+        $password = ConvertTo-SecureString $env:PASSWORD -AsPlainText -Force
+        $certificate = Import-PfxCertificate -FilePath "$env:RUNNER_TEMP/codesign.pfx" `
+          -CertStoreLocation Cert:/CurrentUser/My -Password $password | Where-Object HasPrivateKey
+        "THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+
+    - name: Make the run's signing certificate
+      if: ${{ !inputs.publish }}
+      run: |
+        $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=bae test run' `
+          -CertStoreLocation Cert:/CurrentUser/My
+        $null = Export-Certificate -Cert $certificate -FilePath "$env:RUNNER_TEMP/codesign.cer"
+        # The machine's store takes a root with no dialog.
+        $null = Import-Certificate -FilePath "$env:RUNNER_TEMP/codesign.cer" -CertStoreLocation Cert:/LocalMachine/Root
+        "THUMBPRINT=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+
     - name: Pack the app
       run: |
         Expand-Archive "$env:PRODUCT.zip" -DestinationPath folder
         ./scripts/pack-windows-app.ps1 -Edition $env:EDITION -Cpu $env:CPU -Version $env:VERSION `
-          -Folder "folder/$env:PRODUCT" -Icon bae.ico -Output dist
+          -Folder "folder/$env:PRODUCT" -Icon bae.ico -Thumbprint $env:THUMBPRINT -Output dist
         Get-ChildItem dist | Format-Table Length, Name
 
     - name: Check the packages
@@ -278,6 +311,38 @@ jobs:
           python scripts/check-bundled-licenses.py windows "$($package.Folder)/$($package.App)"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
         }
+
+    # Each program and DLL of Setup, the portable zip and the full package has a
+    # valid, timestamped signature of the run's certificate. vpk keeps the
+    # trusted signature that a file of the build's folder or of its own package
+    # came with.
+    - name: Check the signatures
+      run: |
+        $came = @{}
+        Get-ChildItem -Recurse -File "folder/$env:PRODUCT", "$env:RUNNER_TEMP/tools" -Include *.exe, *.dll |
+          ForEach-Object { $came[(Get-FileHash $_).Hash] = $true }
+        $files = @(Get-Item "dist/$env:PRODUCT-setup.exe") +
+          @(Get-ChildItem -Recurse -File checked -Include *.exe, *.dll)
+        $unsigned = 0
+        foreach ($file in $files) {
+          $signature = Get-AuthenticodeSignature $file
+          $signer = $signature.SignerCertificate
+          $kept = $came.ContainsKey((Get-FileHash $file).Hash)
+          Write-Host "$($signature.Status) $($signer.Subject) $($file.FullName)"
+          if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
+              ($signer.Thumbprint -ne $env:THUMBPRINT -and !$kept)) {
+            Write-Host "::error::$($file.FullName) lacks a timestamped signature of the run's certificate."
+            $unsigned++
+          }
+        }
+        if ($unsigned) { exit 1 }
+
+    - name: Remove the signing certificate
+      if: always()
+      run: |
+        Remove-Item "$env:RUNNER_TEMP/codesign.pfx" -ErrorAction SilentlyContinue
+        Get-ChildItem Cert:/CurrentUser/My, Cert:/LocalMachine/Root |
+          Where-Object Thumbprint -eq $env:THUMBPRINT | Remove-Item
 
     - uses: actions/upload-artifact@v7
       with:
