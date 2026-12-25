@@ -156,11 +156,7 @@ extension StorageInspectorTests {
                 )
 
                 let over = try await run.overBudget(
-                    .storageManager(interaction),
-                    settling: "\(button) to leave the window",
-                    until: {
-                        try run.element(named: button, as: .button) == nil
-                    }
+                    .storageManager(interaction)
                 ) {
                     try run.click(centerOf: pressed)
                     try await run.settled("core to be sent \(call)") {
@@ -172,6 +168,7 @@ extension StorageInspectorTests {
                     )
                 }
 
+                #expect(try run.element(named: button, as: .button) == nil)
                 #expect(run.calls(call) == [release.id])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

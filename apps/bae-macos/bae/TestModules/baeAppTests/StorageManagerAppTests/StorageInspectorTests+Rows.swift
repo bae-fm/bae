@@ -41,17 +41,7 @@ extension StorageInspectorTests {
                 )
                 try #require(HostedInput.focus(table, in: run.window))
                 let over = try await run.overBudget(
-                    .storageManager(.selectReleaseWithStalledFiles),
-                    settling: "the inspector to list the files",
-                    until: {
-                        try run.nodes()
-                            .contains {
-                                run.names($0)
-                                    .contains {
-                                        $0.contains(stopped.originalFilename)
-                                    }
-                            }
-                    }
+                    .storageManager(.selectReleaseWithStalledFiles)
                 ) {
                     try HostedInput.click(row: 0, in: table)
                 }

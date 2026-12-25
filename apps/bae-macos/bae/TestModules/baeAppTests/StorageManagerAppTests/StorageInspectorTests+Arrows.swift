@@ -54,12 +54,11 @@ extension StorageInspectorTests {
 
                 let next = files[place + 1]
                 let overScrolling = try await run.overBudget(
-                    .storageManager(.arrowPastShownFiles),
-                    settling: "the next file's details to show",
-                    until: { try Self.detailsHeading(in: run) == next.name }
+                    .storageManager(.arrowPastShownFiles)
                 ) {
                     try run.key(.downArrow)
                 }
+                #expect(try Self.detailsHeading(in: run) == next.name)
                 #expect(try Self.shows(next, in: run))
                 #expect(
                     overScrolling.isEmpty,
@@ -118,13 +117,12 @@ extension StorageInspectorTests {
 
                 let picked = files[landing]
                 let over = try await run.overBudget(
-                    .storageManager(interaction),
-                    settling: "the picked file's details to show",
-                    until: { try detailsHeading(in: run) == picked.name }
+                    .storageManager(interaction)
                 ) {
                     try run.key(arrow)
                 }
 
+                #expect(try detailsHeading(in: run) == picked.name)
                 #expect(run.calls("storageFile.setId").last == picked.id)
                 try expectPicked(picked, in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

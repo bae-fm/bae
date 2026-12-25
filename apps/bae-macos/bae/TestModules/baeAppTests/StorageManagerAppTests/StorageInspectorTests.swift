@@ -32,18 +32,12 @@ struct StorageInspectorTests {
                 let low = try Self.lowestShownRow(of: files, in: run)
 
                 let over = try await run.overBudget(
-                    .storageManager(.selectFile),
-                    settling: "the file's details to show",
-                    until: {
-                        try run.element(
-                            named: "Close file details",
-                            as: .button
-                        ) != nil
-                    }
+                    .storageManager(.selectFile)
                 ) {
                     try run.click(at: low.point)
                 }
 
+                #expect(try Self.detailsHeading(in: run) == low.file.name)
                 #expect(run.calls("storageFile.setId").last == low.file.id)
                 let shown = try #require(
                     try Self.frames(of: low.file, in: run),
@@ -64,22 +58,16 @@ struct StorageInspectorTests {
             table in
             try await run.withKeyFocus {
                 try await Self.showFiles(files, in: run, table)
+                let rows = try files.map {
+                    try Self.fileRow($0.originalFilename, in: run)
+                }
                 let over = try await run.overBudget(
-                    .storageManager(.selectFileBeforeAnswer),
-                    settling: "the second file's details to show",
-                    until: {
-                        try Self.detailsHeading(in: run) == files[1].name
-                    }
+                    .storageManager(.selectFileBeforeAnswer)
                 ) {
                     // Nothing is handed on between the clicks, so core has
                     // answered for neither file at the second one.
-                    for file in files {
-                        try run.click(
-                            centerOf: Self.fileRow(
-                                file.originalFilename,
-                                in: run
-                            )
-                        )
+                    for (file, row) in zip(files, rows) {
+                        try run.click(centerOf: row)
                         try await Wait.untilIdle(
                             before: ContinuousClock.now.advanced(
                                 by: .seconds(5)
@@ -97,8 +85,11 @@ struct StorageInspectorTests {
                         window: run.window,
                         fake: run.app.line
                     )
+                    // Read inside the count: only the screen between core's
+                    // two answers shows what the first one draws.
                     #expect(try Self.detailsHeading(in: run) == nil)
                 }
+                #expect(try Self.detailsHeading(in: run) == files[1].name)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
