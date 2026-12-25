@@ -46,6 +46,9 @@ public struct MacModalHeader<Buttons: View>: View {
             content
             MacDivider()
         }
+        // A title that wraps starts where the header does, whatever the view
+        // that presents the modal does with its own lines.
+        .multilineTextAlignment(.leading)
         .countsLayout(countsBody)
     }
 

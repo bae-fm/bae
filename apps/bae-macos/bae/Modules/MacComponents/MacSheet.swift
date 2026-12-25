@@ -157,6 +157,9 @@ public struct MacSheet<Content: View, Footer: View>: View {
             header == nil ? ThemeSpace.group : ThemeSpace.edge + ThemeSpace.line
         )
         .frame(width: width, alignment: .leading)
+        // Text that wraps starts where the sheet does, whatever the view that
+        // presents the sheet does with its own lines.
+        .multilineTextAlignment(.leading)
         .modifier(SheetName(title: header?.title))
         .background(Theme.surfaceElevated)
         .presentationBackground(.clear)

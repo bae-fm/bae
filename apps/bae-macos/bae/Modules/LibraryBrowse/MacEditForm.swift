@@ -19,6 +19,9 @@ struct MacEditForm<Content: View>: View {
         .padding(.horizontal, ThemeSpace.section)
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Text that wraps starts where the form does, whatever the view that
+        // presents the sheet does with its own lines.
+        .multilineTextAlignment(.leading)
         .stoppingAlignmentQuestions()
         .countsLayout(countsBody)
     }
