@@ -8,9 +8,10 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::SelectableText;
 use bae_gpui_form_fields::{EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
-    div, point, px, rgb, size, App, AppContext, Context, Entity, HighlightStyle, Hsla, IntoElement,
-    Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement,
-    Pixels, PlatformInput, Point, Render, Styled, StyledText, TextAlign, TextLayout, Window,
+    div, point, px, rgb, size, App, AppContext, Bounds, Context, Entity, HighlightStyle, Hsla,
+    IntoElement, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
+    ParentElement, Pixels, PlatformInput, Point, Render, Styled, StyledText, TextAlign, TextLayout,
+    Window,
 };
 
 use crate::{
@@ -308,15 +309,24 @@ impl Render for Colored {
     }
 }
 
-/// Checks that the boxes of `range` of `text`, `width` wide, cover the letters that are painted
-/// in the color of the range and leave out the others.
-fn assert_boxes_cover(text: &'static str, range: Range<usize>, width: Option<Pixels>) {
+/// What a [`Colored`] paints, and the boxes its layout gives for the range.
+fn painted_boxes(
+    text: &'static str,
+    range: Range<usize>,
+    width: Option<Pixels>,
+) -> (Painted, Vec<Bounds<Pixels>>) {
     let layout = Rc::new(RefCell::new(None));
     let shared = layout.clone();
     let painted = Painter::new()
         .paint(|_, cx| cx.new(|_| Colored { text, range: range.clone(), width, layout: shared }));
     let layout = layout.borrow().clone().expect("the text rendered");
-    let boxes = layout.range_bounds(range.clone());
+    (painted, layout.range_bounds(range))
+}
+
+/// Checks that the boxes of `range` of `text`, `width` wide, cover the letters that are painted
+/// in the color of the range and leave out the others.
+fn assert_boxes_cover(text: &'static str, range: Range<usize>, width: Option<Pixels>) {
+    let (painted, boxes) = painted_boxes(text, range, width);
     let red = Hsla::from(rgb(0xff0000));
     let mut colored = 0;
     for letter in &painted.sprites {
@@ -337,6 +347,14 @@ fn the_boxes_of_a_range_are_over_its_letters() {
     // A word on the second line.
     let width = px(paint("אבג דהו\nזחט יכל", None).quads[0].bounds.size.width.as_f32() / SCALE);
     assert_boxes_cover("אבג דהו זחט יכל", 21..27, Some(width));
+}
+
+#[test]
+fn the_first_box_of_a_range_has_its_first_letter() {
+    // From the "ג" up to the "a", which is left of it.
+    let (_, boxes) = painted_boxes("אבג abc", 4..8, None);
+    assert_eq!(boxes.len(), 2, "{boxes:?}");
+    assert!(boxes[0].left() > boxes[1].left(), "{boxes:?}");
 }
 
 /// A field without the focus in a box 100 points wide.

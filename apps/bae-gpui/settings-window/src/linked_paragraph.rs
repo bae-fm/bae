@@ -129,9 +129,6 @@ impl Element for LinkedText {
         for (link, (range, url)) in self.links.iter().enumerate() {
             let name: SharedString = self.text[range.clone()].to_owned().into();
             // A link that wraps, or whose words run in both directions, has several boxes.
-            let first_letter = range.start..self.text.ceil_char_boundary(range.start + 1);
-            let first_letter =
-                layout.range_bounds(first_letter).first().map(|letter| letter.center());
             for (part, place) in layout.range_bounds(range.clone()).into_iter().enumerate() {
                 let (open, url) = (self.open.clone(), url.clone());
                 let id = ElementId::from((ElementId::from(self.id), format!("link-{link}-{part}")));
@@ -144,9 +141,9 @@ impl Element for LinkedText {
                         .size_full()
                         .on_hover(move |over, _, cx| hover(link, *over, cx)),
                 );
-                // The box with the link's first letter names it and takes Tab; the others only
-                // click.
-                let mut control = if first_letter.is_some_and(|letter| place.contains(&letter)) {
+                // The first box has the link's first letter: it names the link and takes Tab; the
+                // others only click.
+                let mut control = if part == 0 {
                     let control = LinkControl {
                         id,
                         name: name.clone(),

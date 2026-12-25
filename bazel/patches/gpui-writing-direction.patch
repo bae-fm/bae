@@ -2,7 +2,7 @@ Lay out, wrap, style, cut and click right to left text by the places of its glyp
 platforms then list the glyphs of a line from left to right.
 
 diff --git a/src/elements/text.rs b/src/elements/text.rs
-index 82beec8..09b81d9 100644
+index 82beec8..8113167 100644
 --- a/src/elements/text.rs
 +++ b/src/elements/text.rs
 @@ -2,7 +2,7 @@ use crate::{
@@ -112,7 +112,7 @@ index 82beec8..09b81d9 100644
                  match line.index_for_position(position_within_line, line_height) {
                      Ok(index_within_line) => return Ok(line_start_ix + index_within_line),
                      Err(index_within_line) => return Err(line_start_ix + index_within_line),
-@@ -996,13 +1010,52 @@ impl TextLayout {
+@@ -996,13 +1010,53 @@ impl TextLayout {
                  continue;
              } else {
                  let ix_within_line = index - line_start_ix;
@@ -131,7 +131,8 @@ index 82beec8..09b81d9 100644
      }
  
 +    /// The boxes of the words of the bytes of `range`, where they are painted: one for each
-+    /// unbroken stretch of them on each line, line by line and from left to right.
++    /// unbroken stretch of them on each line, line by line. The first box has the range's first
++    /// letter.
 +    pub fn range_bounds(&self, range: Range<usize>) -> Vec<Bounds<Pixels>> {
 +        let element_state = self.0.borrow();
 +        let element_state = element_state
@@ -166,7 +167,7 @@ index 82beec8..09b81d9 100644
      /// Retrieve the layout for the line containing the given byte index.
      pub fn line_layout_for_index(&self, index: usize) -> Option<Arc<WrappedLineLayout>> {
          let element_state = self.0.borrow();
-@@ -1071,11 +1124,7 @@ impl TextLayout {
+@@ -1071,11 +1125,7 @@ impl TextLayout {
  
          for wrapped in self.0.borrow().as_ref().unwrap().lines.iter() {
              let mut seen = 0;
@@ -451,7 +452,7 @@ index 1697f86..4c2a161 100644
                      &mut |range, origin, width, style, window| {
                          strokes.push((range, origin, width, *style));
 diff --git a/src/text_system/line_layout.rs b/src/text_system/line_layout.rs
-index 3db16bf..4866f2d 100644
+index 3db16bf..1c3d2bf 100644
 --- a/src/text_system/line_layout.rs
 +++ b/src/text_system/line_layout.rs
 @@ -1,4 +1,7 @@
@@ -567,7 +568,7 @@ index 3db16bf..4866f2d 100644
              .dedup_by(|(_, previous_index, ..), (_, index, ..)| previous_index == index)
              .peekable();
  
-@@ -471,6 +511,194 @@ impl LineLayout {
+@@ -471,6 +511,198 @@ impl LineLayout {
  
          boundaries
      }
@@ -587,16 +588,20 @@ index 3db16bf..4866f2d 100644
 +    }
 +
 +    /// The left and right edge of each unbroken stretch of glyphs whose indices are in `range`,
-+    /// from left to right. A right to left word can put the letters of a range in several.
-+    pub(crate) fn stretches(&self, range: Range<usize>) -> SmallVec<[Range<Pixels>; 1]> {
-+        let mut stretches: SmallVec<[Range<Pixels>; 1]> = SmallVec::new();
++    /// from left to right, each with the first of its indices. A right to left word can put the
++    /// letters of a range in several.
++    pub(crate) fn stretches(&self, range: Range<usize>) -> SmallVec<[(usize, Range<Pixels>); 1]> {
++        let mut stretches: SmallVec<[(usize, Range<Pixels>); 1]> = SmallVec::new();
 +        let mut unbroken = false;
 +        for (_, glyph, end) in self.glyphs_with_ends() {
 +            let inside = range.contains(&glyph.index);
 +            if inside {
 +                match stretches.last_mut() {
-+                    Some(stretch) if unbroken => stretch.end = end,
-+                    _ => stretches.push(glyph.position.x..end),
++                    Some((first, stretch)) if unbroken => {
++                        *first = (*first).min(glyph.index);
++                        stretch.end = end;
++                    }
++                    _ => stretches.push((glyph.index, glyph.position.x..end)),
 +                }
 +            }
 +            unbroken = inside;
@@ -608,7 +613,7 @@ index 3db16bf..4866f2d 100644
 +    pub(crate) fn width_of(&self, range: Range<usize>) -> Pixels {
 +        self.stretches(range)
 +            .into_iter()
-+            .fold(px(0.), |width, stretch| width + (stretch.end - stretch.start))
++            .fold(px(0.), |width, (_, stretch)| width + (stretch.end - stretch.start))
 +    }
 +
 +    /// This line with the glyphs of each wrapped line after those of the line before it, and the
@@ -762,7 +767,7 @@ index 3db16bf..4866f2d 100644
  }
  
  /// A line of text that has been wrapped to fit a given width
-@@ -484,6 +712,16 @@ pub struct WrappedLineLayout {
+@@ -484,6 +716,16 @@ pub struct WrappedLineLayout {
  
      /// The width of the line, if it was wrapped
      pub wrap_width: Option<Pixels>,
@@ -779,7 +784,7 @@ index 3db16bf..4866f2d 100644
  }
  
  /// A boundary at which a line was wrapped
-@@ -573,42 +811,40 @@ impl WrappedLineLayout {
+@@ -573,42 +815,40 @@ impl WrappedLineLayout {
          closest: bool,
      ) -> Result<usize, usize> {
          let wrapped_line_ix = (position.y / line_height) as usize;
@@ -848,7 +853,7 @@ index 3db16bf..4866f2d 100644
          } else {
              if closest {
                  Ok(self
-@@ -619,22 +855,75 @@ impl WrappedLineLayout {
+@@ -619,22 +859,76 @@ impl WrappedLineLayout {
                  // the line's width, so the row can extend past where `index_for_x` has glyphs.
                  self.unwrapped_layout
                      .index_for_x(position_in_unwrapped_line.x)
@@ -893,18 +898,19 @@ index 3db16bf..4866f2d 100644
 +    }
 +
 +    /// The boxes of the words of `range`, one for each unbroken stretch of them on each line, line
-+    /// by line and from left to right, from the left edge of the line.
++    /// by line, from the left edge of the line. The first box has the range's first letter.
 +    pub(crate) fn range_boxes(
 +        &self,
 +        range: Range<usize>,
 +        line_height: Pixels,
 +    ) -> Vec<(usize, Bounds<Pixels>)> {
-+        let stretches = self.unwrapped_layout.stretches(range);
++        let mut stretches = self.unwrapped_layout.stretches(range);
++        stretches.sort_by_key(|&(first, _)| first);
 +        let mut boxes = Vec::new();
 +        for line in 0..=self.wrap_boundaries.len() {
 +            let start = self.line_start_x(line);
 +            let end = self.words_end_x(line);
-+            for stretch in &stretches {
++            for (_, stretch) in &stretches {
 +                let (left, right) = (stretch.start.max(start), stretch.end.min(end));
 +                if left < right {
 +                    let origin = point(left - start, line_height * line);
@@ -931,7 +937,7 @@ index 3db16bf..4866f2d 100644
              .chain([self.len()])
              .enumerate();
          for (ix, line_end_ix) in line_end_indices {
-@@ -645,8 +934,7 @@ impl WrappedLineLayout {
+@@ -645,8 +939,7 @@ impl WrappedLineLayout {
                  line_start_ix = line_end_ix;
                  continue;
              } else {
@@ -941,7 +947,7 @@ index 3db16bf..4866f2d 100644
                  return Some(point(x, line_y));
              }
          }
-@@ -838,21 +1126,7 @@ impl LineLayoutCache {
+@@ -838,21 +1131,7 @@ impl LineLayoutCache {
              drop(state);
              let text = SharedString::from(text);
              let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
@@ -964,7 +970,7 @@ index 3db16bf..4866f2d 100644
              let key = Arc::new(CacheKey {
                  text,
                  font_size,
-@@ -873,6 +1147,71 @@ impl LineLayoutCache {
+@@ -873,6 +1152,71 @@ impl LineLayoutCache {
          }
      }
  
@@ -1036,7 +1042,7 @@ index 3db16bf..4866f2d 100644
      pub fn layout_line<Text>(
          &self,
          text: Text,
-@@ -911,9 +1250,8 @@ impl LineLayoutCache {
+@@ -911,9 +1255,8 @@ impl LineLayoutCache {
              layout
          } else {
              let text = SharedString::from(text);
