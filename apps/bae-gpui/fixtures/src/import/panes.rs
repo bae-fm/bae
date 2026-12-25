@@ -2,30 +2,31 @@
 
 use bae_gpui_bae_kit::{
     bridge_edition_terms, bridge_media_terms, BridgeAlbumLine, BridgeArtistField, BridgeAudioFile,
-    BridgeAudioFormat, BridgeBarcodeRow, BridgeCandidateAction, BridgeCandidateDraftSummary,
-    BridgeCandidateImages, BridgeCandidateImportStatus, BridgeCandidateLiveState,
-    BridgeCandidatePanePlacement, BridgeCandidateStage, BridgeCandidateTracks,
-    BridgeCandidateUnplayedFiles, BridgeCoverImageSource, BridgeCredited, BridgeDraftAlbum,
-    BridgeDraftReleaseLines, BridgeDurationClock, BridgeDurationUnits, BridgeEditionLabel,
-    BridgeExistingPerson, BridgeFactTerm, BridgeFileAudition, BridgeFolderCandidate,
+    BridgeBarcodeRow, BridgeCandidateAction, BridgeCandidateDraftSummary, BridgeCandidateImages,
+    BridgeCandidateImportStatus, BridgeCandidateLiveState, BridgeCandidatePanePlacement,
+    BridgeCandidateStage, BridgeCandidateTracks, BridgeCandidateUnplayedFiles,
+    BridgeCoverImageSource, BridgeDraftAlbum, BridgeDraftReleaseLines, BridgeDurationUnits,
+    BridgeEditionLabel, BridgeFactTerm, BridgeFileAudition, BridgeFolderCandidate,
     BridgeFolderCheck, BridgeFolderImageFocus, BridgeFolderImageNeighbors, BridgeFolderImages,
     BridgeImportCandidateHead, BridgeImportStep, BridgeInvalidCandidateFiles, BridgeLabelRow,
     BridgeLeftOutAudio, BridgeLibraryAlbumLinks, BridgeLibraryAlbumMatch, BridgeLibraryStatus,
-    BridgeListPlace, BridgeLookupCatalog, BridgeLookupRef, BridgeMappingContainer,
-    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingImage, BridgeMappingRole,
-    BridgeMediaCount, BridgeMedium, BridgeMediumSide, BridgeMetadataPresentation,
-    BridgeMetadataProvenance, BridgeNeedsYouReason, BridgePackaging, BridgePeopleStanding,
-    BridgePersonAssignment, BridgePersonStanding, BridgePressingFacts, BridgePressingLink,
+    BridgeListPlace, BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFile, BridgeMappingFileRow,
+    BridgeMappingImage, BridgeMappingRole, BridgeMediaCount, BridgeMedium,
+    BridgeMetadataPresentation, BridgeMetadataProvenance, BridgeNeedsYouReason, BridgePackaging,
+    BridgePeopleStanding, BridgePersonStanding, BridgePressingFacts, BridgePressingLink,
     BridgePressingOffers, BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit,
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
-    BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
+    BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSheetGroup,
     BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_fake_core::{FakeCandidate, FakeInvalidFolder, FakeReleaseEditSnapshot};
+
+use crate::{
+    album::editor::{clock, credit, sheet_of_discs},
+    cd_flac,
+};
 
 use super::rows::{
     album_line, draft_offers, folder_picture, harbor_waltz, imported_release, music_brainz_record,
@@ -55,44 +56,15 @@ fn northbound_lightbox() -> BridgeFolderImages {
 
 fn flac(layout: BridgeSourceAudioLayout) -> BridgeSourceAudioSummary {
     BridgeSourceAudioSummary::Uniform {
-        descriptor: BridgeSourceAudioDescriptor {
-            layout,
-            format: BridgeAudioFormat {
-                codec: "FLAC".into(),
-                sample_rate_hz: 44_100,
-                bits_per_sample: Some(16),
-                bitrate_kbps: None,
-                channels: 2,
-            },
-        },
-    }
-}
-
-fn clock(seconds: u32) -> BridgeDurationClock {
-    BridgeDurationClock {
-        negative: false,
-        hours: None,
-        minutes: seconds / 60,
-        seconds: seconds % 60,
+        descriptor: BridgeSourceAudioDescriptor { layout, format: cd_flac() },
     }
 }
 
 /// The library artist `name`, as the pane's read answers its field of one.
 fn library_artist(name: &str) -> BridgeArtistField {
-    let artist = BridgeExistingPerson {
-        person_id: name.into(),
-        name: name.into(),
-        sort_name: None,
-        musicbrainz_artist_id: None,
-        discogs_artist_id: None,
-    };
-    let artist = BridgePersonAssignment::Picked { artist, credit_name: None };
     BridgeArtistField {
         standing: BridgePeopleStanding::Library,
-        credits: vec![BridgeStandingCredit {
-            credited: BridgeCredited { artist, join: None },
-            standing: BridgePersonStanding::Library { image: None },
-        }],
+        credits: vec![credit(name, BridgePersonStanding::Library { image: None })],
     }
 }
 
@@ -188,10 +160,10 @@ fn blank_pressing() -> BridgeRawPressingEdit {
 struct Track {
     file: &'static str,
     title: &'static str,
-    seconds: u32,
+    seconds: u64,
 }
 
-const fn track(file: &'static str, title: &'static str, seconds: u32) -> Track {
+const fn track(file: &'static str, title: &'static str, seconds: u64) -> Track {
     Track { file, title, seconds }
 }
 
@@ -244,7 +216,7 @@ fn playable_file(name: &str, size: u64) -> BridgeMappingFile {
 fn row(
     number: usize,
     title: &str,
-    seconds: u32,
+    seconds: u64,
     file: Option<BridgeAudioFile>,
     source: BridgeTrackSource,
     audition: BridgeTrackAudition,
@@ -550,43 +522,12 @@ pub fn untitled() -> FakeCandidate {
     built
 }
 
-/// The sheet of disc `disc` of Field Recordings, which plays `audio` or names audio that the
-/// folder lacks.
+/// The sheet of disc `disc` of the two of Field Recordings, which plays `audio` or names audio
+/// that the folder lacks.
 fn sheet(disc: u32, audio: Option<&str>) -> BridgeSheetGroup {
-    let line = BridgeSheetReferenceOptions {
-        file_reference: format!("Field Recordings CD{disc}.flac"),
-        bound: audio
-            .map(|audio| BridgeMappingContainer { file_id: audio.into(), name: audio.into() }),
-        options: Vec::new(),
-    };
-    let (bound, bound_audio, unbound_references) = match line.bound.clone() {
-        Some(container) => (
-            BridgeSheetBound::Describes { container },
-            BridgeSheetLines::One { reference: line },
-            BridgeSheetLines::None,
-        ),
-        None => (
-            BridgeSheetBound::Unresolved { requested: vec![line.file_reference.clone()] },
-            BridgeSheetLines::None,
-            BridgeSheetLines::One { reference: line },
-        ),
-    };
-    let choices: Vec<_> = (1..=2)
-        .map(|disc| BridgeSheetSideChoice {
-            side: BridgeMediumSide { medium: disc, side: 1 },
-            heading: BridgeTrackSide::Disc { disc },
-        })
-        .collect();
     let name = format!("Field Recordings CD{disc}.cue");
-    BridgeSheetGroup {
-        sheet_id: name.clone(),
-        name,
-        bound,
-        bound_audio,
-        unbound_references,
-        assigned: Some(choices[disc as usize - 1].clone()),
-        side_choices: choices,
-    }
+    let file_reference = format!("Field Recordings CD{disc}.flac");
+    sheet_of_discs(disc, 1..=2, &name, &file_reference, audio)
 }
 
 /// Field Recordings: two CD sheets, the first bound to its audio and carving three tracks, the
@@ -604,7 +545,7 @@ pub fn field_recordings() -> FakeCandidate {
             index: number as u32 - 1,
         };
         let source = BridgeTrackSource::SheetSlice { start: clock(from) };
-        let samples = |seconds: u32| u64::from(seconds) * 44_100;
+        let samples = |seconds: u64| seconds * 44_100;
         let audition = preview(audio, samples(from), Some(samples(start)));
         row(number, title, seconds, Some(file), source, audition)
     });

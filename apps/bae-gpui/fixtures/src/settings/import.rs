@@ -10,9 +10,8 @@ use bae_gpui_fake_core::{with_storage, FakeBridgeHost, FakeLibrary};
 /// The made-up key that a library with a saved one keeps.
 pub const SAVED_KEY: &str = "3f9c0d1e7a2b45c8";
 
-/// A library synced to S3, so that it shows where imports go.
-pub fn synced_library() -> FakeLibrary {
-    let mut library = FakeLibrary::new("library-1");
+/// Has `library` sync to S3, so that it shows where imports go.
+pub(crate) fn sync_to_s3(library: &mut FakeLibrary) {
     library.seed = Ok(with_storage(BridgeRecordedStorage {
         location: Some(BridgeStorageLocation::S3 {
             bucket: "my-bucket".into(),
@@ -22,6 +21,12 @@ pub fn synced_library() -> FakeLibrary {
         }),
         access: None,
     }));
+}
+
+/// A library synced to S3, so that it shows where imports go.
+pub fn synced_library() -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    sync_to_s3(&mut library);
     library
 }
 

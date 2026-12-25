@@ -1,7 +1,7 @@
 //! The open album that the editor boards draw behind the release editor, and the release the
 //! editor opens on.
 
-use std::sync::Arc;
+use std::{ops::RangeInclusive, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumLine, BridgeArtistField, BridgeBarcodeRow, BridgeCatalog, BridgeCoverChoice,
@@ -262,7 +262,7 @@ fn label(name: &str, catalog_number: &str, place: BridgeListPlace) -> BridgeLabe
     }
 }
 
-fn credit(name: &str, standing: BridgePersonStanding) -> BridgeStandingCredit {
+pub(crate) fn credit(name: &str, standing: BridgePersonStanding) -> BridgeStandingCredit {
     let artist = BridgeExistingPerson {
         person_id: name.into(),
         name: name.into(),
@@ -274,7 +274,7 @@ fn credit(name: &str, standing: BridgePersonStanding) -> BridgeStandingCredit {
     BridgeStandingCredit { credited: BridgeCredited { artist, join: None }, standing }
 }
 
-fn clock(seconds: u64) -> BridgeDurationClock {
+pub(crate) fn clock(seconds: u64) -> BridgeDurationClock {
     BridgeDurationClock::of_length(seconds * 1000)
 }
 
@@ -323,8 +323,20 @@ fn file(name: &str, size: u64, role: BridgeMappingRole) -> BridgeMappingFileRow 
 
 /// A sheet on disc `disc` whose one FILE line plays `audio`, or none.
 pub fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
+    sheet_of_discs(disc, disc..=disc, name, "disc.wav", audio)
+}
+
+/// [`sheet`] on a release whose discs `discs` the person can give it, with a FILE line that
+/// names `file_reference`.
+pub(crate) fn sheet_of_discs(
+    disc: u32,
+    discs: RangeInclusive<u32>,
+    name: &str,
+    file_reference: &str,
+    audio: Option<&str>,
+) -> BridgeSheetGroup {
     let line = BridgeSheetReferenceOptions {
-        file_reference: "disc.wav".into(),
+        file_reference: file_reference.into(),
         bound: audio
             .map(|audio| BridgeMappingContainer { file_id: audio.into(), name: audio.into() }),
         options: Vec::new(),
@@ -341,7 +353,7 @@ pub fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
             BridgeSheetLines::One { reference: line },
         ),
     };
-    let choice = BridgeSheetSideChoice {
+    let choice = |disc| BridgeSheetSideChoice {
         side: BridgeMediumSide { medium: disc, side: 1 },
         heading: BridgeTrackSide::Disc { disc },
     };
@@ -351,7 +363,7 @@ pub fn sheet(disc: u32, name: &str, audio: Option<&str>) -> BridgeSheetGroup {
         bound,
         bound_audio,
         unbound_references,
-        assigned: Some(choice.clone()),
-        side_choices: vec![choice],
+        assigned: Some(choice(disc)),
+        side_choices: discs.map(choice).collect(),
     }
 }

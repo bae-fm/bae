@@ -13,19 +13,21 @@ use bae_gpui_bae_kit::{
     BridgeImportFastValue, BridgeImportFastValueChange, BridgeImportListCount,
     BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
     BridgeImportListRequest, BridgeImportListView, BridgeImportListViewChange,
-    BridgeImportQueueSummary, BridgeLookupCatalog, BridgeLookupCatalogSetting, BridgePendingFilter,
-    BridgePendingFilterEntry, BridgePictureFit, BridgeRecordedStorage, BridgeReleaseUploadTransfer,
-    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
-    BridgeSingleSelection, BridgeSourceAvailability, BridgeStorageLocation, BridgeSyncIndicator,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeTriageTab,
+    BridgeImportQueueSummary, BridgeLookupCatalog, BridgePendingFilter, BridgePendingFilterEntry,
+    BridgePictureFit, BridgeReleaseUploadTransfer, BridgeSelectionActionProgress,
+    BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeSourceAvailability,
+    BridgeSyncIndicator, BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeTriageTab,
     BridgeTriageTabCounts, BridgeUnwatchedCause, BridgeUnwatchedReason, BridgeUploadBar,
     BridgeWatchedFolder, BridgeWatchedFolderScanStatus,
 };
 use bae_gpui_fake_core::{
-    with_storage, FakeBridgeHost, FakeCandidate, FakeCandidates, FakeImportListPage, FakeLibrary,
+    FakeBridgeHost, FakeCandidate, FakeCandidates, FakeImportListPage, FakeLibrary,
 };
 
-use crate::{board_picture_bytes, main_window};
+use crate::{
+    board_picture_bytes, main_window,
+    settings::import::{set_catalogs, set_key_status, sync_to_s3},
+};
 
 pub use find_online::{copper_sky, low_tide_hours_matches, winter_kitchen, Matches};
 pub use panes::{
@@ -82,25 +84,10 @@ fn page(rows: Vec<BridgeImportListItem>) -> FakeImportListPage {
 /// the boards.
 fn library() -> FakeLibrary {
     let mut library = main_window::library();
-    library.seed = Ok(with_storage(BridgeRecordedStorage {
-        location: Some(BridgeStorageLocation::S3 {
-            bucket: "my-bucket".into(),
-            region: "us-east-1".into(),
-            endpoint: None,
-            profile: None,
-        }),
-        access: None,
-    }));
-    let config = library.config.as_mut().expect("the fixture has settings");
-    config.lookup_catalogs = [BridgeLookupCatalog::MusicBrainz, BridgeLookupCatalog::Discogs]
-        .map(|catalog| BridgeLookupCatalogSetting {
-            catalog,
-            availability: BridgeSourceAvailability::On,
-            can_change: true,
-        })
-        .into();
-    config.discogs_token_status = BridgeDiscogsTokenStatus::Valid;
-    config.discogs_usable = true;
+    sync_to_s3(&mut library);
+    let on = (BridgeSourceAvailability::On, true);
+    set_catalogs(&mut library, on, on);
+    set_key_status(&mut library, BridgeDiscogsTokenStatus::Valid);
     for (name, art) in PICTURES {
         let source = BridgeCoverImageSource::Local { file: rows::scanned(name) };
         library.images.answer_picture_at_every_size(&source, Ok(Some(board_picture_bytes(art))));
@@ -190,11 +177,8 @@ pub fn imported() -> FakeLibrary {
     let candidate = panes::northbound_imported();
     let mut library = open_folder(Northbound::Identified, FoundList::Matches, folder, candidate);
     let release = rows::imported_release(folder);
+    main_window::answer_cover(&library, "Northbound");
     let cover = main_window::cover("Northbound");
-    let source = BridgeCoverImageSource::Library { image: cover.clone() };
-    library
-        .images
-        .answer_picture_at_every_size(&source, Ok(Some(board_picture_bytes("Northbound"))));
     library.release_edit =
         Mutex::new(Some((release.release_id.clone(), panes::northbound_release(cover))));
     let bar = BridgeUploadBar { bytes_done: 10_900_000, bytes_total: 36_400_000, fraction: 0.3 };
@@ -270,9 +254,8 @@ pub fn unreadable_list() -> FakeLibrary {
 
 /// Takes the Discogs key away, so that the library asks MusicBrainz alone.
 pub fn remove_discogs_key(library: &mut FakeLibrary) {
+    set_key_status(library, BridgeDiscogsTokenStatus::NotConfigured);
     let config = library.config.as_mut().expect("the fixture has settings");
-    config.discogs_token_status = BridgeDiscogsTokenStatus::NotConfigured;
-    config.discogs_usable = false;
     for setting in &mut config.lookup_catalogs {
         if setting.catalog == BridgeLookupCatalog::Discogs {
             setting.availability = BridgeSourceAvailability::NotConfigured;
