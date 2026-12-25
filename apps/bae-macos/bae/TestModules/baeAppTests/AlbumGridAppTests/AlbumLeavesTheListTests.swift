@@ -299,6 +299,63 @@ struct AlbumLeavesTheListTests {
 }
 
 extension AlbumLeavesTheListTests {
+    @Test(
+        "An album that two artists share keeps both cards while a read of the list has failed"
+    )
+    func aSharedAlbumKeepsBothCardsAfterAFailedRead() async throws {
+        let first = (1...7).map { Self.row($0) }
+        let second = (7...20).map { Self.row($0) }
+        let handle = FakeAppHandle(
+            albumRows: first + second,
+            albumSections: [
+                Self.section("1", firstPosition: 0, albumCount: 7),
+                Self.section("2", firstPosition: 7, albumCount: 14),
+            ],
+            albumChange: .list
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle,
+            minimumCardRows: 1
+        ) { run in
+            try await run.groupByArtist()
+            var steps = 0
+            while Self.cardsOnScreen(of: 7, in: run).count < 2, steps < 30 {
+                try await run.scroll(by: 100)
+                steps += 1
+            }
+            try await run.settled("core to place the card on top")
+            try #require(Self.cardsOnScreen(of: 7, in: run).count == 2)
+
+            let albums = try #require(run.handle.albumArea)
+            albums.failListCounts(
+                BridgeError.Diagnostic(category: .database, detail: "locked")
+            )
+            try await run.handOn(read: "AlbumsListCountSubscription")
+            albums.changeList(
+                rows: [Self.row(100)] + first + second,
+                sections: [
+                    Self.section("1", firstPosition: 0, albumCount: 8),
+                    Self.section("2", firstPosition: 8, albumCount: 14),
+                ]
+            )
+            try await run.handOn(read: "AlbumsListViewSubscription")
+
+            let cards = Self.cardsOnScreen(of: 7, in: run)
+            #expect(
+                cards.keys.sorted() == [
+                    #"album("leaving-7", sectionId: Optional("artist-1"))"#,
+                    #"album("leaving-7", sectionId: Optional("artist-2"))"#,
+                ]
+            )
+            let origins = cards.values.map(\.origin)
+            #expect(Set(origins.map { "\($0)" }).count == 2)
+        }
+    }
+}
+
+extension AlbumLeavesTheListTests {
     /// Which of a write's reads answers first: core's place of the card on
     /// top, the grid's rows, or the artists' groups.
     enum Earlier: String, CaseIterable, CustomTestStringConvertible {
@@ -348,6 +405,19 @@ extension AlbumLeavesTheListTests {
         #expect(changed.after.anchor == changed.before.anchor)
         #expect(abs(after - before) < 0.5)
         #expect(changed.moved.isEmpty, "moved at offsets \(changed.moved)")
+    }
+
+    /// The frames of the cards of `row(number)` wholly on screen in the
+    /// grid's last pass, by slot name.
+    private static func cardsOnScreen(
+        of number: Int,
+        in run: GridWindow
+    ) -> [String: CGRect] {
+        guard let pass = run.recording.passes().last else { return [:] }
+        return pass.slots.filter {
+            pass.albums[$0.key] == "leaving-\(number)"
+                && pass.visible.contains($0.value)
+        }
     }
 
     /// Where the card of `row(number)` stands on screen in `pass`.

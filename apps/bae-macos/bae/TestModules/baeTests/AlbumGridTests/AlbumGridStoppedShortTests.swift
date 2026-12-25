@@ -218,14 +218,16 @@ private struct PassedGrid {
     let other: BridgeAlbumGridMetrics
     var left = AlbumGridScrollState()
 
-    /// Runs a layout pass at `metrics`, with the album `idAt` at each
+    /// Runs a layout pass at `metrics`, with the card `loadedCard` at each
     /// position, core's place of the card that `kept` keeps, and its answer
     /// `stopped` for the card that the columns stopped short of.
     func pass(
         at metrics: BridgeAlbumGridMetrics,
         placing kept: AlbumGridAnchor? = nil,
         stopped: BridgeAlbumPlace?? = nil,
-        idAt: @escaping (Int) -> String? = { "a\($0)" }
+        loadedCard: @escaping (Int) -> BridgeAlbumCard? = {
+            BridgeAlbumCard(albumId: "a\($0)", sectionId: nil)
+        }
     ) {
         viewport.lay(
             AlbumGridNames(
@@ -234,7 +236,7 @@ private struct PassedGrid {
                     grouping: .flat(everyCardShowsArtistLine: true),
                     metrics: metrics
                 ),
-                idAt: idAt,
+                loadedCard: loadedCard,
                 detail: nil
             ),
             at: metrics,

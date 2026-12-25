@@ -134,7 +134,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 model: models(),
                 // The grid reads the list here, as it draws, so it draws its
                 // slots again when the next delivery arrives.
-                idAt: { delivered?.row(at: $0)?.id },
+                loadedCard: list.loadedCards(),
                 anchorMark: anchorMark,
                 drawnCard: shown.drawn?.card,
                 opening: rows == .draws ? opening(of: shown) : .waits,

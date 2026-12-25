@@ -61,6 +61,16 @@
             }
         }
 
+        /// The next answer of each open list's count is the failure `error`.
+        public func failListCounts(_ error: BridgeError) {
+            guard let listChange else {
+                preconditionFailure("The test supplied no list change.")
+            }
+            for (_, read) in listChange.countReads.all {
+                read.owe(.failure(error))
+            }
+        }
+
         private func oweListReads(_ listChange: FakeAlbumListChange) {
             for (list, read) in listChange.listReads.all {
                 read.owe(Result { try rows(for: list) })

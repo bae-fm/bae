@@ -59,6 +59,17 @@ struct AlbumGridLongListTests {
         )
     }
 
+    /// The card that the list's window has at `position`: in a grouped list,
+    /// of the artist whose `artistSection` has that position.
+    private static func card(at position: Int, grouped: Bool)
+        -> BridgeAlbumCard
+    {
+        BridgeAlbumCard(
+            albumId: "a\(position)",
+            sectionId: grouped ? "artist-\(position / 5)" : nil
+        )
+    }
+
     /// Lays the rows of a list with a detail open half way down and with
     /// `sections`, scrolls to the detail's card, and names the slots of one
     /// layout pass there, checking that the pass read no more albums than it
@@ -74,9 +85,9 @@ struct AlbumGridLongListTests {
                     : .byArtist(sections),
                 metrics: metrics
             ),
-            idAt: {
+            loadedCard: {
                 reads.count += 1
-                return "a\($0)"
+                return Self.card(at: $0, grouped: !sections.isEmpty)
             },
             detail: AlbumGridOpenCard(albumId: "a\(open)", position: open)
         )

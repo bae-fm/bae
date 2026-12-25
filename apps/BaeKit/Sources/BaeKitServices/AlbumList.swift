@@ -25,6 +25,25 @@ public final class AlbumList: PaginatedList<BridgeAlbumAppearance> {
     /// its view answers.
     public var windowGroups: [BridgeAlbumGridWindowGroup] { groups.named }
 
+    /// The card at each list position that `delivered` has a row at: the
+    /// row's album and, in a list grouped by artist, the artist whose group in
+    /// `windowGroups` the row is in. The answers are those of the list as it
+    /// is at this call.
+    public func loadedCards() -> (Int) -> BridgeAlbumCard? {
+        let delivered = delivered
+        let groups = windowGroups
+        return { position in
+            delivered?.row(at: position)
+                .map { row in
+                    let group = groups.last { $0.firstPosition <= position }
+                    return BridgeAlbumCard(
+                        albumId: row.id,
+                        sectionId: group?.sectionId
+                    )
+                }
+        }
+    }
+
     /// Mark the rows of `cards` in each answer of the view: the cards whose
     /// details the album grid shows and the card it keeps on top.
     public func setMarkedCards(_ cards: [BridgeAlbumCard]) {

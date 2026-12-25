@@ -533,14 +533,13 @@ extension AlbumGridLists {
         in drawn: AlbumGridDrawn,
         models: AlbumGridModels
     ) -> AlbumGridNames {
-        let delivered = source.list.delivered
         return AlbumGridNames(
             model: models.model(
                 totalCount: source.list.positionCount,
                 grouping: source.grouping,
                 metrics: drawn.metrics
             ),
-            idAt: { delivered?.row(at: $0)?.id },
+            loadedCard: source.list.loadedCards(),
             detail: openDetail(of: open, in: source, drawn: drawn)
         )
     }

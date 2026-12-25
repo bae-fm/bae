@@ -14,9 +14,9 @@ import os.log
 struct AlbumGridInput {
     /// The list at the columns of `metrics`, as the grid's view read it.
     let model: (_ metrics: BridgeAlbumGridMetrics) -> AlbumGridModel
-    /// The album the list holds at a position, nil where its window holds no
-    /// row.
-    let idAt: (Int) -> String?
+    /// The card that the list's window has at a position, nil where the window
+    /// has no row.
+    let loadedCard: (Int) -> BridgeAlbumCard?
     /// What the window of those rows says of the card the grid keeps on top.
     let anchorMark: AlbumGridAnchorMark?
     /// The card whose detail the grid drew before, which it draws until the
@@ -373,7 +373,7 @@ extension AlbumGridDocumentView {
         )
         let names = AlbumGridNames(
             model: model,
-            idAt: input.idAt,
+            loadedCard: input.loadedCard,
             detail: detail,
             anchorMark: input.anchorMark
         )

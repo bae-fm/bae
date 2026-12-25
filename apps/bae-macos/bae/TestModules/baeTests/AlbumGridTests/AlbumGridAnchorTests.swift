@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import MacServices
 import SwiftUI
 import Testing
@@ -104,7 +105,7 @@ struct AlbumGridAnchorTests {
                 grouping: .flat(everyCardShowsArtistLine: true),
                 metrics: metrics
             ),
-            idAt: { "a\($0)" },
+            loadedCard: { BridgeAlbumCard(albumId: "a\($0)", sectionId: nil) },
             detail: nil,
             anchorMark: shows.card.map {
                 AlbumGridAnchorMark(
@@ -298,7 +299,8 @@ extension AlbumGridAnchorTests {
     }
 
     /// Lays `rowCount` rows of cards, the card at each position of album
-    /// "a`position`", with the open album's detail `detail` points high.
+    /// "a`position`" and of the artist whose group has it, with the open
+    /// album's detail `detail` points high.
     private func lay(
         _ viewport: AlbumGridViewport,
         rowCount: Int = 20,
@@ -310,6 +312,9 @@ extension AlbumGridAnchorTests {
         if let open {
             viewport.heights.details = ["a\(open)": detail]
         }
+        let sections: [BridgeLibraryBrowseSection] =
+            if case .byArtist(let sections) = grouping { sections }
+            else { [] }
         viewport.lay(
             AlbumGridNames(
                 model: AlbumGridModel(
@@ -317,7 +322,16 @@ extension AlbumGridAnchorTests {
                     grouping: grouping,
                     metrics: metrics
                 ),
-                idAt: { "a\($0)" },
+                loadedCard: { position in
+                    BridgeAlbumCard(
+                        albumId: "a\(position)",
+                        sectionId: BridgeLibraryBrowseSection.containing(
+                            UInt64(position),
+                            in: sections
+                        )?
+                        .id
+                    )
+                },
                 detail: open.map {
                     AlbumGridOpenCard(albumId: "a\($0)", position: $0)
                 }

@@ -5,39 +5,45 @@ import CoreGraphics
 /// list position: what the grid reads from the list's loaded rows.
 struct AlbumGridNames {
     let model: AlbumGridModel
-    /// The album the list holds at a position, nil where its window holds no
+    /// The card that the list's window has at a position, with the artist
+    /// whose group the window says its row is in; nil where the window has no
     /// row.
-    let idAt: (Int) -> String?
+    let loadedCard: (Int) -> BridgeAlbumCard?
     /// The card whose detail the rows have.
     let detail: AlbumGridOpenCard?
     /// What the list's window says of the card the grid keeps on top, read
     /// with these rows.
     var anchorMark: AlbumGridAnchorMark?
 
-    /// The id of the section of the card at `position`; nil in the flat grid.
+    /// The id of the section of the card at `position`, nil in the flat grid:
+    /// the loaded card's, or, with no loaded row to ask, that of the group the
+    /// layout has there.
     func sectionId(at position: Int) -> String? {
-        model.list.sectionOf(position: UInt64(position))
+        if let card = loadedCard(position) { return card.sectionId }
+        return model.list.sectionOf(position: UInt64(position))
             .map { model.sections[Int($0)].id }
     }
 
-    /// What shows in the card's place at `position`, in the group of the
-    /// artist `sectionId`.
-    private func card(at position: Int, sectionId: String?) -> AlbumGridCell {
-        idAt(position)
-            .map {
-                .album(position: position, albumId: $0, sectionId: sectionId)
-            }
-            ?? .placeholder(position: position, sectionId: sectionId)
+    /// What shows in the card's place at `position`.
+    private func card(at position: Int) -> AlbumGridCell {
+        if let card = loadedCard(position) {
+            return .album(
+                position: position,
+                albumId: card.albumId,
+                sectionId: card.sectionId
+            )
+        }
+        return .placeholder(
+            position: position,
+            sectionId: sectionId(at: position)
+        )
     }
 
     /// What shows in the place `cell` of the rows.
     func cell(_ cell: BridgeAlbumGridCell) -> AlbumGridCell {
         switch cell {
         case .card(let position):
-            return card(
-                at: Int(position),
-                sectionId: sectionId(at: Int(position))
-            )
+            return card(at: Int(position))
         case .heading(let section):
             return .heading(model.sections[Int(section)])
         case .detail:
