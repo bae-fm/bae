@@ -165,6 +165,7 @@ async fn remove_the_chip(name: &'static str, keys: &str) {
     settings.window.click("save-name-file");
     settings.window.shortcut("end");
     settings.app.settle().expect("the field takes the keys");
+    shows(&mut settings, "Preview: Copy 04.flac");
 
     let budget = WorkBudget::discrete(name).allow_draws(3, "the key and core's preview");
     settings.interaction(budget, |window| window.shortcut(keys));

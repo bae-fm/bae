@@ -62,6 +62,14 @@ fn type_name(settings: &mut Settings, name: &str) {
     settings.app.settle().expect("the field shows the name");
 }
 
+/// The words the window paints inside the element `id`.
+fn words_in(settings: &mut Settings, id: &'static str) -> Vec<String> {
+    let bounds = settings.window.visual.debug_bounds(id).expect("the window draws the element");
+    let painted = settings.window.painted_texts().into_iter();
+    let inside = painted.filter(|(_, at)| bounds.contains(&at.center()));
+    inside.map(|(words, _)| words).collect()
+}
+
 fn replaced(preset: BridgeSavePreset) -> String {
     format!("{preset:?}")
 }
@@ -117,16 +125,31 @@ async fn adding_a_format_shows_its_editor(_cx: &mut TestAppContext) {
         new_presets.set("0".into(), vec![Ok(a_new_format())]);
     });
     let mut settings = open_pane(library).await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
 
     let budget = WorkBudget::discrete("adding_a_format_shows_its_editor").allow_draws(
         6,
         "the press, the release, the write's answer, the new row, the sheet and its format",
     );
-    settings.interaction(budget, |window| window.click("save-format-add"));
+    settings.interaction(budget, |window| {
+        window.click("save-format-add");
+        window.visual.run_until_parked();
+        // The write stores, the pane takes the new list and the write returns. Core does not
+        // answer the read of the new format yet.
+        for operation in ["add_new_save_preset", "subscribe_saving", "add_new_save_preset"] {
+            assert!(line.hand_on(operation), "core owes no answer of {operation}");
+            window.visual.run_until_parked();
+        }
+        assert!(window.visual.debug_bounds("save-format-format").is_none());
+        assert!(window.visual.debug_bounds("save-format-done").is_some());
+        assert_eq!(window.focused_aria()["label"], "Done");
+    });
 
     assert_eq!(settings.writes("add_new_save_preset"), ["0"]);
     assert_eq!(settings.writes("subscribe_save_preset"), ["flac-2"]);
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "FLAC (2)");
+    assert_eq!(settings.chosen("Format"), "FLAC");
     settings.finish();
 }
 
@@ -147,14 +170,20 @@ async fn clicking_a_format_shows_its_settings(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn choosing_wav_changes_the_codec_and_name(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
+    let saving = &mut library.seed.as_mut().expect("the library has a seed").saving;
+    saving.last_save_preset = flac();
+    saving.filename_pattern = file_name_preview(".flac");
     library.script_saving = Some(|stored: &FakeStoredSettings| {
         let wav = BridgeSavePreset {
             id: "flac".into(),
             name: "WAV".into(),
             codec: BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource },
         };
+        let codec = wav.codec.clone();
         let mut formats = stored.formats.lock().unwrap();
         formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(wav)]);
+        let mut previews = stored.previews.lock().unwrap();
+        previews.set(codec, vec![Ok(file_name_preview(".wav"))]);
     });
     let mut settings = open_format(library, "save-format-flac").await;
     settings.window.click("save-format-format");
@@ -169,6 +198,10 @@ async fn choosing_wav_changes_the_codec_and_name(_cx: &mut TestAppContext) {
     assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
     assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "WAV");
+    let row = words_in(&mut settings, "save-format-flac");
+    assert!(row.contains(&"WAV".to_string()), "{row:?}");
+    let texts = settings.texts();
+    assert!(texts.iter().any(|text| text.ends_with(".wav")), "{texts:?}");
     settings.finish();
 }
 
@@ -260,8 +293,15 @@ async fn renaming_to_a_taken_name_shows_the_field_error(_cx: &mut TestAppContext
 
     let taken = BridgeSavePreset { name: "MP3".into(), ..flac() };
     assert_eq!(settings.writes("replace_save_preset"), [replaced(taken)]);
-    assert!(settings.texts().contains(&"Another format has this name.".to_string()));
+    let field = settings.window.visual.debug_bounds("save-format-name").expect("the name field");
+    let painted = settings.window.painted_texts();
+    let error = painted.iter().find(|(text, _)| text == "Another format has this name.");
+    let (_, error) = error.expect("the sheet paints the error");
+    assert!(error.top() >= field.bottom(), "{error:?} is not under {field:?}");
+    assert!(field.left() <= error.left() && error.left() < field.right(), "{error:?} {field:?}");
     assert!(!takes_clicks(&settings.node("DefaultButton", "Done")));
+    let row = words_in(&mut settings, "save-format-flac");
+    assert!(row.contains(&"FLAC".to_string()), "{row:?}");
     settings.finish();
 }
 
@@ -331,6 +371,7 @@ async fn a_name_refused_after_done_shows_on_an_alert(_cx: &mut TestAppContext) {
     let mut settings = send_a_taken_name().await;
     settings.window.click("save-format-done");
     settings.app.cx.run_until_parked();
+    assert!(settings.window.visual.debug_bounds("save-format-done").is_none());
 
     settings.app.host.line.release("replace_save_preset");
     expect_refusal_in_an_alert(settings);
@@ -380,6 +421,7 @@ async fn requesting_deletion_names_the_format(_cx: &mut TestAppContext) {
     settings.interaction(budget, |window| window.shortcut("enter"));
 
     settings.node("AlertDialog", "Delete the FLAC format?");
+    assert_eq!(settings.writes("delete_save_preset"), Vec::<String>::new());
     settings.finish();
 }
 
