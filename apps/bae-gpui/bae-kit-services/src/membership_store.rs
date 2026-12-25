@@ -17,6 +17,14 @@ use gpui::{App, AppContext, Context, Entity, EntityId};
 
 use crate::{playback_store::write, KeyedRead, MembershipReads, Shown};
 
+/// Why the last answer of `read` was a failure.
+fn failure<'a, K: Clone + PartialEq + 'static, V: PartialEq + 'static>(
+    read: &'a KeyedRead<K, V>,
+    cx: &'a App,
+) -> Option<&'a BridgeError> {
+    read.error().read(cx).as_ref().map(|shown| &shown.value)
+}
+
 type AdminChangesRead = KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>;
 /// An invite sheet's read: the id it last answered for, and the invite, none once it has ended.
 pub type ShownInvite = Option<Shown<String, Option<BridgeInvite>>>;
@@ -51,7 +59,9 @@ pub struct MembershipStore<R> {
     library_admin_changes: AdminChangesRead,
     /// The admin changes that show on the page of People and devices that is open.
     page_admin_changes: AdminChangesRead,
-    /// The last failed read, until `retry` or `hide`.
+    /// Why a read of the membership, the people, the invites, the open person, the waiting
+    /// request or an open sheet's invite failed, until that read answers again or ends.
+    /// `show_error` writes it from the failure that each of those reads keeps.
     error: Entity<Option<BridgeError>>,
     /// Why the last answer of the people read was a failure, until that read answers again.
     people_error: Entity<Option<BridgeError>>,
@@ -59,6 +69,8 @@ pub struct MembershipStore<R> {
     members_reads: Option<[ScreenSubscription; 2]>,
     /// The read of the invites, while a screen shows it.
     invites_read: Option<ScreenSubscription>,
+    /// Why the last answer of the invites read was a failure, until that read answers again.
+    invites_error: Option<BridgeError>,
     /// Whether a screen of People and devices is open, from `show` to `hide`, whether or not
     /// another screen covers what reads.
     is_shown: bool,
@@ -76,6 +88,10 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         log: impl Fn(&BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
+        let person = KeyedRead::new(cx);
+        Self::follow_error(&person, cx);
+        let waiting_request = KeyedRead::new(cx);
+        Self::follow_error(&waiting_request, cx);
         Self {
             reads,
             unanswered: unanswered.clone(),
@@ -84,9 +100,9 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             people: cx.new(|_| None),
             self_is_admin: cx.new(|_| false),
             self_is_admin_error: cx.new(|_| None),
-            person: KeyedRead::new(cx),
+            person,
             invite_entries: cx.new(|_| Vec::new()),
-            waiting_request: KeyedRead::new(cx),
+            waiting_request,
             invites: HashMap::new(),
             library_admin_changes: KeyedRead::new(cx),
             page_admin_changes: KeyedRead::new(cx),
@@ -94,6 +110,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
             people_error: cx.new(|_| None),
             members_reads: None,
             invites_read: None,
+            invites_error: None,
             is_shown: false,
             following: HashMap::new(),
         }
@@ -182,10 +199,9 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     }
 
     /// Read again after a read failed: each running read of the membership, the people, the
-    /// invites, what a page asked for by key and each open sheet's invite is replaced, and the
-    /// failure is cleared until a read fails again.
+    /// invites, what a page asked for by key and each open sheet's invite is replaced. A failure
+    /// shows until the read that takes the failed one's place answers.
     pub fn retry(&mut self, cx: &mut Context<Self>) {
-        write(&self.error, None, cx);
         self.subscribe_members(cx);
         if self.invites_read.is_some() {
             self.subscribe_invites(cx);
@@ -237,10 +253,11 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         self.hide_person(cx);
         self.hide_waiting_request(cx);
         self.invites_read = None;
+        self.invites_error = None;
         write(&self.invite_entries, Vec::new(), cx);
         drop(self.library_admin_changes.hide(cx));
         drop(self.page_admin_changes.hide(cx));
-        write(&self.error, None, cx);
+        self.show_error(cx);
     }
 
     /// Read the person with the member id `member_id` while their page shows.
@@ -368,7 +385,12 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         invite_id: String,
         cx: &mut Context<Self>,
     ) -> Entity<ShownInvite> {
-        let shown = self.invites.entry(sheet).or_insert_with(|| KeyedRead::new(cx)).shown().clone();
+        let read = self.invites.entry(sheet).or_insert_with(|| {
+            let read = KeyedRead::new(cx);
+            Self::follow_error(&read, cx);
+            read
+        });
+        let shown = read.shown().clone();
         let reads = self.reads.clone();
         self.show_keyed(
             move |store| store.invites.get_mut(&sheet).expect("a hidden read hands on no answer"),
@@ -383,6 +405,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     pub fn hide_invite(&mut self, sheet: EntityId, cx: &mut Context<Self>) {
         if let Some(mut read) = self.invites.remove(&sheet) {
             drop(read.hide(cx));
+            self.show_error(cx);
         }
     }
 
@@ -472,6 +495,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
                 |store, membership, cx| {
                     write(&store.self_is_admin, membership.self_is_admin, cx);
                     write(&store.self_is_admin_error, None, cx);
+                    store.show_error(cx);
                 },
                 |store, error, cx| {
                     write(&store.self_is_admin_error, Some(error.clone()), cx);
@@ -484,6 +508,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
                 |store, people, cx| {
                     write(&store.people, Some(people), cx);
                     write(&store.people_error, None, cx);
+                    store.show_error(cx);
                 },
                 |store, error, cx| {
                     write(&store.people_error, Some(error.clone()), cx);
@@ -497,8 +522,15 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     fn subscribe_invites(&mut self, cx: &Context<Self>) {
         self.invites_read = Some(self.subscribe(
             self.reads.invites(),
-            |store, entries, cx| write(&store.invite_entries, entries, cx),
-            |store, error, cx| store.fail(error, cx),
+            |store, entries, cx| {
+                write(&store.invite_entries, entries, cx);
+                store.invites_error = None;
+                store.show_error(cx);
+            },
+            |store, error, cx| {
+                store.invites_error = Some(error.clone());
+                store.fail(error, cx);
+            },
             cx,
         ));
     }
@@ -557,12 +589,32 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
         }
     }
 
-    /// Log a failed read, and show it in `error`.
+    /// Log a failed read, which keeps why already, and show it in `error`.
     fn fail(&self, error: BridgeError, cx: &mut App) {
         (self.log)(&error);
-        // A cancelled read shows nothing.
-        if !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown) {
-            write(&self.error, Some(error), cx);
-        }
+        self.show_error(cx);
+    }
+
+    /// Show in `error` why the first read that keeps a failure failed.
+    fn show_error(&self, cx: &mut App) {
+        let error = [self.self_is_admin_error.read(cx), self.people_error.read(cx)]
+            .into_iter()
+            .map(Option::as_ref)
+            .chain([self.invites_error.as_ref()])
+            .chain([failure(&self.person, cx), failure(&self.waiting_request, cx)])
+            .chain(self.invites.values().map(|read| failure(read, cx)))
+            .flatten()
+            // A cancelled read shows nothing.
+            .find(|error| !matches!(error, BridgeError::Cancelled | BridgeError::ShuttingDown))
+            .cloned();
+        write(&self.error, error, cx);
+    }
+
+    /// Show `error` again each time `read` starts or stops keeping a failure.
+    fn follow_error<K: Clone + PartialEq + 'static, V: PartialEq + 'static>(
+        read: &KeyedRead<K, V>,
+        cx: &mut Context<Self>,
+    ) {
+        cx.observe(read.error(), |store, _, cx| store.show_error(cx)).detach();
     }
 }

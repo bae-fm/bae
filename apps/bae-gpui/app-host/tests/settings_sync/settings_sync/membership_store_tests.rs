@@ -287,6 +287,50 @@ fn retry_reads_what_the_pages_show(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn failed_read_shows_until_it_answers(cx: &mut TestAppContext) {
+    let test = StoreTest::shown(cx);
+    let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
+    test.update(cx, |store, cx| {
+        store.show_invite(sheet, "11".into(), cx);
+        store.show_waiting_request(BTreeSet::new(), cx);
+    });
+    let failure = BridgeError::internal("The invite cannot be read");
+    test.members.fail_invite_reads("11", failure.clone());
+    test.settle(cx);
+    test.store
+        .read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure.clone())));
+
+    // Another read's answer leaves the invite's failure.
+    test.members.publish_waiting_request(Vec::new(), Some(invite("12")));
+    test.settle(cx);
+    test.store.read_with(cx, |store, cx| {
+        assert!(store.waiting_request().read(cx).as_ref().unwrap().value.is_some());
+        assert_eq!(*store.error().read(cx), Some(failure));
+    });
+
+    test.members.publish_invites(vec![open("11")]);
+    test.settle(cx);
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
+}
+
+#[gpui::test]
+fn closed_invite_takes_its_failure_with_it(cx: &mut TestAppContext) {
+    let test = StoreTest::shown(cx);
+    let sheet = cx.update(|cx| cx.new(|_| ()).entity_id());
+    test.update(cx, |store, cx| {
+        store.show_invite(sheet, "11".into(), cx);
+    });
+    let failure = BridgeError::internal("The invite cannot be read");
+    test.members.fail_invite_reads("11", failure.clone());
+    test.settle(cx);
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), Some(failure)));
+
+    test.update(cx, |store, cx| store.hide_invite(sheet, cx));
+
+    test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
+}
+
+#[gpui::test]
 fn a_failed_people_read_shows_until_the_people_are_read_again(cx: &mut TestAppContext) {
     let host = FakeBridgeHost::device_with_a_library();
     let library = host.libraries[0].clone();
