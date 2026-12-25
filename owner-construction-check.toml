@@ -1536,6 +1536,7 @@ task_types = [
     # for as long as the output plays; each implementation of an output is one the
     # device opens for one player.
     "bae_playback::service::OutputStream",
+    "bae_playback::service::OpenStream",
     "bae_playback::audio_output::AudioDrain",
     "bae_playback::resampling_drain::ResamplingDrain",
     "bae_playback::device_writer::DeviceWriter",

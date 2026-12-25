@@ -505,22 +505,6 @@ impl PreviewPlayer {
         paused: bool,
         audio_device: &dyn AudioOutputDevice,
     ) -> bool {
-        if self.audio_output.is_none() {
-            match audio_device.open_output() {
-                Ok(output) => {
-                    self.audio_output = Some(PlayerOutput::new(
-                        output,
-                        AudioOutputControls::new(crate::Volume::FULL),
-                    ))
-                }
-                Err(e) => {
-                    error!("Failed to open the preview audio output: {:?}", e);
-                    source.buffer.cancel();
-                    return false;
-                }
-            }
-        }
-
         // The offset is relative to the selected source window. No recorded
         // landing byte exists for an unimported file, so the decoder sample-seeks.
         let starts_at = seek.as_ref().map_or(StreamPosition::START, |(position, _)| *position);
@@ -562,7 +546,12 @@ impl PreviewPlayer {
         let runtime = self.runtime.clone();
         let active = match start_stream_pipeline(
             &self.diagnostics,
-            self.audio_output.as_mut().unwrap(),
+            self.audio_output.get_or_insert_with(|| {
+                PlayerOutput::new(
+                    audio_device.open_output(),
+                    AudioOutputControls::new(crate::Volume::FULL),
+                )
+            }),
             setup,
             fmt,
             self.position_update_interval_ms,

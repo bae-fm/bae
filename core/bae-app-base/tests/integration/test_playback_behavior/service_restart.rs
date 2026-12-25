@@ -1,34 +1,37 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Barrier, Mutex};
 
+use bae_playback::audio_output::{AudioEventSender, AudioOutputControls, AudioStream};
 use bae_playback::renderer::{
     PolledRenderer, ReceiverStatus, RendererChannel, RendererError, RendererFlavor, RendererLink,
     RendererMedia, RendererMediaSource, RendererPlayerState,
 };
-use bae_playback::{AudioError, AudioOutput, AudioOutputDevice, PlaybackClock, PlaybackSleep};
+use bae_playback::source::PlaybackSource;
+use bae_playback::{
+    AudioError, AudioOutput, AudioOutputDevice, AudioOutputProblem, PlaybackClock,
+    PlaybackErrorReason, PlaybackSleep,
+};
 
 use crate::test_playback_behavior::fixtures::*;
 use crate::test_playback_behavior::support::*;
 
-/// An audio device whose first opening fails, as a device that isn't there
-/// yet does.
-struct FailsOnce {
+/// An audio device whose first opening panics: a bug that ends the service
+/// that asked for it.
+struct PanicsOnce {
     device: Box<dyn AudioOutputDevice>,
-    failed: AtomicBool,
+    panicked: AtomicBool,
 }
 
-impl AudioOutputDevice for FailsOnce {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        if self.failed.swap(true, Ordering::SeqCst) {
-            self.device.open_output()
-        } else {
-            Err(AudioError::DeviceUnavailable)
-        }
+impl AudioOutputDevice for PanicsOnce {
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        assert!(self.panicked.swap(true, Ordering::SeqCst), "the device would not open");
+        self.device.open_output()
     }
 }
 
-/// A playback service over what the library holds, whose first attempt at
-/// the audio device fails.
-async fn start_service_whose_device_fails_once(
+/// A playback service over what the library holds, whose first start ends on
+/// a panic.
+async fn start_service_that_ends_once(
     library: &TestLibrary,
 ) -> (
     bae_playback::PlaybackHandle,
@@ -37,7 +40,7 @@ async fn start_service_whose_device_fails_once(
     AudioClock,
 ) {
     let (device, capture_rx, audio_clock) = bae_playback::test_capture::manual_capture_device();
-    let device = FailsOnce { device, failed: AtomicBool::new(false) };
+    let device = PanicsOnce { device, panicked: AtomicBool::new(false) };
     let handle = library
         .start_playback_on(
             Box::new(device),
@@ -63,7 +66,7 @@ async fn the_press_after_an_end_plays_on_from_the_saved_position_and_level() {
         playback.playback_handle.shutdown().await;
 
         let (handle, mut progress_rx, _capture_rx, audio_clock) =
-            start_service_whose_device_fails_once(&playback.library).await;
+            start_service_that_ends_once(&playback.library).await;
 
         handle.resume();
         wait_for_state_on(
@@ -97,7 +100,7 @@ async fn a_fresh_service_plays_nothing_until_a_press_asks_it_to() {
         playback.playback_handle.shutdown().await;
 
         let (handle, mut progress_rx, _capture_rx, _audio_clock) =
-            start_service_whose_device_fails_once(&playback.library).await;
+            start_service_that_ends_once(&playback.library).await;
 
         handle.set_volume(0.5).await.expect("playback stores the volume");
         let states = collect_states_on(&mut progress_rx, |s| {
@@ -296,59 +299,246 @@ async fn a_service_that_ends_while_casting_tells_the_receiver_to_stop() {
     .await;
 }
 
-/// A device that can't be opened, however often it is asked.
-struct NoAudioDevice;
+/// A computer whose sound output the test plugs in: while `plugged_in` is
+/// unset, every stream asked of it fails for want of a device. Its output
+/// opens once the test says it follows playback, so it hears all that the
+/// service says from its start.
+struct PluggableDevice {
+    device: Box<dyn AudioOutputDevice>,
+    plugged_in: Arc<AtomicBool>,
+    followed: Arc<Barrier>,
+}
 
-impl AudioOutputDevice for NoAudioDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Err(AudioError::DeviceUnavailable)
+impl AudioOutputDevice for PluggableDevice {
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        self.followed.wait();
+        Box::new(PluggableOutput {
+            output: self.device.open_output(),
+            plugged_in: self.plugged_in.clone(),
+        })
     }
 }
 
-/// With no audio device, the service fails as the library opens, and each
-/// command after starts a service that fails too, spending the command: a
-/// burst of commands reports one failure for each, and no command's end
-/// reports twice.
+struct PluggableOutput {
+    output: Box<dyn AudioOutput>,
+    plugged_in: Arc<AtomicBool>,
+}
+
+impl AudioOutput for PluggableOutput {
+    fn create_stream(
+        &mut self,
+        controls: AudioOutputControls,
+        source: Arc<Mutex<PlaybackSource>>,
+        source_sample_rate: u32,
+        source_channels: u32,
+        audio_events: AudioEventSender,
+        position_update_interval_ms: u32,
+    ) -> Result<Box<dyn AudioStream>, AudioError> {
+        if !self.plugged_in.load(Ordering::SeqCst) {
+            return Err(AudioError::DeviceUnavailable);
+        }
+        self.output.create_stream(
+            controls,
+            source,
+            source_sample_rate,
+            source_channels,
+            audio_events,
+            position_update_interval_ms,
+        )
+    }
+
+    fn on_source_replaced(&mut self) {
+        self.output.on_source_replaced();
+    }
+}
+
+/// A playback service over what the library holds, on a computer with no
+/// sound output until the test sets the returned flag.
+async fn start_service_with_no_device(
+    library: &TestLibrary,
+    restore_playback: bool,
+) -> (
+    bae_playback::PlaybackHandle,
+    bae_playback::PlaybackProgressFeed,
+    Arc<AtomicBool>,
+    bae_playback::test_capture::CaptureStreamRx,
+    AudioClock,
+) {
+    let (device, capture_rx, audio_clock) = bae_playback::test_capture::manual_capture_device();
+    let plugged_in = Arc::new(AtomicBool::new(false));
+    let followed = Arc::new(Barrier::new(2));
+    let device =
+        PluggableDevice { device, plugged_in: plugged_in.clone(), followed: followed.clone() };
+    let handle = library
+        .start_playback_on(
+            Box::new(device),
+            bae_playback::test_capture::wall_playback_clock(),
+            restore_playback,
+        )
+        .await;
+    let progress_rx = handle.subscribe_progress();
+    followed.wait();
+    (handle, progress_rx, plugged_in, capture_rx, audio_clock)
+}
+
+/// Play the last track, seek into it and shut the service down, so the
+/// library holds it as the saved entry at 20 seconds. Returns the track.
+async fn leave_a_track_saved_at_20_seconds(playback: &mut MultiWindowPlayback) -> String {
+    let track = playback.track_ids[2].clone();
+    playback.play_and_wait(&track).await;
+    playback.playback_handle.seek(TrackTime::from_duration(Duration::from_secs(20)));
+    wait_for_seeked_on(&mut playback.progress_rx).await.expect("the seek lands");
+    playback.playback_handle.shutdown().await;
+    track
+}
+
+/// The failures among `events`: playback's, and a refused resume's.
+fn failures_in(events: &[PlaybackProgress]) -> Vec<&PlaybackProgress> {
+    events
+        .iter()
+        .filter(|event| {
+            matches!(
+                event,
+                PlaybackProgress::PlaybackError { .. }
+                    | PlaybackProgress::ResumeFailed { .. }
+                    | PlaybackProgress::ServiceEnded
+            )
+        })
+        .collect()
+}
+
+/// On a computer with no sound output, a library whose saved track is taken up
+/// opens with no failure. The resume says why it can't play, and the track
+/// stays paused where it was, with its saved entry. Sabotage: open the stream
+/// as the paused track loads, and the opening reports the failure.
 #[tokio::test(flavor = "multi_thread")]
-async fn a_burst_of_commands_with_no_audio_device_reports_one_failure_per_command() {
+async fn a_library_opens_with_no_audio_device_and_says_so_when_the_person_plays() {
+    with_fixture(MultiWindowPlayback::new("restart-no-device"), async |playback| {
+        let track = leave_a_track_saved_at_20_seconds(playback).await;
+        let (handle, mut progress_rx, _plugged_in, _capture_rx, _audio_clock) =
+            start_service_with_no_device(&playback.library, true).await;
+
+        // The load lands paused once its first samples are decoded; a failure
+        // ends the wait too.
+        let mut opened = Vec::new();
+        bae_util::test_channels::next_matching(&mut progress_rx, HANG_GUARD, |event| {
+            let landed = matches!(
+                event,
+                PlaybackProgress::StateChanged { state: PlaybackState::Paused { .. } }
+                    | PlaybackProgress::PlaybackError { .. }
+            );
+            opened.push(event);
+            landed.then_some(())
+        })
+        .await
+        .expect("the restore ends");
+        opened.extend(settled_events_on(&handle, &mut progress_rx).await);
+        assert!(failures_in(&opened).is_empty(), "opening reports no failure: {opened:?}");
+        assert!(
+            matches!(
+                states_in(&opened).last(),
+                Some(PlaybackState::Paused { track: paused, .. }) if paused.track_id == track
+            ),
+            "the saved track is loaded paused: {opened:?}"
+        );
+
+        handle.resume();
+        let resumed = settled_events_on(&handle, &mut progress_rx).await;
+        assert!(
+            matches!(
+                failures_in(&resumed).as_slice(),
+                [PlaybackProgress::ResumeFailed {
+                    reason: PlaybackErrorReason::AudioOutput {
+                        problem: AudioOutputProblem::DeviceUnavailable
+                    }
+                }]
+            ),
+            "the resume says why it can't play: {resumed:?}"
+        );
+        assert!(
+            states_in(&resumed).iter().all(|state| matches!(state, PlaybackState::Paused { .. })),
+            "the track stays paused: {resumed:?}"
+        );
+        let position = handle.subscribe_positions().positions().library.expect("a position");
+        assert!(position.position_ms >= 20_000, "{position:?}");
+        let saved = bae_playback::tables::load_playback_state(playback.library.store())
+            .await
+            .unwrap()
+            .expect("the saved entry stays");
+        assert!(saved.position_ms.is_some_and(|ms| ms >= 20_000), "{saved:?}");
+        handle.shutdown().await;
+    })
+    .await;
+}
+
+/// A refused resume leaves the next press to try again: once the device is
+/// there, it plays on from the saved position. Sabotage: cancel the source
+/// when the stream won't open, and the track never plays on.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_press_after_the_audio_device_returns_plays_on_from_the_saved_position() {
+    with_fixture(MultiWindowPlayback::new("restart-device-returns"), async |playback| {
+        let track = leave_a_track_saved_at_20_seconds(playback).await;
+        let (handle, mut progress_rx, plugged_in, _capture_rx, audio_clock) =
+            start_service_with_no_device(&playback.library, true).await;
+
+        handle.resume();
+        let refused = settled_events_on(&handle, &mut progress_rx).await;
+        assert!(
+            matches!(failures_in(&refused).as_slice(), [PlaybackProgress::ResumeFailed { .. }]),
+            "{refused:?}"
+        );
+
+        plugged_in.store(true, Ordering::SeqCst);
+        handle.resume();
+        wait_for_state_on(
+            &mut progress_rx,
+            |s| matches!(s, PlaybackState::Playing { track: playing, .. } if playing.track_id == track),
+        )
+        .await
+        .expect("the resume plays the saved track");
+        wait_for_position_advance(&handle, &audio_clock, &mut progress_rx)
+            .await
+            .expect("the resumed track plays on");
+        let position = handle.subscribe_positions().positions().library.expect("a position");
+        assert!(position.position_ms >= 20_000, "{position:?}");
+        handle.shutdown().await;
+    })
+    .await;
+}
+
+/// With no sound output and nothing restored, opening, the volume and the
+/// queue report no failure; a play says why once and stops. Sabotage: open a
+/// stream as the service starts, and the opening reports the failure.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_play_with_no_audio_device_says_why_once_and_stops() {
     with_fixture(PlaybackTestFixture::new(), async |playback| {
         playback.playback_handle.shutdown().await;
-        let handle = playback
-            .library
-            .start_playback_on(
-                Box::new(NoAudioDevice),
-                bae_playback::test_capture::wall_playback_clock(),
-                false,
-            )
-            .await;
-        let mut progress_rx = handle.subscribe_progress();
+        let track = playback.track_ids[0].clone();
+        let (handle, mut progress_rx, _plugged_in, _capture_rx, _audio_clock) =
+            start_service_with_no_device(&playback.library, false).await;
 
-        // The failure as the library opens, before any command.
-        let mut failures_per_end = Vec::new();
-        let await_an_end = async |progress_rx: &mut bae_playback::PlaybackProgressFeed| {
-            let mut failures = 0;
-            bae_util::test_channels::next_matching(progress_rx, HANG_GUARD, |event| {
-                match event {
-                    PlaybackProgress::PlaybackError { .. } => failures += 1,
-                    PlaybackProgress::ServiceEnded => return Some(()),
-                    _ => {}
-                }
-                None
-            })
-            .await
-            .expect("the service's end is told");
-            failures
-        };
-        failures_per_end.push(await_an_end(&mut progress_rx).await);
+        handle.set_volume(0.5).await.expect("playback stores the volume");
+        handle.add_to_queue(vec![track.clone()]).await.expect("the track is added");
+        let before = settled_events_on(&handle, &mut progress_rx).await;
+        assert!(failures_in(&before).is_empty(), "nothing has played: {before:?}");
 
-        let commands = 3;
-        for _ in 0..commands {
-            handle.resume();
-        }
-        for _ in 0..commands {
-            failures_per_end.push(await_an_end(&mut progress_rx).await);
-        }
-        assert_eq!(failures_per_end, vec![1; commands + 1]);
+        playback.library.play_track(&handle, &track).await;
+        let played = settled_events_on(&handle, &mut progress_rx).await;
+        assert!(
+            matches!(
+                failures_in(&played).as_slice(),
+                [PlaybackProgress::PlaybackError {
+                    reason: PlaybackErrorReason::AudioOutput {
+                        problem: AudioOutputProblem::DeviceUnavailable
+                    }
+                }]
+            ),
+            "the play says why it can't play, once: {played:?}"
+        );
+        assert!(
+            matches!(states_in(&played).last(), Some(PlaybackState::Stopped)),
+            "the play stops: {played:?}"
+        );
         handle.shutdown().await;
     })
     .await;

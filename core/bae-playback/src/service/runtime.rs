@@ -122,9 +122,8 @@ impl PlaybackService {
             }
         };
 
-        if let Err(error) =
-            self.attach_track(track_stream, fmt, sample_rate, channels, staged_next).await
-        {
+        self.attach_track(track_stream, fmt, sample_rate, channels, staged_next);
+        if let Err(error) = self.open_stream_to_play(&phase) {
             cancel_token.store(true, std::sync::atomic::Ordering::Release);
             for segment in &prepared.segments {
                 segment.buffer().wake_readers();
@@ -576,22 +575,28 @@ impl PlaybackService {
     /// of the main player's and the preview's streams holds a report. A stream
     /// replaced since took its report with it.
     pub(super) async fn follow_output_devices(&mut self) {
-        if let Some(detail) = self.output.as_ref().and_then(|out| out.stream.take_invalidation()) {
-            let out = self.output.take().expect("the output whose stream reported it can't go on");
-            self.follow_output_device(out, &detail).await;
+        let invalidated = self.output.as_mut().and_then(|out| {
+            let detail = out.open.as_ref()?.stream.take_invalidation()?;
+            Some((out.open.take()?, detail))
+        });
+        if let Some((open, detail)) = invalidated {
+            self.follow_output_device(open, &detail).await;
         }
         self.follow_preview_output_device().await;
     }
 
     pub(super) async fn drain_current_audio_events(&mut self) {
-        while let Some(event) = self.output.as_mut().and_then(|o| o.audio_events.pop()) {
+        while let Some(event) =
+            self.output.as_mut().and_then(|out| out.open.as_mut()?.audio_events.pop())
+        {
             self.handle_audio_event(event).await;
         }
 
         let dropped_required = self
             .output
             .as_ref()
-            .map(|o| report_dropped_audio_events(&o.audio_events, "playback"))
+            .and_then(|out| out.open.as_ref())
+            .map(|open| report_dropped_audio_events(&open.audio_events, "playback"))
             .unwrap_or(false);
         if dropped_required {
             self.fail_playback(

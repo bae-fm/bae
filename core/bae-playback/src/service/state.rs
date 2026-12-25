@@ -569,6 +569,10 @@ impl PlaybackService {
             self.emit_state();
             return;
         }
+        // A track that loaded paused has no stream on the device yet.
+        if !self.open_stream_to_resume() {
+            return;
+        }
         // A receiver's last status is from before this resume.
         self.renderer.forget_remote_status();
         // Capture the listener before allowing the renderer to consume more audio.

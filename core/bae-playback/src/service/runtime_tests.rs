@@ -564,7 +564,6 @@ async fn the_loop_drains_an_event_the_moment_the_output_pushes_it() {
 /// How one opening of a [`ScriptedDevice`] goes.
 enum Opening {
     Panics,
-    Fails,
     Opens,
 }
 
@@ -609,14 +608,13 @@ fn scripted_device(
 }
 
 impl crate::audio_output::AudioOutputDevice for ScriptedDevice {
-    fn open_output(&self) -> Result<Box<dyn crate::audio_output::AudioOutput>, AudioError> {
+    fn open_output(&self) -> Box<dyn crate::audio_output::AudioOutput> {
         self.allowed.lock().unwrap().recv().expect("the test lets the device open");
         self.openings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let opening = self.script.lock().unwrap().pop_front();
         match opening.expect("an opening the test scripted") {
             Opening::Panics => bae_diagnostics::test_panic::panics("the device would not open"),
-            Opening::Fails => Err(AudioError::DeviceUnavailable),
-            Opening::Opens => Ok(Box::new(crate::audio_output::FailingAudioOutput)),
+            Opening::Opens => Box::new(crate::audio_output::FailingAudioOutput),
         }
     }
 }
@@ -712,50 +710,13 @@ async fn the_press_after_a_panic_ended_the_service_reaches_a_fresh_one() {
     assert_eq!(bugs.reports(), Vec::new());
 }
 
-/// An audio device that won't open as playback starts ends that service:
-/// whoever follows playback hears it stopped because the device isn't
-/// available, nothing is reported as a bug, since the device's failure isn't
-/// bae's, and a press once the device is back reaches a fresh service.
-/// Sabotage: start no fresh service, and the volume is never heard.
-#[tokio::test]
-async fn the_press_after_the_device_failed_reaches_a_fresh_service() {
-    let bugs = Arc::new(bae_diagnostics::RecordingBugReporter::default());
-    let diagnostics = bae_diagnostics::Diagnostics::noop().reporting_bugs_to(bugs.clone());
-    let store = seeded_store(&[]).await;
-    let (device, script) = scripted_device([Opening::Fails, Opening::Opens]);
-    let playback = start_playback_on(&store, diagnostics, device);
-    let mut progress = playback.subscribe_progress();
-    script.allow(2);
-
-    let heard = heard_until_stopped(&mut progress).await;
-    assert!(
-        matches!(
-            heard.as_slice(),
-            [
-                PlaybackProgress::PlaybackError {
-                    reason: crate::PlaybackErrorReason::AudioOutput {
-                        problem: crate::AudioOutputProblem::DeviceUnavailable
-                    }
-                },
-                PlaybackProgress::StateChanged { state: PlaybackState::Stopped },
-            ]
-        ),
-        "{heard:?}"
-    );
-    let volume = tokio::time::timeout(HANG_GUARD, playback.set_volume(0.5))
-        .await
-        .expect("the service answers the volume command");
-    assert!(volume.is_ok(), "{volume:?}");
-    assert_eq!(bugs.reports(), Vec::new());
-}
-
-/// With nothing pressed after a service ended, no fresh one starts: a device
-/// that can't open is tried once. Sabotage: start the fresh service straight
+/// With nothing pressed after a service ended, no fresh one starts: a bug
+/// that ends a service is met once. Sabotage: start the fresh service straight
 /// after the report, and the shutdown finds the device opened twice.
 #[tokio::test]
 async fn no_fresh_service_starts_until_a_press() {
     let store = seeded_store(&[]).await;
-    let (device, script) = scripted_device([Opening::Fails, Opening::Fails]);
+    let (device, script) = scripted_device([Opening::Panics, Opening::Panics]);
     let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
     let mut progress = playback.subscribe_progress();
     script.allow(2);
@@ -766,13 +727,13 @@ async fn no_fresh_service_starts_until_a_press() {
     assert_eq!(script.openings(), 1);
 }
 
-/// A device that can't open is tried once for each press, and each death is
+/// A bug that ends every service is met once for each press, and each end is
 /// reported once: the play fails, visibly, and nothing tries again by itself.
 /// Sabotage: restart whenever a service ends, and the device opens on and on.
 #[tokio::test]
 async fn a_service_that_dies_on_every_start_is_started_once_per_press() {
     let store = seeded_store(&[]).await;
-    let (device, script) = scripted_device([Opening::Fails, Opening::Fails, Opening::Fails]);
+    let (device, script) = scripted_device([Opening::Panics, Opening::Panics, Opening::Panics]);
     let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
     let mut progress = playback.subscribe_progress();
     script.allow(3);
@@ -794,7 +755,7 @@ async fn a_service_that_dies_on_every_start_is_started_once_per_press() {
 #[tokio::test]
 async fn commands_sent_while_the_service_dies_reach_the_next_one() {
     let store = seeded_store(&[]).await;
-    let (device, script) = scripted_device([Opening::Fails, Opening::Opens]);
+    let (device, script) = scripted_device([Opening::Panics, Opening::Opens]);
     let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
 
     let volume = playback.set_volume(0.25);
@@ -815,7 +776,7 @@ async fn commands_sent_while_the_service_dies_reach_the_next_one() {
 #[tokio::test]
 async fn saving_state_starts_no_fresh_service() {
     let store = seeded_store(&[]).await;
-    let (device, script) = scripted_device([Opening::Fails, Opening::Opens]);
+    let (device, script) = scripted_device([Opening::Panics, Opening::Opens]);
     let playback = start_playback_on(&store, bae_diagnostics::Diagnostics::noop(), device);
     let mut progress = playback.subscribe_progress();
     script.allow(2);

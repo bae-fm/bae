@@ -712,8 +712,11 @@ impl PlayerOutput {
 /// In production this is the system's default output device; a test substitutes
 /// a device whose outputs capture samples or refuse to build, so no test reaches
 /// for real audio hardware on either player.
+///
+/// Opening an output reaches no hardware and cannot fail. Building a stream on
+/// it is where a missing device is found ([`AudioOutput::create_stream`]).
 pub trait AudioOutputDevice: Send + Sync {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError>;
+    fn open_output(&self) -> Box<dyn AudioOutput>;
 }
 // -- Outputs that fail, for tests --
 
@@ -734,8 +737,8 @@ pub struct FailingAudioDevice;
 
 #[cfg(any(test, feature = "test-utils"))]
 impl AudioOutputDevice for FailingAudioDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Ok(Box::new(FailingAudioOutput))
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        Box::new(FailingAudioOutput)
     }
 }
 

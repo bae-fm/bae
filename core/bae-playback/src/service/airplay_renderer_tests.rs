@@ -314,3 +314,35 @@ async fn a_receiver_that_refuses_a_pause_ends_airplay() {
         "{announced:?}"
     );
 }
+
+/// A receiver picked over a paused track opens its session at the pick, so
+/// the receiver takes or refuses it then. Sabotage: leave the stream to the
+/// resume, and no session is open.
+#[tokio::test]
+async fn a_receiver_picked_over_a_paused_track_opens_its_session() {
+    const RELEASE: &str = "af63ef4c-8602-4cd5-82c0-3d334b916305";
+    let (home, mut service, _progress_rx) = seeded_playback_service(&[(RELEASE, &[TRACK_T])]).await;
+    seed_playable_track(&home, RELEASE, TRACK_T).await;
+    service
+        .play_track(
+            TRACK_T,
+            TrackStart::Direct,
+            PlayTarget::Paused(PausePhase::Manual),
+            TrackTransition::Manual,
+        )
+        .await;
+
+    service
+        .handle_play_on_airplay(renderer::AirPlayConnect::new(
+            Box::new(NoopAirPlaySink),
+            test_device(),
+        ))
+        .await;
+
+    assert!(service.renderer.is_airplay());
+    assert!(service.output.as_ref().is_some_and(|out| out.open.is_some()), "the session is open");
+    assert!(matches!(
+        &service.slot,
+        PlaybackSlot::Active(cur) if cur.phase.intent() == PlayIntent::Paused
+    ));
+}

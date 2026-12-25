@@ -693,6 +693,18 @@ impl PlaybackService {
         self.renderer =
             Renderer::AirPlay(AirPlayRenderer::new(device.clone(), control, saved_output));
         self.hand_over_to_device(device, current, target).await;
+        // A track loaded paused opened no stream, and the person asked for this
+        // receiver now: connect to it, so it takes or refuses the pick.
+        if let Err(error) = self.open_stream(Vec::new()) {
+            let reason = output::output_start_failed(
+                &self.diagnostics,
+                "Connect to the AirPlay receiver",
+                self.current_track_id(),
+                &error,
+            );
+            self.fail_playback(PlaybackOperation::AudioOutputInit, reason);
+            self.stop().await;
+        }
     }
 
     /// End AirPlay playback: drop the AirPlay output (which tears the receiver

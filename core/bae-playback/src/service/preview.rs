@@ -27,9 +27,13 @@ impl PlaybackService {
     }
 
     /// Resume the main player the ended preview had paused, unless the system
-    /// refuses the speaker, which leaves it paused.
+    /// refuses the speaker or the output won't open, which leaves it paused.
     fn resume_main_player(&mut self) {
         if !matches!(self.slot, PlaybackSlot::Active(_)) || !self.audio_focus_granted() {
+            return;
+        }
+        // A track loaded paused while the preview played has no stream yet.
+        if !self.open_stream_to_resume() {
             return;
         }
         if let PlaybackSlot::Active(cur) = &mut self.slot {

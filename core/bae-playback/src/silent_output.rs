@@ -26,8 +26,8 @@ const PHONE_HOST_STOPS_AT: StreamPosition = StreamPosition::from_millis(750);
 pub struct SilentAudioDevice;
 
 impl AudioOutputDevice for SilentAudioDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Ok(Box::new(SilentOutput))
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        Box::new(SilentOutput)
     }
 }
 

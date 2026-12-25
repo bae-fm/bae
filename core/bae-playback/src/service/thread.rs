@@ -1,9 +1,9 @@
 //! The playback thread: one [`PlaybackService`] after another.
 //!
-//! The thread outlives the services it runs. One that ends on a panic, or
-//! because the audio output won't open, is told once to whoever follows
-//! playback, and no other starts until the handle sends a command: a device
-//! that can't open is tried once per press, never in a loop.
+//! The thread outlives the services it runs. One that ends on a panic is told
+//! once to whoever follows playback, and no other starts until the handle
+//! sends a command: a bug that ends every service is met once per press, never
+//! in a loop.
 //!
 //! The handle's commands wait in the thread's one channel, so a command sent
 //! while a service dies or the next one starts stays in order and reaches the
@@ -202,24 +202,13 @@ impl PlaybackThread {
                 ),
                 |_| {},
             );
-            let (operation, reason) =
-                match caught_sync(PLAYBACK_THREAD, || self.serve(start, &commands, messages)) {
-                    Ok(Ok(())) => return,
-                    Ok(Err(error)) => (
-                        PlaybackOperation::AudioOutputInit,
-                        super::output::output_start_failed(
-                            &self.diagnostics,
-                            "Open the audio output",
-                            None,
-                            &PlaybackError::AudioOutput(error),
-                        ),
-                    ),
-                    Err(bug) => (
-                        PlaybackOperation::Panic,
-                        crate::PlaybackErrorReason::internal(self.diagnostics.panicked(bug)),
-                    ),
-                };
-            self.diagnostics.event(TelemetryEvent::PlaybackFailed { operation });
+            let Err(bug) = caught_sync(PLAYBACK_THREAD, || self.serve(start, &commands, messages))
+            else {
+                return;
+            };
+            let reason = crate::PlaybackErrorReason::internal(self.diagnostics.panicked(bug));
+            self.diagnostics
+                .event(TelemetryEvent::PlaybackFailed { operation: PlaybackOperation::Panic });
             self.report_the_end(reason);
             // Its follower ends on hearing that end, which the fan-out wrote
             // into `playback_now` first: the next service reads the level
@@ -235,14 +224,13 @@ impl PlaybackThread {
         }
     }
 
-    /// Run one service until a shutdown has been served; why it can't run
-    /// when the audio output won't open.
+    /// Run one service until a shutdown has been served.
     fn serve(
         &self,
         start: ServiceStart,
         commands: &OwnCommands,
         messages: &mut tokio_mpsc::UnboundedReceiver<PlaybackMessage>,
-    ) -> Result<(), crate::AudioError> {
+    ) {
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -254,7 +242,7 @@ impl PlaybackThread {
                     dispatch_command(&commands, PlaybackCommand::OutputInvalidated)
                 })
             });
-            let output = audio_device.open_output()?;
+            let output = audio_device.open_output();
             // At full volume until playback restores the level the person set.
             let audio_output =
                 PlayerOutput::new(output, AudioOutputControls::new(crate::Volume::FULL));
@@ -279,7 +267,6 @@ impl PlaybackThread {
                 service.recover_from_panic(failed).await;
             }
             service.run(starter, messages).await;
-            Ok(())
         })
     }
 
@@ -407,6 +394,8 @@ pub(super) fn follow_progress(commands: &OwnCommands, progress: PlaybackProgress
         // A preview's failure ends the preview, which reported it; it never
         // halts the main player.
         PlaybackProgress::PreviewFailed { .. } => {}
+        // A refused resume leaves the track paused, for the next press.
+        PlaybackProgress::ResumeFailed { .. } => {}
         _ => {}
     }
 }
@@ -577,10 +566,11 @@ impl PlaybackService {
     }
 }
 
-/// Complete once the output, while there is one, pushed audio events.
+/// Complete once the output's stream, while it has one open, pushed audio
+/// events.
 async fn audio_events_ready(output: &Option<OutputStream>) {
-    match output {
-        Some(output) => output.audio_events.ready().await,
+    match output.as_ref().and_then(|out| out.open.as_ref()) {
+        Some(open) => open.audio_events.ready().await,
         None => std::future::pending().await,
     }
 }

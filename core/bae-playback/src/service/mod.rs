@@ -357,12 +357,21 @@ fn finalize_playback_track(
     }
 }
 
+/// The main player's output in one format: the source its stream reads, and
+/// the stream.
 struct OutputStream {
-    stream: Box<dyn AudioStream>,
     source: Arc<Mutex<source::PlaybackSource>>,
-    audio_events: AudioEventReceiver,
     sample_rate: u32,
     channels: u32,
+    /// The stream on the device, from when a track of this output first starts
+    /// to play. A load that lands paused opens none.
+    open: Option<OpenStream>,
+}
+
+/// A stream on the device, and what its callback reports.
+struct OpenStream {
+    stream: Box<dyn AudioStream>,
+    audio_events: AudioEventReceiver,
 }
 
 pub struct PlaybackService {
@@ -390,16 +399,18 @@ pub struct PlaybackService {
     /// Whether the system lets bae make sound; asked before every start and
     /// released when playback stops.
     audio_focus: crate::AudioFocus,
-    /// The device both players open their outputs from: `audio_output` at
-    /// startup, the preview's on its first play. Held so a preview uses the
+    /// The device both players open their outputs from: `audio_output` as the
+    /// service starts, the preview's on its first play. An output's stream
+    /// opens when a track starts to play. Held so a preview uses the
     /// device the service started with (in tests, one with no hardware).
     audio_device: Arc<dyn AudioOutputDevice>,
     /// The main player's output. AirPlay swaps this for the receiver sink and
     /// puts the local one back when it ends.
     audio_output: PlayerOutput,
-    /// The output stream, kept across tracks of the same format. Rebuilt when
-    /// the format changes or the device stops playing it; dropped when local
-    /// playback is torn down.
+    /// The source on the output and its stream, kept across tracks of the same
+    /// format. Replaced when the format changes; its stream is opened again
+    /// when the device stops playing it; dropped when local playback is torn
+    /// down.
     output: Option<OutputStream>,
     /// The one authority for the current track and its phase, owning its
     /// decoder; `sync_audio_state` writes the `AudioState` atomic from it.
@@ -518,22 +529,22 @@ impl SystemAudioOutputDevice {
 
 impl AudioOutputDevice for SystemAudioOutputDevice {
     #[cfg(not(target_os = "android"))]
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, crate::audio_output::AudioError> {
+    fn open_output(&self) -> Box<dyn AudioOutput> {
         // The phones' build on a desktop host (`bae_phone`), which the Android
         // app's tests load, plays to no device: its machine may have none.
         if cfg!(bae_phone) {
             return crate::silent_output::SilentAudioDevice.open_output();
         }
-        Ok(Box::new(crate::cpal_output::CpalAudioOutput::new(
+        Box::new(crate::cpal_output::CpalAudioOutput::new(
             self.report.clone(),
             #[cfg(target_os = "macos")]
             self.device_formats.clone(),
-        )?))
+        ))
     }
 
     #[cfg(target_os = "android")]
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, crate::audio_output::AudioError> {
-        Ok(Box::new(crate::aaudio_output::AAudioOutput::new(self.diagnostics.clone())))
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        Box::new(crate::aaudio_output::AAudioOutput::new(self.diagnostics.clone()))
     }
 }
 

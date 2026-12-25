@@ -795,11 +795,13 @@ impl PlaybackService {
                     sample_rate,
                     channels,
                     StagedNextOnReplace::Discard,
-                )
-                .await
+                );
+                Ok(())
             }
         };
-        if let Err(error) = attached {
+        let opened =
+            attached.and_then(|()| self.open_stream_to_play(&target.clone().into_track_phase()));
+        if let Err(error) = opened {
             cancel_token.store(true, std::sync::atomic::Ordering::Release);
             for segment in &next_prepared.segments {
                 segment.buffer().wake_readers();

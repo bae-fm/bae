@@ -8862,7 +8862,9 @@ Android bae reopens the output on the new device, and a change while paused
 takes effect on resume. On Linux the sound server, PipeWire or PulseAudio,
 moves them; with ALSA alone there is no default device to follow. On the
 desktop, when the device goes away and there is none to move to, playback
-stops and says the audio device isn't available, and a preview ends.
+stops and says the audio device isn't available, and a preview ends. A paused
+track that has not played since it loaded has no output open, so it stays paused
+and bae says nothing until the person plays.
 Unmuting restores the level last set; muting leaves the level shown where it
 was, beside the mute.
 
@@ -8877,7 +8879,9 @@ it always has, while the device switches straight from one track's rate to the
 next's. The device goes back to the rate and format it had before bae set it
 when playback stops, the app quits, or playback moves to another device; when
 a preview played over paused playback ends, the device goes back to the paused
-track's rate. On a device that can't run at the track's rate, bae sets it to
+track's rate. bae has set no rate for a paused track that has not played, so
+the device then goes back to the rate it had before bae set it. On a
+device that can't run at the track's rate, bae sets it to
 one it can and converts the track to that rate: one of the track's family
 (whole multiples of 11.025 kHz, like 44.1 kHz, or of 8 kHz, like 48 kHz) when
 the device has one, the highest at or below the track's rate, else the lowest
@@ -8888,14 +8892,21 @@ converts it to the device's; on Android AAudio's mixer does; on iOS the audio
 session does.
 
 **When the output won't start.** Playback that can't start its output — on
-this device or a receiver — stops and says why: the audio device was
-disconnected or isn't available, it can't play the track's sample rate, the
-AirPlay speaker didn't accept the connection, or the AirPlay speaker no longer
-accepts this device. These are the device's or the speaker's doing. Any other
-failure is bae's own: it shows as an error, is reported as a bug, and the log
-keeps the whole error with its causes. When
-this device's output won't open as playback starts, playback says why the
-same way and ends: a later play or queue change fails with that reason.
+this device or a receiver — stops and says why, except when the person resumes
+a paused track (below): the audio device was disconnected or isn't available,
+it can't play the track's sample rate, the AirPlay speaker didn't accept the
+connection, or the AirPlay speaker no longer accepts this device. These are the
+device's or the speaker's doing. Any other failure is bae's own: it shows as an
+error, is reported as a bug, and the log keeps the whole error with its causes.
+
+bae opens this device's output when a track starts to play. A library opens,
+and a track loads paused, with no output open, so on a computer with no sound
+output bae says so when the person plays. With no sound output, changes to the
+queue, the volume, mute, shuffle and repeat work and show no error. When the
+output won't open as the person resumes a paused track, bae says why, gives the
+speaker back, and leaves the track paused at its position; the next press tries
+again. Picking an AirPlay receiver over a paused track connects to it at the
+pick.
 
 **Sharing the speaker.** Android lets one app play at a time, through audio
 focus. Every start of playback asks the system first — Play, playing a release
@@ -9677,12 +9688,11 @@ When playback accepts the seek, every view that draws the track (the seek bar,
 the queue's strip) or the preview shows the target at once, and no earlier
 position follows.
 
-When playback ends on a bug of its own, or because the audio output won't open
-as it starts, bae says so once: playback stops with why, on this device, with
-no preview, and a bug goes to the crash reporter. The next command starts
-playback afresh and is served, so the next press works, and nothing else
-starts it: a device that can't open is tried once for each command, never in
-a loop, and each failed try is told once. A command that can't be served fails
+When playback ends on a bug of its own, bae says so once: playback stops with
+why, on this device, with no preview, and the bug goes to the crash reporter.
+The next command starts playback afresh and is served, so the next press works,
+and nothing else starts it: each failed start is told once. A command that can't
+be served fails
 with "Something went wrong". Commands sent meanwhile are served in order.
 
 Playback that starts afresh holds the queue with its repeat mode, the volume

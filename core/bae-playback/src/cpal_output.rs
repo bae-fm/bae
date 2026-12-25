@@ -181,23 +181,19 @@ pub struct CpalAudioOutput {
 }
 
 impl CpalAudioOutput {
-    /// Build a cpal output. Verifies a default output device exists up front so
-    /// construction fails fast when there's no audio hardware. Which device the
-    /// samples land on is resolved per stream build.
+    /// A cpal output, which reaches no device: each stream build resolves the
+    /// default device, and fails where there is none.
     pub(crate) fn new(
         report: InvalidationReport,
         #[cfg(target_os = "macos")] device_formats: Arc<DeviceFormats<CoreAudioDeviceFormats>>,
-    ) -> Result<Self, AudioError> {
-        let host = cpal::default_host();
-        host.default_output_device().ok_or(AudioError::DeviceUnavailable)?;
-
-        Ok(Self {
+    ) -> Self {
+        Self {
             report,
             #[cfg(target_os = "macos")]
             device_formats,
             #[cfg(target_os = "macos")]
             player_format: PlayerFormat::new(),
-        })
+        }
     }
 }
 

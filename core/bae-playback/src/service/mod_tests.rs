@@ -362,11 +362,10 @@ pub(super) fn test_output(
     audio_events: AudioEventReceiver,
 ) -> OutputStream {
     OutputStream {
-        stream: Box::new(TestAudioStream),
         source,
-        audio_events,
         sample_rate: 44_100,
         channels: 2,
+        open: Some(OpenStream { stream: Box::new(TestAudioStream), audio_events }),
     }
 }
 

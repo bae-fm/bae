@@ -5,6 +5,18 @@ use crate::audio_output::{
 use crate::service::tests::*;
 use bae_audio::track_stream::create_track_stream_pair;
 
+/// Attach a track headed for Playing, as a load does: onto the output, whose
+/// stream then opens when it has none.
+fn attach_playing(
+    service: &mut PlaybackService,
+    track_stream: TrackStream,
+    fmt: TrackFmt,
+    sample_rate: u32,
+) {
+    service.attach_track(track_stream, fmt, sample_rate, 2, StagedNextOnReplace::Discard);
+    service.open_stream_to_play(&TrackPhase::Playing).expect("the stream opens");
+}
+
 /// `attach_track` reuses the one persistent output stream for a same-format
 /// transition (swapping the source in place, which fires `on_source_replaced`)
 /// and rebuilds the device stream only when the format changes. Drives it
@@ -21,31 +33,23 @@ async fn attach_track_reuses_stream_on_same_format_and_rebuilds_on_change() {
 
     // First attach: nothing is attached yet, so it builds the stream.
     let (_s1, ts1, _r1) = create_track_stream_pair(44_100, 2);
-    service
-        .attach_track(
-            ts1,
-            TrackFmt::for_test("08c7ff07-b56a-4e16-8df6-ae2967fa0806"),
-            44_100,
-            2,
-            StagedNextOnReplace::Discard,
-        )
-        .await
-        .expect("the first attach builds a stream");
+    attach_playing(
+        &mut service,
+        ts1,
+        TrackFmt::for_test("08c7ff07-b56a-4e16-8df6-ae2967fa0806"),
+        44_100,
+    );
     assert_eq!(builds.load(Ordering::Relaxed), 1, "first attach builds once");
     assert_eq!(replaces.load(Ordering::Relaxed), 0, "no swap on the first attach");
 
     // Same format: swap in place, no rebuild.
     let (_s2, ts2, _r2) = create_track_stream_pair(44_100, 2);
-    service
-        .attach_track(
-            ts2,
-            TrackFmt::for_test("08c7fe07-b56a-4c63-8df6-ad2967fa0653"),
-            44_100,
-            2,
-            StagedNextOnReplace::Discard,
-        )
-        .await
-        .expect("a same-format attach replaces in place");
+    attach_playing(
+        &mut service,
+        ts2,
+        TrackFmt::for_test("08c7fe07-b56a-4c63-8df6-ad2967fa0653"),
+        44_100,
+    );
     assert_eq!(
         builds.load(Ordering::Relaxed),
         1,
@@ -59,12 +63,103 @@ async fn attach_track_reuses_stream_on_same_format_and_rebuilds_on_change() {
 
     // Format change: drop the old stream and build a fresh one.
     let (_s3, ts3, _r3) = create_track_stream_pair(96_000, 2);
-    service
-        .attach_track(ts3, TrackFmt::for_test("t3"), 96_000, 2, StagedNextOnReplace::Discard)
-        .await
-        .expect("a format-change attach rebuilds the stream");
+    attach_playing(&mut service, ts3, TrackFmt::for_test("t3"), 96_000);
     assert_eq!(builds.load(Ordering::Relaxed), 2, "a format change rebuilds the device stream");
     assert_eq!(replaces.load(Ordering::Relaxed), 1, "a rebuild is not a source swap");
+}
+
+const RELEASE: &str = "c61a9e19-f3ba-4728-842c-c59dbc82e238";
+
+/// A service over a release of two playable tracks, playing on a
+/// `TestAudioOutput`, with that output's counts of streams built and sources swapped.
+async fn service_counting_streams() -> (
+    SeededStore,
+    PlaybackService,
+    Arc<std::sync::atomic::AtomicU64>,
+    Arc<std::sync::atomic::AtomicU64>,
+) {
+    let (home, mut service, _rx) = seeded_playback_service(&[(RELEASE, &[TRACK_A, TRACK_B])]).await;
+    seed_playable_track(&home, RELEASE, TRACK_A).await;
+    seed_playable_track(&home, RELEASE, TRACK_B).await;
+    let output = TestAudioOutput::new();
+    let builds = output.build_count.clone();
+    let replaces = output.replace_count.clone();
+    service.audio_output = test_player_output(output);
+    (home, service, builds, replaces)
+}
+
+async fn load(service: &mut PlaybackService, track_id: &str, target: PlayTarget) {
+    service.play_track(track_id, TrackStart::Direct, target, TrackTransition::Manual).await;
+}
+
+const PAUSED: PlayTarget = PlayTarget::Paused(PausePhase::Manual);
+
+/// A load that lands paused builds no stream, and the resume builds one.
+/// Sabotage: build the stream as the track attaches, and the load builds one.
+#[tokio::test]
+async fn a_paused_load_builds_no_stream_and_the_resume_builds_one() {
+    use std::sync::atomic::Ordering;
+    let (_home, mut service, builds, _replaces) = service_counting_streams().await;
+
+    load(&mut service, TRACK_A, PAUSED).await;
+    assert_eq!(builds.load(Ordering::Relaxed), 0);
+
+    service.resume().await;
+    assert_eq!(builds.load(Ordering::Relaxed), 1);
+    assert!(service.output.as_ref().is_some_and(|out| out.open.is_some()));
+}
+
+/// A paused load in another format drops the open stream with the old output,
+/// and no stream is built until the resume. Sabotage: swap the source into
+/// the old output whatever its format, and the old stream stays open.
+#[tokio::test]
+async fn a_paused_load_of_another_format_drops_the_stream_until_the_resume() {
+    use std::sync::atomic::Ordering;
+    let (_home, mut service, builds, _replaces) = service_counting_streams().await;
+    let (_sink, stream, _ready) = create_track_stream_pair(96_000, 2);
+    attach_playing(&mut service, stream, TrackFmt::for_test("t"), 96_000);
+
+    load(&mut service, TRACK_A, PAUSED).await;
+    assert!(service.output.as_ref().is_some_and(|out| out.open.is_none()));
+    assert_eq!(builds.load(Ordering::Relaxed), 1);
+
+    service.resume().await;
+    assert_eq!(builds.load(Ordering::Relaxed), 2);
+}
+
+/// A paused load in the format of the open stream keeps it, with the new
+/// source swapped in. Sabotage: drop the stream for each paused load, and no
+/// stream stays open.
+#[tokio::test]
+async fn a_paused_load_of_the_same_format_keeps_the_open_stream() {
+    use std::sync::atomic::Ordering;
+    let (_home, mut service, builds, replaces) = service_counting_streams().await;
+    load(&mut service, TRACK_A, PlayTarget::Playing).await;
+
+    load(&mut service, TRACK_B, PAUSED).await;
+
+    assert!(service.output.as_ref().is_some_and(|out| out.open.is_some()));
+    assert_eq!(builds.load(Ordering::Relaxed), 1);
+    assert_eq!(replaces.load(Ordering::Relaxed), 1);
+}
+
+/// A preview that ends over a track loaded paused while it played resumes
+/// that track, whose stream opens then. Sabotage: resume without opening it,
+/// and the track is Playing with nothing to play it.
+#[tokio::test]
+async fn a_preview_ending_over_a_paused_load_opens_its_stream() {
+    use std::sync::atomic::Ordering;
+    let (_home, mut service, builds, _replaces) = service_counting_streams().await;
+    load(&mut service, TRACK_A, PAUSED).await;
+    service.preview.main_player_paused();
+
+    service.preview_stop();
+
+    assert_eq!(builds.load(Ordering::Relaxed), 1);
+    assert!(matches!(
+        &service.slot,
+        PlaybackSlot::Active(cur) if matches!(cur.phase, TrackPhase::Playing)
+    ));
 }
 
 /// A stream whose device reported it can't go on — the default device changed
@@ -88,21 +183,17 @@ async fn an_invalidated_stream_is_rebuilt_over_the_same_source() {
 
     // Attach a track so there's a live output stream to move.
     let (_s1, ts1, _r1) = create_track_stream_pair(44_100, 2);
-    service
-        .attach_track(
-            ts1,
-            TrackFmt::for_test("08c7ff07-b56a-4e16-8df6-ae2967fa0806"),
-            44_100,
-            2,
-            StagedNextOnReplace::Discard,
-        )
-        .await
-        .expect("the first attach builds a stream");
+    attach_playing(
+        &mut service,
+        ts1,
+        TrackFmt::for_test("08c7ff07-b56a-4e16-8df6-ae2967fa0806"),
+        44_100,
+    );
     assert_eq!(builds.load(Ordering::Relaxed), 1, "one build so far");
     let source_before = service.output.as_ref().unwrap().source.clone();
 
     // The device reports the stream can't go on.
-    service.output.as_mut().unwrap().stream =
+    service.output.as_mut().unwrap().open.as_mut().unwrap().stream =
         Box::new(InvalidatedTestStream::new("the default device changed"));
     service.follow_output_devices().await;
 
@@ -158,7 +249,7 @@ async fn an_invalidated_stream_with_no_device_to_move_to_stops_playback() {
     let source = Arc::new(Mutex::new(source::PlaybackSource::new(stream, TrackFmt::for_test("t"))));
     let (_tx, rx) = audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
     let mut out = test_output(source, rx);
-    out.stream = Box::new(InvalidatedTestStream::new("device disconnected"));
+    out.open.as_mut().unwrap().stream = Box::new(InvalidatedTestStream::new("device disconnected"));
     service.output = Some(out);
     let buffer = create_sparse_buffer(1_024);
     service.slot = active_slot(test_prepared_track("t", buffer), TrackPhase::Playing);
@@ -257,16 +348,13 @@ async fn format_change_rebuild_cancels_the_old_source_so_its_decoder_exits() {
     // Attach a track in a DIFFERENT format, forcing a rebuild that drops the old
     // output's source.
     let (_new_sink, new_stream, _new_ready) = create_track_stream_pair(96_000, 2);
-    service
-        .attach_track(
-            new_stream,
-            TrackFmt::for_test("08c7fe07-b56a-4c63-8df6-ad2967fa0653"),
-            96_000,
-            2,
-            StagedNextOnReplace::Discard,
-        )
-        .await
-        .expect("the format-change attach rebuilds the stream");
+    service.attach_track(
+        new_stream,
+        TrackFmt::for_test("08c7fe07-b56a-4c63-8df6-ad2967fa0653"),
+        96_000,
+        2,
+        StagedNextOnReplace::Discard,
+    );
 
     await_decoder_exit(
         handle,
@@ -302,10 +390,13 @@ async fn same_format_replace_drops_events_queued_for_the_outgoing_track() {
 
     // A same-format switch to B swaps the source in place.
     let (_sink_b, stream_b, _r_b) = create_track_stream_pair(44_100, 2);
-    service
-        .attach_track(stream_b, TrackFmt::for_test("B"), 44_100, 2, StagedNextOnReplace::Discard)
-        .await
-        .expect("a same-format attach replaces in place");
+    service.attach_track(
+        stream_b,
+        TrackFmt::for_test("B"),
+        44_100,
+        2,
+        StagedNextOnReplace::Discard,
+    );
 
     // Draining now must find nothing stale — the outgoing track's Completion is
     // gone, so no TrackCompleted (which would drive a spurious advance).
@@ -330,11 +421,13 @@ async fn an_invalidated_stream_rebuild_carries_a_queued_completion_forward() {
     let source = Arc::new(Mutex::new(source::PlaybackSource::new(stream, TrackFmt::for_test("t"))));
     let (mut tx, rx) = audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
     tx.push_required(queued_completion("t"));
-    let out = test_output(source, rx);
+    let mut out = test_output(source, rx);
     let buffer = create_sparse_buffer(1_024);
     service.slot = active_slot(test_prepared_track("t", buffer), TrackPhase::Playing);
 
-    service.follow_output_device(out, "the default device changed").await;
+    let open = out.open.take().expect("a test output's stream is open");
+    service.output = Some(out);
+    service.follow_output_device(open, "the default device changed").await;
     service.drain_current_audio_events().await;
 
     assert_eq!(
@@ -450,7 +543,7 @@ async fn a_receiver_that_forgot_this_device_ends_airplay_and_names_the_receiver(
     let source = Arc::new(Mutex::new(source::PlaybackSource::new(stream, TrackFmt::for_test("t"))));
     let (_tx, rx) = audio_event_channel(&bae_diagnostics::Diagnostics::noop()).unwrap();
     let mut out = test_output(source, rx);
-    out.stream = Box::new(InvalidatedTestStream::new("the session ended"));
+    out.open.as_mut().unwrap().stream = Box::new(InvalidatedTestStream::new("the session ended"));
     service.output = Some(out);
     service.slot =
         active_slot(test_prepared_track("t", create_sparse_buffer(1_024)), TrackPhase::Playing);

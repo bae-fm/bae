@@ -184,8 +184,8 @@ impl CaptureAudioDevice {
 }
 
 impl AudioOutputDevice for CaptureAudioDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Ok(Box::new(CaptureAudioOutput::new(self.notify_tx.clone())))
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        Box::new(CaptureAudioOutput::new(self.notify_tx.clone()))
     }
 }
 
@@ -204,8 +204,8 @@ impl ManualCaptureDevice {
 }
 
 impl AudioOutputDevice for ManualCaptureDevice {
-    fn open_output(&self) -> Result<Box<dyn AudioOutput>, AudioError> {
-        Ok(Box::new(ManualCaptureAudioOutput::new(self.notify_tx.clone(), self.clock.clone())))
+    fn open_output(&self) -> Box<dyn AudioOutput> {
+        Box::new(ManualCaptureAudioOutput::new(self.notify_tx.clone(), self.clock.clone()))
     }
 }
 
