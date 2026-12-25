@@ -10,7 +10,7 @@ extension HarnessWindow {
         try rightClick(at: point)
         try await chooseInMenu("Credits")
         try await settled("the Credits popover to open") {
-            creditsPopover != nil
+            popover != nil
         }
     }
 
@@ -19,16 +19,11 @@ extension HarnessWindow {
     /// elements lists no text, and the tree of one opened after that lists
     /// all of it. VoiceOver asks before a popover opens.
     func reopenCredits(at point: CGPoint) async throws {
-        _ = try AccessibilityTree.layerNodes(in: try #require(creditsPopover))
+        _ = try AccessibilityTree.layerNodes(in: try #require(popover))
         try key(.escape)
         try await settled("the Credits popover to close") {
-            creditsPopover == nil
+            popover == nil
         }
         try await openCredits(at: point)
-    }
-
-    var creditsPopover: NSWindow? {
-        window.childWindows?
-            .first { $0 is NSPanel && $0.isVisible && $0.frame.width > 0 }
     }
 }

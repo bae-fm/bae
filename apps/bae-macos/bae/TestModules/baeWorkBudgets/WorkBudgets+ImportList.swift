@@ -54,6 +54,12 @@ enum ImportListInteraction: Hashable {
     case openImportedAlbum
     /// A navigation asks for a release of the list.
     case revealCandidate
+    case openImportsPopover
+    case cancelImports
+    case openIdentifyingPopover
+    case goToIdentifying
+    case cancelIdentification
+    case openScansPopover
 }
 
 enum ImportSettingsInteraction: Hashable {
@@ -63,6 +69,23 @@ enum ImportSettingsInteraction: Hashable {
 }
 
 extension WorkBudgets {
+    static let goToIdentifyingTurns = TurnException(
+        interaction: .importList(.goToIdentifying),
+        turns: 3,
+        reason:
+            "The click starts the reveal, then the window lays out the revealed list and the selected folder's pane as core's answers arrive."
+    )
+
+    static let goToIdentifyingExceptions = exceptions(
+        of: .importList(.goToIdentifying),
+        [
+            (
+                "The split's pane part draws the selected folder's pane, then draws it again as the folder's reads answer.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
     static let showFoundImportTurns = TurnException(
         interaction: .importList(.showFound),
         turns: 3,

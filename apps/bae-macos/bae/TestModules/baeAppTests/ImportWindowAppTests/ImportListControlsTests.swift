@@ -1,0 +1,280 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Foundation
+import Testing
+
+@testable import ImportWindow
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeImportTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The import list's buttons for the work that runs, and their popovers.
+@MainActor
+@Suite("Import list's running work buttons")
+struct ImportListControlsTests {
+    private static let workButtons = [
+        "Identifying",
+        "Importing\u{2026}",
+        localizedCoreString("ui.import.scan.activity"),
+    ]
+
+    @Test("A button shows only while its work runs")
+    func aButtonShowsOnlyWhileItsWorkRuns() async throws {
+        try await ImportListFixture.open { run in
+            for name in Self.workButtons {
+                #expect(try run.element(named: name, as: .button) == nil)
+            }
+
+            try await Self.startAllWork(in: run)
+            for name in Self.workButtons {
+                #expect(try run.element(named: name, as: .button) != nil)
+            }
+
+            Self.publishCounts(in: run)
+            Self.publishScans(in: run, scanning: false)
+            try await run.settled("the work to end")
+            for name in Self.workButtons {
+                #expect(try run.element(named: name, as: .button) == nil)
+            }
+        }
+    }
+
+    @Test("A popover closes as its work ends")
+    func aPopoverClosesAsItsWorkEnds() async throws {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                Self.publishCounts(in: run, imports: 1)
+                try await run.settled("the import to start")
+                try run.press("Importing\u{2026}")
+                _ = try await run.layerControl(
+                    named: "Cancel all",
+                    "the imports' popover to open"
+                )
+
+                Self.publishCounts(in: run)
+                try await run.settled("the popover to close") {
+                    run.popover == nil
+                }
+            }
+        }
+    }
+
+    @Test("Cancel all on running imports sends one call")
+    func cancelOnRunningImportsSendsOneCall() async throws {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                Self.publishCounts(in: run, imports: 2)
+                try await run.settled("the imports to start")
+
+                var over = try await run.overBudget(
+                    .importList(.openImportsPopover)
+                ) {
+                    try run.press("Importing\u{2026}")
+                }
+                let cancel = try await run.layerControl(
+                    named: "Cancel all",
+                    "the imports' popover to open"
+                )
+                #expect(
+                    try run.layerWords(in: cancel.window)
+                        == ["Importing\u{2026}", "2", "Cancel all"]
+                )
+
+                over += try await run.overBudget(.importList(.cancelImports)) {
+                    try run.press(cancel)
+                }
+
+                #expect(run.calls("import.cancelAllImports") == [""])
+                #expect(run.popover == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Tab follows the order the buttons stand in while macOS's Keyboard
+    /// navigation setting is on, which a test cannot turn on.
+    @Test("The buttons are named and reached in order")
+    func theButtonsAreNamedAndReachedInOrder() async throws {
+        try await ImportListFixture.open { run in
+            try await Self.startAllWork(in: run)
+            let buttons =
+                Self.workButtons + ["Sorting, filtering and watched folders"]
+
+            let row =
+                try AccessibilityTree.read(
+                    of: run.window,
+                    subject: "the filter row"
+                )
+                .nodes
+                .filter { node in node.names.contains(where: buttons.contains) }
+
+            #expect(
+                row.compactMap { $0.names.first(where: buttons.contains) }
+                    == buttons
+            )
+            #expect(row.map(\.x) == row.map(\.x).sorted())
+        }
+    }
+
+    @Test("The identifying popover goes to a row and cancels")
+    func theIdentifyingPopoverGoesToARowAndCancels() async throws {
+        let prepare = Self.identifying(
+            ImportListFixture.key(for: "Release 02")
+        )
+        try await ImportListFixture.open(prepare: prepare) { run in
+            try await run.withKeyFocus {
+                Self.publishCounts(in: run, identified: 4, admitted: 10)
+                try await run.settled("the identification to start")
+
+                var over = try await run.overBudget(
+                    .importList(.openIdentifyingPopover)
+                ) {
+                    try run.press("Identifying")
+                }
+                let row = try await run.layerControl(
+                    containing: "4 of 10",
+                    "the identifying popover to open"
+                )
+
+                over += try await run.overBudget(.importList(.goToIdentifying))
+                {
+                    try run.press(row)
+                }
+                #expect(
+                    run.calls("importList.firstIdentifyingCandidate")
+                        == ["\(BridgeImportListOrder.newestFirst)"]
+                )
+                #expect(try ImportListFixture.table(in: run).selectedRow == 1)
+
+                Self.publishCounts(in: run, identified: 5, admitted: 10)
+                _ = try await run.layerControl(
+                    containing: "5 of 10",
+                    "the popover to follow the count"
+                )
+
+                let cancel = try await run.layerControl(
+                    named: "Cancel all",
+                    "the popover to offer to cancel"
+                )
+                over += try await run.overBudget(
+                    .importList(.cancelIdentification)
+                ) {
+                    try run.press(cancel)
+                }
+                #expect(run.calls("import.cancelAllIdentification") == [""])
+                #expect(run.popover == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("The scan popover lists each folder with its count")
+    func theScanPopoverListsEachFolderWithItsCount() async throws {
+        try await ImportListFixture.open { run in
+            try await run.withKeyFocus {
+                Self.publishScans(in: run, scanning: true, found: 3)
+                try await run.settled("the scan to start")
+
+                let over = try await run.overBudget(
+                    .importList(.openScansPopover)
+                ) {
+                    try run.press(
+                        localizedCoreString("ui.import.scan.activity")
+                    )
+                }
+                let popover = try #require(run.popover)
+                #expect(
+                    try run.layerWords(in: popover)
+                        == ["Imports", Self.found(3)]
+                )
+
+                Self.publishScans(in: run, scanning: true, found: 4)
+                try await run.settled("the popover to follow the count")
+                #expect(
+                    try run.layerWords(in: popover)
+                        == ["Imports", Self.found(4)]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Have core answer `key` as the first release being identified, and
+    /// answer the reads that selecting it makes.
+    private static func identifying(_ key: Data) -> (FakeImport) -> Void {
+        { fake in
+            fake.list.firstIdentifying.change { $0 = key }
+            fake.list.selectionSummary.change {
+                $0 = { selected in
+                    .init(
+                        count: 1,
+                        single: .candidate(key: selected[0]),
+                        offers: []
+                    )
+                }
+            }
+            fake.candidates.deliver(
+                FakeImportCandidates.Candidate(
+                    MappingFixtures.reads(
+                        mapping: nil,
+                        candidateKey: key,
+                        folderName: "Release 02"
+                    )
+                ),
+                for: key
+            )
+        }
+    }
+
+    private static func found(_ count: Int) -> String {
+        localizedCoreString("ui.import.scan.found", count)
+    }
+
+    /// Have the fake identify, import and scan, and wait for the screen to
+    /// show it.
+    private static func startAllWork(in run: HarnessWindow) async throws {
+        publishCounts(in: run, identified: 1, admitted: 3, imports: 2)
+        publishScans(in: run, scanning: true)
+        try await run.settled("the work to start")
+    }
+
+    private static func publishCounts(
+        in run: HarnessWindow,
+        identified: UInt32 = 0,
+        admitted: UInt32 = 0,
+        imports: UInt32 = 0
+    ) {
+        run.handle.fakeImport.publishCounts(
+            BridgeImportCounts(
+                identified: identified,
+                admitted: admitted,
+                identifiedFraction: admitted == 0
+                    ? 0 : Double(identified) / Double(admitted),
+                importsInFlight: imports
+            )
+        )
+    }
+
+    /// Publish whether bae scans the watched folder, and the releases the
+    /// scan has found there.
+    private static func publishScans(
+        in run: HarnessWindow,
+        scanning: Bool,
+        found: UInt64 = 0
+    ) {
+        var scans = run.handle.fakeImport.folders.value
+        scans.scanning = scanning
+        run.handle.fakeImport.publishScans(
+            scans,
+            scanning: scanning
+                ? scans.statuses.map {
+                    BridgeScanningFolder(folder: $0.folder, found: found)
+                }
+                : []
+        )
+    }
+}

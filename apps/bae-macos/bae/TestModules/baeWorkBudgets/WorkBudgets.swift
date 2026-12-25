@@ -778,6 +778,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             identifyImportSelectionTurns,
             importImportSelectionTurns,
             showFoundImportTurns,
+            goToIdentifyingTurns,
             showImportedBudget.turns,
             showSkippedBudget.turns,
             openSearchArtistTurns,

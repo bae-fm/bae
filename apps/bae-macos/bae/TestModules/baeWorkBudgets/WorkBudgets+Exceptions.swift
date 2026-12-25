@@ -98,6 +98,7 @@ extension WorkBudgets {
         identifyImportSelectionExceptions,
         importImportSelectionExceptions,
         showFoundImportExceptions,
+        goToIdentifyingExceptions,
         showImportedBudget.views,
         showSkippedBudget.views,
         openSearchArtistExceptions,

@@ -37,6 +37,12 @@ extension HarnessWindow {
             .filter { ($0 is NSPanel || $0.isSheet) && $0.isVisible }
     }
 
+    /// The popover open over the window, while one shows.
+    var popover: NSWindow? {
+        window.childWindows?
+            .first { $0 is NSPanel && $0.isVisible && $0.frame.width > 0 }
+    }
+
     /// The words of `window`'s tree: its static texts and the names of its
     /// controls.
     func layerWords(in window: NSWindow) throws -> [String] {

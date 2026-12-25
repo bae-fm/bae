@@ -19,6 +19,8 @@
                 (@Sendable (BridgeImportListRequest) throws -> [Data])?
             >(nil)
             public let rangeKeys = Recorded<RangeKeysAnswer?>(nil)
+            /// The release core answers as the first being identified.
+            public let firstIdentifying = Recorded<Data?>(nil)
             public let releaseBesideAnswer = Recorded<ReleaseBesideAnswer?>(
                 nil
             )
@@ -152,6 +154,17 @@
                             position: UInt64($0)
                         )
                     }
+                }
+            }
+
+            public override func firstIdentifyingCandidate(
+                order: BridgeImportListOrder
+            ) async throws -> Data? {
+                try await line.call(
+                    "importList.firstIdentifyingCandidate",
+                    "\(order)"
+                ) {
+                    firstIdentifying.value
                 }
             }
 

@@ -62,6 +62,9 @@
                 nil
             )
 
+            private let countReads = CallLog<FakeImportCounts>()
+            private let scanningReads = CallLog<FakeScanningFolders>()
+
             private let pictureBytes: Data?
             private let releaseCoverRefresh = Recorded<String?>(nil)
 
@@ -540,14 +543,41 @@
                 -> ScanningFoldersSubscription
             {
                 let read = FakeScanningFolders(line: line)
+                scanningReads.record(read)
                 read.values.owe([])
                 return read
+            }
+
+            /// Owes each read of the scans `scans`, and each read of the
+            /// folders being scanned `scanning`.
+            public func publishScans(
+                _ scans: BridgeFolderScans,
+                scanning: [BridgeScanningFolder]
+            ) {
+                folders.change { $0 = scans }
+                for read in folderReads.all { read.values.owe(scans) }
+                for read in scanningReads.all { read.values.owe(scanning) }
+            }
+
+            /// Owes each read of how far identifications and imports have
+            /// got `counts`.
+            public func publishCounts(_ counts: BridgeImportCounts) {
+                for read in countReads.all { read.values.owe(counts) }
+            }
+
+            public override func cancelAllIdentification() async throws {
+                try await line.write("import.cancelAllIdentification") {}
+            }
+
+            public override func cancelAllImports() {
+                line.record("import.cancelAllImports")
             }
 
             public override func subscribeImportCounts()
                 -> ImportCountsSubscription
             {
                 let read = FakeImportCounts(line: line)
+                countReads.record(read)
                 read.values.owe(
                     BridgeImportCounts(
                         identified: 0,
