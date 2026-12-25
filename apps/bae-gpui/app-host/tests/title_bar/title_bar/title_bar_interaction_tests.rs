@@ -8,9 +8,8 @@ use bae_gpui::{
     PersonMenuHandlers, PersonParts, TitleBarParts,
 };
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, text_direction::TextDirection, theme::ThemeSpace, BridgeMemberRef,
-    BridgeMemberRole, BridgeMembersView, BridgeSearchResults, BridgeSyncIndicator,
-    RecordingBugReporter,
+    strings::DesktopTimeZone, theme::ThemeSpace, BridgeMemberRef, BridgeMemberRole,
+    BridgeMembersView, BridgeSearchResults, BridgeSyncIndicator, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
@@ -141,8 +140,6 @@ impl Bar {
         let shown_ui = ui.clone();
         let opened = library.clone();
         let layers = LayerWindow::open_in(app, language, move |parts, window, cx| {
-            let direction = TextDirection::translated(parts.strings.read(cx));
-            cx.set_layout_direction(direction.layout_direction());
             let followed = follow_library(
                 idle_sources(stopped_sources(), sources, &line),
                 &line,
@@ -587,15 +584,16 @@ async fn the_room_beside_the_search_field_drags_the_window_in_hebrew(_cx: &mut T
     let tabs = painted_as(&mut bar, Role::Tab);
     let field = painted_as(&mut bar, Role::Field);
     let position = point((field.right() + tabs.left()) / 2., field.center().y);
-    let visual = &mut bar.layers.component.input.visual;
-    visual.simulate_event(MouseDownEvent {
-        button: MouseButton::Left,
-        position,
-        modifiers: Modifiers::none(),
-        click_count: 2,
-        first_mouse: false,
+    let budget = WorkBudget::discrete("Double-click the room beside the search field");
+    bar.layers.component.counted(budget, |window| {
+        window.visual.simulate_event(MouseDownEvent {
+            button: MouseButton::Left,
+            position,
+            modifiers: Modifiers::none(),
+            click_count: 2,
+            first_mouse: false,
+        });
     });
-    bar.layers.component.app.settle().unwrap();
     assert_eq!(*bar.asked.borrow(), [Asked::Maximize]);
     bar.finish();
 }
