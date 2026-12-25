@@ -415,6 +415,7 @@ impl FakeImportList {
             move || counted().map(|(_, count)| count),
             None,
             None,
+            None,
         )
     }
 }

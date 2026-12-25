@@ -39,8 +39,8 @@
         /// test hands it on.
         func owe(failure error: any Error) { values.owe(failure: error) }
 
-        override func setVisible(first: UInt64, last: UInt64) {
-            line.record("upcomingView.setVisible", "\(first), \(last)")
+        override func setVisible(rows: BridgeRowsOnScreen) {
+            line.record("upcomingView.setVisible", rows.recorded)
         }
 
         override func next() async throws -> BridgeUpcomingView {

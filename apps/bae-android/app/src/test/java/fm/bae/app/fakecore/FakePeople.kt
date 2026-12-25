@@ -33,6 +33,7 @@ import uniffi.bae_bridge_people.WorkSectionsSubscription
 import uniffi.bae_bridge_people.WorkTracksSubscription
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
 import java.util.concurrent.ConcurrentHashMap
@@ -76,9 +77,8 @@ internal class FakePeople(
 
     override fun subscribeListView(
         list: BridgePeopleList,
-        first: ULong,
-        last: ULong,
-    ) = pages("subscribeListView").openView(list, first, last)
+        rows: BridgeRowsOnScreen,
+    ) = pages("subscribeListView").openView(list, rows)
 
     override fun subscribeListCount(list: BridgePeopleList) = pages("subscribeListCount").openCount(list)
 

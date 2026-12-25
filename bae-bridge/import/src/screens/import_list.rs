@@ -45,19 +45,16 @@ impl ImportList {
     }
 
     /// Read the list `request` shows through its view, which keeps one live
-    /// window of the list around the rows from position `first` to position
-    /// `last` on screen, and moves it as the screen reports other rows.
+    /// window of the list around the rows `rows` on screen, and moves it as
+    /// the screen reports other rows.
     pub fn subscribe_list_view(
         &self,
         request: crate::types::BridgeImportListRequest,
-        first: u64,
-        last: u64,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> Result<std::sync::Arc<crate::screens::ImportListViewSubscription>, BridgeError> {
         Ok(crate::screens::list_view(
-            self.services.open_list_view(
-                self.services.import_list_reads(request.into_core()?),
-                bae_bridge_shared::lists::view::Visible::new(first, last),
-            ),
+            self.services
+                .open_list_view(self.services.import_list_reads(request.into_core()?), rows),
             self.runtime.clone(),
         ))
     }

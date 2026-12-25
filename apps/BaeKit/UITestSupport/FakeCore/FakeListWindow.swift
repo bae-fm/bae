@@ -1,5 +1,13 @@
 #if DEBUG
+    import BaeKit
     import BaeKitServices
+
+    extension BridgeRowsOnScreen {
+        /// The rows as a fake core records them in its calls.
+        var recorded: String {
+            "\(first), \(last)" + (keepsTopRow ? ", keeps" : "")
+        }
+    }
 
     /// The window a fake list view delivers around the rows on screen, by
     /// core's rule for a list's window. The window has the rows on screen and

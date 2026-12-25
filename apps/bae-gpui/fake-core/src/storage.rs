@@ -246,6 +246,7 @@ impl FakeStorage {
                     },
                     None,
                     None,
+                    Some(PartialEq::eq),
                 )
             }),
             selection: Box::new(move |filter, search| {

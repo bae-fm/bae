@@ -547,9 +547,9 @@ extension PreviewData {
         extra: BridgeTransfersListCountExtra
     ) -> BridgeListQueries<BridgeStorageRow> {
         BridgeListQueries(
-            view: { _, _ in
+            view: { _ in
                 ListViewQuery(
-                    setVisible: { _, _ in },
+                    setVisible: { _ in },
                     values: PulledValues<ListViewAnswer<BridgeStorageRow>>
                         .fixed(
                             ListViewAnswer(

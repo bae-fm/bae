@@ -14,8 +14,7 @@ impl BridgeTransfers {
     pub fn subscribe_list_view(
         &self,
         list: BridgeTransfersList,
-        first: u64,
-        last: u64,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> Arc<crate::TransfersListViewSubscription> {
         let services = &self.services;
         let reads = match list {
@@ -25,11 +24,7 @@ impl BridgeTransfers {
             }
             BridgeTransfersList::PhoneReleases { filter } => services.phone_release_list(filter),
         };
-        crate::screens::list_view(
-            services
-                .open_list_view(reads, bae_bridge_shared::lists::view::Visible::new(first, last)),
-            self.runtime.clone(),
-        )
+        crate::screens::list_view(services.open_list_view(reads, rows), self.runtime.clone())
     }
 
     /// Read live how many rows `list` has, with the values its count carries

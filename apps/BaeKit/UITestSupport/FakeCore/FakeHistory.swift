@@ -266,8 +266,8 @@
 
         /// The fake owes the whole list in each value, so a move owes
         /// nothing.
-        override func setVisible(first: UInt64, last: UInt64) {
-            line.record("history.setVisible", "\(first), \(last)")
+        override func setVisible(rows: BridgeRowsOnScreen) {
+            line.record("history.setVisible", rows.recorded)
         }
 
         override func cancel() async throws { deliveries.cancel() }

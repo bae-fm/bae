@@ -31,7 +31,7 @@ use bae_bridge_people::{
     BridgePersonWork,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
-use bae_gpui_bae_kit::BugReporter;
+use bae_gpui_bae_kit::{BridgeRowsOnScreen, BugReporter};
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{
@@ -140,8 +140,7 @@ pub trait PeopleLists: Sized + Send + Sync + 'static {
     fn people_window(
         &self,
         list: BridgePeopleList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Result<PeopleWindow, BridgeError>;
     fn people_count(
         &self,
@@ -155,10 +154,9 @@ impl PeopleLists for BridgePeople {
     fn people_window(
         &self,
         list: BridgePeopleList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Result<PeopleWindow, BridgeError> {
-        Ok(list_window!(self.subscribe_list_view(list, first, last)?))
+        Ok(list_window!(self.subscribe_list_view(list, rows)?))
     }
 
     fn people_count(
@@ -198,8 +196,8 @@ pub(crate) fn people_list<Row: 'static>(
     let count_people = people.clone();
     let count_list = list.clone();
     BridgeListQueries {
-        view: Box::new(move |first, last| {
-            let window = people.people_window(list.clone(), first, last)?;
+        view: Box::new(move |on_screen| {
+            let window = people.people_window(list.clone(), on_screen)?;
             let reporter = reporter.clone();
             Ok(unmarked_query(window, move |value: BridgePeopleListView| {
                 let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;

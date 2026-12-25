@@ -9,14 +9,13 @@ use super::*;
 #[uniffi::export]
 impl AppHandle {
     /// Read `list` through its view, which keeps one live window of the list
-    /// around the rows from position `first` to position `last` on screen,
+    /// around the rows `rows` on screen,
     /// and moves it as the screen reports other rows. Fails for a list whose
     /// request names a person by an id that is no member id.
     pub fn subscribe_list_view(
         &self,
         list: BridgeList,
-        first: u64,
-        last: u64,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> Result<Arc<crate::ListViewSubscription>, BridgeError> {
         let services = &self.services;
         let reads = match list {
@@ -24,11 +23,7 @@ impl AppHandle {
                 services.history_list(bae_bridge_shared::from_app::history_filter(member)?)
             }
         };
-        Ok(crate::screens::list_view(
-            services
-                .open_list_view(reads, bae_bridge_shared::lists::view::Visible::new(first, last)),
-            self.runtime.clone(),
-        ))
+        Ok(crate::screens::list_view(services.open_list_view(reads, rows), self.runtime.clone()))
     }
 
     /// Read live the `limit` rows of `list` from position `offset`: core reads

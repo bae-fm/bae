@@ -93,6 +93,23 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn the_queue_keeps_its_top_row_only_below_its_top(_cx: &mut TestAppContext) {
+    let upcoming = (0..60).map(|index| entry(&index.to_string())).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(upcoming)).await;
+    let keeps = |queue: &QueueWindow| {
+        let reports = queue.window.calls("upcoming.set_visible");
+        reports.last().is_some_and(|report| report.ends_with(", keeps"))
+    };
+    assert!(!keeps(&queue));
+    let at = queue.row(1).center();
+    scroll_down(&mut queue, at, 20);
+    assert!(keeps(&queue));
+    scroll_up(&mut queue, at, 40);
+    assert!(!keeps(&queue));
+    queue.finish();
+}
+
+#[gpui::test]
 async fn removes_several_rows(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open(entries(&["a", "b", "c", "d", "e"]), None).await;
     queue.status(entries(&["a", "c", "e"]), false);

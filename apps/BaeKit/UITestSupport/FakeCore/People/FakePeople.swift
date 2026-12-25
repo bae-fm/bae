@@ -255,10 +255,9 @@
 
         public override func subscribeListView(
             list: BridgePeopleList,
-            first: UInt64,
-            last: UInt64
+            rows: BridgeRowsOnScreen
         ) throws -> PeopleListViewSubscription {
-            let arguments = "\(list), \(first), \(last)"
+            let arguments = "\(list), \(rows.recorded)"
             line.record("people.subscribeListView", arguments)
             return lists.view(of: list, answer: try viewAnswer(of: list))
         }

@@ -65,11 +65,13 @@ extension View {
     /// its rows show from the first one. A scroll view that `staysAtTop`
     /// stays there while it is at its top. A scroll view that starts at
     /// `offset` has no `scrollTargetLayout`, with which SwiftUI leaves the top
-    /// inset out of the offset.
+    /// inset out of the offset. The list that reads the rows, which `reading`
+    /// gives, is told whether the scroll view keeps its top row.
     public func keepsTopRow<Revision: Equatable>(
         from offset: Double? = nil,
         staysAtTop: Bool = true,
         list: @escaping @MainActor () -> LoadEpoch? = { nil },
+        reading: @escaping @MainActor () -> (any TopRowKeeping)? = { nil },
         revision: @escaping @MainActor () -> Revision
     ) -> some View {
         modifier(
@@ -77,6 +79,7 @@ extension View {
                 offset: offset,
                 staysAtTop: staysAtTop,
                 list: list,
+                reading: reading,
                 revision: revision
             )
         )
@@ -126,11 +129,12 @@ private struct RowsRevision<Content: Equatable>: Equatable {
 
 /// Keeps the scroll view's `keptRow`s on screen where they are each time
 /// `revision` changes, and shows another list from its first row. Only this
-/// modifier reads the list, the revision and the scroll position, so none of
+/// modifier reads the lists, the revision and the scroll position, so none of
 /// them redraws the view around the scroll view.
 private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
     let staysAtTop: Bool
     let list: @MainActor () -> LoadEpoch?
+    let reading: @MainActor () -> (any TopRowKeeping)?
     let revision: @MainActor () -> Revision
 
     @State
@@ -143,10 +147,12 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
         offset: Double?,
         staysAtTop: Bool,
         list: @escaping @MainActor () -> LoadEpoch?,
+        reading: @escaping @MainActor () -> (any TopRowKeeping)?,
         revision: @escaping @MainActor () -> Revision
     ) {
         self.staysAtTop = staysAtTop
         self.list = list
+        self.reading = reading
         self.revision = revision
         _position = State(
             initialValue: offset.map { ScrollPosition(y: $0) }
@@ -167,6 +173,13 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
                 $0.contentOffset.y + $0.contentInsets.top <= 0
             } action: {
                 rows.atTop = $1
+                tellList()
+            }
+            .onChange(
+                of: reading().map(ObjectIdentifier.init),
+                initial: true
+            ) {
+                tellList()
             }
             .onChange(of: RowsRevision(list: list(), content: revision())) {
                 old,
@@ -181,5 +194,11 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
                     position.scrollTo(edge: .top)
                 }
             }
+    }
+
+    /// Tell the list that reads the rows whether the scroll view keeps its top
+    /// row.
+    private func tellList() {
+        reading()?.keepsTopRow = !(staysAtTop && rows.atTop)
     }
 }

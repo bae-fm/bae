@@ -205,6 +205,24 @@ async fn a_play_above_the_first_row_of_the_list_shows_at_the_top(_cx: &mut TestA
 }
 
 #[gpui::test]
+async fn history_keeps_its_top_play_only_below_its_top(_cx: &mut TestAppContext) {
+    let plays: Vec<_> = (1..=200).map(|number| play(number, "member-1", 1, number == 1)).collect();
+    let mut stage = Stage::open(|history| history.give(None, plays, menu(None))).await;
+    let keeps = |stage: &Stage| {
+        let reports = stage.window.calls("history_list_view.set_visible");
+        reports.last().is_some_and(|report| report.ends_with(", keeps"))
+    };
+    assert!(!keeps(&stage));
+
+    stage.scroll_down(12.);
+    assert!(keeps(&stage));
+
+    stage.scroll_down(-12.);
+    assert!(!keeps(&stage));
+    stage.finish();
+}
+
+#[gpui::test]
 async fn the_page_reads_the_rows_near_the_view(_cx: &mut TestAppContext) {
     let plays: Vec<_> = (1..=200).map(|number| play(number, "member-1", 1, number == 1)).collect();
     let stage = Stage::open(|history| history.give(None, plays, menu(None))).await;

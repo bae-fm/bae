@@ -186,8 +186,7 @@
         /// History's plays of the person `list` names, or everyone's.
         public override func subscribeListView(
             list: BridgeList,
-            first: UInt64,
-            last: UInt64
+            rows: BridgeRowsOnScreen
         ) throws -> ListViewSubscription {
             historyReads.view(of: list)
         }

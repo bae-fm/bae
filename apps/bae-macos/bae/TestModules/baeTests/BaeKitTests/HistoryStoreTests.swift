@@ -47,15 +47,15 @@ private final class HistoryReads: @unchecked Sendable {
         let fixed = BridgeListQueries<BridgeHistoryPlay>
             .fixed(rows, answers: UnansweredCount())
         return BridgeListQueries(
-            view: { first, last in
+            view: { shown in
                 ListViewQuery(
-                    setVisible: { _, _ in },
+                    setVisible: { _ in },
                     values: PulledValues(read: {
                         for await _ in stream {
                             return ListViewAnswer(
                                 window: BridgeListQueries.fixedDelivery(
-                                    first: Int(first),
-                                    last: Int(last),
+                                    first: Int(shown.first),
+                                    last: Int(shown.last),
                                     rows: rows
                                 )
                             )

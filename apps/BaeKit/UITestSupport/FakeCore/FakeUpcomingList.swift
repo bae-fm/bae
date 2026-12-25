@@ -16,12 +16,11 @@
 
         func view(
             shuffled: Bool,
-            first: UInt64,
-            last: UInt64
+            rows shown: BridgeRowsOnScreen
         ) -> FakeUpcomingView {
             line.record(
                 "subscribeUpcomingView",
-                "\(shuffled), \(first), \(last)"
+                "\(shuffled), \(shown.recorded)"
             )
             let read = FakeUpcomingView(
                 line: line,

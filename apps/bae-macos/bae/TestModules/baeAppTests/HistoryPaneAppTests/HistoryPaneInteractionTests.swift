@@ -434,6 +434,26 @@ extension HistoryPaneInteractionTests {
         }
     }
 
+    @Test("History keeps its top play where it is only below its top")
+    func historyKeepsItsTopPlayOnlyBelowItsTop() async throws {
+        let plays = (1...200).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays)) { app, run in
+            try await run.showHistory(listing: plays[0].track.display.title)
+            var keeps: Bool {
+                app.line.calls.all
+                    .last { $0.name == "history.setVisible" }?
+                    .arguments.hasSuffix(", keeps") == true
+            }
+            #expect(!keeps)
+
+            try await run.scrollHistory(to: 600)
+            #expect(keeps)
+
+            try await run.scrollHistory(to: 0)
+            #expect(!keeps)
+        }
+    }
+
     @Test("History tells core which rows are near the view")
     func thePageReadsTheRowsNearTheView() async throws {
         let plays = (1...200).map(Self.numberedPlay)

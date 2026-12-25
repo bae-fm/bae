@@ -15,6 +15,7 @@ import uniffi.bae_bridge_playback.UpcomingViewSubscription
 import uniffi.bae_bridge_shared.BridgeCastTranscodeFormat
 import uniffi.bae_bridge_shared.BridgePlayOutcome
 import uniffi.bae_bridge_shared.BridgePreviewTarget
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 
@@ -303,8 +304,7 @@ internal open class FakePlayback(
 
     override fun subscribeUpcomingView(
         shuffled: Boolean,
-        first: ULong,
-        last: ULong,
+        rows: BridgeRowsOnScreen,
     ): UpcomingViewSubscription = unfaked("subscribeUpcomingView")
 
     override fun subscribeUpcomingCount(shuffled: Boolean): UpcomingCountSubscription = unfaked("subscribeUpcomingCount")

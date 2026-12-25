@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeMoveToThisDeviceFeeds
 import uniffi.bae_bridge_transfers.BridgeOutboxFeeds
 import uniffi.bae_bridge_transfers.BridgeStorageFilter
@@ -30,8 +31,7 @@ internal open class FakeTransfers(
 
     override fun subscribeListView(
         list: BridgeTransfersList,
-        first: ULong,
-        last: ULong,
+        rows: BridgeRowsOnScreen,
     ): TransfersListViewSubscription =
         when (list) {
             is BridgeTransfersList.PhoneReleases -> (phoneReleases ?: unfaked("subscribeListView of PhoneReleases")).openView(list.filter)

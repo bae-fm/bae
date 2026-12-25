@@ -7,6 +7,7 @@ import uniffi.bae_bridge_albums.BridgeReleaseStorageBand
 import uniffi.bae_bridge_albums.BridgeReleaseStorageState
 import uniffi.bae_bridge_shared.BridgeQueueWait
 import uniffi.bae_bridge_shared.BridgeReleaseStorageAction
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_sync.BridgeDownloadQueueActivity
 import uniffi.bae_bridge_sync.BridgeSyncIndicator
 import uniffi.bae_bridge_sync.BridgeTransferBatch
@@ -304,10 +305,7 @@ internal class FakeDownloadWindow(
     fun deliver(rows: List<BridgeDownloadOp>) = owed.owe(rows)
 
     /** The window already holds every row, so the rows on view move nothing. */
-    override fun setVisible(
-        first: ULong,
-        last: ULong,
-    ) {}
+    override fun setVisible(rows: BridgeRowsOnScreen) {}
 
     override suspend fun next(): BridgeTransfersListView = pulls.next()
 

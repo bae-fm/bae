@@ -54,9 +54,10 @@
 
             public override func cancel() async throws { values.cancel() }
 
-            public override func setVisible(first: UInt64, last: UInt64) {
+            public override func setVisible(rows: BridgeRowsOnScreen) {
                 state.change {
-                    guard $0.window.show(first: first, last: last) else {
+                    guard $0.window.show(first: rows.first, last: rows.last)
+                    else {
                         return
                     }
                     owe(&$0)

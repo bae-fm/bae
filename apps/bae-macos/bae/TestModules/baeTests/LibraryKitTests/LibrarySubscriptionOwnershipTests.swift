@@ -22,11 +22,11 @@ private final class AlbumListProbe: @unchecked Sendable {
 
     var queries: BridgeListQueries<BridgeAlbumAppearance> {
         BridgeListQueries(
-            view: { [self] first, last in
-                shown.change { $0 = Int(first)...Int(last) }
+            view: { [self] onScreen in
+                shown.change { $0 = onScreen.positions }
                 return ListViewQuery(
-                    setVisible: { [self] first, last in
-                        shown.change { $0 = Int(first)...Int(last) }
+                    setVisible: { [self] rows in
+                        shown.change { $0 = rows.positions }
                     },
                     values: PulledValues(read: { [self] in
                         ListViewAnswer(window: try await views.next())

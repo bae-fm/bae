@@ -49,6 +49,9 @@ public struct MacPickList<
     let onAdd: @MainActor () -> Void
     /// The list the found rows are of; nil while they are of none.
     let foundList: @MainActor () -> LoadEpoch?
+    /// The list that reads the found rows, which is told whether they keep
+    /// their top row; nil for rows that no list reads.
+    let foundRows: @MainActor () -> (any TopRowKeeping)?
     /// Changes when the found rows change.
     let foundRevision: @MainActor () -> FoundRevision
     @ViewBuilder
@@ -66,6 +69,7 @@ public struct MacPickList<
         add: String?,
         onAdd: @escaping @MainActor () -> Void,
         foundList: @escaping @MainActor () -> LoadEpoch?,
+        foundRows: @escaping @MainActor () -> (any TopRowKeeping)? = { nil },
         foundRevision: @escaping @MainActor () -> FoundRevision,
         @ViewBuilder picked: () -> Picked,
         @ViewBuilder suggested: () -> Suggested,
@@ -78,6 +82,7 @@ public struct MacPickList<
         self.add = add
         self.onAdd = onAdd
         self.foundList = foundList
+        self.foundRows = foundRows
         self.foundRevision = foundRevision
         self.picked = picked()
         self.suggested = suggested()
@@ -99,7 +104,11 @@ public struct MacPickList<
                 }
                 .scrollTargetLayout()
             }
-            .keepsTopRow(list: foundList, revision: foundRevision)
+            .keepsTopRow(
+                list: foundList,
+                reading: foundRows,
+                revision: foundRevision
+            )
             if let note {
                 Text(verbatim: note)
                     .themeText(.body)

@@ -16,7 +16,9 @@ use bae_bridge_transfers::{
     BridgeTransfersListCount, BridgeTransfersListCountExtra, BridgeTransfersListRows,
     BridgeTransfersListView,
 };
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BugReporter, PanicDetails};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgeRowsOnScreen, BugReporter, PanicDetails,
+};
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use gpui::block_on;
 
@@ -67,8 +69,13 @@ fn answers<Value: 'static>(value: fn() -> Value) -> Arc<PulledValues<Value>> {
     PulledValues::new(move || async move { Ok(value()) }, || async { Ok(()) })
 }
 
+/// The rows from `first` to `last` of a screen that keeps no top row.
+fn on_screen(first: u64, last: u64) -> BridgeRowsOnScreen {
+    BridgeRowsOnScreen { first, last, keeps_top_row: false }
+}
+
 fn window_of<View: 'static>(view: fn() -> View) -> ListWindow<View> {
-    ListWindow { set_visible: Box::new(|_, _| {}), values: answers(view) }
+    ListWindow { set_visible: Box::new(|_| {}), values: answers(view) }
 }
 
 /// The list's window is a failed read, reported under `operation`.
@@ -77,7 +84,7 @@ fn assert_window_refused<Row: 'static, Extra, Sections, Mark: 'static>(
     reports: &Reports,
     operation: &str,
 ) {
-    let window = (queries.view)(0, 1).unwrap();
+    let window = (queries.view)(on_screen(0, 1)).unwrap();
     assert_bug(block_on(PulledSubscription::next(window.values)));
     assert_eq!(reports.operations(), [operation]);
 }
@@ -111,8 +118,7 @@ impl HistoryLists for OtherHistory {
     fn history_window(
         &self,
         _: BridgeList,
-        _: u64,
-        _: u64,
+        _: BridgeRowsOnScreen,
     ) -> Result<ListWindow<BridgeListView>, BridgeError> {
         Ok(window_of(|| BridgeListView {
             start: 0,
@@ -142,7 +148,7 @@ fn history_refuses_another_lists_rows() {
 struct OtherAlbums;
 
 impl AlbumLists for OtherAlbums {
-    fn albums_window(&self, _: BridgeAlbumsList, _: u64, _: u64) -> AlbumsWindow {
+    fn albums_window(&self, _: BridgeAlbumsList, _: BridgeRowsOnScreen) -> AlbumsWindow {
         AlbumsWindow {
             window: window_of(|| BridgeAlbumsListView {
                 start: 0,
@@ -193,8 +199,7 @@ impl TransferLists for OtherTransfers {
     fn transfers_window(
         &self,
         _: BridgeTransfersList,
-        _: u64,
-        _: u64,
+        _: BridgeRowsOnScreen,
     ) -> ListWindow<BridgeTransfersListView> {
         window_of(|| BridgeTransfersListView {
             start: 0,
@@ -274,12 +279,11 @@ impl PeopleLists for PeopleRows {
     fn people_window(
         &self,
         _: BridgePeopleList,
-        _: u64,
-        _: u64,
+        _: BridgeRowsOnScreen,
     ) -> Result<PeopleWindow, BridgeError> {
         let rows = self.0;
         Ok(PeopleWindow {
-            set_visible: Box::new(|_, _| {}),
+            set_visible: Box::new(|_| {}),
             values: PulledValues::new(
                 move || async move { Ok(BridgePeopleListView { start: 0, rows: rows() }) },
                 || async { Ok(()) },
@@ -302,7 +306,7 @@ fn a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug() {
     let reads =
         merge_finder(Arc::new(PeopleRows(rows)), "person".into(), "text".into(), reports.clone());
 
-    let window = (reads.view)(0, 10).unwrap();
+    let window = (reads.view)(on_screen(0, 10)).unwrap();
     assert_bug(block_on(PulledSubscription::next(window.values)));
     assert_eq!(reports.operations(), ["Read the merge finder"]);
 }

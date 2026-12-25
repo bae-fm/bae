@@ -32,6 +32,7 @@ import uniffi.bae_bridge_albums.TrackCreditsSubscription
 import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeListedTrack
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_albums.NoHandle as AlbumsNoHandle
 
@@ -136,9 +137,8 @@ internal class FakeAlbums(
 
     override fun subscribeListView(
         list: BridgeAlbumsList,
-        first: ULong,
-        last: ULong,
-    ): AlbumsListViewSubscription = opened(list).openView(first, last)
+        rows: BridgeRowsOnScreen,
+    ): AlbumsListViewSubscription = opened(list).openView(rows)
 
     override fun subscribeListCount(list: BridgeAlbumsList): AlbumsListCountSubscription = opened(list).openCount()
 

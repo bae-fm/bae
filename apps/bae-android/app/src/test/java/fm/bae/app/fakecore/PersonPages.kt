@@ -63,6 +63,7 @@ import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import uniffi.bae_bridge_shared.BridgeLinkSite
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeOtherName
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
 
@@ -601,11 +602,10 @@ internal class PersonPages(
 
     fun openView(
         request: BridgePeopleList,
-        first: ULong,
-        last: ULong,
+        rows: BridgeRowsOnScreen,
     ): PeopleListViewSubscription =
         synchronized(this) {
-            openedWindows += ListWindow(request, first, last)
+            openedWindows += ListWindow(request, rows.first, rows.last)
             val pulls = PullChannel<BridgePeopleListView>(line)
             when (request) {
                 is BridgePeopleList.PersonSection -> {
@@ -622,11 +622,8 @@ internal class PersonPages(
             }
             val windows = reportedWindows
             object : PeopleListViewSubscription(NoHandle) {
-                override fun setVisible(
-                    first: ULong,
-                    last: ULong,
-                ) {
-                    windows += ListWindow(request, first, last)
+                override fun setVisible(rows: BridgeRowsOnScreen) {
+                    windows += ListWindow(request, rows.first, rows.last)
                 }
 
                 override suspend fun next() = pulls.next()

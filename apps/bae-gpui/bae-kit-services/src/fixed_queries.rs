@@ -5,7 +5,7 @@ use std::{
     task::{Poll, Waker},
 };
 
-use bae_gpui_bae_kit::{BridgeError, Visible, WindowSpan};
+use bae_gpui_bae_kit::{BridgeError, BridgeRowsOnScreen, Visible, WindowSpan};
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
@@ -116,8 +116,8 @@ where
             },
         );
         Self {
-            view: Box::new(move |first, last| {
-                let requests = Requests::new(first..=last);
+            view: Box::new(move |shown: BridgeRowsOnScreen| {
+                let requests = Requests::new(shown.first..=shown.last);
                 let rows = rows.clone();
                 let values = fixed_read(requests.clone(), move |range: RangeInclusive<u64>| {
                     let visible = Visible::new(*range.start(), *range.end());
@@ -129,9 +129,9 @@ where
                         groups: Vec::new(),
                     }
                 });
-                let set_visible = Box::new(move |first, last| {
+                let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
                     // A report can race the fixed query's cancellation.
-                    drop(requests.request(first..=last));
+                    drop(requests.request(shown.first..=shown.last));
                 });
                 Ok(ListViewQuery { set_visible, set_marks: Box::new(|_| {}), values })
             }),

@@ -277,6 +277,26 @@ impl Records {
         self.store.write(move |sql| rows.write_on(&sql, &pressing)).await
     }
 
+    /// Delete `release_id` as [`Records::delete_release_with_cleanup`] does
+    /// and write `rows`, in one write, so that a live query answers once for
+    /// both, as it does for one batch of another device's writes.
+    pub async fn replace_release_for_test(
+        &self,
+        release_id: &str,
+        rows: crate::test_fixtures::library::LibraryRows,
+    ) {
+        let plan = self.plan_release_deletion(release_id).await.unwrap().unwrap();
+        let pressing = rows.pressing_parts(&*self.ids, self.store.now_utc());
+        self.store
+            .write(move |sql| -> Result<(), DeletionError> {
+                super::release::delete_release_on(&sql, &plan)?;
+                rows.write_on(&sql, &pressing).expect("the test's rows write");
+                Ok(())
+            })
+            .await
+            .unwrap();
+    }
+
     /// Save `release_id`'s metadata as a person's edit of it does: the
     /// album, the release, its tracks and their credits as they stand, with
     /// what `edit` changes of them. [`Records::change_release_pressing_facts`]

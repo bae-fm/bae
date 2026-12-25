@@ -176,7 +176,7 @@ impl FakeAlbumBrowse {
     /// The grid's window and count over what `listed` answers, with what
     /// `beside` says of each window, and with its sections while it is grouped.
     /// The sections' read records the sort it asks for.
-    fn grid_reads<Row: Clone + Send + Sync + 'static, Extra: Send + 'static>(
+    fn grid_reads<Row: Clone + PartialEq + Send + Sync + 'static, Extra: Send + 'static>(
         &self,
         list: BridgeAlbumsList,
         listed: impl Fn() -> Result<Listed<Row, Extra>, BridgeError> + Send + Sync + 'static,
@@ -219,6 +219,7 @@ impl FakeAlbumBrowse {
             },
             sections,
             None,
+            Some(PartialEq::eq),
         )
     }
 

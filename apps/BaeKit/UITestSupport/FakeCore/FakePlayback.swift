@@ -230,10 +230,9 @@
 
         public override func subscribeUpcomingView(
             shuffled: Bool,
-            first: UInt64,
-            last: UInt64
+            rows: BridgeRowsOnScreen
         ) -> UpcomingViewSubscription {
-            upcomingList.view(shuffled: shuffled, first: first, last: last)
+            upcomingList.view(shuffled: shuffled, rows: rows)
         }
 
         public override func subscribeUpcomingCount(shuffled: Bool)

@@ -69,9 +69,9 @@ macro_rules! list_view_subscription {
 
         #[uniffi::export]
         impl $subscription {
-            /// The screen shows the rows from position `first` to position `last`.
-            pub fn set_visible(&self, first: u64, last: u64) {
-                self.inner.set_visible($crate::lists::view::Visible::new(first, last));
+            /// The screen shows the rows `rows` now.
+            pub fn set_visible(&self, rows: $crate::lists::view::BridgeRowsOnScreen) {
+                self.inner.set_visible(rows);
             }
         }
     };

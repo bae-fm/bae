@@ -194,13 +194,13 @@ private final class ProbeList: @unchecked Sendable {
 
     var queries: BridgeListQueries<BridgeAlbum> {
         BridgeListQueries(
-            view: { [self] first, last in
-                let view = View(Int(first)...Int(last))
+            view: { [self] shown in
+                let view = View(shown.positions)
                 lock.withLock { open.append(view) }
                 place(view)
                 return ListViewQuery(
-                    setVisible: { [self] first, last in
-                        view.show(Int(first)...Int(last))
+                    setVisible: { [self] rows in
+                        view.show(rows.positions)
                         place(view)
                     },
                     values: PulledValues(

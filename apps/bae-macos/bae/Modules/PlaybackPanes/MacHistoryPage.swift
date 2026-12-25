@@ -196,7 +196,10 @@ private struct HistoryPlays: View {
             .padding(.bottom, ThemeSpace.section)
         }
         .scrollIndicators(.never)
-        .keepsTopRow(revision: { store.contentRevision })
+        .keepsTopRow(
+            reading: { store },
+            revision: { store.contentRevision }
+        )
         .measuresScreen(into: fit, sizeWindow: sizeWindow)
         .clearsPicksWhenShown()
         .countsLayout(countsBody)

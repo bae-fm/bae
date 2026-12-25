@@ -20,6 +20,7 @@ import uniffi.bae_bridge_people.BridgePersonSectionKind
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -93,8 +94,8 @@ class PersonPagesTest {
         val pages = PersonPages(line, mapOf(person to page))
         val section = BridgePeopleList.PersonSection(person, BridgePersonSectionKind.Albums)
 
-        val view = pages.openView(section, 0uL, 1uL)
-        view.setVisible(1uL, 2uL)
+        val view = pages.openView(section, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
+        view.setVisible(BridgeRowsOnScreen(1uL, 2uL, keepsTopRow = false))
 
         assertEquals(listOf(PersonPages.ListWindow(section, 0uL, 1uL)), pages.listViews)
         assertEquals(listOf(PersonPages.ListWindow(section, 1uL, 2uL)), pages.visibleWindows)
@@ -115,7 +116,7 @@ class PersonPagesTest {
                 )
             line.release()
             val request = BridgePeopleList.PersonSection(first, BridgePersonSectionKind.Albums)
-            val view = pages.openView(request, 0uL, 1uL)
+            val view = pages.openView(request, BridgeRowsOnScreen(0uL, 1uL, keepsTopRow = false))
             val read = pages.sections(first)
             view.next()
             assertEquals(

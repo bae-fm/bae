@@ -10,6 +10,7 @@ import uniffi.bae_bridge.BridgeListView
 import uniffi.bae_bridge.ListCountSubscription
 import uniffi.bae_bridge.ListViewSubscription
 import uniffi.bae_bridge.NoHandle
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 /**
  * History as the bridge lists it: [plays], newest first, and the [members] whose plays it can show. A view answers
@@ -42,10 +43,7 @@ private class FakeHistoryView(
 ) : ListViewSubscription(NoHandle) {
     private val pulls = PullChannel<BridgeListView>(line).also { it.deliver(view) }
 
-    override fun setVisible(
-        first: ULong,
-        last: ULong,
-    ) = Unit
+    override fun setVisible(rows: BridgeRowsOnScreen) = Unit
 
     override suspend fun next(): BridgeListView = pulls.next()
 

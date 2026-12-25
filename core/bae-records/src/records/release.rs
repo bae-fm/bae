@@ -483,14 +483,7 @@ impl Records {
         &self,
         plan: ReleaseDeletion,
     ) -> Result<bool, DeletionError> {
-        self.store
-            .write(move |sql| {
-                let emptiable = Emptiable::of_releases(&sql, &[plan.release_id()])?;
-                plan.apply_on(&sql)?;
-                sql.run(&DeleteReleaseParams { release_id: plan.release_id() })?;
-                Ok(emptiable.remove_emptied(&sql)?)
-            })
-            .await
+        self.store.write(move |sql| delete_release_on(&sql, &plan)).await
     }
 
     /// Read what deleting `release_id` owes coven; see [`ReleaseDeletion`].
@@ -508,6 +501,18 @@ impl Records {
         let release_id = release_id.to_string();
         self.store.read(move |sql| find_release_by_id_on(&sql, &release_id)).await
     }
+}
+
+/// Delete the release `plan` names inside `sql`'s write, with what it leaves
+/// empty. True when the release's album went with it.
+pub(super) fn delete_release_on(
+    sql: &WriteContext<'_>,
+    plan: &ReleaseDeletion,
+) -> Result<bool, DeletionError> {
+    let emptiable = Emptiable::of_releases(sql, &[plan.release_id()])?;
+    plan.apply_on(sql)?;
+    sql.run(&DeleteReleaseParams { release_id: plan.release_id() })?;
+    Ok(emptiable.remove_emptied(sql)?)
 }
 
 // The release `release` as its editor's head shows it beside the form: its

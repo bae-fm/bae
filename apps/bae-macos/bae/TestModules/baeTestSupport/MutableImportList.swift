@@ -119,13 +119,13 @@ final class MutableImportList: @unchecked Sendable {
 
     private var queries: BridgeListQueries<BridgeImportListItem> {
         BridgeListQueries(
-            view: { [self] first, last in
-                let view = View(Int(first)...Int(last))
+            view: { [self] shown in
+                let view = View(shown.positions)
                 lock.withLock { views.append(view) }
                 view.feed.emit(answer(view.shown))
                 return ListViewQuery(
-                    setVisible: { [self] first, last in
-                        view.shown = Int(first)...Int(last)
+                    setVisible: { [self] rows in
+                        view.shown = rows.positions
                         view.feed.emit(answer(view.shown))
                     },
                     values: PulledValues(

@@ -3,6 +3,7 @@
 
 use crate::test_support::{playback, pull_until, seeded_library};
 use crate::{BridgePreviewState, BridgeRepeatMode};
+use bae_bridge_shared::lists::view::BridgeRowsOnScreen;
 
 /// Each answers the library as it stands at once.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -27,7 +28,8 @@ async fn each_pull_answers_at_once_over_an_idle_queue() {
 async fn the_upcoming_list_of_an_idle_queue_is_empty() {
     let seeded = seeded_library(0).await;
     let playback = playback(&seeded.library);
-    let window = playback.subscribe_upcoming_view(false, 0, 9);
+    let rows = BridgeRowsOnScreen { first: 0, last: 9, keeps_top_row: false };
+    let window = playback.subscribe_upcoming_view(false, rows);
     let count = playback.subscribe_upcoming_count(false);
 
     let listed = pull_until(|| window.clone().next(), |_| true).await;

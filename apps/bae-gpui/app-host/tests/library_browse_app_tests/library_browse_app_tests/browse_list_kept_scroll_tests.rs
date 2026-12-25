@@ -265,6 +265,35 @@ async fn at_the_end_rows_before_their_count_keep_the_top_row(cx: &mut TestAppCon
 }
 
 #[gpui::test]
+async fn a_sync_that_adds_five_screens_above_leaves_the_top_row_in_place(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-30.);
+    let kept = artists_offset(&window);
+    let shown = window.painted("Artist ");
+    let reports = window.reports();
+    let (first, last) = *reports.last().expect("the list reported its rows");
+    let added = 5 * (last - first + 1);
+
+    let mut grown = listed();
+    let newcomers = artists(added).into_iter().enumerate().map(|(at, mut newcomer)| {
+        (newcomer.person_id, newcomer.name) = (format!("newcomer-{at}"), format!("New {at}"));
+        newcomer
+    });
+    grown.artists.splice(0..0, newcomers);
+    let listing = window.listing.clone();
+    window.update(move |_| listing.change(grown.rows(), Vec::new()));
+    window.settle();
+
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), kept + GpuiLibraryRow::height() * added as f32);
+    // Each report since names the rows where they are now, so none moves the window back.
+    let since = &window.reports()[reports.len()..];
+    assert!(!since.is_empty());
+    assert!(since.iter().all(|report| *report == (first + added, last + added)), "{since:?}");
+}
+
+#[gpui::test]
 async fn measuring_a_row_reads_no_picture(cx: &mut TestAppContext) {
     let mut people = artists(200);
     for person in &mut people {

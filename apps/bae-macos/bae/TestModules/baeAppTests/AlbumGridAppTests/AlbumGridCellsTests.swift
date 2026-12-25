@@ -86,7 +86,12 @@ struct AlbumGridCellsTests {
         )
         let albums = library.albumList([], true)
             .reading(AlbumCardMarks(), AlbumWindowGroups())
-        let read = try albums.view(0, 1).values
+        let onScreen = BridgeRowsOnScreen(
+            first: 0,
+            last: 1,
+            keepsTopRow: false
+        )
+        let read = try albums.view(onScreen).values
         let pulled = Task { try await read.next() }
         try await Wait.until { handle.line.owed == 1 }
         handle.line.handOnNext()

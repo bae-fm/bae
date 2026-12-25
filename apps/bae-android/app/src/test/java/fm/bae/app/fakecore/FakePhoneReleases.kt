@@ -1,5 +1,6 @@
 package fm.bae.app.fakecore
 
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseFilter
 import uniffi.bae_bridge_transfers.BridgePhoneReleasePlace
 import uniffi.bae_bridge_transfers.BridgePhoneReleaseRow
@@ -31,10 +32,7 @@ internal class FakePhoneReleases(
         val pulls = PullChannel<BridgeTransfersListView>(line)
         pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter))))
         return object : TransfersListViewSubscription(NoHandle) {
-            override fun setVisible(
-                first: ULong,
-                last: ULong,
-            ) {}
+            override fun setVisible(rows: BridgeRowsOnScreen) {}
 
             override suspend fun next() = pulls.next()
 

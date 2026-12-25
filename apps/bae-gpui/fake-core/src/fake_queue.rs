@@ -83,6 +83,7 @@ impl FakeUpcoming {
                 },
                 None,
                 fails_after.clone(),
+                Some(PartialEq::eq),
             )
         })
     }

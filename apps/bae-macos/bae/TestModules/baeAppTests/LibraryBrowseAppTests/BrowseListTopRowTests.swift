@@ -77,6 +77,37 @@ struct BrowseListTopRowTests {
         }
     }
 
+    @Test("a sync that adds five screens above leaves the top row in place")
+    func aSyncThatAddsFiveScreensAboveLeavesTheTopRowInPlace() async throws {
+        try await scrolled(to: Self.midList) { screen in
+            let reports = screen.rows.reports
+            let made = reports.value.count
+            let before = try #require(reports.value.last)
+            let shown = before.positions.count
+            let added = 5 * shown
+            let ids = (0..<added).map { "added-\($0)" } + Self.ids
+            // Core's window starts a screen above the top row where it now is.
+            let start = before.positions.lowerBound + added - shown
+
+            screen.rows.deliver(ids, window: start..<(start + 3 * shown))
+            screen.rows.count(ids.count)
+
+            try await screen.stands(
+                at: Self.midList + CGFloat(added) * Self.rowHeight
+            )
+            // Each report since names the rows where they are now, so none
+            // moves core's window back.
+            let moved = BridgeRowsOnScreen(
+                first: before.first + UInt64(added),
+                last: before.last + UInt64(added),
+                keepsTopRow: true
+            )
+            let since = reports.value.dropFirst(made)
+            #expect(!since.isEmpty)
+            #expect(since.allSatisfy { $0 == moved }, "\(since)")
+        }
+    }
+
     @Test("another order's list keeps the scroll offset and follows no row")
     func aReversedSortDoesNotFollowTheTopRow() async throws {
         let first = ChangingList(Self.ids)
@@ -166,6 +197,8 @@ private struct ScrolledList {
 @MainActor
 private final class ChangingList {
     let list: PaginatedList<BridgeAlbum>
+    /// Each report of the rows on screen, in order.
+    let reports: Recorded<[BridgeRowsOnScreen]>
     private let rowAnswers: Feed<ListViewDelivery<BridgeAlbum>>
     private let countAnswers: Feed<LibraryListCount>
     private var delivered: ListViewDelivery<BridgeAlbum>
@@ -174,15 +207,19 @@ private final class ChangingList {
     init(_ ids: [String]) {
         let rowAnswers = Feed<ListViewDelivery<BridgeAlbum>>()
         let countAnswers = Feed<LibraryListCount>()
+        let reports = Recorded<[BridgeRowsOnScreen]>([])
+        self.reports = reports
         self.rowAnswers = rowAnswers
         self.countAnswers = countAnswers
-        delivered = Self.delivery(ids)
+        delivered = Self.delivery(ids, window: ids.indices)
         counted = ids.count
         list = PaginatedList(
             queries: BridgeListQueries(
-                view: { _, _ in
+                view: { _ in
                     ListViewQuery(
-                        setVisible: { _, _ in },
+                        setVisible: { rows in
+                            reports.change { $0.append(rows) }
+                        },
                         values: PulledValues(read: {
                             ListViewAnswer(window: try await rowAnswers.next())
                         })
@@ -202,7 +239,13 @@ private final class ChangingList {
     }
 
     func deliver(_ ids: [String]) {
-        delivered = Self.delivery(ids)
+        deliver(ids, window: ids.indices)
+    }
+
+    /// Deliver the rows of `ids` at the positions `window`, as core's window
+    /// of the list has them.
+    func deliver(_ ids: [String], window: Range<Int>) {
+        delivered = Self.delivery(ids, window: window)
         rowAnswers.emit(delivered)
     }
 
@@ -218,19 +261,20 @@ private final class ChangingList {
         }
     }
 
-    private static func delivery(_ ids: [String])
+    private static func delivery(_ ids: [String], window: Range<Int>)
         -> ListViewDelivery<BridgeAlbum>
     {
         ListViewDelivery(
-            start: 0,
-            rows: ids.map {
-                makeBridgeAlbum(
-                    id: $0,
-                    title: $0,
-                    artistNames: "Artist",
-                    primaryReleaseId: "release-\($0)"
-                )
-            }
+            start: window.lowerBound,
+            rows: ids[window]
+                .map {
+                    makeBridgeAlbum(
+                        id: $0,
+                        title: $0,
+                        artistNames: "Artist",
+                        primaryReleaseId: "release-\($0)"
+                    )
+                }
         )
     }
 

@@ -49,9 +49,9 @@ private struct AnsweringSearch {
 
     var queries: BridgeListQueries<BridgeArtistSearchResult> {
         BridgeListQueries(
-            view: { [view] _, _ in
+            view: { [view] _ in
                 ListViewQuery(
-                    setVisible: { _, _ in },
+                    setVisible: { _ in },
                     values: PulledValues(read: {
                         ListViewAnswer(window: try await view.next())
                     })

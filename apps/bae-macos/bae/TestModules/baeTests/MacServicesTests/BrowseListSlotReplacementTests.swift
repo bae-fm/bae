@@ -21,7 +21,7 @@ private let answering = BridgeListQueries<BridgeAlbum>
 
 /// Reads core refuses.
 private let refused = BridgeListQueries<BridgeAlbum>(
-    view: { _, _ in throw refusal },
+    view: { _ in throw refusal },
     count: { throw refusal }
 )
 
@@ -31,7 +31,7 @@ private func unanswered(
     ended: Recorded<Bool>
 ) -> BridgeListQueries<BridgeAlbum> {
     BridgeListQueries(
-        view: { _, _ in throw refusal },
+        view: { _ in throw refusal },
         count: {
             let count = Feed<LibraryListCount>()
             return PulledValues(

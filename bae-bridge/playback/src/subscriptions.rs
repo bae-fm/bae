@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use bae_bridge_shared::fast_value_stream::deliver_until;
-use bae_bridge_shared::lists::view::Visible;
+use bae_bridge_shared::lists::view::BridgeRowsOnScreen;
 use bae_store::live_query::LiveValues;
 
 use crate::reads;
@@ -44,20 +44,18 @@ impl BridgePlayback {
     }
 
     /// Read the context's tracks after the playing one through their view,
-    /// which keeps one live window of the list around the rows from position
-    /// `first` to position `last` on screen, and moves it as the screen
-    /// reports other rows. The tracks come in the context lane's order, or in
+    /// which keeps one live window of the list around the rows `rows` on
+    /// screen, and moves it as the screen reports other rows. The tracks come in the context lane's order, or in
     /// its shuffled order when `shuffled` is true.
     pub fn subscribe_upcoming_view(
         &self,
         shuffled: bool,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Arc<screens::UpcomingViewSubscription> {
         let view = bae_bridge_shared::lists::reads::open_list_view(
             self.library.manager(),
             upcoming_list::upcoming_list(&self.library, shuffled),
-            Visible::new(first, last),
+            rows,
         );
         screens::list_view(view, self.runtime.clone())
     }

@@ -1,6 +1,6 @@
-use std::{ops::Range, sync::Arc};
+use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, BugReporter};
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen, BugReporter};
 use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,20 +38,15 @@ pub struct LibraryListCount<Extra> {
 }
 
 pub struct ListViewQuery<Row, Mark = ()> {
-    pub set_visible: Box<dyn Fn(u64, u64)>,
+    pub set_visible: Box<dyn Fn(BridgeRowsOnScreen)>,
     /// Say which rows each window's read marks from now on.
     pub set_marks: Box<dyn Fn(Vec<Mark>)>,
     pub values: Arc<PulledValues<ListViewDelivery<Row, Mark>>>,
 }
 
-impl<Row, Mark> ListViewQuery<Row, Mark> {
-    pub(crate) fn report(&self, range: &Range<usize>) {
-        (self.set_visible)(range.start as u64, (range.end - 1) as u64);
-    }
-}
-
 type Open<V> = Box<dyn Fn() -> Result<Arc<PulledValues<V>>, BridgeError>>;
-type OpenView<Row, Mark> = Box<dyn Fn(u64, u64) -> Result<ListViewQuery<Row, Mark>, BridgeError>>;
+type OpenView<Row, Mark> =
+    Box<dyn Fn(BridgeRowsOnScreen) -> Result<ListViewQuery<Row, Mark>, BridgeError>>;
 
 pub struct BridgeListQueries<Row, Extra = (), Sections = (), Mark = ()> {
     pub view: OpenView<Row, Mark>,
@@ -107,7 +102,7 @@ pub(crate) use checked_values;
 
 /// A list's read of one window of its rows, as core answers it.
 pub struct ListWindow<View> {
-    pub set_visible: Box<dyn Fn(u64, u64)>,
+    pub set_visible: Box<dyn Fn(BridgeRowsOnScreen)>,
     pub values: Arc<PulledValues<View>>,
 }
 
@@ -117,7 +112,7 @@ macro_rules! list_window {
         let read = $source;
         let visible = read.clone();
         crate::bridge_list_queries::ListWindow {
-            set_visible: Box::new(move |first, last| visible.set_visible(first, last)),
+            set_visible: Box::new(move |rows| visible.set_visible(rows)),
             values: bae_gpui_bae_kit_store::pulled!(read),
         }
     }};
@@ -150,8 +145,7 @@ pub(crate) trait HistoryLists: Send + Sync + 'static {
     fn history_window(
         &self,
         list: BridgeList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Result<ListWindow<BridgeListView>, BridgeError>;
     fn history_count(
         &self,
@@ -163,10 +157,9 @@ impl HistoryLists for AppHandle {
     fn history_window(
         &self,
         list: BridgeList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Result<ListWindow<BridgeListView>, BridgeError> {
-        Ok(list_window!(self.subscribe_list_view(list, first, last)?))
+        Ok(list_window!(self.subscribe_list_view(list, rows)?))
     }
 
     fn history_count(
@@ -187,7 +180,7 @@ pub(crate) struct AlbumsWindow {
 /// Core's reads of the albums lists: the album grid, the artists and the
 /// composers.
 pub(crate) trait AlbumLists: Send + Sync + 'static {
-    fn albums_window(&self, list: BridgeAlbumsList, first: u64, last: u64) -> AlbumsWindow;
+    fn albums_window(&self, list: BridgeAlbumsList, rows: BridgeRowsOnScreen) -> AlbumsWindow;
     fn albums_count(&self, list: BridgeAlbumsList) -> Arc<PulledValues<BridgeAlbumsListCount>>;
     fn album_sections(
         &self,
@@ -196,8 +189,8 @@ pub(crate) trait AlbumLists: Send + Sync + 'static {
 }
 
 impl AlbumLists for BridgeAlbums {
-    fn albums_window(&self, list: BridgeAlbumsList, first: u64, last: u64) -> AlbumsWindow {
-        let read = self.subscribe_list_view(list, first, last);
+    fn albums_window(&self, list: BridgeAlbumsList, rows: BridgeRowsOnScreen) -> AlbumsWindow {
+        let read = self.subscribe_list_view(list, rows);
         let marks = read.clone();
         AlbumsWindow {
             window: list_window!(read),
@@ -223,8 +216,7 @@ pub(crate) trait TransferLists: Send + Sync + 'static {
     fn transfers_window(
         &self,
         list: BridgeTransfersList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> ListWindow<BridgeTransfersListView>;
     fn transfers_count(
         &self,
@@ -236,10 +228,9 @@ impl TransferLists for BridgeTransfers {
     fn transfers_window(
         &self,
         list: BridgeTransfersList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> ListWindow<BridgeTransfersListView> {
-        list_window!(self.subscribe_list_view(list, first, last))
+        list_window!(self.subscribe_list_view(list, rows))
     }
 
     fn transfers_count(
@@ -286,9 +277,9 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
         let list = BridgeList::History { member: member.clone() };
         let count_list = list.clone();
         Self {
-            view: Box::new(move |first, last| {
+            view: Box::new(move |on_screen| {
                 let reporter = reporter.clone();
-                let window = handle.history_window(list.clone(), first, last)?;
+                let window = handle.history_window(list.clone(), on_screen)?;
                 Ok(unmarked_query(window, move |value: BridgeListView| {
                     let rows = own_answer(rows(value.rows), "Read History", reporter.as_ref())?;
                     Ok((value.start, rows))
@@ -344,10 +335,10 @@ impl<Row: 'static, Extra: 'static>
         let count_reporter = reporter.clone();
         let count_list = list.clone();
         Self {
-            view: Box::new(move |first, last| {
+            view: Box::new(move |on_screen| {
                 let reporter = reporter.clone();
                 let AlbumsWindow { window, set_marked_cards } =
-                    albums.albums_window(list.clone(), first, last);
+                    albums.albums_window(list.clone(), on_screen);
                 Ok(ListViewQuery {
                     set_visible: window.set_visible,
                     set_marks: set_marked_cards,
@@ -397,9 +388,9 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
         let count_reporter = reporter.clone();
         let count_list = list.clone();
         Self {
-            view: Box::new(move |first, last| {
+            view: Box::new(move |on_screen| {
                 let reporter = reporter.clone();
-                let window = transfers.transfers_window(list.clone(), first, last);
+                let window = transfers.transfers_window(list.clone(), on_screen);
                 Ok(unmarked_query(window, move |value: BridgeTransfersListView| {
                     let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
                     Ok((value.start, rows))
@@ -431,9 +422,8 @@ impl BridgeListQueries<BridgeImportListItem, BridgeImportListCount> {
         let count_list = list.clone();
         let count_request = request.clone();
         Self {
-            view: Box::new(move |first, last| {
-                let window =
-                    list_window!(list.subscribe_list_view(request.clone(), first, last)?);
+            view: Box::new(move |on_screen| {
+                let window = list_window!(list.subscribe_list_view(request.clone(), on_screen)?);
                 Ok(unmarked_query(window, |value: BridgeImportListWindow| {
                     Ok((value.start, value.rows))
                 }))
@@ -459,8 +449,8 @@ impl BridgeListQueries<BridgeQueueEntry> {
     pub fn upcoming(playback: Arc<BridgePlayback>, shuffled: bool) -> Self {
         let count_playback = playback.clone();
         Self {
-            view: Box::new(move |first, last| {
-                let window = list_window!(playback.subscribe_upcoming_view(shuffled, first, last));
+            view: Box::new(move |on_screen| {
+                let window = list_window!(playback.subscribe_upcoming_view(shuffled, on_screen));
                 Ok(unmarked_query(window, |value: BridgeUpcomingView| {
                     Ok((value.start, value.rows))
                 }))

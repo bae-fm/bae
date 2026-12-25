@@ -54,7 +54,7 @@ impl Fixture {
                             *count.borrow_mut() = Some(source.clone());
                             Ok(PulledValues::map(source, std::convert::identity))
                         }),
-                        view: Box::new(move |_, _| {
+                        view: Box::new(move |_| {
                             let rows = PullQueue::new(&lines, "history rows");
                             let count = for_view
                                 .borrow_mut()
@@ -63,7 +63,7 @@ impl Fixture {
                             opened.borrow_mut().push(Reads { rows: rows.clone(), count });
                             Ok(ListViewQuery {
                                 set_marks: Box::new(|_| {}),
-                                set_visible: Box::new(|_, _| {}),
+                                set_visible: Box::new(|_| {}),
                                 values: PulledValues::map(rows, std::convert::identity),
                             })
                         }),

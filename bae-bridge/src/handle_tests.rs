@@ -176,7 +176,14 @@ fn flat_albums() -> bae_bridge_albums::BridgeAlbumsList {
 #[test]
 fn an_album_view_answers_with_the_rows_from_the_top() {
     let handle = fresh_bridge_handle();
-    let subscription = handle.handle().albums().subscribe_list_view(flat_albums(), 0, 9);
+    let subscription = handle.handle().albums().subscribe_list_view(
+        flat_albums(),
+        bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+            first: 0,
+            last: 9,
+            keeps_top_row: false,
+        },
+    );
 
     let value =
         handle.handle().runtime.block_on(subscription.clone().next()).expect("album view value");
@@ -207,7 +214,14 @@ fn an_album_count_pulls_before_any_window() {
 #[test]
 fn cancelling_an_album_view_finishes_pending_next() {
     let handle = fresh_bridge_handle();
-    let subscription = handle.handle().albums().subscribe_list_view(flat_albums(), 0, 9);
+    let subscription = handle.handle().albums().subscribe_list_view(
+        flat_albums(),
+        bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+            first: 0,
+            last: 9,
+            keeps_top_row: false,
+        },
+    );
     handle
         .handle()
         .runtime

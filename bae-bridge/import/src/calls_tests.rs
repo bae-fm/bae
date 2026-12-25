@@ -171,7 +171,16 @@ fn separating_the_selection_selects_the_releases_it_returns() {
         },
         folds: BridgeImportListFolds::Only { groups: Vec::new() },
     };
-    let window = list.subscribe_list_view(request.clone(), 0, 9).unwrap();
+    let window = list
+        .subscribe_list_view(
+            request.clone(),
+            bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+                first: 0,
+                last: 9,
+                keeps_top_row: false,
+            },
+        )
+        .unwrap();
     let selection = list.subscribe_selection();
     until(&handle, &window, |value| rows(value) == parts);
 
@@ -220,7 +229,16 @@ fn a_cancelled_progress_stream_hears_no_later_action() {
         },
         folds: BridgeImportListFolds::Only { groups: Vec::new() },
     };
-    let window = list.subscribe_list_view(request.clone(), 0, 9).unwrap();
+    let window = list
+        .subscribe_list_view(
+            request.clone(),
+            bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+                first: 0,
+                last: 9,
+                keeps_top_row: false,
+            },
+        )
+        .unwrap();
     let selection = list.subscribe_selection();
     until(&handle, &window, |value| rows(value) == [key.clone()]);
     selection.set_selected(vec![key.clone()]).unwrap();

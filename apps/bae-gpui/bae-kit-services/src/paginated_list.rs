@@ -1,6 +1,8 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
-use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError};
+use bae_gpui_bae_kit::{
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgeRowsOnScreen,
+};
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
@@ -87,7 +89,7 @@ pub struct PaginatedList<Row, Id, Extra = (), Sections = (), Mark = ()> {
     /// has not answered since, the latest last.
     failed_reads: Vec<(ListRead, BridgeError)>,
     viewport: Range<usize>,
-    reported: Option<Range<usize>>,
+    reported: Option<BridgeRowsOnScreen>,
     reveal: Option<Range<usize>>,
     anchor: Option<ListAnchor<Id>>,
     /// Where the answers alone put the view while the anchor's row is past the rows counted:
@@ -263,7 +265,8 @@ where
         }
 
         let range = self.viewport.clone();
-        match (self.queries.view)(range.start as u64, (range.end - 1) as u64) {
+        let shown = self.on_screen(&range);
+        match (self.queries.view)(shown) {
             Ok(view) => {
                 let on_cancel_error = self.on_cancel_error.clone();
                 self.rows_read.start_with_context(
@@ -277,7 +280,7 @@ where
                     },
                     move |error| on_cancel_error(error),
                 );
-                self.reported = Some(range);
+                self.reported = Some(shown);
                 if !self.marks.is_empty() {
                     (view.set_marks)(self.marks.clone());
                 }
@@ -680,9 +683,25 @@ where
                 visible.end = visible.end.min(rows);
             }
         }
-        if !visible.is_empty() && self.reported.as_ref() != Some(&visible) {
-            view.report(&visible);
-            self.reported = Some(visible);
+        if visible.is_empty() {
+            return;
+        }
+        let shown = self.on_screen(&visible);
+        if self.reported != Some(shown) {
+            (view.set_visible)(shown);
+            self.reported = Some(shown);
+        }
+    }
+
+    /// The rows at `positions` on screen as the list reports them. The list keeps its top row
+    /// while it has an anchor, and no reveal or replacement waits to take the screen elsewhere.
+    fn on_screen(&self, positions: &Range<usize>) -> BridgeRowsOnScreen {
+        BridgeRowsOnScreen {
+            first: positions.start as u64,
+            last: (positions.end - 1) as u64,
+            keeps_top_row: self.anchor.is_some()
+                && self.reveal.is_none()
+                && self.replacement.is_none(),
         }
     }
 

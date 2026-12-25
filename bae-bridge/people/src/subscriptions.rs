@@ -9,14 +9,12 @@ use bae_bridge_shared::BridgeError;
 
 #[uniffi::export]
 impl BridgePeople {
-    /// Read the window around the rows from `first` to `last` on screen.
+    /// Read the window around the rows `rows` on screen.
     pub fn subscribe_list_view(
         &self,
         list: BridgePeopleList,
-        first: u64,
-        last: u64,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> Result<Arc<PeopleListViewSubscription>, BridgeError> {
-        use bae_bridge_shared::lists::view::Visible;
         let reads = match list {
             BridgePeopleList::ComposerPage { person_id } => {
                 self.services.composer_page_list(person_id)
@@ -31,10 +29,7 @@ impl BridgePeople {
                 .services
                 .person_merge_list(person_id, bae_views::LibrarySearchQuery::parse(&text)),
         };
-        Ok(list_view(
-            self.services.open_list_view(reads, Visible::new(first, last)),
-            self.runtime.clone(),
-        ))
+        Ok(list_view(self.services.open_list_view(reads, rows), self.runtime.clone()))
     }
 
     /// The sections the page of the person `person_id` has, with their counts

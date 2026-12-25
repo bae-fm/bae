@@ -281,7 +281,8 @@ impl QueueWindow {
     /// asked for: its last two arguments.
     pub(super) fn asked(&self, name: &str) -> (usize, usize) {
         let arguments = self.window.calls(name).pop().expect("a window was asked for");
-        let mut places = arguments.rsplit(", ").map(|place| place.parse().expect("a place"));
+        let places = arguments.strip_suffix(", keeps").unwrap_or(&arguments);
+        let mut places = places.rsplit(", ").map(|place| place.parse().expect("a place"));
         let last = places.next().expect("a window's last place");
         (places.next().expect("a window's first place"), last)
     }

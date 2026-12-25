@@ -349,7 +349,8 @@ impl FakePeople {
         }
         let (line, visible) = (self.line.clone(), read.clone());
         let changed = self.changed_lists.clone();
-        let set_visible = Box::new(move |first, last| {
+        let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
+            let (first, last) = (shown.first, shown.last);
             let range = format!("{:?}", (first, last));
             if line.record(&RecordedCall::new("people_list_view.set_visible", &range)).is_ok() {
                 let changed = changed.lock().unwrap().get(&list).cloned();
@@ -398,9 +399,9 @@ impl PeopleLists for FakePeople {
     fn people_window(
         &self,
         list: BridgePeopleList,
-        first: u64,
-        last: u64,
+        rows: BridgeRowsOnScreen,
     ) -> Result<PeopleWindow, BridgeError> {
+        let (first, last) = (rows.first, rows.last);
         let name = "subscribe_people_list_view";
         let key = format!("{list:?}");
         let request = RecordedCall::new(name, &format!("{key}, {first}, {last}"));
@@ -421,7 +422,8 @@ impl PeopleLists for FakePeople {
         let line = self.line.clone();
         let fixtures = self.fixtures.clone();
         let visible = read.clone();
-        let set_visible = Box::new(move |first, last| {
+        let set_visible = Box::new(move |shown: BridgeRowsOnScreen| {
+            let (first, last) = (shown.first, shown.last);
             let name = "people_list_view.set_visible";
             let range = (key.clone(), first, last);
             let request = RecordedCall::new(name, &format!("{range:?}"));

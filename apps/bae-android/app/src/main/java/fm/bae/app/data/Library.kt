@@ -47,6 +47,7 @@ import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeArtistSummary
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
@@ -131,9 +132,9 @@ class Library(
         ListReads(
             view =
                 listView(
-                    subscribe = { first, last -> handle.playbackArea.subscribeUpcomingView(shuffled, first, last) },
+                    subscribe = { shown -> handle.playbackArea.subscribeUpcomingView(shuffled, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
                     start = { it.start },
                     rows = { it.rows },
                 ),
@@ -153,9 +154,9 @@ class Library(
         ListReads(
             view =
                 listView(
-                    subscribe = { first, last -> handle.subscribeListView(list, first, last) },
+                    subscribe = { shown -> handle.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
                     start = { it.start },
                     rows = { rows(it.rows) },
                 ),
@@ -176,9 +177,9 @@ class Library(
         ListReads(
             view =
                 listView(
-                    subscribe = { first, last -> handle.albumsArea.subscribeListView(list, first, last) },
+                    subscribe = { shown -> handle.albumsArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
                     start = { it.start },
                     rows = { rows(it.rows) },
                 ),
@@ -198,9 +199,9 @@ class Library(
         ListReads(
             view =
                 listView(
-                    subscribe = { first, last -> handle.transfersArea.subscribeListView(list, first, last) },
+                    subscribe = { shown -> handle.transfersArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
                     start = { it.start },
                     rows = { rows(it.rows) },
                 ),
@@ -219,9 +220,9 @@ class Library(
         ListReads(
             view =
                 listView(
-                    subscribe = { first, last -> handle.peopleArea.subscribeListView(list, first, last) },
+                    subscribe = { shown -> handle.peopleArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
-                    reportVisible = { view, first, last -> view.setVisible(first, last) },
+                    reportVisible = { view, shown -> view.setVisible(shown) },
                     start = { it.start },
                     rows = { rows(it.rows) },
                 ),
@@ -233,22 +234,28 @@ class Library(
         )
 
     private fun <View, Value, Row> listView(
-        subscribe: (ULong, ULong) -> View,
+        subscribe: (BridgeRowsOnScreen) -> View,
         viewPulls: (View) -> PulledSubscription<Value>,
-        reportVisible: (View, ULong, ULong) -> Unit,
+        reportVisible: (View, BridgeRowsOnScreen) -> Unit,
         start: (Value) -> ULong,
         rows: (Value) -> List<Row>,
     ): (Int, Int) -> ListViewRead<Row> =
         { first, last ->
-            val subscription = subscribe(first.toULong(), last.toULong())
+            val subscription = subscribe(rowsOnScreen(first, last))
             val pulls = viewPulls(subscription).map { ListViewDelivery(start(it).toInt(), rows(it)) }
             object : ListViewRead<Row>, PulledSubscription<ListViewDelivery<Row>> by pulls {
                 override fun setVisible(
                     first: Int,
                     last: Int,
-                ) = reportVisible(subscription, first.toULong(), last.toULong())
+                ) = reportVisible(subscription, rowsOnScreen(first, last))
             }
         }
+
+    /** The rows from [first] to [last] on screen, of a list whose top row core does not follow. */
+    private fun rowsOnScreen(
+        first: Int,
+        last: Int,
+    ) = BridgeRowsOnScreen(first.toULong(), last.toULong(), keepsTopRow = false)
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it

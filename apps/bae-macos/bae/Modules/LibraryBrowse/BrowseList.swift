@@ -61,7 +61,11 @@ where Row.ID: Sendable {
             }
             .collapsesLibraryHeading(keeping: kept)
         }
-        .keepsTopRow(from: kept?.offset, staysAtTop: false) {
+        .keepsTopRow(
+            from: kept?.offset,
+            staysAtTop: false,
+            reading: { list }
+        ) {
             list.contentRevision
         }
         // The list sizes its window from the rows the screen fits.

@@ -72,15 +72,14 @@ import BaeKitStore
             sections: [BridgeLibraryBrowseSection] = [],
             extra: LibraryListCount.Extra = .library(.none)
         ) -> BridgeListQueries<Row> {
-            let view: @Sendable (UInt64, UInt64) -> ListViewQuery<Row> = {
-                first,
-                last in
+            let view: @Sendable (BridgeRowsOnScreen) -> ListViewQuery<Row> = {
+                shown in
                 let requests = FixedRequests<ClosedRange<Int>>(
                     answers: answers
                 )
-                requests.request(Int(first)...Int(last))
+                requests.request(shown.positions)
                 return ListViewQuery(
-                    setVisible: { requests.request(Int($0)...Int($1)) },
+                    setVisible: { requests.request($0.positions) },
                     values: PulledValues<ListViewAnswer<Row>>(
                         read: {
                             let shown = try await requests.take()
@@ -130,21 +129,21 @@ import BaeKitStore
         ) -> BridgeListQueries<Row> {
             let fixed = BridgeListQueries<Row>.fixed(rows, answers: answers)
             return BridgeListQueries<Row>(
-                view: { first, last -> ListViewQuery<Row> in
+                view: { shown -> ListViewQuery<Row> in
                     let readRows = ListViewAnswer(
                         window: ListViewDelivery(
                             start: 0,
                             rows: Array(rows.prefix(readable))
                         )
                     )
-                    let asked = Int(first)...Int(last)
+                    let asked = shown.positions
                     let requests = FixedRequests<ClosedRange<Int>>(
                         answers: answers
                     )
                     requests.request(asked)
                     let answered = FixedAnswer()
                     return ListViewQuery(
-                        setVisible: { _, _ in },
+                        setVisible: { _ in },
                         values: PulledValues<ListViewAnswer<Row>>(
                             read: {
                                 _ = try await requests.take()
@@ -170,13 +169,13 @@ import BaeKitStore
         ) -> BridgeListQueries<Row> {
             let empty = BridgeListQueries<Row>.fixed([], answers: answers)
             return BridgeListQueries<Row>(
-                view: { first, last -> ListViewQuery<Row> in
+                view: { shown -> ListViewQuery<Row> in
                     let requests = FixedRequests<ClosedRange<Int>>(
                         answers: answers
                     )
-                    requests.request(Int(first)...Int(last))
+                    requests.request(shown.positions)
                     return ListViewQuery(
-                        setVisible: { requests.request(Int($0)...Int($1)) },
+                        setVisible: { requests.request($0.positions) },
                         values: PulledValues<ListViewAnswer<Row>>(
                             read: {
                                 _ = try await requests.take()

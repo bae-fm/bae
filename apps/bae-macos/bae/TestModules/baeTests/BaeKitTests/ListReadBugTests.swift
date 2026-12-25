@@ -87,8 +87,7 @@ private final class OtherAlbums: BridgeAlbums, @unchecked Sendable {
 
     override func subscribeListView(
         list: BridgeAlbumsList,
-        first: UInt64,
-        last: UInt64
+        rows: BridgeRowsOnScreen
     ) -> AlbumsListViewSubscription {
         OtherAlbumsView()
     }
@@ -127,8 +126,7 @@ private final class OtherPeople: BridgePeople, @unchecked Sendable {
 
     override func subscribeListView(
         list: BridgePeopleList,
-        first: UInt64,
-        last: UInt64
+        rows: BridgeRowsOnScreen
     ) throws -> PeopleListViewSubscription {
         OtherPeopleView()
     }
@@ -177,8 +175,7 @@ private final class OtherTransfers: BridgeTransfers, @unchecked Sendable {
 
     override func subscribeListView(
         list: BridgeTransfersList,
-        first: UInt64,
-        last: UInt64
+        rows: BridgeRowsOnScreen
     ) -> TransfersListViewSubscription {
         OtherTransfersView()
     }
@@ -202,8 +199,7 @@ private final class OtherListsHandle: AppHandle, @unchecked Sendable {
 
     override func subscribeListView(
         list: BridgeList,
-        first: UInt64,
-        last: UInt64
+        rows: BridgeRowsOnScreen
     ) throws -> ListViewSubscription {
         OtherHistoryView()
     }
@@ -259,7 +255,11 @@ struct ListReadBugTests {
         of queries: BridgeListQueries<Row>,
         as operation: String
     ) async throws {
-        let view = try queries.view(0, 1).values
+        let view =
+            try queries.view(
+                BridgeRowsOnScreen(first: 0, last: 1, keepsTopRow: false)
+            )
+            .values
         #expect(await failsAsABug(view))
         let count = try queries.count()
         #expect(await failsAsABug(count))
@@ -297,7 +297,9 @@ struct ListReadBugTests {
 
     @Test("A people list's rows are refused")
     func people() async throws {
-        let view = try library.artistSearch("").view(0, 1).values
+        let view = try library.artistSearch("")
+            .view(BridgeRowsOnScreen(first: 0, last: 1, keepsTopRow: false))
+            .values
         #expect(await failsAsABug(view))
         #expect(bugs.operations == ["Read the artist search"])
     }

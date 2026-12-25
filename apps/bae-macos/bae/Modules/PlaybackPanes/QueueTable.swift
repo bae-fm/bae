@@ -51,6 +51,8 @@ struct QueueTable: NSViewRepresentable {
     let actions: QueueTableActions
     /// Tells the upcoming list how tall the table is.
     let fit: @MainActor (CGFloat) -> Void
+    /// Tells the upcoming list whether the table keeps its top row.
+    let keep: @MainActor (Bool) -> Void
 
     @Environment(PlaybackStore.self)
     private var playbackStore
@@ -98,6 +100,7 @@ struct QueueTable: NSViewRepresentable {
             content: content,
             actions: actions,
             fit: fit,
+            keep: keep,
             inside: QueueTableSurroundings(
                 bugReporter: bugReports,
                 commandCount: context.environment.commandCount,

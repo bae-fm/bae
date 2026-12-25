@@ -162,12 +162,12 @@
 
         public override func subscribeListView(
             list: BridgeTransfersList,
-            first: UInt64,
-            last: UInt64
+            rows: BridgeRowsOnScreen
         ) -> TransfersListViewSubscription {
+            let (first, last) = (rows.first, rows.last)
             line.record(
                 "transfers.subscribeListView",
-                "\(list), \(first), \(last)"
+                "\(list), \(rows.recorded)"
             )
             switch list {
             case .downloads:

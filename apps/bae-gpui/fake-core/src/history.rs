@@ -89,6 +89,7 @@ impl FakeHistory {
             },
             None,
             None,
+            Some(PartialEq::eq),
         )
     }
 }

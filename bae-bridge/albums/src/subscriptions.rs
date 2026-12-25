@@ -13,8 +13,7 @@ impl BridgeAlbums {
     pub fn subscribe_list_view(
         &self,
         list: BridgeAlbumsList,
-        first: u64,
-        last: u64,
+        rows: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> Arc<crate::AlbumsListViewSubscription> {
         let services = &self.services;
         let reads = match list {
@@ -24,11 +23,7 @@ impl BridgeAlbums {
             BridgeAlbumsList::Artists { sort } => services.artist_list(sort),
             BridgeAlbumsList::Composers { sort } => services.composer_list(sort),
         };
-        crate::screens::list_view(
-            services
-                .open_list_view(reads, bae_bridge_shared::lists::view::Visible::new(first, last)),
-            self.runtime.clone(),
-        )
+        crate::screens::list_view(services.open_list_view(reads, rows), self.runtime.clone())
     }
 
     /// Read live the `limit` rows of `list` from position `offset`: core reads

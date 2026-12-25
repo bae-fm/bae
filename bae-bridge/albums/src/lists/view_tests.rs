@@ -10,9 +10,9 @@ use crate::lists::{
 use crate::reads::artist_list::{artist_key_at, subscribe_artist_window};
 use bae_app_base::CancellationToken;
 use bae_bridge_shared::lists::values::ViewedWindow;
-use bae_bridge_shared::lists::view::{ListView, ListViewValue, Visible};
+use bae_bridge_shared::lists::view::{BridgeRowsOnScreen, ListView, ListViewValue};
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::test_records;
+use bae_records::test_fixtures::{delete_release, test_records};
 use bae_store::live_query::CancellableLiveQuery;
 use bae_store::live_query::LiveQueryError;
 use bae_store::test_fixtures::temp_db;
@@ -21,6 +21,22 @@ use bae_util::test_channels::HANG_GUARD;
 
 fn artist(at: usize) -> String {
     format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b5d{at:02}")
+}
+
+/// The release of the artist at `at`, the only one they have.
+fn release_of(at: usize) -> String {
+    format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b7d{at:02}")
+}
+
+/// The rows from position `first` to position `last` of a screen that keeps no
+/// top row.
+fn on_screen(first: u64, last: u64) -> BridgeRowsOnScreen {
+    BridgeRowsOnScreen { first, last, keeps_top_row: false }
+}
+
+/// [`on_screen`] for a screen that keeps its top row.
+fn kept(first: u64, last: u64) -> BridgeRowsOnScreen {
+    BridgeRowsOnScreen { first, last, keeps_top_row: true }
 }
 
 /// One hundred artists, "Artist Name 000" to "Artist Name 099", each
@@ -35,7 +51,7 @@ async fn people(count: usize) -> (Store, bae_util::test_files::TestFolder) {
     let mut library = RecordsFixture::new();
     for at in 0..count {
         let album = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b6d{at:02}");
-        let release = format!("6b2d4f60-8a1c-4e3b-9d5f-7a9c1e3b7d{at:02}");
+        let release = release_of(at);
         library = library
             .artist(&artist(at), &format!("Artist Name {at:03}"))
             .album(&album, &format!("Album {at:03}"), None, &[&artist(at)])
@@ -150,7 +166,7 @@ async fn rows_written_above_and_inside_the_window_arrive_with_their_start() {
     let (db, _dir) = hundred_people().await;
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
-        Visible::new(50, 59),
+        on_screen(50, 59),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -189,7 +205,7 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
     let (db, _dir) = hundred_people().await;
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
-        Visible::new(50, 59),
+        on_screen(50, 59),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -211,14 +227,14 @@ async fn the_view_keeps_its_window_around_the_rows_on_screen() {
     // The window holds positions 41 to 70; rows 80 to 89 come within half
     // a screen of its end, so it starts again a screen above them, at
     // the row it holds at 70, artist 69.
-    view.set_visible(Visible::new(80, 89));
+    view.set_visible(on_screen(80, 89));
     let moved = value_at(&view, 70).await;
     assert_eq!(names(&moved), named(69..99));
     // One row further keeps the window where it is: the view takes the
     // rows on screen before the next answer of its window, and the
     // window's next value, after an artist written inside it, still
     // starts at 70.
-    view.set_visible(Visible::new(81, 90));
+    view.set_visible(on_screen(81, 90));
     write_person(&db, "fe", "Artist Name 075a").await;
     let written = "Artist Name 075a".to_string();
     let stayed = tokio::time::timeout(HANG_GUARD, async {
@@ -253,7 +269,7 @@ async fn a_value_has_its_windows_group_start() {
     let (db, _dir) = people(12).await;
     let (view, run) = ListView::open(
         grouped_reads(&db, &CancellationToken::new(), |row| row - row % 3),
-        Visible::new(6, 7),
+        on_screen(6, 7),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -270,7 +286,7 @@ async fn a_value_has_its_windows_group_start() {
     let shifted = value_at(&view, 5).await;
     assert_eq!(shifted.before.group, 3);
 
-    view.set_visible(Visible::new(0, 1));
+    view.set_visible(on_screen(0, 1));
     let top = value_at(&view, 0).await;
     assert_eq!(top.before.group, 0);
 
@@ -291,7 +307,7 @@ async fn a_larger_window_from_the_same_row_keeps_its_position() {
     let (db, _dir) = hundred_people().await;
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
-        Visible::new(50, 59),
+        on_screen(50, 59),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -304,11 +320,11 @@ async fn a_larger_window_from_the_same_row_keeps_its_position() {
     assert_eq!(names(&first), named(40..70));
 
     // A screen of eleven rows from row 51 wants 33 rows from row 40.
-    view.set_visible(Visible::new(51, 61));
+    view.set_visible(on_screen(51, 61));
     let grown = value_at(&view, 40).await;
     assert_eq!(names(&grown), named(40..73));
 
-    view.set_visible(Visible::new(90, 99));
+    view.set_visible(on_screen(90, 99));
     let end = value_at(&view, 80).await;
     assert_eq!(names(&end), named(80..100));
 
@@ -332,7 +348,7 @@ async fn cancelling_the_reads_ends_the_view() {
     let closing = CancellationToken::new();
     let (view, run) = ListView::open(
         reads(&db, &closing),
-        Visible::new(0, 9),
+        on_screen(0, 9),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -379,7 +395,7 @@ async fn a_value_counts_until_the_screen_asks_for_the_next_one() {
     let undelivered = db.undelivered_changes();
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
-        Visible::new(0, 9),
+        on_screen(0, 9),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -415,7 +431,7 @@ async fn a_report_of_the_rows_on_screen_counts_until_the_view_places_its_window(
     let undelivered = db.undelivered_changes();
     let (view, run) = ListView::open(
         reads(&db, &CancellationToken::new()),
-        Visible::new(0, 9),
+        on_screen(0, 9),
         CancellationToken::new(),
         db.undelivered_changes(),
     );
@@ -423,7 +439,7 @@ async fn a_report_of_the_rows_on_screen_counts_until_the_view_places_its_window(
     run_until_a_value_waits(run.as_mut(), &view).await;
     assert_eq!(undelivered.core_works(), 0, "the value waits for the screen");
 
-    view.set_visible(Visible::new(0, 1));
+    view.set_visible(on_screen(0, 1));
     assert_eq!(undelivered.core_works(), 1, "the view has yet to read the rows");
     // One turn of the view's task takes the report and places the window,
     // which the rows leave where it is.
@@ -436,6 +452,185 @@ async fn a_report_of_the_rows_on_screen_counts_until_the_view_places_its_window(
         }
     });
     tokio::time::timeout(HANG_GUARD, turned).await.expect("the view takes the report");
+    view.cancel();
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");
+}
+
+/// A view of the hundred artists with its task running, once the screen that
+/// shows `rows` has taken its first value.
+async fn opened(
+    db: &Store,
+    rows: BridgeRowsOnScreen,
+) -> (ListViewHandle, tokio::task::JoinHandle<()>) {
+    let (view, run) = ListView::open(
+        reads(db, &CancellationToken::new()),
+        rows,
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the test joins the view's task, so a panic in it fails the test"
+    )]
+    let task = tokio::spawn(run);
+    next_value(&view).await;
+    (view, task)
+}
+
+async fn next_value(view: &ListViewHandle) -> ListViewValue<ViewRows> {
+    tokio::time::timeout(HANG_GUARD, view.next())
+        .await
+        .expect("the view sends a value")
+        .expect("the list's reads stay open")
+}
+
+async fn closed(view: ListViewHandle, task: tokio::task::JoinHandle<()>) {
+    view.cancel();
+    drop(view);
+    tokio::time::timeout(HANG_GUARD, task)
+        .await
+        .expect("the view's task ends with its handle")
+        .expect("the view's task does not panic");
+}
+
+/// The names "`prefix`00" and up, `count` of them.
+fn added(prefix: &str, count: usize) -> Vec<String> {
+    (0..count).map(|at| format!("{prefix}{at:02}")).collect()
+}
+
+/// A library with an artist for each of `names`.
+fn with_people(names: &[String]) -> RecordsFixture {
+    names.iter().enumerate().fold(RecordsFixture::new(), |library, (at, name)| {
+        with_person(library, &format!("{at:02x}"), name)
+    })
+}
+
+/// Write an artist for each of `names` in one write.
+async fn write_people(db: &Store, names: &[String]) {
+    with_people(names).write(&test_records(db)).await;
+}
+
+#[tokio::test]
+async fn rows_added_far_above_keep_the_top_row_in_the_window() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, kept(50, 59)).await;
+
+    write_people(&db, &added("Artist Name 000a", 25)).await;
+
+    let next = next_value(&view).await;
+    assert_eq!((next.before.row, names(&next)), (65, named(40..70)));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn rows_removed_far_above_keep_the_top_row_in_the_window() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, kept(50, 59)).await;
+
+    for at in 0..25 {
+        delete_release(&test_records(&db), &release_of(at)).await;
+    }
+
+    let next = value_at(&view, 15).await;
+    assert_eq!(names(&next), named(40..70));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn rows_added_just_above_the_top_row_keep_it_in_the_window() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, kept(50, 59)).await;
+
+    let new = added("Artist Name 045a", 30);
+    write_people(&db, &new).await;
+
+    // Artist 50 is at position 80, ten rows into the window.
+    let next = next_value(&view).await;
+    let mut expected = new[24..].to_vec();
+    expected.extend(named(46..70));
+    assert_eq!((next.before.row, names(&next)), (70, expected));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn rows_added_above_a_kept_first_row_keep_it_in_the_window() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, kept(0, 9)).await;
+
+    let new = added("Aaa Name ", 40);
+    write_people(&db, &new).await;
+
+    let next = next_value(&view).await;
+    let mut expected = new[30..].to_vec();
+    expected.extend(named(0..20));
+    assert_eq!((next.before.row, names(&next)), (30, expected));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn a_list_that_stays_at_its_top_shows_the_rows_added_there() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, on_screen(0, 9)).await;
+
+    let new = added("Aaa Name ", 40);
+    write_people(&db, &new).await;
+
+    let next = next_value(&view).await;
+    assert_eq!((next.before.row, names(&next)), (0, new[..30].to_vec()));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn a_top_row_that_goes_leaves_the_window_at_its_position() {
+    let (db, _dir) = hundred_people().await;
+    let (view, task) = opened(&db, kept(50, 59)).await;
+
+    let new = added("Artist Name 000a", 25);
+    test_records(&db).replace_release_for_test(&release_of(50), with_people(&new).rows()).await;
+
+    // Positions 40 to 69 of the list: artists 15 to 44.
+    let next = next_value(&view).await;
+    assert_eq!((next.before.row, names(&next)), (40, named(15..45)));
+    closed(view, task).await;
+}
+
+#[tokio::test]
+async fn a_report_of_an_older_value_follows_the_rows_it_names() {
+    let (db, _dir) = hundred_people().await;
+    let (view, run) = ListView::open(
+        reads(&db, &CancellationToken::new()),
+        kept(50, 59),
+        CancellationToken::new(),
+        db.undelivered_changes(),
+    );
+    let mut run = std::pin::pin!(run);
+    run_until_a_value_waits(run.as_mut(), &view).await;
+    next_value(&view).await;
+
+    write_people(&db, &added("Artist Name 000a", 25)).await;
+    run_until_a_value_waits(run.as_mut(), &view).await;
+    // The screen scrolls one row down before it takes the value.
+    view.set_visible(kept(51, 60));
+    let top = "Artist Name 051".to_string();
+    assert!(names(&next_value(&view).await).contains(&top));
+
+    let written = "Artist Name 060a".to_string();
+    write_person(&db, "fe", &written).await;
+    let values = async {
+        loop {
+            let value = next_value(&view).await;
+            assert!(names(&value).contains(&top), "the window keeps the top row");
+            if names(&value).contains(&written) {
+                break;
+            }
+        }
+    };
+    tokio::select! {
+        biased;
+        () = run.as_mut() => panic!("the view goes on"),
+        () = values => {}
+    }
     view.cancel();
     drop(view);
     tokio::time::timeout(HANG_GUARD, run).await.expect("the view's task ends with its handle");

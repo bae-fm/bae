@@ -6,7 +6,7 @@ import Observation
 /// both the rows and the count for the next choice answer.
 @MainActor
 @Observable
-public final class HistoryStore {
+public final class HistoryStore: TopRowKeeping {
     /// The filter on screen and the identity of its reads.
     public struct Shown: Sendable {
         public let person: String?
@@ -54,6 +54,16 @@ public final class HistoryStore {
     @ObservationIgnored
     private var viewport: (height: CGFloat, rowHeight: CGFloat)?
 
+    /// Whether the screen keeps its top play where it is when plays come or
+    /// go above it, which the lists on screen and opening are told.
+    @ObservationIgnored
+    public var keepsTopRow = false {
+        didSet {
+            active?.list.keepsTopRow = keepsTopRow
+            opening?.keepsTopRow = keepsTopRow
+        }
+    }
+
     public init(library: Library, onError: @escaping (any Error) -> Void) {
         self.library = library
         self.onError = onError
@@ -76,6 +86,7 @@ public final class HistoryStore {
             onError: onError
         )
         list.replace(active?.list)
+        list.keepsTopRow = keepsTopRow
         if let viewport {
             list.fit(height: viewport.height, rowHeight: viewport.rowHeight)
         }

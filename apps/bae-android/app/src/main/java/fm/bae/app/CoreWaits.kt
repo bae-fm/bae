@@ -27,6 +27,7 @@ import uniffi.bae_bridge_settings.BridgeStoreKeyState
 import uniffi.bae_bridge_settings.MemberSubscription
 import uniffi.bae_bridge_settings.OpenInviteSubscription
 import uniffi.bae_bridge_shared.BridgePreviewTarget
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_sync.BridgeSyncInterface
 import uniffi.bae_bridge_transfers.BridgeTransfersInterface
 import java.lang.reflect.InvocationHandler
@@ -174,9 +175,8 @@ class BridgeCallsInFlight {
 
         override fun subscribeListView(
             list: BridgeList,
-            first: ULong,
-            last: ULong,
-        ): ListViewSubscription = whileRunning("subscribeListView") { handle.subscribeListView(list, first, last) }
+            rows: BridgeRowsOnScreen,
+        ): ListViewSubscription = whileRunning("subscribeListView") { handle.subscribeListView(list, rows) }
 
         override fun subscribeListCount(list: BridgeList): ListCountSubscription =
             whileRunning("subscribeListCount") { handle.subscribeListCount(list) }
@@ -201,11 +201,10 @@ class BridgeCallsInFlight {
 
                 override fun subscribeListView(
                     list: BridgePeopleList,
-                    first: ULong,
-                    last: ULong,
+                    rows: BridgeRowsOnScreen,
                 ): PeopleListViewSubscription =
                     whileRunning("subscribeListView") {
-                        people.subscribeListView(list, first, last)
+                        people.subscribeListView(list, rows)
                     }
 
                 override fun subscribeListCount(list: BridgePeopleList): PeopleListCountSubscription =

@@ -70,19 +70,18 @@
 
             public override func subscribeListView(
                 request: BridgeImportListRequest,
-                first: UInt64,
-                last: UInt64
+                rows: BridgeRowsOnScreen
             ) throws -> ImportListViewSubscription {
                 line.record(
                     "importList.subscribeListView",
-                    "\(FakeImportList.recorded(request)), \(first), \(last)"
+                    "\(FakeImportList.recorded(request)), \(rows.recorded)"
                 )
                 let answer = try answer(request)
                 let read = FakeImportListView(
                     line: line,
                     arguments: .of(FakeImportList.recorded(request)),
                     rows: answer.rows,
-                    shown: first...last,
+                    shown: rows.first...rows.last,
                     pages: fixture.value?.pages ?? false
                 )
                 rowReads.record((request, read))

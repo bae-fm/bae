@@ -123,10 +123,10 @@
             try await deliveries.next()
         }
 
-        override func setVisible(first: UInt64, last: UInt64) {
-            line.record("listView.setVisible", "\(first), \(last)")
+        override func setVisible(rows shown: BridgeRowsOnScreen) {
+            line.record("listView.setVisible", shown.recorded)
             state.change {
-                guard $0.window.show(first: first, last: last),
+                guard $0.window.show(first: shown.first, last: shown.last),
                     let rows = $0.rows
                 else { return }
                 oweWindow(of: rows, in: &$0)

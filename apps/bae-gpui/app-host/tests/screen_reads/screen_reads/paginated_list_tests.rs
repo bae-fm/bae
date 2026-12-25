@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeRowsOnScreen};
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, LibraryListCount, ListAnchor, ListReadFailed, ListViewDelivery,
     ListViewQuery, PaginatedList,
@@ -36,15 +36,15 @@ impl Probe {
         let count_line = line.clone();
         let view_line = line.clone();
         let queries = BridgeListQueries {
-            view: Box::new(move |first, last| {
-                reads.borrow_mut().push((first, last));
+            view: Box::new(move |shown: BridgeRowsOnScreen| {
+                reads.borrow_mut().push((shown.first, shown.last));
                 let reports = reads.clone();
                 let source = PullQueue::new(&view_line, "list rows");
                 rows.replace(Some(source.clone()));
                 Ok(ListViewQuery {
                     set_marks: Box::new(|_| {}),
-                    set_visible: Box::new(move |first, last| {
-                        reports.borrow_mut().push((first, last))
+                    set_visible: Box::new(move |shown: BridgeRowsOnScreen| {
+                        reports.borrow_mut().push((shown.first, shown.last))
                     }),
                     values: PulledValues::map(source, std::convert::identity),
                 })

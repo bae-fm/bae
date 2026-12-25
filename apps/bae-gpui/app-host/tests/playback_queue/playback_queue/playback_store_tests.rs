@@ -234,7 +234,7 @@ type Windows = Arc<Mutex<Vec<(u64, u64)>>>;
 fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) -> UpcomingQueries {
     let count_line = line.clone();
     BridgeListQueries {
-        view: Box::new(move |_, _| {
+        view: Box::new(move |_| {
             let windows = windows.clone();
             let read =
                 PullQueue::new(&line, if shuffled { "shuffled rows" } else { "ordered rows" });
@@ -247,8 +247,8 @@ fn queries(shuffled: bool, line: OwedAnswers, counts: Counts, windows: Windows) 
             }));
             Ok(ListViewQuery {
                 set_marks: Box::new(|_| {}),
-                set_visible: Box::new(move |first, last| {
-                    windows.lock().unwrap().push((first, last));
+                set_visible: Box::new(move |shown| {
+                    windows.lock().unwrap().push((shown.first, shown.last));
                 }),
                 values: PulledValues::map(read, std::convert::identity),
             })

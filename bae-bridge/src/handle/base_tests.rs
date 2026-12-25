@@ -41,7 +41,14 @@ fn delete_album_takes_the_album_out_of_the_grid() {
     });
     let list =
         bae_bridge_albums::BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false };
-    let subscription = handle.handle().albums().subscribe_list_view(list.clone(), 0, 9);
+    let subscription = handle.handle().albums().subscribe_list_view(
+        list.clone(),
+        bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+            first: 0,
+            last: 9,
+            keeps_top_row: false,
+        },
+    );
     let counts = handle.handle().albums().subscribe_list_count(list);
     let titles = |value: &bae_bridge_albums::BridgeAlbumsListView| -> Vec<String> {
         let bae_bridge_albums::BridgeAlbumsListRows::Albums { rows } = &value.rows else {
@@ -113,7 +120,14 @@ fn setting_marked_cards_marks_their_rows_in_the_same_window() {
         group_by_artist: false,
     };
     // Two rows on screen at position 6: the window starts two rows above them.
-    let view = handle.handle().albums().subscribe_list_view(list, 6, 7);
+    let view = handle.handle().albums().subscribe_list_view(
+        list,
+        bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+            first: 6,
+            last: 7,
+            keeps_top_row: false,
+        },
+    );
     let runtime = &handle.handle().runtime;
     let before = runtime.block_on(view.clone().next()).expect("album window value");
     let bae_bridge_albums::BridgeAlbumsListRows::Albums { rows } = &before.rows else {
@@ -168,7 +182,14 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
     let runtime = &handle.handle().runtime;
     let artists = || {
         let list = bae_bridge_albums::BridgeAlbumsList::Artists { sort: Vec::new() };
-        let view = handle.handle().albums().subscribe_list_view(list, 0, 9);
+        let view = handle.handle().albums().subscribe_list_view(
+            list,
+            bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+                first: 0,
+                last: 9,
+                keeps_top_row: false,
+            },
+        );
         let value = runtime.block_on(view.next()).expect("artist window value");
         let bae_bridge_albums::BridgeAlbumsListRows::Artists { rows } = value.rows else {
             panic!("the artist list's window holds artists");
@@ -183,7 +204,18 @@ fn a_merge_picker_finds_the_other_artists_and_a_merge_leaves_one() {
         person_id: first.clone(),
         text: "artist name".to_string(),
     };
-    let view = handle.handle().people().subscribe_list_view(people, 0, 9).unwrap();
+    let view = handle
+        .handle()
+        .people()
+        .subscribe_list_view(
+            people,
+            bae_bridge_shared::lists::view::BridgeRowsOnScreen {
+                first: 0,
+                last: 9,
+                keeps_top_row: false,
+            },
+        )
+        .unwrap();
     let found = runtime.block_on(view.next()).expect("person finder value");
     let bae_bridge_people::BridgePeopleListRows::PersonMerge { rows } = found.rows else {
         panic!("the person finder holds merge candidates");

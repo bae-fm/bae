@@ -105,6 +105,12 @@ public class PlaybackStore {
     @MainActor
     private var upcomingScreen: (height: CGFloat, rowHeight: CGFloat)?
 
+    /// Whether the queue keeps its top upcoming track where it is when
+    /// tracks come or go above it, which the upcoming list is told.
+    @ObservationIgnored
+    @MainActor
+    private var upcomingKeepsTopRow = false
+
     /// The line the playing track follows, as core's latest timeline says
     /// it: `nil` until the track reports a position, and once nothing plays.
     public private(set) var trackLine: PlaybackLine?
@@ -312,6 +318,7 @@ extension PlaybackStore {
                 rowHeight: upcomingScreen.rowHeight
             )
         }
+        list.keepsTopRow = upcomingKeepsTopRow
         await list.loadInitial()
         guard !Task.isCancelled, upcomingOpening == opening,
             queueContext != nil, shuffled == order
@@ -329,6 +336,13 @@ extension PlaybackStore {
     public func fitUpcoming(height: CGFloat, rowHeight: CGFloat) {
         upcomingScreen = (height, rowHeight)
         upcoming?.list.fit(height: height, rowHeight: rowHeight)
+    }
+
+    /// The queue keeps its top row where it is, or not, as `keeps` says.
+    @MainActor
+    public func keepUpcomingTopRow(_ keeps: Bool) {
+        upcomingKeepsTopRow = keeps
+        upcoming?.list.keepsTopRow = keeps
     }
 
     /// Open the upcoming list again after a failure.

@@ -90,8 +90,11 @@ struct FakeAppHandleTests {
         let read = handle.albums()
             .subscribeListView(
                 list: .albumGrid(sort: [], groupByArtist: false),
-                first: 0,
-                last: 0
+                rows: BridgeRowsOnScreen(
+                    first: 0,
+                    last: 0,
+                    keepsTopRow: false
+                )
             )
         let pulled = Task { try await read.next() }
         try await Wait.until { handle.line.owed == 1 }

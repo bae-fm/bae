@@ -19,6 +19,7 @@ import uniffi.bae_bridge_playback.UpcomingViewSubscription
 import uniffi.bae_bridge_shared.BridgeCurrentTrackState
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_playback.NoHandle as PlaybackNoHandle
 
 /**
@@ -74,11 +75,10 @@ internal class FakePlayer(
 
     override fun subscribeUpcomingView(
         shuffled: Boolean,
-        first: ULong,
-        last: ULong,
+        rows: BridgeRowsOnScreen,
     ): UpcomingViewSubscription =
         synchronized(lock) {
-            FakeUpcomingViewSubscription(line, first.toInt()..last.toInt()).also {
+            FakeUpcomingViewSubscription(line, rows.first.toInt()..rows.last.toInt()).also {
                 viewReads += it
                 it.deliver(tail())
             }
@@ -370,11 +370,8 @@ internal class FakeUpcomingViewSubscription(
         owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail)))
     }
 
-    override fun setVisible(
-        first: ULong,
-        last: ULong,
-    ) {
-        shown = first.toInt()..last.toInt()
+    override fun setVisible(rows: BridgeRowsOnScreen) {
+        shown = rows.first.toInt()..rows.last.toInt()
         deliver(tail)
     }
 

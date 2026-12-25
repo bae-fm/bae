@@ -561,14 +561,13 @@
 
         public override func subscribeListView(
             list: BridgeAlbumsList,
-            first: UInt64,
-            last: UInt64
+            rows shown: BridgeRowsOnScreen
         ) -> AlbumsListViewSubscription {
-            line.record("subscribeListView", "\(list), \(first), \(last)")
+            line.record("subscribeListView", "\(list), \(shown.recorded)")
             let read = FakeAlbumsListView(
                 line: line,
                 arguments: .of("\(list)"),
-                shown: first...last,
+                shown: shown.first...shown.last,
                 pages: pagesGrid,
                 sections: { [weak self] in
                     guard case .albumGrid(_, true) = list, let self else {

@@ -56,14 +56,16 @@ import BaeKitStore
             sections: [BridgeLibraryBrowseSection],
             marks: AlbumCardMarks,
             groups: AlbumWindowGroups
-        ) -> @Sendable (UInt64, UInt64) -> ListViewQuery<BridgeAlbumAppearance>
+        )
+            -> @Sendable (BridgeRowsOnScreen) ->
+            ListViewQuery<BridgeAlbumAppearance>
         {
-            { first, last in
+            { shown in
                 let requests = FixedRequests<FixedViewRequest>(
                     answers: answers
                 )
                 let asked = Recorded(
-                    FixedViewRequest(shown: Int(first)...Int(last))
+                    FixedViewRequest(shown: shown.positions)
                 )
                 requests.request(asked.value)
                 /// Changes the last request and asks for its rows.
@@ -77,8 +79,8 @@ import BaeKitStore
                     )
                 }
                 return ListViewQuery(
-                    setVisible: { first, last in
-                        ask { $0.shown = Int(first)...Int(last) }
+                    setVisible: { rows in
+                        ask { $0.shown = rows.positions }
                     },
                     values: PulledValues(
                         read: {

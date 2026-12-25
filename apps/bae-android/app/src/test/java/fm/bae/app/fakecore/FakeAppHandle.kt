@@ -38,6 +38,7 @@ import uniffi.bae_bridge_shared.BridgeImageRef
 import uniffi.bae_bridge_shared.BridgeLibraryImageType
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePictureSlot
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_shared.BridgeSortCriterion
 import uniffi.bae_bridge_shared.BridgeTrackList
 import uniffi.bae_bridge_shared.BridgeWorkSummary
@@ -175,8 +176,7 @@ internal open class FakeAppHandle(
 
     override fun subscribeListView(
         list: BridgeList,
-        first: ULong,
-        last: ULong,
+        rows: BridgeRowsOnScreen,
     ): ListViewSubscription =
         when (list) {
             is BridgeList.History -> (history ?: unfaked("subscribeListView of History")).openView(list.member)

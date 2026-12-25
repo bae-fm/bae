@@ -418,8 +418,9 @@ impl PeopleWindow {
         self.calls("albums_list_view.set_visible")
             .iter()
             .map(|arguments| {
-                let (first, last) = arguments.split_once(", ").expect("a first and a last");
-                (first.parse().unwrap(), last.parse().unwrap())
+                let mut places = arguments.split(", ");
+                let mut place = || places.next().expect("a first and a last").parse().unwrap();
+                (place(), place())
             })
             .collect()
     }

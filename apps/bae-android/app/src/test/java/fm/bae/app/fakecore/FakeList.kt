@@ -13,6 +13,7 @@ import uniffi.bae_bridge_shared.BridgeAlbum
 import uniffi.bae_bridge_shared.BridgeAlbumAppearance
 import uniffi.bae_bridge_shared.BridgeComposerSummary
 import uniffi.bae_bridge_shared.BridgeException
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 /**
  * A list as the bridge lists it, over [rows] in the order of their ids. Its view answers the way core's does: it
@@ -91,11 +92,8 @@ internal open class FakeList<Row>(
     /** Deliver the count alone, as a write that adds or removes a row does beside the view. */
     fun emitCount() = paging.emitCount()
 
-    fun openView(
-        first: ULong,
-        last: ULong,
-    ): FakeListViewSubscription =
-        FakeListViewSubscription(this, first.toInt()..last.toInt(), line).also {
+    fun openView(rows: BridgeRowsOnScreen): FakeListViewSubscription =
+        FakeListViewSubscription(this, rows.first.toInt()..rows.last.toInt(), line).also {
             views += it
             firstView.complete(it)
             if (deliverImmediately) it.deliver()
@@ -146,11 +144,8 @@ internal class FakeListViewSubscription(
         place()
     }
 
-    override fun setVisible(
-        first: ULong,
-        last: ULong,
-    ) {
-        reported += first.toInt()..last.toInt()
+    override fun setVisible(rows: BridgeRowsOnScreen) {
+        reported += rows.first.toInt()..rows.last.toInt()
         place()
         deliver()
     }

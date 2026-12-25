@@ -32,6 +32,7 @@ final class QueueTableController: NSObject {
 
     private var content: QueueTableContent?
     private var actions: QueueTableActions?
+    private var keep: (@MainActor (Bool) -> Void)?
     private var surroundings: QueueTableSurroundings?
     private var hostGeneration = 0
     private(set) var rows: [QueueTableRow] = []
@@ -71,6 +72,7 @@ final class QueueTableController: NSObject {
         content: QueueTableContent,
         actions: QueueTableActions,
         fit: @escaping @MainActor (CGFloat) -> Void,
+        keep: @escaping @MainActor (Bool) -> Void,
         inside surroundings: QueueTableSurroundings
     ) {
         let first = self.content == nil
@@ -80,6 +82,7 @@ final class QueueTableController: NSObject {
         }
         self.content = content
         self.actions = actions
+        self.keep = keep
         if surroundings.displayScale != self.surroundings?.displayScale
             || !surroundings.hosted.installsTheSame(
                 as: self.surroundings?.hosted
@@ -152,7 +155,7 @@ final class QueueTableController: NSObject {
     /// them. `dropped` says that the change shows where the person dropped a
     /// row.
     private func reconcile(reloading: Bool = false, dropped: Bool = false) {
-        defer { holdRowsInView() }
+        defer { bringListUpToDate() }
         let (new, newLayout) = makeRows()
         let old = rows
         let oldLayout = layout
@@ -340,6 +343,14 @@ extension QueueTableController {
     /// A scroll or a resize brings other rows into view.
     @objc
     private func clipViewMoved() {
+        bringListUpToDate()
+    }
+
+    /// Tell the lane's list what the table shows: whether it keeps its top
+    /// row, which it does below its top (`keepingTopRow`), and the rows in
+    /// view.
+    private func bringListUpToDate() {
+        keep?(scrollView.contentView.bounds.minY > 0)
         holdRowsInView()
     }
 

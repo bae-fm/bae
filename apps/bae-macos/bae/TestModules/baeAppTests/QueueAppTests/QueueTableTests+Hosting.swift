@@ -53,7 +53,8 @@ extension QueueTableTests {
         _ items: [BridgeQueueEntry],
         context: QueueLane? = nil,
         calls: Calls,
-        recorder: MotionRecorder
+        recorder: MotionRecorder,
+        keep: @escaping @MainActor (Bool) -> Void = { _ in }
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
@@ -77,7 +78,8 @@ extension QueueTableTests {
                 },
                 onDropFailed: { _ in }
             ),
-            fit: { _ in }
+            fit: { _ in },
+            keep: keep
         )
         .motionRecorder(recorder)
         .environment(\.commandCount, calls.commands)

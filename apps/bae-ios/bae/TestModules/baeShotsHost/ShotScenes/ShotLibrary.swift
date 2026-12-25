@@ -115,8 +115,8 @@ final class ShotLibrary {
     ) -> BridgeListQueries<Row> {
         let answer = FirstAnswer(answers)
         return BridgeListQueries(
-            view: { first, last in
-                let view = try list.view(first, last)
+            view: { shown in
+                let view = try list.view(shown)
                 return ListViewQuery(
                     setVisible: view.setVisible,
                     values: answer.counting(view.values),

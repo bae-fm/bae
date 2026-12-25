@@ -67,6 +67,7 @@ struct MacPeoplePicker: View {
             add: addWords,
             onAdd: addTypedPerson,
             foundList: { search?.list?.loadEpoch },
+            foundRows: { search?.list },
             foundRevision: {
                 FoundPeopleRevision(
                     library: search?.list?.contentRevision,

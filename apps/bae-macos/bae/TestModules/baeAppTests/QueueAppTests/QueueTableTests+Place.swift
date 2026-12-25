@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -34,6 +35,39 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
 
             #expect(try Self.placedEntries(of: table) == before)
+        }
+    }
+
+    /// The table has its list keep the top row below its top, where rows that
+    /// come above it would move it, and none at its top.
+    @MainActor
+    @Test("the queue keeps its top row where it is only below its top")
+    func theQueueKeepsItsTopRowOnlyBelowItsTop() async throws {
+        let kept = CallLog<Bool>()
+        try await AppHostedWindow.with(
+            Self.table(
+                [],
+                context: Self.lane(.context, Self.numberedEntries(60)),
+                calls: Calls(),
+                recorder: MotionRecorder(),
+                keep: { kept.record($0) }
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            #expect(kept.all.last == false)
+
+            try Self.scroll(table, toRow: 20, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            #expect(kept.all.last == true)
+
+            try Self.scroll(table, toRow: 0, offset: -table.rect(ofRow: 0).minY)
+            try await SnapshotTestSupport.settle(host)
+            #expect(kept.all.last == false)
         }
     }
 

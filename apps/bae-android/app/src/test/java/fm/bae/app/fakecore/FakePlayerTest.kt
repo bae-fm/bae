@@ -12,6 +12,7 @@ import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgePlayOutcome
+import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 
 class FakePlayerTest {
     private val first = RunLibrary.trackId(1, 1)
@@ -47,7 +48,7 @@ class FakePlayerTest {
         runTest {
             player.playTracks(listOf(first, first, second), 0u)
 
-            val view = player.subscribeUpcomingView(false, 10uL, 14uL).next()
+            val view = player.subscribeUpcomingView(false, BridgeRowsOnScreen(10uL, 14uL, false)).next()
 
             assertEquals(1uL, view.start)
             assertEquals(listOf(second), view.rows.map { it.track.trackId })

@@ -9,7 +9,7 @@ impl PeopleServices {
     pub(crate) fn open_list_view(
         &self,
         reads: ListReads,
-        visible: bae_bridge_shared::lists::view::Visible,
+        visible: bae_bridge_shared::lists::view::BridgeRowsOnScreen,
     ) -> crate::lists::ListViewHandle {
         bae_bridge_shared::lists::reads::open_list_view(self.library.manager(), reads, visible)
     }

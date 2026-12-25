@@ -91,8 +91,8 @@ final class PreviewQueueList: @unchecked Sendable {
 
     var queries: BridgeListQueries<BridgeQueueEntry> {
         BridgeListQueries(
-            view: { [self] first, last in
-                let view = View(Int(first)...Int(last))
+            view: { [self] shown in
+                let view = View(shown.positions)
                 lock.withLock { open.append(view) }
                 if let failure {
                     view.feed.fail(failure)
@@ -101,8 +101,8 @@ final class PreviewQueueList: @unchecked Sendable {
                     deliver(to: view)
                 }
                 return ListViewQuery(
-                    setVisible: { [self] first, last in
-                        view.shown = Int(first)...Int(last)
+                    setVisible: { [self] rows in
+                        view.shown = rows.positions
                         deliver(to: view)
                     },
                     values: PulledValues(

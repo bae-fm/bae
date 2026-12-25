@@ -7,7 +7,7 @@ use bae_store::live_query::{LiveRead, LiveRequest, LiveValues};
 use bae_store::{DbError, ListWindow};
 
 use super::values::{ListWindowValue, LiveListWindow, LiveMarkedListWindow, ViewedWindow};
-use super::view::{ListReads, ListView, ListViewHandle, Visible};
+use super::view::{BridgeRowsOnScreen, ListReads, ListView, ListViewHandle};
 
 /// Follow a list's count when each row represents one item.
 pub fn list_row_count<Count: Clone + PartialEq + Send + Sync + 'static>(
@@ -92,7 +92,7 @@ where
 pub fn open_list_view<Row, Marks>(
     manager: &bae_app_base::LibraryManager,
     reads: ListReads<Row, Marks>,
-    visible: Visible,
+    visible: BridgeRowsOnScreen,
 ) -> ListViewHandle<Row, Marks>
 where
     Row: Clone + PartialEq + Send + Sync + 'static,

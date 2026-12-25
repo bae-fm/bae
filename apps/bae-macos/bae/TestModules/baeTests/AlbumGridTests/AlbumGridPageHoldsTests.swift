@@ -20,12 +20,14 @@ struct AlbumGridPageHoldsTests {
         let list = AlbumList(
             queries: .unmarked(
                 BridgeListQueries(
-                    view: { first, last in
-                        let query = try fixed.view(first, last)
+                    view: { shown in
+                        let query = try fixed.view(shown)
                         return ListViewQuery(
-                            setVisible: { first, last in
-                                reports.change { $0.append(first...last) }
-                                query.setVisible(first, last)
+                            setVisible: { rows in
+                                reports.change {
+                                    $0.append(rows.first...rows.last)
+                                }
+                                query.setVisible(rows)
                             },
                             values: query.values
                         )

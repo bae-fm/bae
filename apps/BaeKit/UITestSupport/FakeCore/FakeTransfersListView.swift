@@ -44,10 +44,12 @@
             try await values.next()
         }
 
-        override func setVisible(first: UInt64, last: UInt64) {
-            line.record("transfers.setVisible", "\(first), \(last)")
+        override func setVisible(rows shown: BridgeRowsOnScreen) {
+            line.record("transfers.setVisible", shown.recorded)
             lock.withLock {
-                guard window?.show(first: first, last: last) == true else {
+                guard
+                    window?.show(first: shown.first, last: shown.last) == true
+                else {
                     return
                 }
                 publishWindow()
