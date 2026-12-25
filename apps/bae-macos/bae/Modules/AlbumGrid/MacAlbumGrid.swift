@@ -403,7 +403,7 @@ extension MacAlbumGrid {
     private func followOpenPlace() async {
         updateRevealPlace()
         guard let request = placeRequest else {
-            lists.openPlaces.clear()
+            lists.openPlaces.forgetLatest()
             return
         }
         await lists.openPlaces.follow(request, in: library) { place in
@@ -823,9 +823,13 @@ extension MacAlbumGrid {
     }
 
     /// A detail closes: its album's card stays where it is on screen, as it
-    /// does when the person clicks the card.
+    /// does when the person clicks the card. An album that left the list,
+    /// which core places nowhere, has no card to keep: the slot on top stays,
+    /// with the way back to what a change of the width stopped short of.
     private func keepOpenCardInPlace() {
-        guard let detail = held.placedDetail else { return }
+        guard let detail = held.placedDetail,
+            drawnPlaceRequest.flatMap(lists.openPlaces.answer) != .some(nil)
+        else { return }
         viewport.anchorCard(
             albumId: detail.card.albumId,
             position: detail.card.position,

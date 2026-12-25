@@ -71,6 +71,36 @@ struct AlbumGridStoppedShortWindowTests {
         }
     }
 
+    @Test("the open album leaving keeps the way back")
+    func theOpenAlbumLeavingKeepsTheWayBack() async throws {
+        try await Self.open { run in
+            try await Self.resize(run, to: Self.home)
+            // The first album of the list opens, far above where the person
+            // scrolls to.
+            let first = try #require(
+                run.recording.cardRows().first?.first?.title
+            )
+            _ = try await run.click(card: first, then: .open)
+            try await run.scroll(to: .end)
+            let onTop = try Self.cardOnTop(run)
+            let left = try Self.screenTop(of: onTop, in: run)
+
+            try await Self.resize(run, to: Self.stopping)
+            try #require(
+                abs(try Self.screenTop(of: onTop, in: run) - left) > 1,
+                "the wider window reached the card on top"
+            )
+            let albumId = try run.albumId(of: first)
+            let albums = try #require(run.handle.albumArea)
+            _ = try await run.closingDetail {
+                albums.removeFromList(albumId)
+            }
+
+            try await Self.resize(run, to: Self.home)
+            #expect(abs(try Self.screenTop(of: onTop, in: run) - left) < 0.5)
+        }
+    }
+
     /// The Library over the fixture's albums, where an album can leave the
     /// list.
     private static func open(

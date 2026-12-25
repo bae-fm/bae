@@ -113,11 +113,11 @@ final class AlbumGridPlaces {
         }
     }
 
-    /// Forget every place: no album is open.
-    func clear() {
-        answers = [:]
+    /// Forget the answer core gave last: no album is open. A request that a
+    /// follow still reads, such as that of a closing detail's card, keeps its
+    /// answer.
+    func forgetLatest() {
         latest = nil
-        failures = []
     }
 
     private func take(
