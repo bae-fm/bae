@@ -64,6 +64,11 @@ extension AccessibilityTree.Node {
         return words
     }
 
+    /// The element's names, then the words of its value.
+    var namesAndValueWords: [String] {
+        names + [valueWords].compactMap { $0 }
+    }
+
     /// The words of a static text; nil for any other element.
     var textWords: String? {
         role == NSAccessibility.Role.staticText.rawValue ? valueWords : nil

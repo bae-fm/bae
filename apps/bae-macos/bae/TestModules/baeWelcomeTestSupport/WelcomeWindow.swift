@@ -366,13 +366,7 @@ extension WelcomeWindow {
     }
 
     func words(in layer: NSWindow? = nil) throws -> [String] {
-        try nodes(in: layer)
-            .flatMap { node in
-                let value: String? =
-                    if case .text(let text)? = node.value { text }
-                    else { nil }
-                return node.names + [value].compactMap { $0 }
-            }
+        try nodes(in: layer).flatMap(\.namesAndValueWords)
     }
 
     func fieldValues() throws -> [String] {

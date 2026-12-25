@@ -11,6 +11,8 @@ enum Interaction: Hashable, Sendable {
     /// A launch of the app, already open with its window closed, shows a new
     /// window.
     case reopenClosedMainWindow
+    /// File ▸ Open Library opens another library in place of the open one.
+    case switchToListedLibrary
     /// Close Library returns to the welcome chooser.
     case closeLibrary
     /// Escape closes Rename Library.
@@ -737,6 +739,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         + cloudHomeSetupTurnExceptions
         + menuChoiceTurns + [
             openALibraryUnderRenameLibraryTurns,
+            switchToListedLibraryTurns,
             TurnException(
                 interaction: .closeLibrary,
                 turns: 3,

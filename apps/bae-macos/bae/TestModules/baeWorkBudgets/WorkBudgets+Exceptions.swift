@@ -51,6 +51,7 @@ extension WorkBudgets {
             ]
         ),
         openALibraryUnderRenameLibraryExceptions,
+        switchToListedLibraryExceptions,
         exceptions(
             of: .cancelPlaylistEdit,
             [

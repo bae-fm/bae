@@ -2,7 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import FakeCore
-import Observation
 import SettingsWindow
 import Testing
 
@@ -11,6 +10,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The open library's session in the primary window.
 @MainActor
@@ -28,7 +28,7 @@ struct LibrarySessionTests {
 
     /// Spec, §5.6: another library opens in place of the open one.
     @Test(
-        "the open library follows the person's name and gives way in its window"
+        "the open library has its own person and gives way in its window"
     )
     func librarySessionFollowsAProfileAndSwitchesInTheSameWindow() async throws
     {
@@ -45,10 +45,12 @@ struct LibrarySessionTests {
             try await Self.settle(app, over: host) {
                 try Self.shows("Album 01", in: app.window)
             }
-            weak let firstService = app.delegate.appService
-            try await Self.renamePerson(in: app, over: host)
+            #expect(Self.person(in: app) == "Person of first")
+            let released = Wait.release(
+                of: try #require(app.delegate.appService)
+            )
             try await Self.switchToSecond(in: app, over: host)
-            try await Wait.until { firstService == nil }
+            try await Wait.until { released.value }
         }
     }
 
@@ -86,47 +88,30 @@ struct LibrarySessionTests {
         )
     }
 
-    /// Renames the open library's person, whose new name shows once.
-    private static func renamePerson(
-        in app: FakeWelcomeApp,
-        over host: FakeBridgeHost
-    ) async throws {
-        let people = try #require(app.delegate.appService)
-            .mainAppMenuTarget.membershipStore
-        #expect(people.selfProfile?.name == "Person of first")
-        let names = ShownNames(of: people)
-        let handle = try #require(host.openedHandle.value)
-        let rename = Task {
-            try await handle.settings().renameProfile(name: "Lena Marsh")
-        }
-        try await Wait.until {
-            host.line.calls.all.contains(
-                RecordedCall("renameProfile", "Lena Marsh")
-            )
-        }
-        try await settle(app, over: host) {
-            people.selfProfile?.name == "Lena Marsh"
-        }
-        try await rename.value
-        #expect(names.all == ["Person of first", "Lena Marsh"])
-    }
-
-    /// Opens the second library, which takes the first one's place in the
-    /// window.
+    /// Picks the second library in File ▸ Open Library, which takes the first
+    /// one's place in the window.
     private static func switchToSecond(
         in app: FakeWelcomeApp,
         over host: FakeBridgeHost
     ) async throws {
-        app.delegate.openLocalLibrary(id: second.id)
+        let menu = app.delegate.openLibraryMenu.menu
+        let item = try #require(
+            menu.item(withTitle: second.title),
+            "Open Library lists \(menu.items.map(\.title))"
+        )
+        // The item's action goes to NSApp's delegate, which in a test is the
+        // test host's own, so it goes to the delegate under test instead.
+        item.target = app.delegate
+        menu.update()
+        try #require(item.isEnabled)
+        app.counter.startInteraction()
+        menu.performActionForItem(at: menu.index(of: item))
         try await settle(app, over: host) {
             try shows("Album 02", in: app.window)
         }
+        WorkBudgets.expectWithin(.switchToListedLibrary, counter: app.counter)
         #expect(try !shows("Album 01", in: app.window))
-        #expect(
-            app.delegate.appService?.mainAppMenuTarget.membershipStore
-                .selfProfile?
-                .name == "Person of second"
-        )
+        #expect(person(in: app) == "Person of second")
         #expect(
             NSApp.windows.filter {
                 $0.isVisible && $0.windowController is MainWindowController
@@ -137,37 +122,20 @@ struct LibrarySessionTests {
         )
     }
 
+    /// The name of the person in the open library's session.
+    private static func person(in app: FakeWelcomeApp) -> String? {
+        app.delegate.appService?.mainAppMenuTarget.membershipStore
+            .selfProfile?
+            .name
+    }
+
     private static func shows(_ words: String, in window: NSWindow) throws
         -> Bool
     {
         try AccessibilityTree.read(of: window, subject: "the primary window")
             .nodes
             .contains { node in
-                (node.names + [node.valueWords].compactMap { $0 })
-                    .contains { $0.contains(words) }
+                node.namesAndValueWords.contains { $0.contains(words) }
             }
-    }
-}
-
-/// Each name the person of a library has had since it was made, in order.
-@MainActor
-private final class ShownNames {
-    private(set) var all: [String] = []
-
-    init(of people: MembershipStore) {
-        follow(people)
-    }
-
-    private func follow(_ people: MembershipStore) {
-        withObservationTracking {
-            if let name = people.selfProfile?.name, name != all.last {
-                all.append(name)
-            }
-        } onChange: { [weak self, weak people] in
-            Task { @MainActor in
-                guard let self, let people else { return }
-                self.follow(people)
-            }
-        }
     }
 }

@@ -137,13 +137,6 @@ extension ModalFocusTests {
 
     // MARK: - Environment
 
-    /// The words an element carries: its title, description and value.
-    static func words(of node: AccessibilityTree.Node) -> [String] {
-        var words = [node.title, node.description].compactMap { $0 }
-        if case .text(let text) = node.value { words.append(text) }
-        return words
-    }
-
     private struct EnvironmentProbe: View {
         @Environment(UiStore.self)
         private var uiStore
@@ -200,9 +193,9 @@ extension ModalFocusTests {
             let tree = try AccessibilityTree.read(of: panel, subject: "probe")
             #expect(
                 tree.nodes.contains {
-                    Self.words(of: $0).contains("rip.log dark")
+                    $0.namesAndValueWords.contains("rip.log dark")
                 },
-                "the layer reads the store its host installs and the window's scheme: \(tree.nodes.map { Self.words(of: $0) })"
+                "the layer reads the store its host installs and the window's scheme: \(tree.nodes.map { $0.namesAndValueWords })"
             )
             presented.layers = []
             try await LayerPanels.closed(modals)
@@ -231,7 +224,7 @@ extension ModalFocusTests {
             )
             let tree = try AccessibilityTree.read(of: panel, subject: "styled")
             let words = tree.nodes.first {
-                Self.words(of: $0).contains("Styled words")
+                $0.namesAndValueWords.contains("Styled words")
             }
             #expect(words?.style?.size == 20, "the words keep their font")
             let button = tree.nodes.first { $0.controlName == "Turned off" }
@@ -307,9 +300,9 @@ extension ModalFocusTests {
             let tree = try AccessibilityTree.read(of: panel, subject: "field")
             #expect(
                 tree.nodes.contains {
-                    Self.words(of: $0).contains("pasted words")
+                    $0.namesAndValueWords.contains("pasted words")
                 },
-                "the layer's text field holds the pasted words: \(tree.nodes.map { Self.words(of: $0) })"
+                "the layer's text field holds the pasted words: \(tree.nodes.map { $0.namesAndValueWords })"
             )
         }
     }

@@ -3061,11 +3061,13 @@ reason = "One GPUI test checks what several Mac tests check."
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibrarySessionTests.swift::librarySessionFollowsAProfileAndSwitchesInTheSameWindow",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageChangeTests+BlankName.swift::aBlankNameKeepsSaveOff",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageChangeTests.swift::saveRenamesThePerson",
 ]
 gpui = [
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::save_renames_the_person",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
 ]
-reason = "One GPUI test on a real core checks what two Mac tests on a fake core check: the second checks that the rename sheet refuses a blank name, and only core answers a rename after a shutdown."
+reason = "The GPUI session test renames and switches on a real core. On a fake core, the first Mac test checks the switch, the second a refused blank name and the third a rename. Only core answers a rename after a shutdown."
 
 [[pair]]
 mac = [

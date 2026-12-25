@@ -781,6 +781,9 @@ extension WorkBudgets {
         .closeLibrary: 234,
         // The new window lays out the loading screen once.
         .reopenClosedMainWindow: 68,
+        // The other library's shell lays out in place of the first one's,
+        // with its one album.
+        .switchToListedLibrary: 880,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,
