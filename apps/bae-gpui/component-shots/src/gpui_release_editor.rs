@@ -12,9 +12,9 @@ use bae_gpui_bae_kit::{
     BridgePressingOffers, BridgePreviewTarget, BridgeRawLabelEdit, BridgeRawPressingEdit,
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseRecord,
     BridgeReleaseStatus, BridgeSourceAudioDescriptor, BridgeSourceAudioLayout,
-    BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide, RecordingBugReporter,
+    BridgeSourceAudioSummary, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
@@ -263,7 +263,6 @@ fn tracks(row: Row) -> Vec<BridgeTrackTableSide> {
             track: BridgeRawTrackEdit {
                 id: position.into(),
                 title: if row.blank { String::new() } else { title.into() },
-                person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
                 file: None,
             },
             source: BridgeTrackSource::SheetSlice { start: clock(start.0, start.1) },

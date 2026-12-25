@@ -320,7 +320,6 @@ extension ShotScene {
             row.listedLength = nil
             if content == .blank {
                 row.track.title = ""
-                row.track.personAssignments = .explicit(assignments: [])
                 row.artist = .empty
             }
             return row

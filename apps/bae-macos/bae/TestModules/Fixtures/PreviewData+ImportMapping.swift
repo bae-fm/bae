@@ -575,7 +575,6 @@ extension PreviewData {
                 BridgeRawTrackEdit(
                     id: "draft-track-\(index)",
                     title: "",
-                    personAssignments: .albumPeople,
                     file: .standalone(fileId: file)
                 )
             }

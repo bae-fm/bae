@@ -529,7 +529,6 @@ extension PreviewData {
                 BridgeRawTrackEdit(
                     id: "fr-\(index)",
                     title: entry.title,
-                    personAssignments: .albumPeople,
                     file: .sheetSlice(
                         fileId: fieldRecordingsContainer.fileId,
                         sheetId: "Field Recordings CD1.cue",

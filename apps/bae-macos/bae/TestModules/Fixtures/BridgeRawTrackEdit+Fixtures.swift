@@ -1,21 +1,12 @@
 import BaeKit
 
 extension BridgeRawTrackEdit {
-    /// The row with `change` made to it, as core changes a row.
+    /// The track with `change` made to it. A change of its artists leaves it
+    /// as it is: the row's artist field has them.
     func applying(_ change: BridgeTrackChange) -> BridgeRawTrackEdit {
         var track = self
-        switch change {
-        case .title(let title):
+        if case .title(let title) = change {
             track.title = title
-        case .artists(let edit):
-            let own: [BridgeCredited] =
-                if case .explicit(let assignments) = personAssignments {
-                    assignments
-                }
-                else { [] }
-            track.personAssignments = .explicit(
-                assignments: bridgeCreditsAfter(credits: own, edit: edit)
-            )
         }
         return track
     }

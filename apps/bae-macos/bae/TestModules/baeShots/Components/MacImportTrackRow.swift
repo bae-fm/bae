@@ -28,9 +28,6 @@ extension ShotScene {
                 position: "3",
                 title: "Salt Road",
                 seconds: 320,
-                artists: .explicit(
-                    assignments: [PreviewData.boardArtist("Odile Fen")]
-                ),
                 artist: .own(
                     field: PreviewData.boardLibraryArtists("Odile Fen")
                 )
@@ -93,7 +90,6 @@ extension ShotScene {
                 position: "3",
                 title: "Salt Road",
                 seconds: 320,
-                artists: .explicit(assignments: []),
                 artist: .empty
             )
         ),
@@ -112,7 +108,6 @@ extension ShotScene {
             track: BridgeRawTrackEdit(
                 id: "component-cue-\(position)",
                 title: title,
-                personAssignments: .albumPeople,
                 file: .standalone(fileId: container)
             ),
             source: .sheetSlice(

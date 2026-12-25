@@ -68,24 +68,13 @@ extension PreviewData {
         )
     }
 
-    /// The tracks of the metadata editor's form: `trackCount` of them. Blank
-    /// track artists exercise the album-artist inheritance path.
-    static func editMetadataTracks(
-        trackCount: Int,
-        blankTrackArtists: Bool = true
-    ) -> [BridgeRawTrackEdit] {
+    /// The tracks of the metadata editor's form: `trackCount` of them.
+    static func editMetadataTracks(trackCount: Int) -> [BridgeRawTrackEdit] {
         (1...trackCount)
             .map { n in
                 BridgeRawTrackEdit(
                     id: "t-\(n)",
                     title: "Track Title \(n)",
-                    personAssignments: blankTrackArtists
-                        ? .albumPeople
-                        : .explicit(
-                            assignments: [
-                                artistCredit("Track Artist \(n)")
-                            ]
-                        ),
                     file: .standalone(fileId: "\(n).flac")
                 )
             }
@@ -415,7 +404,6 @@ public actor PreviewReleaseLibrary {
         release.tracks = release.tracks.map {
             var track = $0
             track.title = ""
-            track.personAssignments = .albumPeople
             return track
         }
     }

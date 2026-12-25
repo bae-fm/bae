@@ -288,15 +288,14 @@ extension ShotScene {
     }
 
     /// One track of the mapping table: the file it plays from, its title
-    /// and the position core numbers it by. By default the album's artists
-    /// are its artists. `artist` is the artist cell the row draws. `listedSeconds` is
-    /// the length the source lists when it differs from the audio's.
+    /// and the position core numbers it by. `artist` is the artist cell the
+    /// row draws, by default the album's artists. `listedSeconds` is the length
+    /// the source lists when it differs from the audio's.
     public static func mappingTrack(
         file: String,
         position: String,
         title: String,
         seconds: UInt64,
-        artists: BridgeTrackPersonAssignments = .albumPeople,
         listedSeconds: UInt64? = nil,
         artist: BridgeTrackArtistDisplay = .albumArtist
     ) -> BridgeTrackTableRow {
@@ -304,7 +303,6 @@ extension ShotScene {
             track: BridgeRawTrackEdit(
                 id: "component-\(file)",
                 title: title,
-                personAssignments: artists,
                 file: .standalone(fileId: file)
             ),
             source: .file(name: file),

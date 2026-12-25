@@ -99,7 +99,6 @@ extension MappingFixtures {
         BridgeRawTrackEdit(
             id: "import-track-\(index)",
             title: title,
-            personAssignments: .albumPeople,
             file: file
         )
     }
@@ -316,7 +315,6 @@ extension MappingFixtures {
                             track: BridgeRawTrackEdit(
                                 id: "file-tags-track-\(index - 1)",
                                 title: "Track \(index)",
-                                personAssignments: .albumPeople,
                                 file: .standalone(fileId: "\(index).flac")
                             ),
                             lengthMs: UInt64(200_000 + index * 1000)

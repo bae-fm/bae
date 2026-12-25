@@ -21,7 +21,7 @@
 //! surface type on the other side of a nested conversion:
 //!
 //! - `pressing: (BridgeRawPressingEdit)` — the value converts on its own
-//! - `tracks: (each BridgeRawTrackEdit)` — every element of a collection
+//! - `assignments: (each BridgeCredited)` — every element of a collection
 //!   converts; the container is whatever the two sides declare, which is a
 //!   `Vec` on most fields and a set on some
 //! - `cover: (opt BridgeImageRef)` — an `Option` of one
@@ -92,15 +92,10 @@ macro_rules! mirror_into {
 ///
 /// ```ignore
 /// mirror_struct! {
-///     BridgeRawTrackEdit = bae_import::RawTrackEdit,
+///     BridgeCredited = bae_import::Credited,
 ///     from_core: pub fn,
 ///     into_core: pub fn,
-///     fields: {
-///         id,
-///         title,
-///         person_assignments: (BridgeTrackPersonAssignments),
-///         file: (opt BridgeAudioFile),
-///     },
+///     fields: { artist: (BridgePersonAssignment), join },
 /// }
 /// ```
 ///

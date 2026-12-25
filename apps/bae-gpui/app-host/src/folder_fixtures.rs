@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeFileVersion, BridgeIdentifyState, BridgeImportCandidateHead, BridgeMappingImage,
     BridgeMetadataPresentation, BridgePreviewTarget, BridgeRawTrackEdit, BridgeSearchCards,
     BridgeSearchHead, BridgeSearchSources, BridgeShownIdentifyState, BridgeTrackArtistDisplay,
-    BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource,
-    BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
+    BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_fake_core::{FakeCandidateSearch, FakeImportCandidateQueries};
 use bae_gpui_fixtures::pressings;
@@ -97,7 +97,6 @@ pub fn track_row(number: u32) -> BridgeTrackTableRow {
         track: BridgeRawTrackEdit {
             id: format!("track-{number}"),
             title: format!("Track Title {number}"),
-            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
             file: None,
         },
         source: BridgeTrackSource::File { name: file.clone() },

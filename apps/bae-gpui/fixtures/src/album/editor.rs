@@ -18,9 +18,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseStatus, BridgeRemoteCoverSelection, BridgeRemoteImageSet, BridgeSheetBound,
     BridgeSheetGroup, BridgeSheetLines, BridgeSheetReferenceOptions, BridgeSheetSideChoice,
     BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition,
-    BridgeTrackPersonAssignments, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeStandingCredit, BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, FakeLibrary, FakeReleaseEditSnapshot};
@@ -75,8 +74,6 @@ fn northbound() -> FakeLibrary {
         })
         .collect();
     let guest = credit(GUEST, BridgePersonStanding::Library { image: None });
-    rows[1].track.person_assignments =
-        BridgeTrackPersonAssignments::Explicit { assignments: vec![guest.credited.clone()] };
     rows[1].artist = BridgeTrackArtistDisplay::Own {
         field: BridgeArtistField { standing: BridgePeopleStanding::Library, credits: vec![guest] },
     };
@@ -294,7 +291,6 @@ fn track_row(
         track: BridgeRawTrackEdit {
             id: format!("track-{number}"),
             title: title.into(),
-            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
             file: None,
         },
         source,

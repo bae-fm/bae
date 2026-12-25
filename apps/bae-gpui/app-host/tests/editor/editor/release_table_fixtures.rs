@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_credits_after, BridgeArtistField, BridgePeopleStanding, BridgeTrackArtistDisplay,
-    BridgeTrackChange, BridgeTrackPersonAssignments, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeTrackChange, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -98,9 +98,13 @@ pub(super) fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseF
     match change {
         BridgeTrackChange::Title { title } => row.track.title.clone_from(title),
         BridgeTrackChange::Artists { edit } => {
-            let own = match &row.track.person_assignments {
-                BridgeTrackPersonAssignments::Explicit { assignments } => assignments.clone(),
-                BridgeTrackPersonAssignments::AlbumPeople => Vec::new(),
+            let own = match &row.artist {
+                BridgeTrackArtistDisplay::Own { field } => {
+                    field.credits.iter().map(|credit| credit.credited.clone()).collect()
+                }
+                BridgeTrackArtistDisplay::AlbumArtist | BridgeTrackArtistDisplay::Empty => {
+                    Vec::new()
+                }
             };
             let assignments = bridge_credits_after(own, edit.clone());
             row.artist = match field_of(&assignments) {
@@ -109,7 +113,6 @@ pub(super) fn change_track(form: &mut FakeReleaseEditSnapshot, change: &ReleaseF
                 },
                 None => BridgeTrackArtistDisplay::AlbumArtist,
             };
-            row.track.person_assignments = BridgeTrackPersonAssignments::Explicit { assignments };
         }
     }
 }

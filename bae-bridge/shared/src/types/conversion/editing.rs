@@ -47,7 +47,6 @@ mirror_enum! {
 
 mirror_enum! {
     BridgeTrackPersonAssignments = bae_import::TrackPersonAssignments,
-    from_core: pub fn,
     into_core: pub fn,
     variants: {
         AlbumPeople,
@@ -135,16 +134,13 @@ impl BridgeRawLabelEdit {
     }
 }
 
-mirror_struct! {
-    BridgeRawTrackEdit = bae_import::RawTrackEdit,
-    from_core: pub fn,
-    into_core: pub fn,
-    fields: {
-        id,
-        title,
-        person_assignments: (BridgeTrackPersonAssignments),
-        file: (opt BridgeAudioFile),
-    },
+/// Not a `mirror_struct`: a track's artists reach the apps in its row's artist
+/// field, so the copy leaves them out.
+impl BridgeRawTrackEdit {
+    pub fn from_core(value: bae_import::RawTrackEdit) -> Self {
+        let bae_import::RawTrackEdit { id, title, person_assignments: _, file } = value;
+        Self { id, title, file: file.map(BridgeAudioFile::from_core) }
+    }
 }
 
 mirror_struct! {

@@ -2,8 +2,8 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeFileAudition, BridgePreviewTarget, BridgeRawTrackEdit,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
+    BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_release_editing::{
@@ -108,12 +108,7 @@ fn table_row(row: Row) -> BridgeTrackTableRow {
         Artist::Nobody => BridgeTrackArtistDisplay::Empty,
     };
     BridgeTrackTableRow {
-        track: BridgeRawTrackEdit {
-            id: "track".into(),
-            title: row.title.into(),
-            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
-            file: None,
-        },
+        track: BridgeRawTrackEdit { id: "track".into(), title: row.title.into(), file: None },
         source: match row.start {
             Some(start) => BridgeTrackSource::SheetSlice { start: clock(start) },
             None => BridgeTrackSource::File { name: file.into() },

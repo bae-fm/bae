@@ -37,7 +37,6 @@ enum EditorFixture {
             BridgeRawTrackEdit(
                 id: $0.id,
                 title: $0.title,
-                personAssignments: .albumPeople,
                 file: nil
             )
         }
@@ -280,7 +279,7 @@ extension EditorFixture {
         }
         request = request.applying(change)
         let artist: BridgeTrackArtistDisplay
-        if case .explicit = request.personAssignments {
+        if case .artists = change {
             artist = .own(
                 field: BridgeArtistField(
                     standing: .new,

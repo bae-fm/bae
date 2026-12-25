@@ -18,8 +18,8 @@ use bae_gpui_bae_kit::{
     BridgeRawReleaseEdit, BridgeRawTrackEdit, BridgeReleaseArea, BridgeReleaseEditHead,
     BridgeReleaseLink, BridgeReleaseRecord, BridgeReleaseStatus, BridgeSheetGroup,
     BridgeSourceAudioDescriptor, BridgeSourceAudioLayout, BridgeSourceAudioSummary,
-    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackPersonAssignments, BridgeTrackSide,
-    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
+    BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_fake_core::{FakeCandidate, FakeDraft, FakeInvalidFolder, FakeReleaseEditSnapshot};
 
@@ -222,12 +222,7 @@ fn row(
     audition: BridgeTrackAudition,
 ) -> BridgeTrackTableRow {
     BridgeTrackTableRow {
-        track: BridgeRawTrackEdit {
-            id: format!("draft-{number}"),
-            title: title.into(),
-            person_assignments: BridgeTrackPersonAssignments::AlbumPeople,
-            file,
-        },
+        track: BridgeRawTrackEdit { id: format!("draft-{number}"), title: title.into(), file },
         source,
         audition,
         position: number.to_string(),

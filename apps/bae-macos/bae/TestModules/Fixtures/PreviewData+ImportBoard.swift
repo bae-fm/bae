@@ -257,7 +257,6 @@ extension PreviewData {
             BridgeRawTrackEdit(
                 id: $0.id,
                 title: $0.title,
-                personAssignments: .albumPeople,
                 file: .standalone(fileId: $0.fileId)
             )
         }

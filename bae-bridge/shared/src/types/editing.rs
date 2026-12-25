@@ -357,14 +357,13 @@ pub struct BridgeRawLabelEdit {
     pub catalog_number: String,
 }
 
-/// One raw track row from the editor. Mirrors
-/// `bae_import::RawTrackEdit`: `id` is the stable `ForEach` row
-/// identity and its explicit artist assignment mode.
+/// One raw track row from the editor, as `bae_import::RawTrackEdit` has it
+/// but for the track's artists, which the apps read in the row's artist field.
+/// `id` is the stable `ForEach` row identity.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRawTrackEdit {
     pub id: String,
     pub title: String,
-    pub person_assignments: BridgeTrackPersonAssignments,
     /// The audio bound to this row. An editor must carry it through untouched:
     /// dropping it when rebuilding a row from its text fields is what unpairs a
     /// track the user had already paired.

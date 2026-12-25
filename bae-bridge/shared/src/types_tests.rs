@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn a_forms_pressing_and_track_round_trip() {
+fn a_forms_pressing_round_trips() {
     let pressing = bae_import::RawPressingEdit {
         year: "1990".to_string(),
         labels: vec![
@@ -16,17 +16,6 @@ fn a_forms_pressing_and_track_round_trip() {
         facts: every_kind_of_fact(),
     };
     assert_eq!(pressing, BridgeRawPressingEdit::from_core(pressing.clone()).into_core());
-    let track = bae_import::RawTrackEdit {
-        id: "row-1".to_string(),
-        title: "Track Title".to_string(),
-        person_assignments: bae_import::TrackPersonAssignments::Explicit(vec![
-            bae_import::Credited::plain(bae_import::PersonAssignment::named("Track Artist")),
-        ]),
-        // Not a form field, so the round trip must keep it or a
-        // corrected file pairing is lost before the commit.
-        file: Some(bae_import::AudioFile::Standalone { file_id: "01.flac".to_string() }),
-    };
-    assert_eq!(track, BridgeRawTrackEdit::from_core(track.clone()).into_core());
 }
 
 #[test]
