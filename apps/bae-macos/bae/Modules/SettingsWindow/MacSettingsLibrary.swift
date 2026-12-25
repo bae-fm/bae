@@ -34,6 +34,10 @@ struct MacSettingsLibrary: View {
     private var membership
     @Environment(Sync.self)
     private var sync
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.filePanels)
+    private var filePanels
     @Environment(RatingSystemsStore.self)
     private var ratingSystems
     @Environment(\.commandCount)
@@ -65,9 +69,7 @@ struct MacSettingsLibrary: View {
                     }
                     MacRow("Library folder") {
                         MacButton("Show in Finder") {
-                            SystemActions.revealInFinder(
-                                path: configStore.config.libraryPath
-                            )
+                            showLibraryFolder()
                         }
                     }
                 }
@@ -147,6 +149,15 @@ struct MacSettingsLibrary: View {
             )
         }
         .countsLayout(countsBody)
+    }
+
+    /// Opens the library's folder in Finder, and says why when Finder does
+    /// not show it.
+    private func showLibraryFolder() {
+        let path = configStore.config.libraryPath
+        if let failure = filePanels.openInFinder(folderAt: path) {
+            uiStore.showError(failure.line)
+        }
     }
 
     /// Whether a storage setup runs that bae finishes on its own, such as one

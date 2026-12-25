@@ -503,7 +503,8 @@ folder* where the Mac reveals the library in Finder. *Window* offers
 *Minimize*, *Maximize* or *Restore*, and each open window of the app. *About
 bae* opens *Settings* on its About page. *Open library folder* opens the open
 library's folder in the desktop's file manager, and an alert says why when it
-does not open. *Close library* closes the open library and shows the welcome
+does not open, as an alert does on a Mac when Finder does not show the folder.
+*Close library* closes the open library and shows the welcome
 view. *New library…* shows the welcome view's choices, and *Scan code…* and
 *Enter code…* start those steps: in the welcome view with no library open, and
 otherwise in a sheet over the main window. The sheet closes when another
@@ -10025,7 +10026,11 @@ reports the error and keeps the previous saved placement.
 
 On a Mac, Library settings first shows **Name**, with the library's name
 and *Rename…* for an admin or for anyone when the library isn't synced,
-then **Library folder**, with *Show in Finder*. With storage, **Sync** and
+then **Library folder**, with *Show in Finder*. When Finder does not show the
+folder, an alert in the Settings window says "Could not show the folder in
+Finder.", and when the folder is gone, "The folder is no longer there." The
+File menu's *Reveal Library in Finder* shows the same lines in an alert in the
+main window. With storage, **Sync** and
 **People and devices** follow and open their own pages. Sync shows the
 sync state. People and devices shows the counts, as in "2 people · 3
 devices". For a library with no storage, **Sync** says "Not synced",

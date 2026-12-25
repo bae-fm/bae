@@ -221,11 +221,16 @@ extension AppDelegate {
         appService.triggerSync()
     }
 
-    func revealLibraryInFinder() {
+    /// Opens the library's folder in Finder through the main window's
+    /// `panels`, and says why when Finder does not show it.
+    func revealLibraryInFinder(through panels: any FilePanelPresenter) {
         guard let appService else {
             preconditionFailure("Reveal Library is disabled without a library")
         }
-        SystemActions.revealInFinder(path: appService.libraryPath)
+        let path = appService.libraryPath
+        if let failure = panels.openInFinder(folderAt: path) {
+            uiStore.showError(failure.line)
+        }
     }
 
     func copyLibraryId() {

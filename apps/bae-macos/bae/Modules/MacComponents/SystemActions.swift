@@ -4,11 +4,6 @@ import AppKit
 /// to reveal a path in Finder. Centralized so the call sites read as one intent
 /// instead of repeating the raw `NSWorkspace` sequences.
 public enum SystemActions {
-    /// Open Finder with the item at `path` selected.
-    public static func revealInFinder(path: String) {
-        NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
-    }
-
     /// Reveal in Finder, selected, the folder whose path crosses the bridge as
     /// `folder`, coven's bytes for it. The URL is made from the bytes
     /// themselves, never from text, so a folder whose name isn't UTF-8 is

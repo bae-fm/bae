@@ -1048,10 +1048,9 @@ reason = "On Windows and Linux, a failed read in Settings shows Retry in its pla
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_folder_that_does_not_open_shows_why",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_folder_that_fails_after_another_pane_is_selected_shows_why",
 ]
-reason = "On Windows and Linux, Settings says when the system does not show the library's folder, and the Mac app reads no answer from Finder."
+reason = "On Windows and Linux, the system answers after the press returns, so the person can select another pane first, and Finder answers the Mac app before the click returns."
 
 [[one_app]]
 tests = [
@@ -4916,6 +4915,7 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumLeavingWithItsDetailOnTopKeepsTheRowOnTop",
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridStoppedShortWindowTests.swift::anAlbumThePageFindsGoneKeepsTheWayBack",
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",
@@ -4926,4 +4926,5 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
 ]

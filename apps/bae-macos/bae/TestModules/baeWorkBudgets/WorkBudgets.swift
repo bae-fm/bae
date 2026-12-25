@@ -731,6 +731,9 @@ enum Interaction: Hashable, Sendable {
     /// A click on Set up a cloud home… in Settings' Library pane opens the
     /// setup sheet.
     case openCloudHomeSetup
+    /// Show in Finder in Settings' Library pane, or Reveal Library in Finder
+    /// in the File menu, when Finder shows no folder opens an alert.
+    case showLibraryFolderRefused, revealLibraryRefused
     /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes
     /// the library rate albums or tracks with hearts.
     case chooseAlbumRatingSystem, chooseTrackRatingSystem

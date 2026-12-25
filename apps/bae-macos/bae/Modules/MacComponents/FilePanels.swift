@@ -1,5 +1,25 @@
 import AppKit
+import BaeKit
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("FilePanels")
+
+/// Why Finder did not show a folder.
+public enum FinderError: Equatable, Sendable {
+    /// Nothing is at the folder's path.
+    case missing
+    /// macOS did not show the folder.
+    case failed
+
+    /// The line the app says it with.
+    public var line: String {
+        switch self {
+        case .missing: String(localized: "The folder is no longer there.")
+        case .failed: String(localized: "Could not show the folder in Finder.")
+        }
+    }
+}
 
 /// How the app shows a file panel and gets the person's answer, and how it
 /// shows a folder in Finder. The app shows every open and save panel through
@@ -20,6 +40,10 @@ public protocol FilePanelPresenter {
     /// Reveals in Finder, selected, the folder whose path is `folder`, coven's
     /// bytes for it.
     func reveal(folder: Data)
+
+    /// Opens a Finder window on the folder at `path`, and returns why Finder
+    /// did not show it, or nil when it did.
+    func openInFinder(folderAt path: String) -> FinderError?
 }
 
 extension EnvironmentValues {
@@ -47,5 +71,22 @@ public struct SystemFilePanels: FilePanelPresenter {
 
     public func reveal(folder: Data) {
         SystemActions.revealInFinder(folder: folder)
+    }
+
+    public func openInFinder(folderAt path: String) -> FinderError? {
+        guard FileManager.default.fileExists(atPath: path) else {
+            logger.warning("no folder to show in Finder at \(path)")
+            return .missing
+        }
+        guard
+            NSWorkspace.shared.selectFile(
+                nil,
+                inFileViewerRootedAtPath: path
+            )
+        else {
+            logger.warning("Finder did not show the folder at \(path)")
+            return .failed
+        }
+        return nil
     }
 }

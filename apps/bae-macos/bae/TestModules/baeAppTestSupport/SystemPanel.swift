@@ -44,9 +44,18 @@ enum SystemPanel {
         private(set) var open: OpenPanel?
         /// The folders the window asked Finder to show, in order.
         private(set) var revealed: [Data] = []
+        /// The paths of the folders the window asked Finder to open, in order.
+        private(set) var opened: [String] = []
+        /// Why Finder shows no folder it is asked to open, when a test sets it.
+        var finderError: FinderError?
 
         func reveal(folder: Data) {
             revealed.append(folder)
+        }
+
+        func openInFinder(folderAt path: String) -> FinderError? {
+            opened.append(path)
+            return finderError
         }
 
         func runModal(_ panel: NSSavePanel) -> NSApplication.ModalResponse {

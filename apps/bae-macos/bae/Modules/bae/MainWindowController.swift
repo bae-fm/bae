@@ -14,6 +14,8 @@ final class MainWindowController: LibraryWindowController {
     private unowned let appDelegate: AppDelegate
     /// Applies each change of the size limits that the content sends.
     private var limitsSubscription: AnyCancellable?
+    /// The window's file panels, which its views and its menu commands use.
+    private let filePanels: any FilePanelPresenter
 
     /// The primary window over `appDelegate`'s session. Its root view is
     /// `root` applied to the window's own root view, which a test gives a
@@ -27,6 +29,7 @@ final class MainWindowController: LibraryWindowController {
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
+        self.filePanels = filePanels
         let searchFocusRequests = SearchFocusRequests()
         let limitChanges = PassthroughSubject<MainWindowLimits, Never>()
         super
@@ -121,7 +124,7 @@ final class MainWindowController: LibraryWindowController {
 
     @objc
     func revealLibraryInFinder(_: Any?) {
-        appDelegate.revealLibraryInFinder()
+        appDelegate.revealLibraryInFinder(through: filePanels)
     }
 
     @objc

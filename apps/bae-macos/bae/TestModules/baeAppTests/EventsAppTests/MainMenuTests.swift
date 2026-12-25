@@ -1,4 +1,5 @@
 import AppKit
+import MacComponents
 import Testing
 
 @testable import BaeKitViews
@@ -72,6 +73,48 @@ struct MainMenuTests {
                         try run.choose("Storage Manager", in: "View")
                     }
                     #expect(storage.window.isVisible)
+                }
+            }
+        }
+    }
+
+    @Test("Reveal Library in Finder says so when Finder shows no folder")
+    func aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy() async throws {
+        try await FakeApp.with(albums: []) { app in
+            let delegate = app.appDelegate()
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                run.panels.finderError = .failed
+                try await run.withKeyFocus {
+                    try await run.checkBudget(.revealLibraryRefused) {
+                        try run.choose("Reveal Library in Finder", in: "File")
+                        try await run.settled("the alert to open") {
+                            run.window.attachedSheet != nil
+                        }
+                    }
+                    let alert = try #require(run.window.attachedSheet)
+                    let words = try run.alertWords(in: alert)
+                    #expect(
+                        words.contains {
+                            $0.replacingOccurrences(of: "\u{00a0}", with: " ")
+                                .contains(
+                                    "Could not show the folder in Finder."
+                                )
+                        },
+                        "\(words)"
+                    )
+                    #expect(
+                        run.panels.opened
+                            == [run.target.configStore.config.libraryPath]
+                    )
+                    HostedInput.press(try run.button("OK", of: alert))
+                    try await run.settled("the alert to close") {
+                        run.window.attachedSheet == nil
+                    }
                 }
             }
         }

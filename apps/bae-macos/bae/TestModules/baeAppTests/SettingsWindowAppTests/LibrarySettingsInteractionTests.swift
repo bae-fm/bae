@@ -6,6 +6,7 @@ import FakeCore
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
 @testable import bae
@@ -132,6 +133,50 @@ struct LibrarySettingsInteractionTests {
                 }
             }
         )
+    }
+
+    @Test("Show in Finder says so when Finder does not show the folder")
+    func aFolderThatDoesNotOpenShowsWhy() async throws {
+        try await expectShowInFinder(
+            failing: .failed,
+            says: "Could not show the folder in Finder."
+        )
+    }
+
+    @Test("Show in Finder says so when the folder is gone")
+    func aFolderThatIsGoneShowsWhy() async throws {
+        try await expectShowInFinder(
+            failing: .missing,
+            says: "The folder is no longer there."
+        )
+    }
+
+    private func expectShowInFinder(
+        failing failure: FinderError,
+        says line: String
+    ) async throws {
+        try await SettingsInteractionWindow.open(.library) { settings in
+            settings.panels.finderError = failure
+            let show = try settings.control(
+                "Show in Finder",
+                role: kAXButtonRole
+            )
+            try await settings.withKeyFocus {
+                try await settings.interact(.showLibraryFolderRefused) {
+                    try settings.click(show)
+                    try await settings.settled("the alert to open") {
+                        settings.window.attachedSheet != nil
+                    }
+                } check: {
+                    let alert = try #require(settings.window.attachedSheet)
+                    try settings.expectLabel(containing: line, in: alert)
+                    #expect(
+                        settings.panels.opened
+                            == [BridgeConfig.fake().libraryPath]
+                    )
+                }
+            }
+        }
     }
 
     @Test("Clicking Set up a cloud home… opens the setup sheet")

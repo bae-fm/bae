@@ -29,6 +29,8 @@ struct SettingsInteractionWindow {
     let delegate: AppDelegate?
     /// The page the Settings window is on, which another window can change.
     let navigation: SettingsNavigation
+    /// The Settings window's file panels, and the folders it asked Finder for.
+    let panels: SystemPanel.Asked
 
     var window: NSWindow { screen.window }
     var app: FakeApp { screen.app }
@@ -127,6 +129,7 @@ struct SettingsInteractionWindow {
         let navigation: SettingsNavigation
         let defaults: UserDefaults
         let updates: CheckForUpdatesViewModel
+        let panels: SystemPanel.Asked
     }
 
     private static func present(
@@ -139,6 +142,7 @@ struct SettingsInteractionWindow {
         let navigation = SettingsNavigation()
         navigation.selectedPage = choices.pane
         let counter = main?.counter ?? ViewWorkCounter()
+        let panels = SystemPanel.Asked()
         let updater = SPUStandardUpdaterController(
             startingUpdater: false,
             updaterDelegate: nil,
@@ -152,7 +156,8 @@ struct SettingsInteractionWindow {
                 surroundings: Surroundings(
                     navigation: navigation,
                     defaults: defaults,
-                    updates: CheckForUpdatesViewModel(updater: updater.updater)
+                    updates: CheckForUpdatesViewModel(updater: updater.updater),
+                    panels: panels
                 ),
                 choices: choices
             ),
@@ -169,7 +174,8 @@ struct SettingsInteractionWindow {
                 host: try #require(screen.window.contentView),
                 main: main?.window,
                 delegate: main?.delegate,
-                navigation: navigation
+                navigation: navigation,
+                panels: panels
             )
             if let main {
                 // The window under test is the app's open Settings window.
@@ -245,6 +251,7 @@ struct SettingsInteractionWindow {
             )
             .defaultAppStorage(surroundings.defaults)
             .environment(\.viewWorkCounter, counter)
+            .environment(\.filePanels, surroundings.panels)
             .environment(\.debounceClock, DebounceClock(choices.debounceClock))
             .modalWindows(
                 ModalWindows(
