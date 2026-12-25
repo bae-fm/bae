@@ -91,17 +91,32 @@ fn asked(settings: &Settings, name: &str) -> usize {
     settings.writes(name).len()
 }
 
-#[gpui::test]
-async fn set_up_cloud_home_opens_the_sheet(_cx: &mut TestAppContext) {
-    let mut settings = open_pane(library()).await;
-    let texts = settings.texts();
-    assert!(texts.contains(&"Not synced".to_string()), "{texts:?}");
+mod set_up_cloud_home_opens_the_sheet {
+    use super::*;
 
-    let budget = budgets::person_press("set_up_cloud_home_opens_the_sheet");
-    settings.interaction(budget, |window| window.click("library-set-up-cloud-home"));
+    #[gpui::test]
+    async fn in_the_settings_window(_cx: &mut TestAppContext) {
+        let mut settings = open_pane(library()).await;
+        let texts = settings.texts();
+        assert!(texts.contains(&"Not synced".to_string()), "{texts:?}");
 
-    assert!(settings.texts().contains(&"Set up a cloud home".to_string()));
-    assert_eq!(settings.node("Dialog", "Set up a cloud home")["aria"]["role"], "Dialog");
+        let budget = budgets::person_press("set_up_cloud_home_opens_the_sheet");
+        settings.interaction(budget, |window| window.click("library-set-up-cloud-home"));
+
+        assert!(settings.texts().contains(&"Set up a cloud home".to_string()));
+        assert_eq!(settings.node("Dialog", "Set up a cloud home")["aria"]["role"], "Dialog");
+    }
+
+    #[gpui::test]
+    async fn on_a_pane_alone(_cx: &mut TestAppContext) {
+        let mut pane = PaneWindow::open(library(), Ok(())).await;
+
+        let budget = WorkBudget::discrete("set_up_a_cloud_home_asks_the_caller");
+        pane.interaction(budget, |window| window.click("library-set-up-cloud-home"));
+
+        assert_eq!(*pane.asked.borrow(), ["set up"]);
+        pane.finish();
+    }
 }
 
 #[gpui::test]
@@ -532,17 +547,6 @@ impl PaneRoot {
         let pane = cx.new(|cx| GpuiSettingsLibrary::new(parts, stores, library, caller, cx));
         Self { pane: Some(pane), _caller: kept, presentations, _error_alert: error_alert }
     }
-}
-
-#[gpui::test]
-async fn set_up_a_cloud_home_asks_the_caller(_cx: &mut TestAppContext) {
-    let mut pane = PaneWindow::open(library(), Ok(())).await;
-
-    let budget = WorkBudget::discrete("set_up_a_cloud_home_asks_the_caller");
-    pane.interaction(budget, |window| window.click("library-set-up-cloud-home"));
-
-    assert_eq!(*pane.asked.borrow(), ["set up"]);
-    pane.finish();
 }
 
 #[gpui::test]

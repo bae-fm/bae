@@ -322,20 +322,48 @@ async fn copying_the_mcp_token_copies_it(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
-#[gpui::test]
-async fn rotating_the_mcp_token_copies_the_new_one(_cx: &mut TestAppContext) {
-    let mut settings = open_automation(FakeLibrary::new("library-1")).await;
+mod turning_the_switch_leaves_the_token_rotating {
+    use super::*;
 
-    let budget = WorkBudget::discrete("rotating_the_mcp_token_copies_the_new_one")
-        .allow_draws(3, "the press, the release and the stored token")
-        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
-    settings.interaction(budget, |window| window.click("settings-mcp-rotate-token"));
+    #[gpui::test]
+    async fn rotating_alone(_cx: &mut TestAppContext) {
+        let mut settings = open_automation(FakeLibrary::new("library-1")).await;
 
-    assert_eq!(asked(&settings, "set_mcp_token"), 1);
-    assert!(shows(&mut settings, "Token rotated and copied"));
-    let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
-    assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
-    settings.finish();
+        let budget = WorkBudget::discrete("rotating_the_mcp_token_copies_the_new_one")
+            .allow_draws(3, "the press, the release and the stored token")
+            .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+        settings.interaction(budget, |window| window.click("settings-mcp-rotate-token"));
+
+        assert_eq!(asked(&settings, "set_mcp_token"), 1);
+        assert!(shows(&mut settings, "Token rotated and copied"));
+        let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
+        assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
+        settings.finish();
+    }
+
+    #[gpui::test]
+    async fn rotating_while_the_switch_saves(_cx: &mut TestAppContext) {
+        let mut settings = open_automation(FakeLibrary::new("library-1")).await;
+        settings.app.host.line.hold("set_mcp_token");
+
+        settings.window.click("settings-mcp-rotate-token");
+        settings.app.cx.run_until_parked();
+        let budget = WorkBudget::discrete("turning_the_switch_leaves_the_token_rotating")
+            .allow_draws(4, "the press, the release, the new config and the write's answer");
+        settings.interaction(budget, |window| window.click("settings-mcp-enabled"));
+        assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
+        settings.app.host.line.release("set_mcp_token");
+        settings.app.settle().expect("the token is stored and the switch saved");
+
+        assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
+        assert_eq!(asked(&settings, "generate_mcp_token"), 1);
+        assert_eq!(settings.writes("set_mcp_token"), ["fixture-generated-token"]);
+        assert!(shows(&mut settings, "Token rotated and copied"));
+        let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
+        assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
+        assert!(switch_is_on(&mut settings));
+        settings.finish();
+    }
 }
 
 #[gpui::test]
@@ -357,30 +385,6 @@ async fn leaving_the_pane_leaves_the_mcp_save_running(_cx: &mut TestAppContext) 
     settings.read_aloud();
     let alert = settings.window.alert_message();
     assert!(alert.is_some_and(|message| message.starts_with("Could not update MCP settings")));
-    settings.finish();
-}
-
-#[gpui::test]
-async fn turning_the_switch_leaves_the_token_rotating(_cx: &mut TestAppContext) {
-    let mut settings = open_automation(FakeLibrary::new("library-1")).await;
-    settings.app.host.line.hold("set_mcp_token");
-
-    settings.window.click("settings-mcp-rotate-token");
-    settings.app.cx.run_until_parked();
-    let budget = WorkBudget::discrete("turning_the_switch_leaves_the_token_rotating")
-        .allow_draws(4, "the press, the release, the new config and the write's answer");
-    settings.interaction(budget, |window| window.click("settings-mcp-enabled"));
-    assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
-    settings.app.host.line.release("set_mcp_token");
-    settings.app.settle().expect("the token is stored and the switch saved");
-
-    assert_eq!(settings.writes("set_mcp_server_config"), ["true, 47777"]);
-    assert_eq!(asked(&settings, "generate_mcp_token"), 1);
-    assert_eq!(settings.writes("set_mcp_token"), ["fixture-generated-token"]);
-    assert!(shows(&mut settings, "Token rotated and copied"));
-    let copied = settings.app.cx.read_from_clipboard().and_then(|item| item.text());
-    assert_eq!(copied.as_deref(), Some("fixture-generated-token"));
-    assert!(switch_is_on(&mut settings));
     settings.finish();
 }
 

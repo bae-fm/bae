@@ -652,10 +652,12 @@ reason = "The Mac's file panel is modal, so no other change on the page starts w
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests_changes.rs::removing_on_the_question_removes_after_the_pane_closes",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::turning_off_after_another_window_selects_a_pane",
+    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::confirming_deletes_after_another_window_selects_a_pane",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesAddADevice",
     "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesTheRemoveQuestion",
 ]
-reason = "Opening another page closes these on the Mac, and the Windows and Linux app keeps its Add a device sheet and its removal question open."
+reason = "Opening another page closes a page's sheet or question on the Mac, and the Windows and Linux app keeps it open."
 
 [[one_app]]
 tests = [
@@ -1029,6 +1031,114 @@ tests = [
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_open_window_moves_its_text_when_the_translation_changes",
 ]
 reason = "The GPUI app rereads the system's languages while its windows are open, and the Mac app shows the language that macOS gave it at launch."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings.rs::caption_controls_reachable",
+]
+reason = "The Windows and Linux app draws its window buttons itself, and macOS draws the Mac's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::an_appearance_file_that_is_not_json_opens_the_window_and_says_why",
+    "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::an_unknown_accent_opens_the_window_and_says_why",
+    "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::choosing_an_accent_replaces_an_unread_appearance_file",
+    "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::unread_appearance_and_restore_files_each_show_an_alert",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_refused_restore_save_keeps_the_switch",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::an_unread_restore_choice_shows_why_until_chosen_again",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::the_unread_restore_alert_turns_restore_on",
+]
+reason = "The Windows and Linux app keeps its appearance and restore choices in files that it can fail to read or save, and the Mac app keeps them in its user defaults, which report no failure."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::tab_and_space_open_a_link",
+]
+reason = "The Mac's view of a sentence with links takes no keyboard, so Tab reaches no link there."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_membership_read_offers_no_rename_until_retry",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::retry_reads_the_name_again_after_it_failed",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::a_saved_key_that_cannot_be_read_offers_retry",
+]
+reason = "On Windows and Linux, a failed read in Settings shows Retry in its place, and the Mac's Library and Import panes offer no Retry for these reads."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_folder_that_does_not_open_shows_why",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_folder_that_fails_after_another_pane_is_selected_shows_why",
+]
+reason = "On Windows and Linux, Settings says when the system does not show the library's folder, and the Mac app reads no answer from Finder."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_rename_shows_in_the_alert_after_its_window_closed",
+]
+reason = "The Mac's Rename library sheet is on the library's window, so closing Settings leaves it open."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::the_sync_page_goes_back_to_its_row",
+]
+reason = "On Windows and Linux, a page's heading returns the keyboard to the row that opened the page, and the Mac's pages move the keyboard to no row."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_first_chips_name_goes_before_it",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_first_half_of_the_last_chips_name_goes_before_it",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_second_half_of_the_first_chips_name_goes_after_it",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_caret_in_the_second_half_of_the_last_chips_name_goes_after_it",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_range_over_part_of_a_chips_name_selects_the_chip",
+]
+reason = "On the Mac a chip is one character of the name field's text, so no caret or selection goes inside its name."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_new_value_keeps_the_chips_it_names",
+]
+reason = "The Mac's name field has no code that turns words a screen reader sets back into chips."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::an_edit_during_a_chip_drag_ends_the_drag",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::home_and_end_stay_on_the_caret_s_line_of_a_wrapped_pattern",
+]
+reason = "AppKit's text view moves the caret and runs the drag of a chip in the Mac's name field, and the Windows and Linux app has code of its own for them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/screen_reader_tests.rs::a_screen_reader_clicks_a_control_of_a_reused_pane",
+    "apps/bae-gpui/app-host/tests/settings/settings/screen_reader_tests.rs::the_pane_list_stays_after_the_pane_redraws",
+    "apps/bae-gpui/app-host/tests/settings/settings/screen_reader_tests.rs::the_pane_stays_after_the_pane_list_redraws",
+]
+reason = "GPUI builds a window's accessibility tree again on each draw and must keep the nodes of a view that it does not draw again, and SwiftUI keeps the Mac's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::retry_sends_the_saved_mcp_settings_again",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::retry_sends_the_saved_subsonic_switch_again",
+]
+reason = "On Windows and Linux, the notice that a server could not start offers Retry, and the Mac's offers Details alone."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::tab_moves_through_the_subsonic_controls_in_order",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::tab_first_reaches_the_pane_list",
+]
+reason = "SwiftUI sets the order in which Tab reaches the controls of the Mac's Settings window, and the Windows and Linux app sets its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::the_subsonic_note_is_read_without_marks_in_hebrew",
+]
+reason = "bae adds direction marks to the text that GPUI paints and takes them out for a screen reader, and SwiftUI needs none."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::a_frame_of_the_logo_draws_once",
+]
+reason = "macOS plays the logo's motion on layers without the app, and GPUI draws each frame of it."
 
 [[one_app]]
 tests = [
@@ -2421,14 +2531,15 @@ gpui = [
 reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_library_stays_closed",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::cancel_closes_the_rename_sheet_without_a_write",
+    "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::rename_library_in_the_file_menu_opens_the_sheet",
+]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SheetCancelInteractionTests.swift::renameLibraryStaysClosed",
 ]
-gpui = [
-    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_library_stays_closed",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::rename_library_in_the_file_menu_opens_the_sheet",
-]
-reason = "The Mac's test opens the sheet from the File menu, and the GPUI app checks the menu and the sheet in two files."
+reason = "The Mac's test opens the sheet from the File menu, and the GPUI app checks the menu and the sheet in two files. The Windows and Linux app also opens this sheet in Settings, and checks its Cancel there in a test of its own."
 
 [[pair]]
 mac = [
@@ -3290,6 +3401,18 @@ gpui = [
 reason = "The two apps split these cases into tests differently."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs::deleting_after_a_chip_removes_the_value",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs::deleting_before_a_chip_removes_the_value",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::delete_keys_remove_a_chip_at_each_end_of_a_line",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+Patterns.swift::deletingAfterAChipRemovesTheValue",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests+Patterns.swift::deletingBeforeAChipRemovesTheValue",
+]
+reason = "The GPUI app also checks both keys in one test of the field alone."
+
+[[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::aChipReadsAsItsValue",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::showsTheStoredPatternAsItIs",
@@ -3343,6 +3466,16 @@ gpui = [
 reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::refused_detail_restores_the_stored_choice",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_window_error_tests.rs::an_error_reported_to_the_settings_window_opens_its_alert",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsAppearanceTests.swift::refusedDetailRestoresTheStoredChoice",
+]
+reason = "The GPUI app checks the alert over the Settings window in a test of its own too."
+
+[[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsImportTests.swift::changingImportDestinationShowsThisMac",
 ]
@@ -3351,6 +3484,26 @@ gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::changing_import_destination_shows_this_computer",
 ]
 reason = "The Mac's name says this Mac, and the GPUI app says this computer and checks the picker in a test of its own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs::pausing_uploads_shows_the_uploads_badge",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_sidebar_tests.rs::paused_uploads_mark_transfers_in_the_sidebar",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsTransfersTests.swift::pausingUploadsShowsTheUploadsBadge",
+]
+reason = "The GPUI app also checks the badge's words for a screen reader in a test of its own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::the_sync_row_asks_the_caller_for_its_page",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sync_opens_the_page",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::syncOpensThePage",
+]
+reason = "One Mac test opens the page from its row, and the GPUI app also checks the row on a pane alone."
 
 [[pair]]
 mac = [
@@ -4429,6 +4582,52 @@ tests = [
     "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_button_has_an_accessible_name_before_hover",
     "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::copy_selection_preserves_the_full_file_name",
     "apps/bae-gpui/app-host/tests/sections_boxes/sections_boxes/layout.rs::disclosure_removes_children_and_restores_focus",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_a_hebrew_paragraph_opens_from_its_words",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_an_arabic_paragraph_opens_from_its_words",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_screen_reader_reads_each_word_of_an_info_tip_once",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::clicking_a_link_opens_its_page",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_discogs_info_tip_shows_its_links",
+    "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_musicbrainz_info_tip_shows_its_paragraphs",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_people_read_shows_no_admin_changes",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_dismiss_shows_why",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_rename_shows_in_the_open_sheet",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::cancel_does_nothing_while_the_name_saves",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::dismiss_takes_an_ended_change_off_the_pane",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::open_folder_opens_the_library_folder",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::a_library_with_no_key_shows_the_empty_field",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::cancelling_turn_off_keeps_discogs_on",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::check_now_while_the_key_is_read_ends_its_spinner",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::the_pane_reads_its_controls_in_order",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs::resuming_uploads_leaves_the_downloads_badge",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_library_opens_with_the_saved_restore_choice",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_receivers_owner_deciding_shows_on_its_row",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_refused_loudness_write_shows_why",
+    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_replaced_loudness_write_shows_no_failure",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_failed_rename_keeps_the_typed_name_and_can_be_sent_again",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_format_again_writes_nothing",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_rate_again_writes_nothing",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::leaving_the_name_field_writes_the_name",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_aac_editor_has_a_bitrate",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_aiff_editor_has_a_bit_depth",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_mp3_editor_has_a_bitrate",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_only_format_cannot_be_deleted",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_opus_editor_has_a_bitrate",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::the_wav_editor_has_a_bit_depth",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs::an_undo_right_after_a_pattern_write_returns_is_stored",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_copied_chip_pastes_as_the_chip",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::marked_text_is_stored_once_it_is_accepted",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::the_newest_waiting_pattern_replaces_an_older_one",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::a_disconnected_network_says_so_in_the_menu",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::a_network_with_no_name_shows_its_interface",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::an_emptied_password_field_saves_nothing",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::copying_the_mcp_token_copies_it",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::details_say_why_the_mcp_server_failed_to_start",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::leaving_the_pane_saves_the_typed_username",
+    "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs::save_sends_the_typed_port",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_names_the_version_and_offers_no_update_check_in_a_development_build",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::an_arrow_key_chooses_the_next_pane",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_refused_pause_reaches_the_handler_for_errors",
@@ -4626,188 +4825,6 @@ tests = [
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings.rs"
-tests = [
-    "caption_controls_reachable",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs"
-tests = [
-    "an_appearance_file_that_is_not_json_opens_the_window_and_says_why",
-    "an_unknown_accent_opens_the_window_and_says_why",
-    "choosing_an_accent_replaces_an_unread_appearance_file",
-    "unread_appearance_and_restore_files_each_show_an_alert",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs"
-tests = [
-    "a_link_in_a_hebrew_paragraph_opens_from_its_words",
-    "a_link_in_an_arabic_paragraph_opens_from_its_words",
-    "a_screen_reader_reads_each_word_of_an_info_tip_once",
-    "clicking_a_link_opens_its_page",
-    "clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
-    "pressing_the_discogs_info_tip_shows_its_links",
-    "pressing_the_musicbrainz_info_tip_shows_its_paragraphs",
-    "tab_and_space_open_a_link",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs"
-tests = [
-    "a_failed_membership_read_offers_no_rename_until_retry",
-    "a_failed_people_read_shows_no_admin_changes",
-    "a_folder_that_does_not_open_shows_why",
-    "a_folder_that_fails_after_another_pane_is_selected_shows_why",
-    "a_refused_dismiss_shows_why",
-    "a_refused_rename_shows_in_the_alert_after_its_window_closed",
-    "a_refused_rename_shows_in_the_open_sheet",
-    "cancel_closes_the_rename_sheet_without_a_write",
-    "cancel_does_nothing_while_the_name_saves",
-    "dismiss_takes_an_ended_change_off_the_pane",
-    "open_folder_opens_the_library_folder",
-    "retry_reads_the_name_again_after_it_failed",
-    "set_up_a_cloud_home_asks_the_caller",
-    "the_sync_page_goes_back_to_its_row",
-    "the_sync_row_asks_the_caller_for_its_page",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs"
-tests = [
-    "a_library_with_no_key_shows_the_empty_field",
-    "a_saved_key_that_cannot_be_read_offers_retry",
-    "cancelling_turn_off_keeps_discogs_on",
-    "check_now_while_the_key_is_read_ends_its_spinner",
-    "the_pane_reads_its_controls_in_order",
-    "turning_off_after_another_window_selects_a_pane",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs"
-tests = [
-    "resuming_uploads_leaves_the_downloads_badge",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs"
-tests = [
-    "a_library_opens_with_the_saved_restore_choice",
-    "a_receivers_owner_deciding_shows_on_its_row",
-    "a_refused_loudness_write_shows_why",
-    "a_refused_restore_save_keeps_the_switch",
-    "a_replaced_loudness_write_shows_no_failure",
-    "an_unread_restore_choice_shows_why_until_chosen_again",
-    "the_unread_restore_alert_turns_restore_on",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs"
-tests = [
-    "a_failed_rename_keeps_the_typed_name_and_can_be_sent_again",
-    "choosing_the_chosen_format_again_writes_nothing",
-    "choosing_the_chosen_rate_again_writes_nothing",
-    "leaving_the_name_field_writes_the_name",
-    "the_aac_editor_has_a_bitrate",
-    "the_aiff_editor_has_a_bit_depth",
-    "the_mp3_editor_has_a_bitrate",
-    "the_only_format_cannot_be_deleted",
-    "the_opus_editor_has_a_bitrate",
-    "the_wav_editor_has_a_bit_depth",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests_patterns.rs"
-tests = [
-    "an_undo_right_after_a_pattern_write_returns_is_stored",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs"
-tests = [
-    "a_caret_in_the_first_half_of_the_first_chips_name_goes_before_it",
-    "a_caret_in_the_first_half_of_the_last_chips_name_goes_before_it",
-    "a_caret_in_the_second_half_of_the_first_chips_name_goes_after_it",
-    "a_caret_in_the_second_half_of_the_last_chips_name_goes_after_it",
-    "a_copied_chip_pastes_as_the_chip",
-    "a_new_value_keeps_the_chips_it_names",
-    "a_range_over_part_of_a_chips_name_selects_the_chip",
-    "an_edit_during_a_chip_drag_ends_the_drag",
-    "delete_keys_remove_a_chip_at_each_end_of_a_line",
-    "home_and_end_stay_on_the_caret_s_line_of_a_wrapped_pattern",
-    "marked_text_is_stored_once_it_is_accepted",
-    "right_to_left_text_between_chips_is_stored_as_typed",
-    "the_newest_waiting_pattern_replaces_an_older_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/screen_reader_tests.rs"
-tests = [
-    "a_screen_reader_clicks_a_control_of_a_reused_pane",
-    "the_pane_list_stays_after_the_pane_redraws",
-    "the_pane_stays_after_the_pane_list_redraws",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/server_settings_interaction_tests.rs"
-tests = [
-    "a_disconnected_network_says_so_in_the_menu",
-    "a_network_with_no_name_shows_its_interface",
-    "an_emptied_password_field_saves_nothing",
-    "copying_the_mcp_token_copies_it",
-    "details_say_why_the_mcp_server_failed_to_start",
-    "leaving_the_pane_saves_the_typed_username",
-    "retry_sends_the_saved_mcp_settings_again",
-    "retry_sends_the_saved_subsonic_switch_again",
-    "rotating_the_mcp_token_copies_the_new_one",
-    "save_sends_the_typed_port",
-    "tab_moves_through_the_subsonic_controls_in_order",
-    "the_subsonic_note_is_read_without_marks_in_hebrew",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs"
-tests = [
-    "a_frame_of_the_logo_draws_once",
-    "about_checks_for_updates_by_press_and_keyboard",
-    "about_names_the_version_and_offers_no_update_check_in_a_development_build",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs"
-tests = [
-    "an_arrow_key_chooses_the_next_pane",
-    "clicking_about_shows_its_contents",
-    "clicking_appearance_shows_its_contents",
-    "clicking_automation_shows_its_contents",
-    "clicking_import_shows_its_contents",
-    "clicking_playback_shows_its_contents",
-    "clicking_save_as_shows_its_contents",
-    "clicking_subsonic_shows_its_contents",
-    "clicking_transfers_shows_its_contents",
-    "tab_first_reaches_the_pane_list",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/settings_sidebar_tests.rs"
-tests = [
-    "paused_uploads_mark_transfers_in_the_sidebar",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/settings_window_error_tests.rs"
-tests = [
-    "an_error_reported_to_the_settings_window_opens_its_alert",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs"
-tests = [
-    "confirming_deletes_after_another_window_selects_a_pane",
 ]
 
 [[uncompared]]

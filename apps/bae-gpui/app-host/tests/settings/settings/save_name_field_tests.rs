@@ -291,14 +291,28 @@ fn the_newest_waiting_pattern_replaces_an_older_one(cx: &mut TestAppContext) {
     assert_eq!(sent, [with(default_pieces(), [text("a")]), with(default_pieces(), [text("abc")])]);
 }
 
-#[gpui::test]
-fn typed_text_between_chips_is_stored_between_them(cx: &mut TestAppContext) {
-    let mut bench = Bench::open(cx, default_pieces());
-    bench.edit();
-    bench.window.shortcut("home right");
-    bench.window.type_text("-");
-    bench.window.visual.run_until_parked();
-    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("- "), chip(TITLE)]);
+mod typed_text_between_chips_is_stored_between_them {
+    use super::*;
+
+    #[gpui::test]
+    fn left_to_right_text(cx: &mut TestAppContext) {
+        let mut bench = Bench::open(cx, default_pieces());
+        bench.edit();
+        bench.window.shortcut("home right");
+        bench.window.type_text("-");
+        bench.window.visual.run_until_parked();
+        assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("- "), chip(TITLE)]);
+    }
+
+    #[gpui::test]
+    fn right_to_left_text(cx: &mut TestAppContext) {
+        let mut bench = Bench::open(cx, default_pieces());
+        bench.edit();
+        bench.window.shortcut("home right");
+        bench.window.type_text("שלום");
+        bench.window.visual.run_until_parked();
+        assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("שלום "), chip(TITLE)]);
+    }
 }
 
 #[gpui::test]
@@ -541,14 +555,4 @@ fn marked_text_is_stored_once_it_is_accepted(cx: &mut TestAppContext) {
         .update(|window, cx| editor.update(cx, |editor, cx| editor.unmark_text(window, cx)));
     bench.window.visual.run_until_parked();
     assert_eq!(bench.last_stored(), with(default_pieces(), [text("か")]));
-}
-
-#[gpui::test]
-fn right_to_left_text_between_chips_is_stored_as_typed(cx: &mut TestAppContext) {
-    let mut bench = Bench::open(cx, default_pieces());
-    bench.edit();
-    bench.window.shortcut("home right");
-    bench.window.type_text("שלום");
-    bench.window.visual.run_until_parked();
-    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text("שלום "), chip(TITLE)]);
 }
