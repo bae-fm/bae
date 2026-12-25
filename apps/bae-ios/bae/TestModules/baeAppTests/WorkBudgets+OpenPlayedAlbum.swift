@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     /// Each view type over its default as a play's album opens, by why.
     static let openPlayedAlbumExceptions: [Exception] = exceptions(
-        of: .openPlayedAlbum,
+        of: .history(.openPlayedAlbum),
         [
             (
                 "the page's screen runs its body as it is made, when its environment gives it the dismiss action and when its reads answer; its bar and swipe back run again with it",

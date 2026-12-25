@@ -3,7 +3,7 @@ import BaeKitViews
 extension WorkBudgets {
     /// Each view type over its default as History opens, by why.
     static let openHistoryExceptions: [Exception] = exceptions(
-        of: .openHistory,
+        of: .history(.open),
         [
             (
                 "the screen and bar update when the count supplies the filter menu",

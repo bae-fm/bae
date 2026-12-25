@@ -45,7 +45,7 @@ final class HistoryScreenTests: HostedTestCase {
     @MainActor
     func testChoosingHistoryInThePersonsMenuListsThePlaysUnderTheirDays() async throws {
         let (screen, library) = try await library(HistoryFixture.withPlays)
-        try await openHistory(screen, counting: .openHistory)
+        try await openHistory(screen, counting: .history(.open))
         for title in ["Track 3-02", "Track 1-01", "Track 2-03"] {
             XCTAssertNotNil(screen.find(.button(containing: title)), title)
         }
@@ -70,7 +70,7 @@ final class HistoryScreenTests: HostedTestCase {
         XCTAssertNotNil(screen.find(.text("Yesterday")))
 
         let over = try await screen.performing(
-            .changeDayInHistory,
+            .history(.changeDay),
             settling: "History to word its days again"
         ) {
             dayClock.passMidnight()
@@ -86,7 +86,7 @@ final class HistoryScreenTests: HostedTestCase {
     @MainActor
     func testChoosingHistoryWithNoPlaysSaysNoPlaysYet() async throws {
         let (screen, library) = try await library(HistoryFixture.withoutPlays)
-        try await openHistory(screen, counting: .openEmptyHistory)
+        try await openHistory(screen, counting: .history(.openEmpty))
         XCTAssertNotNil(screen.find(.text("No plays yet")))
         XCTAssertEqual(
             library.calls(startingWith: "listView.history"),
@@ -120,7 +120,7 @@ final class HistoryScreenTests: HostedTestCase {
                 screen.find(.button("Ben")) != nil
                     && screen.find(.button(containing: "Track 1-01")) == nil
             }
-            return WorkBudgets.overBudget(.showAPersonsPlays, counter: screen.work)
+            return WorkBudgets.overBudget(.history(.showAPersonsPlays), counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button(containing: "Track 2-03"))
@@ -149,7 +149,7 @@ final class HistoryScreenTests: HostedTestCase {
             try await screen.untilSettled("History to say \(person.name) has no plays") {
                 screen.find(.text("No plays from \(person.name)")) != nil
             }
-            return WorkBudgets.overBudget(.showAPersonWithNoPlays, counter: screen.work)
+            return WorkBudgets.overBudget(.history(.showAPersonWithNoPlays), counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
 
@@ -175,7 +175,7 @@ final class HistoryScreenTests: HostedTestCase {
             try await screen.untilSettled("the album to list its tracks") {
                 screen.work.work(of: "AlbumTrackRow") != nil
             }
-            return WorkBudgets.overBudget(.openPlayedAlbum, counter: screen.work)
+            return WorkBudgets.overBudget(.history(.openPlayedAlbum), counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
         _ = try await screen.element(.button(containing: "Track 1-03"))
