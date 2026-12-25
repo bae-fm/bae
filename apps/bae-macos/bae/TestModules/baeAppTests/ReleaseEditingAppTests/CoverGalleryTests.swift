@@ -100,7 +100,7 @@ struct CoverGalleryTests {
                 try sheet.click(tile: "booklet.png")
                 try await Wait.until { sheet.galleryRequests == 3 }
                 // The first press's answer arrives after the second press.
-                answers.handOnNext()
+                #expect(answers.handOnNext())
                 try await Wait.until { answers.onTheirWay == 0 }
                 try await SnapshotTestSupport.settle(sheet.host)
                 #expect(try sheet.shows("1 of 3"))
@@ -209,20 +209,19 @@ struct CoverGalleryTests {
 
     @Test(
         "With one picture Previous image and Next image are off",
-        AppHost.foreground
+        AppHost.foreground,
+        arguments: ["Previous image", "Next image"]
     )
-    func theStepsAreOffWithOnePicture() async throws {
+    func theStepsAreOffWithOnePicture(label: String) async throws {
         try await HostedCoverSheet.open([
             HostedCoverSheet.file("front.png", isCover: true)
         ]) { sheet in
-            for label in ["Previous image", "Next image"] {
-                #expect(try sheet.component.element(label).enabled == false)
-                try await sheet.component.interact(
-                    .coverSheet(.clickStepThatIsOff),
-                    callNames: []
-                ) {
-                    try sheet.component.click(label)
-                }
+            #expect(try sheet.component.element(label).enabled == false)
+            try await sheet.component.interact(
+                .coverSheet(.clickStepThatIsOff),
+                callNames: []
+            ) {
+                try sheet.component.click(label)
             }
         }
     }
