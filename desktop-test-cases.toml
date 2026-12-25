@@ -20,6 +20,116 @@
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/bae-kit-services/src/bridge_lifecycle.rs::bridge_lifecycle",
+]
+reason = "The GPUI app calls the bridge's Rust types through traits of its own, and the Mac app calls the Swift that uniffi generates."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit-views/src/css_shadow.rs::tests::gpui_gets_half_the_css_blur_radius",
+]
+reason = "GPUI's shadow takes half of the blur that a board states, and Core Animation has a shadow of its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit-views/src/window_frame.rs::tests::a_maximized_window_rounds_no_corner",
+    "apps/bae-gpui/bae-kit-views/src/window_frame.rs::tests::a_window_that_the_system_frames_rounds_no_corner",
+    "apps/bae-gpui/bae-kit-views/src/window_frame.rs::tests::a_window_tiled_left_squares_its_left_corners",
+    "apps/bae-gpui/bae-kit-views/src/window_frame.rs::tests::a_window_tiled_top_and_left_rounds_its_bottom_right_corner_alone",
+    "apps/bae-gpui/bae-kit-views/src/window_frame.rs::tests::an_untiled_window_rounds_its_four_corners",
+]
+reason = "macOS rounds a window's corners, and bae rounds those of the Windows and Linux windows it frames itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::a_countdown_of_hours_measures_a_handful_of_lines",
+    "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::arabic_measures_each_plural_form",
+    "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::polish_measures_each_plural_form",
+]
+reason = "The GPUI app measures a countdown's lines ahead to give them one width, and SwiftUI lays out each line as it changes."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_use_the_offset_at_the_instant::after_autumn_change",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_use_the_offset_at_the_instant::after_spring_change",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_use_the_offset_at_the_instant::before_autumn_change",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_use_the_offset_at_the_instant::before_spring_change",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_session_locale_replaces_the_offset_snapshot",
+]
+reason = "Foundation formats the Mac's times and follows the system's time zone, and the Windows and Linux app applies the zone's offsets itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/locale_number_format_tests.rs::root_name_order_uses_untailored_collation",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_absent_preference",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_angolan_portuguese",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_bare_portuguese",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_brazilian_portuguese",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_british_english",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_explicit_chinese_script",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_first_matching_preference",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_alias",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_invalid_preference",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_keeps_regional_extensions",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_norwegian_alias",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_second_preference",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_simplified_chinese",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_traditional_chinese",
+    "apps/bae-gpui/bae-kit/src/strings/system.rs::tests::desktop_strings_posix_c_ignores_language",
+    "apps/bae-gpui/bae-kit/src/strings/system.rs::tests::desktop_strings_reads_posix_categories_independently",
+]
+reason = "Foundation picks the Mac app's translation and formats its numbers, and the Windows and Linux app reads the system's locale settings and picks the translation itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/fonts.rs::tests::missing_bundled_font_names_its_file",
+    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_arabic_right_to_left",
+    "apps/bae-gpui/src/lib_tests.rs::bundled_fonts_shape_hebrew_right_to_left",
+    "apps/bae-gpui/src/lib_tests.rs::desktop_text_direction",
+]
+reason = "The Mac draws its text in the system's fonts, and the Windows and Linux app bundles its fonts and lays out right-to-left letters in them."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_hours",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_minute",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_seconds",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_wait_zero",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_binds_named_arguments_and_reports_bad_signatures_once",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_formats_french_numbers_in_english_text",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_formats_u64_maximum",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_dual",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_wait_hours",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_wait_minute",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_wait_seconds",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_hebrew_wait_zero",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_omits_hebrew_bridge_count",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_reorders_japanese_arguments",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_reorders_japanese_bridge_progress",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_resolves_the_explicit_cast_key",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_uses_the_compiled_apple_tables",
+]
+reason = "Foundation looks up the Mac's messages, picks their plural forms and puts in their arguments, and the Windows and Linux app does so in code of its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_latin_name_in_a_hebrew_sentence_is_isolated",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_latin_name_in_an_english_sentence_has_no_mark",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_latin_name_that_ends_with_a_bracket_is_isolated_in_a_hebrew_sentence",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_latin_term_has_no_mark",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_list_of_one_name_is_the_name",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_list_reads_in_its_translation",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_name_of_digits_and_signs_is_isolated_in_a_hebrew_sentence",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_number_in_a_hebrew_sentence_has_no_mark",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_number_with_a_latin_unit_has_no_mark",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_sentence_inside_a_sentence_keeps_its_direction",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_sentence_that_starts_in_its_own_direction_has_no_mark",
+    "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs::a_text_of_digits_and_signs_has_no_mark",
+]
+reason = "Foundation puts the marks around a name that keep its direction in the Mac's messages, and the Windows and Linux app puts them there itself."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_command_that_runs_keeps_the_app_unsettled_while_a_read_waits",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_failed_write_answers_after_the_reader_pulled_again",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_person_link_answers_after_the_head_read_took_the_linked_head",
@@ -31,6 +141,198 @@ tests = [
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::neither_nested_command_counts_while_an_awaited_call_waits",
 ]
 reason = "These check the fake core written in Rust that the GPUI app's tests run against, and the Mac's tests run against a fake core written in Swift."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_copy_with_other_metadata_pastes_as_plain_text",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_new_value_holds_no_character_that_stands_for_a_chip",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::pasted_text_holds_no_character_that_stands_for_a_chip",
+    "apps/bae-gpui/src/input_tests.rs::clipboard_preserves_one_token_as_plain_text_in_a_text_field",
+]
+reason = "A Mac field's chip is an NSTextAttachment with a pasteboard type of its own, and a GPUI field's is a character that the app sets aside, with metadata on the clipboard."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_new_value_keeps_the_chips_at_its_start_and_end",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_typed_character_does_not_cost_a_chip_that_the_value_names",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_value_with_one_chips_name_twice_keeps_one_chip",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::an_empty_value_leaves_no_piece",
+]
+reason = "A screen reader sets the whole text of a Windows or Linux field, which the app turns back into chips itself, and AppKit's text view takes VoiceOver's edits."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/form-fields/src/letter_order_tests.rs::a_hebrew_letter_and_its_vowel_point_are_one_letter",
+    "apps/bae-gpui/form-fields/src/letter_order_tests.rs::a_number_in_a_hebrew_line_reads_from_left_to_right",
+    "apps/bae-gpui/form-fields/src/letter_order_tests.rs::a_text_without_right_to_left_letters_shows_in_its_own_order",
+]
+reason = "AppKit's text system orders the letters of a line with both directions, and a GPUI field orders them itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::a_composed_line_break_is_spaces_and_keeps_the_caret_in_place",
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::a_step_of_undo_is_a_run_of_typing_or_deletions_or_one_whole_edit",
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::marked_replacement_preserves_the_accepted_selection_until_it_commits",
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::utf16_offsets_stay_on_scalar_boundaries",
+    "apps/bae-gpui/src/input_tests.rs::composition_precedes_shortcuts",
+    "apps/bae-gpui/src/input_tests.rs::composition_precedes_shortcuts_in_modal_search",
+]
+reason = "AppKit's text views compose letters, keep Undo's steps and count in UTF-16, and GPUI's editor does these itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/services/src/artwork_tests.rs::reports_a_missing_recognition_model",
+]
+reason = "Vision reads the Mac's pictures with models that macOS has, and the Windows and Linux app bundles its own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/services/src/desktop_motion/linux_tests.rs::portal_prefers_standard_motion_and_watches_changes",
+]
+reason = "SwiftUI tells the Mac app whether to reduce motion, and the Linux app reads the setting from the desktop portal."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/services/src/file_panels/windows.rs::desktop_picker_result_preserves_unc_path",
+    "apps/bae-gpui/services/src/file_panels/windows.rs::desktop_picker_result_preserves_verbatim_unc_path",
+]
+reason = "Windows names a file by a UNC path, and the Mac's panels hand the app file URLs."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/services/src/network_names/linux_tests.rs::an_interface_takes_the_name_of_the_connection_on_it",
+]
+reason = "The Linux app asks NetworkManager for a network's name, and the Mac app asks macOS."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/services/src/scanner_camera/windows.rs::tests::a_library_that_does_not_load_is_no_media_foundation",
+]
+reason = "Windows can lack the Media Foundation libraries that read a camera, and macOS always has AVFoundation."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/desktop_strings_tests.rs::reader_actions_follow_identity",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_closes_the_window",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_copies_details",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_escape_closes_details",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_opens_details",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::startup_locale_failure_refreshes_the_notice_on_activation",
+]
+reason = "The read of the system's languages can fail on Windows and Linux, and the app says so in its opening window; Foundation's cannot."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/desktop_strings_tests.rs::the_window_opens_with_the_root_view_and_the_title_bae",
+]
+reason = "macOS gives a running app one language, and the Windows and Linux app reads the languages again as its window becomes active."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/diagnostics_tests.rs::crash_close_waits_for_the_active_callback",
+    "apps/bae-gpui/src/diagnostics_tests.rs::crash_initialization_failure_leaves_local_logging_available",
+    "apps/bae-gpui/src/native_crash_tests.rs::native_crash_matches_the_module",
+]
+reason = "The Sentry SDK reports the Mac app's crashes, and the Windows and Linux app runs Crashpad's handler and sends its reports itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/diagnostics_tests.rs::startup_panic_reaches_the_terminal_log",
+    "apps/bae-gpui/src/diagnostics_tests.rs::startup_reaches_the_linux_journal",
+    "apps/bae-gpui/src/diagnostics_tests.rs::terminal_logs_follow_stdout_when_it_is_a_pipe",
+    "apps/bae-gpui/src/diagnostics_tests.rs::terminal_logs_follow_stdout_when_it_is_a_terminal",
+]
+reason = "The Mac app logs to macOS's unified log, and the Windows and Linux app writes its log to the terminal and the journal itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/diagnostics_tests.rs::startup_window_failure_exits_unsuccessfully",
+]
+reason = "A window system can refuse the Windows and Linux app its window, and AppKit gives the Mac app each window it makes."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/focus_tests.rs::focus_window_close_uses_the_shared_action",
+    "apps/bae-gpui/src/focus_tests.rs::tab_and_shift_tab_traverse_registered_stops",
+]
+reason = "AppKit moves the keyboard between a Mac window's controls and closes the window for its Close command, and the GPUI app binds those keys itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/input_tests.rs::clipboard_preserves_one_token_password_copy_and_cut_are_disabled",
+]
+reason = "AppKit's secure field refuses Copy and Cut, and a GPUI password field refuses them itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/launch_notice_tests.rs::an_open_notice_follows_a_chosen_appearance",
+    "apps/bae-gpui/src/launch_notice_tests.rs::launch_close_dismisses_the_notice",
+    "apps/bae-gpui/src/launch_notice_tests.rs::launch_copy_copies_the_causes",
+    "apps/bae-gpui/src/launch_notice_tests.rs::launch_details_reveals_the_causes",
+    "apps/bae-gpui/src/launch_notice_tests.rs::launch_notice_names_the_edition_and_explains_uncertain_delivery",
+    "apps/bae-gpui/src/launch_notice_tests.rs::reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener",
+]
+reason = "macOS opens one copy of an app and hands it a second launch, and the Windows and Linux app does that itself and shows a notice when it fails."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/lib_tests.rs::appearance_preferences_default_a_missing_accent",
+    "apps/bae-gpui/src/lib_tests.rs::appearance_preferences_report_an_unknown_accent",
+]
+reason = "AppStorage reads each of the Mac's appearance choices on its own and gives an absent or unknown one its default, and the GPUI app parses them from one file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/lib_tests.rs::fixed_appearance_draws_the_themed_background",
+    "apps/bae-gpui/src/lib_tests.rs::system_appearance_resolves_vibrant_variants_and_respects_light",
+]
+reason = "SwiftUI resolves a Mac view's colors from its window's appearance, and the GPUI app picks its theme from the appearance that the window reports."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/library_session_tests.rs::library_session_keeps_the_directory_failure_category_in_details",
+]
+reason = "The Mac app stops its launch when it cannot make bae's folder, and the Windows and Linux app shows the failure in its window."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/library_session_tests.rs::library_session_rejects_a_switch_before_the_host_is_ready",
+]
+reason = "The Mac app makes its host before its first window, and the GPUI app's window opens while the host starts."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/media_session/linux/tests.rs::media_session_switches_to_preview",
+]
+reason = "The Linux app is an MPRIS player on the session bus, and the Mac app writes to MediaPlayer's now playing center."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/menu_bar_tests.rs::an_open_window_without_a_title_is_reported",
+    "apps/bae-gpui/src/menu_bar_tests.rs::menu_and_key_use_same_target",
+]
+reason = "AppKit runs a menu item for its click and its key and lists the open windows, and the Windows and Linux menu bar does both itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/release_stamps.rs::tests::the_sign_in_json_is_a_set_value",
+]
+reason = "A Windows or Linux build marks a value it lacks with a name in braces, which JSON also starts with, and a Mac build with `$(`."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_cancelled_dialog_submits_no_job",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_closed_window_submits_no_job",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_failed_portal_submits_no_job",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_prints_one_job",
+]
+reason = "macOS's print panel asks the person and prints the page, and the Windows and Linux app hands the page to the system's print dialog itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_without_a_time_zone_has_no_date",
+]
+reason = "Foundation always gives the Mac a time zone, and the Windows and Linux app can fail to read the system's."
 
 [[one_app]]
 tests = [
@@ -56,6 +358,26 @@ tests = [
     "apps/bae-gpui/src/updates/tests.rs::windows_installed_copy_stages_and_portable_copy_uses_manual_downloads",
 ]
 reason = "The Windows and Linux app downloads, verifies and installs its own updates, and the Mac app updates through Sparkle."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/window_frame_tests.rs::a_spinner_turns_once_its_window_is_shown",
+]
+reason = "X11 shows a window after GPUI's first draw of it, so the GPUI app waits to turn its spinner, and Core Animation turns the Mac's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_preserves_the_saved_frame_on_write_failure",
+]
+reason = "UserDefaults takes a Mac window's frame with no failure to report, and the GPUI app writes the frame to a file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_selects_one_output_on_an_x11_screen",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_wayland_keeps_size_without_coordinates",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_writes_settled_normal_bounds",
+]
+reason = "AppKit gives a Mac window's screen, its place and the end of a resize, and X11 and Wayland leave these to the app."
 
 [[one_app]]
 tests = [
@@ -390,14 +712,6 @@ reason = "This reads the Swift apps' sources for SF Symbols names, and //scripts
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::swiftCancellationProducesNothing",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::swiftErrorPassesThrough",
-    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/AlbumDetailWriteTests.swift::cancelledWriteIsABug",
-]
-reason = "Swift code throws errors of its own and cancels a task by throwing, and a dropped GPUI task ends with no error."
-
-[[one_app]]
-tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeAppHandleTests.swift::aSuspendingCallWaitsForItsTurn",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeAppHandleTests.swift::readsComeInTheOrderTheAppMadeThem",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/FakeBridgeHostTests.swift::aDeviceListsItsLibraries",
@@ -490,6 +804,12 @@ tests = [
 ]
 reason = "The Mac's queue is two tables, and the Windows and Linux app shows one queue table."
 
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/AlbumDetailWriteTests.swift::cancelledWriteIsABug",
+]
+reason = "Swift code throws errors of its own and cancels a task by throwing, and a dropped GPUI task ends with no error."
+
 [[one_app_folder]]
 path = "apps/bae-gpui/component-shots/src/gpui_window.rs"
 reason = "This checks how the GPUI shots name the scene of a window component, which the Mac's shots do in code of their own."
@@ -505,6 +825,10 @@ reason = "These check the list reads of the fake core written in Rust that the G
 [[one_app_folder]]
 path = "apps/bae-gpui/fake-core/src/settings_sync_tests.rs"
 reason = "These check the settings and sync calls of the fake core written in Rust that the GPUI app's tests run against."
+
+[[one_app_folder]]
+path = "apps/bae-gpui/motion"
+reason = "These check the program that scores the GPUI app's frames on a display from GPUI's own trace of them, and the Mac's tests record what Core Animation presents."
 
 [[one_app_folder]]
 path = "apps/bae-gpui/shots-harness"
@@ -888,6 +1212,16 @@ reason = "The GPUI test that opens the People page reads the words that the Mac 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/MacPlaybackCastPinTests.swift::refusedPinKeepsTheKeyboard",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/mac_playback_cast_pin_tests.rs::refused_pin_keeps_the_keyboard",
+    "apps/bae-gpui/src/input_tests.rs::pin_replace_and_disabled_focus",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::dropReorders",
@@ -949,12 +1283,46 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::aChipReadsAsItsValue",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::showsTheStoredPatternAsItIs",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_chip_reads_as_its_value",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::shows_the_stored_pattern_as_it_is",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_fields_text_holds_its_pieces_with_one_character_for_each_chip",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::aDraggedChipComesBackAsTheChip",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_dragged_chip_comes_back_as_the_chip",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::one_copied_chip_pastes_as_that_chip",
+    "apps/bae-gpui/src/input_tests.rs::clipboard_preserves_one_token_as_a_chip_in_a_name_field",
+]
+reason = "One Mac test checks the pasteboard that a drag and a copy of a chip both use, and GPUI drags a chip as a typed value and copies it to the clipboard."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsImportTests.swift::changingImportDestinationShowsThisMac",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::changing_import_destination_shows_this_computer",
 ]
 reason = "The Mac's name says this Mac, and the GPUI app says this computer."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::updateNeededNamesTheOtherDeviceAndOffersUpdate",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::by_press_and_keyboard",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::off_in_a_development_build",
+    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::an_update_needed_says_another_device_uses_a_newer_bae",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -987,12 +1355,86 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeShots/ShotWindowPlacementTests.swift::reportsAnUnidentifiedDisplayWithoutLosingTheSavedFrame",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::reports_an_unidentified_display_without_losing_the_saved_frame",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_reports_an_unidentified_display_without_losing_the_saved_frame",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeShots/ShotWindowPlacementTests.swift::restoresMovedWindow",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::restores_moved_window",
+    "apps/bae-gpui/src/window_frame_tests.rs::desktop_restore_and_deferred_quit_restores_moved_window",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AccentPlainButtonStyleTests.swift::dimOnce",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::a_turned_off_custom_pop_up_dims_once",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::a_turned_off_native_pop_up_dims_once",
     "apps/bae-gpui/app-host/tests/notices_rows_steps/notices_rows_steps/rows_links.rs::disabled_pressed_row_dims_once",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/CatalogPluralFormsTests.swift::slavicAndArabicForms",
+]
+gpui = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_few",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_many",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_one",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_other",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_two",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::arabic_zero",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::polish_few",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::polish_many",
+    "apps/bae-gpui/bae-kit/src/bridge_words/catalog_plural_forms_tests.rs::slavic_and_arabic_forms::polish_one",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_0",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_1",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_100",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_11",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_2",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_arabic_albums_3",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_polish_selected_1",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_polish_selected_2",
+    "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs::desktop_strings_polish_selected_5",
+]
+reason = "The Mac reads the forms in its catalog, and the GPUI app also checks which form its own code picks for a count."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::swiftCancellationProducesNothing",
+]
+gpui = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/display_error_tests.rs::rust_task_cancellation_produces_nothing",
+]
+reason = "The Mac's name names Swift's cancellation, and the GPUI app's tasks are Rust's."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/DisplayErrorTests.swift::swiftErrorPassesThrough",
+]
+gpui = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/display_error_tests.rs::rust_error_passes_through",
+]
+reason = "The Mac's name names Swift's errors, and the GPUI app's own are Rust's."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/HistoryStoreTests.swift::dayHeadings",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/history_store_tests.rs::day_headings",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_history_keeps_the_recorded_day",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
 
@@ -1008,17 +1450,43 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibrarySessionOpenerTests.swift::supersedingOpenCancelsFirst",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::superseding_open_cancels_first",
+    "apps/bae-gpui/src/library_session_tests.rs::interrupted_open::library_session_closes_a_superseded_open",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::albums",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::history",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::people",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/ListReadBugTests.swift::transfers",
 ]
 gpui = [
+    "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::another_lists_count_is_not_a_lists_own",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::history_refuses_another_lists_rows",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::the_albums_lists_refuse_another_lists_rows",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::the_people_lists_refuse_another_lists_rows",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::the_storage_list_refuses_another_lists_rows",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LocaleNumberFormatTests.swift::countdownSign",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LocaleNumberFormatTests.swift::latinClocks",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LocaleNumberFormatTests.swift::localeDigits",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::countdown_sign",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::latin_clocks",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/locale_number_format_tests.rs::locale_digits",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_preserves_bridge_clock_fields",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_uses_the_time_locale",
 ]
 reason = "The two apps split these cases into tests differently."
 
@@ -1030,6 +1498,20 @@ gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_member_sees_plain_values",
 ]
 reason = "The GPUI test of a member's Library pane reads the words that the Mac checks in a test of their own."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::actionLabel",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::activityLine",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::runningLabel",
+]
+gpui = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::action_label",
+    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::activity_line",
+    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::running_label",
+    "apps/bae-gpui/src/desktop_move_words.rs::desktop_move_words",
+]
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -1070,8 +1552,10 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_full_disk_is_worded_for_the_computer",
+    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_new_restore_code_says_what_the_computer_loses",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_problem_of_baes_is_worded_for_the_computer",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_replaced_computer_is_said_to_be_replaced",
+    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_sign_out_names_the_provider_to_sign_in_to",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_wait_for_a_fresh_copy_says_what_to_open",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::offline_says_when_syncing_resumes_and_what_stays",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::unreadable_keys_name_the_system_keyring",
@@ -1087,6 +1571,64 @@ gpui = [
     "apps/bae-gpui/app-host/tests/waits_placeholders/waits_placeholders/progress.rs::retargets_from_the_visible_edge",
 ]
 reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeUITests/LaunchSmokeTests.swift::LaunchesOpensItsLibraryTakesTheOSsInputAndQuits",
+]
+gpui = [
+    "apps/bae-gpui/tests/launch.rs::launches_opens_its_library_takes_the_oss_input_and_quits",
+    "apps/bae-gpui/tests/launch.rs::native_app_child",
+]
+reason = "One of the two GPUI tests starts the other in a display of its own."
+
+[[owed]]
+tests = [
+    "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_list_takes_its_own_rows_without_a_report",
+    "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs::reordered_join_moves_each_name_with_its_page",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_next_day_starts_at_local_midnight",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_subsecond_sync_reads_as_elapsed",
+    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_omits_missing_subtitle",
+    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_uses_the_readers_comma",
+    "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::invalid_country_reports_a_bug",
+    "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_progress_rate_and_percent",
+    "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_reuses_rounded_text",
+    "apps/bae-gpui/bae-kit/src/bridge_words/lookup_words_tests.rs::a_catalog_line_names_the_catalog",
+    "apps/bae-gpui/bae-kit/src/bridge_words/lookup_words_tests.rs::a_failure_line_states_the_status_where_one_was_seen",
+    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_sign_in_fix_alone_gives_no_cause",
+    "apps/bae-gpui/bae-kit/src/line_clock.rs::tests::a_clock_set_before_1970_counts_below_zero",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_field_that_does_not_know_a_copied_chip_pastes_its_name",
+    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_selection_of_chips_and_text_copies_as_plain_text",
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::digit_replacement_preserves_the_suffix_and_leading_zero",
+    "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::grouped_paste_keeps_the_caret_with_the_inserted_characters",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::barcode",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::catalog_number",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::disc_id",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::isrc",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::pressing_lookup",
+    "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs::sentence_label_names_each_lookup_step::title_search",
+    "apps/bae-gpui/services/src/artwork_tests.rs::applies_orientation_before_import_preparation",
+    "apps/bae-gpui/services/src/artwork_tests.rs::composes_each_layer_scaled_into_its_place_over_the_earlier",
+    "apps/bae-gpui/services/src/artwork_tests.rs::distinguishes_blank_and_unreadable_images",
+    "apps/bae-gpui/services/src/artwork_tests.rs::filters_trimmed_lines_by_graphemes_in_reading_order",
+    "apps/bae-gpui/services/src/artwork_tests.rs::shares_one_decode_between_barcode_and_text_readers",
+    "apps/bae-gpui/src/artwork_scan_tests.rs::artwork_scan_preserves_codes",
+    "apps/bae-gpui/src/clipboard_tests.rs::clipboard_preserves_one_token_plain_text_round_trip",
+    "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_retains_the_clock_within_a_second",
+    "apps/bae-gpui/src/diagnostics_tests.rs::a_release_names_the_telemetry_stamps_it_lacks",
+    "apps/bae-gpui/src/diagnostics_tests.rs::a_release_of_bae_sends_telemetry",
+    "apps/bae-gpui/src/diagnostics_tests.rs::baeium_and_a_development_build_send_no_telemetry",
+    "apps/bae-gpui/src/diagnostics_tests.rs::bug_reports_preserve_operation_and_privacy",
+    "apps/bae-gpui/src/input_tests.rs::clipboard_preserves_one_token_grouped_paste_and_undo",
+    "apps/bae-gpui/src/input_tests.rs::port_filters_paste_to_five_ascii_digits",
+    "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
+    "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
+    "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
+    "apps/bae-gpui/src/release_stamps.rs::tests::a_stamp_the_build_did_not_set_is_absent",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_omits_library_and_keys",
+    "apps/bae-gpui/src/restore_page_tests.rs::restore_page_reads_right_to_left",
+]
 
 [[owed]]
 tests = [
@@ -3986,222 +4528,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/bae-kit-services/src/bridge_lifecycle.rs"
-tests = [
-    "bridge_lifecycle",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs"
-tests = [
-    "a_list_takes_its_own_rows_without_a_report",
-    "a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit-views/src/css_shadow.rs"
-tests = [
-    "tests::gpui_gets_half_the_css_blur_radius",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit-views/src/window_frame.rs"
-tests = [
-    "tests::a_maximized_window_rounds_no_corner",
-    "tests::a_window_that_the_system_frames_rounds_no_corner",
-    "tests::a_window_tiled_left_squares_its_left_corners",
-    "tests::a_window_tiled_top_and_left_rounds_its_bottom_right_corner_alone",
-    "tests::an_untiled_window_rounds_its_four_corners",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs"
-tests = [
-    "a_countdown_of_hours_measures_a_handful_of_lines",
-    "arabic_measures_each_plural_form",
-    "polish_measures_each_plural_form",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs"
-tests = [
-    "reordered_join_moves_each_name_with_its_page",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs"
-tests = [
-    "desktop_dates_format_clock_and_retry",
-    "desktop_dates_history_keeps_the_recorded_day",
-    "desktop_dates_next_day_starts_at_local_midnight",
-    "desktop_dates_subsecond_sync_reads_as_elapsed",
-    "desktop_dates_use_the_offset_at_the_instant::after_autumn_change",
-    "desktop_dates_use_the_offset_at_the_instant::after_spring_change",
-    "desktop_dates_use_the_offset_at_the_instant::before_autumn_change",
-    "desktop_dates_use_the_offset_at_the_instant::before_spring_change",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/display_error_tests.rs"
-tests = [
-    "rust_error_passes_through",
-    "rust_task_cancellation_produces_nothing",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs"
-tests = [
-    "catalog_says_omits_missing_subtitle",
-    "catalog_says_uses_the_readers_comma",
-    "invalid_country_reports_a_bug",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs"
-tests = [
-    "desktop_file_size_progress_rate_and_percent",
-    "desktop_file_size_reuses_rounded_text",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/locale_number_format_tests.rs"
-tests = [
-    "root_name_order_uses_untailored_collation",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/lookup_words_tests.rs"
-tests = [
-    "a_catalog_line_names_the_catalog",
-    "a_failure_line_states_the_status_where_one_was_seen",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs"
-tests = [
-    "a_new_restore_code_says_what_the_computer_loses",
-    "a_sign_in_fix_alone_gives_no_cause",
-    "a_sign_out_names_the_provider_to_sign_in_to",
-    "an_update_needed_says_another_device_uses_a_newer_bae",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/fonts.rs"
-tests = [
-    "tests::missing_bundled_font_names_its_file",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/line_clock.rs"
-tests = [
-    "tests::a_clock_set_before_1970_counts_below_zero",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/strings/desktop_strings_tests.rs"
-tests = [
-    "desktop_strings_absent_preference",
-    "desktop_strings_angolan_portuguese",
-    "desktop_strings_arabic_albums_0",
-    "desktop_strings_arabic_albums_1",
-    "desktop_strings_arabic_albums_100",
-    "desktop_strings_arabic_albums_11",
-    "desktop_strings_arabic_albums_2",
-    "desktop_strings_arabic_albums_3",
-    "desktop_strings_arabic_wait_hours",
-    "desktop_strings_arabic_wait_minute",
-    "desktop_strings_arabic_wait_seconds",
-    "desktop_strings_arabic_wait_zero",
-    "desktop_strings_bare_portuguese",
-    "desktop_strings_binds_named_arguments_and_reports_bad_signatures_once",
-    "desktop_strings_brazilian_portuguese",
-    "desktop_strings_british_english",
-    "desktop_strings_explicit_chinese_script",
-    "desktop_strings_first_matching_preference",
-    "desktop_strings_formats_french_numbers_in_english_text",
-    "desktop_strings_formats_u64_maximum",
-    "desktop_strings_hebrew_alias",
-    "desktop_strings_hebrew_dual",
-    "desktop_strings_hebrew_wait_hours",
-    "desktop_strings_hebrew_wait_minute",
-    "desktop_strings_hebrew_wait_seconds",
-    "desktop_strings_hebrew_wait_zero",
-    "desktop_strings_invalid_preference",
-    "desktop_strings_keeps_regional_extensions",
-    "desktop_strings_norwegian_alias",
-    "desktop_strings_omits_hebrew_bridge_count",
-    "desktop_strings_polish_selected_1",
-    "desktop_strings_polish_selected_2",
-    "desktop_strings_polish_selected_5",
-    "desktop_strings_reorders_japanese_arguments",
-    "desktop_strings_reorders_japanese_bridge_progress",
-    "desktop_strings_resolves_the_explicit_cast_key",
-    "desktop_strings_second_preference",
-    "desktop_strings_simplified_chinese",
-    "desktop_strings_traditional_chinese",
-    "desktop_strings_uses_the_compiled_apple_tables",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/strings/system.rs"
-tests = [
-    "tests::desktop_strings_posix_c_ignores_language",
-    "tests::desktop_strings_reads_posix_categories_independently",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/bae-kit/src/strings/text_direction_tests.rs"
-tests = [
-    "a_latin_name_in_a_hebrew_sentence_is_isolated",
-    "a_latin_name_in_an_english_sentence_has_no_mark",
-    "a_latin_name_that_ends_with_a_bracket_is_isolated_in_a_hebrew_sentence",
-    "a_latin_term_has_no_mark",
-    "a_list_of_one_name_is_the_name",
-    "a_list_reads_in_its_translation",
-    "a_name_of_digits_and_signs_is_isolated_in_a_hebrew_sentence",
-    "a_number_in_a_hebrew_sentence_has_no_mark",
-    "a_number_with_a_latin_unit_has_no_mark",
-    "a_sentence_inside_a_sentence_keeps_its_direction",
-    "a_sentence_that_starts_in_its_own_direction_has_no_mark",
-    "a_text_of_digits_and_signs_has_no_mark",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/form-fields/src/chips_tests.rs"
-tests = [
-    "a_copy_with_other_metadata_pastes_as_plain_text",
-    "a_field_that_does_not_know_a_copied_chip_pastes_its_name",
-    "a_fields_text_holds_its_pieces_with_one_character_for_each_chip",
-    "a_new_value_holds_no_character_that_stands_for_a_chip",
-    "a_new_value_keeps_the_chips_at_its_start_and_end",
-    "a_selection_of_chips_and_text_copies_as_plain_text",
-    "a_typed_character_does_not_cost_a_chip_that_the_value_names",
-    "a_value_with_one_chips_name_twice_keeps_one_chip",
-    "an_empty_value_leaves_no_piece",
-    "one_copied_chip_pastes_as_that_chip",
-    "pasted_text_holds_no_character_that_stands_for_a_chip",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/form-fields/src/letter_order_tests.rs"
-tests = [
-    "a_hebrew_letter_and_its_vowel_point_are_one_letter",
-    "a_number_in_a_hebrew_line_reads_from_left_to_right",
-    "a_text_without_right_to_left_letters_shows_in_its_own_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/form-fields/src/text_buffer_tests.rs"
-tests = [
-    "a_composed_line_break_is_spaces_and_keeps_the_caret_in_place",
-    "a_step_of_undo_is_a_run_of_typing_or_deletions_or_one_whole_edit",
-    "digit_replacement_preserves_the_suffix_and_leading_zero",
-    "grouped_paste_keeps_the_caret_with_the_inserted_characters",
-    "marked_replacement_preserves_the_accepted_selection_until_it_commits",
-    "utf16_offsets_stay_on_scalar_boundaries",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs"
 tests = [
     "a_press_opens_the_album_and_ends_the_picks",
@@ -4579,222 +4905,4 @@ tests = [
 file = "apps/bae-gpui/grid-test-support/tests/smoke/bae_app_smoke_tests/first_reads_smoke_tests.rs"
 tests = [
     "real_library_settles_with_its_first_reads",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/motion/src/score_tests.rs"
-tests = [
-    "score_motion_frames",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/search-signals/src/signal_badge_style_tests.rs"
-tests = [
-    "sentence_label_names_each_lookup_step::barcode",
-    "sentence_label_names_each_lookup_step::catalog_number",
-    "sentence_label_names_each_lookup_step::disc_id",
-    "sentence_label_names_each_lookup_step::isrc",
-    "sentence_label_names_each_lookup_step::pressing_lookup",
-    "sentence_label_names_each_lookup_step::title_search",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/services/src/artwork_tests.rs"
-tests = [
-    "applies_orientation_before_import_preparation",
-    "composes_each_layer_scaled_into_its_place_over_the_earlier",
-    "distinguishes_blank_and_unreadable_images",
-    "filters_trimmed_lines_by_graphemes_in_reading_order",
-    "reports_a_missing_recognition_model",
-    "shares_one_decode_between_barcode_and_text_readers",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/services/src/desktop_motion/linux_tests.rs"
-tests = [
-    "portal_prefers_standard_motion_and_watches_changes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/services/src/file_panels/windows.rs"
-tests = [
-    "desktop_picker_result_preserves_unc_path",
-    "desktop_picker_result_preserves_verbatim_unc_path",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/services/src/network_names/linux_tests.rs"
-tests = [
-    "an_interface_takes_the_name_of_the_connection_on_it",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/services/src/scanner_camera/windows.rs"
-tests = [
-    "tests::a_library_that_does_not_load_is_no_media_foundation",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/artwork_scan_tests.rs"
-tests = [
-    "artwork_scan_preserves_codes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/clipboard_tests.rs"
-tests = [
-    "clipboard_preserves_one_token_plain_text_round_trip",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/desktop_move_words.rs"
-tests = [
-    "desktop_move_words",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/desktop_strings_tests.rs"
-tests = [
-    "desktop_duration_preserves_bridge_clock_fields",
-    "desktop_duration_retains_the_clock_within_a_second",
-    "desktop_duration_uses_the_time_locale",
-    "desktop_session_locale_replaces_the_offset_snapshot",
-    "reader_actions_follow_identity",
-    "startup_locale_failure_closes_the_window",
-    "startup_locale_failure_copies_details",
-    "startup_locale_failure_escape_closes_details",
-    "startup_locale_failure_opens_details",
-    "startup_locale_failure_refreshes_the_notice_on_activation",
-    "the_window_opens_with_the_root_view_and_the_title_bae",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/diagnostics_tests.rs"
-tests = [
-    "a_release_names_the_telemetry_stamps_it_lacks",
-    "a_release_of_bae_sends_telemetry",
-    "baeium_and_a_development_build_send_no_telemetry",
-    "bug_reports_preserve_operation_and_privacy",
-    "crash_close_waits_for_the_active_callback",
-    "crash_initialization_failure_leaves_local_logging_available",
-    "startup_panic_reaches_the_terminal_log",
-    "startup_reaches_the_linux_journal",
-    "startup_window_failure_exits_unsuccessfully",
-    "terminal_logs_follow_stdout_when_it_is_a_pipe",
-    "terminal_logs_follow_stdout_when_it_is_a_terminal",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/focus_tests.rs"
-tests = [
-    "focus_window_close_uses_the_shared_action",
-    "tab_and_shift_tab_traverse_registered_stops",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/input_tests.rs"
-tests = [
-    "clipboard_preserves_one_token_as_a_chip_in_a_name_field",
-    "clipboard_preserves_one_token_as_plain_text_in_a_text_field",
-    "clipboard_preserves_one_token_grouped_paste_and_undo",
-    "clipboard_preserves_one_token_password_copy_and_cut_are_disabled",
-    "composition_precedes_shortcuts",
-    "composition_precedes_shortcuts_in_modal_search",
-    "pin_replace_and_disabled_focus",
-    "port_filters_paste_to_five_ascii_digits",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/launch_notice_tests.rs"
-tests = [
-    "an_open_notice_follows_a_chosen_appearance",
-    "launch_close_dismisses_the_notice",
-    "launch_copy_copies_the_causes",
-    "launch_details_reveals_the_causes",
-    "launch_notice_names_the_edition_and_explains_uncertain_delivery",
-    "reopen_notice_distinguishes_a_failed_window_from_a_stopped_listener",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/launch_window.rs"
-tests = [
-    "tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/lib_tests.rs"
-tests = [
-    "appearance_preferences_default_a_missing_accent",
-    "appearance_preferences_report_an_unknown_accent",
-    "bundled_fonts_shape_arabic_right_to_left",
-    "bundled_fonts_shape_hebrew_right_to_left",
-    "desktop_text_direction",
-    "fixed_appearance_draws_the_themed_background",
-    "system_appearance_resolves_vibrant_variants_and_respects_light",
-    "theme_across_windows_updates_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/library_session_tests.rs"
-tests = [
-    "interrupted_open::library_session_closes_a_superseded_open",
-    "library_session_follows_a_profile_and_switches_in_the_same_window",
-    "library_session_keeps_the_directory_failure_category_in_details",
-    "library_session_rejects_a_switch_before_the_host_is_ready",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/media_session/linux/tests.rs"
-tests = [
-    "media_session_switches_to_preview",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/menu_bar_tests.rs"
-tests = [
-    "an_open_window_without_a_title_is_reported",
-    "menu_and_key_use_same_target",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/native_crash_tests.rs"
-tests = [
-    "native_crash_matches_the_module",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/release_stamps.rs"
-tests = [
-    "tests::a_stamp_the_build_did_not_set_is_absent",
-    "tests::the_sign_in_json_is_a_set_value",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/restore_page_tests.rs"
-tests = [
-    "restore_page_cancelled_dialog_submits_no_job",
-    "restore_page_closed_window_submits_no_job",
-    "restore_page_failed_portal_submits_no_job",
-    "restore_page_omits_library_and_keys",
-    "restore_page_prints_one_job",
-    "restore_page_reads_right_to_left",
-    "restore_page_without_a_time_zone_has_no_date",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/src/window_frame_tests.rs"
-tests = [
-    "a_spinner_turns_once_its_window_is_shown",
-    "desktop_restore_and_deferred_quit_preserves_the_saved_frame_on_write_failure",
-    "desktop_restore_and_deferred_quit_reports_an_unidentified_display_without_losing_the_saved_frame",
-    "desktop_restore_and_deferred_quit_restores_moved_window",
-    "desktop_restore_and_deferred_quit_selects_one_output_on_an_x11_screen",
-    "desktop_restore_and_deferred_quit_wayland_keeps_size_without_coordinates",
-    "desktop_restore_and_deferred_quit_writes_settled_normal_bounds",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/tests/launch.rs"
-tests = [
-    "native_app_child",
 ]
