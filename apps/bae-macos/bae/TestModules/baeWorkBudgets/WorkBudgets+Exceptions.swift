@@ -1,0 +1,204 @@
+import BaeKitViews
+import WorkBudgetTable
+
+extension WorkBudgets {
+    static let repeatedBodies = [
+        RepeatedBody(
+            view: "ArtworkPicture",
+            runs: 2,
+            reason:
+                "a cover's picture draws the plain tile, then the picture once its load hands it over"
+        )
+    ]
+
+    static let exceptions: [Exception] =
+        (welcomeExceptions + openingExceptions + settingsExceptions
+        + librarySessionExceptions
+        + libraryExceptions + releaseEditorExceptions + importPaneExceptions
+        + syncAndPeopleExceptions
+        + storageManagerExceptions + welcomeCodeExceptions
+        + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions)
+        .flatMap { $0 }
+
+    private static let librarySessionExceptions: [[Exception]] = [
+        exceptions(
+            of: .closeLibrary,
+            [
+                (
+                    "The primary window shows shutdown progress and then switches to the welcome chooser.",
+                    ["MainWindowRoot": [.body: 2]]
+                ),
+                (
+                    "The chooser shows the first-run actions after the library and restore-code listings arrive.",
+                    ["MacWelcomeHome": [.body: 3], "Logo": [.body: 2]]
+                ),
+            ]
+        ),
+        exceptions(
+            of: .cancelLibraryRename,
+            [
+                (
+                    "The name field ends editing as AppKit dismisses the sheet and returns focus to the window.",
+                    [
+                        "FieldColumn": [.body: 2],
+                        "MacSheet": [.body: 2],
+                        "MacTextField": [.body: 2],
+                        "MacSettingsLibraryRename": [.body: 2],
+                        "ModalHosted": [.body: 9],
+                    ]
+                )
+            ]
+        ),
+        openALibraryUnderRenameLibraryExceptions,
+        exceptions(
+            of: .cancelPlaylistEdit,
+            [
+                (
+                    "The sheet leaves the modal stack and AppKit returns focus to the playlist window.",
+                    ["ModalHosted": [.body: 8]]
+                )
+            ]
+        ),
+    ]
+
+    private static let openingExceptions: [[Exception]] = [
+        openAlbumDetailExceptions
+    ]
+
+    private static let libraryExceptions: [[Exception]] = [
+        addAlbumSortCriterionExceptions,
+        changeAlbumSortFieldExceptions,
+        closeAlbumDetailByButtonExceptions,
+        closeAlbumDetailByCardExceptions,
+        deleteAlbumExceptions,
+        deleteOpenAlbumExceptions,
+        groupAlbumsByArtistExceptions,
+        openArtistFromGridHeadingExceptions,
+        openArtistFromPinnedStripExceptions,
+        openSearchAlbumExceptions,
+        openSearchAlbumFromImportExceptions,
+        openImportListMenuExceptions,
+        openImportExceptions,
+        filterFoundImportsExceptions,
+        importSearchExceptions,
+        expandImportGroupExceptions,
+        expandImportGroupsExceptions,
+        refreshImportFolderExceptions,
+        selectImportRowExceptions,
+        selectNextImportRowExceptions,
+        separateImportRowExceptions,
+        skipImportSelectionExceptions,
+        identifyImportSelectionExceptions,
+        importImportSelectionExceptions,
+        showFoundImportExceptions,
+        showImportedBudget.views,
+        showSkippedBudget.views,
+        openSearchArtistExceptions,
+        openSearchComposerExceptions,
+        openSearchTrackExceptions,
+        openSearchWorkExceptions,
+        removeAlbumSortCriterionExceptions,
+        openPlaylistExceptions,
+        artistsFromViewMenuExceptions,
+        backToPlaylistsExceptions,
+        openNewPlaylistExceptions,
+        createPlaylistExceptions,
+        savePlaylistExceptions,
+        deletePlaylistExceptions,
+        removePlaylistEntryExceptions,
+        movePlaylistEntryExceptions,
+        reverseAlbumSortExceptions,
+        showArtistsExceptions,
+        showComposersExceptions,
+        showComposersAfterArtistScroll.views,
+        showEmptyComposers.views,
+        showUnreadableComposers.views,
+        switchAlbumDetailInRowExceptions,
+        switchAlbumDetailToAnotherRowExceptions,
+        typeSearchExceptions,
+        typeSearchAfterWheelExceptions,
+        deleteTypedSearchAfterWheelExceptions,
+        focusSearchWithResultsExceptions,
+        typeSearchWithNoMatchesExceptions,
+        ungroupAlbumsExceptions,
+        addAlbumToQueueExceptions,
+        addPickedToPlaylistExceptions,
+        addPickedToQueueExceptions,
+        addTrackToPlaylistExceptions,
+        addTrackToQueueExceptions,
+        browseImagesExceptions,
+        cancelNewPlaylistExceptions,
+        clearAlbumRatingExceptions,
+        clearTrackRatingExceptions,
+        deleteAlbumFromPageExceptions,
+        deleteReleaseExceptions,
+        heartAlbumExceptions,
+        heartTrackExceptions,
+        askToDeleteBeforeResetExceptions,
+        cancelDeleteBeforeResetExceptions,
+        confirmDeleteBeforeResetExceptions,
+        manageStorageExceptions,
+        openArtistFromAlbumExceptions,
+        openArtistFromDetailsExceptions,
+        openDetailsExceptions,
+        openFromTrackCreditsExceptions,
+        openWorkFromDetailsExceptions,
+        playAlbumExceptions,
+        playAlbumNextExceptions,
+        playFromTrackExceptions,
+        playPickedNextExceptions,
+        playPickedTracksExceptions,
+        playTrackFromMenuExceptions,
+        playTrackNextExceptions,
+        rateAlbumExceptions,
+        rateTrackExceptions,
+        setPrimaryReleaseExceptions,
+        showTrackCreditsExceptions,
+        shuffleAlbumExceptions,
+        unheartAlbumExceptions,
+        unheartTrackExceptions,
+        openWorkFromComposerPageExceptions,
+        openSeeAllExceptions,
+        openPartFromComposerPageExceptions,
+        openPartFromWorkPageExceptions,
+        openReleaseFromWorkPageExceptions,
+        openAlbumFromRecordingExceptions,
+        showRecordingCreditsExceptions,
+        backFromWorkPageExceptions,
+        openHistoryExceptions,
+        nextTrackExceptions,
+        previousTrackExceptions,
+        restartTrackExceptions,
+        mutePlaybackExceptions,
+        unmutePlaybackExceptions,
+        repeatContextExceptions,
+        repeatTrackExceptions,
+        repeatOffExceptions,
+        openPlayOnExceptions,
+        pairAirPlayPinThenPasswordExceptions,
+        pairAirPlayRefusedPinExceptions,
+        pairAirPlayRefusedPasswordExceptions,
+        openQueuePaneExceptions,
+        closeQueuePaneExceptions,
+        selectHistoryTabExceptions,
+        playQueuedEntryExceptions,
+        playQueuedEntryByDoubleClickExceptions,
+        removeQueuedEntryExceptions,
+        removeHoveredQueueEntryExceptions,
+        clearUpNextExceptions,
+        turnOnQueueShuffleExceptions,
+        turnOffQueueShuffleExceptions,
+        browsePersonSourcesExceptions,
+        pickKeptPictureExceptions,
+        pickSourcePictureExceptions,
+        editPersonExceptions,
+        savePersonExceptions,
+        openAlbumFromPersonPageExceptions,
+        openLinkCatalogSheetExceptions,
+        openMergeSheetExceptions,
+        pickArtistInListExceptions,
+        pickComposerInListExceptions,
+        previewMergeExceptions,
+        openActivityPanelExceptions,
+    ]
+}

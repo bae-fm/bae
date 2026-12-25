@@ -63,6 +63,7 @@ bae_swift_test_library(
         "WorkBudgets+DeleteWelcomeLibrary.swift",
         "WorkBudgets+EditPerson.swift",
         "WorkBudgets+EnableSettingsCast.swift",
+        "WorkBudgets+Exceptions.swift",
         "WorkBudgets+GoBackFromSeeAll.swift",
         "WorkBudgets+GroupAlbumsByArtist.swift",
         "WorkBudgets+HeartAlbum.swift",
