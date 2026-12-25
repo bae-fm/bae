@@ -190,9 +190,7 @@ async fn a_late_refusal_of_an_older_pick_shows_no_failure(_cx: &mut TestAppConte
     assert!(!stage.has(FIRST_RETRY));
     stage.window.app.host.line.release(SELECT);
     stage.window.app.settle().unwrap();
-    let picks = stage.picks.clone();
-    let failure = stage.window.app.cx.update(|cx| picks.read(cx).failure(KEY).cloned());
-    assert_eq!(failure, None);
+    assert_eq!(stage.failure(), None);
     assert_eq!(*stage.errors.borrow(), Vec::<String>::new());
     stage.finish();
 }

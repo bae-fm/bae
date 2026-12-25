@@ -21,7 +21,7 @@ use bae_gpui_release_editing::{
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
-    candidate_picks::{follow_picks, CandidatePicks},
+    candidate_picks::{follow_picks, CandidatePicks, ReleaseSelectionFailure},
     commit_fields::CommitFields,
     desktop_subscriptions::ImportSelectionObservation,
     importer::ImporterWrites,
@@ -280,11 +280,15 @@ impl BrowserStage {
         self.window.times_painted(words)
     }
 
+    /// The failure the folder's pick keeps, when it has one.
+    pub(super) fn failure(&mut self) -> Option<ReleaseSelectionFailure> {
+        let picks = self.picks.clone();
+        self.window.app.cx.update(|cx| picks.read(cx).failure(KEY).cloned())
+    }
+
     /// The line of the failure the folder's row states.
     pub(super) fn failure_line(&mut self) -> String {
-        let picks = self.picks.clone();
-        let failure = self.window.app.cx.update(|cx| picks.read(cx).failure(KEY).cloned());
-        failure.expect("a row states a failure").error.line
+        self.failure().expect("a row states a failure").error.line
     }
 
     /// Leave the folder, which ends its reads, and close the window.
@@ -319,9 +323,7 @@ impl BrowserStage {
 
     /// The diagnostic under the failure the folder's row states.
     pub(super) fn failure_detail(&mut self) -> Option<String> {
-        let picks = self.picks.clone();
-        let failure = self.window.app.cx.update(|cx| picks.read(cx).failure(KEY).cloned());
-        failure.expect("a row states a failure").error.detail
+        self.failure().expect("a row states a failure").error.detail
     }
 
     /// Whether a pick of the folder's waits on core.
