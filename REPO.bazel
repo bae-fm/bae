@@ -1,0 +1,4 @@
+# A `.build` folder is Swift's: what rules_swift_package_manager resolves, or an
+# editor's Swift index, with checkouts of other projects and their BUILD files.
+# Bazel loads no package and reads no file in one.
+ignore_directories(["**/.build"])

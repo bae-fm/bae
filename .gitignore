@@ -114,5 +114,6 @@ design/system/components/bundle.css
 # person on the dashboard's scratch view. Nobody commits one.
 design/mocks/scratch.*.dc.html
 
-# What rules_swift_package_manager resolves beside bazel/swift-deps/Package.swift.
-bazel/swift-deps/.build/
+# Swift's build folders: what rules_swift_package_manager resolves beside
+# bazel/swift-deps/Package.swift, and an editor's Swift index.
+.build/

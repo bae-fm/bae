@@ -71,8 +71,8 @@ KINDS = {
 # top of the repository, git's own folder, and the folders builds writes. No
 # check reads them: they are build output, generated files and local settings,
 # which differ from checkout to checkout. .bazelignore hides the largest build
-# folders from Bazel altogether. tools/bazel-gen/check_packages.py fails when a
-# tracked file lies inside them.
+# folders from Bazel altogether, and REPO.bazel hides Swift's `.build` folders.
+# tools/bazel-gen/check_packages.py fails when a tracked file lies inside them.
 IGNORED = [
     ".git",
     ".git/**",
@@ -134,7 +134,7 @@ IGNORED = [
     "design/system/components/bundle.js",
     "design/system/components/bundle.css",
     "design/mocks/scratch.*.dc.html",
-    "bazel/swift-deps/.build/**",
+    "**/.build/**",
     "core/bae-app-base/target",
     "core/bae-app-base/target/**",
     "core/bae-app-base/screenshots",
