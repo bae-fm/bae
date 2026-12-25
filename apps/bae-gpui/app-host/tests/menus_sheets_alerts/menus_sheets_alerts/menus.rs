@@ -368,6 +368,25 @@ async fn assert_the_face_is_on_whole_points(placement: MenuPlacement) {
 async fn a_point_on_a_line_is_the_line(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
+    stage.menu_under_opener(lines(2, &answers));
+    // A line's node has the box of the element it names.
+    let boxes = ["menu-line-0", "menu-line-1"].map(|line| stage.bounds(line));
+    for (line, bounds) in boxes.iter().enumerate() {
+        let label = format!("Line {line}");
+        let node = stage.node("MenuItemRadio", &label).expect("the line is in the tree");
+        let middle = bounds.center();
+        let there: Vec<usize> = (0..2).filter(|other| boxes[*other].contains(&middle)).collect();
+        let [found] = there[..] else { panic!("lines {there:?} are at the middle of {label}") };
+        let id = gpui::ElementId::from(("menu-line", found));
+        assert_eq!(node["element_id"], format!("{id:?}"), "{node}");
+    }
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_click_on_a_line_answers_and_gives_the_focus_back(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
     let id = stage.menu_under_opener(lines(2, &answers));
     let line = stage.bounds("menu-line-1");
     // Over the words, not the space beside them.
@@ -534,6 +553,15 @@ async fn a_menu_button_is_a_pop_up_that_press_opens(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_none());
     window.press_space();
+    app.settle().unwrap();
+    assert!(window.visual.debug_bounds("menu-face-0").is_some());
+    window.shortcut("escape");
+    app.settle().unwrap();
+    assert!(window.visual.debug_bounds("menu-face-0").is_none());
+    // A screen reader's press, which sends the window no mouse or key event.
+    window.activate_accessibility();
+    app.settle().unwrap();
+    window.screen_reader_click("ComboBox", "Share with");
     app.settle().unwrap();
     assert!(window.visual.debug_bounds("menu-face-0").is_some());
     close_chooser(app, window);

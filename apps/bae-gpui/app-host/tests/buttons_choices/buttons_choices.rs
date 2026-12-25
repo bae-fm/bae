@@ -1,12 +1,11 @@
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    appearance_preferences::{GpuiAppearance, GpuiAppearanceMode},
+    appearance_preferences::GpuiAppearance,
     strings::Strings,
     text,
     text_direction::TextDirection,
     theme::{
-        AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, SurfaceTone,
-        ThemeOpacity,
+        AccentChoice, GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity,
     },
 };
 use bae_gpui_bae_kit_views::{
@@ -32,6 +31,8 @@ use gpui::{
 
 use crate::painted_scene::{Painted, Painter};
 use crate::{test_strings::strings_in, FakeApp};
+
+mod theme_tests;
 
 struct BoxedButtonFixture {
     focus: FocusHandle,
@@ -411,31 +412,6 @@ fn assert_a_checked_box_takes_the_accent(accent: AccentChoice) {
     });
     let fill = gpui::Background::from(accent.colors().fill);
     assert!(painted.quads.iter().any(|quad| quad.background == fill), "{:?}", painted.quads);
-}
-
-#[test]
-fn theme_accent_is_the_chosen_accent() {
-    for accent in [AccentChoice::Mint, AccentChoice::Orchid] {
-        let theme = GpuiTheme::resolve(
-            GpuiAppearance { accent, ..Default::default() },
-            WindowAppearance::Light,
-        );
-        assert_eq!(theme.accent(), accent.colors().light);
-    }
-}
-
-#[test]
-fn live_background_tones() {
-    for (mode, system, appearance) in [
-        (GpuiAppearanceMode::Light, WindowAppearance::Dark, WindowAppearance::Light),
-        (GpuiAppearanceMode::Dark, WindowAppearance::Light, WindowAppearance::Dark),
-    ] {
-        for &tone in SurfaceTone::CHOICES {
-            let theme =
-                GpuiTheme::resolve(GpuiAppearance { mode, tone, ..Default::default() }, system);
-            assert_eq!(theme.surfaces().background, tone.surfaces(appearance).background);
-        }
-    }
 }
 
 struct ChoicesFixture {

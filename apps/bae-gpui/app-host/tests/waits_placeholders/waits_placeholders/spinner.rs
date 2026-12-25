@@ -104,29 +104,29 @@ async fn stops_when_it_leaves_the_window_and_starts_when_a_window_takes_it_back(
     app.finish();
 }
 
+/// A spinner in the scope `nested` makes of a window's settings turns, then stops once the
+/// window holds its spinners still if `fixed`, and turns once the window lets them go.
 async fn check_fixed_scope(nested: impl FnOnce(&MotionSettings) -> MotionSettings, fixed: bool) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let parent = MotionSettings::default();
-    let counter = app.cx.update(|cx| {
-        parent.set_fixed(true, cx);
-        ViewWorkCounter::install(cx)
-    });
+    let counter = app.cx.update(ViewWorkCounter::install);
     let scope = nested(&parent);
     let (handle, mut input) = mount(&app, 220., 40., |_, cx| {
         cx.new(|_| SpinnerFixture { scope, shown: true, label: Some(english()) })
     })
     .await;
-    counter.take();
-    advance(&app, 300);
-    assert_eq!(
-        counter.take().get(&handle.window_id()).map_or(0, |work| work.draws),
-        usize::from(!fixed)
-    );
+    let draws_in_300_ms = || {
+        counter.take();
+        advance(&app, 300);
+        counter.take().get(&handle.window_id()).map_or(0, |work| work.draws)
+    };
+    assert_eq!(draws_in_300_ms(), 1);
+
+    app.cx.update(|cx| parent.set_fixed(true, cx));
+    assert_eq!(draws_in_300_ms(), usize::from(!fixed));
 
     app.cx.update(|cx| parent.set_fixed(false, cx));
-    counter.take();
-    advance(&app, 300);
-    assert_eq!(counter.take()[&handle.window_id()].draws, 1);
+    assert_eq!(draws_in_300_ms(), 1);
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
