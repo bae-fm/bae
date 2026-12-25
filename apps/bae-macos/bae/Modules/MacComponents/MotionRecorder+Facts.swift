@@ -259,6 +259,29 @@
             }
         }
 
+        /// Why a call of a grid's sampling display link gave no sample.
+        public enum NoSample: Error {
+            /// Core Animation has not told when a running motion's springs
+            /// began.
+            case springBeginUnknown
+            /// The window has not displayed the scroll view or the document.
+            case notDisplayed
+            /// The window has not committed the clock that gives a sample its
+            /// time.
+            case clockNotCommitted
+            /// The grid or the heading cannot be placed on screen, which the
+            /// recorder's failure says.
+            case unreadable
+        }
+
+        /// A call of a grid's sampling display link.
+        struct SampleCall: Sendable {
+            /// When the link called, on `CACurrentMediaTime`'s clock.
+            let time: CFTimeInterval
+            /// Why the call gave no sample; nil when it gave one.
+            let missing: NoSample?
+        }
+
         /// An event the app announced, and how many passes the grid had
         /// recorded by then.
         public struct Announcement: Sendable {

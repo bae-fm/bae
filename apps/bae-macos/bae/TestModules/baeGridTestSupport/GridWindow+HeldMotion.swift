@@ -1,6 +1,9 @@
+import Foundation
 import QuartzCore
 import Testing
 
+@testable import MacComponents
+@testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 
@@ -47,5 +50,85 @@ extension GridWindow {
             layer.timeOffset = 0
         }
         try await body(HeldClock(layer: layer))
+    }
+
+    /// Waits for a sample that shows a motion, taken after `advanced`, when
+    /// the test moved the held clock on in the close that runs on `spring`.
+    /// When the wait runs out, its failure says why no such sample came.
+    func sampleOfClose(
+        _ what: String,
+        on spring: MotionRecorder.PassSpring,
+        after advanced: CFTimeInterval,
+        within seconds: Double = 5
+    ) async throws {
+        try await Wait.until(
+            "\(what) (\(whyNoSample(on: spring, after: advanced)))",
+            within: seconds
+        ) {
+            guard let sample = recording.samples().last else { return false }
+            return sample.motion && sample.time > advanced
+        }
+    }
+
+    /// What the grid's recording knows now about the samples of the close
+    /// that runs on `spring`, against the time `advanced` of the clock's step.
+    private func whyNoSample(
+        on spring: MotionRecorder.PassSpring,
+        after advanced: CFTimeInterval
+    ) -> String {
+        func fromAdvance(_ time: CFTimeInterval) -> String {
+            let side = time > advanced ? "after" : "before"
+            let milliseconds = String(
+                format: "%.1f",
+                abs(time - advanced) * 1000
+            )
+            return "\(milliseconds) ms \(side) the advance"
+        }
+
+        let begin = spring.begin.time == nil ? "unknown" : "known"
+
+        let call: String
+        if let last = recorder.lastSampleCall {
+            let read =
+                last.missing.map { "read no sample, because \(reason($0))" }
+                ?? "read a sample"
+            call = "last called \(fromAdvance(last.time)) and \(read)"
+        }
+        else {
+            call = "has never called"
+        }
+
+        let sample: String
+        if let last = recording.samples().last {
+            let motion = last.motion ? "a motion" : "no motion"
+            sample =
+                "the last sample was taken \(fromAdvance(last.time)) and shows \(motion)"
+        }
+        else {
+            sample = "no sample was ever taken"
+        }
+
+        let failure =
+            recorder.failure.map { "the recorder failed: \($0)" }
+            ?? "the recorder has no failure"
+
+        return [
+            "the closing spring's begin time is \(begin)",
+            "the grid's display link \(call)",
+            sample,
+            failure,
+        ]
+        .joined(separator: "; ")
+    }
+
+    private func reason(_ missing: MotionRecorder.NoSample) -> String {
+        switch missing {
+        case .springBeginUnknown: "a spring's begin time was unknown"
+        case .notDisplayed:
+            "the window had not displayed the scroll view or the document"
+        case .clockNotCommitted:
+            "the window had not committed the sample clock"
+        case .unreadable: "a place on screen could not be read"
+        }
     }
 }

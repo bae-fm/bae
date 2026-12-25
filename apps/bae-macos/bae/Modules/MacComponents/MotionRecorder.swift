@@ -48,6 +48,8 @@ import BaeKitViews
         @ObservationIgnored
         private var storedSamples: [Sample] = []
         @ObservationIgnored
+        private var storedSampleCall: SampleCall?
+        @ObservationIgnored
         private var storedTicks: [Tick] = []
         @ObservationIgnored
         private var storedPaneBegins: [CFTimeInterval] = []
@@ -97,13 +99,6 @@ import BaeKitViews
         var passes: [Pass] {
             access(keyPath: \.passes)
             return storedPasses
-        }
-
-        /// The samples of the grid so far, one for each display frame while
-        /// the window shows a grid.
-        var samples: [Sample] {
-            access(keyPath: \.samples)
-            return storedSamples
         }
 
         /// When each of the side pane's springs began, on
@@ -229,25 +224,6 @@ import BaeKitViews
                 )
             }
             withMutation(keyPath: \.passes) { storedPasses.append(pass) }
-        }
-
-        /// A grid in the window starts or stops taking samples.
-        public func gridSamples(_ sampling: Bool) {
-            samplingGrids += sampling ? 1 : -1
-        }
-
-        /// Records a sample of the grid at a display frame, with the place
-        /// at which the screen draws the heading.
-        public func sample(_ sample: Sample) {
-            var sample = sample
-            do {
-                sample.heading = try Self.shown(heading)
-            }
-            catch {
-                fail("the heading's place cannot be read: \(error)")
-                return
-            }
-            withMutation(keyPath: \.samples) { storedSamples.append(sample) }
         }
 
         /// `inWindow`, a rect in `window`'s base coordinates, in points from
@@ -396,6 +372,60 @@ import BaeKitViews
         /// Drops the stretch's pictures but the newest.
         func endStretch() {
             withMutation(keyPath: \.frames) { pictures.endStretch() }
+        }
+    }
+
+    /// What the recorder keeps of the grid's sampling.
+    extension MotionRecorder {
+        /// The samples of the grid so far, one for each display frame while
+        /// the window shows a grid.
+        var samples: [Sample] {
+            access(keyPath: \.samples)
+            return storedSamples
+        }
+
+        /// The last call of a grid's sampling display link; nil until one
+        /// calls.
+        var lastSampleCall: SampleCall? {
+            access(keyPath: \.lastSampleCall)
+            return storedSampleCall
+        }
+
+        /// A grid in the window starts or stops taking samples.
+        public func gridSamples(_ sampling: Bool) {
+            samplingGrids += sampling ? 1 : -1
+        }
+
+        /// Records what a call of a grid's sampling display link read at a
+        /// display frame: a sample of the grid, or why there is none.
+        public func sampled(_ read: Result<Sample, NoSample>) {
+            let missing: NoSample?
+            switch read {
+            case .success(let sample): missing = keep(sample)
+            case .failure(let reason): missing = reason
+            }
+            withMutation(keyPath: \.lastSampleCall) {
+                storedSampleCall = SampleCall(
+                    time: CACurrentMediaTime(),
+                    missing: missing
+                )
+            }
+        }
+
+        /// Keeps `sample` with the place at which the screen draws the
+        /// heading. When that place cannot be read, fails the recording and
+        /// returns why the sample is not kept.
+        private func keep(_ sample: Sample) -> NoSample? {
+            var sample = sample
+            do {
+                sample.heading = try Self.shown(heading)
+            }
+            catch {
+                fail("the heading's place cannot be read: \(error)")
+                return .unreadable
+            }
+            withMutation(keyPath: \.samples) { storedSamples.append(sample) }
+            return nil
         }
     }
 #endif

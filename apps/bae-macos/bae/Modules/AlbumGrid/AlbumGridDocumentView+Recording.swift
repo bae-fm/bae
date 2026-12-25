@@ -146,14 +146,16 @@
         }
 
         /// Gives the recorder a sample of what the screen shows of the grid
-        /// now; a sample that cannot be read fails the recording.
+        /// now, or why there is none; a sample that cannot be read fails the
+        /// recording.
         private func reportSample() {
             guard let recorder else { return }
             do {
-                if let sample = try sample() { recorder.sample(sample) }
+                recorder.sampled(try sample())
             }
             catch {
                 recorder.fail("a sample of the grid cannot be read: \(error)")
+                recorder.sampled(.failure(.unreadable))
             }
         }
 
@@ -163,15 +165,17 @@
         /// committed them, with any animation's value at the time Core
         /// Animation reads them at (`LayerClock`), which is the
         /// sample's time. A view that the window has not displayed yet is not
-        /// on screen, and such a slot is not in the sample. Nil until the
-        /// window has displayed the scroll view and the document, and has
-        /// committed the clock, and while Core Animation has not started a
-        /// motion's springs: until then the presentation layers run them
-        /// from their commit, and the screen shows none of it. Throws for a
-        /// grid that no sample can place on screen.
-        private func sample() throws -> MotionRecorder.Sample? {
+        /// on screen, and such a slot is not in the sample. There is no sample
+        /// until the window has displayed the scroll view and the document,
+        /// and has committed the clock, and while Core Animation has not
+        /// started a motion's springs: until then the presentation layers run
+        /// them from their commit, and the screen shows none of it. Throws for
+        /// a grid that no sample can place on screen.
+        private func sample() throws
+            -> Result<MotionRecorder.Sample, MotionRecorder.NoSample>
+        {
             guard springs.allSatisfy({ $0.begin.time != nil }) else {
-                return nil
+                return .failure(.springBeginUnknown)
             }
             guard let scroll = enclosingScrollView else {
                 throw MotionRecorder.Unplaced(
@@ -181,7 +185,7 @@
             guard let visible = try MotionRecorder.shown(scroll.contentView),
                 let document = try MotionRecorder.shown(self),
                 let layer
-            else { return nil }
+            else { return .failure(.notDisplayed) }
             let clock: LayerClock
             if let kept = sampleClock, kept.isIn(layer) {
                 clock = kept
@@ -191,7 +195,9 @@
                 clock = LayerClock(in: layer)
                 sampleClock = clock
             }
-            guard let time = clock.time() else { return nil }
+            guard let time = clock.time() else {
+                return .failure(.clockNotCommitted)
+            }
             // A layer with no sublayers, as an empty grid's, has none listed.
             let stacked = layer.presentation()?.sublayers ?? []
             let (frames, opacities) = try shownSlots()
@@ -215,7 +221,7 @@
                 albums: albumNames(),
                 openDetail: openDetailSlot.map { "\($0)" }
             )
-            return MotionRecorder.Sample(facts: facts)
+            return .success(MotionRecorder.Sample(facts: facts))
         }
 
         /// The frame and opacity of each slot on screen, by the slot's name.

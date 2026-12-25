@@ -106,14 +106,11 @@ extension GridWindow {
                     clock.advance(by: step)
                     CATransaction.flush()
                     let advanced = CACurrentMediaTime()
-                    try await Wait.until(
-                        "a sample of the close at step \(number) of \(steps)"
-                    ) {
-                        guard let sample = recording.samples().last else {
-                            return false
-                        }
-                        return sample.motion && sample.time > advanced
-                    }
+                    try await sampleOfClose(
+                        "a sample of the close at step \(number) of \(steps)",
+                        on: spring,
+                        after: advanced
+                    )
                 }
             }
             try await settled("the detail to close; \(detailState())") {
