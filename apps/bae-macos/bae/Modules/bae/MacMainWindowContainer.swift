@@ -48,6 +48,8 @@ struct MacMainWindowContainer: View {
     var session
     @Environment(CastStart.self)
     var castStart
+    // periphery:ignore - the title bar and the search card read and write it
+    // through `$searchText`, which periphery does not count as a read.
     @State
     private var searchText = ""
     /// Draw the open album's help tag of Not on this device, which a shot
