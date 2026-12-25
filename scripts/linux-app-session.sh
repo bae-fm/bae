@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # What the scripts that open the Linux app share (start-linux-app.sh,
-# upgrade-linux-app.sh), which source this file: a
+# upgrade-linux-app.sh, open-linux-release-page.sh), which source this file: a
 # display with a window manager, a session bus and a new keyring in a home folder
 # of the script's own, the app's windows as a screen reader reads them, and waits
 # that fail with what they last saw.
@@ -64,6 +64,10 @@ end_session() {
     if [[ $1 != 0 ]]; then
         import -window root "$picture" || true
         cat "$log" >&2 || true
+    fi
+    # The desktop portal's document service mounts a folder there.
+    if mountpoint --quiet "$home/runtime/doc"; then
+        umount --lazy "$home/runtime/doc"
     fi
     rm -rf "$home"
 }
