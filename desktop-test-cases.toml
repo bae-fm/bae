@@ -1457,11 +1457,10 @@ reason = "macOS rounds a window's corners, and bae rounds those of the Windows a
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::a_countdown_of_hours_measures_a_handful_of_lines",
     "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::arabic_measures_each_plural_form",
     "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::polish_measures_each_plural_form",
 ]
-reason = "The GPUI app measures a countdown's lines ahead to give them one width, and SwiftUI lays out each line as it changes."
+reason = "To measure a countdown, the GPUI app picks one number for each of the language's plural forms, and these tests check that choice in Polish and Arabic. Swift gives no plural forms, so the Mac app measures the first hundred numbers of each count of digits."
 
 [[one_app]]
 tests = [
@@ -4269,6 +4268,15 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/S3SetupFieldsTests.swift::wordsRefusedKeys",
 ]
 reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/bae-kit/src/bridge_words/countdown_words_tests.rs::a_countdown_of_hours_measures_a_handful_of_lines",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/SidePauseCountdownTests.swift::longWaitMeasuresFewLines",
+]
+reason = "The GPUI app measures one line for each plural form at each count of digits, and the Mac app measures up to a hundred lines at each."
 
 [[pair]]
 gpui = [

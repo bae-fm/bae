@@ -58,9 +58,28 @@ extension BridgeCountdown {
         func width(_ line: String) -> CGFloat {
             (line as NSString).size(withAttributes: [.font: font]).width
         }
-        return (0...secondsLeft(at: now))
+        return secondsToMeasure(at: now)
             .map(line(secondsLeft:))
             .reduce("") { width($1) > width($0) ? $1 : $0 }
+    }
+
+    /// The seconds whose lines, in digits of one width, are as wide as each
+    /// line the countdown has left to show at `now`: the first hundred numbers
+    /// of each count of digits. A whole number's plural form depends on its
+    /// last two digits, apart from the smallest numbers and round millions, so
+    /// those hundred take each form of their count of digits. A provider's wait
+    /// has no longest length, and this way a long one measures few lines.
+    func secondsToMeasure(at now: Date) -> [Int] {
+        let left = secondsLeft(at: now)
+        var measured: [Int] = []
+        var first = 0
+        var following = 10
+        while first <= left {
+            measured += first...min(left, following - 1, first + 99)
+            first = following
+            following *= 10
+        }
+        return measured
     }
 }
 

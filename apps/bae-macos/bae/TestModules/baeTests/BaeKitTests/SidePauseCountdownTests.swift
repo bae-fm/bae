@@ -92,6 +92,22 @@ struct SidePauseCountdownTests {
         #expect(left(before: -3_000) == 0)
     }
 
+    @Test("a wait of a day is sized by a few hundred lines")
+    func longWaitMeasuresFewLines() {
+        let countdown = Self.countdown(
+            "core.playback.pause.side_ended.countdown"
+        )
+        func measured(left seconds: Int64) -> [Int] {
+            countdown.secondsToMeasure(at: Self.before(seconds * 1000))
+        }
+        #expect(measured(left: 42) == Array(0...42))
+        #expect(
+            measured(left: 86_400)
+                == Array(0...199) + Array(1_000...1_099)
+                + Array(10_000...10_099)
+        )
+    }
+
     @Test("the card line names the medium and the seconds left")
     func cardLineCountsDown() {
         let side = Self.countdown("core.playback.pause.side_ended.countdown")
