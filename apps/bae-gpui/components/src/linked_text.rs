@@ -73,27 +73,16 @@ impl RenderOnce for LinkedText {
         });
         let styled = StyledText::new(self.text.clone()).with_highlights(highlights);
         let words = SharedString::from(TextDirection::without_isolates(&self.text));
-        let linked = Linked {
-            id: self.id,
-            styled,
-            text: self.text,
-            links: self.links,
-            theme: self.theme,
-            hover: self.hover,
-        };
+        let painted = Linked { linked: self, styled };
         // A screen reader reads the links and the words between them one by one.
-        unspoken(shown_painted_text(linked, words, cx))
+        unspoken(shown_painted_text(painted, words, cx))
     }
 }
 
 /// The painted words of a [`LinkedText`], with its links' controls over them.
 struct Linked {
-    id: ElementId,
+    linked: LinkedText,
     styled: StyledText,
-    text: SharedString,
-    links: Vec<TextLink>,
-    theme: GpuiTheme,
-    hover: HoverLink,
 }
 
 impl Element for Linked {
@@ -130,14 +119,15 @@ impl Element for Linked {
         self.styled.prepaint(None, inspector_id, bounds, state, window, cx);
         let layout = self.styled.layout().clone();
         // GPUI ends a text that it cuts with an ellipsis.
+        let text = &self.linked.text;
         let shown = layout.text();
-        let cut = (shown != self.text.as_ref())
+        let cut = (shown != text.as_ref())
             .then(|| shown.strip_suffix('…').expect("a cut text ends with an ellipsis").len());
-        let end = cut.unwrap_or(self.text.len());
+        let end = cut.unwrap_or(text.len());
         // The words and the links' controls, in reading order.
         let mut parts = Vec::new();
         let mut words_start = 0;
-        for (place, link) in self.links.iter().enumerate() {
+        for (place, link) in self.linked.links.iter().enumerate() {
             if link.range.start >= end {
                 break;
             }
@@ -151,8 +141,8 @@ impl Element for Linked {
             self.controls(place, link, layout.range_bounds(painted), &mut parts, window, cx);
             words_start = link.range.end;
         }
-        let rest = words_start..self.text.len();
-        parts.extend(self.words(self.links.len(), rest, end, &layout, window, cx));
+        let rest = words_start..text.len();
+        parts.extend(self.words(self.linked.links.len(), rest, end, &layout, window, cx));
         parts
     }
 
@@ -186,7 +176,7 @@ impl Linked {
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyElement> {
-        let words = TextDirection::without_isolates(&self.text[stretch.clone()]);
+        let words = TextDirection::without_isolates(&self.linked.text[stretch.clone()]);
         if words.is_empty() {
             return None;
         }
@@ -195,7 +185,7 @@ impl Linked {
         let at = boxes.into_iter().reduce(|all, next| all.union(&next));
         let at = at.unwrap_or_else(|| layout.bounds());
         let mut node = div()
-            .id(ElementId::from((self.id.clone(), format!("words-{place}"))))
+            .id(ElementId::from((self.linked.id.clone(), format!("words-{place}"))))
             .size_full()
             .role(Role::Label)
             .aria_value(SharedString::from(words))
@@ -215,14 +205,14 @@ impl Linked {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let name: SharedString = self.text[link.range.clone()].to_owned().into();
+        let name: SharedString = self.linked.text[link.range.clone()].to_owned().into();
         for (part, at) in boxes.into_iter().enumerate() {
             let open = link.open.clone();
             let id = match part {
                 0 => link.id.clone(),
                 _ => ElementId::from((link.id.clone(), format!("part-{part}"))),
             };
-            let hover = self.hover.clone();
+            let hover = self.linked.hover.clone();
             let watched = ElementId::from((id.clone(), "hover"));
             let selector = id.to_string();
             let under = LinkBox { link: place, part };
@@ -237,7 +227,7 @@ impl Linked {
                     name: name.clone(),
                     help: None,
                     view: area,
-                    theme: self.theme,
+                    theme: self.linked.theme,
                     open,
                 };
                 control.element(window, cx)
