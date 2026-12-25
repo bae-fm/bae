@@ -388,7 +388,7 @@ fn covered_track(art: BridgeImageRef) -> BridgeMediaControlPlayback {
 }
 
 #[gpui::test]
-fn an_idle_preview_keeps_the_library_now_playing(cx: &mut TestAppContext) {
+fn idle_preview_keeps_library_now_playing(cx: &mut TestAppContext) {
     let fixture = LiveCase::new(cx);
     let published = Rc::new(RefCell::new(Vec::new()));
     let (_events, receive) = async_channel::unbounded();

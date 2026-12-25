@@ -421,6 +421,8 @@ async fn details_wrap_a_long_model_and_address(_cx: &mut TestAppContext) {
         .visual
         .debug_bounds("cast-receiver-details")
         .expect("the details are open");
+    // The model has the room that its label leaves, not half the row.
+    assert!(values[0].size.width > details.size.width / 2., "{:?} in {details:?}", values[0]);
     for (label, value) in labels.into_iter().zip(values) {
         assert!(label.size.width > px(0.), "{label:?}");
         assert!(label.right() <= value.left(), "{label:?} beside {value:?}");

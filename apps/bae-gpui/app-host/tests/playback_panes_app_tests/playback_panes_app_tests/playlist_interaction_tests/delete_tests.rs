@@ -1,5 +1,7 @@
 //! A playlist's page while its playlist is deleted, from the page or elsewhere.
 
+use bae_gpui_bae_kit::bridge_words::LocalizedFailure;
+
 use super::*;
 
 /// The page of the person's own playlist, with the alert that asks before its delete.
@@ -24,6 +26,11 @@ fn draws_own_page(window: &mut HarnessWindow) -> bool {
     ["playlist-options"].iter().chain(&ENTRIES).all(|&id| window.visual.debug_bounds(id).is_some())
 }
 
+/// The list's rows once the person's own playlist has left the library.
+fn rows_left() -> Vec<BridgePlaylistListRow> {
+    vec![BridgePlaylistListRow { playlist: card(2, BridgeSharing::Household), yours: false }]
+}
+
 #[gpui::test]
 async fn deleting_returns_to_the_list(_cx: &mut TestAppContext) {
     let mut stage = asking_to_delete().await;
@@ -31,9 +38,7 @@ async fn deleting_returns_to_the_list(_cx: &mut TestAppContext) {
     let reads = stage.reads.clone();
     assert!(stage.calls("delete").is_empty(), "nothing is deleted before the person says so");
     line.change_on_next_write("delete", move || {
-        let kept =
-            BridgePlaylistListRow { playlist: card(2, BridgeSharing::Household), yours: false };
-        reads.answer_rows(Ok(vec![kept]));
+        reads.answer_rows(Ok(rows_left()));
         reads.answer_entries("playlist-1", None);
         reads.answer_head("playlist-1", None);
     });
@@ -95,17 +100,20 @@ async fn a_playlist_opened_again_while_its_delete_runs_shows_its_page(_cx: &mut 
 }
 
 #[gpui::test]
-async fn a_playlist_deleted_elsewhere_returns_to_the_list(_cx: &mut TestAppContext) {
+async fn a_playlist_that_leaves_returns_to_the_list(_cx: &mut TestAppContext) {
     let mut stage = Stage::page(OWN).await;
+    stage.reads.answer_rows(Ok(rows_left()));
     stage.reads.answer_head("playlist-1", None);
     stage.settle();
     assert_eq!(stage.open_playlist(), None);
     assert!(stage.shows(THEIRS), "{:?}", stage.words());
+    assert!(!stage.shows(OWN), "{:?}", stage.words());
+    assert!(stage.calls("delete").is_empty());
     stage.finish();
 }
 
 #[gpui::test]
-async fn a_playlist_deleted_elsewhere_returns_to_the_list_on_its_entries_answer(
+async fn a_playlist_that_leaves_returns_to_the_list_on_its_entries_answer(
     _cx: &mut TestAppContext,
 ) {
     let mut stage = Stage::page(OWN).await;
@@ -117,7 +125,7 @@ async fn a_playlist_deleted_elsewhere_returns_to_the_list_on_its_entries_answer(
 }
 
 #[gpui::test]
-async fn the_editor_closes_as_its_playlist_is_deleted_elsewhere(_cx: &mut TestAppContext) {
+async fn a_playlist_that_leaves_closes_its_editor(_cx: &mut TestAppContext) {
     let mut stage = editing().await;
     stage.reads.answer_head("playlist-1", None);
     stage.settle();
@@ -128,7 +136,7 @@ async fn the_editor_closes_as_its_playlist_is_deleted_elsewhere(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn an_edit_that_fails_after_its_playlist_is_gone_shows_an_alert(_cx: &mut TestAppContext) {
+async fn a_failed_edit_after_the_playlist_leaves_shows_an_alert(_cx: &mut TestAppContext) {
     let mut stage = editing().await;
     let line = stage.window.app.host.line.clone();
     line.hold("edit");
@@ -140,6 +148,7 @@ async fn an_edit_that_fails_after_its_playlist_is_gone_shows_an_alert(_cx: &mut 
     assert!(stage.shown_error().is_none(), "the save has not failed yet");
     line.release("edit");
     stage.settle();
-    assert!(stage.shown_error().is_some(), "{:?}", stage.words());
+    let line = busy().localized_line(&english()).expect("a refusal has a line");
+    assert_eq!(stage.shown_error(), Some(line), "{:?}", stage.words());
     stage.finish();
 }

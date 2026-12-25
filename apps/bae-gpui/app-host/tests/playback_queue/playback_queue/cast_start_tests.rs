@@ -134,16 +134,21 @@ fn only_the_asker_sees_it_start(cx: &mut TestAppContext) {
     test.start.read_with(cx, |start, _| assert!(!start.did_start(None)));
 }
 
-#[gpui::test]
-fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
-    let FakeCode { request, entered: code, .. } = pin_asked();
-    let test = Fixture::new(
+/// A start over a cast to a receiver that asks for a code, and refuses the first one it gets.
+fn refusing_the_first_code(cx: &mut TestAppContext) -> Fixture {
+    Fixture::new(
         |fake| {
             let refused = Some(BridgeAirPlayCodeRefused::WrongCode);
             fake.expects_codes = vec![FakeCode { refuses_first: refused, ..pin_asked() }];
         },
         cx,
-    );
+    )
+}
+
+#[gpui::test]
+fn ask_opens_the_sheet_and_pair_answers(cx: &mut TestAppContext) {
+    let FakeCode { request, entered: code, .. } = pin_asked();
+    let test = refusing_the_first_code(cx);
     let attempt = test.cast("Desk", cx);
     test.settle(cx);
     test.start.read_with(cx, |start, _| {
@@ -217,4 +222,23 @@ fn a_cast_counts_from_the_press_until_its_end_shows(cx: &mut TestAppContext) {
     test.settle(cx);
     assert_eq!(test.unanswered.value(), 0);
     assert!(test.did_start(attempt, cx));
+}
+
+#[gpui::test]
+fn does_not_count_while_the_sheet_waits(cx: &mut TestAppContext) {
+    let test = refusing_the_first_code(cx);
+    test.cast("Desk", cx);
+    test.settle(cx);
+    test.start.read_with(cx, |start, _| assert!(start.code_sheet().is_some()));
+    assert_eq!(test.unanswered.value(), 0);
+    test.start.update(cx, |start, cx| start.pair(pin_asked().entered, cx));
+    test.settle(cx);
+    test.start.read_with(cx, |start, _| {
+        let request = &start.code_sheet().unwrap().request;
+        assert_eq!(request.last_try, Some(BridgeAirPlayCodeRefused::WrongCode));
+    });
+    assert_eq!(test.unanswered.value(), 0);
+    test.start.update(cx, |start, cx| start.cancel_code(cx));
+    test.settle(cx);
+    assert_eq!(test.unanswered.value(), 0);
 }

@@ -49,10 +49,19 @@ async fn remove_leaves_at_once(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
+/// The first and last places of the upcoming list's window that the latest call
+/// of `name` asked for: its last two arguments.
+fn asked(queue: &QueueWindow, name: &str) -> (usize, usize) {
+    let arguments = queue.window.calls(name).pop().expect("a window was asked for");
+    let mut places = arguments.rsplit(", ").map(|place| place.parse().expect("a place"));
+    let last = places.next().expect("a window's last place");
+    (places.next().expect("a window's first place"), last)
+}
+
 #[gpui::test]
 async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
     let upcoming = (0..5_000).map(|index| entry(&index.to_string())).collect();
-    let queue = QueueWindow::open(Vec::new(), Some(upcoming)).await;
+    let mut queue = QueueWindow::open(Vec::new(), Some(upcoming)).await;
     let reads: Vec<u64> = ["subscribe_list_view", "upcoming.set_visible"]
         .iter()
         .flat_map(|name| queue.window.calls(name))
@@ -63,6 +72,30 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
         .collect();
     assert!(!reads.is_empty());
     assert!(reads.iter().all(|last| *last < 600), "{reads:?}");
+    // A scroll lets go of the rows that leave the view and asks for those that
+    // come. An entry's title has its place in the list.
+    let before = asked(&queue, "upcoming.set_visible");
+    let at = queue.row(1).center();
+    scroll_down(&mut queue, at, 60);
+    let shown: Vec<usize> = queue
+        .titles()
+        .iter()
+        .map(|title| title["Track ".len()..].parse().expect("a place"))
+        .collect();
+    let scrolled = asked(&queue, "upcoming.set_visible");
+    assert!(scrolled.0 > before.1, "{before:?} {scrolled:?}");
+    // The view's top cuts the first row asked for, whose title is above the view.
+    assert_eq!(Some(&(scrolled.0 + 1)), shown.first());
+    assert_eq!(Some(&scrolled.1), shown.last());
+    // The shuffled list that replaces this one is asked for at the same places.
+    let store = queue.store.clone();
+    queue
+        .window
+        .app
+        .cx
+        .update(|cx| store.update(cx, |store, cx| answer(store, Vec::new(), true, true, cx)));
+    queue.settle();
+    assert_eq!(asked(&queue, "subscribe_list_view"), scrolled);
     queue.finish();
 }
 
@@ -382,9 +415,7 @@ fn scroll_up(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
 }
 
 #[gpui::test]
-async fn a_drop_names_its_gap_after_playback_takes_rows_above_an_entry_off_screen(
-    _cx: &mut TestAppContext,
-) {
+async fn a_drop_names_its_gap_after_playback_takes_a_row(_cx: &mut TestAppContext) {
     let ids: Vec<String> = (0..60).map(|number| number.to_string()).collect();
     let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
     // Core's answer is the entry's place once playback took five.
@@ -586,7 +617,7 @@ async fn a_refused_move_of_a_row_above_the_screen_keeps_the_rows_on_screen(
 }
 
 #[gpui::test]
-async fn a_drop_of_an_entry_that_playback_took_keeps_the_other_rows(_cx: &mut TestAppContext) {
+async fn a_dropped_entry_that_left_its_lane(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::open_with(entries(&["a", "b", "c", "d"]), None, |fake| {
         fake.queue_move = Some(Ok(None));
     })

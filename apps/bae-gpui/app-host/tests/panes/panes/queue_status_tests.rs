@@ -10,7 +10,7 @@ const EMPTY: &str = "No tracks in the queue";
 const FAILED: &str = "Could not read your library";
 
 #[gpui::test]
-async fn a_queue_core_has_not_described_is_not_called_empty(_cx: &mut TestAppContext) {
+async fn queue_says_it_is_empty_once_read(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::unread(None, |_| {}).await;
     queue.plays("Current song");
     let words = queue.words();
@@ -22,7 +22,7 @@ async fn a_queue_core_has_not_described_is_not_called_empty(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
-async fn a_queue_core_cannot_read_says_so_until_it_reads(_cx: &mut TestAppContext) {
+async fn failed_status_read_shows_in_the_queue(_cx: &mut TestAppContext) {
     let mut queue = QueueWindow::unread(None, |_| {}).await;
     queue.fail_status_read();
     let words = queue.words();

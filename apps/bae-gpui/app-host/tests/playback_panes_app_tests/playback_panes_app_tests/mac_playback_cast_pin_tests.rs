@@ -242,7 +242,7 @@ async fn undo_after_a_dropped_letter(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_password_asked_after_the_pin_gets_its_own_field(_cx: &mut TestAppContext) {
+async fn a_password_after_a_pin_starts_empty_with_the_keyboard(_cx: &mut TestAppContext) {
     let both =
         vec![asks(BridgeAirPlayCode::Pin, "4821"), asks(BridgeAirPlayCode::Password, "gardenwall")];
     let mut sheet = Sheet::open(both).await;
