@@ -32,29 +32,33 @@ diff --git a/src/element.rs b/src/element.rs
 diff --git a/src/window.rs b/src/window.rs
 --- a/src/window.rs
 +++ b/src/window.rs
-@@ -8022,6 +8022,36 @@
+@@ -8022,6 +8022,40 @@
      /// with the window, for others it's just a simple global function call.
      pub fn play_system_bell(&self) {
          self.platform_window.play_system_bell()
 +    }
 +
-+    /// Adds the accessibility node of `words`, which the current element paints
-+    /// in `bounds`: a Label with the words as its value. No node is added for
-+    /// empty words, inside a node that speaks for its texts or inside
-+    /// [`Self::a11y_without_text`]. Call this during prepaint.
-+    pub fn a11y_text(&mut self, words: SharedString, bounds: Bounds<Pixels>) {
++    /// Adds the accessibility node of a text that the current element paints
++    /// in `bounds`: a Label with what `words` returns as its value. No node is
++    /// added for empty words, inside a node that speaks for its texts or inside
++    /// [`Self::a11y_without_text`], and `words` is not called while
++    /// accessibility is inactive. Call this during prepaint.
++    pub fn a11y_text(&mut self, bounds: Bounds<Pixels>, words: impl FnOnce() -> String) {
 +        self.invalidator.debug_assert_prepaint();
 +        if !self.a11y.is_active()
-+            || words.is_empty()
 +            || self.a11y.without_text > 0
 +            || self.a11y.nodes.speaks_for_texts()
 +        {
 +            return;
 +        }
++        let words = words();
++        if words.is_empty() {
++            return;
++        }
 +        let id = self.a11y.next_text_id(self.element_id_stack.hash());
 +        let mut node = accesskit::Node::new(accesskit::Role::Label);
 +        node.set_bounds(a11y::node_rect(bounds, self.scale_factor()));
-+        node.set_value(words.to_string());
++        node.set_value(words);
 +        self.a11y.node_bounds.insert(id, bounds);
 +        self.a11y.nodes.push_leaf(id, node);
 +    }

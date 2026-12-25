@@ -146,8 +146,8 @@ pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
 /// `element`, which paints `text` itself: a shot records those words and a screen reader reads
 /// them.
 pub fn shot_painted_text(element: impl IntoElement, text: SharedString, cx: &App) -> AnyElement {
-    let spoken = SpokenText { element: element.into_any_element(), words: text.clone() };
-    observe(spoken, Observation::Text(text), cx)
+    let voiced = Voiced { element: element.into_any_element(), voice: Voice::Words(text.clone()) };
+    observe(voiced, Observation::Text(text), cx)
 }
 
 /// A mark that is made of a character, such as the dot between two facts: a shot records it and a
@@ -160,7 +160,7 @@ pub fn shot_mark(mark: impl Into<SharedString>, cx: &App) -> AnyElement {
 /// words that the row's name lists or a copy of a heading that a list holds at its top. The named
 /// nodes inside `element` stay.
 pub fn unspoken(element: impl IntoElement) -> AnyElement {
-    Unspoken(element.into_any_element()).into_any()
+    Voiced { element: element.into_any_element(), voice: Voice::Silent }.into_any()
 }
 
 pub fn shot_button(
@@ -348,13 +348,21 @@ impl Element for Observed {
     }
 }
 
-/// An element that paints `words`, with their node in the accessibility tree.
-struct SpokenText {
-    element: AnyElement,
-    words: SharedString,
+/// What a screen reader hears of the texts that an element paints.
+enum Voice {
+    /// The element paints these words itself, and a screen reader reads them.
+    Words(SharedString),
+    /// A screen reader skips the texts inside the element.
+    Silent,
 }
 
-impl Element for SpokenText {
+/// An element whose texts a screen reader hears as its `voice` says.
+struct Voiced {
+    element: AnyElement,
+    voice: Voice,
+}
+
+impl Element for Voiced {
     type RequestLayoutState = ();
     type PrepaintState = ();
 
@@ -385,10 +393,15 @@ impl Element for SpokenText {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if window.is_a11y_active() {
-            window.a11y_text(TextDirection::without_isolates(&self.words).into(), bounds);
+        match &self.voice {
+            Voice::Words(words) => {
+                window.a11y_text(bounds, || TextDirection::without_isolates(words));
+                self.element.prepaint(window, cx);
+            }
+            Voice::Silent => {
+                window.a11y_without_text(|window| self.element.prepaint(window, cx));
+            }
         }
-        self.element.prepaint(window, cx);
     }
 
     fn paint(
@@ -402,56 +415,5 @@ impl Element for SpokenText {
         cx: &mut App,
     ) {
         self.element.paint(window, cx);
-    }
-}
-
-/// An element whose texts get no node in the accessibility tree.
-struct Unspoken(AnyElement);
-
-impl Element for Unspoken {
-    type RequestLayoutState = ();
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, ()) {
-        (self.0.request_layout(window, cx), ())
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        window.a11y_without_text(|window| self.0.prepaint(window, cx));
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        _: &mut (),
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.0.paint(window, cx);
     }
 }
