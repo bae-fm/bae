@@ -4,8 +4,8 @@
   var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', alertIconSize: 52, sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true, movesWordDown: true, everyHeadingIsAButton: true, widensTallAlert: true };
   Object.assign(MAC, {
     deviceName: 'this Mac',
-    cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.',
-    cameraUnavailable: 'No camera available. Paste the code below instead.',
+    cameraDenied: 'Camera access is off. Turn it on in System Settings.',
+    cameraUnavailable: 'No camera available.',
     selectedPaneChip: 'on-accent'
   });
   // <el> with the face class on each host element at its root, or at a fragment's: a component's own root, so the face reaches its parts and never a component that another passes in.
