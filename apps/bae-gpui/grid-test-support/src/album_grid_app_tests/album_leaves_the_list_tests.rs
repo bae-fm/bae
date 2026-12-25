@@ -3,7 +3,7 @@ use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
 use gpui::{px, TestAppContext};
 
 use crate::{
-    grid_fixture::{album, Albums, First, GridFixture},
+    grid_fixture::{album, press_budget, Albums, First, GridFixture},
     grid_motion_frame::{holds, in_both_windows},
     grid_window::{HEIGHT, WIDTH},
     test_detail::DETAIL_HEIGHT,
@@ -145,6 +145,23 @@ async fn a_grouped_grid_with_a_failed_read_rests_until_its_groups_answer(_cx: &m
     });
     let both = ["album-card-album-7-artist-1", "album-card-album-7-artist-2"];
     assert!(both.into_iter().all(|card| fixture.bounds(card).is_some()));
+    fixture.finish();
+}
+
+/// An album that two artists share keeps its detail with the card it was opened from while a
+/// read of the list has failed.
+#[gpui::test]
+async fn a_shared_albums_detail_keeps_its_card_after_a_failed_read(_cx: &mut TestAppContext) {
+    let mut fixture = album_seven_on_top().await;
+    let (first, second) = ("album-card-album-7-artist-1", "album-card-album-7-artist-2");
+    fixture.click(first);
+    fixture.fail_list_reads();
+    fixture.change_before_the_groups(sharing_album_seven(&[100, 1, 2, 3, 4, 5, 6, 7]));
+    assert!(fixture.bounds(second).is_some());
+    fixture.assert_shows_open(&[first]);
+    let press = press_budget("Close the open album by its card");
+    fixture.within(press, |fixture| fixture.click(first));
+    assert_eq!(fixture.open_album(), None);
     fixture.finish();
 }
 

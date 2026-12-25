@@ -1,0 +1,168 @@
+//! What the grid keeps on top at a width whose content ends before the scroll reaches the slot
+//! it kept, and when the width comes back.
+
+use bae_gpui_bae_kit::BridgeSortDirection;
+use gpui::{Pixels, TestAppContext};
+
+use crate::{
+    grid_fixture::{album, columns_budget, Albums, GridFixture},
+    grid_window::WIDTH,
+};
+
+/// A width of two columns whose cards are smaller than those of the fixture's width.
+const NARROW: f32 = 480.;
+/// A height at which the end of the list leaves more than half of the row above the last one
+/// scrolled past at the fixture's width.
+const SHORT: f32 = 460.;
+/// The only card of the last row of 61 albums in three columns and in two.
+const LAST: &str = "album-card-album-61-";
+
+/// Whether more than half of the card `id` is scrolled past the grid's top.
+fn more_than_half_past(fixture: &mut GridFixture, id: &'static str) -> bool {
+    let card = fixture.bounds(id).unwrap_or_else(|| panic!("no control {id}"));
+    card.origin.y < -card.size.height / 2.
+}
+
+/// Where the person left the grid.
+struct Left {
+    offset: f64,
+    last_top: Pixels,
+}
+
+impl Left {
+    #[track_caller]
+    fn assert_back(&self, fixture: &mut GridFixture) {
+        assert_eq!(fixture.scroll_place().0, self.offset);
+        assert_eq!(fixture.top_of(LAST), self.last_top);
+    }
+}
+
+/// A grid scrolled to its end with the last card on top, then made so narrow that the end stops
+/// the scroll short of that card's place.
+async fn left_at_end() -> (GridFixture, Left) {
+    let mut fixture = GridFixture::open(Albums::flat(61)).await;
+    fixture.resize(WIDTH, SHORT);
+    fixture.scroll(100_000.);
+    assert!(more_than_half_past(&mut fixture, "album-card-album-58-"), "the last card is on top");
+    let left = Left { offset: fixture.scroll_place().0, last_top: fixture.top_of(LAST) };
+    fixture.resize(NARROW, SHORT);
+    assert!(
+        !more_than_half_past(&mut fixture, "album-card-album-59-"),
+        "the last card is not on top at the narrow width"
+    );
+    (fixture, left)
+}
+
+#[gpui::test]
+async fn width_that_stops_short_returns(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    fixture.within(columns_budget(), |fixture| fixture.resize(WIDTH, SHORT));
+    left.assert_back(&mut fixture);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn an_unloaded_row_gives_the_place_back(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    fixture.resize_to_first_draw(WIDTH);
+    assert_eq!(fixture.scroll_place().0, left.offset);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    left.assert_back(&mut fixture);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn scroll_after_a_stop_keeps_its_place(_cx: &mut TestAppContext) {
+    const SCROLLED_TO: &str = "album-card-album-53-";
+    let (mut fixture, _) = left_at_end().await;
+    fixture.scroll(-1000.);
+    assert!(!more_than_half_past(&mut fixture, SCROLLED_TO));
+    let top = fixture.top_of(SCROLLED_TO);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(SCROLLED_TO), top);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_moved_album_comes_back_where_it_is(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    let mut moved = Albums::flat(61);
+    // The first card of the second row of three.
+    let last = moved.flat.remove(60);
+    moved.flat.insert(3, last);
+    fixture.change(moved);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(LAST), left.last_top);
+    assert!(fixture.scroll_place().0 < left.offset);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn an_album_that_left_gives_no_place_back(_cx: &mut TestAppContext) {
+    const ON_TOP: &str = "album-card-album-57-";
+    let (mut fixture, _) = left_at_end().await;
+    fixture.change(Albums::flat(60));
+    assert!(!more_than_half_past(&mut fixture, ON_TOP));
+    let top = fixture.top_of(ON_TOP);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(ON_TOP), top);
+    fixture.finish();
+}
+
+/// 61 albums with the card on top at the narrow width gone and a new one before the others.
+fn the_album_on_top_replaced() -> Albums {
+    let mut albums = Albums::flat(61);
+    albums.flat.remove(58);
+    albums.flat.insert(0, album(100, "Mara Quill"));
+    albums
+}
+
+#[gpui::test]
+async fn the_album_on_top_leaving_keeps_the_place(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    fixture.change(the_album_on_top_replaced());
+    fixture.resize(WIDTH, SHORT);
+    left.assert_back(&mut fixture);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn the_album_on_top_leaving_keeps_the_place_as_the_side_pane_moves(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    fixture.change(the_album_on_top_replaced());
+    fixture.set_side_pane_open(true);
+    fixture.resize(WIDTH, SHORT);
+    left.assert_back(&mut fixture);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn albums_leaving_the_end_keep_the_place(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    let offset = fixture.scroll_place().0;
+    let mut fewer = Albums::flat(61);
+    fewer.flat.drain(58..60);
+    fixture.change(fewer);
+    assert!(fixture.scroll_place().0 < offset);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(LAST), left.last_top);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_new_list_forgets_the_place(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(4)).await;
+    fixture.resize(NARROW, SHORT);
+    fixture.scroll(100_000.);
+    assert!(fixture.scroll_place().0 > 0.);
+    // Four columns, so that the content fits the view.
+    fixture.resize(960., SHORT);
+    assert_eq!(fixture.scroll_place().0, 0.);
+    fixture.ask_to_sort(BridgeSortDirection::Ascending);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    fixture.resize(NARROW, SHORT);
+    assert_eq!(fixture.scroll_place().0, 0.);
+    fixture.finish();
+}

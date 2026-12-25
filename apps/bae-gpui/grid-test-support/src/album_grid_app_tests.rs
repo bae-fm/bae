@@ -4,6 +4,7 @@ mod album_detail_interaction_tests;
 mod album_grid_cells_tests;
 mod album_grid_resize_tests;
 mod album_grid_reveal_tests;
+mod album_grid_stopped_short_tests;
 mod album_leaves_the_list_tests;
 mod card_menu_queue_interaction_tests;
 mod library_list_change_tests;
