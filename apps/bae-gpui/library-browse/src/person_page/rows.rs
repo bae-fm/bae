@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeCoverImageSource, BridgePersonMember, BridgePersonSectionKind,
     BridgePersonSource, BridgePersonWork, ImageTurn,
 };
@@ -194,6 +194,12 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                     .pad(div().pb(ThemeSpace::GROUP), GpuiLibraryPage::INSET, px(0.))
                     .child(heading),
             );
+        // The card clips its content with square corners, so the surface rounds the card's
+        // corner that it covers.
+        let surface = match direction {
+            TextDirection::LeftToRight => surface.rounded_tl(ThemeRadius::PANEL),
+            TextDirection::RightToLeft => surface.rounded_tr(ThemeRadius::PANEL),
+        };
         direction.row(div()).w(width).tab_group().tab_index(1).child(surface).into_any_element()
     }
 

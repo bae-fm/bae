@@ -1,10 +1,10 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    strings::LocalePreferences, BridgeError, BridgeErrorCategory, BridgeLinkSite,
-    BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio, BridgePersonMember,
-    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonSource,
-    BridgeWebLink,
+    strings::LocalePreferences, theme::ThemeRadius, BridgeError, BridgeErrorCategory,
+    BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio,
+    BridgePersonMember, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
+    BridgePersonSource, BridgeWebLink,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
@@ -238,8 +238,8 @@ fn a_link_that_fails_under_see_all_says_so(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// The heading of the section under the card's top stays there, and the keyboard comes to it
-/// before the rows that scroll under it.
+/// The heading of the section under the card's top stays there, inside the card's rounded
+/// corner, and the keyboard comes to it before the rows that scroll under it.
 #[gpui::test]
 fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
@@ -255,6 +255,19 @@ fn a_heading_held_after_a_jump_comes_before_its_rows(cx: &mut TestAppContext) {
     let see_all = stage.control(Role::Link, "See all");
     assert!(held.y < natural.y, "{held:?} {natural:?}");
     assert!(see_all.y > held.y - px(8.), "{see_all:?} {held:?}");
+    let surface = stage.window.visual.debug_bounds("person-held-heading");
+    let surface = surface.expect("a heading is held");
+    stage.window.visual.update(|window, _| {
+        let factor = window.scale_factor();
+        let surface = surface.scale(factor);
+        // GPUI paints a rounded quad in parts, each inside its own content mask.
+        let quads = window.painted_quads();
+        let corner = quads.iter().find(|quad| {
+            quad.bounds == surface && quad.content_mask.bounds.origin == surface.origin
+        });
+        let corner = corner.expect("the held heading paints its corner");
+        assert_eq!(corner.corner_radii.top_left, ThemeRadius::PANEL.scale(factor));
+    });
     stage.window.activate_accessibility();
     stage.settle(cx);
     stage.window.shortcut("tab tab tab");
