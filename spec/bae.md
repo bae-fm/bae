@@ -4262,7 +4262,9 @@ the fields, the pressing's facts, the album, the credits, the tracks and the
 sheets' placements and bindings, the covers that pictures dropped on the
 shown folder's cover make, *Unlink*, *Clear metadata* and *Reset to file
 metadata*, and the picks from *Find online*: a pressing, *Keep my info* and *Not
-sure*), and stop when core refuses one.
+sure*), and stop when core refuses one. On Windows and Linux, when the person
+makes another pick while an import waits for one, the import waits for the newer
+pick instead, and stops when core refuses that one.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

@@ -239,6 +239,44 @@ async fn an_import_waits_for_the_newer_of_two_picks(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+/// Picks a pressing, presses Import on the draft, and picks another pressing while core still
+/// owes the first.
+fn pick_import_and_pick_another(stage: &mut FolderStage) {
+    stage.window.app.host.line.hold(PICK);
+    pick_and_go_back(stage);
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    find_release(stage);
+    stage
+        .window
+        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    assert_eq!(stage.calls(PICK).len(), 2);
+    assert!(stage.imported.borrow().is_empty());
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_pick_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    pick_import_and_pick_another(&mut stage);
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_pick_that_core_then_refuses(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    let outcomes = [Ok(BridgePaneOutcome::Done), Err(unreadable())];
+    stage.importer.outcomes.lock().unwrap().extend(outcomes);
+    pick_import_and_pick_another(&mut stage);
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert!(stage.imported.borrow().is_empty());
+    stage.finish();
+}
+
 /// The pane on Find online for a folder that waits on the person, who can keep its own draft.
 async fn needing_an_answer() -> FolderStage {
     let mut stage = FolderStage::open().await;

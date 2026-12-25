@@ -291,18 +291,25 @@ impl ImportMappingFlow {
         (refresh, save)
     }
 
-    /// Runs `then` once the field with the focus is stored, while the caller keeps the task.
-    /// A refused field runs nothing.
+    /// Runs `then` once the field with the focus and the changes core has not answered are
+    /// stored, while the caller keeps the task. A pick that replaces the one running on the
+    /// candidate at `key` is waited for too. A refused one of them runs nothing.
     pub(crate) fn after_commit<I: Importer, P: PreviewAudio>(
+        key: &[u8],
         services: &ImportMappingServices<I, P>,
         window: &Window,
         cx: &mut App,
         then: impl FnOnce(&mut Window, &mut App) + 'static,
     ) -> Task<()> {
         let committed = (services.commit)(cx);
+        let picked = services.picks.update(cx, |picks, cx| picks.newest_outcome(key, cx));
         let mut sent = services.unanswered.command();
         window.spawn(cx, async move |cx| {
-            if sent.run(await_answer(committed)).await.is_ok() {
+            let stored = async move {
+                await_answer(committed).await?;
+                await_answer(picked).await
+            };
+            if sent.run(stored).await.is_ok() {
                 // A closed window has no pane left to act for.
                 if let Err(closed) = cx.update(then) {
                     tracing::debug!("No window to import in: {closed}");
