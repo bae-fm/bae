@@ -254,6 +254,18 @@ extension HarnessWindow {
         try take(.rightMouseUp, at: point)
     }
 
+    /// A right click at the middle of row `row` of `table`.
+    func rightClick(row: Int, in table: NSTableView) throws {
+        let bounds = table.rect(ofRow: row)
+        let point = table.convert(
+            NSPoint(x: bounds.midX, y: bounds.midY),
+            to: nil
+        )
+        try rightClick(
+            at: CGPoint(x: point.x, y: window.frame.height - point.y)
+        )
+    }
+
     /// A click at `point` with `modifiers` held, which the application takes
     /// from its queue as it takes the person's, so that the click is the
     /// app's current event while the views handle it.

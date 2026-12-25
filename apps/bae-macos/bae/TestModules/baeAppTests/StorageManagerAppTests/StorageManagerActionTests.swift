@@ -193,7 +193,7 @@ struct StorageManagerActionTests {
                     table.selectedRowIndexes == [2]
                 }
                 try HostedInput.click(row: 4, in: table, modifiers: .command)
-                try Self.rightClick(row: 4, run, table)
+                try run.rightClick(row: 4, in: table)
                 #expect(table.selectedRowIndexes == [2, 4])
                 #expect(OpenMenu.titles() == ["Inspect", "Reading…"])
 
@@ -220,21 +220,9 @@ struct StorageManagerActionTests {
         _ run: HarnessWindow,
         _ table: StorageTable
     ) async throws {
-        try rightClick(row: row, run, table)
+        try run.rightClick(row: row, in: table)
         try await run.settled("the row's menu to open") {
             OpenMenu.lines() != nil
         }
-    }
-
-    private static func rightClick(
-        row: Int,
-        _ run: HarnessWindow,
-        _ table: StorageTable
-    ) throws {
-        let rect = table.rect(ofRow: row)
-        let spot = table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil)
-        try run.rightClick(
-            at: CGPoint(x: spot.x, y: run.window.frame.height - spot.y)
-        )
     }
 }

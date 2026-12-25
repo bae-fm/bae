@@ -171,21 +171,6 @@ enum ImportListFixture {
         )
     }
 
-    /// Right-clicks the middle of row `row` of the list's table, which opens
-    /// the row's menu. Call it in the case's key focus scope: the menu takes
-    /// the Mac's key focus.
-    static func rightClick(row: Int, in run: HarnessWindow) throws {
-        let table = try table(in: run)
-        let bounds = table.rect(ofRow: row)
-        let point = table.convert(
-            NSPoint(x: bounds.midX, y: bounds.midY),
-            to: nil
-        )
-        try run.rightClick(
-            at: CGPoint(x: point.x, y: run.window.frame.height - point.y)
-        )
-    }
-
     static func invalidCandidate(
         _ name: String,
         tags: BridgeSkippedTags? = nil,

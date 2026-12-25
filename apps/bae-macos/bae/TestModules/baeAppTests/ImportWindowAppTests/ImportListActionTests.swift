@@ -96,7 +96,7 @@ struct ImportListActionTests {
     )
         async throws
     {
-        try ImportListFixture.rightClick(row: 0, in: run)
+        try run.rightClick(row: 0, in: ImportListFixture.table(in: run))
         try await run.settled("the row's menu to open") {
             OpenMenu.line(command) != nil
         }

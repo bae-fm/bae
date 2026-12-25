@@ -177,7 +177,7 @@ extension ImportPaneLookupTests {
             try await run.withKeyFocus {
                 run.app.line.hold(call: listActionCall)
                 try beforeCommand(run)
-                try ImportListFixture.rightClick(row: 0, in: run)
+                try run.rightClick(row: 0, in: ImportListFixture.table(in: run))
                 try await OpenMenu.choose(command.action.rowLabel)
                 let alert = try await run.openSheet()
                 HostedInput.press(

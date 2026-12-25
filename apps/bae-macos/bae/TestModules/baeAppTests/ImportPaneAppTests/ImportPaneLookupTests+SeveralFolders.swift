@@ -176,7 +176,7 @@ extension ImportPaneLookupTests {
                     LaterChange.title,
                     in: run
                 )
-                try ImportListFixture.rightClick(row: 1, in: run)
+                try run.rightClick(row: 1, in: ImportListFixture.table(in: run))
                 try await OpenMenu.choose(action.rowLabel)
                 try await run.settled("the title to be sent") {
                     run.calls(title).count == 1
@@ -424,7 +424,7 @@ extension ImportPaneLookupTests {
                     run.calls(unlink).count == 1
                 }
                 let table = try ImportListFixture.table(in: run)
-                try ImportListFixture.rightClick(row: 1, in: run)
+                try run.rightClick(row: 1, in: ImportListFixture.table(in: run))
                 try await OpenMenu.choose(BridgeCandidateAction.skip.rowLabel)
                 try await run.settled("Skip to be sent") {
                     run.calls(Self.selectionCall).count == 1
