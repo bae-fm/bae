@@ -91,37 +91,20 @@ async fn scroll_after_a_stop_keeps_its_place(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-mod a_moved_album_comes_back_where_it_is {
-    use super::*;
-
-    #[gpui::test]
-    async fn further_up_the_list(_cx: &mut TestAppContext) {
-        let (mut fixture, left) = left_at_end().await;
-        let mut moved = Albums::flat(61);
-        // The first card of the second row of three.
-        let last = moved.flat.remove(60);
-        moved.flat.insert(3, last);
-        fixture.change(moved);
-        fixture.resize(WIDTH, SHORT);
-        assert_eq!(fixture.top_of(LAST), left.last_top);
-        assert!(fixture.scroll_place().0 < left.offset);
-        fixture.finish();
-    }
-
-    #[gpui::test]
-    async fn after_the_rows_stayed_where_they_were(_cx: &mut TestAppContext) {
-        let (mut fixture, left) = left_at_end().await;
-        let top = fixture.top_of(NARROW_TOP);
-        let mut moved = Albums::flat(61);
-        // The first card of the second row of three.
-        let last = moved.flat.remove(60);
-        moved.flat.insert(3, last);
-        fixture.change(moved);
-        assert_eq!(fixture.top_of(NARROW_TOP), top);
-        fixture.resize(WIDTH, SHORT);
-        assert_eq!(fixture.top_of(LAST), left.last_top);
-        fixture.finish();
-    }
+#[gpui::test]
+async fn a_moved_album_comes_back_where_it_is(_cx: &mut TestAppContext) {
+    let (mut fixture, left) = left_at_end().await;
+    let top = fixture.top_of(NARROW_TOP);
+    let mut moved = Albums::flat(61);
+    // The first card of the second row of three.
+    let last = moved.flat.remove(60);
+    moved.flat.insert(3, last);
+    fixture.change(moved);
+    assert_eq!(fixture.top_of(NARROW_TOP), top);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(LAST), left.last_top);
+    assert!(fixture.scroll_place().0 < left.offset);
+    fixture.finish();
 }
 
 #[gpui::test]
