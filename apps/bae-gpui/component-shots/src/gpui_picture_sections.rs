@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
     BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
     BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+    PanicDetails,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -68,6 +69,10 @@ struct NoBugs;
 impl BugReporter for NoBugs {
     fn report(&self, operation: &str, _: &str) {
         unreachable!("a shot reported a bug: {operation}");
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
     }
 }
 

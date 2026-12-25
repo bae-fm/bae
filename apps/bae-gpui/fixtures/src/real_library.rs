@@ -7,7 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics, init_app_on_fixture, BridgeAppDir, BridgeDiagnosticsConfig,
-    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter,
+    BridgeHost, BridgeLibraryOpening, BridgeLibrarySetup, BugReporter, PanicDetails,
 };
 
 struct LaunchLog(Mutex<File>);
@@ -17,6 +17,10 @@ impl BugReporter for LaunchLog {
         if let Err(error) = writeln!(self.0.lock().unwrap(), "{operation}: {detail}") {
             eprintln!("Could not write the fixture log: {error}");
         }
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
     }
 }
 

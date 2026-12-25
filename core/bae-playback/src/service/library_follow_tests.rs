@@ -77,6 +77,10 @@ impl bae_diagnostics::BugReporter for HeardBugs {
     fn report_private(&self, operation: &'static str, detail: &str) {
         self.report(operation, detail);
     }
+
+    fn report_panic(&self, operation: &str, panic: bae_diagnostics::PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
+    }
 }
 
 /// A read that fails while its store is open is a bug, reported through

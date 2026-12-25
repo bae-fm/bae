@@ -163,4 +163,8 @@ impl bae_gpui_bae_kit::BugReporter for NoBugs {
     fn report(&self, operation: &str, _: &str) {
         unreachable!("a shot reported a bug: {operation}");
     }
+
+    fn report_panic(&self, operation: &str, panic: bae_gpui_bae_kit::PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
+    }
 }

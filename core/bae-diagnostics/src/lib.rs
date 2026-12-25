@@ -212,10 +212,10 @@ pub trait BugReporter: Send + Sync {
         self.report(operation, "An internal operation failed");
     }
 
-    /// The hook captures the location and stack on the panicking thread.
-    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
-    }
+    /// A panic, with the location and stack that the hook captured on the
+    /// panicking thread. A reporter that uploads sends
+    /// [`PanicDetails::upload_description`], not the panic's own text.
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>);
 }
 
 /// A panic's local message and the fields a reporter can send separately.
@@ -819,6 +819,10 @@ impl BugReporter for RecordingBugReporter {
 
     fn report_private(&self, operation: &'static str, detail: &str) {
         self.report(operation, detail);
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
     }
 }
 

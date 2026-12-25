@@ -584,7 +584,8 @@ fn a_bug_reaches_the_crash_reporter_the_platform_handed_in() {
     Diagnostics::noop().report_bug("read the upload queue", &"logged only");
 }
 
-/// A reporter that takes `report` alone, as one that uploads what it is told.
+/// A reporter that takes core's `report_private`, as one that uploads what it
+/// is told.
 #[derive(Default)]
 struct UploadedReports(std::sync::Mutex<Vec<(String, String)>>);
 
@@ -595,10 +596,14 @@ impl BugReporter for UploadedReports {
             .expect("uploads mutex poisoned")
             .push((operation.to_string(), detail.to_string()));
     }
+
+    fn report_panic(&self, _: &str, _: PanicDetails<'_>) {
+        unreachable!("`report_bug` reports no panic");
+    }
 }
 
 /// An error's text can name music paths and credentials, so a reporter that
-/// takes `report` alone hears a fixed description of the bug.
+/// takes core's `report_private` hears a fixed description of the bug.
 #[test]
 fn an_errors_text_does_not_reach_a_reporter_for_upload() {
     let reporter = Arc::new(UploadedReports::default());
@@ -609,31 +614,6 @@ fn an_errors_text_does_not_reach_a_reporter_for_upload() {
     assert_eq!(
         *reporter.0.lock().expect("uploads mutex poisoned"),
         [("read the upload queue".to_string(), "An internal operation failed".to_string())]
-    );
-}
-
-/// The same for a panic's message and stack: the reporter hears where the
-/// panic began.
-#[test]
-fn a_panics_text_does_not_reach_a_reporter_for_upload() {
-    let reporter = UploadedReports::default();
-
-    reporter.report_panic(
-        "read the upload queue",
-        PanicDetails {
-            local_detail: "read the upload queue panicked: /music/private.flac is locked",
-            location: Some(("queue.rs", 7, 5)),
-            stack: "0: 0x1 - private::frame",
-            addresses: &[1],
-        },
-    );
-
-    assert_eq!(
-        *reporter.0.lock().expect("uploads mutex poisoned"),
-        [(
-            "read the upload queue".to_string(),
-            "The operation panicked at queue.rs:7:5".to_string()
-        )]
     );
 }
 

@@ -2,7 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone, theme::ThemeSpace, BridgeDropboxLocation, BridgeFolderLabel,
-    BridgeStorageLocation, BugReporter,
+    BridgeStorageLocation, BugReporter, PanicDetails,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{GpuiRow, RowText, RowValue};
@@ -43,6 +43,10 @@ struct Unpressed;
 impl BugReporter for Unpressed {
     fn report(&self, operation: &str, _: &str) {
         unreachable!("a shot reported a bug: {operation}");
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
     }
 }
 

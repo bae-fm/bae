@@ -8,6 +8,7 @@ use std::{
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, restore_preference::GpuiRestorePreference,
     BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, BridgeLibrarySetup, BugReporter,
+    PanicDetails,
 };
 use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
@@ -103,6 +104,10 @@ struct BugReports(Arc<Mutex<Vec<String>>>);
 impl BugReporter for BugReports {
     fn report(&self, operation: &str, detail: &str) {
         self.0.lock().unwrap().push(format!("{operation}: {detail}"));
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.report(operation, &panic.upload_description());
     }
 }
 
