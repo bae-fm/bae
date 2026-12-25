@@ -11555,12 +11555,35 @@ BaeKit, such as `baeTests/AlbumGridTests`, or, in `baeAppTests`, the tests
 of the library window: `GridAppTests`, of its motion,
 `GridPicturesAppTests`, of its pictures through a change,
 `GridSidePaneAppTests`, of its side pane, `GridInputAppTests`, of the clicks,
-switches, scrolls and resizes it takes, and `EventsAppTests`, of the menus,
-keys and clicks that reach several screens. Four folders of `baeAppTests`
+switches, scrolls and resizes it takes, `SearchAppTests`, of searching from
+the title bar's field, and `EventsAppTests`, of the menus, keys and clicks that
+reach several screens. Four folders of `baeAppTests`
 contain the tests of `Modules/MacComponents`: `MacControlsAppTests`, of its
 buttons, choices, lists and steps, `MacFieldsAppTests`, of its text fields,
 `MacOverlaysAppTests`, of its alerts, sheets and layers, and
-`MacPicturesAppTests`, of its pictures and codes.
+`MacPicturesAppTests`, of its pictures and codes. Six folders contain the
+tests of `Modules/PlaybackPanes`: `PlaybackPanesAppTests`, of its side pane,
+`NowPlayingBarAppTests`, of its now playing bar, `SeekBarAppTests`, of its
+seek bar and timeline, `CastAppTests`, of playing on a receiver,
+`QueueAppTests`, of its queue, and `PlaylistAppTests`, of its playlists.
+Three contain the tests of `Modules/SettingsWindow`:
+`SettingsWindowAppTests`, of the window and its appearance, playback, receiver
+and server settings, `SettingsLibraryAppTests`, of its library, import,
+transfer and storage settings, and `SettingsSyncAppTests`, of sync and cloud
+homes. Four contain the tests of `Modules/ImportWindow`:
+`ImportWindowAppTests`, of its layout, modal focus and watched folders,
+`ImportListAppTests`, of its list, `ImportSelectionAppTests`, of selecting
+rows and acting on them, and `ImportStoreAppTests`, of the import store and of
+the screen's tabs and place as values change. Three contain the tests of
+`Modules/ReleaseEditing`: `ReleaseEditingAppTests`, of its fields and searches,
+`CoverAppTests`, of choosing and viewing covers, and `ImportIdentifyAppTests`,
+of identifying and committing an import. `AlbumDetailAppTests` contains the
+tests of an album's detail and card menu. Of the import pane's tests,
+`ImportPaneSourceAppTests` contains those of its metadata sources and failures,
+`ImportPaneSearchAppTests` those of its identifier band and search form,
+`ImportPaneFilesAppTests` those of its track table and of a skipped folder's
+pane, and `ImportPaneAppTests` those of lookups, *Find online* and a Found
+folder's pane. `MacMenuAppTests` contains the tests of BaeKit's Mac menu.
 A test of the library window opens the window with the fewest parts that show
 what the test checks. A test that reads only the Library opens the Library
 alone over the fake core, in a window that shows the Library's heading, the

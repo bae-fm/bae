@@ -5,6 +5,7 @@ import Testing
 @testable import PlaybackPanes
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baePlaybackTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 

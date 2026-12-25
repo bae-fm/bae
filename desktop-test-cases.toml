@@ -446,7 +446,7 @@ reason = "The Mac's import list is an AppKit table that proposes a selection, an
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_selection_tests.rs::a_shift_range_replaces_the_one_before",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowKeepsASelectedReleaseThatLeftTheList",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowKeepsASelectedReleaseThatLeftTheList",
 ]
 reason = "On Windows and Linux a Shift range replaces the range before it, the releases that left the list included."
 
@@ -1958,23 +1958,23 @@ reason = "The Mac places AppKit's title bar buttons and leaves room for them, an
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreTests.swift::appliedCoverSurvivesDeselection",
-]
-reason = "GPUI's store has no lookup of a row's cover: a row paints the cover that core sends for it."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests+ScrolledAway.swift::aShiftPressFromAReleaseScrolledAwayStartsItsRangeThere",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests+ScrolledAway.swift::aShiftPressFromAReleaseScrolledAwayStartsItsRangeThere",
 ]
 reason = "The Mac's table proposes a Shift-click's rows by position, which bae reads back as releases, and GPUI starts the range at the anchor it keeps."
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::typingAReleasesNameSelectsItAlone",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::typingLettersThatNameNoReleaseKeepsTheSelection",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::typingAReleasesNameSelectsItAlone",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::typingLettersThatNameNoReleaseKeepsTheSelection",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
 ]
 reason = "The Mac's tables read typed letters through AppKit, and no GPUI list selects by typing."
+
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::appliedCoverSurvivesDeselection",
+]
+reason = "GPUI's store has no lookup of a row's cover: a row paints the cover that core sends for it."
 
 [[one_app]]
 tests = [
@@ -2060,14 +2060,8 @@ reason = "The Mac draws a short message with NSAlert and a long one in a view wi
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/PlaybackProgressViewTests.swift::PlaybackOpensNoAnimationGroup",
-]
-reason = "An NSAnimationContext group makes SwiftUI apply its updates, and the GPUI app has neither."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aDragBeforeTheTableTakesNewRows",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests.swift::headingsFollowTheWidth",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aDragBeforeTheTableTakesNewRows",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::headingsFollowTheWidth",
 ]
 reason = "NSTableView takes new rows and measures row heights on its own schedule, and GPUI lays out a list as it draws it."
 
@@ -2099,9 +2093,15 @@ reason = "AppKit's text view selects separate parts of its text at once, and a G
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::iCloudSignInOpensNothingFirst",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::openSystemSettingsSaysWhenNothingOpens",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::openSystemSettingsSetsNothingUp",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SeekBarAppTests/PlaybackProgressViewTests.swift::PlaybackOpensNoAnimationGroup",
+]
+reason = "An NSAnimationContext group makes SwiftUI apply its updates, and the GPUI app has neither."
+
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::iCloudSignInOpensNothingFirst",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::openSystemSettingsSaysWhenNothingOpens",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::openSystemSettingsSetsNothingUp",
 ]
 reason = "These check the iCloud screens, and Windows and Linux have no iCloud."
 
@@ -2326,7 +2326,7 @@ reason = "These check how the Mac's shots render AppKit windows on a display of 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::aScreenReaderOpensAndClosesACardWithCommandDown",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumCardInteractionTests.swift::aScreenReaderOpensAndClosesACardWithCommandDown",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_screen_reader_opens_and_closes_a_card_with_ctrl_down",
@@ -2335,7 +2335,7 @@ reason = "The Mac's key that picks a card is Command, and the GPUI app's is Ctrl
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::commandClickPicksACard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumCardInteractionTests.swift::commandClickPicksACard",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::command_click_picks_a_card",
@@ -2345,7 +2345,7 @@ reason = "The Mac's test opens the library, and the GPUI app checks the grid's c
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::commandClickUnpicksACard",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumCardInteractionTests.swift::commandClickUnpicksACard",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::command_click_unpicks_a_card",
@@ -2355,7 +2355,7 @@ reason = "The Mac's test opens the library, and the GPUI app checks the grid's c
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::deleteAlbumOnACardsMenuAsksFirst",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumCardInteractionTests.swift::deleteAlbumOnACardsMenuAsksFirst",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::delete_album_on_a_cards_menu_asks_first",
@@ -2365,7 +2365,7 @@ reason = "The Mac's test cancels the question it opens, and the GPUI app checks 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::shiftClickPicksTheCardsBetween",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumCardInteractionTests.swift::shiftClickPicksTheCardsBetween",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::shift_click_picks_the_cards_between",
@@ -2375,7 +2375,7 @@ reason = "The Mac's test opens the library, and the GPUI app checks the grid's c
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumDetailAfterWriteTests.swift::theOpenAlbumMovesToAnotherArtistsGroup",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumDetailAfterWriteTests.swift::theOpenAlbumMovesToAnotherArtistsGroup",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::the_open_card_follows_its_album_to_another_artist",
@@ -2387,7 +2387,7 @@ reason = "The GPUI app checks the detail and the card shown open in two files."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumDetailInteractionTests.swift::anOpenDetailIsReadAfterItsCardsRow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumDetailInteractionTests.swift::anOpenDetailIsReadAfterItsCardsRow",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::an_open_detail_is_read_and_tabbed_to_after_its_cards_row",
@@ -2396,7 +2396,7 @@ reason = "A card of the Mac grid takes no keyboard focus, and the spec states Ta
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridColumnChangeTests.swift::atTheMiddle",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumGridColumnChangeTests.swift::atTheMiddle",
 ]
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_moves_the_cards_on_the_spring",
@@ -2404,6 +2404,55 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_column_change_tests.rs::wide::at_the_middle",
 ]
 reason = "The GPUI app also counts the draws and the shaped words of a column change, on the grid at its top."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumGridResizeTests.swift::columnChangeDrawsKeptCoversAtTheirNewSize",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_covers_until_their_new_size_arrives",
+]
+reason = "At a column change the Mac's grid scales the covers it has and asks for no picture of their new size, and GPUI's asks for one."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/AlbumGridResizeTests.swift::columnChangeKeepsTopSlot",
+    "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridAnchorTests.swift::scrollSetsAnchor",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_top_slot",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/CardMenuQueueInteractionTests.swift::addNextOnACardsMenu",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::add_next_on_a_cards_menu",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::add_next_in_a_cards_menu_adds_the_tracks_core_names",
+]
+reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/CardMenuQueueInteractionTests.swift::addToQueueOnACardsMenu",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::add_to_queue_on_a_cards_menu",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::add_to_queue_in_a_cards_menu_adds_the_tracks_core_names",
+]
+reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests/CardMenuQueueInteractionTests.swift::playOnACardsMenu",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::play_on_a_cards_menu",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::play_in_a_cards_menu_plays_the_releases_core_names",
+]
+reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
 
 [[pair]]
 mac = [
@@ -2437,25 +2486,6 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_direction_tests.rs::a_screen_reader_reads_each_row_from_the_right_in_hebrew",
 ]
 reason = "The Mac's name says VoiceOver, and Windows and Linux have screen readers of their own."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridResizeTests.swift::columnChangeDrawsKeptCoversAtTheirNewSize",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_covers_until_their_new_size_arrives",
-]
-reason = "At a column change the Mac's grid scales the covers it has and asks for no picture of their new size, and GPUI's asks for one."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridResizeTests.swift::columnChangeKeepsTopSlot",
-    "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridAnchorTests.swift::scrollSetsAnchor",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_top_slot",
-]
-reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
@@ -2541,36 +2571,6 @@ reason = "The GPUI app also checks the close with the grid's motions off."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/CardMenuQueueInteractionTests.swift::addNextOnACardsMenu",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::add_next_on_a_cards_menu",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::add_next_in_a_cards_menu_adds_the_tracks_core_names",
-]
-reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/CardMenuQueueInteractionTests.swift::addToQueueOnACardsMenu",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::add_to_queue_on_a_cards_menu",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::add_to_queue_in_a_cards_menu_adds_the_tracks_core_names",
-]
-reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/CardMenuQueueInteractionTests.swift::playOnACardsMenu",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/card_menu_queue_interaction_tests.rs::play_on_a_cards_menu",
-    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::play_in_a_cards_menu_plays_the_releases_core_names",
-]
-reason = "The Mac's test opens the library, and the GPUI app checks the grid's command and the library's answer to it in two files."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumDetailOpensTests.swift::revealBuildsTheOpenDetailsUnbuiltRow",
 ]
 gpui = [
@@ -2620,24 +2620,6 @@ reason = "The GPUI app checks the page's request and the sheet it opens in two f
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacMenuAccessibilityTests.swift::theLineUnderATitleIsTheLinesHelp",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::an_item_describes_its_second_line_and_its_keys",
-]
-reason = "The Mac's name names the accessibility help of a menu line, which a GPUI menu line has as its description."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacMenuKeysTests.swift::keyboardWrapsSkipsAndEscapeClosesTheWholeMenu",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
-]
-reason = "Escape closes a whole Mac menu, and on Windows and Linux one submenu at a time."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacPopoverTests.swift::bodyHangsUnderItsAnchor",
 ]
 gpui = [
@@ -2667,31 +2649,33 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SearchInteractionTests+Card.swift::anAnswerUpdatesTheCardWhileAResultIsPicked",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CastAppTests/CastPopoverTests.swift::disconnectStopsTheCastAndClosesThePopover",
 ]
 gpui = [
-    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::an_answer_updates_the_card_while_a_result_has_the_keys",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_output_tests.rs::disconnect_stops_the_cast_and_closes_the_popover",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_rows_tests.rs::the_pickers_disconnect_runs_its_action_once",
 ]
-reason = "A picked result takes the keyboard in the GPUI app, and the Mac's results take none."
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SearchInteractionTests+Card.swift::commandAndShiftPickTracksThatTheMenuActsOn",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CastAppTests/CastPopoverTests.swift::thePopoverClosesOnceItsCastConnects",
 ]
 gpui = [
-    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::ctrl_and_shift_pick_tracks_that_the_menu_acts_on",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_output_tests.rs::the_popover_closes_once_its_cast_connects",
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_rows_tests.rs::a_press_on_a_found_row_of_the_picker_casts_to_it_once",
 ]
-reason = "The Mac picks with Command and Shift, and Windows and Linux with Ctrl and Shift."
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/SearchInteractionTests.swift::viewMenuSearchFocusesTheField",
+    "apps/bae-macos/bae/TestModules/baeAppTests/CastAppTests/MacPlaybackCastPinTests.swift::refusedPinKeepsTheKeyboard",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::the_focus_action_puts_the_caret_in_the_field",
-    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_interaction_tests.rs::view_menu_search_focuses_the_field",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/mac_playback_cast_pin_tests.rs::refused_pin_keeps_the_keyboard",
+    "apps/bae-gpui/src/input_tests.rs::pin_replace_and_disabled_focus",
 ]
-reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2919,33 +2903,33 @@ reason = "macOS tells the Mac app when the calendar day changes, and the GPUI ap
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::clearFinishesEditingFirst",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::clearMetadataDispatchesCommand",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportIdentifyAppTests/ImportTableResizeTests.swift::resizeDrawsNoRowAgain",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_metadata_source_tests.rs::clear_metadata_dispatches_command",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::resize_draws_each_row_once",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "GPUI draws a view again when a resize moves it, so each row is drawn once for a new size, where the Mac draws none."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportMetadataSourceTests.swift::eachDraftCommandRunsOnlyItsOwnAction",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/ImportListGroupTests.swift::collapsesGroup",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportWindowLeavingTests.swift::combiningGoesOnAfterSwitching",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::the_metadata_menu_runs_the_picked_command",
-    "apps/bae-gpui/app-host/tests/editor/editor/import_metadata_source_tests.rs::each_draft_command_runs_only_its_own_action",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::combining_goes_on_after_switching",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::collapses_group",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_header_folds_its_group_and_combines_it",
 ]
-reason = "GPUI checks in several tests what one Mac test checks."
+reason = "One GPUI test checks part of what each of two Mac tests checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneFailureTests.swift::findOnlineStatesTheFailure",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::theSidebarIsReadInOrder",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::the_pane_states_its_failed_command",
-    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::find_online_states_the_failure",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
 ]
-reason = "GPUI checks in several tests what one Mac test checks."
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
 
 [[pair]]
 mac = [
@@ -3075,25 +3059,53 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreTests.swift::installsTheRead",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests.swift::clearFinishesEditingFirst",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests.swift::clearMetadataDispatchesCommand",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_metadata_source_tests.rs::clear_metadata_dispatches_command",
+]
+reason = "One GPUI test checks what several Mac tests check."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportMetadataSourceTests.swift::eachDraftCommandRunsOnlyItsOwnAction",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_identify_bar_tests.rs::the_metadata_menu_runs_the_picked_command",
+    "apps/bae-gpui/app-host/tests/editor/editor/import_metadata_source_tests.rs::each_draft_command_runs_only_its_own_action",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneSourceAppTests/ImportPaneFailureTests.swift::findOnlineStatesTheFailure",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_identify_tests.rs::the_pane_states_its_failed_command",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_tests.rs::find_online_states_the_failure",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportRowMenuTests.swift::aBrokenFolderShowsAndSeparates",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::separates_broken_row",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_broken_folder_shows_and_separates",
+]
+reason = "One Mac test checks what two GPUI tests check: the broken folder row's words and menu, and keeping its folders as separate releases."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportStoreAppTests/ImportStoreTests.swift::installsTheRead",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/DesktopSubscriptionsTests.swift::aNewCandidateShowsOnceAllReadsReturned",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs::a_new_candidate_shows_once_all_reads_returned",
 ]
 reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListGroupTests.swift::collapsesGroup",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWindowLeavingTests.swift::combiningGoesOnAfterSwitching",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::combining_goes_on_after_switching",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::collapses_group",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_header_folds_its_group_and_combines_it",
-]
-reason = "One GPUI test checks part of what each of two Mac tests checks."
 
 [[pair]]
 mac = [
@@ -3107,16 +3119,6 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportRowMenuTests.swift::aBrokenFolderShowsAndSeparates",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests.rs::separates_broken_row",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_broken_folder_shows_and_separates",
-]
-reason = "One Mac test checks what two GPUI tests check: the broken folder row's words and menu, and keeping its folders as separate releases."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportWatchedFolderTests.swift::readsAFoldersScanState",
     "apps/bae-macos/bae/TestModules/baeTests/ImportWindowTests/CandidateListMenuTests.swift::aScanStateReachesTheFoldersLine",
 ]
@@ -3125,15 +3127,6 @@ gpui = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_folders_line_says_so",
 ]
 reason = "The Mac checks the line's words and what VoiceOver reads of it, and two GPUI tests check both in the menu."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::theSidebarIsReadInOrder",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
-]
-reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
 
 [[pair]]
 mac = [
@@ -3210,7 +3203,7 @@ reason = "Closing a section returns the focus to its header on Windows and Linux
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::theNameFieldSelectsInTheChosenAccent",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/DiscogsKeyFocusTests.swift::theKeyFieldSelectsInTheChosenAccent",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldSelectsInTheChosenAccent",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldSelectionTests.swift::theCodeFieldSelectsInTheChosenAccent",
 ]
 gpui = [
@@ -3222,7 +3215,7 @@ reason = "One GPUI test checks what several Mac tests check."
 mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/BoxedFieldFocusTests.swift::aFieldThatTakesTheKeyboardHasItWheneverItIsOn",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/PinFieldOffTests.swift::theRingFollowsTheKeyboard",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/DiscogsKeyFocusTests.swift::theKeyFieldFollowsTheSearchSwitch",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/DiscogsKeyFocusTests.swift::theKeyFieldFollowsTheSearchSwitch",
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/CodeFieldOffTests.swift::theRingFollowsTheKeyboard",
 ]
 gpui = [
@@ -3249,6 +3242,24 @@ gpui = [
     "apps/bae-gpui/app-host/tests/text/text_fields.rs::a_password_field_keeps_no_undo",
 ]
 reason = "A Windows and Linux password field keeps no Undo, so the GPUI test checks that Return sends the text that Ctrl+Z left."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuAccessibilityTests.swift::theLineUnderATitleIsTheLinesHelp",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::an_item_describes_its_second_line_and_its_keys",
+]
+reason = "The Mac's name names the accessibility help of a menu line, which a GPUI menu line has as its description."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuKeysTests.swift::keyboardWrapsSkipsAndEscapeClosesTheWholeMenu",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
+]
+reason = "Escape closes a whole Mac menu, and on Windows and Linux one submenu at a time."
 
 [[pair]]
 mac = [
@@ -3360,6 +3371,16 @@ reason = "The GPUI app checks the grid alone and the main window, with an album'
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/NowPlayingBarAppTests/NowPlayingBarTests.swift::aFailedVolumeWriteIsReportedAndShown",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_volume_write_is_reported_and_shown",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_failed_volume_write_shows_the_stored_level",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/NowPlayingBarOrderTests.swift::seekBarBeforeRightControls",
 ]
 gpui = [
@@ -3423,88 +3444,6 @@ reason = "The GPUI app also checks this on the invite's sheet alone."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/CastPopoverTests.swift::disconnectStopsTheCastAndClosesThePopover",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_output_tests.rs::disconnect_stops_the_cast_and_closes_the_popover",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_rows_tests.rs::the_pickers_disconnect_runs_its_action_once",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/CastPopoverTests.swift::thePopoverClosesOnceItsCastConnects",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_output_tests.rs::the_popover_closes_once_its_cast_connects",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_rows_tests.rs::a_press_on_a_found_row_of_the_picker_casts_to_it_once",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/MacPlaybackCastPinTests.swift::refusedPinKeepsTheKeyboard",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/mac_playback_cast_pin_tests.rs::refused_pin_keeps_the_keyboard",
-    "apps/bae-gpui/src/input_tests.rs::pin_replace_and_disabled_focus",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/NowPlayingBarTests.swift::aFailedVolumeWriteIsReportedAndShown",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_bar_tests.rs::a_failed_volume_write_is_reported_and_shown",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::a_failed_volume_write_shows_the_stored_level",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::dropReorders",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::drag_queued_entry_moves_it_to_the_drop_gap",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::drop_reorders",
-]
-reason = "The two apps split these cases into tests differently."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueInteractionTests.swift::shuffleShowsShuffledUpcomingTracks",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::shuffle_shows_shuffled_upcoming_tracks",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::shuffle_asks_for_shuffle_and_shows_it_on",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests.swift::holdsFollowTheView",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests.swift::holdsOnlyNearTheViewport",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::holds_only_near_the_viewport",
-]
-reason = "One GPUI test checks what several Mac tests check."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/ReorderDragStepTests.swift::playlistFloatingRowFollowsInAppKit",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/reorder_drag_step_tests.rs::playlist_floating_row_follows",
-]
-reason = "The Mac's name names AppKit, which the GPUI app does not have."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/SidePaneInteractionTests.swift::closeQueueWithQueueButtonWidensGrid",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/SidePaneInteractionTests.swift::openQueueShowsQueueAndKeepsTheTopAlbum",
 ]
@@ -3527,12 +3466,45 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditingAppTests/ImportTableResizeTests.swift::resizeDrawsNoRowAgain",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PlaylistAppTests/ReorderDragStepTests.swift::playlistFloatingRowFollowsInAppKit",
 ]
 gpui = [
-    "apps/bae-gpui/app-host/tests/editor/editor/import_mapping_tracks_layout_tests.rs::resize_draws_each_row_once",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/reorder_drag_step_tests.rs::playlist_floating_row_follows",
 ]
-reason = "GPUI draws a view again when a resize moves it, so each row is drawn once for a new size, where the Mac draws none."
+reason = "The Mac's name names AppKit, which the GPUI app does not have."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueInteractionTests.swift::dragQueuedEntryMovesItToTheDropGap",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::aHeldMoveShowsOnceInTheNewOrder",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Drags.swift::dropReorders",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::drag_queued_entry_moves_it_to_the_drop_gap",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::drag_upcoming_entry_past_the_read_rows_moves_it_to_the_drop_gap",
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::drop_reorders",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueInteractionTests.swift::shuffleShowsShuffledUpcomingTracks",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_interaction_tests.rs::shuffle_shows_shuffled_upcoming_tracks",
+    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::shuffle_asks_for_shuffle_and_shows_it_on",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::holdsFollowTheView",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests.swift::holdsOnlyNearTheViewport",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::holds_only_near_the_viewport",
+]
+reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
@@ -3712,7 +3684,7 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::disablingEmbeddedCoverClearsItsSwitch",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::disablingLoudnessTagsClearsItsSwitch",
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::renamingAFormatShowsTheNewName",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/LibrarySettingsInteractionTests.swift::renameRenamesTheLibrary",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::renameRenamesTheLibrary",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/ServerSettingsInteractionTests.swift::submittingMcpPortShowsTheNewAddress",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/ServerSettingsInteractionTests.swift::submittingPasswordShowsTheSavedMarker",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+FailedExport.swift::failedExportCancelsFromItsNotice",
@@ -3741,6 +3713,107 @@ gpui = [
     "apps/bae-gpui/src/input_tests.rs::clipboard_preserves_one_token_as_a_chip_in_a_name_field",
 ]
 reason = "One Mac test checks the pasteboard that a drag and a copy of a chip both use, and GPUI drags a chip as a typed value and copies it to the clipboard."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SearchAppTests/SearchInteractionTests+Card.swift::anAnswerUpdatesTheCardWhileAResultIsPicked",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::an_answer_updates_the_card_while_a_result_has_the_keys",
+]
+reason = "A picked result takes the keyboard in the GPUI app, and the Mac's results take none."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SearchAppTests/SearchInteractionTests+Card.swift::commandAndShiftPickTracksThatTheMenuActsOn",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::ctrl_and_shift_pick_tracks_that_the_menu_acts_on",
+]
+reason = "The Mac picks with Command and Shift, and Windows and Linux with Ctrl and Shift."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SearchAppTests/SearchInteractionTests.swift::viewMenuSearchFocusesTheField",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::the_focus_action_puts_the_caret_in_the_field",
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_interaction_tests.rs::view_menu_search_focuses_the_field",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/MacSettingsImportTests.swift::changingImportDestinationShowsThisMac",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_destination_tests.rs::choosing_a_destination_sends_it_once",
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::changing_import_destination_shows_this_computer",
+]
+reason = "The Mac's name says this Mac, and the GPUI app says this computer and checks the picker in a test of its own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs::pausing_uploads_shows_the_uploads_badge",
+    "apps/bae-gpui/app-host/tests/settings/settings/settings_sidebar_tests.rs::paused_uploads_mark_transfers_in_the_sidebar",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/MacSettingsTransfersTests.swift::pausingUploadsShowsTheUploadsBadge",
+]
+reason = "The GPUI app also checks the badge's words for a screen reader in a test of its own."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_on_a_providers_screen_goes_back",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::cancel_hands_back_to_the_caller",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests.swift::cancelOnAProvidersScreenGoesBack",
+]
+reason = "One Mac test presses Cancel in the setup sheet, and the GPUI app also checks Cancel on the S3 form alone."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::replace_key_runs_its_action_once",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::replace_key_opens_the_key_sheet",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::replaceKeyOpensTheKeySheet",
+]
+reason = "One Mac test presses the button on the Sync page, and the GPUI app also checks the button in the cloud home's box alone."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/storage_setup_run_tests.rs::steps_while_running",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_again_connects_the_recorded_storage",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_runs_through_its_setup",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::signInRunsThroughItsSetup",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageReconnectionTests.swift::stepsWhileRunning",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::the_sync_row_asks_the_caller_for_its_page",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sync_opens_the_page",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::syncOpensThePage",
+]
+reason = "One Mac test opens the page from its row, and the GPUI app also checks the row on a pane alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/SyncPageInteractionTests.swift::updateNeededNamesTheOtherDeviceAndOffersUpdate",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::by_press_and_keyboard",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::off_in_a_development_build",
+    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::an_update_needed_says_another_device_uses_a_newer_bae",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -3774,16 +3847,6 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 gpui = [
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_on_a_providers_screen_goes_back",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::cancel_hands_back_to_the_caller",
-]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/CloudHomeSetupInteractionTests.swift::cancelOnAProvidersScreenGoesBack",
-]
-reason = "One Mac test presses Cancel in the setup sheet, and the GPUI app also checks Cancel on the S3 form alone."
-
-[[pair]]
-gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::refused_detail_restores_the_stored_choice",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_window_error_tests.rs::an_error_reported_to_the_settings_window_opens_its_alert",
 ]
@@ -3791,69 +3854,6 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsAppearanceTests.swift::refusedDetailRestoresTheStoredChoice",
 ]
 reason = "The GPUI app checks the alert over the Settings window in a test of its own too."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsImportTests.swift::changingImportDestinationShowsThisMac",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_destination_tests.rs::choosing_a_destination_sends_it_once",
-    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::changing_import_destination_shows_this_computer",
-]
-reason = "The Mac's name says this Mac, and the GPUI app says this computer and checks the picker in a test of its own."
-
-[[pair]]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs::pausing_uploads_shows_the_uploads_badge",
-    "apps/bae-gpui/app-host/tests/settings/settings/settings_sidebar_tests.rs::paused_uploads_mark_transfers_in_the_sidebar",
-]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/MacSettingsTransfersTests.swift::pausingUploadsShowsTheUploadsBadge",
-]
-reason = "The GPUI app also checks the badge's words for a screen reader in a test of its own."
-
-[[pair]]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::replace_key_runs_its_action_once",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::replace_key_opens_the_key_sheet",
-]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::replaceKeyOpensTheKeySheet",
-]
-reason = "One Mac test presses the button on the Sync page, and the GPUI app also checks the button in the cloud home's box alone."
-
-[[pair]]
-gpui = [
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/storage_setup_run_tests.rs::steps_while_running",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_again_connects_the_recorded_storage",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_runs_through_its_setup",
-]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::signInRunsThroughItsSetup",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageReconnectionTests.swift::stepsWhileRunning",
-]
-reason = "The two apps split these cases into tests differently."
-
-[[pair]]
-gpui = [
-    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::the_sync_row_asks_the_caller_for_its_page",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sync_opens_the_page",
-]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::syncOpensThePage",
-]
-reason = "One Mac test opens the page from its row, and the GPUI app also checks the row on a pane alone."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::updateNeededNamesTheOtherDeviceAndOffersUpdate",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::by_press_and_keyboard",
-    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::update_needed_names_the_other_device_and_offers_update::off_in_a_development_build",
-    "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::an_update_needed_says_another_device_uses_a_newer_bae",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -4902,7 +4902,7 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::inviteWaitsForTheSetupsStorage",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportListAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::aRowThatLeavesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheEndACountBeforeItsRowsKeepsTheTopRow",
@@ -4910,8 +4910,8 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
-    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
+    "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
 ]
