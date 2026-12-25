@@ -359,6 +359,21 @@ async fn opens_change_cover(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn unlink_describes_what_it_does(_cx: &mut TestAppContext) {
+    let mut editor =
+        SavedEditor::open(linked_form(), |_, edit| panic!("nothing changes, not {edit:?}")).await;
+    editor.window.input.activate_accessibility();
+    editor.window.app.settle().unwrap();
+    let unlink = editor.window.input.accessible_node("Button", "Unlink");
+    assert_eq!(
+        unlink["aria"]["description"],
+        "Stop linking the release to these catalog records. The metadata stays as it is.",
+        "{unlink}"
+    );
+    editor.finish();
+}
+
+#[gpui::test]
 async fn unlinks_records(_cx: &mut TestAppContext) {
     let mut editor = SavedEditor::open(linked_form(), |before, edit| {
         assert!(matches!(edit, FakeReleaseEdit::Change(ReleaseFormChange::Unlinked)), "{edit:?}");

@@ -128,6 +128,19 @@ async fn items_keep_their_mark_and_disabled_state(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn an_item_describes_its_second_line_and_its_keys(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let mut item = GpuiMenuItem::new("Discogs", |_, _| {});
+    item.detail = Some(MenuDetail::Text("Juno Vale".into()));
+    item.shortcut = Some("Ctrl+D".into());
+    stage.menu_under_opener(vec![MenuEntry::Item(item)]);
+    let line = stage.node("MenuItemRadio", "Discogs").expect("the line is in the tree");
+    assert_eq!(line["aria"]["description"], "Juno Vale", "{line}");
+    assert_eq!(line["aria"]["keyboard_shortcut"], "Ctrl+D", "{line}");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn face_height_follows_the_window(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();

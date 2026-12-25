@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgeImportCounts, BridgeScanningFolder,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control, OnReturn},
+    control::{Control, OnReturn},
     shot_elements::{shot_painted_text, shot_text},
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
@@ -194,7 +194,8 @@ impl RunningWorkDetails {
             |_, _, _| (),
             cx,
         );
-        let form = ProgressLineForm::Sized { width: DETAILS_WIDTH, count: Some(detail.into()) };
+        let count = SharedString::from(detail);
+        let form = ProgressLineForm::Sized { width: DETAILS_WIDTH, count: Some(count.clone()) };
         let progress = GpuiProgressLine { phase: label.clone(), form };
         let line = progress.element(bar, theme, window, cx);
         let go = controls.actions.on_go_to_unidentified.clone();
@@ -203,8 +204,8 @@ impl RunningWorkDetails {
         let control = Control::new("import-go-to-unidentified", label, &self.line);
         let view = control
             .element(div().child(line), Role::Button, theme)
-            .aria_description(help.clone())
-            .tooltip(help_tip(help.into(), theme));
+            .aria_value(count)
+            .help_tag(help.into(), theme);
         let line =
             control.pressed_button(view, OnReturn::PassOn, move |window, cx| go(window, cx), cx);
         let cancel = self.cancel_all(

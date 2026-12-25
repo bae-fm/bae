@@ -181,6 +181,22 @@ async fn a_preview_edge_renders_its_row_alone(_cx: &mut TestAppContext) {
     window.finish();
 }
 
+/// A length the source lists is read with what its help tag says of it.
+#[gpui::test]
+async fn a_listed_length_is_described(_cx: &mut TestAppContext) {
+    let mut row = track_row(1);
+    row.listed_length =
+        Some(BridgeDurationClock { negative: false, hours: None, minutes: 3, seconds: 9 });
+    let mut window = open_table(one_side(vec![row]), WIDE, FakePeopleFixtures::default()).await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    let read = window.input.read_aria();
+    let listed = read.iter().find(|node| node["description"] == "Listed length");
+    let listed = listed.unwrap_or_else(|| panic!("the listed length is read: {read:#?}"));
+    assert_eq!((&listed["role"], &listed["value"]), (&"Label".into(), &"3:09".into()));
+    window.finish();
+}
+
 #[gpui::test]
 async fn a_new_answer_keeps_the_focus_the_selection_and_the_top_row(_cx: &mut TestAppContext) {
     let rows: Vec<_> = (1..=30).map(track_row).collect();

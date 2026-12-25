@@ -77,6 +77,7 @@ impl Control {
 
     pub fn element(&self, view: Div, role: Role, theme: GpuiTheme) -> ControlView {
         let debug_id = self.id.to_string();
+        let name = self.label.clone();
         let view = view
             .id(self.id.clone())
             // A focused control takes its keys before the window's shortcuts.
@@ -88,7 +89,7 @@ impl Control {
         let ring =
             self.enabled.then(|| Ring::KeyboardFocus(self.focus.clone(), focus_color(theme)));
         let off_focus = (!self.enabled).then(|| self.focus.clone().tab_stop(false));
-        ControlView { view, ring, off_focus }
+        ControlView { view, name, ring, off_focus }
     }
 
     /// The element of a control that handles its input itself, as the stepper
@@ -217,8 +218,19 @@ impl Control {
 /// it one, which rings it while it has keyboard focus.
 pub struct ControlView {
     view: Stateful<Div>,
+    name: SharedString,
     ring: Option<Ring>,
     off_focus: Option<FocusHandle>,
+}
+
+impl ControlView {
+    /// Give the control a help tag that says `help`, which is also its description to a screen
+    /// reader where the control's name leaves those words out.
+    pub fn help_tag(self, help: SharedString, theme: GpuiTheme) -> Self {
+        let left_out = !self.name.contains(help.as_ref());
+        self.when(left_out, |view| view.aria_description(help.clone()))
+            .tooltip(help_tip(help, theme))
+    }
 }
 
 impl Styled for ControlView {

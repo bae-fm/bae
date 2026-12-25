@@ -5,7 +5,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
     BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverShown, BridgeError, BridgeErrorCategory,
-    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgeReleaseGallery,
+    BridgeGalleryCover, BridgeGalleryGroupKind, BridgeLookupFailure, BridgePictureName,
+    BridgeReleaseGallery,
 };
 use bae_gpui_fake_core::{FakeBridgeHost, FakeDetailAnswers};
 use bae_gpui_import_confirmation::CoverSheetParts;
@@ -347,6 +348,20 @@ async fn arrows_browse_without_saving(_cx: &mut TestAppContext) {
     );
     assert!(sheet.shows("1 of 2"));
     assert!(sheet.saved.borrow().is_empty());
+    sheet.finish();
+}
+
+/// A picture from the audio's tags says under its name how many files have it.
+#[gpui::test]
+async fn a_tile_describes_its_count_line(_cx: &mut TestAppContext) {
+    let mut embedded = file("back", false);
+    embedded.picture.name =
+        BridgePictureName::Embedded { picture_type: BridgeCoverImageType::Back, file_count: 12 };
+    let mut sheet = CoverSheet::open(vec![file("front", true), embedded]).await;
+    sheet.opened.window.activate_accessibility();
+    sheet.app.settle().expect("the tree is read");
+    let tile = sheet.opened.window.accessible_node("Button", "Back");
+    assert_eq!(tile["aria"]["description"], "12 files", "{tile}");
     sheet.finish();
 }
 

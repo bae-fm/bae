@@ -1,8 +1,9 @@
 //! A catalog still answering a typed search can take a while, so its line spins.
 
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeLookupCatalog, BridgeSearchCards, BridgeSearchQuery,
-    BridgeSearchStatus, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTypedSearchHead,
+    theme::ThemeSpace, BridgeLookupCatalog, BridgeLookupFailure, BridgeSearchCards,
+    BridgeSearchQuery, BridgeSearchStatus, BridgeSourceSearch, BridgeSourceSearchEntry,
+    BridgeTypedSearchHead,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::scroll_search_results;
@@ -47,6 +48,27 @@ async fn searching_catalog_spins(_cx: &mut TestAppContext) {
 
     assert_eq!(stage.spinners(), 0);
     assert_eq!(stage.times_painted("Searching MusicBrainz…"), 0);
+    stage.finish();
+}
+
+/// A catalog that failed a search says why in the help tag of its name.
+#[gpui::test]
+async fn a_failed_catalog_describes_why(_cx: &mut TestAppContext) {
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.press("Open the search", SEARCH_HEADER);
+    let failure = BridgeLookupFailure::Network;
+    stage.answer_search(
+        asked(BridgeSearchStatus::NoMatches),
+        vec![musicbrainz(BridgeSourceSearch::Failed { failure })],
+    );
+    stage.window.input.activate_accessibility();
+    stage.window.app.settle().unwrap();
+
+    let read = stage.window.input.read_aria();
+    let name = read.iter().find(|node| node["role"] == "Label" && node["value"] == "MusicBrainz");
+    let name = name.unwrap_or_else(|| panic!("the catalog's name is read: {read:#?}"));
+    assert_eq!(name["description"], "Could not reach the metadata provider");
     stage.finish();
 }
 

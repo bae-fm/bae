@@ -1,7 +1,11 @@
 use std::any::type_name;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{BridgeDownloadState, BridgeOutputState, BridgeStorageInspectorTransfer};
+use bae_gpui_bae_kit::{
+    BridgeDownloadState, BridgeFileProblem, BridgeFileUpload, BridgeOutputState,
+    BridgePendingReason, BridgePendingWait, BridgeStorageInspectorFile,
+    BridgeStorageInspectorTransfer, BridgeUploadFileState,
+};
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_storage_manager::{GpuiFileRow, GpuiProgressRing};
 use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
@@ -11,6 +15,44 @@ use super::inspector_window::{
     details, export, file, inspector, move_failed, pin, push_share, sending, upload, InspectorTest,
     RELEASE,
 };
+
+/// A waiting file's help tag says why it waits, which its row's name leaves out. A stopped
+/// file's name already says what its help tag does.
+#[gpui::test]
+async fn a_file_row_describes_why_it_waits(_cx: &mut TestAppContext) {
+    let reason = BridgePendingReason {
+        key: "core.pending.reason.storage".into(),
+        detail: None,
+        causes: Vec::new(),
+    };
+    let waiting = BridgeStorageInspectorFile {
+        upload: Some(BridgeFileUpload {
+            file_id: "one".into(),
+            state: BridgeUploadFileState::Waiting,
+            pending: Some(BridgePendingWait { reason }),
+        }),
+        ..file("one")
+    };
+    let stopped = BridgeStorageInspectorFile {
+        problem: Some(BridgeFileProblem::OriginalChanged),
+        ..file("two")
+    };
+    let mut test = InspectorTest::open(inspector(Vec::new(), vec![waiting, stopped])).await;
+    test.view.input.activate_accessibility();
+    test.view.app.settle().unwrap();
+    let mut row = |name: &str| {
+        let rows = test.view.input.read_aria().into_iter();
+        let mut named = rows.filter(|node| {
+            node["role"] == "Button" && node["label"].as_str().is_some_and(|l| l.contains(name))
+        });
+        named.next().expect("the file has a row")
+    };
+    let waiting = row("one.flac");
+    assert!(waiting["description"].is_string(), "{waiting}");
+    let stopped = row("two.flac");
+    assert!(stopped["description"].is_null(), "{stopped}");
+    test.finish();
+}
 
 #[gpui::test]
 async fn a_late_file_answer_shows_nothing(_cx: &mut TestAppContext) {

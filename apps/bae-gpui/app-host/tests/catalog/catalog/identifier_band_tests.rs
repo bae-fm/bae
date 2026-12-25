@@ -173,6 +173,12 @@ async fn a_press_on_retry_asks_the_failed_lookups_again(_cx: &mut TestAppContext
     let run = BridgeIdentifyRun { isrc: isrcs(chip(BridgeChipLook::On, failed)), ..bare_run() };
     let (mut window, edits, retries) = open(run).await;
 
+    // The warning beside Retry says why the lookup failed.
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    let warning = window.input.accessible_node("Image", "Failed");
+    assert_eq!(warning["aria"]["description"], "Could not reach the metadata provider");
+
     window.input("Press Retry", |input| input.click("identifier-isrc-retry"));
 
     assert_eq!(retries.get(), 1);

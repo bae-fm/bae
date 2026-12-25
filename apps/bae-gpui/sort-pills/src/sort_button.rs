@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control, OnReturn},
+    control::{Control, OnReturn},
     shot_elements::{Role as ShotRole, Semantics},
     MenuEntry, MenuKind, MenuOpener, MenuPlacement, MenuRequest, Presentations,
 };
@@ -29,10 +29,8 @@ impl SortButton {
         press: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let view = self
-            .control
-            .element(face, Role::Button, self.theme)
-            .tooltip(help_tip(self.help, self.theme));
+        let view =
+            self.control.element(face, Role::Button, self.theme).help_tag(self.help, self.theme);
         self.control.pressed_button(view, OnReturn::PassOn, press, cx)
     }
 
@@ -52,7 +50,7 @@ impl SortButton {
             .control
             .element(face, Role::Button, self.theme)
             .aria_expanded(opener.is_open(cx))
-            .tooltip(help_tip(self.help, self.theme));
+            .help_tag(self.help, self.theme);
         let record = opener.anchor().record();
         let entries: Rc<[MenuEntry]> = entries.into();
         let button = self.control.action(view, OnReturn::PassOn, move |window, cx| {

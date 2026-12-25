@@ -18,7 +18,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSources};
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control, OnReturn},
+    control::{Control, OnReturn},
     shot_elements::shot_text,
     view_work_counter::ViewWorkCounter,
     AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, MeasuredHeight,
@@ -27,8 +27,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiProgressContainer, GpuiRecordLinks, ProgressLook, ProgressStep};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, AppContext, Context, Empty, Entity, FocusHandle,
-    IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    IntoElement, ParentElement, Render, Role, SharedString, Styled, Window,
 };
 
 use super::ReleaseEditorSetup;
@@ -418,7 +417,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             .when(!self.editable, |words| words.opacity(ThemeOpacity::OFF))
             .child(shot_text(label, cx));
         let unlink = self.commands.unlink.clone();
-        let view = control.element(words, Role::Button, theme).tooltip(help_tip(help, theme));
+        let view = control.element(words, Role::Button, theme).help_tag(help, theme);
         let button = control.pressed_button(
             view,
             OnReturn::PassOn,

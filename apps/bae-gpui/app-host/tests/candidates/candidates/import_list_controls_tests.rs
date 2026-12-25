@@ -68,11 +68,22 @@ async fn cancel_on_running_imports_sends_one_call(_cx: &mut TestAppContext) {
     stage.close();
 }
 
+/// The count the popover's *Identifying* button reads as its value. The button that opened the
+/// popover has the same name, and no description.
+fn identified(stage: &mut Stage<ImportListControls>) -> serde_json::Value {
+    let read = stage.layers.component.input.read_aria().into_iter();
+    let mut described =
+        read.filter(|node| node["description"] == "Go to a candidate still being identified");
+    described.next().expect("the popover has the button")["value"].take()
+}
+
 #[gpui::test]
 async fn the_identifying_popover_goes_to_a_row_and_cancels(_cx: &mut TestAppContext) {
     let mut stage = controls(running(4, 10, 0)).await;
     stage.press(WorkBudget::discrete("open the identifying popover"), "import-identifying");
     assert_eq!(stage.words(), ["Identifying", "4 of 10", "Cancel all"]);
+    stage.node("Button", "Cancel all");
+    assert_eq!(identified(&mut stage), "4 of 10");
 
     stage.press(WorkBudget::discrete("go to a row being identified"), "import-go-to-unidentified");
     assert_eq!(stage.log(), ["go to unidentified"]);

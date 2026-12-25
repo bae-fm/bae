@@ -1,13 +1,13 @@
 use bae_gpui_bae_kit::{theme::GpuiThemeIcon, ImageTurn};
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, symbol, Control, OnReturn},
+    control::{symbol, Control, OnReturn},
     rounded,
     shot_elements::{shot_button, Role as ShotRole, Semantics},
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Context, FocusHandle, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Window,
+    ParentElement, Render, Role, SharedString, Styled, Window,
 };
 
 use crate::{artwork::LoadWords, Artwork, PictureLoad};
@@ -104,7 +104,7 @@ impl Artwork {
                 Role::Button,
                 self.theme,
             )
-            .tooltip(help_tip(help, self.theme));
+            .help_tag(help, self.theme);
         // Enter on the focused tile retries. It does not reach a control that
         // contains the tile.
         let button = control.action(button, OnReturn::PressItself, retry);

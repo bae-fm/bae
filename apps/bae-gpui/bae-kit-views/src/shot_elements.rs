@@ -3,9 +3,9 @@
 use std::{cell::RefCell, rc::Rc};
 
 use gpui::{
-    div, AnyElement, App, Bounds, Div, Element, ElementId, FocusHandle, Global, GlobalElementId,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels,
-    SharedString, Stateful, StatefulInteractiveElement, TextStyle, Window,
+    div, prelude::FluentBuilder, AnyElement, App, Bounds, Div, Element, ElementId, FocusHandle,
+    Global, GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId,
+    ParentElement, Pixels, SharedString, Stateful, StatefulInteractiveElement, TextStyle, Window,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,9 +99,27 @@ pub fn labelled_image(
     graphic: impl IntoElement,
     cx: &App,
 ) -> AnyElement {
+    described_image(id, label, None, graphic, cx)
+}
+
+/// A [`labelled_image`] whose help tag says more than its label, which a screen reader reads as
+/// its description.
+pub fn described_image(
+    id: impl Into<ElementId>,
+    label: SharedString,
+    description: Option<SharedString>,
+    graphic: impl IntoElement,
+    cx: &App,
+) -> AnyElement {
     let mut semantics = Semantics::new(Role::Image, "Image");
     semantics.label = Some(label.to_string());
-    observed(div().id(id).role(gpui::Role::Image).aria_label(label).child(graphic), semantics, cx)
+    let image = div()
+        .id(id)
+        .role(gpui::Role::Image)
+        .aria_label(label)
+        .when_some(description, |image, description| image.aria_description(description))
+        .child(graphic);
+    observed(image, semantics, cx)
 }
 
 /// A div that paints `text` and that a screen reader reads as `text`.

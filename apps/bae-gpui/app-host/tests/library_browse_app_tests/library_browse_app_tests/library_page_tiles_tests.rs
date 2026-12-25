@@ -340,6 +340,7 @@ async fn a_failed_cover_retries_without_opening_the_album(_cx: &mut TestAppConte
     test.fake.answer_image(&source, 170, BridgePictureFit::Cover, refused());
     test.show(vec![entry]);
     assert_eq!(test.image_reads(), 1);
+    assert_eq!(test.button_descriptions(), ["Could not load the image. Click to try again."]);
     test.counted(
         WorkBudget::discrete("Click Retry on a tile")
             .allow_draws(3, "The second refusal changes the visible answer"),

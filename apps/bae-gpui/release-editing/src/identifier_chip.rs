@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::{described_image, shot_text},
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiPopover, KeptMeasure, PopoverPlacement, PopoverRequest, StatusGlyph,
@@ -219,18 +219,22 @@ impl ChipTrailing {
                 .into_any_element(),
             Self::Wait(wait) => wait.element(theme, strings, cx).into_any_element(),
             Self::Failed { failure } => {
-                let warning = StatusGlyph {
+                let glyph = StatusGlyph {
                     tone: StatusTone::Warning,
                     icon: GpuiThemeIcon::SMALL,
                     muted: false,
-                    label: Some(text!(strings, Localizable, "Failed").into_owned().into()),
+                    label: None,
                 };
+                let failed: SharedString =
+                    text!(strings, Localizable, "Failed").into_owned().into();
                 let line = SharedString::from(failure.badge_line(strings));
+                let glyph = glyph.element(theme, cx).map(|glyph| {
+                    described_image("status-glyph", failed, Some(line.clone()), glyph, cx)
+                });
                 let warning = div()
                     .id(SharedString::from(format!("{id}-warning")))
-                    .aria_description(line.clone())
                     .tooltip(help_tip(line, theme))
-                    .children(warning.element(theme, cx));
+                    .children(glyph);
                 let label: SharedString = text!(strings, Localizable, "Retry").into_owned().into();
                 let control =
                     Control::new(SharedString::from(format!("{id}-retry")), label.clone(), focus)
@@ -452,7 +456,7 @@ impl GpuiIdentifierChipView {
         };
         let mut button = control.element(view, Role::Button, theme);
         if let Some(help) = help {
-            button = button.aria_description(help.clone()).tooltip(help_tip(help, theme));
+            button = button.help_tag(help, theme);
         }
         let button = button.children(parts);
         let send = self.actions.edit.clone();

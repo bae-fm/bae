@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeNotAskedReason, BridgeSearchStep, BridgeSignalValueRow,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control, OnReturn},
+    control::{Control, OnReturn},
     leaf,
     view_work_counter::ViewWorkCounter,
     Presentations, StatusChip, WindowAction,
@@ -429,8 +429,7 @@ impl GpuiIdentifierBand {
         let button = control
             .element(div(), Role::Button, theme)
             .aria_expanded(self.lists_catalog_candidates)
-            .aria_description(help.clone())
-            .tooltip(help_tip(help, theme))
+            .help_tag(help, theme)
             .child(chip.element(theme, strings, cx));
         // The button sets what it will do when pressed.
         let expands = !self.lists_catalog_candidates;

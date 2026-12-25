@@ -45,7 +45,11 @@ impl RenderOnce for GpuiMenuPopUp {
             .when(enabled, |view| view.hover(move |style| style.bg(lit)))
             .when(expanded, |view| view.bg(lit))
             .when(!enabled, |view| view.opacity(ThemeOpacity::OFF))
-            .tooltip(help_tip(self.help, self.theme))
+            // A help tag that says the value is heard as the value, not again as a description.
+            .map(|view| match self.help == self.value {
+                true => view.tooltip(help_tip(self.help, self.theme)),
+                false => view.help_tag(self.help, self.theme),
+            })
             .aria_value(self.value.clone())
             .aria_expanded(expanded);
         let mut semantics = Semantics::new(ShotRole::Popup, "combobox");

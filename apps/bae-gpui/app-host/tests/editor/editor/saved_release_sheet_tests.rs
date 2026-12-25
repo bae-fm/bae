@@ -122,6 +122,26 @@ fn on_disc(medium: u32) -> String {
     place(BridgeSheetPlace::On { side: BridgeMediumSide { medium, side: 1 } })
 }
 
+/// The side menu's help tag says what it sets. A file menu's help tag is the file it reads as its
+/// value, so it has no description.
+#[gpui::test]
+async fn a_sheets_menus_describe_what_their_values_leave_out(_cx: &mut TestAppContext) {
+    let mut editor = open().await;
+    editor.window.input.activate_accessibility();
+    editor.window.app.settle().unwrap();
+    let side = editor.window.input.accessible_node("ComboBox", "Side or disc");
+    assert_eq!(
+        side["aria"]["description"],
+        "Which side or disc of the release this sheet’s entries are on",
+        "{side}"
+    );
+    let read = editor.window.input.read_aria();
+    let files: Vec<_> = read.iter().filter(|node| node["label"] == "Audio file").collect();
+    assert!(!files.is_empty(), "{read:#?}");
+    assert!(files.iter().all(|file| file["description"].is_null()), "{files:#?}");
+    editor.finish();
+}
+
 #[gpui::test]
 async fn side_picked_for_a_sheet_shows_in_the_draft(_cx: &mut TestAppContext) {
     let mut editor = open().await;

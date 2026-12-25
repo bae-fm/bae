@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use crate::{
-    control::{help_tip, over, symbol, Control, OnReturn},
+    control::{over, symbol, Control, OnReturn},
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
 };
 
@@ -201,12 +201,10 @@ impl GpuiButton {
             view = view.aria_expanded(expanded);
         }
         if control.enabled {
-            let tip = self.help.clone().or_else(|| {
+            let tip = self.help.or_else(|| {
                 matches!(self.kind, ButtonKind::Icon(_)).then(|| control.label.clone())
             });
-            view = view
-                .when_some(self.help, |view, help| view.aria_description(help))
-                .when_some(tip, |view, tip| view.tooltip(help_tip(tip, theme)));
+            view = view.when_some(tip, |view, tip| view.help_tag(tip, theme));
         }
         let mut semantics = Semantics::new(
             if matches!(activation, ButtonAction::Menu { .. }) {

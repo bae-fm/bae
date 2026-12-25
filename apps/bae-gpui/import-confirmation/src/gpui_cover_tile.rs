@@ -108,7 +108,7 @@ impl GpuiCoverTile {
             .gap(ThemeSpace::INLINE)
             .child(framed)
             .child(title)
-            .children(count_line.map(|line| {
+            .children(count_line.clone().map(|line| {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
@@ -127,6 +127,7 @@ impl GpuiCoverTile {
         let view = control
             .element(div().flex_none().child(pressed), Role::Button, theme)
             .aria_selected(selected)
+            .when_some(count_line, |view, line| view.aria_description(line))
             .tooltip(help_tip(name, theme));
         let mut semantics = Semantics::new(ShotRole::Button, "Button");
         semantics.label = Some(control.label.to_string());

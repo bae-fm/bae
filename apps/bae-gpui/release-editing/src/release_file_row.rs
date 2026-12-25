@@ -12,12 +12,12 @@ use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
     shot_elements::shot_text,
-    StatusGlyph, WindowAction,
+    spoken_row_name, StatusGlyph, WindowAction,
 };
 use bae_gpui_components::{cut_words, LineCut};
 use gpui::{
     div, prelude::FluentBuilder, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce,
-    Role, SharedString, Styled, Window,
+    Role, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 use crate::source_audition_button::{SourceAudition, SourceAuditionButton};
@@ -62,6 +62,9 @@ impl RenderOnce for GpuiReleaseFileRow {
             GpuiThemeColor::TEXT_PRIMARY,
             cx,
         );
+        // What the row shows beside its name, which the button of a row that opens leaves out.
+        let beside_name =
+            spoken_row_name([self.damage.as_ref(), Some(&self.size)], self.strings.read(cx));
         let damage = self.damage.map(|damage| {
             let glyph = StatusGlyph {
                 tone: StatusTone::Warning,
@@ -115,6 +118,7 @@ impl RenderOnce for GpuiReleaseFileRow {
                 let control = Control::new(self.id, self.name, &focus).enabled(enabled);
                 let view = control
                     .element(content, Role::Button, theme)
+                    .aria_description(beside_name)
                     .when(!enabled, |view| view.opacity(ThemeOpacity::OFF));
                 control.pressed_button(
                     view,

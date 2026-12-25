@@ -68,6 +68,11 @@ async fn the_pill_names_its_field_and_descending_direction(_cx: &mut TestAppCont
     let mut window = sort_row("en-US").await;
     let buttons = names(&mut window, "Button");
     assert!(buttons.iter().any(|name| name == "Descending"), "{buttons:?}");
+    // Each button's help tag says what a press does, which its name leaves out.
+    let field = window.component.input.accessible_node("Button", "Date added");
+    assert_eq!(field["aria"]["description"], "Change sort field", "{field}");
+    let arrow = window.component.input.accessible_node("Button", "Descending");
+    assert_eq!(arrow["aria"]["description"], "Sort ascending", "{arrow}");
     press(&mut window, "sort-field-dateAdded");
     let listed = names(&mut window, "MenuItemRadio");
     assert_eq!(listed, ["Title", "Artist", "Year", "Date added"]);

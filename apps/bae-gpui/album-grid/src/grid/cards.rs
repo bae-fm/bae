@@ -737,6 +737,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             )
             .aria_selected(selected)
             .aria_expanded(open)
+            .when(appearance.primary_release_unplayable, |view| {
+                view.aria_description(elsewhere.clone())
+            })
             .on_hover(cx.listener(move |grid, over: &bool, _, cx| {
                 if *over {
                     grid.hovered = Some(hovered.clone());

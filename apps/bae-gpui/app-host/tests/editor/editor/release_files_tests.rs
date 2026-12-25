@@ -191,6 +191,18 @@ async fn a_row_with_a_play_button_keeps_its_own_height(_cx: &mut TestAppContext)
     fixture.finish();
 }
 
+/// A document's row is a button named by the file, which also shows the file's size.
+#[gpui::test]
+async fn a_row_that_opens_describes_its_size(_cx: &mut TestAppContext) {
+    let files = vec![file("a.log", BridgeMappingRole::Document)];
+    let mut fixture = open(files, Files::skipped_folder).await;
+    fixture.input.activate_accessibility();
+    fixture.app.settle().unwrap();
+    let row = fixture.input.accessible_node("Button", "a.log");
+    assert_eq!(row["aria"]["description"], "4 KB", "{row}");
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn plays_and_stops_a_folder_file(_cx: &mut TestAppContext) {
     let target = BridgePreviewTarget {

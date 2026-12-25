@@ -268,11 +268,16 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
         let row = self.shown.read(cx);
         let listed = row.listed_length.map(|listed| {
             let strings = self.setup.people.strings().read(cx);
-            let help = text!(strings, Core, "ui.import.mapping.listed_length").into_owned();
-            self.clock(listed, theme, cx)
+            let help: SharedString =
+                text!(strings, Core, "ui.import.mapping.listed_length").into_owned().into();
+            let words = strings.desktop_duration(listed);
+            number(words.clone(), theme, cx)
                 .text_color(theme.color(GpuiThemeColor::WARNING))
                 .id("track-listed-length")
-                .tooltip(help_tip(help.into(), theme))
+                .role(Role::Label)
+                .aria_value(words)
+                .aria_description(help.clone())
+                .tooltip(help_tip(help, theme))
         });
         let direction = self.setup.stack.read(cx).direction(cx);
         // The length stands against the table's trailing edge.

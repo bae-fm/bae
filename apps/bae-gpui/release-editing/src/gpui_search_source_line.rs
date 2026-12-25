@@ -82,8 +82,10 @@ impl GpuiSearchSourceLine<'_> {
                 let retry = control.pressed_button(word, OnReturn::PassOn, retry, cx);
                 line.children(failed)
                     .child(
-                        detail(self.catalog)
+                        detail(self.catalog.clone())
                             .id((self.id, "catalog"))
+                            .role(Role::Label)
+                            .aria_value(self.catalog)
                             .aria_description(reason.clone())
                             .tooltip(help_tip(reason, theme)),
                     )

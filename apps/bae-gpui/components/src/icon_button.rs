@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeOpacity, ThemeRadius, ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, over, symbol, Control},
+    control::{over, symbol, Control},
     shot_elements::{Role as ShotRole, Semantics},
     ButtonAction, ButtonSize,
 };
@@ -188,11 +188,7 @@ impl GpuiIconButton {
             view = view.aria_value(value.clone());
         }
         if control.enabled {
-            view = view
-                .when_some(help.as_ref().filter(|text| **text != control.label), |view, help| {
-                    view.aria_description(help.clone())
-                })
-                .tooltip(help_tip(help.unwrap_or_else(|| control.label.clone()), theme));
+            view = view.help_tag(help.unwrap_or_else(|| control.label.clone()), theme);
         }
         let mut semantics =
             Semantics::new(if menu { ShotRole::Popup } else { ShotRole::Button }, "Button");

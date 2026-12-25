@@ -1,14 +1,13 @@
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
-    control::{help_tip, Control, OnReturn},
+    control::{Control, OnReturn},
     focus::kept_focus,
     shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
     WindowAction,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
-    ParentElement, RenderOnce, Rgba, Role, SharedString, StatefulInteractiveElement, Styled,
-    Window,
+    ParentElement, RenderOnce, Rgba, Role, SharedString, Styled, Window,
 };
 
 /// Words that open a page: in the color of the text around them, or in `tint`,
@@ -97,9 +96,8 @@ fn words_control(
     let LinkControl { id, name, help, view, theme, open } = words;
     let focus = kept_focus(id.clone(), window, cx);
     let control = Control::new(id, name, &focus);
-    let view = control.element(view, role, theme).when_some(help, |view, help| {
-        view.aria_description(help.clone()).tooltip(help_tip(help, theme))
-    });
+    let view =
+        control.element(view, role, theme).when_some(help, |view, help| view.help_tag(help, theme));
     let mut semantics = Semantics::new(shot_role, element);
     semantics.label = Some(control.label.to_string());
     shot_button(

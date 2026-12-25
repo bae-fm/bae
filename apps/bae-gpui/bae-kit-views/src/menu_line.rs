@@ -9,7 +9,8 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     accesskit::Toggled, div, prelude::FluentBuilder, px, AnyElement, App, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Role, Stateful, StatefulInteractiveElement, Styled,
+    IntoElement, ParentElement, Pixels, Role, SharedString, Stateful, StatefulInteractiveElement,
+    Styled,
 };
 
 use crate::{
@@ -193,6 +194,8 @@ pub(crate) fn menu_line(
                 .role(Role::MenuItemRadio)
                 .aria_label(item.title.clone())
                 .aria_toggled(if item.checked { Toggled::True } else { Toggled::False })
+                .when_some(detail_words(detail), |view, words| view.aria_description(words))
+                .when_some(item.shortcut.clone(), |view, keys| view.aria_keyshortcuts(keys))
                 .when(on, |view| view.aria_active_descendant().aria_selected(true));
             MenuLine::Control {
                 view,
@@ -253,6 +256,15 @@ pub(crate) fn menu_line(
                 semantics: semantics("menuitem", true),
             }
         }
+    }
+}
+
+/// The words of an item's second line, which its name leaves out. A line still being read has
+/// none.
+fn detail_words(detail: Option<&MenuDetail>) -> Option<SharedString> {
+    match detail? {
+        MenuDetail::Text(words) => Some(words.clone()),
+        MenuDetail::Reading => None,
     }
 }
 
