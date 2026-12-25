@@ -110,7 +110,7 @@ extension QueueTableTests {
             )
 
             // The write returns with the lane as it was.
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == before)
         }
@@ -151,7 +151,7 @@ extension QueueTableTests {
             // The table moves the row on its own layer: no row's body runs
             // again.
             #expect(try Self.bodies(recorder) == bodies)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -200,7 +200,7 @@ extension QueueTableTests {
             #expect(
                 try Self.bodies(recorder) == [bodies[0] + 1, bodies[1]]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -251,7 +251,7 @@ extension QueueTableTests {
             order.insert(moved, at: 42)
             context.items = order
             try await SnapshotTestSupport.settle(host)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == dropped)
         }
@@ -290,7 +290,7 @@ extension QueueTableTests {
             let remove = try Self.removeButtons(in: window)
             #expect(remove.count == 1)
 
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
 
             #expect(try Self.placedEntries(of: table) == rows)
@@ -327,7 +327,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["u-0 \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 

@@ -31,7 +31,6 @@ struct QueueTableTests {
         let calls = Calls()
         let recorder = MotionRecorder()
         let holds = HoldRecorder()
-        let commands = UnansweredCount()
         let items = Array(PreviewData.queueEntries.prefix(3))
         try await AppHostedWindow.with(
             LaneTable(
@@ -40,8 +39,7 @@ struct QueueTableTests {
                 holds: holds,
                 calls: calls,
                 recorder: recorder
-            )
-            .environment(\.commandCount, commands),
+            ),
             in: .stores,
             size: Self.size
         ) { _, host in
@@ -64,12 +62,10 @@ struct QueueTableTests {
             // again, and no heading's.
             #expect(try Self.bodies(recorder) == before)
             try await Wait.until { holds.held == [0, 1] }
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             try await Wait.until { holds.held == [0, 1, 2] }
-            // The place held again stays held, and the command has ended.
-            try await Wait.until { commands.value == 0 }
         }
     }
 
@@ -269,7 +265,7 @@ struct QueueTableTests {
                 try Self.shownEntries(of: table, rows: 1...2) == shownBefore
             )
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 }

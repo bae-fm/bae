@@ -56,7 +56,7 @@ extension QueueTableTests {
             // The table moves the row on its own layer: no row's body runs
             // again.
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -94,7 +94,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[1].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -130,7 +130,7 @@ extension QueueTableTests {
             #expect(table.numberOfRows == 5)
             #expect(try Self.shownEntries(of: table, rows: 1...4) == held)
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -164,7 +164,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -197,7 +197,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -239,7 +239,7 @@ extension QueueTableTests {
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
             // The held rows stay as drawn until the write returns.
             #expect(try Self.bodies(recorder) == before)
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 5)
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
@@ -256,15 +256,13 @@ extension QueueTableTests {
     @Test("a row removed during a move stays away", AppHost.foreground)
     func aRowRemovedDuringAMoveStaysAway() async throws {
         let calls = Calls()
-        let commands = UnansweredCount()
         let items = Array(PreviewData.queueEntries.prefix(4))
         let context = Lane(items)
         context.unread = [3]
         try await Self.withLaneTable(
             manual: Lane([]),
             context: context,
-            calls: calls,
-            commands: commands
+            calls: calls
         ) { table, host, recorder in
             let payload = try #require(
                 try Self.startDrag(of: table, row: 1)
@@ -292,7 +290,7 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             await calls.removalWrites.open()
             // The move's command is the one still out.
-            try await Wait.until { commands.value == 1 }
+            try await Wait.until { calls.commands.value == 1 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(try Self.shownEntries(of: table, rows: 1...2) == left)
@@ -302,7 +300,7 @@ extension QueueTableTests {
             #expect(try Self.bodies(recorder) == before)
 
             await calls.reorderWrites.open()
-            try await Wait.until { commands.value == 0 }
+            try await Wait.until { calls.commands.value == 0 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(
@@ -345,7 +343,7 @@ extension QueueTableTests {
                     items[1].id, items[2].id, items[0].id, items[3].id,
                 ]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(
@@ -388,7 +386,7 @@ extension QueueTableTests {
                     items[1].id, items[0].id, items[2].id, items[3].id,
                 ]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -467,7 +465,7 @@ extension QueueTableTests {
                 try Self.shownEntries(of: table, rows: (rows - 3)...(rows - 1))
                     == [items[2].id, items[1].id, items[3].id]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -565,7 +563,7 @@ extension QueueTableTests {
                     items[0].id, items[2].id,
                 ]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 2)
             #expect(
@@ -657,7 +655,7 @@ extension QueueTableTests {
             try await Wait.until { !calls.reorders.all.isEmpty }
             let gap = BridgeQueueGap.above(entryId: items[0].id)
             #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
         }
     }
 
@@ -686,7 +684,7 @@ extension QueueTableTests {
                     items[1].id, items[0].id, items[2].id, items[3].id,
                 ]
             )
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(

@@ -26,10 +26,16 @@ extension QueueTableTests {
         /// Each holds its writes until it opens.
         let removalWrites = FetchGate()
         let reorderWrites = FetchGate()
+        /// The commands that the hosted table runs.
+        let commands = UnansweredCount()
 
-        func releaseWrites() async {
+        /// Lets the held writes return, and waits for their commands to end: a
+        /// released write resumes off the main thread, which a settle does not
+        /// cover.
+        func releaseWrites() async throws {
             await removalWrites.open()
             await reorderWrites.open()
+            try await Wait.until { commands.value == 0 }
         }
     }
 
@@ -74,6 +80,7 @@ extension QueueTableTests {
             fit: { _ in }
         )
         .motionRecorder(recorder)
+        .environment(\.commandCount, calls.commands)
     }
 
     /// The lane `id` with every entry of `items` read.
@@ -291,7 +298,6 @@ extension QueueTableTests {
         manual: Lane,
         context: Lane? = nil,
         calls: Calls,
-        commands: UnansweredCount? = nil,
         _ test:
             @MainActor (
                 _ table: QueueNSTableView,
@@ -306,8 +312,7 @@ extension QueueTableTests {
                 context: context,
                 calls: calls,
                 recorder: recorder
-            )
-            .environment(\.commandCount, commands),
+            ),
             in: .stores,
             size: size
         ) { _, host in

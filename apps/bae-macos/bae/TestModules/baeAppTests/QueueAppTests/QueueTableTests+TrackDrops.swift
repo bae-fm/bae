@@ -92,7 +92,7 @@ extension QueueTableTests {
             #expect(calls.inserts.all == ["\(trackIds) 1"])
             // Core's rows have the tracks and no removed entry.
             manual.items = [items[1]] + added + [items[2]]
-            await calls.releaseWrites()
+            try await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(
                 try Self.shownEntries(of: table, rows: 1...4)
