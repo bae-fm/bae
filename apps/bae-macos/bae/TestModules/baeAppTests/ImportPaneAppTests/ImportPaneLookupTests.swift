@@ -90,11 +90,7 @@ struct ImportPaneLookupTests {
             }
         } _: { run in
             try await run.withKeyFocus {
-                try await Self.fillSearchForm(in: run)
-                try HostedInput.keyDown(.return, in: run.window)
-                try await run.settled("the search to list its releases") {
-                    run.calls("import.startCandidateSearch").count == 1
-                }
+                try await Self.listReleases(in: run)
                 let pressing = try Self.pressing("6006-2", in: run)
                 let over = try await run.overBudget(
                     .importPane(.pickPressing),
