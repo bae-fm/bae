@@ -17,8 +17,8 @@ extension BridgeCatalogApplyStep: ProgressStep {
 
 /// How a call's step shows. `line` is the name over its bar in a pane or
 /// sheet, left-aligned in primary text. `stage` is the line of a screen the
-/// call fills: the name centred over the bar in primary text. `note` is the
-/// name alone, as a row's note.
+/// call fills: the name over the bar in primary text, with what the screen
+/// shows between steps centred. `note` is the name alone, as a row's note.
 public enum StepProgressLook {
     case line
     case stage
@@ -271,7 +271,7 @@ public struct MacProgressContainer<Step: ProgressStep, Idle: View>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: look == .stage ? .center : .leading, spacing: 0) {
             if !stepping || steps == nil {
                 idle
             }
