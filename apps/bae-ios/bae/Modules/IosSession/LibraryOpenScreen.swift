@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import IosComponents
 import IosLibrary
 import IosPeople
 import IosPlayback
