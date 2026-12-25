@@ -223,6 +223,7 @@ fn finishing_offers_no_cancel(cx: &mut TestAppContext) {
     });
 
     test.finish_sign_in(cx);
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
     assert_eq!(*test.ends.borrow(), [Err(error)]);
     test.check("Finish a storage setup past its point of no return");
 }
@@ -240,6 +241,7 @@ fn leaving_during_a_cancel_reports_no_failure(cx: &mut TestAppContext) {
     test.model.read_with(cx, |model, _| assert!(!model.is_running()));
     test.settling.wait(cx, |_| test.count.value()).unwrap();
     assert_eq!(test.count.value(), 0, "the dropped run is counted no longer");
+    test.model.read_with(cx, |model, _| assert!(!model.is_running()));
     assert!(test.ends.borrow().is_empty());
     test.check("Leave a storage setup while its cancel is under way");
 }

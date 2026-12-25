@@ -40,6 +40,7 @@ fn a_state_is_worded_from_cores_keys() {
 
     assert_eq!(shown.status_line(&strings), "Waiting to sync");
     assert_eq!(shown.status_tone(), StatusTone::Warning);
+    assert_eq!(shown.cause_line(&strings).as_deref(), Some("Dropbox asked bae to slow down."));
     let countdown = shown.cause_countdown().expect("a provider's wait counts down");
     assert_eq!(countdown.line(now, &strings), "Resuming in 42 seconds.");
     let almost = resumes - Duration::from_millis(500);
