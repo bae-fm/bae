@@ -34,8 +34,11 @@ const BESIDE: f32 = 2.;
 /// The width of [`column`].
 const COLUMN: f32 = 200.;
 
+/// The color of a box whose edges a test reads.
+const MARK: u32 = 0xff00ff;
+
 fn marked() -> Background {
-    rgb(0xff00ff).into()
+    rgb(MARK).into()
 }
 
 fn theme() -> GpuiTheme {
@@ -44,7 +47,7 @@ fn theme() -> GpuiTheme {
 
 /// `text` in a column wider than it, whose colored box shows where the column's edges are.
 fn column(text: impl IntoElement) -> Div {
-    GpuiThemeTextStyle::BODY.styled_div(true).w(px(COLUMN)).bg(rgb(0xff00ff)).child(text)
+    GpuiThemeTextStyle::BODY.styled_div(true).w(px(COLUMN)).bg(marked()).child(text)
 }
 
 /// `view` in a parent that centers its own text.
