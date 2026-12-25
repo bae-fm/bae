@@ -1,4 +1,7 @@
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
@@ -43,6 +46,8 @@ struct FieldWindow {
     root: FocusHandle,
     field: Entity<AutocompleteTextField>,
     endings: Rc<Cell<usize>>,
+    /// The text the field's owner read after each edit the field told it of.
+    told: Rc<RefCell<Vec<String>>>,
 }
 
 impl Render for FieldWindow {
@@ -66,6 +71,8 @@ trait FieldTests {
     fn focus_and_type(&mut self, text: &str);
     /// The field's text and its selection in UTF-16 units.
     fn contents(&self) -> (String, std::ops::Range<usize>);
+    /// The text the field last told its owner.
+    fn told(&self) -> String;
     fn focused(&self) -> bool;
 }
 
@@ -78,13 +85,18 @@ impl FieldTests for ComponentWindow<FieldWindow> {
             let field = album_field(value, suggestions, theme, window, cx);
             let endings = Rc::new(Cell::new(0));
             let counted = endings.clone();
-            cx.subscribe(&field, move |_, _, event, _| {
-                if let EditorEvent::Blurred = event {
-                    counted.set(counted.get() + 1);
+            let told = Rc::new(RefCell::new(Vec::new()));
+            let records = told.clone();
+            cx.subscribe(&field, move |_, field, event, cx| match event {
+                EditorEvent::Blurred => counted.set(counted.get() + 1),
+                EditorEvent::Edited { .. } => {
+                    let text = field.read(cx).editor().read(cx).text().to_owned();
+                    records.borrow_mut().push(text);
                 }
+                EditorEvent::Submitted | EditorEvent::Escaped => {}
             })
             .detach();
-            FieldWindow { root, field, endings }
+            FieldWindow { root, field, endings, told }
         })
         .await
     }
@@ -122,6 +134,12 @@ impl FieldTests for ComponentWindow<FieldWindow> {
             .unwrap()
     }
 
+    fn told(&self) -> String {
+        let told = self.app.cx.read(|cx| self.window.read(cx).unwrap().told.clone());
+        let last = told.borrow().last().cloned();
+        last.expect("the field told its owner of an edit")
+    }
+
     fn focused(&self) -> bool {
         let editor = self.editor();
         let window = self.window;
@@ -152,12 +170,17 @@ async fn utf16_shorter_completion_does_not_crash(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn deleting_part_of_a_completion_completes_nothing(_cx: &mut TestAppContext) {
-    let mut fixture = ComponentWindow::with_field("", &["Copper Sky"]).await;
-    fixture.complete("Cop");
-    assert_eq!(fixture.contents(), ("Copper Sky".to_owned(), 3..10));
+    let mut fixture = ComponentWindow::with_field("", &["abcde"]).await;
+    fixture.focus_and_type("ab");
+    assert_eq!(fixture.contents(), ("abcde".to_owned(), 2..5));
     fixture.input("Move to the end of the field", |window| window.shortcut("end"));
     fixture.input("Delete the last letter", |window| window.shortcut("backspace"));
-    assert_eq!(fixture.contents(), ("Copper Sk".to_owned(), 9..9));
+    assert_eq!(fixture.contents(), ("abcd".to_owned(), 4..4));
+    assert_eq!(fixture.told(), "abcd");
+    fixture.input("Delete the next letter", |window| window.shortcut("backspace"));
+    fixture.type_keys("Type the next letter", "d");
+    assert_eq!(fixture.contents(), ("abcde".to_owned(), 4..5));
+    assert_eq!(fixture.told(), "abcde");
     fixture.finish();
 }
 
@@ -178,8 +201,10 @@ async fn undoing_a_deletion_completes_nothing(_cx: &mut TestAppContext) {
     assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
     fixture.input("Undo the deletion", |window| window.shortcut("ctrl-z"));
     assert_eq!(fixture.contents(), ("abc".to_owned(), 3..3));
+    assert_eq!(fixture.told(), "abc");
     fixture.input("Redo the deletion", |window| window.shortcut("ctrl-shift-z"));
     assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
+    assert_eq!(fixture.told(), "ab");
     fixture.finish();
 }
 
@@ -190,8 +215,10 @@ async fn undoing_a_completed_word_empties_the_field(_cx: &mut TestAppContext) {
     assert_eq!(fixture.contents(), ("abcd".to_owned(), 2..4));
     fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
     assert_eq!(fixture.contents().0, "");
+    assert_eq!(fixture.told(), "");
     fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
     assert_eq!(fixture.contents().0, "abcd");
+    assert_eq!(fixture.told(), "abcd");
     fixture.finish();
 }
 
@@ -201,11 +228,13 @@ async fn redoing_typed_text_completes_nothing(_cx: &mut TestAppContext) {
     fixture.focus_and_type("ab");
     fixture.input("Undo the typing", |window| window.shortcut("ctrl-z"));
     assert_eq!(fixture.contents().0, "");
+    assert_eq!(fixture.told(), "");
     fixture.update("A suggestion arrives", |view, _, cx| {
         view.field.update(cx, |field, _| field.set_suggestions(vec!["abcd".to_owned()]));
     });
     fixture.input("Redo the typing", |window| window.shortcut("ctrl-shift-z"));
     assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
+    assert_eq!(fixture.told(), "ab");
     fixture.finish();
 }
 
