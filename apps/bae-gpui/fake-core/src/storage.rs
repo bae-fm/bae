@@ -2,9 +2,10 @@ use std::sync::{Arc, Mutex};
 
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFile, BridgeImportFastValueChange, BridgeReleaseFilesRequest,
-    BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeStorageInspector,
+    BridgeReleaseQueueRun, BridgeReleaseStorageBand, BridgeSortDirection, BridgeStorageInspector,
     BridgeStorageListExtension, BridgeStorageListRelease, BridgeStorageRow, BridgeStorageSelection,
-    BridgeTransfersFastValueChange, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
+    BridgeStorageSort, BridgeStorageSortField, BridgeTransfersFastValueChange,
+    BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit_services::{
     KeyedDetailDelivery, KeyedDetailQuery, LibraryListCount, StorageListRequest,
@@ -340,12 +341,15 @@ impl FakeStorage {
             ids: Box::new(move |filter, search| {
                 let fixture = ids.clone();
                 Box::pin(async move {
-                    fixture
-                        .line
-                        .call("storage_ids", &format!("{filter:?}, {search:?}"), || {
-                            Ok(fixture.rows.iter().map(|row| row.release.id.clone()).collect())
-                        })
-                        .await
+                    let arguments = format!("{filter:?}, {search:?}");
+                    // The releases the list shows, in any sort: the store keeps them as a set.
+                    let sort = BridgeStorageSort {
+                        field: BridgeStorageSortField::AlbumTitle,
+                        direction: BridgeSortDirection::Ascending,
+                    };
+                    let listed = fixture.listed(&StorageListRequest { filter, sort, search });
+                    let ids = listed.into_iter().map(|row| row.release.id).collect();
+                    fixture.line.call("storage_ids", &arguments, || Ok(ids)).await
                 })
             }),
             upload_queue: Box::new(move || {
