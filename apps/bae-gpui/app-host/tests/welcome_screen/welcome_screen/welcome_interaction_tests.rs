@@ -116,6 +116,48 @@ async fn cancel_creation_returns_to_welcome(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// Core runs a creation to its end, so the step offers no way out while it runs.
+#[gpui::test]
+async fn cancel_is_off_while_the_library_is_created(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::empty_device();
+    host.queue_creation(Ok(Arc::new(FakeLibrary::new("new-library"))));
+    let mut app = welcome(host).await;
+    open_name_step(&mut app);
+    app.window.type_text("Nora");
+    app.host.line.hold("create_library");
+    app.window.click("welcome-create-confirm");
+    app.settle().unwrap();
+    assert!(!enabled(&mut app.window, "Cancel"));
+    app.interaction(WorkBudget::discrete("Press Escape while the library is created"), |window| {
+        window.shortcut("escape")
+    });
+    assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
+    app.host.line.release("create_library");
+    app.settle().unwrap();
+    assert_eq!(calls(&app, "open").len(), 1);
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_failed_creation_turns_cancel_on(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::empty_device();
+    let error = diagnostic(BridgeErrorCategory::Internal, "The fixture cannot create it");
+    host.queue_creation(Err(error));
+    let mut app = welcome(host).await;
+    open_name_step(&mut app);
+    app.window.type_text("Nora");
+    app.window.click("welcome-create-confirm");
+    app.settle().unwrap();
+    assert!(enabled(&mut app.window, "Cancel"));
+    app.interaction(
+        WorkBudget::discrete("Cancel a failed library creation")
+            .allow_draws(3, "The home draws its logo again when it comes back"),
+        |window| window.click("welcome-cancel"),
+    );
+    assert!(app.window.visual.debug_bounds("welcome-create").is_some());
+    app.finish();
+}
+
 #[gpui::test]
 async fn typing_a_name_turns_on_create(_cx: &mut TestAppContext) {
     let host = FakeBridgeHost::empty_device();

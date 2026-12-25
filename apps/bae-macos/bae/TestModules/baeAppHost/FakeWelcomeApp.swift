@@ -24,6 +24,9 @@ struct FakeWelcomeApp {
     var libraryIsOpen: Bool { delegate.hasShell }
     var libraryChange: String? { delegate.libraryChange }
 
+    /// Runs the File menu's New Library….
+    func chooseNewLibrary() { delegate.newLibrary(nil) }
+
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,

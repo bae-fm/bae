@@ -15,7 +15,7 @@ import Testing
 @MainActor
 @Suite("The welcome screen", .serialized)
 struct WelcomeInteractionTests {
-    private static let library = BridgeLibrary.fake(name: "Home library")
+    static let library = BridgeLibrary.fake(name: "Home library")
     private static let otherLibrary = BridgeLibrary.fake(
         id: "other-library",
         name: "Other library"
@@ -41,53 +41,6 @@ struct WelcomeInteractionTests {
             )
         )
     )
-
-    @Test("Typing a name turns on Create")
-    func typingANameTurnsOnCreate() async throws {
-        try await WelcomeWindow.with { welcome in
-            try welcome.press("Create new library…")
-            try await welcome.settle()
-            try await welcome.withKeyFocus {
-                try await welcome.count(.typeCreatorName) {
-                    try welcome.type("N")
-                }
-            }
-            #expect(try welcome.fieldValues().contains("N"))
-            #expect(try welcome.control("Create")?.enabled == true)
-        }
-    }
-
-    @Test("Cancel returns from the name step to the welcome")
-    func cancelCreationReturnsToWelcome() async throws {
-        try await WelcomeWindow.with { welcome in
-            try welcome.press("Create new library…")
-            try await welcome.settle()
-            try await welcome.countPress(.cancelLibraryCreation, "Cancel")
-            #expect(try welcome.control("Create new library…") != nil)
-            #expect(try !welcome.shows("Start a new library"))
-            welcome.expectChooserReads()
-        }
-    }
-
-    @Test("Create sends the name to core and opens the new library")
-    func createOpensTheNewLibrary() async throws {
-        try await WelcomeWindow.with { welcome in
-            try welcome.press("Create new library…")
-            try await welcome.settle()
-            try await welcome.withKeyFocus {
-                try welcome.type("Nora")
-                try await welcome.settle()
-            }
-            try await welcome.countPress(.createWelcomeLibrary, "Create") {
-                welcome.app.libraryIsOpen
-            }
-            #expect(
-                welcome.calls("createLibrary") == ["nil, Nora, Test Mac, setup"]
-            )
-            #expect(welcome.calls("openOpenedLibrary") == ["true"])
-            #expect(try welcome.shows("No albums"))
-        }
-    }
 
     @Test("Add library offers creation and both ways of entering a code")
     func addLibraryShowsThreeActions() async throws {

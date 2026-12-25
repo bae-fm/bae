@@ -57,6 +57,7 @@ pub(crate) struct GpuiWelcomeNameStep {
     pub confirm_id: &'static str,
     pub confirm_label: SharedString,
     pub can_confirm: bool,
+    pub can_cancel: bool,
     pub progress: Option<Entity<GpuiProgressContainer>>,
     pub error: Option<BridgeError>,
     pub cancel: WindowAction,
@@ -107,7 +108,8 @@ impl RenderOnce for GpuiWelcomeNameStep {
                 ..Default::default()
             }
             .element(
-                Control::new("welcome-cancel", cancel_label, &cancel_focus),
+                Control::new("welcome-cancel", cancel_label, &cancel_focus)
+                    .enabled(self.can_cancel),
                 theme,
                 ButtonAction::Press,
                 move |window, cx| cancel(window, cx),

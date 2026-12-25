@@ -428,7 +428,8 @@ does not open. *Close library* closes the open library and shows the welcome
 view. *New library…* shows the welcome view's choices, and *Scan code…* and
 *Enter code…* start those steps: in the welcome view with no library open, and
 otherwise in a sheet over the main window. The sheet closes when another
-library opens, Escape closes it, and it offers no removal of the open library.
+library opens, Escape closes it except while bae creates a library, and it
+offers no removal of the open library.
 
 Each line shows its keys, with the names the keyboard prints in the app's
 language:
@@ -6515,8 +6516,11 @@ still holds it. A Mac's first screen shows bae's name and "Your music,
 everywhere". It offers **Create new library…**, then the two actions for a
 code. Creating a library first asks for the person's name on its own step,
 **Start a new library** (**Your name**, **Cancel** and **Create**, off while
-the name is blank). The File menu offers **Scan Code…** and **Enter Code…**
-too. The code decides what happens in either case.
+the name is blank). Once the person presses **Create**, **Cancel** is off and
+Escape does nothing until the creation ends, because bae cannot take a creation
+back. A creation that fails shows why on the step and turns **Cancel** on
+again. The File menu offers **Scan Code…** and **Enter Code…** too. The code
+decides what happens in either case.
 Once the app lists libraries, **Add library…** follows the list and offers
 the three actions. On a Mac and an iPhone, the list of libraries and the saved
 codes below it stay in place when the person comes back to the first screen from

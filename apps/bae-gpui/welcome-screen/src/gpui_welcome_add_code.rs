@@ -557,6 +557,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             confirm_id: "welcome-join-confirm",
             confirm_label: join.into(),
             can_confirm,
+            can_cancel: true,
             progress: None,
             error: self.form.read(cx).error().cloned(),
             cancel: Self::action(cx, Self::close),

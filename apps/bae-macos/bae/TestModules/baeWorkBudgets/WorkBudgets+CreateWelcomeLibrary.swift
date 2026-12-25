@@ -19,6 +19,7 @@ extension WorkBudgets {
                     "MacStep": [.body: 2],
                     "MacStepActions": [.body: 2],
                     "MacTextField": [.body: 2],
+                    "MacBorderlessButtonStyle.Face": [.body: 2],
                 ]
             ),
             (

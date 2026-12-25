@@ -7,7 +7,8 @@ import SwiftUI
 
 /// The step before a library is made: it asks the creator's name, which
 /// becomes their profile, then creates the library and goes on with the
-/// steps the create runs. Cancel returns to the first screen.
+/// steps the create runs. Cancel returns to the first screen, and is off while
+/// the create runs, which core runs to its end.
 struct MacWelcomeCreate: View {
     @CountsBody(MacWelcomeCreate.self)
     private var countsBody
@@ -46,18 +47,18 @@ struct MacWelcomeCreate: View {
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                 }
                 MacStepActions {
-                    MacButton("Cancel", kind: .borderless) {
-                        form.cancel()
-                        onCancel()
-                    }
-                    .neutral()
-                    .keyboardShortcut(.cancelAction)
+                    MacButton("Cancel", kind: .borderless) { onCancel() }
+                        .neutral()
+                        .keyboardShortcut(.cancelAction)
+                        .disabled(form.isRunning)
                     MacButton("Create", kind: .primary) { form.create() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(!form.canCreate)
                 }
             }
         }
+        // With its Cancel off, the Add library sheet would close on Escape.
+        .interactiveDismissDisabled(form.isRunning)
         .onDisappear { form.cancel() }
         .countsLayout(countsBody)
     }

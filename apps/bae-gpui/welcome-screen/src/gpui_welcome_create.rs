@@ -7,8 +7,8 @@ use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_form_fields::{EditorEvent, TextEditor};
 use gpui::{
-    div, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window,
+    div, App, AppContext, Context, Entity, EventEmitter, IntoElement, ParentElement, Render,
+    Styled, Subscription, Window,
 };
 
 use crate::{
@@ -80,8 +80,13 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
         });
     }
 
+    /// Whether the library is being created. Core runs a creation to its end, so the step
+    /// offers no way out meanwhile.
+    pub(crate) fn creating(&self, cx: &App) -> bool {
+        self.form.read(cx).progress().is_some()
+    }
+
     fn leave(&mut self, cx: &mut Context<Self>) {
-        self.form.update(cx, |form, cx| form.cancel(cx));
         cx.emit(CreateEvent::Cancelled);
     }
 
@@ -91,7 +96,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeCreate<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let running = form.read(cx).progress().is_some();
+        let running = self.creating(cx);
         if running && self.progress.is_none() {
             let strings = self.context.strings.clone();
             let theme = self.context.theme.clone();
@@ -139,6 +144,7 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeCreate<H> {
             confirm_id: "welcome-create-confirm",
             confirm_label: create_label.into(),
             can_confirm: form.can_create(),
+            can_cancel: !self.creating(cx),
             progress: self.progress.clone(),
             error: form.error().cloned(),
             cancel,

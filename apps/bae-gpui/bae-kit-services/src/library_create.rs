@@ -124,9 +124,4 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         self.state = CreateState::Creating { progress, _task: task };
         cx.notify();
     }
-
-    pub fn cancel(&mut self, cx: &mut Context<Self>) {
-        self.state = CreateState::Editing;
-        cx.notify();
-    }
 }

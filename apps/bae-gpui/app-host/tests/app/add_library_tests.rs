@@ -49,6 +49,32 @@ async fn new_library_over_an_open_library_shows_the_new_librarys_empty_grid(
 }
 
 #[gpui::test]
+async fn escape_leaves_the_sheet_open_while_the_library_is_created(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::device_with_a_library();
+    host.queue_creation(Ok(Arc::new(FakeLibrary::new("new-library"))));
+    let mut app = launched(host).await;
+    app.interaction(budgets::add_library_sheet_opens(), |window| window.shortcut("ctrl-shift-n"));
+    press(&mut app, "Add library…");
+    press(&mut app, "Create new library…");
+    app.window.type_text("Nora");
+    app.host.line.hold("create_library");
+    app.window.click("welcome-create-confirm");
+    app.settle().unwrap();
+
+    app.interaction(
+        budgets::WorkBudget::discrete("Press Escape while the library is created"),
+        |window| window.shortcut("escape"),
+    );
+
+    assert!(sheet_is_open(&mut app));
+    app.host.line.release("create_library");
+    app.settle().unwrap();
+    assert!(!sheet_is_open(&mut app));
+    app.assert_library_shows();
+    app.finish();
+}
+
+#[gpui::test]
 async fn the_sheet_offers_no_removal_of_the_open_library(_cx: &mut TestAppContext) {
     let mut app = launched(FakeBridgeHost::device_with_a_library()).await;
     app.interaction(budgets::add_library_sheet_opens(), |window| window.shortcut("ctrl-shift-n"));

@@ -191,9 +191,15 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
         cx.notify();
     }
 
-    /// Leave the sheet the screen is in.
+    /// Leave the sheet the screen is in, unless its step is creating a library.
     pub fn leave(&mut self, _: &mut Window, cx: &mut Context<Self>) {
-        cx.emit(WelcomeEvent::Left);
+        let creating = matches!(
+            &self.flow,
+            Some((Flow::Create(create), _)) if create.read(cx).creating(cx)
+        );
+        if !creating {
+            cx.emit(WelcomeEvent::Left);
+        }
     }
 
     fn removals_changed(&mut self, cx: &mut Context<Self>) {
