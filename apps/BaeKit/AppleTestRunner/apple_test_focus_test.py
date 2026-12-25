@@ -5,6 +5,7 @@ import fcntl
 import io
 import os
 from pathlib import Path
+from platform import node
 from select import select
 import signal
 import socket
@@ -14,11 +15,24 @@ import tempfile
 import threading
 import unittest
 
-from apple_test_focus import HOLD_LIMIT, Foreground, OverLimit, OwnTime, Turn, repetitions, run
+from apple_test_focus import (
+    HOLD_LIMIT,
+    REPORT_SECONDS,
+    Foreground,
+    HostExited,
+    OverLimit,
+    OwnTime,
+    Turn,
+    repetitions,
+    run,
+)
 
 
 # The name each run of these tests gives the runs that wait behind its turns.
 RUN_NAME = "a test's run"
+
+# What a host that crashed sends: a SIGSEGV and two frames of its stack.
+CRASH_REPORT = b"C11\nframe one\nframe two\n"
 
 
 def take(file):
@@ -36,6 +50,24 @@ class ManualClock:
     def __call__(self):
         self.read.set()
         return self.now
+
+
+class OpenConnection:
+    """The runner's end of a connection that its host leaves open, where each
+    read of what the host sent takes the runner's whole wait for a crash
+    report."""
+
+    def __init__(self, end, clock):
+        self.end = end
+        self.clock = clock
+
+    def fileno(self):
+        return self.end.fileno()
+
+    def recv(self, size):
+        data = self.end.recv(size)
+        self.clock.now += REPORT_SECONDS
+        return data
 
 
 class ControlledHost:
@@ -200,6 +232,73 @@ class ForegroundTests(unittest.TestCase):
     def exchange(self, client, request, reply):
         client.sendall(request)
         self.assertEqual(client.recv(1), reply)
+
+    def forwarded(self, process, line):
+        """Has `process`'s command print `line`, and waits until the runner
+        forwards it."""
+        process.stdin.write(f"{line}\n".encode())
+        self.notice(process, line)
+
+    def crash_output(self, process, client, sent):
+        """What `process` prints once its host sends `sent` and exits."""
+        client.sendall(sent)
+        client.close()
+        output = process.stdout.read().decode()
+        self.assertNotEqual(process.wait(timeout=5), 0, output)
+        return output
+
+    def assert_crash(self, output):
+        self.assertIn(f"crashed with SIGSEGV on {node()}.", output)
+        self.assertIn("frame one\nframe two\n", output)
+
+    def test_a_crash_during_a_case_prints_its_signal_case_mac_and_stack(self):
+        process = self.runner()
+        host = self.register(process)
+        self.exchange(host, b"A", b"F")
+        self.forwarded(process, "Test Case '-[baeAppTests.GridTests testScroll]' started.")
+        # The runner noted the case once it forwards a later line.
+        self.forwarded(process, "The case runs.")
+        output = self.crash_output(process, host, CRASH_REPORT)
+        self.assert_crash(output)
+        self.assertIn("The last case to start was GridTests/testScroll.", output)
+        self.assert_available("bae-foreground.lock")
+
+    def test_a_crash_before_registration_ends_prints_its_stack(self):
+        process = self.runner()
+        port, token = self.notice(process, "host ").split()[1].split(":")
+        with socket.create_connection(("127.0.0.1", int(port)), timeout=5) as host:
+            host.sendall((token + "\n").encode())
+            self.assertEqual(host.recv(1), b"L")
+            output = self.crash_output(process, host, CRASH_REPORT)
+        self.assert_crash(output)
+        self.assertIn("No case had started.", output)
+
+    def test_a_crash_while_waiting_for_a_turn_prints_its_stack(self):
+        owner, process, waiting = self.waiting_case()
+        self.assert_crash(self.crash_output(process, waiting, CRASH_REPORT))
+        self.exchange(owner, b"D", b"D")
+        self.exchange(owner, b"E", b"E")
+
+    def test_a_host_that_exits_with_no_reason_names_where_a_report_may_be(self):
+        process = self.runner()
+        host = self.register(process)
+        self.exchange(host, b"A", b"F")
+        output = self.crash_output(process, host, b"")
+        self.assertIn("It sent no reason.", output)
+        self.assertIn(f"~/Library/Logs/DiagnosticReports on {node()}.", output)
+
+    def test_the_runner_stops_reading_a_crash_report_at_its_time_limit(self):
+        clock = ManualClock()
+        host, end = socket.socketpair()
+        exited, command = socket.socketpair()
+        for opened in (host, end, exited, command):
+            self.addCleanup(opened.close)
+        host.sendall(CRASH_REPORT)
+        with (self.path / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
+            foreground = Foreground(listener, file, OwnTime(None, clock), RUN_NAME)
+            with self.assertRaises(HostExited) as crashed:
+                foreground.read(OpenConnection(end, clock), exited)
+        self.assert_crash(str(crashed.exception))
 
     def waiting_case(self):
         owner = self.register(self.runner())
@@ -435,7 +534,9 @@ if __name__ == "__main__":
         sys.exit(run(Path(sys.argv[2]), platform, command, RUN_NAME, own_limit, launched=launched, **limits))
     elif sys.argv[1:2] == ["address"]:
         print("host " + os.environ["TEST_RUNNER_BAE_FOREGROUND"], flush=True)
-        sys.stdin.buffer.read(1)
+        # Print each line the parent sends, until it closes the input.
+        while line := sys.stdin.readline():
+            print(line, end="", flush=True)
     elif sys.argv[1:2] == ["child"] and sys.argv[3] == "ui":
         # A UI run's command finds the foreground held for it and no host
         # address to register at.

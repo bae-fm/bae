@@ -12,12 +12,16 @@ holds one turn for its whole run. A run's time limit counts its own work: its
 launch and its cases, while they hold a turn or need none. The time a run waits
 for another run's turn does not count. Bazel's timeout of these targets is a
 ceiling above that limit (`apple_test_runner.bzl`).
+
+A hosted app that crashes sends the runner the signal and the crashed thread's
+stack (`HostForeground.swift`), which the run prints.
 """
 
 from contextlib import contextmanager, ExitStack
 import fcntl
 import os
 from pathlib import Path
+from platform import node
 import re
 import secrets
 from select import select
@@ -47,6 +51,11 @@ OWN_LIMIT_VARIABLE = "BAE_OWN_TIME_LIMIT_SECONDS"
 # set on, such as GitHub's (.github/workflows/test-macos.yml).
 LIMIT_SCALE_VARIABLE = "BAE_TIME_LIMIT_SCALE"
 
+# How long the runner reads a crash report, and how much of it. The crashed
+# app's connection closes once its process ends.
+REPORT_SECONDS = 5.0
+REPORT_BYTES = 256 * 1024
+
 
 def lock(file):
     fcntl.flock(file, fcntl.LOCK_EX)
@@ -54,6 +63,25 @@ def lock(file):
 
 class HostExited(Exception):
     """The host did not finish the test bundle."""
+
+
+def receive(client, size):
+    """What the app sent, or nothing once its connection closed. A process that
+    ends with unread data resets its connection instead of closing it."""
+    try:
+        return client.recv(size)
+    except ConnectionResetError:
+        return b""
+
+
+def readable(stack):
+    """`stack` with Swift's names made readable, or as it came when
+    swift-demangle fails."""
+    try:
+        return subprocess.run(["xcrun", "swift-demangle"], input=stack, capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"The runner could not make Swift's names readable: {error}", file=sys.stderr, flush=True)
+        return stack
 
 
 @contextmanager
@@ -121,6 +149,9 @@ class Turn:
         self.resources = ExitStack()
 
     def acquire(self, watch):
+        """Waits for the foreground and returns True. Returns False, without
+        it, once a reader of `watch` can be read: the host sent something or
+        left."""
         folder = Path(self.file.name).parent / "bae-foreground"
         ahead = self.resources.enter_context(earlier_requests(folder))
         if ahead:
@@ -131,7 +162,7 @@ class Turn:
         while ahead:
             ready, _, _ = select([*ahead, *watch], [], [])
             if not ahead.issuperset(ready):
-                raise HostExited("The hosted app exited while waiting for the foreground.")
+                return False
             ahead.difference_update(ready)
             self.note_holder(read_holder(folder))
         # A runner from another checkout can hold the foreground lock
@@ -145,12 +176,13 @@ class Turn:
                     break
                 except BlockingIOError:
                     if select(watch, [], [], 0.05)[0]:
-                        raise HostExited("The hosted app exited while waiting for the foreground.")
+                        return False
         self.resources.callback(fcntl.flock, self.file, fcntl.LOCK_UN)
         # Registered after the unlock, so it runs first: the name goes before
         # the next holder can take the lock and write its own.
         self.resources.callback(write_holder(folder, f"{self.holder} ({self.kind})"))
         self.acquired = self.clock()
+        return True
 
     def note_holder(self, holder):
         if holder and holder not in self.waited_behind:
@@ -350,24 +382,61 @@ class Foreground:
     def take_turn(self, kind, *watch):
         turn = self.turn = Turn(self.file, kind, self.holder(), self.own.clock)
         try:
-            turn.acquire(watch)
+            acquired = turn.acquire(watch)
         except BaseException:
             self.release(interrupted=True)
             raise
         finally:
             self.own.waited += turn.waited()
+        if not acquired:
+            # The runs behind this one go on while the runner reads why.
+            self.release(interrupted=True)
+            self.read(*watch, "while waiting for the foreground")
+            raise HostExited("The app sent an invalid foreground request.")
 
     def release(self, interrupted=False):
         turn, self.turn = self.turn, None
         if turn is not None:
             turn.release(interrupted)
 
-    def read(self, client, exited):
+    def read(self, client, exited, moment="before its test bundle finished"):
+        """The next byte the app sends. An app that crashed or left instead
+        raises HostExited, which says why, and `moment` when it sent no
+        reason."""
         if client in self.ready([client, exited]):
-            byte = client.recv(1)
+            byte = receive(client, 1)
+            if byte == b"C":
+                raise HostExited(self.crash(client))
             if byte:
                 return byte
-        raise HostExited("The hosted app exited before its test bundle finished.")
+        raise HostExited(
+            f"The hosted app exited {moment}. It sent no reason. {self.last_case()} "
+            f"macOS may have a crash report in ~/Library/Logs/DiagnosticReports on {node()}."
+        )
+
+    def last_case(self):
+        return f"The last case to start was {self.case}." if self.case else "No case had started."
+
+    def crash(self, client):
+        """What the run says of the app's crash. The app's report follows its
+        `C`: the signal's number on a line, then the crashed thread's stack."""
+        deadline = self.own.clock() + REPORT_SECONDS
+        report = bytearray()
+        while len(report) < REPORT_BYTES:
+            left = deadline - self.own.clock()
+            if left <= 0:
+                break
+            if select([client], [], [], left)[0]:
+                data = receive(client, REPORT_BYTES - len(report))
+                if not data:
+                    break
+                report += data
+        number, _, stack = bytes(report).partition(b"\n")
+        return (
+            f"The hosted app crashed with {signal.Signals(int(number)).name} on {node()}. "
+            f"{self.last_case()} The crashed thread's stack:\n"
+            f"{readable(stack).decode('utf-8', errors='replace')}"
+        )
 
     def serve(self, exited):
         client = self.accept(exited)

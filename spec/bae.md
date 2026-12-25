@@ -10944,9 +10944,13 @@ The host reports when its test bundle finishes. A host that cannot set up its
 app for the tests, such as one that finds no virtual display, sends the runner
 the reason, and the runner prints it and fails the command. If the host exits
 before its bundle finishes, the runner stops Xcode and fails the command with the original
-test output. A replacement host cannot register and replay the cases. If the
-host had the foreground, the runner keeps it through shutdown. Other tests
-can run while a test uses the foreground. The runner also reserves the
+test output. A host that crashes sends the runner the signal and the crashed
+thread's stack, and the runner prints them with the last case that started and
+the Mac's name. When the host exits without sending a reason, the runner names
+the Mac and the folder where macOS may have a crash report. A replacement host
+cannot register and replay the cases. If the host had the foreground, the
+runner keeps it through shutdown. Other tests can run while a test uses the
+foreground. The runner also reserves the
 iPhone app for one launch at a time on that Mac. Several tests can share
 that launch.
 
