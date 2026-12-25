@@ -28,7 +28,7 @@
 /* The source notes and picture caption inherit their face from the sheet or the viewer. */
 .bae-g.bae-m-cgal, .bae-g.bae-m-cgal-right { font-family: var(--font-sans); }
 /* A seek bar's clocks are as wide as the widest each can read in Inter: `-999:59:59` before the line and `999:59:59` after it. */
-.bae-g.bae-m-seek .bae-seek-time:first-child { width: 58px; }
+.bae-g.bae-m-seek .bae-seek-time:first-child { width: 57.5px; }
 .bae-g.bae-m-seek .bae-seek-time:last-child { width: 51px; }
 /* The menu of a source field is the app's own menu: its hairline edge, rows that meet, a title and a line under it in the detail type, the wider inset at a row's end, and the source the value came from marked by its checkmark, with no row filled until the pointer is over one. */
 .bae-g .bae-m-srcmenu { gap: 0; max-width: calc(360px + var(--space-compact)); border-radius: var(--radius-card); box-shadow: inset 0 0 0 1px var(--hairline-strong), 0 8px 28px var(--scrim); }
