@@ -4,7 +4,7 @@ use gpui::TestAppContext;
 use super::Activity;
 
 #[gpui::test]
-async fn activity_line(_cx: &mut TestAppContext) {
+async fn the_panel_names_a_move_to_this_computer(_cx: &mut TestAppContext) {
     let mut activity = Activity::open(None).await;
     activity.indicator(true, None);
     activity.push("Deliver the Moving line", |sync| {

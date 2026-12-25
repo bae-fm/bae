@@ -34,85 +34,92 @@ async fn library_commands_need_the_library(_cx: &mut TestAppContext) {
     app.finish();
 }
 
-#[gpui::test]
-async fn library_commands_follow_the_library(_cx: &mut TestAppContext) {
-    let host = FakeBridgeHost::with_library(library());
-    let library = host.libraries[0].clone();
-    let mut app = FakeApp::open(host).await;
-    app.settle().unwrap();
-    let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
-    use MenuCommand::*;
+mod library_commands_follow_the_library {
+    use super::*;
 
-    for command in [
-        PlayPause,
-        CloseLibrary,
-        Mute,
-        CycleRepeat,
-        ShuffleLibrary,
-        RenameLibrary,
-        Search,
-        FullWidth(true),
-        PauseBetweenSides(true),
-        Repeat(BridgeRepeatMode::Off),
-        Repeat(BridgeRepeatMode::Context),
-        Repeat(BridgeRepeatMode::Track),
-        Browse(LibraryBrowserMode::Albums),
-        Browse(LibraryBrowserMode::Artists),
-        Browse(LibraryBrowserMode::Composers),
-    ] {
-        assert!(menu.state(&mut app, command.clone()).enabled, "{command:?}");
+    #[gpui::test]
+    async fn with_a_library_open(_cx: &mut TestAppContext) {
+        let host = FakeBridgeHost::with_library(library());
+        let library = host.libraries[0].clone();
+        let mut app = FakeApp::open(host).await;
+        app.settle().unwrap();
+        let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
+        use MenuCommand::*;
+
+        for command in [
+            PlayPause,
+            CloseLibrary,
+            Mute,
+            CycleRepeat,
+            ShuffleLibrary,
+            RenameLibrary,
+            Search,
+            FullWidth(true),
+            PauseBetweenSides(true),
+            Repeat(BridgeRepeatMode::Off),
+            Repeat(BridgeRepeatMode::Context),
+            Repeat(BridgeRepeatMode::Track),
+            Browse(LibraryBrowserMode::Albums),
+            Browse(LibraryBrowserMode::Artists),
+            Browse(LibraryBrowserMode::Composers),
+        ] {
+            assert!(menu.state(&mut app, command.clone()).enabled, "{command:?}");
+        }
+        assert!(!menu.state(&mut app, GoToNowPlaying).enabled, "nothing is playing");
+        assert!(menu.state(&mut app, FullWidth(true)).checked);
+        assert!(menu.state(&mut app, PauseBetweenSides(true)).checked);
+        let repeats = [BridgeRepeatMode::Off, BridgeRepeatMode::Context, BridgeRepeatMode::Track]
+            .map(|mode| menu.state(&mut app, Repeat(mode)).checked);
+        assert_eq!(repeats, [false, false, true]);
+
+        // Choose *Artists* in the *View* menu, which the app's main window behind the bar shows too.
+        menu.choose_within(&mut app, "menu-title-3", "art", artists_from_view_menu());
+        let modes = [
+            LibraryBrowserMode::Albums,
+            LibraryBrowserMode::Artists,
+            LibraryBrowserMode::Composers,
+        ]
+        .map(|mode| menu.state(&mut app, Browse(mode)).checked);
+        assert_eq!(modes, [false, true, false]);
+
+        // The person can lose the admin role while the library is open.
+        let mut members = fake_alone(BridgeMemberRef {
+            member: "member-1".into(),
+            name: "First".into(),
+            initials: "F".into(),
+            avatar_version: None,
+        });
+        members.own.as_mut().expect("the fixture has an owner").membership.role =
+            BridgeMemberRole::Member;
+        library.set_members(Ok(members));
+        app.settle().unwrap();
+        assert!(!menu.state(&mut app, RenameLibrary).enabled, "only an admin renames");
+        app.finish();
     }
-    assert!(!menu.state(&mut app, GoToNowPlaying).enabled, "nothing is playing");
-    assert!(menu.state(&mut app, FullWidth(true)).checked);
-    assert!(menu.state(&mut app, PauseBetweenSides(true)).checked);
-    let repeats = [BridgeRepeatMode::Off, BridgeRepeatMode::Context, BridgeRepeatMode::Track]
-        .map(|mode| menu.state(&mut app, Repeat(mode)).checked);
-    assert_eq!(repeats, [false, false, true]);
 
-    // Choose *Artists* in the *View* menu, which the app's main window behind the bar shows too.
-    menu.choose_within(&mut app, "menu-title-3", "art", artists_from_view_menu());
-    let modes =
-        [LibraryBrowserMode::Albums, LibraryBrowserMode::Artists, LibraryBrowserMode::Composers]
-            .map(|mode| menu.state(&mut app, Browse(mode)).checked);
-    assert_eq!(modes, [false, true, false]);
+    #[gpui::test]
+    async fn while_a_library_opens(_cx: &mut TestAppContext) {
+        let host = FakeBridgeHost::device_with_a_library();
+        host.line.hold("open_library");
+        let mut app = FakeApp::open(host).await;
+        app.cx.run_until_parked();
+        let menu = open_menu_bar_unsettled(&mut app, handlers(&Handled::default())).await;
+        assert!(!menu.state(&mut app, MenuCommand::Search).enabled);
+        app.host.line.release("open_library");
+        app.settle().unwrap();
+        app.finish();
+    }
 
-    // The person can lose the admin role while the library is open.
-    let mut members = fake_alone(BridgeMemberRef {
-        member: "member-1".into(),
-        name: "First".into(),
-        initials: "F".into(),
-        avatar_version: None,
-    });
-    members.own.as_mut().expect("the fixture has an owner").membership.role =
-        BridgeMemberRole::Member;
-    library.set_members(Ok(members));
-    app.settle().unwrap();
-    assert!(!menu.state(&mut app, RenameLibrary).enabled, "only an admin renames");
-    app.finish();
-}
-
-#[gpui::test]
-async fn search_is_off_while_the_library_opens(_cx: &mut TestAppContext) {
-    let host = FakeBridgeHost::device_with_a_library();
-    host.line.hold("open_library");
-    let mut app = FakeApp::open(host).await;
-    app.cx.run_until_parked();
-    let menu = open_menu_bar_unsettled(&mut app, handlers(&Handled::default())).await;
-    assert!(!menu.state(&mut app, MenuCommand::Search).enabled);
-    app.host.line.release("open_library");
-    app.settle().unwrap();
-    app.finish();
-}
-
-#[gpui::test]
-async fn library_commands_mark_repeat_off(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
-    app.settle().unwrap();
-    let menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
-    let repeats = [BridgeRepeatMode::Off, BridgeRepeatMode::Context, BridgeRepeatMode::Track]
-        .map(|mode| menu.state(&mut app, MenuCommand::Repeat(mode)).checked);
-    assert_eq!(repeats, [true, false, false]);
-    app.finish();
+    #[gpui::test]
+    async fn with_repeat_off(_cx: &mut TestAppContext) {
+        let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+        app.settle().unwrap();
+        let menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
+        let repeats = [BridgeRepeatMode::Off, BridgeRepeatMode::Context, BridgeRepeatMode::Track]
+            .map(|mode| menu.state(&mut app, MenuCommand::Repeat(mode)).checked);
+        assert_eq!(repeats, [true, false, false]);
+        app.finish();
+    }
 }
 
 #[gpui::test]

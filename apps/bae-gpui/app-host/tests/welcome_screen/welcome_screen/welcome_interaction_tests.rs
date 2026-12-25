@@ -69,33 +69,37 @@ fn open_name_step(app: &mut FakeApp) {
     );
 }
 
-#[gpui::test]
-async fn create_new_library_asks_for_a_name(_cx: &mut TestAppContext) {
-    let mut app = welcome(FakeBridgeHost::empty_device()).await;
-    open_name_step(&mut app);
-    assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
-    for text in ["Start a new library", "Your name"] {
-        assert!(shows(&mut app, text), "{text}: {:?}", texts(&mut app));
-    }
-    assert!(app.window.visual.debug_bounds("welcome-create").is_none());
-    // Create stays off while the name is blank.
-    app.window.click("welcome-create-confirm");
-    app.settle().unwrap();
-    assert!(app.host.line.arguments("create_library").is_empty());
-    app.finish();
-}
+mod create_new_library_asks_for_a_name {
+    use super::*;
 
-#[gpui::test]
-async fn return_on_the_first_screen_asks_for_a_name(_cx: &mut TestAppContext) {
-    let mut app = welcome(FakeBridgeHost::empty_device()).await;
-    app.interaction(
-        WorkBudget::discrete("Press Return on the first screen")
-            .allow_draws(3, "The field takes the focus"),
-        |window| window.shortcut("enter"),
-    );
-    assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
-    assert!(app.host.line.arguments("create_library").is_empty());
-    app.finish();
+    #[gpui::test]
+    async fn by_a_click(_cx: &mut TestAppContext) {
+        let mut app = welcome(FakeBridgeHost::empty_device()).await;
+        open_name_step(&mut app);
+        assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
+        for text in ["Start a new library", "Your name"] {
+            assert!(shows(&mut app, text), "{text}: {:?}", texts(&mut app));
+        }
+        assert!(app.window.visual.debug_bounds("welcome-create").is_none());
+        // Create stays off while the name is blank.
+        app.window.click("welcome-create-confirm");
+        app.settle().unwrap();
+        assert!(app.host.line.arguments("create_library").is_empty());
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn by_return(_cx: &mut TestAppContext) {
+        let mut app = welcome(FakeBridgeHost::empty_device()).await;
+        app.interaction(
+            WorkBudget::discrete("Press Return on the first screen")
+                .allow_draws(3, "The field takes the focus"),
+            |window| window.shortcut("enter"),
+        );
+        assert!(app.window.visual.debug_bounds("welcome-create-title").is_some());
+        assert!(app.host.line.arguments("create_library").is_empty());
+        app.finish();
+    }
 }
 
 #[gpui::test]
@@ -600,59 +604,63 @@ async fn remove_unopenable_library_warns_of_uncounted_loss(_cx: &mut TestAppCont
     app.finish();
 }
 
-#[gpui::test]
-async fn confirming_unopenable_removal_takes_the_library_out_of_the_list(_cx: &mut TestAppContext) {
-    let mut library = unopenable_library();
-    let steps = [
-        (BridgeClosingStep::LeavingLibrary, "core.library.closing_step.leaving_library"),
-        (BridgeClosingStep::DeletingFiles, "core.library.closing_step.deleting_files"),
-    ];
-    library.closing_steps =
-        steps.map(|(step, key)| BridgeClosingProgress { step, key: key.into() }).into();
-    let mut app = welcome(unreadable_then(library)).await;
-    ask_to_remove(&mut app, "Remove…");
-    app.host.line.hold("remove_unopenable_library");
-    // What the window says, and whether the row has its menu, after each answer of the removal.
-    let mut drawn = Vec::new();
-    app.counted(
-        WorkBudget::discrete("Remove a library that can't open")
-            .allow_draws(8, "The alert closes and the row shows the removal's steps"),
-        |app| {
-            app.window.click("alert-answer-0");
-            drawn = app.host.line.drawn_at_each_answer(|| {
-                app.cx.run_until_parked();
-                let menu = app.window.visual.debug_bounds("library-more-library-2");
-                (app.window.painted_words(), menu.is_some())
-            });
-        },
-    );
-    let first_saying = |words: &str| {
-        let step = drawn.iter().position(|(texts, _)| texts.iter().any(|text| text == words));
-        step.unwrap_or_else(|| panic!("The row never says {words}: {drawn:?}"))
-    };
-    let leaving = first_saying("Leaving the library…");
-    assert!(leaving < first_saying("Deleting this device’s files…"), "{drawn:?}");
-    assert!(drawn[leaving..].iter().all(|(_, menu)| !menu), "{drawn:?}");
-    app.host.line.release("remove_unopenable_library");
-    app.settle().unwrap();
-    assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
-    assert_eq!(app.host.line.arguments("remove_unopenable_library"), ["library-2"]);
-    assert!(app.host.line.arguments("remove_library").is_empty());
-    assert!(app.host.line.arguments("open_library").is_empty());
-    app.finish();
-}
+mod confirming_unopenable_removal_takes_the_library_out_of_the_list {
+    use super::*;
 
-#[gpui::test]
-async fn removing_the_only_library_brings_back_the_first_screens_choices(_cx: &mut TestAppContext) {
-    let mut app = welcome(FakeBridgeHost::with_library(unopenable_library())).await;
-    ask_to_remove(&mut app, "Remove…");
-    app.interaction(
-        WorkBudget::discrete("Remove the only library")
-            .allow_draws(8, "The removal shows its steps and the list is read again"),
-        |window| window.click("alert-answer-0"),
-    );
-    assert!(app.window.visual.debug_bounds("welcome-create").is_some());
-    app.finish();
+    #[gpui::test]
+    async fn one_of_two_libraries(_cx: &mut TestAppContext) {
+        let mut library = unopenable_library();
+        let steps = [
+            (BridgeClosingStep::LeavingLibrary, "core.library.closing_step.leaving_library"),
+            (BridgeClosingStep::DeletingFiles, "core.library.closing_step.deleting_files"),
+        ];
+        library.closing_steps =
+            steps.map(|(step, key)| BridgeClosingProgress { step, key: key.into() }).into();
+        let mut app = welcome(unreadable_then(library)).await;
+        ask_to_remove(&mut app, "Remove…");
+        app.host.line.hold("remove_unopenable_library");
+        // What the window says, and whether the row has its menu, after each answer of the removal.
+        let mut drawn = Vec::new();
+        app.counted(
+            WorkBudget::discrete("Remove a library that can't open")
+                .allow_draws(8, "The alert closes and the row shows the removal's steps"),
+            |app| {
+                app.window.click("alert-answer-0");
+                drawn = app.host.line.drawn_at_each_answer(|| {
+                    app.cx.run_until_parked();
+                    let menu = app.window.visual.debug_bounds("library-more-library-2");
+                    (app.window.painted_words(), menu.is_some())
+                });
+            },
+        );
+        let first_saying = |words: &str| {
+            let step = drawn.iter().position(|(texts, _)| texts.iter().any(|text| text == words));
+            step.unwrap_or_else(|| panic!("The row never says {words}: {drawn:?}"))
+        };
+        let leaving = first_saying("Leaving the library…");
+        assert!(leaving < first_saying("Deleting this device’s files…"), "{drawn:?}");
+        assert!(drawn[leaving..].iter().all(|(_, menu)| !menu), "{drawn:?}");
+        app.host.line.release("remove_unopenable_library");
+        app.settle().unwrap();
+        assert!(app.window.visual.debug_bounds("library-more-library-2").is_none());
+        assert_eq!(app.host.line.arguments("remove_unopenable_library"), ["library-2"]);
+        assert!(app.host.line.arguments("remove_library").is_empty());
+        assert!(app.host.line.arguments("open_library").is_empty());
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn the_only_library(_cx: &mut TestAppContext) {
+        let mut app = welcome(FakeBridgeHost::with_library(unopenable_library())).await;
+        ask_to_remove(&mut app, "Remove…");
+        app.interaction(
+            WorkBudget::discrete("Remove the only library")
+                .allow_draws(8, "The removal shows its steps and the list is read again"),
+            |window| window.click("alert-answer-0"),
+        );
+        assert!(app.window.visual.debug_bounds("welcome-create").is_some());
+        app.finish();
+    }
 }
 
 #[gpui::test]

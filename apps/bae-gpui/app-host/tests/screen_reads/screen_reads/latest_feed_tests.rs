@@ -27,37 +27,65 @@ impl FastStream for Feed {
     }
 }
 
-#[gpui::test]
-fn pulled_values_and_failures_are_handed_on(cx: &mut TestAppContext) {
-    let (send, receive) = async_channel::unbounded();
-    let failures = Rc::new(RefCell::new(Vec::new()));
-    let recorded = failures.clone();
-    let (stream, feed) = cx.update(|cx| {
-        LatestStream::feed(
-            Arc::new(Feed(receive)),
-            std::convert::identity,
-            move |error, _| recorded.borrow_mut().push(error),
-            cx,
-        )
-    });
-    let values = Rc::new(RefCell::new(Vec::new()));
-    let recorded = values.clone();
-    let (initial, _following) =
-        stream.source(b"first").follow(move |value, _| recorded.borrow_mut().push(value.copied()));
-    assert_eq!(initial, None);
+mod pulled_values_and_failures_are_handed_on {
+    use super::*;
 
-    let error = BridgeError::config("The fixture could not read its stream");
-    send.try_send(Ok(vec![(b"first".to_vec(), Some(2))])).unwrap();
-    send.try_send(Err(error.clone())).unwrap();
-    send.try_send(Ok(vec![(b"first".to_vec(), Some(4)), (b"other".to_vec(), Some(1))])).unwrap();
-    cx.run_until_parked();
-    assert_eq!(*values.borrow(), [Some(2), Some(4)]);
-    assert_eq!(*failures.borrow(), [error]);
+    #[gpui::test]
+    fn by_key(cx: &mut TestAppContext) {
+        let (send, receive) = async_channel::unbounded();
+        let failures = Rc::new(RefCell::new(Vec::new()));
+        let recorded = failures.clone();
+        let (stream, feed) = cx.update(|cx| {
+            LatestStream::feed(
+                Arc::new(Feed(receive)),
+                std::convert::identity,
+                move |error, _| recorded.borrow_mut().push(error),
+                cx,
+            )
+        });
+        let values = Rc::new(RefCell::new(Vec::new()));
+        let recorded = values.clone();
+        let (initial, _following) = stream
+            .source(b"first")
+            .follow(move |value, _| recorded.borrow_mut().push(value.copied()));
+        assert_eq!(initial, None);
 
-    drop(feed);
-    assert!(send.is_closed());
-    cx.run_until_parked();
-    assert_eq!(*values.borrow(), [Some(2), Some(4), None]);
+        let error = BridgeError::config("The fixture could not read its stream");
+        send.try_send(Ok(vec![(b"first".to_vec(), Some(2))])).unwrap();
+        send.try_send(Err(error.clone())).unwrap();
+        send.try_send(Ok(vec![(b"first".to_vec(), Some(4)), (b"other".to_vec(), Some(1))]))
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(*values.borrow(), [Some(2), Some(4)]);
+        assert_eq!(*failures.borrow(), [error]);
+
+        drop(feed);
+        assert!(send.is_closed());
+        cx.run_until_parked();
+        assert_eq!(*values.borrow(), [Some(2), Some(4), None]);
+    }
+
+    #[gpui::test]
+    fn by_the_only_source(cx: &mut TestAppContext) {
+        let (send, receive) = async_channel::unbounded();
+        let (stream, _feed) = cx.update(|cx| {
+            LatestStream::feed(
+                Arc::new(Feed(receive)),
+                std::convert::identity,
+                |error, _| panic!("The fixture stream failed with {error}"),
+                cx,
+            )
+        });
+        let values = Rc::new(RefCell::new(Vec::new()));
+        let received = values.clone();
+        let (initial, _following) =
+            stream.only().follow(move |value, _| received.borrow_mut().push(value.copied()));
+        assert_eq!(initial, None);
+
+        send.try_send(Ok(vec![(Vec::new(), Some(7)), (b"other".to_vec(), Some(1))])).unwrap();
+        cx.run_until_parked();
+        assert_eq!(*values.borrow(), [Some(7)]);
+    }
 }
 
 #[gpui::test]
@@ -88,28 +116,6 @@ fn a_view_joining_a_key_shows_its_value_at_once(cx: &mut TestAppContext) {
     send.try_send(Ok(vec![(b"first".to_vec(), Some(3)), (b"second".to_vec(), None)])).unwrap();
     cx.run_until_parked();
     assert_eq!(*values.borrow(), [None]);
-}
-
-#[gpui::test]
-fn the_only_source_hears_the_one_value(cx: &mut TestAppContext) {
-    let (send, receive) = async_channel::unbounded();
-    let (stream, _feed) = cx.update(|cx| {
-        LatestStream::feed(
-            Arc::new(Feed(receive)),
-            std::convert::identity,
-            |error, _| panic!("The fixture stream failed with {error}"),
-            cx,
-        )
-    });
-    let values = Rc::new(RefCell::new(Vec::new()));
-    let received = values.clone();
-    let (initial, _following) =
-        stream.only().follow(move |value, _| received.borrow_mut().push(value.copied()));
-    assert_eq!(initial, None);
-
-    send.try_send(Ok(vec![(Vec::new(), Some(7)), (b"other".to_vec(), Some(1))])).unwrap();
-    cx.run_until_parked();
-    assert_eq!(*values.borrow(), [Some(7)]);
 }
 
 #[gpui::test]

@@ -508,32 +508,36 @@ fn row_on_top() -> BridgeStorageRow {
     row
 }
 
-#[gpui::test]
-async fn shift_arrow_extends_the_selection(_cx: &mut TestAppContext) {
-    let mut stage = WindowStage::open().await;
-    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+mod a_shift_arrow_back_takes_out_the_release_it_leaves {
+    use super::*;
 
-    arrow(&mut stage, "shift-down", &[2, 3]);
+    #[gpui::test]
+    async fn down_extends(_cx: &mut TestAppContext) {
+        let mut stage = WindowStage::open().await;
+        click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
 
-    let asked = stage.calls(EXTENSION).pop().expect("core was asked what Shift selects");
-    assert!(asked.ends_with(r#"["rel-row-2"], Some("rel-row-2"), 0, false)"#), "{asked}");
-    assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
-    assert_eq!(stage.selected_rows(), [1, 2]);
-    stage.finish();
-}
+        arrow(&mut stage, "shift-down", &[2, 3]);
 
-#[gpui::test]
-async fn a_shift_arrow_back_takes_out_the_release_it_leaves(_cx: &mut TestAppContext) {
-    let mut stage = WindowStage::open().await;
-    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
-    arrow(&mut stage, "shift-down", &[1, 2]);
-    arrow(&mut stage, "shift-down", &[1, 2, 3]);
+        let asked = stage.calls(EXTENSION).pop().expect("core was asked what Shift selects");
+        assert!(asked.ends_with(r#"["rel-row-2"], Some("rel-row-2"), 0, false)"#), "{asked}");
+        assert_eq!(selected(&stage), r#"["rel-row-2", "rel-row-3"]"#);
+        assert_eq!(stage.selected_rows(), [1, 2]);
+        stage.finish();
+    }
 
-    arrow(&mut stage, "shift-up", &[1, 2]);
+    #[gpui::test]
+    async fn up_shrinks(_cx: &mut TestAppContext) {
+        let mut stage = WindowStage::open().await;
+        click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+        arrow(&mut stage, "shift-down", &[1, 2]);
+        arrow(&mut stage, "shift-down", &[1, 2, 3]);
 
-    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
-    assert_eq!(stage.selected_rows(), [0, 1]);
-    stage.finish();
+        arrow(&mut stage, "shift-up", &[1, 2]);
+
+        assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2"]"#);
+        assert_eq!(stage.selected_rows(), [0, 1]);
+        stage.finish();
+    }
 }
 
 /// Core answers the key once the other filter has cleared the selection, before that filter's

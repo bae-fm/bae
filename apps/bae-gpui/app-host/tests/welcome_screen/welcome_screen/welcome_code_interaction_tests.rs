@@ -139,28 +139,32 @@ async fn typing_inside_code_keeps_the_caret(_cx: &mut TestAppContext) {
     app.finish();
 }
 
-#[gpui::test]
-async fn cancel_closes_code_entry(_cx: &mut TestAppContext) {
-    let mut app = enter_code(new_computer()).await;
-    app.interaction(
-        WorkBudget::discrete("Close Enter code").allow_draws(3, "The focus returns"),
-        |window| window.click("welcome-code-cancel"),
-    );
-    assert!(!has(&mut app, "welcome-code-continue"));
-    assert!(has(&mut app, "welcome-enter-code"));
-    app.finish();
-}
+mod cancel_closes_code_entry {
+    use super::*;
 
-#[gpui::test]
-async fn escape_closes_code_entry(_cx: &mut TestAppContext) {
-    let mut app = enter_code(new_computer()).await;
-    app.interaction(
-        WorkBudget::discrete("Escape Enter code").allow_draws(3, "The focus returns"),
-        |window| window.shortcut("escape"),
-    );
-    assert!(!has(&mut app, "welcome-code-continue"));
-    assert!(has(&mut app, "welcome-enter-code"));
-    app.finish();
+    #[gpui::test]
+    async fn by_a_click(_cx: &mut TestAppContext) {
+        let mut app = enter_code(new_computer()).await;
+        app.interaction(
+            WorkBudget::discrete("Close Enter code").allow_draws(3, "The focus returns"),
+            |window| window.click("welcome-code-cancel"),
+        );
+        assert!(!has(&mut app, "welcome-code-continue"));
+        assert!(has(&mut app, "welcome-enter-code"));
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn by_escape(_cx: &mut TestAppContext) {
+        let mut app = enter_code(new_computer()).await;
+        app.interaction(
+            WorkBudget::discrete("Escape Enter code").allow_draws(3, "The focus returns"),
+            |window| window.shortcut("escape"),
+        );
+        assert!(!has(&mut app, "welcome-code-continue"));
+        assert!(has(&mut app, "welcome-enter-code"));
+        app.finish();
+    }
 }
 
 #[gpui::test]
@@ -436,35 +440,39 @@ async fn scanner(host: FakeBridgeHost) -> FakeApp {
     app
 }
 
-#[gpui::test]
-async fn scan_code_opens_scanner(_cx: &mut TestAppContext) {
-    let mut app = scanner(new_computer()).await;
-    assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
-    app.settle().unwrap();
-    assert!(shows(&mut app, "Scan a code"));
-    assert!(shows(&mut app, "No camera available."));
-    assert!(enabled(&mut app.window, "Cancel"));
-    assert!(has(&mut app, "qr-scanner-enter-code"));
-    press(&mut app, "qr-scanner-enter-code");
-    assert!(has(&mut app, "welcome-code-continue"));
-    assert!(calls(&app, "restore_from_code").is_empty());
-    assert!(calls(&app, "join_with_invite").is_empty());
-    assert!(calls(&app, "join_with_pairing").is_empty());
-    app.finish();
-}
+mod scan_code_opens_scanner {
+    use super::*;
 
-#[gpui::test]
-async fn cancel_closes_a_scanner_with_no_camera(_cx: &mut TestAppContext) {
-    let mut app = scanner(new_computer()).await;
-    assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
-    app.settle().unwrap();
-    app.interaction(
-        WorkBudget::discrete("Close the scanner with no camera")
-            .allow_draws(3, "The focus returns"),
-        |window| window.click("qr-scanner-cancel"),
-    );
-    assert!(!has(&mut app, "qr-scanner-cancel"));
-    app.finish();
+    #[gpui::test]
+    async fn enter_code_with_no_camera(_cx: &mut TestAppContext) {
+        let mut app = scanner(new_computer()).await;
+        assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
+        app.settle().unwrap();
+        assert!(shows(&mut app, "Scan a code"));
+        assert!(shows(&mut app, "No camera available."));
+        assert!(enabled(&mut app.window, "Cancel"));
+        assert!(has(&mut app, "qr-scanner-enter-code"));
+        press(&mut app, "qr-scanner-enter-code");
+        assert!(has(&mut app, "welcome-code-continue"));
+        assert!(calls(&app, "restore_from_code").is_empty());
+        assert!(calls(&app, "join_with_invite").is_empty());
+        assert!(calls(&app, "join_with_pairing").is_empty());
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn cancel_with_no_camera(_cx: &mut TestAppContext) {
+        let mut app = scanner(new_computer()).await;
+        assert!(app.camera.send(0, Err(CameraFailure::Unavailable)));
+        app.settle().unwrap();
+        app.interaction(
+            WorkBudget::discrete("Close the scanner with no camera")
+                .allow_draws(3, "The focus returns"),
+            |window| window.click("qr-scanner-cancel"),
+        );
+        assert!(!has(&mut app, "qr-scanner-cancel"));
+        app.finish();
+    }
 }
 
 #[gpui::test]

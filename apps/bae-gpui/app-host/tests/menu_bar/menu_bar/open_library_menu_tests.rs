@@ -22,61 +22,75 @@ fn shows(menu: &mut MenuWindow, words: &str) -> bool {
     menu.input.painted_words().iter().any(|painted| painted == words)
 }
 
-#[gpui::test]
-async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
-    let handled = Handled::default();
-    let mut host = FakeBridgeHost::empty_device();
-    for (id, name, active) in [("library-1", "Home", true), ("library-2", "Work", false)] {
-        let mut library = FakeLibrary::new(id);
-        library.library.name = Some(name.into());
-        library.library.is_active = active;
-        host.libraries.push(library.into());
+mod open_library_follows_the_libraries {
+    use super::*;
+
+    #[gpui::test]
+    async fn two_libraries(_cx: &mut TestAppContext) {
+        let handled = Handled::default();
+        let mut host = FakeBridgeHost::empty_device();
+        for (id, name, active) in [("library-1", "Home", true), ("library-2", "Work", false)] {
+            let mut library = FakeLibrary::new(id);
+            library.library.name = Some(name.into());
+            library.library.is_active = active;
+            host.libraries.push(library.into());
+        }
+        let mut app = FakeApp::open(host).await;
+        app.settle().unwrap();
+        let mut menu = open_menu_bar(&mut app, handlers(&handled)).await;
+
+        app.counted(WorkBudget::discrete("Open a library by its key"), |_| {
+            menu.input.shortcut("ctrl-shift-2")
+        });
+        assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
+
+        // The window coming to the front reads the listing again, and the answer arrives while the
+        // menu that opened before it is open.
+        app.host.removals.remove_elsewhere("library-2");
+        menu.input.visual.deactivate_window();
+        menu.input.visual.update(|window, _| window.activate_window());
+        menu.input.visual.run_until_parked();
+        menu.input.click("menu-title-1");
+        menu.input.type_text("open");
+        menu.input.shortcut("right");
+        app.settle().unwrap();
+        for words in ["Home", "Work", "Ctrl+Shift+1", "Ctrl+Shift+2"] {
+            assert!(shows(&mut menu, words), "{words}");
+        }
+        // The line of the library that isn't open is not checked.
+        menu.input.activate_accessibility();
+        app.settle().unwrap();
+        let work = menu.input.accessible_node("MenuItemRadio", "Work");
+        assert_eq!(work["aria"]["toggled"], "False", "{work}");
+        menu.input.shortcut("down");
+        app.settle().unwrap();
+        app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
+            menu.input.shortcut("enter")
+        });
+        // The open answers for a library that has gone.
+        assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
+
+        open_submenu(&mut app, &mut menu);
+        assert!(shows(&mut menu, "Home"));
+        assert!(!shows(&mut menu, "Work"));
+        // The open library's line is checked.
+        let home = menu.input.accessible_node("MenuItemRadio", "Home");
+        assert_eq!(home["aria"]["toggled"], "True", "{home}");
+        menu.input.shortcut("escape");
+        menu.input.shortcut("escape");
+        app.settle().unwrap();
+        app.finish();
     }
-    let mut app = FakeApp::open(host).await;
-    app.settle().unwrap();
-    let mut menu = open_menu_bar(&mut app, handlers(&handled)).await;
 
-    app.counted(WorkBudget::discrete("Open a library by its key"), |_| {
-        menu.input.shortcut("ctrl-shift-2")
-    });
-    assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
-
-    // The window coming to the front reads the listing again, and the answer arrives while the
-    // menu that opened before it is open.
-    app.host.removals.remove_elsewhere("library-2");
-    menu.input.visual.deactivate_window();
-    menu.input.visual.update(|window, _| window.activate_window());
-    menu.input.visual.run_until_parked();
-    menu.input.click("menu-title-1");
-    menu.input.type_text("open");
-    menu.input.shortcut("right");
-    app.settle().unwrap();
-    for words in ["Home", "Work", "Ctrl+Shift+1", "Ctrl+Shift+2"] {
-        assert!(shows(&mut menu, words), "{words}");
+    #[gpui::test]
+    async fn no_library(_cx: &mut TestAppContext) {
+        let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+        app.settle().unwrap();
+        let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
+        open_submenu(&mut app, &mut menu);
+        assert!(shows(&mut menu, "No libraries"));
+        app.finish();
     }
-    // The line of the library that isn't open is not checked.
-    menu.input.activate_accessibility();
-    app.settle().unwrap();
-    let work = menu.input.accessible_node("MenuItemRadio", "Work");
-    assert_eq!(work["aria"]["toggled"], "False", "{work}");
-    menu.input.shortcut("down");
-    app.settle().unwrap();
-    app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
-        menu.input.shortcut("enter")
-    });
-    // The open answers for a library that has gone.
-    assert_eq!(handled.borrow_mut().drain(..).collect::<Vec<_>>(), ["open library-2"]);
-
-    open_submenu(&mut app, &mut menu);
-    assert!(shows(&mut menu, "Home"));
-    assert!(!shows(&mut menu, "Work"));
-    // The open library's line is checked.
-    let home = menu.input.accessible_node("MenuItemRadio", "Home");
-    assert_eq!(home["aria"]["toggled"], "True", "{home}");
-    menu.input.shortcut("escape");
-    menu.input.shortcut("escape");
-    app.settle().unwrap();
-    app.finish();
 }
 
 #[gpui::test]
@@ -102,16 +116,6 @@ async fn open_library_keeps_the_list_when_reading_it_again_fails(_cx: &mut TestA
     menu.input.shortcut("escape");
     menu.input.shortcut("escape");
     app.settle().unwrap();
-    app.finish();
-}
-
-#[gpui::test]
-async fn open_library_lists_none_with_no_library(_cx: &mut TestAppContext) {
-    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    app.settle().unwrap();
-    let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
-    open_submenu(&mut app, &mut menu);
-    assert!(shows(&mut menu, "No libraries"));
     app.finish();
 }
 

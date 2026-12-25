@@ -62,28 +62,61 @@ impl FileShares {
     }
 }
 
-/// A ring glides its stroke to each pushed share.
-#[gpui::test]
-async fn a_ring_glides(_cx: &mut TestAppContext) {
-    let mut view = ComponentWindow::open(|_, cx| RingWindow::new(cx)).await;
-    let line = view.app.host.line.clone();
-    let file = view.app.cx.update(|cx| FileShares::new(&line, cx));
-    view.app.cx.update(|cx| cx.set_reduce_motion(false));
-    view.update("Follow one file", |view, _, cx| {
-        view.ring.update(cx, |ring, cx| ring.follow(&file.source, cx));
-    });
+mod a_ring_glides {
+    use super::*;
 
-    let draws = |view: &mut ComponentWindow<RingWindow>, label, share| {
-        let budget = WorkBudget::discrete(label)
-            .allow_draws(GLIDE_AT_60_HZ_DRAWS, "A quarter-second glide includes its endpoints");
-        let counts = view.app.counted(budget, |_| push_share(&file.pushed, "file", share));
-        counts.values().map(|window| window.draws).sum::<usize>()
-    };
-    assert_eq!(draws(&mut view, "The file appears on the ring", 0.25), 1);
-    assert!(draws(&mut view, "The ring glides to a later share", 0.75) > 1);
-    assert_eq!(draws(&mut view, "A finished file shows at once", 1.), 1);
-    drop(file);
-    view.finish();
+    /// A ring glides its stroke to each pushed share.
+    #[gpui::test]
+    async fn draws_each_frame(_cx: &mut TestAppContext) {
+        let mut view = ComponentWindow::open(|_, cx| RingWindow::new(cx)).await;
+        let line = view.app.host.line.clone();
+        let file = view.app.cx.update(|cx| FileShares::new(&line, cx));
+        view.app.cx.update(|cx| cx.set_reduce_motion(false));
+        view.update("Follow one file", |view, _, cx| {
+            view.ring.update(cx, |ring, cx| ring.follow(&file.source, cx));
+        });
+
+        let draws = |view: &mut ComponentWindow<RingWindow>, label, share| {
+            let budget = WorkBudget::discrete(label)
+                .allow_draws(GLIDE_AT_60_HZ_DRAWS, "A quarter-second glide includes its endpoints");
+            let counts = view.app.counted(budget, |_| push_share(&file.pushed, "file", share));
+            counts.values().map(|window| window.draws).sum::<usize>()
+        };
+        assert_eq!(draws(&mut view, "The file appears on the ring", 0.25), 1);
+        assert!(draws(&mut view, "The ring glides to a later share", 0.75) > 1);
+        assert_eq!(draws(&mut view, "A finished file shows at once", 1.), 1);
+        drop(file);
+        view.finish();
+    }
+
+    /// A ring paints as much of its circle, clockwise from the top, as the share that core pushed:
+    /// a quarter, and then three quarters.
+    #[test]
+    fn paints_each_pushed_share() {
+        let mut painter = Painter::new();
+        let line = OwedAnswers::default();
+        let file = painter.cx.update(|cx| FileShares::new(&line, cx));
+
+        let quarter = paint_pushed_share(&mut painter, &line, &file, 0.25);
+        assert!(
+            quarter.ends.iter().all(|end| end.x >= -EDGE && end.y <= EDGE),
+            "a quarter stays in the upper right: {quarter:?}"
+        );
+        assert!(
+            quarter.has_end_at(point(quarter.radius, 0.)),
+            "a quarter ends at the right edge: {quarter:?}"
+        );
+
+        let three_quarters = paint_pushed_share(&mut painter, &line, &file, 0.75);
+        assert!(
+            !three_quarters.ends.iter().any(|end| end.x < -EDGE && end.y < -EDGE),
+            "three quarters leave the upper left empty: {three_quarters:?}"
+        );
+        assert!(
+            three_quarters.has_end_at(point(-three_quarters.radius, 0.)),
+            "three quarters end at the left edge: {three_quarters:?}"
+        );
+    }
 }
 
 /// How far a painted point may be from where the ring puts it, in device pixels.
@@ -139,33 +172,4 @@ fn paint_pushed_share(
         .map(|end| point(end.x - center.x.as_f32(), end.y - center.y.as_f32()))
         .collect();
     PaintedShare { ends, radius: track.bounds.size.width.as_f32() / 2. }
-}
-
-/// A ring paints as much of its circle, clockwise from the top, as the share that core pushed:
-/// a quarter, and then three quarters.
-#[test]
-fn a_ring_shows_each_pushed_share() {
-    let mut painter = Painter::new();
-    let line = OwedAnswers::default();
-    let file = painter.cx.update(|cx| FileShares::new(&line, cx));
-
-    let quarter = paint_pushed_share(&mut painter, &line, &file, 0.25);
-    assert!(
-        quarter.ends.iter().all(|end| end.x >= -EDGE && end.y <= EDGE),
-        "a quarter stays in the upper right: {quarter:?}"
-    );
-    assert!(
-        quarter.has_end_at(point(quarter.radius, 0.)),
-        "a quarter ends at the right edge: {quarter:?}"
-    );
-
-    let three_quarters = paint_pushed_share(&mut painter, &line, &file, 0.75);
-    assert!(
-        !three_quarters.ends.iter().any(|end| end.x < -EDGE && end.y < -EDGE),
-        "three quarters leave the upper left empty: {three_quarters:?}"
-    );
-    assert!(
-        three_quarters.has_end_at(point(-three_quarters.radius, 0.)),
-        "three quarters end at the left edge: {three_quarters:?}"
-    );
 }

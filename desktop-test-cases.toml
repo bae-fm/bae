@@ -20,6 +20,21 @@
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::activity_line_bar_glides_at_120_hz",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::activity_line_bar_glides_at_60_hz",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::two_steps_in_one_tick_take_one_draw",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::glide_at_120_hz",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::glide_at_60_hz",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_chip_tests.rs::chip_follows_its_own_release_at_120_hz",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_chip_tests.rs::chip_follows_its_own_release_at_60_hz",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_120_hz",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_60_hz",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_floating_logo_draws_without_the_screen_around_it",
+]
+reason = "Core Animation moves a layer through the Mac's glides, and GPUI computes and draws each frame of a glide."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_reveals_flash_draws_nothing_with_motion_off",
 ]
 reason = "A revealed row does not flash on Windows and Linux when the person turned animations off, and the Mac's row flashes with either setting."
@@ -76,6 +91,126 @@ tests = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_new_window_scale_measures_the_band_again",
 ]
 reason = "The GPUI sheet draws its band at a height it measured and measures again at a new window scale, and SwiftUI measures the Mac's band."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_hover_over_a_button_draws_the_menu_bar_no_further",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::a_screen_reader_opens_and_closes_a_menu_of_the_bar",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::menu_bar_keys_move_across_the_menus",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::two_presses_of_a_menu_title_before_a_redraw_leave_it_open",
+]
+reason = "AppKit draws and runs the Mac's menu bar, and bae draws and runs the menu bar of its Windows and Linux windows."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::about_bae_opens_settings_on_the_about_page",
+]
+reason = "The Mac's About bae opens AppKit's About panel, and the Windows and Linux app shows its version in Settings."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_second_request_as_the_window_opens_opens_none",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_window_closed_as_it_opens_can_open_again",
+]
+reason = "AppKit makes a Mac window in the call that asks for it, and GPUI opens a window in a task that a second request or a close can overtake."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_window_closed_by_ctrl_w_saves_its_place",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_window_closed_by_its_caption_saves_its_place",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_window_closed_by_the_desktop_saves_its_place",
+]
+reason = "The Mac saves a window's place each time the person moves or resizes the window, and the Windows and Linux app saves the place as the window closes."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_resets_when_the_open_library_is_picked_over_a_quit",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_resets_when_the_quits_save_fails",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_resets_when_the_switch_that_cancels_a_quit_fails",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_quit_goes_on_when_core_decides_a_reset",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_switch_that_replaces_the_behind_library_resets_nothing",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_after_a_switch_ends_on_a_locked_keychain",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_after_a_switch_finds_a_reset_that_fails",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_after_a_switch_finds_a_reset_that_succeeds",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_after_a_switch_finds_an_unfinished_restore",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_stays_open_when_a_switch_replaces_a_saving_quit",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_stays_open_when_an_unfinished_restore_is_cancelled_during_a_quit",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_stays_open_when_the_save_fails_after_a_switch",
+]
+reason = "On Windows and Linux a quit waits for a switch or a reset of a library, and a switch can cancel the quit. The Mac's quit cancels a switch and the wait for a reset, and closes the open library."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_close_during_a_dev_reset_opens_no_library",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_closes_the_window_after_a_switch_replaces_its_close",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_at_the_second_close_after_a_failed_one",
+    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::closing_settings_leaves_bae_running",
+    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::closing_the_main_window_closes_the_storage_manager",
+]
+reason = "Closing the main window quits the Windows and Linux app, and the Mac app goes on running with no window open."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_applies_a_failed_first_read",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_counts_with_accessibility_in_a_fresh_context",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_delivers_parked_frames_and_finite_timers",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_does_not_wait_for_an_indicator_to_stop",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_shows_a_failed_playback_read",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_switches_a_library_with_a_delayed_first_read",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_waits_for_a_command_and_its_picture",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_waits_for_an_external_wake",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::interaction_harness_waits_for_the_apps_pictures",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::the_harness_draws_a_library_at_the_size_it_opens_at",
+    "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs::the_harness_draws_a_setup_screen_at_its_fixed_size",
+]
+reason = "These check the harness that opens the GPUI app for its tests, and the Mac's tests have a harness of their own."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_cancels_a_picker_request_when_switching",
+]
+reason = "The Windows and Linux app cancels a library's request for a file dialog when the library closes, and the Mac app keeps its panel open."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::restart_now_waits_for_playback_and_close",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::check_for_updates_is_off_without_an_update_check",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::check_for_updates_runs_by_press_and_keyboard",
+]
+reason = "The Windows and Linux app checks for its own updates, and the Mac app updates through Sparkle."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::activation_during_the_launch_read_still_opens_the_first_library",
+]
+reason = "The Mac app reads its libraries again on activation once a library is open, and the Windows and Linux menu bar reads them again during the launch too."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::a_disabled_maximize_paints_no_hover",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::a_tiled_window_squares_the_corners_at_its_tiled_edges",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::caption_buttons_paint_hover_and_press_states",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::caption_buttons_stay_their_inset_from_the_corner",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::caption_toggles_once_and_leaves_the_title_bar_interactive",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::server_decorations_suppress_the_caption",
+    "apps/bae-gpui/app-host/tests/app/window_frame.rs::the_frame_takes_no_room_from_the_window",
+]
+reason = "bae draws the frame and the window buttons of its Windows and Linux windows, and AppKit draws the Mac's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/now_playing_bar_order_tests.rs::the_keyboard_reaches_the_bar_in_reading_order",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::toolbar_controls_have_names_and_roles_in_tab_order",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_first_screen_names_its_actions_in_tab_order",
+]
+reason = "AppKit gives each control of a Mac window its place among the Tab stops, and GPUI takes each place from bae's code."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::the_pills_chevron_is_inset_from_its_left_edge_in_hebrew",
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::the_pills_chevron_is_inset_from_its_right_edge_in_english",
+]
+reason = "The Mac's pill draws its chevron inside the text of the field's name, and the GPUI pill places a chevron beside the name."
 
 [[one_app]]
 tests = [
@@ -416,6 +551,14 @@ reason = "The Mac app decodes a source's picture once and SwiftUI scales it, and
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/library_setup/library_setup/welcome_listings_tests.rs::a_failed_reload_drops_a_list_with_no_answer_about_the_asked_library",
+    "apps/bae-gpui/app-host/tests/library_setup/library_setup/welcome_listings_tests.rs::a_failed_reload_keeps_the_list",
+    "apps/bae-gpui/app-host/tests/library_setup/library_setup/welcome_listings_tests.rs::a_failed_reload_with_no_list_shows_the_failure",
+]
+reason = "The menus and the first screen of the Windows and Linux app share one list of libraries, and the Mac's menu and first screen each read a list of their own."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/track_drag_payload_tests.rs::rejects_empty_picks",
 ]
 reason = "The Mac app stops at a drag of no track, which is a bug, and the GPUI app starts no drag for one."
@@ -469,6 +612,34 @@ reason = "The GPUI app turns a wheel's movement into the strip's own, mirrored i
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_edit_the_field_that_has_the_keys",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_a_fields_keys_to_it",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_f10_to_a_sheet",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_slash_to_a_sheet",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_space_to_a_focused_button",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_space_to_a_sheet",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_the_close_key_to_a_sheet",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_the_new_library_key_to_a_sheet",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_the_next_track_key_to_a_sheet",
+]
+reason = "AppKit decides which keys of the Mac's menu bar a field, a button or a sheet keeps, and the Windows and Linux menu bar decides that itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/open_library_menu_tests.rs::open_library_says_why_the_list_cannot_be_read",
+]
+reason = "The Mac's Open Library menu keeps its last list of libraries when a read fails, and the Windows and Linux menu says why the read failed."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::f11_enters_full_screen_and_leaves_it",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::the_window_menu_brings_another_window_forward",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/window_list_tests.rs::the_window_menu_lists_a_companion_window",
+]
+reason = "AppKit takes a Mac window into full screen and lists the open windows in the Window menu, and the Windows and Linux app does both itself."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::a_merge_updates_the_open_person_header",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_command_that_runs_keeps_the_app_unsettled_while_a_read_waits",
     "apps/bae-gpui/fake-core/src/owed_answers_tests.rs::a_failed_write_answers_after_the_reader_pulled_again",
@@ -501,6 +672,83 @@ tests = [
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks/atlas.rs::recycled_and_moving_pictures_reuse_atlas_entries",
 ]
 reason = "GPUI keeps the pictures it paints in a texture atlas of its own, and AppKit and Core Animation keep the Mac's."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_a_heading_moves_its_column",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_an_edge_resizes_its_column",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_table_names_its_headings_and_selected_row",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::space_sorts_by_the_heading_tab_reaches",
+]
+reason = "AppKit draws the Mac table's headings and moves and resizes its columns, and bae draws the table of its Windows and Linux app itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_new_time_zone_redraws_the_dates_and_the_retry_time",
+]
+reason = "Foundation gives the Mac's dates the device's time zone, and the Windows and Linux app reads the time zone itself and passes it to the dates it draws."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_restore_tests.rs::the_sheet_names_the_file_that_waits_now",
+]
+reason = "The Mac closes the restore sheet when another file waits, and the Windows and Linux sheet names the new file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::shift_f10_opens_the_picked_rows_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_opens_the_picked_rows_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_selects_a_release_that_a_control_click_took_out",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_waits_for_the_arrow_before_it",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_with_the_picked_release_gone_opens_no_menu",
+]
+reason = "The Menu key and Shift+F10 open a row's menu on Windows and Linux, and a Mac keyboard has no Menu key."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::a_language_change_keeps_what_the_filter_field_shows",
+]
+reason = "A Mac app takes its language as it starts, and the Windows and Linux app draws its words again when the device's language changes."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::accepted_prompt_acts_on_the_releases_the_list_still_has",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::confirmation_waits_for_current_membership",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::filter_change_invalidates_pending_action_and_inspector",
+]
+reason = "The Windows and Linux app reads the list's selection again when the person accepts a prompt, and the Mac app sends core the releases that the prompt named."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::folder_that_cannot_be_saved_shows_why_and_still_exports",
+]
+reason = "The Mac keeps the last export folder in UserDefaults, which reports no failed write, and the Windows and Linux app writes the folder to a file."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::release_save_chooses_a_format_then_a_folder",
+]
+reason = "The Mac's folder panel contains the menu of formats, and the Windows and Linux app asks for the format in a sheet before it opens a folder dialog."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::return_under_a_checked_code_opens_nothing",
+]
+reason = "A Mac sheet is a window that takes the keys, and a GPUI sheet is an element of the window that also has the first screen's default button."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::a_failed_open_shows_once_the_list_answers",
+]
+reason = "The Mac shows a failed open under its tagline until its list of libraries answers, and the Windows and Linux app shows the failure once the list answers."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_keys_reach_the_window_after_the_welcome_opens_a_library",
+]
+reason = "AppKit sends the Mac menu's Close key to the key window, and GPUI sends a key through the element that has the focus."
 
 [[one_app]]
 tests = [
@@ -1591,6 +1839,16 @@ reason = "The GPUI test that closes a popover also checks how far it hangs under
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::fullWidthLibraryWidensTheAlbums",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::full_width_library_in_the_menu_clears_its_mark",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::full_width_library_widens_the_albums",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::settingsAsksTheWindowForItsSettings",
 ]
 gpui = [
@@ -1598,6 +1856,16 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::settings_in_the_persons_menu_opens_the_settings_window",
 ]
 reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::shuffleLibraryPlaysShuffled",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::shuffle_library_in_the_menu_plays_the_library",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::shuffle_library_plays_shuffled",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -1617,6 +1885,26 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_window_resize_tests.rs::resize_renders_each_part_once_a_draw",
 ]
 reason = "The Mac's name names SwiftUI, which the GPUI app does not have."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/GroupedGridAppTests/LibrarySortInteractionTests.swift::fieldMenuSortsByArtist",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::choosing_a_pill_field_points_it_at_that_field",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_sort_interaction_tests.rs::field_menu_sorts_by_artist",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/GroupedGridAppTests/LibrarySortInteractionTests.swift::removeDropsTheCriterion",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::removing_a_criterion_leaves_the_other",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_sort_interaction_tests.rs::remove_drops_the_criterion",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2351,6 +2639,36 @@ reason = "The Mac's name says this Mac, and the GPUI app says this computer and 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::clearCacheClearsTheCache",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::clear_cache_clears_the_cache",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::clearing_the_cache_shows_the_storage_without_it",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::confirmingDeletesTheOldLibrary",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::confirming_deletes_the_old_library",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::deleting_the_data_from_before_a_reset_shows_none_left",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/StorageSettingsInteractionTests.swift::retryReadsTheStorageAgain",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings/settings/storage_settings_interaction_tests.rs::retry_reads_the_storage_again",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::a_retry_reads_the_storage_again_after_a_failure",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::updateNeededNamesTheOtherDeviceAndOffersUpdate",
 ]
 gpui = [
@@ -2491,8 +2809,9 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/latest_feed_tests.rs::a_value_of_another_kind_is_a_reported_bug",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/download_store_tests.rs::a_value_of_another_kind_on_the_download_feed_is_reported_once",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -2545,6 +2864,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_member_sees_plain_values",
 ]
 reason = "The GPUI test of a member's Library pane reads the words that the Mac checks in a test of their own."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/MoveToThisMacWordsTests.swift::activityLine",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/activity/activity/desktop_move_words.rs::the_panel_names_a_move_to_this_computer",
+    "apps/bae-gpui/bae-kit/src/bridge_words/move_to_this_mac_words_tests.rs::activity_line",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2694,6 +3023,28 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::failedSettingStopsTheUnpin",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::failed_setting_stops_the_unpin",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::setting_that_cannot_be_saved_leaves_the_releases_pinned",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::stepsRunInOrder",
+    "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/UnpinAskTests.swift::tickedBoxStopsAsking",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::steps_run_in_order",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::ticked_box_stops_asking",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::ticked_box_turns_the_setting_off_and_then_unpins",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeUITests/LaunchSmokeTests.swift::LaunchesOpensItsLibraryTakesTheOSsInputAndQuits",
 ]
 gpui = [
@@ -2724,6 +3075,14 @@ reason = "The GPUI app has a test of the link in the sheet alone and one of it i
 
 [[owed]]
 tests = [
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_dismissed_problem_stays_away_until_it_returns",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_pause_sends_the_opposite_of_what_the_line_shows",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_pin_or_move_line_pauses_downloads",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_screen_reader_reads_the_panel_in_order",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_step_of_a_bar_renders_its_leaf_alone",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::each_action_closes_the_panel_and_runs",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::the_panel_leaves_with_the_button",
+    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::the_subsonic_problem_names_its_network",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::resting_on_the_words_in_place_of_play_names_the_device",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::the_album_menu_lists_its_entries_in_order",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_playback_tests.rs::the_lead_pauses_and_resumes_the_playing_track",
@@ -2757,6 +3116,49 @@ tests = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::an_answer_for_an_earlier_release_changes_no_line",
     "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::details_closes_when_its_release_leaves_the_library",
     "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::escape_closes_details",
+    "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::a_cancelled_sheet_stays_closed",
+    "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::enter_code_over_an_open_library_starts_in_the_sheet",
+    "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::enter_code_with_no_library_open_starts_in_the_welcome",
+    "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::new_library_over_an_open_library_shows_the_new_librarys_empty_grid",
+    "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::the_sheet_offers_no_removal_of_the_open_library",
+    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_command_pressed_while_a_switch_runs_reaches_no_library_that_has_gone",
+    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::open_library_folder_opens_the_librarys_folder",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_closed_storage_manager_reads_no_list",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_second_request_brings_the_open_window_to_the_front",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_write_that_fails_during_the_close_shows_in_settings",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_follow_a_switch_of_library",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_say_no_library_as_it_starts_to_close",
+    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::edit_formats_opens_settings_on_save_as_and_keeps_its_sheet",
+    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
+    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
+    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
+    "apps/bae-gpui/app-host/tests/app/artwork_scan_tests.rs::registers_once_per_library",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_resets_without_asking_and_says_what_it_did_not_keep",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_with_nothing_unsent_resets_and_says_nothing",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_cancelled_wait_shows_nothing",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_library_that_closes_first_resets_nothing",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::new_library_after_a_failed_reset_offers_no_retry_of_it",
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::the_retry_of_a_failed_reset_says_what_it_did_not_keep",
+    "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_dev_reset_launch_opens_the_library_it_makes",
+    "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_failed_dev_reset_shows_why_on_the_welcome",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_copies_discovery_details",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_dismisses_discovery_details",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_fails_with_the_settings_and_the_close_failures",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_keeps_the_open_library_through_a_failed_switch",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_created_library_before_closing_the_open_one",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_launchs_folder_after_a_cancelled_quit",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_discovery_details",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_with_the_service_it_makes",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_rechecks_the_discogs_key_of_each_library_it_opens",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_a_locked_open_by_id",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_discovery",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_shows_a_failed_close_after_a_cancelled_seed",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_supersedes_an_open_and_closes_its_handle",
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::unlock_retries_pending_library_once",
+    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::a_quit_whose_close_fails_keeps_bae_open_until_the_next_one",
+    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
+    "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_filter_that_hides_rows_marks_the_button",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_being_refreshed_cannot_be_refreshed_again",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_network_folders_line_says_both",
@@ -3079,6 +3481,18 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::the_first_thumbnail_is_at_the_right_in_hebrew",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/thumbnail_strip.rs::thumbnails_stay_until_their_new_scale_arrives",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/open_library_menu_tests.rs::open_library_keeps_the_list_when_reading_it_again_fails",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_in_the_submenu_sets_it",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_that_cannot_be_saved_says_so",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_shuffle_with_nothing_to_play_says_so",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::copy_library_id_in_the_menu_copies_it",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::cycle_repeat_mode_in_the_menu_sets_the_next_mode",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::mute_in_the_menu_mutes",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::next_track_in_the_menu_skips_ahead",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::pause_between_sides_in_the_menu_clears_its_mark",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::previous_track_in_the_menu_skips_back",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::restore_on_launch_in_the_menu_marks_and_saves_the_choice",
+    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_edit_draft_tests.rs::save_submits_once_and_preserves_the_failed_draft",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::changing_source_picture_cancels_the_previous_request",
     "apps/bae-gpui/app-host/tests/people_works/people_works/person_reads_tests.rs::language_and_width_replace_independent_reads",
@@ -3088,6 +3502,95 @@ tests = [
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_downloading_picture_rests_under_a_fixed_clock",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::a_logo_that_does_not_float_is_at_rest",
     "apps/bae-gpui/app-host/tests/pictures_marks/pictures_marks.rs::recycled_cover_drops_the_old_answer",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::flipped_resize",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/async_subscription_reader_tests.rs::cancels_a_source_that_opens_after_the_owner_disappears",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/library_value_tests.rs::closing_releases_a_pending_retarget",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::an_answered_read_leaves_another_reads_failure",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_after_a_retry_leave_the_old_ones_unanswered",
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_first_fails_the_first_read",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_refused_pause_reaches_the_handler_for_errors",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::footer_names_its_parts_and_tabs_through_the_pauses",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::uploads_held_by_a_stopped_sync_read_paused_and_offer_pause",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::a_down_arrow_picks_the_next_file",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::a_file_row_describes_why_it_waits",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::a_late_file_answer_shows_nothing",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::a_pushed_share_renders_that_ring_alone",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::an_up_arrow_picks_the_file_before",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::arrows_at_the_ends_and_past_the_shown_rows_keep_the_keys",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_cancels_a_running_pin",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_cancels_an_upload",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_removes_a_failed_export",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_removes_a_failed_pin",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::cancel_upload_ends_a_failed_move",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::details_keep_a_pressed_row_in_view",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs::retry_retries_a_failed_pin",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_action_tests.rs::error_reported_to_this_window_opens_its_alert_here",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::double_clicking_an_edge_fits_its_column",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_headings_menu_hides_a_column",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_later_read_that_fails_is_reported_and_keeps_the_rows",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_live_read_that_fails_again_is_reported_again",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::an_arrow_steps_from_where_a_sort_put_the_picked_row",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::footer_queue_row_reads_no_list",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::one_scroll_step_sends_one_range",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::pushed_progress_draws_once_and_reads_no_list",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::retries_a_list_whose_first_read_failed",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_click_on_the_selected_release_ends_the_range_on_its_way",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_arrow_moves_one_release_for_each_answered_read",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_shift_arrow_extends_one_release_for_each_answered_read",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_of_a_row_drops_the_arrow_that_waits",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_picks_the_release_its_row_drew",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_scroll_drops_the_arrow_on_its_way",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_shift_arrow_selects_the_range_its_own_read_answered",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_window_opens_with_nothing_selected",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_after_inspect_moves_from_the_inspected_release",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_with_the_picked_release_gone_picks_the_first_in_view",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_up_arrow_after_select_all_moves_from_the_start_of_the_selection",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_sort_drops_the_arrow_on_its_way",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::control_a_selects_the_whole_list",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::select_all_drops_the_arrow_on_its_way",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::selection_answer_for_rows_no_longer_selected_offers_no_action",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::choosing_a_segment_asks_for_its_filter_and_shows_it",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::no_library_turns_the_controls_off",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_hide_the_inspector_and_turns_off",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_show_the_inspector_and_turns_on",
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_folder_panel_sends_no_call",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancelled_move_to_cloud_moves_nothing",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::cancels_each_releases_transition",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::edit_formats_opens_settings_at_save_as",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::move_to_this_computer_asks_for_one_folder",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::pins_the_selection_in_one_call",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::refused_release_of_a_batch_shows_its_reason",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs::second_export_starts_in_the_first_ones_folder",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_release_added_or_taken_out_is_the_release_picked_last",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_selection_of_several_or_none_leaves_none_picked",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_shift_gesture_with_none_picked_starts_at_its_own_release",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_or_search_keeps_the_picked_release",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::select_all_leaves_none_picked_once_core_answers",
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::alert_has_its_names_and_starts_on_unpin",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_changed_restore_count_draws_the_bar_once",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_request_that_leaves_no_join_under_way_says_something_went_wrong",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::a_waiting_restore_says_what_waits_and_why",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::an_unfinished_join_resumes_on_the_first_showing",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::discarding_a_damaged_installation_lists_what_is_under_way_again",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::ok_on_an_ended_resumed_join_returns_to_the_first_screen",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs::ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::a_failed_creation_turns_cancel_on",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::a_failed_removal_retries",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::a_join_that_resumes_closes_the_removals_question",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::an_interrupted_removal_offers_to_finish",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::unreadable_name_and_state_show_under_the_name",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_failed_open_offers_reset_from_cloud",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_failed_reset_retries_without_the_warning",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_refused_sign_in_offers_to_sign_in_again",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_stopped_reset_finishes_from_the_menu",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_stopped_restore_finishes_from_the_menu",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::an_open_of_a_stopped_reset_finishes_it",
+    "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::cancel_leaves_the_reset_screen",
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_list_takes_its_own_rows_without_a_report",
     "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs::reordered_join_moves_each_name_with_its_page",
     "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
@@ -3146,191 +3649,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs"
-tests = [
-    "a_dismissed_problem_stays_away_until_it_returns",
-    "a_pause_sends_the_opposite_of_what_the_line_shows",
-    "a_pin_or_move_line_pauses_downloads",
-    "a_screen_reader_reads_the_panel_in_order",
-    "a_step_of_a_bar_renders_its_leaf_alone",
-    "activity_line_bar_glides_at_120_hz",
-    "activity_line_bar_glides_at_60_hz",
-    "each_action_closes_the_panel_and_runs",
-    "the_panel_leaves_with_the_button",
-    "the_subsonic_problem_names_its_network",
-    "two_steps_in_one_tick_take_one_draw",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/activity/activity/desktop_move_words.rs"
-tests = [
-    "activity_line",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/add_library_tests.rs"
-tests = [
-    "a_cancelled_sheet_stays_closed",
-    "enter_code_over_an_open_library_starts_in_the_sheet",
-    "enter_code_with_no_library_open_starts_in_the_welcome",
-    "new_library_over_an_open_library_shows_the_new_librarys_empty_grid",
-    "the_sheet_offers_no_removal_of_the_open_library",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs"
-tests = [
-    "a_command_pressed_while_a_switch_runs_reaches_no_library_that_has_gone",
-    "a_hover_over_a_button_draws_the_menu_bar_no_further",
-    "about_bae_opens_settings_on_the_about_page",
-    "open_library_folder_opens_the_librarys_folder",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs"
-tests = [
-    "a_closed_storage_manager_reads_no_list",
-    "a_second_request_as_the_window_opens_opens_none",
-    "a_second_request_brings_the_open_window_to_the_front",
-    "a_window_closed_as_it_opens_can_open_again",
-    "a_window_closed_by_ctrl_w_saves_its_place",
-    "a_window_closed_by_its_caption_saves_its_place",
-    "a_window_closed_by_the_desktop_saves_its_place",
-    "a_write_that_fails_during_the_close_shows_in_settings",
-    "both_windows_follow_a_switch_of_library",
-    "both_windows_say_no_library_as_it_starts_to_close",
-    "edit_formats_opens_settings_on_save_as_and_keeps_its_sheet",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs"
-tests = [
-    "a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
-    "rename_reads_the_libraries_again",
-    "the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/artwork_scan_tests.rs"
-tests = [
-    "registers_once_per_library",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs"
-tests = [
-    "a_behind_copy_resets_when_the_open_library_is_picked_over_a_quit",
-    "a_behind_copy_resets_when_the_quits_save_fails",
-    "a_behind_copy_resets_when_the_switch_that_cancels_a_quit_fails",
-    "a_behind_copy_resets_without_asking_and_says_what_it_did_not_keep",
-    "a_behind_copy_with_nothing_unsent_resets_and_says_nothing",
-    "a_cancelled_wait_shows_nothing",
-    "a_library_that_closes_first_resets_nothing",
-    "a_quit_goes_on_when_core_decides_a_reset",
-    "a_switch_that_replaces_the_behind_library_resets_nothing",
-    "new_library_after_a_failed_reset_offers_no_retry_of_it",
-    "the_retry_of_a_failed_reset_says_what_it_did_not_keep",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs"
-tests = [
-    "a_close_during_a_dev_reset_opens_no_library",
-    "a_dev_reset_launch_opens_the_library_it_makes",
-    "a_failed_dev_reset_shows_why_on_the_welcome",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/interaction_harness_tests.rs"
-tests = [
-    "interaction_harness_applies_a_failed_first_read",
-    "interaction_harness_counts_with_accessibility_in_a_fresh_context",
-    "interaction_harness_delivers_parked_frames_and_finite_timers",
-    "interaction_harness_does_not_wait_for_an_indicator_to_stop",
-    "interaction_harness_shows_a_failed_playback_read",
-    "interaction_harness_switches_a_library_with_a_delayed_first_read",
-    "interaction_harness_waits_for_a_command_and_its_picture",
-    "interaction_harness_waits_for_an_external_wake",
-    "interaction_harness_waits_for_the_apps_pictures",
-    "the_harness_draws_a_library_at_the_size_it_opens_at",
-    "the_harness_draws_a_setup_screen_at_its_fixed_size",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/library_session_tests.rs"
-tests = [
-    "library_session_cancels_a_picker_request_when_switching",
-    "library_session_closes_the_window_after_a_switch_replaces_its_close",
-    "library_session_copies_discovery_details",
-    "library_session_dismisses_discovery_details",
-    "library_session_fails_with_the_settings_and_the_close_failures",
-    "library_session_keeps_the_open_library_through_a_failed_switch",
-    "library_session_opens_a_created_library_before_closing_the_open_one",
-    "library_session_opens_a_launchs_folder_after_a_cancelled_quit",
-    "library_session_opens_discovery_details",
-    "library_session_opens_with_the_service_it_makes",
-    "library_session_quits_after_a_switch_ends_on_a_locked_keychain",
-    "library_session_quits_after_a_switch_finds_a_reset_that_fails",
-    "library_session_quits_after_a_switch_finds_a_reset_that_succeeds",
-    "library_session_quits_after_a_switch_finds_an_unfinished_restore",
-    "library_session_quits_at_the_second_close_after_a_failed_one",
-    "library_session_rechecks_the_discogs_key_of_each_library_it_opens",
-    "library_session_retries_a_locked_open_by_id",
-    "library_session_retries_discovery",
-    "library_session_shows_a_failed_close_after_a_cancelled_seed",
-    "library_session_stays_open_when_a_switch_replaces_a_saving_quit",
-    "library_session_stays_open_when_an_unfinished_restore_is_cancelled_during_a_quit",
-    "library_session_stays_open_when_the_save_fails_after_a_switch",
-    "library_session_supersedes_an_open_and_closes_its_handle",
-    "restart_now_waits_for_playback_and_close",
-    "unlock_retries_pending_library_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/quit_tests.rs"
-tests = [
-    "a_quit_whose_close_fails_keeps_bae_open_until_the_next_one",
-    "closing_settings_leaves_bae_running",
-    "closing_the_main_window_closes_the_storage_manager",
-    "quit_bae_saves_playback_once_and_closes_settings",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs"
-tests = [
-    "activation_during_the_launch_read_still_opens_the_first_library",
-    "welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/app/window_frame.rs"
-tests = [
-    "a_disabled_maximize_paints_no_hover",
-    "a_tiled_window_squares_the_corners_at_its_tiled_edges",
-    "caption_buttons_paint_hover_and_press_states",
-    "caption_buttons_stay_their_inset_from_the_corner",
-    "caption_toggles_once_and_leaves_the_title_bar_interactive",
-    "server_decorations_suppress_the_caption",
-    "the_frame_takes_no_room_from_the_window",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/now_playing_bar_order_tests.rs"
-tests = [
-    "the_keyboard_reaches_the_bar_in_reading_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs"
-tests = [
-    "adding_a_criterion_sorts_by_the_field_chosen",
-    "choosing_a_pill_field_points_it_at_that_field",
-    "removing_a_criterion_leaves_the_other",
-    "the_pills_chevron_is_inset_from_its_left_edge_in_hebrew",
-    "the_pills_chevron_is_inset_from_its_right_edge_in_english",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs"
 tests = [
     "arrows_keep_choice_focus_after_reordering",
@@ -3348,14 +3666,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_setup/library_setup/welcome_listings_tests.rs"
-tests = [
-    "a_failed_reload_drops_a_list_with_no_answer_about_the_asked_library",
-    "a_failed_reload_keeps_the_list",
-    "a_failed_reload_with_no_list_shows_the_failure",
 ]
 
 [[uncompared]]
@@ -3426,66 +3736,6 @@ tests = [
     "a_removal_failing_after_the_pane_closes_shows_in_the_alert",
     "a_removal_that_fails_on_the_page_shows_there",
     "removing_on_the_question_removes_after_the_pane_closes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs"
-tests = [
-    "library_commands_mark_repeat_off",
-    "library_menu_commands_edit_the_field_that_has_the_keys",
-    "library_menu_commands_leave_a_fields_keys_to_it",
-    "library_menu_commands_leave_f10_to_a_sheet",
-    "library_menu_commands_leave_slash_to_a_sheet",
-    "library_menu_commands_leave_space_to_a_focused_button",
-    "library_menu_commands_leave_space_to_a_sheet",
-    "library_menu_commands_leave_the_close_key_to_a_sheet",
-    "library_menu_commands_leave_the_new_library_key_to_a_sheet",
-    "library_menu_commands_leave_the_next_track_key_to_a_sheet",
-    "search_is_off_while_the_library_opens",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs"
-tests = [
-    "a_screen_reader_opens_and_closes_a_menu_of_the_bar",
-    "check_for_updates_is_off_without_an_update_check",
-    "check_for_updates_runs_by_press_and_keyboard",
-    "menu_bar_keys_move_across_the_menus",
-    "two_presses_of_a_menu_title_before_a_redraw_leave_it_open",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/open_library_menu_tests.rs"
-tests = [
-    "open_library_keeps_the_list_when_reading_it_again_fails",
-    "open_library_lists_none_with_no_library",
-    "open_library_says_why_the_list_cannot_be_read",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs"
-tests = [
-    "a_repeat_mode_in_the_submenu_sets_it",
-    "a_repeat_mode_that_cannot_be_saved_says_so",
-    "a_shuffle_with_nothing_to_play_says_so",
-    "copy_library_id_in_the_menu_copies_it",
-    "cycle_repeat_mode_in_the_menu_sets_the_next_mode",
-    "f11_enters_full_screen_and_leaves_it",
-    "full_width_library_in_the_menu_clears_its_mark",
-    "mute_in_the_menu_mutes",
-    "next_track_in_the_menu_skips_ahead",
-    "pause_between_sides_in_the_menu_clears_its_mark",
-    "previous_track_in_the_menu_skips_back",
-    "restore_on_launch_in_the_menu_marks_and_saves_the_choice",
-    "shuffle_library_in_the_menu_plays_the_library",
-    "sync_now_in_the_menu_syncs",
-    "the_window_menu_brings_another_window_forward",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/window_list_tests.rs"
-tests = [
-    "the_window_menu_lists_a_companion_window",
 ]
 
 [[uncompared]]
@@ -3960,40 +4210,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs"
-tests = [
-    "flipped_resize",
-    "glide_at_120_hz",
-    "glide_at_60_hz",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/async_subscription_reader_tests.rs"
-tests = [
-    "cancels_a_source_that_opens_after_the_owner_disappears",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/latest_feed_tests.rs"
-tests = [
-    "the_only_source_hears_the_one_value",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/library_value_tests.rs"
-tests = [
-    "closing_releases_a_pending_retarget",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs"
-tests = [
-    "an_answered_read_leaves_another_reads_failure",
-    "failed_sections_after_a_retry_leave_the_old_ones_unanswered",
-    "failed_sections_first_fails_the_first_read",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/sections_boxes/edge_snapping.rs"
 tests = [
     "a_share_of_a_row_that_starts_between_two_pixels_starts_on_the_far_one",
@@ -4334,182 +4550,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/fast_value_glide_tests.rs"
-tests = [
-    "a_ring_shows_each_pushed_share",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs"
-tests = [
-    "a_failed_count_shows_in_its_place",
-    "a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
-    "a_refused_pause_reaches_the_handler_for_errors",
-    "footer_names_its_parts_and_tabs_through_the_pauses",
-    "uploads_held_by_a_stopped_sync_read_paused_and_offer_pause",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_inspector_tests.rs"
-tests = [
-    "a_down_arrow_picks_the_next_file",
-    "a_file_row_describes_why_it_waits",
-    "a_late_file_answer_shows_nothing",
-    "a_pushed_share_renders_that_ring_alone",
-    "an_up_arrow_picks_the_file_before",
-    "arrows_at_the_ends_and_past_the_shown_rows_keep_the_keys",
-    "cancel_cancels_a_running_pin",
-    "cancel_cancels_an_upload",
-    "cancel_removes_a_failed_export",
-    "cancel_removes_a_failed_pin",
-    "cancel_upload_ends_a_failed_move",
-    "details_keep_a_pressed_row_in_view",
-    "retry_retries_a_failed_pin",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_action_tests.rs"
-tests = [
-    "error_reported_to_this_window_opens_its_alert_here",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs"
-tests = [
-    "double_clicking_an_edge_fits_its_column",
-    "dragging_a_heading_moves_its_column",
-    "dragging_an_edge_resizes_its_column",
-    "the_headings_menu_hides_a_column",
-    "the_table_names_its_headings_and_selected_row",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs"
-tests = [
-    "a_later_read_that_fails_is_reported_and_keeps_the_rows",
-    "a_live_read_that_fails_again_is_reported_again",
-    "a_new_time_zone_redraws_the_dates_and_the_retry_time",
-    "an_arrow_steps_from_where_a_sort_put_the_picked_row",
-    "footer_queue_row_reads_no_list",
-    "one_scroll_step_sends_one_range",
-    "pushed_progress_draws_once_and_reads_no_list",
-    "retries_a_list_whose_first_read_failed",
-    "space_sorts_by_the_heading_tab_reaches",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_restore_tests.rs"
-tests = [
-    "the_sheet_names_the_file_that_waits_now",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs"
-tests = [
-    "a_click_on_the_selected_release_ends_the_range_on_its_way",
-    "a_held_arrow_moves_one_release_for_each_answered_read",
-    "a_held_shift_arrow_extends_one_release_for_each_answered_read",
-    "a_press_of_a_row_drops_the_arrow_that_waits",
-    "a_press_picks_the_release_its_row_drew",
-    "a_scroll_drops_the_arrow_on_its_way",
-    "a_shift_arrow_selects_the_range_its_own_read_answered",
-    "a_window_opens_with_nothing_selected",
-    "an_arrow_after_inspect_moves_from_the_inspected_release",
-    "an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it",
-    "an_arrow_with_the_picked_release_gone_picks_the_first_in_view",
-    "an_up_arrow_after_select_all_moves_from_the_start_of_the_selection",
-    "another_sort_drops_the_arrow_on_its_way",
-    "control_a_selects_the_whole_list",
-    "select_all_drops_the_arrow_on_its_way",
-    "selection_answer_for_rows_no_longer_selected_offers_no_action",
-    "shift_arrow_extends_the_selection",
-    "shift_f10_opens_the_picked_rows_menu",
-    "the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view",
-    "the_menu_key_opens_the_picked_rows_menu",
-    "the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu",
-    "the_menu_key_selects_a_release_that_a_control_click_took_out",
-    "the_menu_key_waits_for_the_arrow_before_it",
-    "the_menu_key_with_the_picked_release_gone_opens_no_menu",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs"
-tests = [
-    "a_language_change_keeps_what_the_filter_field_shows",
-    "choosing_a_segment_asks_for_its_filter_and_shows_it",
-    "no_library_turns_the_controls_off",
-    "the_inspector_button_asks_to_hide_the_inspector_and_turns_off",
-    "the_inspector_button_asks_to_show_the_inspector_and_turns_on",
-    "toolbar_controls_have_names_and_roles_in_tab_order",
-    "typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs"
-tests = [
-    "a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller",
-    "a_retry_reads_the_storage_again_after_a_failure",
-    "clearing_the_cache_shows_the_storage_without_it",
-    "deleting_the_data_from_before_a_reset_shows_none_left",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/download_store_tests.rs"
-tests = [
-    "a_value_of_another_kind_on_the_download_feed_is_reported_once",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_action_tests.rs"
-tests = [
-    "accepted_prompt_acts_on_the_releases_the_list_still_has",
-    "cancelled_folder_panel_sends_no_call",
-    "cancelled_move_to_cloud_moves_nothing",
-    "cancels_each_releases_transition",
-    "edit_formats_opens_settings_at_save_as",
-    "folder_that_cannot_be_saved_shows_why_and_still_exports",
-    "move_to_this_computer_asks_for_one_folder",
-    "pins_the_selection_in_one_call",
-    "refused_release_of_a_batch_shows_its_reason",
-    "release_save_chooses_a_format_then_a_folder",
-    "second_export_starts_in_the_first_ones_folder",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_chip_tests.rs"
-tests = [
-    "chip_follows_its_own_release_at_120_hz",
-    "chip_follows_its_own_release_at_60_hz",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs"
-tests = [
-    "a_release_added_or_taken_out_is_the_release_picked_last",
-    "a_selection_of_several_or_none_leaves_none_picked",
-    "a_shift_gesture_with_none_picked_starts_at_its_own_release",
-    "another_sort_or_search_keeps_the_picked_release",
-    "confirmation_waits_for_current_membership",
-    "filter_change_invalidates_pending_action_and_inspector",
-    "select_all_leaves_none_picked_once_core_answers",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs"
-tests = [
-    "reused_file_slot_glides_at_120_hz",
-    "reused_file_slot_glides_at_60_hz",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs"
-tests = [
-    "alert_has_its_names_and_starts_on_unpin",
-    "setting_that_cannot_be_saved_leaves_the_releases_pinned",
-    "ticked_box_turns_the_setting_off_and_then_unpins",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs"
 tests = [
     "a_change_of_step_fades_at_120_hz",
@@ -4809,49 +4849,6 @@ tests = [
     "changing_the_step_key_ignores_a_late_value",
     "motion_at_120_hz",
     "motion_at_60_hz",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_code_interaction_tests.rs"
-tests = [
-    "a_changed_restore_count_draws_the_bar_once",
-    "a_request_that_leaves_no_join_under_way_says_something_went_wrong",
-    "a_waiting_restore_says_what_waits_and_why",
-    "an_unfinished_join_resumes_on_the_first_showing",
-    "cancel_closes_a_scanner_with_no_camera",
-    "discarding_a_damaged_installation_lists_what_is_under_way_again",
-    "escape_closes_code_entry",
-    "ok_on_an_ended_resumed_join_returns_to_the_first_screen",
-    "ok_on_an_invite_typed_after_a_resumed_restore_shows_enter_code",
-    "return_under_a_checked_code_opens_nothing",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs"
-tests = [
-    "a_failed_creation_turns_cancel_on",
-    "a_failed_open_shows_once_the_list_answers",
-    "a_failed_removal_retries",
-    "a_join_that_resumes_closes_the_removals_question",
-    "an_interrupted_removal_offers_to_finish",
-    "removing_the_only_library_brings_back_the_first_screens_choices",
-    "return_on_the_first_screen_asks_for_a_name",
-    "the_first_screen_names_its_actions_in_tab_order",
-    "the_floating_logo_draws_without_the_screen_around_it",
-    "the_keys_reach_the_window_after_the_welcome_opens_a_library",
-    "unreadable_name_and_state_show_under_the_name",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs"
-tests = [
-    "a_failed_open_offers_reset_from_cloud",
-    "a_failed_reset_retries_without_the_warning",
-    "a_refused_sign_in_offers_to_sign_in_again",
-    "a_stopped_reset_finishes_from_the_menu",
-    "a_stopped_restore_finishes_from_the_menu",
-    "an_open_of_a_stopped_reset_finishes_it",
-    "cancel_leaves_the_reset_screen",
 ]
 
 [[uncompared]]
