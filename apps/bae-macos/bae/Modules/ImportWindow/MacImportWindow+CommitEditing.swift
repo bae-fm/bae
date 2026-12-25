@@ -36,8 +36,8 @@ extension MacImportWindow {
         .value
         let text = await EditingCommitCommands.answer(of: field)
         guard !Task.isCancelled else { return .notStored }
-        let folderRefused = showRefusedFolders(since: before, by: refused)
-        return text == .stored && !folderRefused ? .stored : .notStored
+        let refusedFolders = showRefusedFolders(since: before, by: refused)
+        return text == .stored && refusedFolders == 0 ? .stored : .notStored
     }
 
     /// Store the field with the focus and end its editing, then run `change`,
@@ -46,7 +46,8 @@ extension MacImportWindow {
     /// writes: it runs after those asked for before this call, and those asked
     /// for while it runs come after it. When core refused one of the earlier
     /// writes or the field's text, `change` does not run, and each folder
-    /// counts that as a refused change. A cancelled call does not run `change`
+    /// counts that as a refused change, and with several folders an alert says
+    /// that the command did nothing. A cancelled call does not run `change`
     /// either, and counts nothing.
     func changeDrafts(
         of candidateKeys: Set<Data>,
@@ -70,8 +71,25 @@ extension MacImportWindow {
         ) {
             let text = await EditingCommitCommands.answer(of: field)
             guard !Task.isCancelled else { return [] }
-            let folderRefused = showRefusedFolders(since: before, by: refused)
-            guard text == .stored, !folderRefused else { return candidateKeys }
+            let refusedFolders = showRefusedFolders(
+                since: before,
+                by: refused
+            )
+            guard text == .stored, refusedFolders == 0 else {
+                // The other folders' panes state no failure. Refused text and
+                // several refused folders have alerts of their own.
+                if text == .stored, refusedFolders == 1,
+                    candidateKeys.count > 1
+                {
+                    uiStore.showError(
+                        String(
+                            localized:
+                                "bae could not save a change in one of the selected folders, so it did not change the metadata of any of them."
+                        )
+                    )
+                }
+                return candidateKeys
+            }
             return await change()
         }
     }
@@ -87,19 +105,19 @@ extension MacImportWindow {
     }
 
     /// Select the folders of `before` of which `refused` counts more changes
-    /// than it did then, and answer whether there are any. One folder's pane
-    /// says why core refused its change. A selection's pane states no folder's
+    /// than it did then, and answer how many there are. One folder's pane says
+    /// why core refused its change. A selection's pane states no folder's
     /// failure, so with several folders an alert says that each has one.
     private func showRefusedFolders(
         since before: [Data: Int],
         by refused: (Data) -> Int
-    ) -> Bool {
+    ) -> Int {
         let folders = Set(before.keys).inByteOrder
             .filter { refused($0) != before[$0] }
-        guard !folders.isEmpty else { return false }
+        guard !folders.isEmpty else { return 0 }
         for key in folders {
             importWindowLogger.warning(
-                "core refused a change to \(bridgeCandidateKeyText(candidateKey: key)), so the command does nothing"
+                "a change to \(bridgeCandidateKeyText(candidateKey: key)) was not made, so the command does nothing"
             )
         }
         importSelection.select(Set(folders))
@@ -111,7 +129,7 @@ extension MacImportWindow {
                 )
             )
         }
-        return true
+        return folders.count
     }
 
     /// Store the field with the focus and end its editing, before a folder's
@@ -180,8 +198,10 @@ extension MacImportWindow {
             let text = await EditingCommitCommands.answer(of: field)
             await importer.changesAnswered(for: candidateKeys)
             guard !Task.isCancelled else { return .notStored }
-            let folderRefused = showRefusedFolders(since: before, by: refused)
-            guard text == .stored, !folderRefused else { return .notStored }
+            let refusedFolders = showRefusedFolders(since: before, by: refused)
+            guard text == .stored, refusedFolders == 0 else {
+                return .notStored
+            }
             // A field the person went to meanwhile may have text core has
             // not got.
             field = editingCommands.sendActiveEdits()

@@ -147,6 +147,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of the focused field's text, which stopped a list's
     /// command that an *Import* waited behind.
     case refuseImportOverStoppedListCommand
+    /// Core's refusal of one folder's *Unlink*, which stopped a selection's
+    /// command that the other folder's *Import* waited behind.
+    case refuseImportOverStoppedSelectionCommand
     /// A selection's *Import*, from core's refusal of an *Unlink* of each of
     /// two folders it waited for.
     case refuseSelectionImportOverTwoUnlinks
@@ -214,6 +217,7 @@ extension WorkBudgets {
         removeTwoAlbumArtistsExceptions,
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
+        refuseImportOverStoppedSelectionCommandExceptions,
     ]
 }
 
@@ -813,6 +817,16 @@ extension WorkBudgets {
                     "ReleaseMetadataHeader": [.body: 2],
                     "SplitPart": [.body: 2],
                 ]
+            )
+        ]
+    )
+
+    static let refuseImportOverStoppedSelectionCommandExceptions = exceptions(
+        of: .importPane(.refuseImportOverStoppedSelectionCommand),
+        [
+            (
+                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each.",
+                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 3]]
             )
         ]
     )

@@ -2935,6 +2935,179 @@
         }
       }
     },
+    "bae could not save a change in one of the selected folders, so it did not change the metadata of any of them." : {
+      "comment" : "Alert: core refused a change to one of the folders the import list's Clear metadata or Reset to file metadata was for, so that command changed no folder",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر على bae حفظ تغيير في أحد المجلدات المحددة، لذا لم يغيّر البيانات الوصفية لأي منها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не успя да запази промяна в една от избраните папки, затова не промени метаданните на нито една от тях."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal uložit změnu v jedné z vybraných složek, a proto nezměnil metadata žádné z nich."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke gemme en ændring i en af de valgte mapper, så bae ændrede ikke metadataene i nogen af dem."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae konnte in einem der ausgewählten Ordner eine Änderung nicht sichern und hat deshalb die Metadaten in keinem von ihnen geändert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπόρεσε να αποθηκεύσει μια αλλαγή σε έναν από τους επιλεγμένους φακέλους, γι’ αυτό δεν άλλαξε τα μεταδεδομένα σε κανέναν από αυτούς."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae could not save a change in one of the selected folders, so it did not change the metadata of any of them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no pudo guardar un cambio en una de las carpetas seleccionadas, así que no cambió los metadatos de ninguna de ellas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei voinut tallentaa muutosta yhdessä valituista kansioista, joten se ei muuttanut minkään niistä metatietoja."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae n’a pas pu enregistrer une modification dans l’un des dossiers sélectionnés et n’a donc changé les métadonnées d’aucun d’entre eux."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא הצליח לשמור שינוי באחת התיקיות הנבחרות, ולכן לא שינה את המטא־נתונים של אף אחת מהן."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nije mogao spremiti promjenu u jednoj od odabranih mapa, pa nije promijenio metapodatke nijedne od njih."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae nem tudott menteni egy módosítást az egyik kijelölt mappában, ezért egyiknek sem módosította a metaadatait."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae non è riuscito a salvare una modifica in una delle cartelle selezionate, quindi non ha cambiato i metadati di nessuna."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したフォルダの1つで保存できない変更があったため、baeはどのフォルダのメタデータも変更しませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 폴더 중 하나에 저장하지 못한 변경 사항이 있어 bae가 어느 폴더의 메타데이터도 변경하지 않았습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunne ikke lagre en endring i en av de valgte mappene, så bae endret ikke metadataene i noen av dem."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kon een wijziging in een van de geselecteerde mappen niet bewaren en heeft daarom van geen enkele map de metagegevens veranderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nie udało się zapisać zmiany w jednym z wybranych folderów, więc nie zmieniono metadanych żadnego z nich."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu salvar uma alteração em uma das pastas selecionadas, por isso não mudou os metadados de nenhuma delas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu guardar uma alteração numa das pastas selecionadas, por isso não mudou os metadados de nenhuma delas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu a putut salva o modificare într-unul dintre dosarele selectate, așa că nu a schimbat metadatele niciunuia."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal uložiť zmenu v jednom z vybraných priečinkov, a preto nezmenil metadáta ani jedného z nich."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae kunde inte spara en ändring i en av de markerade mapparna, så bae ändrade inte metadata för någon av dem."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, seçili klasörlerin birinde bir değişikliği kaydedemedi, bu yüzden hiçbirinin meta verilerini değiştirmedi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не зміг зберегти зміну в одній із вибраних тек, тому не змінив метадані жодної з них."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 无法保存所选的某个文件夹中的一项更改，因此没有更改任何所选文件夹的元数据。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae 無法儲存所選的某個檔案夾中的一項變更，因此沒有更改任何所選檔案夾的中繼資料。"
+          }
+        }
+      }
+    },
     "bae cannot reach %@." : {
       "comment" : "The line in the artist dropdown where the catalogs' people would be, when bae cannot reach a catalog; %@ names the catalogs, as a list joined with or (MusicBrainz or Discogs)",
       "localizations" : {

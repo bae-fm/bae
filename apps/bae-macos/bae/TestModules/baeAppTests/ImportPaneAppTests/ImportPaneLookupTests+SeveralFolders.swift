@@ -265,6 +265,63 @@ extension ImportPaneLookupTests {
     }
 
     @Test(
+        "A selection's Clear metadata that one folder's refused Unlink stops says that no folder changed, and the other folder's Import sends nothing"
+    )
+    func aStoppedSelectionCommandSaysSo() async throws {
+        let command = BridgeCandidateAction.clearMetadata
+        let unlink = PendingWrite.unlink.call
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .unlink
+            )
+            Self.addSecondFolder(
+                to: fake,
+                offeringBoth: command,
+                mapped: true
+            )
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: unlink)
+                try await PendingWrite.unlink.press(in: run)
+                try await run.settled("the write to be sent") {
+                    run.calls(unlink).count == 1
+                }
+                let table = try await Self.selectBothRows(in: run)
+                try await Self.clearBothFolders(in: run)
+                try await Self.importOtherFolder(of: table, in: run)
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importPane(.refuseImportOverStoppedSelectionCommand),
+                    settling: "the alert to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: unlink))
+                }
+                try await run.settled()
+                #expect(table.selectedRowIndexes == [1])
+                #expect(run.calls(Self.selectionCall).isEmpty)
+                #expect(run.calls("import.startImport").isEmpty)
+                let alert = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains {
+                            $0.contains(
+                                "bae could not save a change in one of the selected folders"
+                            )
+                        }
+                )
+                try await Self.dismissAlert(in: run)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
         "A selection's Import that refused Unlinks of two folders stop selects both and says so"
     )
     func refusedChangesToTwoFoldersShowBoth() async throws {
@@ -653,6 +710,35 @@ extension ImportPaneLookupTests {
             run.calls(unlink).count == 2
         }
         return try await selectBothRows(in: run)
+    }
+
+    /// Confirms *Clear metadata* from the pane of a selection of both rows.
+    private static func clearBothFolders(in run: HarnessWindow) async throws {
+        let command = BridgeCandidateAction.clearMetadata
+        try HostedInput.click(
+            try run.control("Clear metadata 2"),
+            in: run.window
+        )
+        let question = try await run.openSheet()
+        HostedInput.press(
+            try run.button(command.label(count: 2), of: question)
+        )
+        try await run.settled("the question to close") {
+            run.window.attachedSheet == nil
+        }
+    }
+
+    /// Deselects the fixture folder's row, and presses *Import* on the pane
+    /// of the folder that stays selected.
+    private static func importOtherFolder(
+        of table: NSTableView,
+        in run: HarnessWindow
+    ) async throws {
+        try HostedInput.click(row: 0, in: table, modifiers: .command)
+        try await run.settled("the other folder's pane to show") {
+            (try? run.control("Import")) != nil
+        }
+        try HostedInput.click(try run.control("Import"), in: run.window)
     }
 
     /// From a selection of both rows, shows the fixture folder's pane again.
