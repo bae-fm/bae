@@ -5,7 +5,9 @@ start of the file, both from vpk, with the code and fonts compiled into them.
 apps/bae-gpui/release/BUILD.bazel makes each part's notice from this table,
 scripts/check-bundled-licenses.py fails a release whose notices lack one, and
 scripts/check-appimage-runtime.py fails a release whose image has another
-runtime. The crates of the updater are in velopack_crates.txt.
+runtime. The crates of the updater are in velopack_crates.txt. A release's
+source archive of its LGPL libraries has APPIMAGE_SOURCES
+(bundled_licenses.bzl).
 
 Bazel reads this file and Python runs it, so it stays valid in both languages.
 
@@ -24,6 +26,20 @@ _RUNTIME_COMMIT = "3d17002ee2a519a288e28aeb7bc41af5f5adaf4e"
 APPIMAGE_RUNTIME_SHA256 = {
     "arm64": "7f27a8c15bf20a2e46342ea4a977047a69d8b4d64a123fe0b5e23b20fd290c85",
     "x64": "a2419dce47568395ae79c01ffa9a5a341dd339581352ff104d073527543177e5",
+}
+
+# The source that a release has for libfuse, the runtime's library under the
+# LGPL: libfuse's archive, and the runtime's source, which has the patch of
+# libfuse and the scripts that build both.
+APPIMAGE_SOURCES = {
+    "fuse-3.15.0.tar.xz": (
+        "https://github.com/libfuse/libfuse/releases/download/fuse-3.15.0/fuse-3.15.0.tar.xz",
+        "70589cfd5e1cff7ccd6ac91c86c01be340b227285c5e200baa284e401eea2ca0",
+    ),
+    "type2-runtime-%s.tar.gz" % _RUNTIME_COMMIT: (
+        "https://github.com/AppImage/type2-runtime/archive/%s.tar.gz" % _RUNTIME_COMMIT,
+        "5203c9ddb7742cac607060662c58d22102c1e5cc5c0e8e503d174d49a4cc9be6",
+    ),
 }
 
 # Each part's notice: the target that states it, what the notices say of it, and

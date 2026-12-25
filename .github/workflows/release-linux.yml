@@ -570,8 +570,9 @@ jobs:
           The app updates itself to a newer release as you quit it. The .nupkg
           and releases.* files are what it updates from.
 
-          This app uses FFmpeg and libvips under the GNU LGPL. Their licences are in
-          the app's licenses folder, and their source is attached.
+          This app uses FFmpeg and libvips under the GNU LGPL, and its AppImage
+          runtime uses libfuse under it. Their licences are in the app's licenses
+          folder, and their source is attached.
         fail_on_unmatched_files: true
         generate_release_notes: true
       env:

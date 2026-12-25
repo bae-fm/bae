@@ -16,7 +16,7 @@ updater that packaging adds to the Linux AppImage (appimage_parts.bzl).
 """
 
 load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
-load(":appimage_parts.bzl", "VPK_VERSION")
+load(":appimage_parts.bzl", "APPIMAGE_SOURCES", "VPK_VERSION")
 
 # The archives of the release scripts/bae-ffmpeg-release names, by the name of
 # the repository that unpacks each.
@@ -355,6 +355,11 @@ filegroup(
 )
 
 filegroup(
+    name = "appimage",
+    srcs = glob(["appimage/*"], allow_empty = True),
+)
+
+filegroup(
     name = "libvips",
     srcs = glob(["libvips/**"]),
 )
@@ -449,6 +454,10 @@ def _android_sources_impl(mctx):
         for path, (url, sha256) in (FFMPEG_ANDROID_SOURCES | FFMPEG_LIBRARY_SOURCES | THIRD_PARTY_TEXT_SOURCES).items()
     }
     files.update(_libvips_downloads(mctx, ["ninja-mac", "ninja-linux"]))
+    files.update({
+        "appimage/" + name: "%s %s" % (sha256, url)
+        for name, (url, sha256) in APPIMAGE_SOURCES.items()
+    })
     _sources_repository(name = "android_dist_sources", files = files)
     _crates_repository(name = "velopack_crates", crates = "//bazel/deps:velopack_crates.txt")
     return mctx.extension_metadata(reproducible = True)

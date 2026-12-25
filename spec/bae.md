@@ -11578,6 +11578,7 @@ bae publishes a Mac, iPhone, Android, Windows or Linux release once the
 platform's tests pass. Each release has its build log attached, which shows what
 GitHub built and which tests ran and passed. A published release also has the
 source of the libraries that the LGPL covers, with the scripts that build them.
+On Linux that includes libfuse, which the AppImage runtime contains.
 
 ### 11.11 GitHub's check of main
 

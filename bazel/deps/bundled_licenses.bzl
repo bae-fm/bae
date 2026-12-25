@@ -1,6 +1,8 @@
 """What each release has for the libraries that the app of the target platform
 bundles: the licenses folder in the app, with their licence texts and the list
-of them, and the archive of the source of those under the LGPL.
+of them, and the archive of the source of those under the LGPL. On Linux the
+archive also has the source of libfuse, which the AppImage runtime contains
+(appimage_parts.bzl).
 
 The folder is `bundled/licenses` in the target's package. The texts and the
 sources come from the archives that the builds pin (dists.bzl), so a new version
@@ -8,6 +10,7 @@ of a library brings its own text, and the build fails when an archive lacks a
 file that bundled_libraries.bzl names.
 """
 
+load(":appimage_parts.bzl", "APPIMAGE_SOURCES")
 load(":bundled_libraries.bzl", "BAE_FFMPEG_SCRIPTS", "OVERVIEW", "libraries_of", "text_name")
 
 def _platform(ctx):
@@ -83,7 +86,7 @@ bundled_licenses = rule(
 def _bundled_library_sources_impl(ctx):
     platform = _platform(ctx)
     libraries = libraries_of(platform)
-    downloads = {file.basename: file for file in ctx.files._downloads}
+    downloads = {file.basename: file for file in ctx.files._downloads + ctx.files._appimage_sources}
 
     names = [BAE_FFMPEG_SCRIPTS]
     for library in libraries:
@@ -91,6 +94,8 @@ def _bundled_library_sources_impl(ctx):
             names.append(library["archive"])
             if "patch" in library:
                 names.append(library["patch"])
+    if platform == "linux":
+        names += APPIMAGE_SOURCES.keys()
     missing = [name for name in names if name not in downloads]
     if missing:
         fail("%s are not downloads of the build" % ", ".join(missing))
@@ -127,6 +132,10 @@ def _bundled_library_sources_impl(ctx):
 bundled_library_sources = rule(
     implementation = _bundled_library_sources_impl,
     attrs = _ATTRS | {
+        "_appimage_sources": attr.label(
+            default = "@android_dist_sources//:appimage",
+            allow_files = True,
+        ),
         "_libvips_scripts": attr.label(
             default = "//scripts:libvips_source_scripts",
             allow_files = True,
