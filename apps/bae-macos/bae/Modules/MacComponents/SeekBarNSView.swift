@@ -112,6 +112,8 @@ public final class SeekBarNSView: NSView {
 
         let stack = NSStackView(views: [elapsedField, slider, durationField])
         stack.orientation = .horizontal
+        // The times and the line follow the track's time, not the text.
+        stack.userInterfaceLayoutDirection = .leftToRight
         stack.spacing = 11
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)

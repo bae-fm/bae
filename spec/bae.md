@@ -351,11 +351,11 @@ translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
 sets the grammar and reading direction. In Arabic and Hebrew, the windows are
 laid out from the right: a row starts at the right, and a column's narrower
-parts stand at the right. Navigation arrows are reversed. Playback controls,
-timelines, clocks, artwork, the PIN's boxes and a hidden restore code keep
-their physical direction. Where this document names the left or the right of a
-window's layout, it means English, and Arabic and Hebrew mirror it on Windows
-and Linux, except for what keeps its order.
+parts stand at the right. Navigation arrows are reversed. Timelines, clocks,
+artwork, the PIN's boxes and a hidden restore code keep their physical
+direction, and playback controls keep their order (§7.6). Where this document
+names the left or the right of a window's layout, it means English, and Arabic
+and Hebrew mirror it on Windows and Linux, except for what keeps its order.
 A translated text reads in the translation's direction, whichever word it starts
 with, and so does a list that the app joins in the translation's language. A
 line of credited artists reads as a name does, except a line of linked names,
@@ -8484,6 +8484,12 @@ the playback, as does a recorded position that can't be a start, and the
 failure names the record: bae never plays from wherever a failed seek left
 the reader. A track's load, or a load at a saved position, fetches first the
 window its decode reads first.
+
+Playback controls follow time and level, not text. In Arabic and Hebrew, on the
+Mac, Windows and Linux apps, the transport, a seek bar with its times, and the
+volume run from the left as in other languages, and the rows around them run
+from the right. On the Mac, screen readers read the transport from Previous to
+Next there too.
 
 The seek bar never leaves the player. On a Mac, VoiceOver reads the window's
 title bar, then its content, then the side pane when it is open, then the

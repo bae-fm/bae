@@ -9,6 +9,7 @@ bae_swift_test_library(
         "NowPlayingInteractionTests.swift",
         "NowPlayingSettingsTests.swift",
         "NowPlayingStorageWaitTests.swift",
+        "PlaybackDirectionTests.swift",
         "PlaybackInteractionWindow.swift",
         "PlaybackProgressViewTests.swift",
         "PlaylistEntryListResizeTests.swift",

@@ -44,14 +44,17 @@ struct MacVolumeSlider: View {
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
             case .controls(let settings):
-                muteButton(settings)
+                HStack(spacing: ThemeSpace.group) {
+                    muteButton(settings)
 
-                VolumeSliderTrack(
-                    value: settings.volume,
-                    onDrag: onDrag,
-                    onChange: onChange
-                )
-                .frame(width: Self.sliderWidth)
+                    VolumeSliderTrack(
+                        value: settings.volume,
+                        onDrag: onDrag,
+                        onChange: onChange
+                    )
+                    .frame(width: Self.sliderWidth)
+                }
+                .keepsPlaybackDirection()
             case .waitingForCore:
                 MacTransport.controlSpace
 

@@ -60,6 +60,7 @@ struct MacTransport: View {
                 Self.controlSpace
             }
         }
+        .keepsPlaybackDirection()
         .countsLayout(countsBody)
     }
 
