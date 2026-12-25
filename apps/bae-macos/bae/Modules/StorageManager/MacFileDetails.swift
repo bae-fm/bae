@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The details of the file selected in the storage inspector: its name, the
 /// folder it sits in, what kind of file it is, its audio format and its size,
-/// with the button that closes them.
+/// with the button that closes them, under a line that parts them from the
+/// list above.
 struct MacFileDetails: View {
     @CountsBody(MacFileDetails.self)
     private var countsBody
@@ -13,7 +14,7 @@ struct MacFileDetails: View {
     let file: BridgeFile
     let onClose: () -> Void
 
-    /// The inset above the details.
+    /// The inset above the details, under the line.
     private static let topInset: CGFloat = 14
 
     var body: some View {
@@ -46,9 +47,10 @@ struct MacFileDetails: View {
             }
         }
         .padding(.horizontal, ThemeSpace.edge)
-        .padding(.top, Self.topInset)
+        .padding(.top, ThemeSpace.hairline + Self.topInset)
         .padding(.bottom, ThemeSpace.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { MacDivider() }
         .background(Theme.surfaceElevated)
         .countsLayout(countsBody)
     }

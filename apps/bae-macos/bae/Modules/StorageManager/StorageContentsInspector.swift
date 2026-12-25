@@ -76,7 +76,6 @@ struct StorageContentsInspector: View {
                     )
                     fileList(inspector)
                     if let selectedFile {
-                        MacDivider()
                         MacFileDetails(file: selectedFile) {
                             selectedFileId = nil
                         }
