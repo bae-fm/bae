@@ -1,5 +1,3 @@
-use std::ops::Range;
-
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace,
 };
@@ -13,10 +11,6 @@ pub struct GpuiToken {
 impl GpuiToken {
     pub fn new(name: impl Into<SharedString>) -> Self {
         Self { name: name.into() }
-    }
-
-    pub fn name_in(&self, range: Range<usize>) -> Option<&str> {
-        self.name.get(range)
     }
 
     pub fn element(

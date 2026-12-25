@@ -332,7 +332,6 @@ impl Render for NamedToken {
 
 #[gpui::test]
 async fn name_reads_in_its_font_and_accent(_cx: &mut TestAppContext) {
-    assert_eq!(GpuiToken::new("Artist").name_in(0..6), Some("Artist"));
     // Not the app's standard accent, so a token that ignores its theme's accent fails.
     let theme = dark_theme(AccentChoice::Mint);
     let mut token = ComponentWindow::open(move |_, _| NamedToken(theme)).await;
@@ -346,11 +345,6 @@ async fn name_reads_in_its_font_and_accent(_cx: &mut TestAppContext) {
     assert_eq!(text.font_size, GpuiThemeTextStyle::BODY.size.into());
     assert_eq!(text.color, theme.accent().into());
     token.finish();
-}
-
-#[test]
-fn range_past_the_end_reads_nothing() {
-    assert_eq!(GpuiToken::new("Artist").name_in(2..7), None);
 }
 
 #[gpui::test]
