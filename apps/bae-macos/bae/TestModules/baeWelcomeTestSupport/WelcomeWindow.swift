@@ -184,8 +184,12 @@ final class WelcomeWindow {
         )
     }
 
+    /// Counts the work of `act` and of what it starts until `condition` holds.
+    /// `whileLoading` says that the count begins while the app's loading screen
+    /// stays up.
     func count(
         _ interaction: Interaction,
+        whileLoading: Bool = false,
         _ act: () async throws -> Void,
         until condition: @MainActor () throws -> Bool = { true }
     ) async throws {
@@ -193,7 +197,14 @@ final class WelcomeWindow {
         try await CountedInteraction.run(
             String(describing: interaction),
             counter: app.counter,
-            settle: { try await settle() },
+            settle: {
+                if whileLoading {
+                    try await settleLoading { true }
+                }
+                else {
+                    try await settle()
+                }
+            },
             body: {
                 try await act()
                 try await settle(condition)

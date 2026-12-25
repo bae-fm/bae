@@ -55,5 +55,6 @@ extension WorkBudgets {
         restoreSavedCodeExceptions,
         signInAgainOnResetScreenExceptions,
         signInAgainOnWelcomeExceptions,
+        cancelSignInOnWelcomeExceptions,
     ]
 }

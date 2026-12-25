@@ -63,6 +63,15 @@ enum Interaction: Hashable, Sendable {
     case signInAgainOnResetScreen
     /// Sign in again on the welcome screen signs in, then resets the library.
     case signInAgainOnWelcome
+    /// Cancel while a sign-in started on the reset screen waits shows that
+    /// screen again with its failure.
+    case cancelSignInOnResetScreen
+    /// Cancel while a sign-in started on the welcome screen waits shows the
+    /// welcome's notice again.
+    case cancelSignInOnWelcome
+    /// Cancel while the sign-in of an unfinished reset waits shows that reset's
+    /// screen again.
+    case cancelSignInOnUnfinishedReset
 
     /// A click on an album's card in the grid opens the album's detail.
     case openAlbumDetail

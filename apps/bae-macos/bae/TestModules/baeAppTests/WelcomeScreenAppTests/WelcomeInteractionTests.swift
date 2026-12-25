@@ -670,11 +670,16 @@ extension WelcomeInteractionTests {
         }
     }
 
-    /// Cancels the sign-in and waits for the screen the reset started from,
-    /// which shows the failure it showed before the press.
-    private static func cancelSignIn(in welcome: WelcomeWindow) async throws {
-        try welcome.press("Cancel")
-        try await welcome.settle {
+    /// Cancels the sign-in, counting `interaction`, and waits for the screen
+    /// the reset started from, which shows the failure it showed before the
+    /// press.
+    private static func cancelSignIn(
+        _ interaction: Interaction,
+        in welcome: WelcomeWindow
+    ) async throws {
+        try await welcome.count(interaction, whileLoading: true) {
+            try welcome.press("Cancel")
+        } until: {
             try welcome.control("Sign in again…") != nil
         }
         #expect(try welcome.shows("Signed out of Dropbox"))
@@ -726,7 +731,10 @@ extension WelcomeInteractionTests {
                     holding: "confirmDeviceResetSignedIn",
                     in: welcome
                 )
-                try await Self.cancelSignIn(in: welcome)
+                try await Self.cancelSignIn(
+                    .cancelSignInOnResetScreen,
+                    in: welcome
+                )
             }
             #expect(try welcome.shows("Could not reset from cloud"))
         }
@@ -742,7 +750,10 @@ extension WelcomeInteractionTests {
                     holding: "confirmDeviceResetSignedIn",
                     in: welcome
                 )
-                try await Self.cancelSignIn(in: welcome)
+                try await Self.cancelSignIn(
+                    .cancelSignInOnWelcome,
+                    in: welcome
+                )
             }
             #expect(try welcome.shows("Your libraries"))
             #expect(try welcome.shows("Could not reset from cloud"))
@@ -771,14 +782,17 @@ extension WelcomeInteractionTests {
                     holding: "finishResetSignedIn",
                     in: welcome
                 )
-                try await Self.cancelSignIn(in: welcome)
+                #expect(
+                    welcome.calls("finishResetSignedIn") == [
+                        Self.syncedLibrary.id
+                    ]
+                )
+                try await Self.cancelSignIn(
+                    .cancelSignInOnUnfinishedReset,
+                    in: welcome
+                )
             }
             #expect(try welcome.shows("Finish reset from cloud?"))
-            #expect(
-                welcome.calls("finishResetSignedIn") == [
-                    Self.syncedLibrary.id
-                ]
-            )
         }
     }
 
