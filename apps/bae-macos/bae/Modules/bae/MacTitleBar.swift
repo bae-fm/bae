@@ -127,8 +127,16 @@ struct MacTitleBar: View {
             }
         }
         .onChange(of: libraryProjections.search.value) { _, results in
-            if let results {
-                uiStore.searchResults = results
+            guard let results else { return }
+            // An answer for new text shows the card again, such as after a
+            // turn of the wheel hid it, while the field has the keyboard: a
+            // late answer must not put the card back over what a press
+            // outside it opened. An answer for the same text comes when the
+            // library changes, and leaves a hidden card hidden.
+            let answersNewText = results.query != uiStore.searchResults?.query
+            uiStore.searchResults = results
+            if answersNewText, searchFocused {
+                uiStore.showSearchPopover = true
             }
         }
         .onChange(of: libraryProjections.search.error?.line) { _, line in
@@ -140,14 +148,6 @@ struct MacTitleBar: View {
         }
         .onReceive(searchFocusRequests) {
             searchFocused = true
-        }
-        .onChange(of: uiStore.searchResults != nil) { _, hasResults in
-            if hasResults, !searchText.isEmpty {
-                uiStore.showSearchPopover = true
-            }
-            else {
-                uiStore.showSearchPopover = false
-            }
         }
         // Refocusing the field reopens a dropdown that was dismissed (Escape,
         // click-away) while a query and its results are still present.

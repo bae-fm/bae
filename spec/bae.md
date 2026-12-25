@@ -382,13 +382,14 @@ Outside an editor, slash focuses Library search when the Library has the
 keyboard. An outside click dismisses a menu and stops there. An outside click
 dismisses the search results and reaches the clicked control. A turn of the
 wheel outside the search results hides them and leaves the focus in the field.
-A press or a turn of the wheel in a menu, popover, sheet or alert that is open
-over the window leaves the search results as they are. On Windows and Linux,
-bae also leaves them as they are for a press or a turn of the wheel anywhere
-else in the window while one of those is open. On Windows and Linux, a press on
-a menu of the window's menu bar leaves the search results and the focus as they
-are, so that an *Edit* command reaches the search field. Desktop shortcuts
-preserve text selection, AltGr input and system window shortcuts.
+When the person types on, the results show again as the answer for the new text
+arrives. A press or a turn of the wheel in a menu, popover, sheet or alert that
+is open over the window leaves the search results as they are. On Windows and
+Linux, bae also leaves them as they are for a press or a turn of the wheel
+anywhere else in the window while one of those is open. On Windows and Linux, a
+press on a menu of the window's menu bar leaves the search results and the focus
+as they are, so that an *Edit* command reaches the search field. Desktop
+shortcuts preserve text selection, AltGr input and system window shortcuts.
 
 The Windows and Linux app shows a menu bar in the window under the caption:
 *bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
@@ -849,13 +850,14 @@ in the View menu or clicks the field. Escape takes it out. Its results show in a
 card under the field as the answer for the field's text arrives. While the
 person changes the text, the card keeps the last results until those for the new
 text arrive. Escape in the field hides the card and keeps the text, as Escape in
-the card does on Windows and Linux, and the card shows again when the field takes
-the keyboard back. A result opens in the Library: an album or a track opens in
-the album grid, and a person or a work opens its page in place, with Back.
-Choosing a result empties the field and takes the keyboard out of it. On Windows
-and Linux, Return on a focused result chooses it. Search never switches the
-Library to the artists or composers view. A search that fails says why in an
-alert, *Search failed:* before the reason.
+the card does on Windows and Linux, and the card shows again when the field
+takes the keyboard back. On macOS, an answer that arrives once the field has
+lost the keyboard shows no card until the field takes it back. A result opens in
+the Library: an album or a track opens in the album grid, and a person or a work
+opens its page in place, with Back. Choosing a result empties the field and
+takes the keyboard out of it. On Windows and Linux, Return on a focused result
+chooses it. Search never switches the Library to the artists or composers view.
+A search that fails says why in an alert, *Search failed:* before the reason.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the

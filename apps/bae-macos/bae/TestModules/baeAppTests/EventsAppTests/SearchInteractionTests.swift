@@ -279,6 +279,96 @@ struct SearchInteractionTests {
     }
 }
 
+// MARK: - A hidden card
+
+extension SearchInteractionTests {
+    @Test(
+        "Typing on after a turn of the wheel hid the results shows them again"
+    )
+    func typingOnShowsTheHiddenResultsAgain() async throws {
+        let (query, typed) = ("Album 0", "0")
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                try turnWheelOutsideTheResults(run)
+                #expect(!run.target.uiStore.showSearchPopover)
+                #expect(run.isEditingText)
+
+                let over = try await run.overBudget(
+                    .typeSearchAfterWheel,
+                    settling: "the results of \(query + typed) to show",
+                    until: { showsResults(for: query + typed, in: run) }
+                ) {
+                    try await enter(typed, in: run, clock: clock, sleeps: 2)
+                }
+
+                #expect(
+                    searchCalls(line)
+                        == callsForQuery(query)
+                        + [.init("librarySearch.setQuery", query + typed)]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "Results that arrive after the field lost the keyboard stay hidden until it takes it back"
+    )
+    func lateResultsWaitForTheKeyboard() async throws {
+        let (query, typed) = ("Album 0", "0")
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                try run.type(typed)
+                await clock.untilSleeps(begun: 2)
+                // The grid's left margin, which holds nothing to press.
+                try run.queuedClick(
+                    at: CGPoint(x: 4, y: run.window.frame.height / 2),
+                    modifiers: []
+                )
+                try await run.settled("the field to lose the keyboard") {
+                    !run.isEditingText
+                }
+                clock.advance(by: .milliseconds(300))
+                try await run.settled("the results of \(query + typed)") {
+                    run.target.uiStore.searchResults?.query == query + typed
+                }
+                #expect(!run.target.uiStore.showSearchPopover)
+
+                let over = try await run.overBudget(
+                    .focusSearchWithResults,
+                    settling: "the results of \(query + typed) to show",
+                    until: {
+                        run.isEditingText
+                            && showsResults(for: query + typed, in: run)
+                    }
+                ) {
+                    try run.key(.slash)
+                }
+
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
+
 extension SearchInteractionTests {
     fileprivate func type(
         _ query: String,
@@ -298,15 +388,30 @@ extension SearchInteractionTests {
         #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
+    /// Types `text` and ends the pause the search waits for: the `sleeps`th
+    /// the test's typing has begun.
     fileprivate func enter(
-        _ query: String,
+        _ text: String,
         in run: GridWindow,
-        clock: ManualClock
+        clock: ManualClock,
+        sleeps: Int = 1
     ) async throws {
-        try run.type(query)
-        await clock.untilSleeps(begun: 1)
+        try run.type(text)
+        await clock.untilSleeps(begun: sleeps)
         try await run.settled("the search subscription to open")
         clock.advance(by: .milliseconds(300))
+    }
+
+    /// Turns the wheel outside the search results, through what their monitor
+    /// calls for such a turn: AppKit has no documented way to make a wheel
+    /// event for a window, and the monitor takes only its window's events.
+    fileprivate func turnWheelOutsideTheResults(_ run: GridWindow) throws {
+        let monitor = try #require(
+            run.window.contentView?
+                .firstDescendant(ofType: SearchDismissMonitor.MonitorView.self)
+        )
+        let onScrollAway = try #require(monitor.onScrollAway)
+        onScrollAway()
     }
 
     fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool
@@ -324,18 +429,27 @@ extension SearchInteractionTests {
         buttons.first { run.isRow($0, titled: title) }
     }
 
+    fileprivate func showResults(
+        for query: String,
+        in run: GridWindow,
+        line: OwedAnswers,
+        clock: ManualClock
+    ) async throws {
+        try await run.focusSearchField()
+        try await enter(query, in: run, clock: clock)
+        try await run.settled("the results of \(query) to show") {
+            showsResults(for: query, in: run)
+        }
+        #expect(searchCalls(line) == callsForQuery(query))
+    }
+
     fileprivate func search(
         for title: String,
         in run: GridWindow,
         line: OwedAnswers,
         clock: ManualClock
     ) async throws -> CGPoint {
-        try await run.focusSearchField()
-        try await enter(title, in: run, clock: clock)
-        try await run.settled("the results of \(title) to show") {
-            showsResults(for: title, in: run)
-        }
-        #expect(searchCalls(line) == callsForQuery(title))
+        try await showResults(for: title, in: run, line: line, clock: clock)
         let buttons = try run.elements(of: .button)
         let button = try #require(result(title, in: buttons, on: run))
         let frame = run.frame(of: button)

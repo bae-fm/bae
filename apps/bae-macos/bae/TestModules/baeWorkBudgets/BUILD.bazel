@@ -176,6 +176,7 @@ bae_swift_test_library(
         "WorkBudgets+ShowComposers.swift",
         "WorkBudgets+ShowHistoryOfPerson.swift",
         "WorkBudgets+ShowRecordingCredits.swift",
+        "WorkBudgets+ShowSearchCardAgain.swift",
         "WorkBudgets+ShowTrackCredits.swift",
         "WorkBudgets+ShowWelcomeLibraryDetails.swift",
         "WorkBudgets+ShowWelcomeOpenFailureDetails.swift",

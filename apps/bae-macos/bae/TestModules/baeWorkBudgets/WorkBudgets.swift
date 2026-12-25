@@ -280,6 +280,12 @@ enum Interaction: Hashable, Sendable {
     case typeSearch
     /// Typing what nothing matches shows *No matches*.
     case typeSearchWithNoMatches
+    /// Typing on after a turn of the wheel hid the results shows the new
+    /// text's results.
+    case typeSearchAfterWheel
+    /// *Search* takes the keyboard back to a field whose results are hidden,
+    /// and shows them.
+    case focusSearchWithResults
     /// A click on an album the search found opens it in the grid.
     case openSearchAlbum
     /// A click on an album the search found while Import shows opens it in
@@ -893,6 +899,8 @@ extension WorkBudgets {
         switchAlbumDetailInRowExceptions,
         switchAlbumDetailToAnotherRowExceptions,
         typeSearchExceptions,
+        typeSearchAfterWheelExceptions,
+        focusSearchWithResultsExceptions,
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,
         addAlbumToQueueExceptions,

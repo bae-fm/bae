@@ -110,17 +110,14 @@ struct LibraryWindowResizeTests {
             let view = try #require(run.window.contentView)
             try await SnapshotTestSupport.settle(view)
             // The window reads where the search field is only while the
-            // dropdown shows. Open it with results that found nothing: the
-            // title bar closes it when results arrive with an empty field,
-            // so it opens once that has happened.
+            // dropdown shows: open it with results that found nothing.
             let uiStore = run.target.uiStore
             uiStore.searchResults = Self.nothingFound
+            uiStore.showSearchPopover = true
             defer {
                 uiStore.showSearchPopover = false
                 uiStore.searchResults = nil
             }
-            try await SnapshotTestSupport.settle(view)
-            uiStore.showSearchPopover = true
             try await SnapshotTestSupport.settle(view)
             let recorder = run.recorder
             let before = recorder.count(of: .windowRoots)

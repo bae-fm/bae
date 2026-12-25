@@ -495,6 +495,8 @@ extension WorkBudgets {
         // SwiftUI repeats layout as the results card measures its content.
         .typeSearch: 414,
         .typeSearchWithNoMatches: 302,
+        .typeSearchAfterWheel: 77,
+        .focusSearchWithResults: 77,
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 917,
