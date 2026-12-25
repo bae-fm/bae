@@ -52,6 +52,8 @@ async fn a_clear_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContex
     answer(&mut stage);
 
     assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    // The window's alert says why the import did not start.
+    assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
     stage.finish();
 }
 

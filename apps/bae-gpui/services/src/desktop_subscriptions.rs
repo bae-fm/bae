@@ -25,6 +25,7 @@ use bae_gpui_bae_kit_store::{
 use gpui::{App, AppContext, Context, Entity, EntityId, EventEmitter, Subscription};
 
 use crate::{
+    app_error_alert::ShowWordedError,
     candidate_pane_state::{CandidatePaneState, PaneMove},
     desktop_services::DesktopServices,
     import_list_slot::{ImportListSlot, ImportRows},
@@ -409,8 +410,9 @@ pub struct DesktopSubscriptions<H: DesktopServices> {
 }
 
 impl<H: DesktopServices> DesktopSubscriptions<H> {
-    /// `report` shows a failed read, `log` hears a failed cancellation, both with what was being
-    /// read, and `alert` shows a watched folder's problem.
+    /// `report` shows a failed read and `log` hears a failed cancellation, both with what was
+    /// being read. `alert` shows a watched folder's problem and the rows an action over the
+    /// import list failed on.
     pub fn new(
         handle: Arc<H>,
         unanswered: UnansweredCount,
@@ -438,12 +440,14 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
             let log = log.clone();
             move |error: BridgeError| log(operation, &error)
         };
+        let alert: ShowWordedError = Rc::new(alert);
+        let (scan_alert, scan_strings) = (alert.clone(), strings.clone());
         // Wired before anything delivers the folder scans, so the first delivery's alerts, which
         // say what failed while the app was starting, are shown.
         import_store.update(cx, |store, _| {
             store.on_scan_failure = Some(Box::new(move |raised, cx| {
-                let words = raised.alert(strings.read(cx));
-                alert(words, cx);
+                let words = raised.alert(scan_strings.read(cx));
+                scan_alert(words, cx);
             }));
         });
         let order = sort_preferences.import_order().unwrap_or_else(|error| {
@@ -458,6 +462,8 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 list.clone(),
                 unanswered.clone(),
                 reporting("Read the import selection"),
+                strings,
+                alert,
                 logging("Cancel an import selection read"),
                 move |detail| {
                     report_bug(selection_bugs.as_ref(), "Read the import selection", detail, detail)

@@ -14,7 +14,7 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Task, TestAppContext};
 
 use super::commands_sent;
-use crate::import_fixtures::request;
+use crate::{import_fixtures::request, test_strings::english};
 
 const COMBINED: &[u8] = b"grouping-new";
 
@@ -42,11 +42,14 @@ impl Combine {
         let fake = FakeImportList::new(line.clone(), fixtures);
         let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let report = errors.clone();
+        let strings = cx.new(|_| english());
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
+                strings,
+                Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
                 |detail| panic!("{detail}"),
             )

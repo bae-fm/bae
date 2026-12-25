@@ -5,7 +5,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use crate::{stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
+use bae_gpui_bae_kit::{
+    bridge_words::DisplayError, strings::Strings, theme::GpuiWindowTheme, BridgeError,
+};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
@@ -20,7 +22,7 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{point, px, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
+use gpui::{point, px, App, AppContext, Entity, Pixels, Point, ScrollDelta, ScrollEvent, WindowId};
 
 pub struct ListParts {
     pub list: Rc<FakeImportList>,
@@ -77,11 +79,21 @@ impl ListParts {
         let (slot, rows, store, ui, alert, selection, environment, outbox) = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert.clone(), cx));
+            // What the selection words itself goes to the window's alert, as in the app.
+            let shown = alert.clone();
+            let show = move |error: DisplayError, cx: &mut App| {
+                shown.update(cx, |alert, cx| {
+                    let window = alert.last_used().expect("the stage's window has an alert");
+                    alert.report(window, error, None, cx);
+                });
+            };
             let selection = cx.new(|_| {
                 ImportSelection::new(
                     handle.clone(),
                     count.clone(),
                     Rc::new(|_, _| {}),
+                    strings.clone(),
+                    Rc::new(show),
                     |error| panic!("{error}"),
                     |detail| panic!("{detail}"),
                 )

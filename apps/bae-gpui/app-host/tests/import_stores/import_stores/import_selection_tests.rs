@@ -1,9 +1,9 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError, BridgeImportFastValue,
-    BridgeImportFastValueChange, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
-    BridgeSelectionOffer, BridgeSelectionSummary,
+    bridge_words::DisplayError, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeError,
+    BridgeImportFastValue, BridgeImportFastValueChange, BridgeSelectionActionFailure,
+    BridgeSelectionActionProgress, BridgeSelectionOffer, BridgeSelectionSummary,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -13,7 +13,7 @@ use bae_gpui_test_support::Settling;
 use gpui::{AppContext, Entity, Modifiers, Task, TestAppContext};
 
 use super::{check_work, deliver};
-use crate::import_fixtures::request;
+use crate::{import_fixtures::request, test_strings::english};
 
 const HIDDEN: &[u8] = b"/music/Hidden";
 const SHOWN: &[u8] = b"/music/Shown";
@@ -45,6 +45,8 @@ struct Test {
     fake: Rc<FakeImportList>,
     selection: Entity<ImportSelection>,
     errors: Rc<RefCell<Vec<BridgeError>>>,
+    /// The errors the selection words itself, as the window's alert gets them.
+    alerts: Rc<RefCell<Vec<DisplayError>>>,
 }
 
 impl Test {
@@ -55,17 +57,22 @@ impl Test {
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let report = errors.clone();
+        let alerts: Rc<RefCell<Vec<DisplayError>>> = Rc::default();
+        let shown = alerts.clone();
+        let strings = cx.new(|_| english());
         let fake = FakeImportList::new(line.clone(), fixtures);
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),
                 count.clone(),
                 Rc::new(move |error, _| report.borrow_mut().push(error)),
+                strings,
+                Rc::new(move |error, _| shown.borrow_mut().push(error)),
                 |error| panic!("{error}"),
                 |detail| panic!("{detail}"),
             )
         });
-        Self { line, count, settled, work, fake, selection, errors }
+        Self { line, count, settled, work, fake, selection, errors, alerts }
     }
 
     fn on_list(cx: &mut TestAppContext, fixtures: FakeImportListFixtures) -> Self {
@@ -221,25 +228,20 @@ fn progress_follows_core(cx: &mut TestAppContext) {
     test.check();
 }
 
-#[gpui::test]
-fn failures_name_each_row(cx: &mut TestAppContext) {
+/// A failed row of an action over `/music/<name>`.
+fn failed_row(name: &str, error: BridgeError) -> BridgeSelectionActionFailure {
+    let candidate_key = format!("/music/{name}").into_bytes();
+    BridgeSelectionActionFailure { candidate_key, name: name.into(), error }
+}
+
+/// Runs Import over two selected folders, which core answers with `failures`.
+fn import_two(cx: &mut TestAppContext, failures: Vec<BridgeSelectionActionFailure>) -> Test {
     let album = b"/music/Album".to_vec();
     let other = b"/music/Other Album".to_vec();
     let mut fixtures = FakeImportListFixtures::default();
     fixtures.action.set(
         (request(), BridgeCandidateAction::Import, vec![album.clone(), other.clone()]),
-        vec![Ok(vec![
-            BridgeSelectionActionFailure {
-                candidate_key: album.clone(),
-                name: "Album".into(),
-                error: BridgeError::internal("The folder is still being identified"),
-            },
-            BridgeSelectionActionFailure {
-                candidate_key: other.clone(),
-                name: "Other Album".into(),
-                error: BridgeError::internal("The folder is still being identified"),
-            },
-        ])],
+        vec![Ok(failures)],
     );
     let test = Test::on_list(cx, fixtures);
     test.select(&[&other, &album], cx);
@@ -247,18 +249,41 @@ fn failures_name_each_row(cx: &mut TestAppContext) {
         selection.run(BridgeCandidateAction::Import, Task::ready(Ok(())), cx)
     });
     test.settle(cx);
-    test.selection.read_with(cx, |selection, _| {
-        let failures = selection.failures();
-        assert_eq!(
-            failures.iter().map(|failure| failure.name.as_str()).collect::<Vec<_>>(),
-            ["Album", "Other Album"]
-        );
-        assert_eq!(
-            failures.iter().map(|failure| &failure.candidate_key).collect::<Vec<_>>(),
-            [&album, &other]
-        );
-        assert!(!selection.is_running());
-    });
+    test.selection.read_with(cx, |selection, _| assert!(!selection.is_running()));
+    test
+}
+
+#[gpui::test]
+fn failures_name_each_row(cx: &mut TestAppContext) {
+    let test = import_two(
+        cx,
+        vec![
+            failed_row("Album", BridgeError::internal("The folder is still being identified")),
+            // A cancellation has no words for a person, so its row adds none.
+            failed_row("Stopped Album", BridgeError::Cancelled),
+            failed_row("Other Album", BridgeError::config("The library has no import folder")),
+        ],
+    );
+    assert_eq!(
+        *test.alerts.borrow(),
+        [DisplayError {
+            detail: Some(
+                "The folder is still being identified\n\nThe library has no import folder".into()
+            ),
+            ..DisplayError::new(
+                "Album: Something went wrong.\n\
+                 Other Album: Something went wrong with your settings."
+                    .into()
+            )
+        }]
+    );
+    test.check();
+}
+
+#[gpui::test]
+fn an_action_with_no_failed_row_shows_no_error(cx: &mut TestAppContext) {
+    let test = import_two(cx, Vec::new());
+    assert!(test.alerts.borrow().is_empty());
     test.check();
 }
 

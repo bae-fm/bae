@@ -93,11 +93,14 @@ impl Test {
         let handle = Rc::new(FakeImportList::new(line.clone(), fixtures).handle());
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert, cx));
+        let strings = cx.new(|_| crate::test_strings::english());
         let selection = cx.new(|_| {
             ImportSelection::new(
                 handle.clone(),
                 count.clone(),
                 Rc::new(|_, _| {}),
+                strings,
+                Rc::new(|error, _| panic!("{error:?}")),
                 |error| {
                     panic!("{error}");
                 },

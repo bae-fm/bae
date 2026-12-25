@@ -13,6 +13,9 @@ pub struct WindowAlertId(u64);
 /// What a press of an alert's button does, in the alert's window.
 pub type AlertPress = Rc<dyn Fn(&mut Window, &mut App)>;
 
+/// Shows an error that its caller has already worded.
+pub type ShowWordedError = Rc<dyn Fn(DisplayError, &mut App)>;
+
 /// An error alert's button that puts right what the alert says is wrong.
 #[derive(Clone)]
 pub struct ErrorFix {

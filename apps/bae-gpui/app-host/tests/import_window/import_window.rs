@@ -104,11 +104,14 @@ impl Bulk {
         });
         fixtures.selection.set(keys(), vec![Ok(two_folders())]);
         let fake = FakeImportList::new(line.clone(), fixtures);
+        let strings = cx.new(|_| english());
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),
                 count.clone(),
                 Rc::new(|error, _| panic!("{error}")),
+                strings,
+                Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
                 |detail| panic!("{detail}"),
             )

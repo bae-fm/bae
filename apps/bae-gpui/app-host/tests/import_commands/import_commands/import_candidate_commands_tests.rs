@@ -47,11 +47,14 @@ impl Screen {
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let fake = FakeImportList::new(line.clone(), fixtures);
+        let strings = cx.new(|_| english());
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),
                 count.clone(),
                 Rc::new(|error, _| panic!("{error}")),
+                strings.clone(),
+                Rc::new(|error, _| panic!("{error:?}")),
                 |error| panic!("{error}"),
                 |detail| panic!("{detail}"),
             )
@@ -61,7 +64,6 @@ impl Screen {
         importer.source_folders.lock().unwrap().set(FIRST.to_vec(), vec![Ok(vec![FIRST.to_vec()])]);
         let alert = cx.new(AppErrorAlert::new);
         let ui = cx.new(|cx| UiStore::new(alert, cx));
-        let strings = cx.new(|_| english());
         let revealed: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
         let show = revealed.clone();
         let commit = commit_fields(&line, stored);

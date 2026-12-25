@@ -160,7 +160,7 @@ pub use bae_bridge_editing::{
     BridgeEditing, BridgeReleaseEditForm, BridgeReleaseEditHead, BridgeReleaseEditSaved,
     BridgeReleaseImage,
 };
-pub use bae_bridge_import::bridge_reidentify_key;
+pub use bae_bridge_import::{bridge_candidate_key_text, bridge_reidentify_key};
 pub use bae_bridge_import::{
     BridgeAgreements, BridgeAlbumHeading, BridgeBarcodeStep, BridgeCatalogCandidate,
     BridgeCatalogStep, BridgeChipLook, BridgeChipState, BridgeChipTrailing, BridgeDiscIdRow,

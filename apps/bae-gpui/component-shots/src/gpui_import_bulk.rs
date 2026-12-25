@@ -156,11 +156,15 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
                 vec![Ok(Vec::new())],
             );
             let fake = FakeImportList::new(line.clone(), fixtures);
+            let look = BaeShotLook::COMPONENT;
+            let strings = cx.new(|_| look.strings());
             let selection = cx.new(|_| {
                 ImportSelection::new(
                     Rc::new(fake.handle()),
                     UnansweredCount::default(),
                     Rc::new(|error, _| panic!("{error}")),
+                    strings.clone(),
+                    Rc::new(|error, _| panic!("{error:?}")),
                     |error| panic!("{error}"),
                     |detail| panic!("{detail}"),
                 )
@@ -185,12 +189,10 @@ fn pane(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
                 }]));
             }
             cx.set_global(Line(line));
-            let look = BaeShotLook::COMPONENT;
             let seed = fake_seed();
             let mut config = fake_config("import-bulk");
             config.import_destination = BridgeImportDestination::Cloud;
             let config = ConfigStore::new(config, seed.saving, recorded(shown), cx);
-            let strings = cx.new(|_| look.strings());
             let theme = GpuiWindowTheme::fixed(look.theme(), cx);
             cx.new(|cx| {
                 GpuiImportBulk::new(

@@ -1,6 +1,9 @@
 use std::{collections::BTreeSet, rc::Rc};
 
 use bae_gpui_bae_kit::{
+    bridge_candidate_key_text,
+    bridge_words::{DisplayError, LocalizedFailure},
+    strings::Strings,
     BridgeCandidateAction, BridgeError, BridgeImportListRequest, BridgeSelectionActionFailure,
     BridgeSelectionActionProgress, BridgeSelectionSummary,
 };
@@ -12,9 +15,9 @@ use bae_gpui_bae_kit_store::{
     await_answer, Delivery, LatestFeed, LatestStream, ScreenSubscription, SubscriptionEnd,
     UnansweredCount,
 };
-use gpui::{App, Context, Modifiers, Task};
+use gpui::{App, Context, Entity, Modifiers, Task};
 
-use crate::commit_fields::FieldNotStored;
+use crate::{app_error_alert::ShowWordedError, commit_fields::FieldNotStored};
 
 /// How a press or a plain arrow key on a row changes the selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,7 +102,7 @@ struct Command {
 enum SelectionResult {
     Select(ImportKeys),
     Combined(Vec<u8>),
-    Failures(Vec<BridgeSelectionActionFailure>),
+    Failures(BridgeCandidateAction, Vec<BridgeSelectionActionFailure>),
 }
 
 /// The keys the person keeps selected, including rows that move out of the list.
@@ -107,6 +110,9 @@ pub struct ImportSelection {
     list: Rc<ImportListHandle>,
     count: UnansweredCount,
     report: ImportErrorReporter,
+    strings: Entity<Strings>,
+    /// Shows an error that the selection words itself.
+    alert: ShowWordedError,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
     report_bug: Box<dyn Fn(&str)>,
     request: Option<BridgeImportListRequest>,
@@ -119,7 +125,6 @@ pub struct ImportSelection {
     /// The read of the keys that Select All or a Shift-click selects, until it answers.
     keys_read: Option<KeysRead>,
     command: Option<Command>,
-    failures: Vec<BridgeSelectionActionFailure>,
 }
 
 impl ImportSelection {
@@ -127,6 +132,8 @@ impl ImportSelection {
         list: Rc<ImportListHandle>,
         count: UnansweredCount,
         report: ImportErrorReporter,
+        strings: Entity<Strings>,
+        alert: ShowWordedError,
         on_cancel_error: impl Fn(BridgeError) + 'static,
         report_bug: impl Fn(&str) + 'static,
     ) -> Self {
@@ -134,6 +141,8 @@ impl ImportSelection {
             list,
             count,
             report,
+            strings,
+            alert,
             on_cancel_error: Rc::new(on_cancel_error),
             report_bug: Box::new(report_bug),
             request: None,
@@ -144,7 +153,6 @@ impl ImportSelection {
             read: ScreenSubscription::default(),
             keys_read: None,
             command: None,
-            failures: Vec::new(),
         }
     }
 
@@ -182,10 +190,6 @@ impl ImportSelection {
 
     pub fn is_running(&self) -> bool {
         self.command.is_some()
-    }
-
-    pub fn failures(&self) -> &[BridgeSelectionActionFailure] {
-        &self.failures
     }
 
     pub fn open(&mut self, cx: &mut Context<Self>) -> Result<(), BridgeError> {
@@ -446,7 +450,7 @@ impl ImportSelection {
     ) -> Task<Option<Vec<Vec<u8>>>> {
         let (answer, answered) = async_channel::bounded(1);
         let then = move |result: &SelectionResult, _: &mut App| {
-            if let SelectionResult::Failures(failures) = result {
+            if let SelectionResult::Failures(_, failures) = result {
                 let failed: Vec<_> =
                     failures.iter().map(|failure| failure.candidate_key.clone()).collect();
                 if answer.try_send(failed).is_err() {
@@ -469,7 +473,9 @@ impl ImportSelection {
         let keys = self.byte_ordered_keys();
         self.start(Some(action), keys, before, then, cx, move |list, request, keys| {
             let command = (list.run_selection_action)(request, action, keys);
-            Box::pin(async move { command.await.map(SelectionResult::Failures) })
+            Box::pin(async move {
+                command.await.map(|failures| SelectionResult::Failures(action, failures))
+            })
         });
     }
 
@@ -533,6 +539,37 @@ impl ImportSelection {
         self.keys.iter().cloned().collect()
     }
 
+    /// Shows one error that names each row `action` failed on, with why. A failure with no
+    /// words for a person, as a cancellation has none, adds no line.
+    fn show_failures(
+        &self,
+        action: BridgeCandidateAction,
+        failures: &[BridgeSelectionActionFailure],
+        cx: &mut App,
+    ) {
+        let strings = self.strings.read(cx);
+        let reported: Vec<DisplayError> = failures
+            .iter()
+            .filter_map(|failure| {
+                tracing::error!(
+                    ?action,
+                    key = %bridge_candidate_key_text(failure.candidate_key.clone()),
+                    error = ?failure.error,
+                    "An action over the import list failed on a row"
+                );
+                let error = failure.error.display_error(strings)?;
+                Some(error.adding_context(&failure.name, strings))
+            })
+            .collect();
+        if reported.is_empty() {
+            return;
+        }
+        let line = reported.iter().map(|error| error.line.as_str()).collect::<Vec<_>>().join("\n");
+        let details: Vec<_> = reported.iter().filter_map(|error| error.detail.as_deref()).collect();
+        let detail = (!details.is_empty()).then(|| details.join("\n\n"));
+        (self.alert)(DisplayError { detail, ..DisplayError::new(line) }, cx);
+    }
+
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
@@ -581,8 +618,8 @@ impl ImportSelection {
                             SelectionResult::Combined(release) => {
                                 selection.select_only([release.clone()].into(), cx);
                             }
-                            SelectionResult::Failures(failures) => {
-                                selection.failures.clone_from(failures);
+                            SelectionResult::Failures(action, failures) => {
+                                selection.show_failures(*action, failures, cx);
                             }
                         }
                         then(&result, cx);
@@ -597,7 +634,6 @@ impl ImportSelection {
                 cx.notify();
             },
         );
-        self.failures.clear();
         self.command = Some(Command { action, _task: task });
         cx.notify();
     }

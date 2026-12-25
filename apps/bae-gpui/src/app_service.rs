@@ -173,7 +173,7 @@ impl<H: DesktopServices> AppService<H> {
             Arc::new(root.reporter.clone()),
             report.clone(),
             |operation, error| super::diagnostics::log_failure(operation, error),
-            scan_alert(&ui_store, root.window.window_id()),
+            import_alert(&ui_store, root.window.window_id()),
             cx,
         );
         desktop_subscriptions.update(cx, |subscriptions, cx| subscriptions.start(cx));
@@ -506,8 +506,12 @@ pub fn storage_list_failed(
     }
 }
 
-/// Shows a watched folder's problem in `window`.
-fn scan_alert(ui: &Entity<UiStore>, window: WindowId) -> impl Fn(DisplayError, &mut App) + 'static {
+/// Shows in `window` a watched folder's problem, or the rows an action over the import list
+/// failed on.
+fn import_alert(
+    ui: &Entity<UiStore>,
+    window: WindowId,
+) -> impl Fn(DisplayError, &mut App) + 'static {
     let ui = ui.clone();
     move |error, cx| ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx))
 }
