@@ -464,12 +464,18 @@ extension ImportCandidateTableCoordinator {
         item(at: row)?.typeSelectText
     }
 
-    /// A double-click on a Done row opens the release imported from it.
+    /// A double-click on a Done row opens the release imported from it: the
+    /// row the clicked cell draws, since the list can hold another at that
+    /// position before the table draws it.
     @objc
     private func openClickedRow(_ sender: NSTableView) {
         guard sender.clickedRow >= 0,
-            let release = item(at: sender.clickedRow)?.triageRow?
-                .importedRelease
+            let cell = sender.view(
+                atColumn: 0,
+                row: sender.clickedRow,
+                makeIfNecessary: false
+            ) as? ImportListEntryCell,
+            let release = cell.shownItem?.triageRow?.importedRelease
         else { return }
         actions.onShowInLibrary(release)
     }
