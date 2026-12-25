@@ -139,7 +139,7 @@ mac_sh_test(
 
 # --- The Mac bridge, which BaeKit's BaeBridge compiles against ---------------
 
-# The generated uniffi bindings, gated to macOS and with the handle check.
+# The generated uniffi bindings, with the handle check.
 macos_swift_bindings(
     name = "bindings",
     bridge_config = select(MACOS_BRIDGE_CONFIGS),

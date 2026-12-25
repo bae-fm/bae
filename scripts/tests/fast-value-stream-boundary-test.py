@@ -155,17 +155,6 @@ class FastValueStreamBoundaryTests(unittest.TestCase):
                 ],
             )
 
-    def test_generated_bindings_are_not_the_apps_code(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            self.copied_tree(root)
-            self.write(
-                root,
-                "apps/bae-macos/bae/Modules/bae_bridge.swift",
-                "open class FastValueStream {}\n",
-            )
-            self.assertEqual(BOUNDARY.check(root), [])
-
     def test_an_attach_api_touching_no_stream_fails(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

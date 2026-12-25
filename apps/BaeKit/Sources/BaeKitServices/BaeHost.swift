@@ -89,7 +89,7 @@ public enum BaeHost {
         /// for a shot's attempt, which reads no real library and never the
         /// person's keychain. Only the macOS app's screenshot scenes use it, and every
         /// debug macOS bridge has the in-memory keychain and the temporary
-        /// directory (`build-macos.sh` adds `test-keyring`).
+        /// directory.
         public static func inTemporaryFolder() -> BridgeHost {
             make {
                 try BridgeHost.withTestKeyring(

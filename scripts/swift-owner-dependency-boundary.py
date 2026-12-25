@@ -248,7 +248,6 @@ def swift_files(root: Path) -> list[Path]:
         path
         for source_root in source_roots
         for path in source_root.rglob("*.swift")
-        if not path.name.startswith("bae_bridge_") and "BaeBridge" not in path.parts
     )
 
 

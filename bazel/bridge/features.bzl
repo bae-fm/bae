@@ -13,7 +13,7 @@ MACOS_BRIDGE_CONFIGS = {
 }
 
 # The Swift compilation condition of each feature that the apps' code tests
-# with #if, as build-macos.sh writes them into Features.xcconfig.
+# with #if.
 _SWIFT_CONDITIONS = {
     "cloudkit": "BAE_CLOUDKIT",
     "dev-reset": "BAE_DEV_RESET",

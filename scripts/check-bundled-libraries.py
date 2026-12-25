@@ -31,8 +31,7 @@ A symlink inside a bundle must not point outside it.
 --platform names whose system libraries an ELF bundle may use: android, linux,
 or linux-desktop for an app with a window and sound. Mach-O and PE bundles need no platform; their system locations are
 fixed. --allow-rpath accepts an absolute LC_RPATH, or a pattern of them with `*`
-for any characters, such as the build products' PackageFrameworks folder Xcode
-adds to a Debug build, or the Swift toolchain's folder of runtime libraries
+for any characters, such as the Swift toolchain's folder of runtime libraries
 that Bazel's link adds; nothing resolves through it, so every load must still
 resolve inside the bundle.
 """

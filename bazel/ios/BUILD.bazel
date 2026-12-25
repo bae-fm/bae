@@ -28,7 +28,7 @@ config_setting(
         name = "%s_bindings" % component,
         srcs = ["//bazel/bridge:ios/%s.swift" % component],
         outs = ["%s_ios.swift" % component],
-        cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) ios $< $@",
+        cmd = "$(execpath //bae-bridge:install-swift-bindings.sh) $< $@",
         target_compatible_with = ["@platforms//os:ios"],
         tools = ["//bae-bridge:install-swift-bindings.sh"],
     )

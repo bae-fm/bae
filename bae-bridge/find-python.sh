@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prints the path of a Python of 3.11 or later, which the bridge's Python tools
-# need for tomllib. Xcode puts its own python3 (3.9) first on the PATH of a
-# scheme pre-action, so the first python3 on PATH is not always the one to run.
+# need for tomllib. Xcode's own python3 is 3.9, so the first python3 on PATH is
+# not always new enough.
 #
 # FIND_PYTHON_EXTRA_FOLDERS replaces the Homebrew folders, for the test.
 #

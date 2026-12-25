@@ -437,8 +437,8 @@ sqlite3-parser = { git = "https://github.com/bae-fm/lemon-rs", rev = "c0fc0b12a0
 # upstream is reviewing as they are, plus the second change. Drop these entries
 # once a uniffi release ships with both.
 #
-# On uniffi bump: regenerate bindings, then confirm
-# `bae-bridge/swift-bindings-macos/bae_bridge.swift` still contains
+# On uniffi bump: build `//bazel/bridge:swift_bindings`, then confirm that the
+# `bae_bridge.swift` it writes still contains
 # `uniffiRustCallAsyncCancellable` and `cancelFunc:`. If upstream changed the
 # config or the Swift template, the branch needs rebasing.
 uniffi = { git = "https://github.com/bae-fm/uniffi-rs", rev = "af18e4eb66b864e5069ba90363ecdc3764bb7c7a" }

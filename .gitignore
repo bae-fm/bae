@@ -10,7 +10,6 @@
 # Rust build artifacts. No trailing slash: a checkout may link these paths to
 # folders elsewhere.
 /target
-target-macos
 target-android
 target-android-host
 target-iso/
@@ -50,36 +49,16 @@ website/src/generated/
 
 plants/
 
-# BaeKit: the installed bridge bindings, the xcframeworks, and SwiftPM's
-# scratch.
-apps/BaeKit/Sources/BaeBridge/bae_bridge_*.swift
-apps/BaeKit/Frameworks
-apps/BaeKit/.build
-apps/BaeKit/.swiftpm/
-apps/BaeKit/Package.resolved
-
 # builds shots output: the shots each platform wrote, the boards rendered and
 # the report.
 /shots/
 
-# Generated Swift bindings
-bae-bridge/swift-bindings/
-bae-bridge/swift-bindings-macos/
-# Localization String Catalog (loc-gen emit) and scratch emit directories. The
-# app's own copy is no longer emitted; a tree that built before then keeps it.
-apps/bae-macos/bae/bae/Core.xcstrings
-apps/BaeKit/Sources/BaeKit/Resources/Core.xcstrings
-bae-bridge/loc/generated/
 # The theme theme-gen generates from design/theme.toml.
-apps/BaeKit/Sources/BaeKit/Generated/
 apps/bae-android/app/generated/
 apps/bae-gpui/bae-kit/generated/
 # Android localization resources (loc-gen emit, copied into res/)
 apps/bae-android/app/src/main/res/values/core_strings.xml
 apps/bae-android/app/src/main/res/values-*/core_strings.xml
-# Machine-specific signing team for the iOS hosted tests on the Mac
-apps/bae-macos/bae/Signing.local.xcconfig
-
 # sourcekit-lsp / xcode-build-server (local IDE config, machine-specific paths)
 buildServer.json
 apps/bae-macos/bae/buildServer.json
@@ -107,10 +86,6 @@ apps/bae-android/buildSrc/.gradle
 apps/bae-android/buildSrc/.kotlin
 apps/bae-android/build/
 
-# Build output
-apps/bae-macos/bae/build/
-apps/bae-macos/bae/.build
-
 # Local working files
 plans/
 samples/
@@ -130,7 +105,6 @@ AGENTS.md
 # Coverage/profiling + Kotlin build cache artifacts
 *.profraw
 apps/bae-android/.kotlin/
-apps/bae-ios/.build/
 __pycache__/
 # The design system's one script and one style sheet, built from
 # design/system/components/src/ by design/system/build-bundle.py.
@@ -140,6 +114,5 @@ design/system/components/bundle.css
 # person on the dashboard's scratch view. Nobody commits one.
 design/mocks/scratch.*.dc.html
 
-# The Bazel spike: what rules_swift_package_manager resolves beside its
-# Package.swift.
+# What rules_swift_package_manager resolves beside bazel/swift-deps/Package.swift.
 bazel/swift-deps/.build/

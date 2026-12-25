@@ -1,5 +1,4 @@
 target
-target-macos
 target-android
 target-android-host
 dist
@@ -10,8 +9,6 @@ website/dist
 website/.astro
 bae-ffmpeg
 bae-libvips
-apps/BaeKit/.build
-apps/bae-macos/bae/.build
 apps/bae-android/.gradle
 apps/bae-android/app/build
 apps/bae-android/bridge/build

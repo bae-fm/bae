@@ -8,9 +8,9 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate", dev
 # and of the Windows GNU compile check on Linux;
 # and of the Windows workspace tests for bae;
 # and of the Windows workspace tests for baeium;
-# and of bae-bridge/build-macos.sh, debug;
-# and of bae-bridge/build-macos.sh, the release's exports;
-# and of bae-bridge/build-macos.sh, the release's exports;
+# and of the Mac app's bridge, debug;
+# and of the Mac app's bridge, the release's exports;
+# and of the Mac app's bridge, the release's exports;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of bae-bridge/build-android-host.sh, debug;
 # and of the workspace's libraries and binaries as the apps' releases build them;
@@ -36,9 +36,9 @@ use_repo(crate, "crates")
 # and of baeium for Windows;
 # and of the GPUI program that a Linux release ships, bae;
 # and of the GPUI program that a Linux release ships, baeium;
-# and of bae-bridge/build-macos.sh, release;
-# and of bae-bridge/build-macos.sh, release;
-# and of bae-bridge/build-macos.sh, release;
+# and of the Mac app's bridge, release;
+# and of the Mac app's bridge, release;
+# and of the Mac app's bridge, release;
 # and of the iPhone app's bridge, debug;
 # and of the iPhone app's bridge, release;
 # and of bae-bridge/build-android.sh, debug;

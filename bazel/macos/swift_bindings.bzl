@@ -13,7 +13,7 @@ def _macos_swift_bindings_impl(ctx):
         ))
         ctx.actions.run(
             executable = ctx.file._installer,
-            arguments = ["macos", source.path, output.path],
+            arguments = [source.path, output.path],
             inputs = [source],
             outputs = [output],
             mnemonic = "InstallSwiftBindings",

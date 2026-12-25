@@ -216,13 +216,13 @@ CONFIGS = [
     # them (`--release`), without the in-memory keychain that only a debug
     # build adds. The Mac debug bridge uses the development dependency set
     # for coven's in-memory keychain.
-    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "bae-bridge/build-macos.sh"),  # noqa: F821
-    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "bae-bridge/build-macos.sh", "release", **_SHIPPING),  # noqa: F821
+    _bridge("macos", [HOST], "oauth-providers,cloudkit,cast,dev-reset,test-keyring,test-hooks", "the Mac app's bridge"),  # noqa: F821
+    _bridge("macos_opt", [HOST], "oauth-providers,cloudkit,cast,dev-reset", "the Mac app's bridge", "release", **_SHIPPING),  # noqa: F821
     # The Mac app as the release ships it, one bridge for each edition
     # (//apps/bae-macos/bae:bae_release_prod and :baeium_release_prod, and the
     # quick _local targets).
     *[
-        _bridge(name, _MACS, features, "bae-bridge/build-macos.sh", "release", **_SHIPPING)  # noqa: F821
+        _bridge(name, _MACS, features, "the Mac app's bridge", "release", **_SHIPPING)  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     # The same features in an unoptimized build, whose exports and strings
@@ -230,7 +230,7 @@ CONFIGS = [
     # They depend on bae's features and on no third-party crate's, so these take
     # their crates from `crates`, as `macos` does, and compile none of their own.
     *[
-        _bridge(f"{name}_exports", [HOST], features, "bae-bridge/build-macos.sh", "the release's exports")  # noqa: F821
+        _bridge(f"{name}_exports", [HOST], features, "the Mac app's bridge", "the release's exports")  # noqa: F821
         for name, features in _MAC_RELEASES.items()
     ],
     _bridge(

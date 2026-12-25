@@ -1,20 +1,16 @@
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
-load("//bazel:swift_library.bzl", "parallel_swift_library")
+load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:swift_package.bzl", "edition_independent_swift_package")
 load("//apps/BaeKit:swift.bzl", "APPLE_ONLY")
 load("//bazel:swift_debug.bzl", "SWIFT_DEBUG_COPTS")
 
-# BaeKit's modules, one for each folder of Sources but BaeBridge's, whose
-# BUILD files Gazelle writes (apps/BaeKit/swift.bzl):
+# BaeKit's modules, one for each folder of Sources, whose BUILD files Gazelle
+# writes (apps/BaeKit/swift.bzl):
 # gazelle:map_kind swift_library baekit_swift_library //apps/BaeKit:swift.bzl
-# gazelle:exclude Sources/BaeBridge
 # gazelle:resolve swift BaeBridge //apps/BaeKit:BaeBridge
 # gazelle:resolve swift Sentry //apps/BaeKit:Sentry
-# The theme's palette that the bridge scripts write for Xcode, which the build
-# generates instead (Sources/BaeKit/BUILD.bazel):
-# gazelle:exclude Sources/BaeKit/Generated
 
 # The marks of the sites a link goes to, which both apple apps draw and each
 # compiles into its own main bundle.
@@ -64,19 +60,17 @@ cc_library(
 parallel_swift_library(
     name = "BaeBridge",
     target_compatible_with = APPLE_ONLY,
-    srcs = ["Sources/BaeBridge/BaeBridgeBootstrap.swift"] + select({
+    srcs = select({
         "@platforms//os:ios": ["//bazel/ios:bindings"],
         "//conditions:default": ["//bazel/macos:bindings"],
     }),
     copts = [
         "-swift-version",
         "6",
-        "-DSWIFT_PACKAGE",
     ],
     module_name = "BaeBridge",
-    # The bootstrap file and the platform's bindings, one file for each of the
-    # bridge's components.
-    source_count = 3,
+    # The platform's bindings, one file for each of the bridge's components.
+    source_count = SEVERAL_FILES,
     visibility = ["//apps/BaeKit:__subpackages__"],
     deps = select({
         "@platforms//os:ios": [

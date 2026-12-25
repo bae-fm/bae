@@ -70,8 +70,8 @@ APPLE_COMPONENTS = select({
     ],
 })
 
-# The Mac app's bridge (build-macos.sh, debug, or --release under `-c opt`, or
-# the release's own for each edition).
+# The Mac app's bridge (debug, or release under `-c opt`, or the release's own
+# for each edition).
 mac_bridge_library(
     name = "macos_library",
     components = APPLE_COMPONENTS,
@@ -199,7 +199,7 @@ GENERATE_TOOLS = [
     "//tools/bae-uniffi-bindgen:uniffi-bindgen",
 ]
 
-# The Mac app's Swift bindings (build-macos.sh).
+# The Mac app's Swift bindings.
 generated_files(
     name = "swift_bindings",
     srcs = [

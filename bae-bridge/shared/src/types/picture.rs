@@ -1,6 +1,6 @@
 //! What the app asks core to make a picture of, how soon it wants it, and the
 //! slot it draws it in. The turn and slot types are in every app's bindings,
-//! the shared Swift package's among them; only the desktop core reads the
+//! those BaeKit compiles among them; only the desktop core reads the
 //! turns.
 
 use bae_types::picture_slot::{PictureFit, PictureSlot};

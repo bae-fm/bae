@@ -201,11 +201,6 @@ OTHER_FOR_AWAITS: dict[tuple[str, str], str] = {
 }
 
 
-def is_generated(relative: str) -> bool:
-    """The bindings uniffi generates into an app's tree."""
-    return Path(relative).name.startswith("bae_bridge")
-
-
 def in_library_service(relative: str) -> bool:
     return relative in LIBRARY_SERVICE_FILES or relative.startswith(LIBRARY_SERVICE_DIRS)
 
@@ -326,8 +321,6 @@ def app_files(root: Path, app: AppSources) -> list[str]:
     for source_root in app.roots:
         for path in sorted((root / source_root).rglob(f"*{app.suffix}")):
             relative = path.relative_to(root).as_posix()
-            if is_generated(relative):
-                continue
             files.append(relative)
     return files
 

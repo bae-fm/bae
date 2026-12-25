@@ -978,12 +978,6 @@ checker_py_test(
 )
 
 checker_py_test(
-    name = "xcframework_test",
-    data = ["//bae-bridge:check_srcs_py"],
-    main = "tests/xcframework-test.py",
-)
-
-checker_py_test(
     name = "perf_test",
     data = ["perf.py"],
     main = "tests/perf-test.py",

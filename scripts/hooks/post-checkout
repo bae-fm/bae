@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # post-checkout: fires after `git checkout` and `git worktree add`.
 # On new-worktree creation, run per-worktree setup: the project instruction
-# symlinks, the git merge drivers, the iOS signing config and Android
-# local.properties. It builds nothing: the first build in the worktree fills
+# symlinks, the git merge drivers and Android local.properties. It builds nothing: the first build in the worktree fills
 # its build folders. Skip on normal branch checkouts.
 
 set -euo pipefail
@@ -45,9 +44,6 @@ link_local() {
         echo "Linked $target -> $main_checkout"
     fi
 }
-
-# The iOS hosted tests on the Mac read the local developer team setting.
-link_local "$main_checkout/apps/bae-macos/bae/Signing.local.xcconfig" apps/bae-macos/bae/Signing.local.xcconfig
 
 # Gradle finds the Android SDK through apps/bae-android/local.properties (gitignored,
 # only `sdk.dir`), so a worktree without it fails every Gradle build until

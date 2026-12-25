@@ -22,7 +22,7 @@ load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 
-# The folders of the apps and of the Swift package they share.
+# The folders of the apps and of the Swift code they share.
 _APP_FOLDERS = [
     "apps/BaeKit",
     "apps/bae-android",

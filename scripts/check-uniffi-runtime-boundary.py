@@ -15,7 +15,6 @@ def reject_detached_async_bridge_calls(root: Path, violations: list[str]) -> Non
         swift_path
         for base in swift_roots
         for swift_path in (root / base).rglob("*.swift")
-        if ".build" not in swift_path.parts and "BaeBridge" not in swift_path.parts
     ):
         source = path.read_text()
         masked = mask_non_code(source)
