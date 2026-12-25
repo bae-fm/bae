@@ -48,13 +48,7 @@ fn native_crash_matches_the_module() {
 fn a_panics_event_has_its_stack() {
     const DETAIL: &str = "The synthetic index entry was invalid";
     if let Some(mut session) = child_session() {
-        let path = env::current_exe().unwrap().with_file_name(native_capture::LIBRARY);
-        // SAFETY: The session loaded this library, and the symbol is read for its address alone.
-        let close = unsafe {
-            let library = libloading::Library::new(path).unwrap();
-            let close = library.get::<unsafe extern "C" fn() -> i32>(b"bae_crash_close\0");
-            *close.unwrap() as *const () as usize
-        };
+        let close = session.close as *const () as usize;
         // Innermost first, as a panic's stack is: the program, then a library that called it.
         let stack = [crash as *const () as usize, close];
         session.capture("Read an index", DETAIL, &stack).unwrap();

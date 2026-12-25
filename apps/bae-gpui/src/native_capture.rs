@@ -28,7 +28,7 @@ pub(crate) struct Session {
     // Windows retains Crashpad's exception filter after close. Keep the
     // successfully initialized library mapped until the process exits.
     capture: Capture,
-    close: Close,
+    pub(crate) close: Close,
 }
 
 impl Session {
