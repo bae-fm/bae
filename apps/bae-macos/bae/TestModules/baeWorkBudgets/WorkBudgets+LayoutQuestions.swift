@@ -616,6 +616,7 @@ extension WorkBudgets {
         // The window's views answer for each of the two widths, and once more
         // as the scroll brings the late card in.
         .scrollDuringColumnChange: 60,
+        .resizeGridColumns: 24,
         // The opening detail's track rows ask most of them.
         .scrollEndsReveal: 311,
         .revealTrack: 299,

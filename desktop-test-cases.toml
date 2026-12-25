@@ -2396,6 +2396,15 @@ reason = "The Mac's name says VoiceOver, and Windows and Linux have screen reade
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridResizeTests.swift::columnChangeDrawsKeptCoversAtTheirNewSize",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_covers_until_their_new_size_arrives",
+]
+reason = "At a column change the Mac's grid scales the covers it has and asks for no picture of their new size, and GPUI's asks for one."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumGridResizeTests.swift::columnChangeKeepsTopSlot",
     "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridAnchorTests.swift::scrollSetsAnchor",
 ]
@@ -4980,7 +4989,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_last_albums_detail_stays::as_its_place_answers_first",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_last_albums_detail_stays::as_the_rows_answer_first",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_resize_tests.rs::column_change_keeps_covers_until_their_new_size_arrives",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_new_column_count_drawn_with_a_new_order_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_width_change_before_a_new_order_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::albums_arriving_after_others_left_leave_the_rows_where_they_are",

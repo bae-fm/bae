@@ -301,6 +301,8 @@ enum Interaction: Hashable, Sendable {
     /// The window narrows across a column count, then narrows again as the
     /// cards move, and a scroll brings a card into view.
     case scrollDuringColumnChange
+    /// The window narrows across a column count.
+    case resizeGridColumns
     /// A scroll ends a reveal whose track's page still reads.
     case scrollEndsReveal
     /// A reveal scrolls to a track's album, opens it and flashes the track.

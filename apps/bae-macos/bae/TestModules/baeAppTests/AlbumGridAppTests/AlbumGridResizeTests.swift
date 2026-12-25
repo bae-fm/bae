@@ -432,6 +432,73 @@ extension AlbumGridResizeTests {
         )
     }
 
+    @Test(
+        "A card that a column change resizes draws its cover over its new size, and asks for no picture of that size"
+    )
+    func columnChangeDrawsKeptCoversAtTheirNewSize() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            pictures: true
+        ) { run in
+            try await run.waitForCovers()
+            let width = {
+                try #require(run.recording.cardRows().first?.first).frame.width
+            }
+            let narrowest = try width()
+            let asked = run.calls("fetchLibraryImageBytes")
+
+            let over = try await run.overBudget(
+                .resizeGridColumns,
+                performing: {
+                    AlbumGridColumnChangeTests.resize(
+                        run.window,
+                        toWidth: 1_100
+                    )
+                }
+            )
+
+            #expect(try width() != narrowest)
+            #expect(run.calls("fetchLibraryImageBytes") == asked)
+            try await run.recording.picturesCatchUp()
+            try Self.expectCovers(in: run)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Expects the newest picture to show each cover in view over the whole
+    /// of its place: its colour stands near two opposite corners.
+    private static func expectCovers(in run: GridWindow) throws {
+        let pass = try #require(run.recording.passes().last)
+        let pixels = try #require(run.recording.frames().last).pixels()
+        let cards = GridMotionChecks.cards(pass)
+            .filter { pass.visible.contains($0.value) }
+        #expect(!cards.isEmpty)
+        for (key, card) in cards {
+            let cover = GridMotionChecks.coverRect(in: card)
+                .insetBy(dx: 12, dy: 12)
+            let colour = try #require(
+                GridMotionChecks.coverColour(
+                    of: key,
+                    in: pass,
+                    titles: run.recorder.titles
+                )
+            )
+            for point in [
+                CGPoint(x: cover.minX, y: cover.minY),
+                CGPoint(x: cover.maxX, y: cover.maxY),
+            ] {
+                #expect(
+                    MotionRecording.Pixels.similar(
+                        pixels.colour(x: Int(point.x), y: Int(point.y)),
+                        colour
+                    ),
+                    "\(key) draws no cover at \(point)"
+                )
+            }
+        }
+    }
+
     /// Narrows the window across a column count, starts `clock`, and narrows
     /// it again within the new count. Returns the grid's pass at the column
     /// change and its pass at the second width.
