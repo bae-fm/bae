@@ -26,6 +26,9 @@ enum SyncPageInteraction: Hashable, Sendable {
     /// Open in browser when no app opens the folder's page says so under the
     /// button.
     case openFolderPageRefused
+    /// Open in browser on a folder whose web address isn't a URL says under
+    /// the button that something went wrong.
+    case openBrokenFolderPage
     /// Dismiss on the line of a saved key takes the line away.
     case dismissKeyLine
     /// Details on the line of a failed key opens its causes.

@@ -350,6 +350,46 @@ extension SyncPageInteractionTests {
         }
     }
 
+    @Test("A folder's web address that isn't a URL is reported without it")
+    func anAddressThatDoesNotParseReportsABug() async throws {
+        var opened: [URL] = []
+        let record: @MainActor (URL) -> OpenURLAction.Result = {
+            opened.append($0)
+            return .handled
+        }
+        let dropbox = BridgeStorageLocation.dropbox(
+            location: .sharedFolder(namespaceId: "fixture-space"),
+            accountLabel: "mara.quill@example.com",
+            folderLabel: BridgeFolderLabel(
+                name: "Music",
+                webUrl: "https://[mara.quill"
+            )
+        )
+        try await Self.open(
+            storage: .test(storage: dropbox),
+            openURL: record
+        ) { settings in
+            let button = try settings.control(
+                "Open in browser",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.openBrokenFolderPage)) {
+                try settings.click(button)
+            } check: {
+                try settings.expectText("Something went wrong.")
+                #expect(
+                    settings.app.reportedBugs.operations
+                        == ["open the folder in the browser"]
+                )
+                #expect(
+                    !settings.app.reportedBugs.details
+                        .contains { $0.contains("mara.quill") }
+                )
+                #expect(opened.isEmpty)
+            }
+        }
+    }
+
     @Test("The line of a saved key names the old key to delete until Dismiss")
     func aSavedKeyNamesTheOldKeyUntilDismissed() async throws {
         try await Self.expectSavedKeyLine(

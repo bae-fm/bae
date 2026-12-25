@@ -10526,7 +10526,9 @@ awaited between two pulls of one task waits for itself.
   credentials, so the event of a bug or a panic that bae's core finds never
   has that text. Such a bug's event has a fixed description, or one that bae
   wrote for upload, and a panic's event says where the panic began. The
-  device's log keeps the full text, and a panic's stack as text.
+  device's log keeps the full text, and a panic's stack as text. When the Mac
+  or iOS app finds that the web address of a library's folder is not a URL, its
+  event leaves the address out, and the device's log keeps it.
   Identification also reports each input it leaves out (§3.3) this way,
   naming the step, such as reading a rip log's Disc ID. The event gives the
   reason with no path, file name or tag text, since the names of the person's

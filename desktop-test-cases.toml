@@ -4777,7 +4777,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_names_the_version_and_offers_no_update_check_in_a_development_build",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_pane_selection_tests.rs::an_arrow_key_chooses_the_next_pane",
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/cloud_home_tests.rs::an_address_that_does_not_parse_reports_a_bug",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_cancelled_invitation_closes",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_request_is_told_to_the_caller",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_window_releases_the_hold",

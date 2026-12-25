@@ -192,6 +192,7 @@ extension WorkBudgets {
         .syncPage(.openS3KeySheet): 136,
         .syncPage(.openFolderPage): 0,
         .syncPage(.openFolderPageRefused): 40,
+        .syncPage(.openBrokenFolderPage): 40,
         .syncPage(.dismissKeyLine): 0,
         // The Details button's error box answers as it opens the alert.
         .syncPage(.openKeyFailureDetails): 8,

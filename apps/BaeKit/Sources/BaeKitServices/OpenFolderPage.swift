@@ -10,7 +10,8 @@ private let logger = Logger.bae("OpenFolderPage")
 public enum OpenFolderPage {
     /// Open `folder`'s page at its provider, and hand `failed` why when nothing
     /// opened it. coven records only an https address, so one Foundation can't
-    /// read is a broken guarantee, reported as a bug.
+    /// read is a broken guarantee, reported as a bug. The address can name the
+    /// person's folders and account, so the log has it and the report doesn't.
     public static func open(
         _ folder: BridgeFolderLabel,
         openURL: OpenURLAction,
@@ -18,10 +19,17 @@ public enum OpenFolderPage {
         failed: @escaping (DisplayError) -> Void
     ) {
         guard let url = URL(string: folder.webUrl) else {
-            brokenGuarantee(
-                "the folder's web address isn't a URL: \(folder.webUrl)",
-                bugReports,
-                failed
+            logger.error(
+                "the folder's web address isn't a URL: \(folder.webUrl)"
+            )
+            bugReports.report(
+                operation: "open the folder in the browser",
+                detail: "the folder's web address isn't a URL"
+            )
+            failed(
+                DisplayError(
+                    line: localizedCoreString("core.error.category.internal")
+                )
             )
             return
         }
@@ -37,22 +45,5 @@ public enum OpenFolderPage {
                 )
             )
         }
-    }
-
-    private static func brokenGuarantee(
-        _ detail: String,
-        _ bugReports: BugReports,
-        _ failed: (DisplayError) -> Void
-    ) {
-        logger.error("\(detail)")
-        bugReports.report(
-            operation: "open the folder in the browser",
-            detail: detail
-        )
-        failed(
-            DisplayError(
-                line: localizedCoreString("core.error.category.internal")
-            )
-        )
     }
 }
