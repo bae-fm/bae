@@ -23,10 +23,12 @@ fn marked_replacement_preserves_the_accepted_selection_until_it_commits() {
 }
 
 #[test]
-fn a_composed_line_break_is_a_space() {
-    let mut buffer = TextBuffer::new(InputKind::Text, "Paper".into());
-    buffer.mark(None, "\nkites", None);
-    assert_eq!(buffer.visible().text, "Paper kites");
+fn a_composed_line_break_is_spaces_and_keeps_the_caret_in_place() {
+    let mut buffer = TextBuffer::new(InputKind::Text, "left".into());
+    buffer.mark(None, "\r\nright", Some(2..2));
+    assert_eq!(buffer.visible().text, "left  right");
+    let caret = buffer.visible().selection.head;
+    assert_eq!(&buffer.visible().text[caret..], "right");
 }
 
 #[test]

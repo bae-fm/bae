@@ -168,8 +168,9 @@ impl TextBuffer {
         let range = self.replacement_range(range);
         let mut draft = self.visible().clone();
         let start = range.start;
-        // A field is one paragraph, and an input method can compose a line break.
-        let (text, _) = one_line(text, 0);
+        // A field is one paragraph, and an input method can compose a line break. A space for
+        // each of its characters keeps the offsets by which the input method counts its text.
+        let text = text.replace(['\r', '\n'], " ");
         draft.text.replace_range(range, &text);
         let end = start + text.len();
         let selection = selection.map_or(text.len()..text.len(), |r| from_utf16(&text, r));
@@ -238,17 +239,11 @@ impl TextBuffer {
                 digits += usize::from(kept);
                 kept.then_some(grapheme)
             }),
-            InputKind::Text | InputKind::Secret => one_line(text, cursor),
+            InputKind::Text | InputKind::Secret => rewritten(text, cursor, |grapheme| {
+                Some(if matches!(grapheme, "\r" | "\n" | "\r\n") { " " } else { grapheme })
+            }),
         }
     }
-}
-
-/// `text` with a space in place of each line break, and where the byte offset `cursor` falls in
-/// it.
-fn one_line(text: &str, cursor: usize) -> (String, usize) {
-    rewritten(text, cursor, |grapheme| {
-        Some(if matches!(grapheme, "\r" | "\n" | "\r\n") { " " } else { grapheme })
-    })
 }
 
 /// `text` with what `keep` answers for each grapheme in its place, and where the byte offset

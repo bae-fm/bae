@@ -6521,10 +6521,11 @@ scanner. The code field shows a typed or pasted code in groups of four
 characters, with a space between groups, as Settings shows a restore code.
 On Android and the desktops the cursor keeps its place among the characters as
 the groups shift. Windows and Linux group accepted input and pasted text,
-keep the grouped text editable, and leave marked text unchanged until the
-input method accepts it. bae reads the code without the spaces. A scanned code
-starts at once, as an invite does, with no sheet to confirm it, and a typed
-code starts when the person chooses **Continue**: the
+keep the grouped text editable, and leave marked text ungrouped until the
+input method accepts it, with spaces in place of its line breaks. bae reads the
+code without the spaces. A scanned code starts at once, as an invite does, with
+no sheet to confirm it, and a typed code starts when the person chooses
+**Continue**: the
 person scanned or entered it to add this device, or to join. Only an S3 code
 without the key stops first, to ask for it on a second sheet, **S3 key**, in a
 few words ("Enter your credentials for your S3 storage.") over the access key's
