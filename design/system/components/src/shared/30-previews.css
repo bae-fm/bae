@@ -20,7 +20,8 @@
 /* An Android preview's row names are in Android's face. The Linux machine that draws its boards has no Apple face, and the glyphs that stand in for one are wide enough to spill into the cell's picture. */
 .bae-preview-android .bae-preview-name { font-family: var(--font-android); }
 .bae-preview-cell { flex: 1; min-width: 0; align-self: flex-start; display: flex; align-items: center; }
-.bae-preview-slot { padding: var(--space-group); border: 1px dashed var(--hairline-strong); border-radius: var(--radius-card); color: var(--text-secondary); }
+/* Chrome rounds a border down to whole pixels. The extra 0.05 px keeps the line 3 pixels wide on an iPhone sheet, which draws its content at 0.96 of its size. */
+.bae-preview-slot { padding: var(--space-group); border: 1.05px dashed var(--hairline-strong); border-radius: var(--radius-card); color: var(--text-secondary); }
 .bae-swatch { flex: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
 
 /* Scan code: what to do, the QR code, its buttons, then when it ends. */
