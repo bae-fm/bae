@@ -191,9 +191,13 @@ pub enum ImportError {
     #[error(transparent)]
     Picture(std::sync::Arc<crate::cover_art::PictureError>),
 
-    /// An edit of a draft's or a release editor form's tracks was refused.
+    /// A pane's edit of a draft's tracks named what the draft doesn't hold.
     #[error(transparent)]
     TrackEdit(#[from] crate::candidate_standing::TrackEditRefusal),
+
+    /// A release editor's change to a track row was refused.
+    #[error(transparent)]
+    FormTrack(#[from] crate::types::FormTrackRefusal),
 
     /// The release's credits cannot be written as the library stands.
     #[error(transparent)]
@@ -588,7 +592,7 @@ impl ImportError {
                 | crate::cover_art::PictureError::Db(_)
                 | crate::cover_art::PictureError::CopySize { .. } => C::Internal,
             },
-            Self::TrackEdit(_) => C::Internal,
+            Self::TrackEdit(_) | Self::FormTrack(_) => C::Internal,
             Self::Edit(reason) => C::InvalidEdit(*reason),
             // Each names what the folder held when it was offered and no
             // longer holds.

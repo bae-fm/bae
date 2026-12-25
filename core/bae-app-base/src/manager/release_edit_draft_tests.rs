@@ -55,7 +55,13 @@ async fn a_change_to_a_track_row_the_form_lacks_is_refused() {
 
     let refused = form.with_track_change("no-row".to_string(), change).expect_err("no such row");
 
-    assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
+    assert!(
+        matches!(
+            refused,
+            bae_import::ImportError::FormTrack(bae_import::FormTrackRefusal::NotARow(_))
+        ),
+        "{refused}"
+    );
 }
 
 /// The row of a track a save adds takes the id of the audio file the track
@@ -74,7 +80,13 @@ async fn an_added_track_refuses_a_change_of_its_artists() {
     let refused =
         form.with_track_change(audio_file_id, change).expect_err("an added track's artists");
 
-    assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
+    assert!(
+        matches!(
+            refused,
+            bae_import::ImportError::FormTrack(bae_import::FormTrackRefusal::ArtistsOfAddedRow(_))
+        ),
+        "{refused}"
+    );
 }
 
 #[tokio::test]

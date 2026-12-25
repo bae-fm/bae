@@ -2,7 +2,6 @@
 //! every saved edit holds, and the form a library release's editor holds.
 
 use super::*;
-use crate::candidate_standing::TrackEditRefusal;
 
 /// Every field the edit-metadata sheet may change: what it types, and what
 /// the pressing is.
@@ -199,6 +198,18 @@ pub struct AppliedCatalog {
     pub records: Vec<bae_catalogs::records::ReleaseRecord>,
 }
 
+/// Why a change to a track row of a release editor's form was refused. The
+/// editor names the rows its form showed, so each of these is bae's own fault.
+#[derive(Debug, thiserror::Error)]
+pub enum FormTrackRefusal {
+    /// The change names no row of the form.
+    #[error("{0} is not a row of this form")]
+    NotARow(String),
+    /// The change is to the artists of the row of a track a save adds.
+    #[error("the track a save adds for {0} takes only a title")]
+    ArtistsOfAddedRow(String),
+}
+
 /// The form a library release's editor holds, and every read and save of
 /// the editor takes: what the editor opened on, the form with each change
 /// the person made, the values the person applied, the records a save
@@ -369,14 +380,14 @@ impl ReleaseEditForm {
             return Ok(self);
         }
         if !self.names_audio_file(&id) {
-            return Err(TrackEditRefusal::NotARow(id).into());
+            return Err(FormTrackRefusal::NotARow(id).into());
         }
         match change {
             crate::TrackChange::Title(title) => {
                 self.added_titles.insert(id, title);
                 Ok(self)
             }
-            crate::TrackChange::Artists(_) => Err(TrackEditRefusal::ArtistsOfAddedRow(id).into()),
+            crate::TrackChange::Artists(_) => Err(FormTrackRefusal::ArtistsOfAddedRow(id).into()),
         }
     }
 

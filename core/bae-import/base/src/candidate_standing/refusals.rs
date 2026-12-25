@@ -127,10 +127,9 @@ impl From<CandidateMoved> for bae_store::WriteError<ImportCommitRefusal> {
     }
 }
 
-/// Why an edit of a draft's tracks, or of the tracks of a release editor's
-/// form, was refused. Each edit names rows that its caller read (a pane's edit
-/// of a draft after the revisions are checked), so each of these is bae's own
-/// fault.
+/// Why a pane's edit of a draft's tracks was refused. The pane edits the rows
+/// of the draft at the revision it read, and the revisions are checked first,
+/// so each of these is bae's own fault.
 #[derive(Debug, thiserror::Error)]
 pub enum TrackEditRefusal {
     /// A fill of the tracks' artists named no track.
@@ -142,7 +141,4 @@ pub enum TrackEditRefusal {
     /// The edit would change the audio under a row, which is the folder's.
     #[error("the edit of row {0} changes its audio")]
     AudioChanged(String),
-    /// The edit changes the artists of the row of a track a save adds.
-    #[error("the track a save adds for {0} takes only a title")]
-    ArtistsOfAddedRow(String),
 }
