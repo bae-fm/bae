@@ -15,6 +15,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The grid hosted on its own in a window, beside a panel that SwiftUI springs
 /// in and out, so that the grid's width crosses a column count. The grid lays
@@ -330,66 +331,115 @@ extension AlbumGridResizeTests {
             handle: FakeAppHandle(albumRows: albums.map(\.appearance))
         ) { run in
             let before = try #require(run.recording.passes().last)
-            let columns = GridMotionChecks.topRow(before).count
-            let oldCard = { (position: Int) throws -> CGRect in
-                try #require(
-                    GridMotionChecks.cardInView(
-                        ofAlbum: albums[position].album.id,
-                        in: before
+            let over = try await run.overBudget(
+                .scrollDuringColumnChange,
+                performing: {
+                    try await Self.expectHeldCardFromItsOldPlace(
+                        run,
+                        albums,
+                        before: before
                     )
-                )
-            }
-            let first = try oldCard(0)
-            let oldPitch = try oldCard(columns).minY - first.minY
-            // With the clock standing, no card leaves its place in the old
-            // rows until the test starts the clock, which then creeps.
-            try await run.holdingMotion { clock in
-                let narrowed = try await Self.narrowTwice(
-                    run,
-                    clock: clock,
-                    from: columns
-                )
-                let narrowColumns = GridMotionChecks.topRow(narrowed).count
-                // The first card of the seventh row, which only the scroll
-                // brings near the view.
-                let late = 6 * narrowColumns
-                let lateId = albums[late].album.id
-                #expect(
-                    GridMotionChecks.card(ofAlbum: lateId, in: narrowed) == nil
-                )
-                let rowPitch = try Self.rowPitch(albums, in: narrowed)
-                let sample = try await Self.sampleAfterScroll(
-                    run,
-                    by: 5 * rowPitch
-                )
-
-                let card = try #require(
-                    GridMotionChecks.cardInView(ofAlbum: lateId, in: sample),
-                    "the scroll brought no card of \(lateId)"
-                )
-                let row = CGFloat(late / columns)
-                let was = CGRect(
-                    x: try oldCard(late % columns).minX,
-                    y: first.minY + row * oldPitch - sample.offset,
-                    width: first.width,
-                    height: first.height
-                )
-                #expect(
-                    GridMotionChecks.distance(card, was) <= 3,
-                    "the card stands at \(card), not \(was)"
-                )
-            }
+                }
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
+    /// Narrows the window across a column count and scrolls a card into view
+    /// while the cards move, and expects that card to come from its place in
+    /// the rows of `before`.
+    private static func expectHeldCardFromItsOldPlace(
+        _ run: GridWindow,
+        _ albums: [FakeAlbumPage],
+        before: MotionRecording.Pass
+    ) async throws {
+        let columns = GridMotionChecks.topRow(before).count
+        // With the clock standing, no card leaves its place in the old rows
+        // until the test starts the clock, which then creeps.
+        try await run.holdingMotion { clock in
+            let (changed, narrowed) = try await narrowTwice(
+                run,
+                clock: clock,
+                from: columns
+            )
+            // The first card of the seventh row, which only the scroll
+            // brings near the view.
+            let late = 6 * GridMotionChecks.topRow(narrowed).count
+            let lateId = albums[late].album.id
+            #expect(
+                GridMotionChecks.card(ofAlbum: lateId, in: narrowed) == nil
+            )
+            let sample = try await sampleAfterScroll(
+                run,
+                by: try 5 * rowPitch(albums, in: narrowed)
+            )
+
+            let card = try #require(
+                GridMotionChecks.cardInView(ofAlbum: lateId, in: sample),
+                "the scroll brought no card of \(lateId)"
+            )
+            let spring = try #require(
+                changed.spring,
+                "the column change ran no spring"
+            )
+            // The clock creeps, so the motion has carried the card some way
+            // from its old place to its new one.
+            let scrolled = try #require(run.recording.passes().last)
+            let expected = GridMotionChecks.between(
+                try oldPlace(
+                    of: late,
+                    albums,
+                    in: before,
+                    offset: sample.offset
+                ),
+                try #require(
+                    GridMotionChecks.cardInView(ofAlbum: lateId, in: scrolled)
+                ),
+                clock.share(of: spring.spring, at: sample.time)
+            )
+            #expect(
+                GridMotionChecks.distance(card, expected) <= 3,
+                "the card stands at \(card), not \(expected)"
+            )
+        }
+    }
+
+    /// Where the rows of `before`, a pass at the top of the grid, put the
+    /// card at list position `position`, in the grid's visible area once it
+    /// has scrolled to `offset`.
+    private static func oldPlace(
+        of position: Int,
+        _ albums: [FakeAlbumPage],
+        in before: MotionRecording.Pass,
+        offset: CGFloat
+    ) throws -> CGRect {
+        let columns = GridMotionChecks.topRow(before).count
+        let card = { (position: Int) throws -> CGRect in
+            try #require(
+                GridMotionChecks.cardInView(
+                    ofAlbum: albums[position].album.id,
+                    in: before
+                )
+            )
+        }
+        let first = try card(0)
+        let row = CGFloat(position / columns)
+        return CGRect(
+            x: try card(position % columns).minX,
+            y: try first.minY + row * rowPitch(albums, in: before) - offset,
+            width: first.width,
+            height: first.height
+        )
+    }
+
     /// Narrows the window across a column count, starts `clock`, and narrows
-    /// it again within the new count. Returns the grid's pass at the second
-    /// width.
+    /// it again within the new count. Returns the grid's pass at the column
+    /// change and its pass at the second width.
     private static func narrowTwice(
         _ run: GridWindow,
         clock: GridWindow.HeldClock,
         from columns: Int
-    ) async throws -> MotionRecording.Pass {
+    ) async throws -> (MotionRecording.Pass, MotionRecording.Pass) {
         AlbumGridColumnChangeTests.resize(run.window, toWidth: 1_100)
         try await Wait.until("the column change to start") {
             run.recording.passes().last?.motion == true
@@ -406,7 +456,7 @@ extension AlbumGridResizeTests {
         }
         let second = try #require(run.recording.passes().last)
         try #require(GridMotionChecks.topRow(second).count == narrowColumns)
-        return second
+        return (changed, second)
     }
 
     /// How far apart the tops of two rows of cards are in `pass`.

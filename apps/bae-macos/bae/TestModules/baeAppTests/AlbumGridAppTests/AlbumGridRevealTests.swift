@@ -506,18 +506,27 @@ extension AlbumGridRevealTests {
             defer { flashes.cancel() }
             line.hold(read: "AlbumTrackListSubscription")
 
-            run.target.uiStore.navigateToAlbum(page.album.id, trackId: track.id)
-            try await run.settled("the grid to scroll to the album")
-            let revealed = try #require(run.recording.passes().last)
-            try #require(revealed.offset > 0)
-            try await run.scroll(by: 10)
-            while line.handOn(read: "AlbumTrackListSubscription") {
-                try await run.settled("the album's detail to open")
-            }
+            let over = try await run.overBudget(
+                .scrollEndsReveal,
+                performing: {
+                    run.target.uiStore.navigateToAlbum(
+                        page.album.id,
+                        trackId: track.id
+                    )
+                    try await run.settled("the grid to scroll to the album")
+                    let revealed = try #require(run.recording.passes().last)
+                    try #require(revealed.offset > 0)
+                    try await run.scroll(by: 10)
+                    while line.handOn(read: "AlbumTrackListSubscription") {
+                        try await run.settled("the album's detail to open")
+                    }
+                }
+            )
 
             #expect(run.showsDetail(of: page.album.id))
             #expect(try run.lists(track.title))
             #expect(flashed.isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -538,9 +547,15 @@ extension AlbumGridRevealTests {
             defer { flashes.cancel() }
             let mark = run.recording.passes().count
 
-            run.target.uiStore.navigateToAlbum(page.album.id, trackId: track.id)
-            try await run.settled("the reveal to flash the track") {
-                !flashed.isEmpty
+            let over = try await run.overBudget(
+                .revealTrack,
+                settling: "the reveal to flash the track",
+                until: { !flashed.isEmpty }
+            ) {
+                run.target.uiStore.navigateToAlbum(
+                    page.album.id,
+                    trackId: track.id
+                )
             }
 
             let opening = run.recording.passes().dropFirst(mark)
@@ -549,6 +564,7 @@ extension AlbumGridRevealTests {
             #expect(flashed.map(\.trackId) == [track.id])
             #expect(flashed.allSatisfy { !$0.moving })
             #expect(try run.lists(track.title))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 }

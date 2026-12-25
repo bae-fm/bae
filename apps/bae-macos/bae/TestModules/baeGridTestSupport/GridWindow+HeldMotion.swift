@@ -2,6 +2,7 @@ import AppKit
 import FakeCore
 import Foundation
 import QuartzCore
+import SwiftUI
 import Testing
 
 @testable import AlbumGrid
@@ -17,6 +18,9 @@ extension GridWindow {
     @MainActor
     struct HeldClock {
         fileprivate let layer: CALayer
+        /// The time of the window's layers as the test stopped the clock,
+        /// at which a motion that starts while it stands begins.
+        fileprivate let stopped: CFTimeInterval
 
         /// How fast the clock creeps: a motion of half a second then runs
         /// for close to a minute.
@@ -52,6 +56,13 @@ extension GridWindow {
                 stands - layer.convertTime(CACurrentMediaTime(), from: nil)
         }
 
+        /// How far `spring` has carried a motion that began while the
+        /// clock stood, at `time` on `CACurrentMediaTime`'s clock.
+        func share(of spring: Spring, at time: CFTimeInterval) -> Double {
+            GridMotionChecks.ChangeSpring(spring: spring, begin: stopped)
+                .share(at: layer.convertTime(time, from: nil))
+        }
+
         /// Moves each motion of the window on by `seconds`.
         func advance(by seconds: CFTimeInterval) {
             layer.timeOffset += seconds
@@ -75,7 +86,9 @@ extension GridWindow {
         _ body: (HeldClock) async throws -> Void
     ) async throws {
         try await window.holdingLayerClock { layer in
-            try await body(HeldClock(layer: layer))
+            try await body(
+                HeldClock(layer: layer, stopped: layer.timeOffset)
+            )
         }
     }
 

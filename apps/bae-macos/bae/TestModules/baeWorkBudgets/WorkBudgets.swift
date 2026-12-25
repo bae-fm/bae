@@ -298,6 +298,15 @@ enum Interaction: Hashable, Sendable {
     /// Albums that a write adds come to a grid at its top, before the open
     /// album.
     case albumsArriveAtTheTop
+    /// The window narrows across a column count, then narrows again as the
+    /// cards move, and a scroll brings a card into view.
+    case scrollDuringColumnChange
+    /// A scroll ends a reveal whose track's page still reads.
+    case scrollEndsReveal
+    /// A reveal scrolls to a track's album, opens it and flashes the track.
+    case revealTrack
+    /// A write takes an album off the grouped grid.
+    case groupedAlbumLeaves
     /// Play on a card's menu plays the album.
     case playAlbumFromCardMenu
     /// Add to queue on a card's menu queues the album.
@@ -812,6 +821,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
                     "The window shows the closing screen, replaces it with the welcome chooser and fits the chooser's size."
             ),
             openAlbumDetailTurns,
+            scrollDuringColumnChangeTurns,
             playAlbumFromCardMenuTurns,
             addAlbumSortCriterionTurns,
             changeAlbumSortFieldTurns,

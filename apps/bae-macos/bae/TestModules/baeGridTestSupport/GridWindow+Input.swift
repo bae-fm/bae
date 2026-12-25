@@ -3,6 +3,7 @@ import QuartzCore
 import Testing
 
 @testable import AlbumGrid
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -88,6 +89,19 @@ extension GridWindow {
             tile.optionsButton?.superview === tile
         }
         return tile
+    }
+
+    /// Moves the pointer onto the card titled `title`, and returns the frame
+    /// of the card's options button from the window's top left. The window
+    /// then answers that the pointer is at the button, so a layout pass of the
+    /// active app leaves the button on the card.
+    func optionsButton(ofCard title: String) async throws -> CGRect {
+        let tile = try await pointAtCard(titled: title)
+        let button = try #require(tile.optionsButton)
+        let frame = button.convert(button.bounds, to: nil)
+        let pointed = try #require(window as? PointerOutsideWindow)
+        pointed.pointer = CGPoint(x: frame.midX, y: frame.midY)
+        return MotionRecorder.fromTop(frame, in: window)
     }
 
     private func gridScrollView() throws -> AlbumGridNSScrollView {

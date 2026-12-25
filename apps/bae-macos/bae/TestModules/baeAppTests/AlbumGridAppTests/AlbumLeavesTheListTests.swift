@@ -445,28 +445,42 @@ extension AlbumLeavesTheListTests {
             // The first artist's first album leaves, and the artists' groups
             // answer before the list's rows.
             line.hold(read: "AlbumsListViewSubscription")
-            try #require(run.handle.albumArea)
-                .changeList(
-                    rows: Array(rows.dropFirst()),
-                    sections: [
-                        Self.section("a", firstPosition: 0, albumCount: 1),
-                        Self.section("b", firstPosition: 1, albumCount: 2),
-                    ]
-                )
-            try await run.settled("the groups to answer")
+            let over = try await run.overBudget(
+                .groupedAlbumLeaves,
+                performing: {
+                    try #require(run.handle.albumArea)
+                        .changeList(
+                            rows: Array(rows.dropFirst()),
+                            sections: [
+                                Self.section(
+                                    "a",
+                                    firstPosition: 0,
+                                    albumCount: 1
+                                ),
+                                Self.section(
+                                    "b",
+                                    firstPosition: 1,
+                                    albumCount: 2
+                                ),
+                            ]
+                        )
+                    try await run.settled("the groups to answer")
 
-            // The old rows under the new groups would put the second album
-            // under the second artist.
-            #expect(card(1, "b") == nil)
-            #expect(card(1, "a") == stays)
+                    // The old rows under the new groups would put the second
+                    // album under the second artist.
+                    #expect(card(1, "b") == nil)
+                    #expect(card(1, "a") == stays)
 
-            while line.handOn(read: "AlbumsListViewSubscription") {
-                try await run.settled("the grid to take the rows")
-            }
+                    while line.handOn(read: "AlbumsListViewSubscription") {
+                        try await run.settled("the grid to take the rows")
+                    }
+                }
+            )
 
             #expect(card(0, "a") == nil)
             #expect(card(1, "a") != nil)
             #expect(card(1, "b") == nil)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

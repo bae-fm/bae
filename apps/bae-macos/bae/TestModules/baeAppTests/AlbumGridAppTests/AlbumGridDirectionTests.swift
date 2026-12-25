@@ -123,12 +123,7 @@ struct AlbumGridDirectionTests {
     func theOptionsButtonIsAtTheCoversLeft() async throws {
         try await Self.open { run in
             let card = try #require(run.recording.cardRows().first?.last)
-            let tile = try await run.pointAtCard(titled: card.title)
-            let button = try #require(tile.optionsButton)
-            let shown = MotionRecorder.fromTop(
-                button.convert(button.bounds, to: nil),
-                in: run.window
-            )
+            let shown = try await run.optionsButton(ofCard: card.title)
             let cover = AlbumCardLayout(
                 width: card.frame.width,
                 showsArtistLine: true

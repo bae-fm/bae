@@ -1,12 +1,9 @@
-import AppKit
 import BaeKit
 import FakeCore
+import Foundation
 import Testing
 
-@testable import AlbumGrid
-@testable import MacComponents
 @testable import MacServices
-@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -86,43 +83,7 @@ struct CardMenuQueueInteractionTests {
             .landscape,
             handle: try Self.playing(Self.firstTrack(of: page), of: page)
         ) { run in
-            let card = try #require(run.recording.card(page.album.title))
-            let content = try #require(run.window.contentView)
-            let document = try #require(
-                content.firstDescendant(ofType: AlbumGridDocumentView.self)
-            )
-            let tile = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? MacAlbumTile }
-                    .first { $0.props.title == page.album.title }
-            )
-            let pointed = try #require(run.window as? PointerOutsideWindow)
-            pointed.pointer = run.inWindow(
-                CGPoint(x: card.frame.midX, y: card.frame.midY)
-            )
-            document.mouseMoved(
-                with: try #require(
-                    NSEvent.mouseEvent(
-                        with: .mouseMoved,
-                        location: pointed.pointer,
-                        modifierFlags: [],
-                        timestamp: ProcessInfo.processInfo.systemUptime,
-                        windowNumber: pointed.windowNumber,
-                        context: nil,
-                        eventNumber: 0,
-                        clickCount: 0,
-                        pressure: 0
-                    )
-                )
-            )
-            try await run.settled("the card to show its options button") {
-                tile.optionsButton?.superview === tile
-            }
-            let button = try #require(tile.optionsButton)
-            let shown = MotionRecorder.fromTop(
-                button.convert(button.bounds, to: nil),
-                in: run.window
-            )
+            let shown = try await run.optionsButton(ofCard: page.album.title)
 
             // The menu takes the Mac's key focus for its life.
             try await run.withKeyFocus {

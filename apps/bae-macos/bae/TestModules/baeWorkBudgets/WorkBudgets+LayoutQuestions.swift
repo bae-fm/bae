@@ -613,6 +613,13 @@ extension WorkBudgets {
         .openCardOptionsMenu: 49,
         .revealMovedAlbum: 112,
         .albumsArriveAtTheTop: 0,
+        // The window's views answer for each of the two widths, and once more
+        // as the scroll brings the late card in.
+        .scrollDuringColumnChange: 60,
+        // The opening detail's track rows ask most of them.
+        .scrollEndsReveal: 311,
+        .revealTrack: 299,
+        .groupedAlbumLeaves: 0,
         // The add badge's overlay asks the queue button for its alignment
         // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,
