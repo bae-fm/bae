@@ -38,7 +38,7 @@ extension ImportCandidateTableCoordinator {
             gesture: SelectionGesture(event?.modifierFlags ?? []),
             target: event.flatMap { table?.pressedRow($0) },
             picked: listSlot.selection.picked,
-            key: { [self] in seenItem(at: $0)?.selectionKey }
+            key: { [self] in clickedKey(at: $0) }
         )
         guard make(request) else {
             logger.debug(
@@ -67,6 +67,17 @@ extension ImportCandidateTableCoordinator {
                 "The rows \(Array(tableView.selectedRowIndexes)) a key press selected leave the selection as it was: they name no release"
             )
         }
+    }
+
+    /// The key a click reads at `row`: the one the person sees there, and for
+    /// a row the table has no view for, the one it highlighted the row for,
+    /// since the list can have another release at that position by then.
+    private func clickedKey(at row: Int) -> Data? {
+        guard
+            tableView?.view(atColumn: 0, row: row, makeIfNecessary: false)
+                != nil
+        else { return highlightedKeys[row] }
+        return seenItem(at: row)?.selectionKey
     }
 
     /// Make the change `request` asks of the kept keys, as the person's, and
@@ -116,16 +127,17 @@ extension ImportCandidateTableCoordinator {
         tableView.selectRowIndexes(rows, byExtendingSelection: false)
     }
 
-    /// The positions of the loaded rows whose candidates `keys` names.
+    /// The positions of the loaded rows whose candidates `keys` names, for
+    /// the table to highlight, keeping each one's key.
     private func rows(selecting keys: Set<Data>) -> IndexSet {
-        var rows = IndexSet()
-        guard !keys.isEmpty else { return rows }
+        highlightedKeys = [:]
+        guard !keys.isEmpty else { return [] }
         for (position, _) in list.loadedEntries where position < rowCount {
             guard let key = list.row(at: position)?.selectionKey,
                 keys.contains(key)
             else { continue }
-            rows.insert(position)
+            highlightedKeys[position] = key
         }
-        return rows
+        return IndexSet(highlightedKeys.keys)
     }
 }

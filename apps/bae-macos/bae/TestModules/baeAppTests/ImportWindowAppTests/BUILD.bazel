@@ -32,6 +32,7 @@ bae_swift_test_library(
         "MacImportEmptyStateTests.swift",
         "MacImportFilterRowTests.swift",
         "MacImportSidebarTests.swift",
+        "MacImportSidebarTests+ScrolledAway.swift",
         "ModalFocusTests.swift",
         "ModalFocusTests+Stack.swift",
     ],

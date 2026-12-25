@@ -69,6 +69,8 @@ enum ImportListInteraction: Hashable {
     case typeUnmatchedLetters
     /// The first letters of a release's name, typed in the list.
     case typeReleaseName
+    /// A Shift-click in a list whose picked release scrolled out of view.
+    case shiftClickFromRowScrolledAway
     /// A navigation asks for a release of the list.
     case revealCandidate
     case openImportsPopover
@@ -306,6 +308,21 @@ extension WorkBudgets {
                 "The folder pane refreshes its folder line and card when the next folder's detail arrives.",
                 [
                     "SplitPart": [.body: 2]
+                ]
+            )
+        ]
+    )
+
+    static let shiftClickFromRowScrolledAwayExceptions = exceptions(
+        of: .importList(.shiftClickFromRowScrolledAway),
+        [
+            (
+                "The bulk pane shows the releases the click reads at once, and again as core's range adds the ones scrolled away.",
+                [
+                    "MacImportBulk": [.body: 2],
+                    "MacImportSeveral": [.body: 2],
+                    "MacImportWindow": [.body: 2],
+                    "SplitPart": [.body: 2],
                 ]
             )
         ]

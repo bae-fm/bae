@@ -35,6 +35,9 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
 
     /// The rows of `list` the table was last loaded with.
     private var shownRows: ImportCandidateTableRows?
+    /// The candidate key of each row the table was last given to highlight,
+    /// by row. A click reads it for a row whose view is gone.
+    var highlightedKeys: [Int: Data] = [:]
     /// The appearance the table's rows were last drawn in.
     private var drawnAppearance: HostedAppearance?
     /// Each row in view's hold on its page, by row.
@@ -238,6 +241,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         guard rows != shownRows else { return }
         let previous = shownRows
         shownRows = rows
+        // Other releases can be at these positions now.
+        highlightedKeys = [:]
         guard let previous, let tableView else {
             reloadRows()
             return
@@ -354,7 +359,7 @@ extension ImportCandidateTableCoordinator {
     /// The entry the person sees at `row`: the one its cell draws, since the
     /// list can hold another at that position before the table draws it.
     /// The list answers for a row the table has made no view for, such as
-    /// the far end of a Shift-click that scrolled away.
+    /// one typing matches off screen.
     func seenItem(at row: Int) -> BridgeImportListItem? {
         let view = tableView?
             .view(
