@@ -10,6 +10,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// A write moves albums around the open one. The list's rows and core's
 /// place for the open album's card answer apart, and the fake hands them on
@@ -347,6 +348,44 @@ extension AlbumDetailAfterWriteTests {
             }
             let after = try #require(written.last)
             #expect(Self.frame(of: follows, in: after, of: run) == was)
+        }
+    }
+
+    @Test("A scroll on past a detail on top loads the cards there")
+    func theCardsPastADetailOnTopLoad() async throws {
+        let pages = Self.pages(0..<200)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages, pagesGrid: true)
+        ) { run in
+            let rows = run.recording.cardRows()
+            try #require(rows.count >= 2, "\(rows.count) rows of cards")
+            let rowPitch = rows[1][0].frame.minY - rows[0][0].frame.minY
+            let columns = rows[0].count
+            try await AlbumDetailInteractionTests.openOnTop(
+                pages[0].album.title,
+                past: 20,
+                in: run
+            )
+            // A write draws the grid again with the detail on top.
+            var added = pages.map(\.appearance)
+            added.insert(Self.added, at: 1)
+            let albums = try #require(run.handle.albumArea)
+            albums.changeList(rows: added)
+            try await run.settled("every read of the write to answer")
+
+            // Past the rows that the list loaded around the detail's card.
+            try await run.checkBudget(.scrollPastAlbumDetail) {
+                try await run.scroll(by: 20 * rowPitch)
+                try await run.settled("the cards there to load")
+            }
+
+            let shown = run.recording.cardRows()
+            #expect(
+                shown.count >= 2 && shown.allSatisfy { $0.count == columns },
+                "\(shown.map(\.count)) cards of \(columns) columns"
+            )
         }
     }
 

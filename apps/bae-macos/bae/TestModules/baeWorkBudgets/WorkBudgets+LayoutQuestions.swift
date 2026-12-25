@@ -567,6 +567,7 @@ extension WorkBudgets {
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
         .switchAlbumDetailToAnotherRow: 409,
+        .scrollPastAlbumDetail: 0,
         .showArtists: 503,
         .showComposers: 233,
         // The grid's heading counts its controls as a view of their own

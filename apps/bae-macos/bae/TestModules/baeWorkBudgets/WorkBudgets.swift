@@ -235,6 +235,9 @@ enum Interaction: Hashable, Sendable {
     case switchAlbumDetailInRow
     /// A click on a card of another row moves the detail under that row.
     case switchAlbumDetailToAnotherRow
+    /// A turn of the wheel scrolls past an album's detail on top, to rows the
+    /// list has yet to load.
+    case scrollPastAlbumDetail
     /// Artists in the menu of the library's view name shows the artists.
     case showArtists
     /// Composers in the menu of the library's view name shows the composers.

@@ -191,17 +191,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // A view above that turns animations off, such as a shot's, makes
         // the grid's changes land at once.
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
-        .modifier(
-            Reads(
-                grid: self,
-                keptRow: lists.keptRow(
-                    for: rows,
-                    details: shown.places,
-                    of: list,
-                    in: viewport
-                )
-            )
-        )
+        .modifier(Reads(grid: self, rows: rows, details: shown.places))
         .onDisappear {
             endReveal()
             if state == nil {
@@ -326,10 +316,19 @@ extension MacAlbumGrid {
     /// the grid. Opening a read leaves the current rows where they are.
     private struct Reads: ViewModifier {
         let grid: MacAlbumGrid
-        /// Where the list has yet to read the kept card's row.
-        let keptRow: AlbumGridKeptRow?
+        /// What the grid does with the rows its drawn list has now.
+        let rows: AlbumGridRowsAnswer
+        /// Where the details that the grid shows are.
+        let details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
 
         func body(content: Content) -> some View {
+            // Read here, so that a scroll that leaves the detail on top lets
+            // its row go without drawing the grid again.
+            let keptRow = grid.lists.keptRow(
+                for: rows,
+                details: details,
+                of: grid.list
+            )
             content
                 .modifier(
                     AlbumGridListSwitch(

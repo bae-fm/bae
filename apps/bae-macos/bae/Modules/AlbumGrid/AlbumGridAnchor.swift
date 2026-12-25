@@ -52,6 +52,12 @@ enum AlbumGridAnchorSlot: Equatable {
         return BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
     }
 
+    /// The album whose detail this slot is, none for a card or a placeholder.
+    var detailAlbumId: String? {
+        guard case .detail(let albumId) = self else { return nil }
+        return albumId
+    }
+
     var slot: AlbumGridSlot {
         switch self {
         case .album(_, let position, let sectionId),

@@ -540,7 +540,9 @@ extension AlbumGridViewport {
         guard let anchor, case .detail(let albumId) = anchor.shows,
             names.coreSlot(of: anchor.slot) == nil,
             let drawn,
-            let detail = drawn.names.coreSlot(of: anchor.slot),
+            let detail = drawn.names.coreSlot(of: anchor.slot)
+        else { return }
+        guard
             let card = drawn.laid.offDetail(
                 anchor: BridgeAlbumGridAnchor(
                     slot: detail,
@@ -548,7 +550,13 @@ extension AlbumGridViewport {
                 )
             ),
             case .card(let position) = card.slot
-        else { return }
+        else {
+            reportBug(
+                "keep the card of a detail that goes",
+                "the drawn rows have no card for the detail of \(albumId)"
+            )
+            return
+        }
         state.anchorMoved(
             to: AlbumGridAnchor(
                 shows: .album(
