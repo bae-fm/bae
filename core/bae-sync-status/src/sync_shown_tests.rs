@@ -4,6 +4,9 @@ use crate::sync_shown::{
 use crate::sync_status::tests::*;
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
+use coven::CloudProvider as P;
+use SyncCauseLine as C;
+use SyncFix as F;
 
 /// A moment sync last finished, for the tests of when it shows.
 fn finished() -> std::time::SystemTime {
@@ -73,9 +76,6 @@ fn named_by(record: coven::PendingRecord, named: Names) -> coven::SyncState {
 /// Sync page's boards draw them.
 #[test]
 fn every_state_shows_its_words_color_cause_and_fix() {
-    use coven::CloudProvider as P;
-    use SyncCauseLine as C;
-    use SyncFix as F;
     use SyncStatusWord as W;
     use SyncTone as T;
     let dropbox = |state| shown_on(P::Dropbox, state);
@@ -218,32 +218,6 @@ fn every_state_shows_its_words_color_cause_and_fix() {
             Some(F::EnterRestoreCode),
         );
     }
-    let refused_access = failed_status(
-        coven::StatusFailure::Storage(coven::StorageFailure::PermissionDenied),
-        coven::SyncState::NoAccess,
-    );
-    for provider in [P::Dropbox, P::OneDrive, P::CloudKit, P::S3] {
-        check(
-            shown_on(provider, refused_access.clone()),
-            W::NoAccess,
-            T::Danger,
-            Some(C::NoAccess(provider)),
-            Some(F::Reconnect),
-        );
-    }
-    let gone = failed_status(
-        coven::StatusFailure::Storage(coven::StorageFailure::ContainerNotFound),
-        coven::SyncState::FolderMissing,
-    );
-    for provider in [P::Dropbox, P::OneDrive, P::CloudKit, P::S3] {
-        check(
-            shown_on(provider, gone.clone()),
-            W::FolderMissing,
-            T::Danger,
-            Some(C::FolderMissing(provider)),
-            Some(F::Reconnect),
-        );
-    }
     check(
         by_pass(
             coven::StatusFailure::Storage(coven::StorageFailure::ClockSkew),
@@ -254,33 +228,6 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         Some(C::ClockWrong),
         Some(F::Reconnect),
     );
-    for removal in [coven::Removal::Device, coven::Removal::Member, coven::Removal::NeverAdmitted] {
-        check(
-            dropbox(removed(removal)),
-            W::RemovedFromTheLibrary,
-            T::Danger,
-            Some(C::Removed(removal)),
-            Some(F::RemoveFromThisDevice),
-        );
-    }
-    let full = failed_status(
-        coven::StatusFailure::Storage(coven::StorageFailure::QuotaExceeded),
-        coven::SyncState::StorageFull,
-    );
-    for (provider, fix) in [
-        (P::Dropbox, F::OpenInBrowser(folder_label())),
-        (P::OneDrive, F::OpenInBrowser(folder_label())),
-        (P::CloudKit, F::OpenSystemSettings),
-        (P::S3, F::RetryNow),
-    ] {
-        check(
-            shown_on(provider, full.clone()),
-            W::StorageFull,
-            T::Danger,
-            Some(C::StorageFull(provider)),
-            Some(fix),
-        );
-    }
     // Dropbox's App folder has no folder label, so no page to open.
     let app_folder = |state| {
         shown_on_location(
@@ -293,12 +240,73 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         )
     };
     check(
-        app_folder(full),
+        app_folder(storage_full()),
         W::StorageFull,
         T::Danger,
         Some(C::StorageFull(P::Dropbox)),
         Some(F::RetryNow),
     );
+}
+
+/// Lost access, as coven reports it.
+fn access_refused() -> coven::SyncState {
+    failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::PermissionDenied),
+        coven::SyncState::NoAccess,
+    )
+}
+
+/// A missing folder, as coven reports it.
+fn folder_gone() -> coven::SyncState {
+    failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::ContainerNotFound),
+        coven::SyncState::FolderMissing,
+    )
+}
+
+/// Full cloud storage, as coven reports it.
+fn storage_full() -> coven::SyncState {
+    failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::QuotaExceeded),
+        coven::SyncState::StorageFull,
+    )
+}
+
+/// Each case is a problem of a library on one provider, shown in the danger
+/// color with its words, cause and fix.
+macro_rules! problems {
+    ($($name:ident: $provider:ident, $state:expr, $status:ident, $cause:expr, $fix:expr;)*) => {
+        $(
+            #[test]
+            fn $name() {
+                let shown = shown_on(coven::CloudProvider::$provider, $state);
+                assert_eq!(
+                    (shown.status, shown.tone, shown.cause, shown.fix),
+                    (SyncStatusWord::$status, SyncTone::Danger, Some($cause), Some($fix)),
+                );
+            }
+        )*
+    };
+}
+
+use coven::Removal as R;
+
+problems! {
+    lost_access_on_dropbox: Dropbox, access_refused(), NoAccess, C::NoAccess(P::Dropbox), F::Reconnect;
+    lost_access_on_one_drive: OneDrive, access_refused(), NoAccess, C::NoAccess(P::OneDrive), F::Reconnect;
+    lost_access_on_icloud: CloudKit, access_refused(), NoAccess, C::NoAccess(P::CloudKit), F::Reconnect;
+    lost_access_on_s3: S3, access_refused(), NoAccess, C::NoAccess(P::S3), F::Reconnect;
+    missing_folder_on_dropbox: Dropbox, folder_gone(), FolderMissing, C::FolderMissing(P::Dropbox), F::Reconnect;
+    missing_folder_on_one_drive: OneDrive, folder_gone(), FolderMissing, C::FolderMissing(P::OneDrive), F::Reconnect;
+    missing_folder_on_icloud: CloudKit, folder_gone(), FolderMissing, C::FolderMissing(P::CloudKit), F::Reconnect;
+    missing_folder_on_s3: S3, folder_gone(), FolderMissing, C::FolderMissing(P::S3), F::Reconnect;
+    removed_device: Dropbox, removed(R::Device), RemovedFromTheLibrary, C::Removed(R::Device), F::RemoveFromThisDevice;
+    removed_member: Dropbox, removed(R::Member), RemovedFromTheLibrary, C::Removed(R::Member), F::RemoveFromThisDevice;
+    never_admitted_device: Dropbox, removed(R::NeverAdmitted), RemovedFromTheLibrary, C::Removed(R::NeverAdmitted), F::RemoveFromThisDevice;
+    full_storage_on_dropbox: Dropbox, storage_full(), StorageFull, C::StorageFull(P::Dropbox), F::OpenInBrowser(folder_label());
+    full_storage_on_one_drive: OneDrive, storage_full(), StorageFull, C::StorageFull(P::OneDrive), F::OpenInBrowser(folder_label());
+    full_storage_on_icloud: CloudKit, storage_full(), StorageFull, C::StorageFull(P::CloudKit), F::OpenSystemSettings;
+    full_storage_on_s3: S3, storage_full(), StorageFull, C::StorageFull(P::S3), F::RetryNow;
 }
 
 /// The fix of the failure `failure`, which coven names `named`, while a retry

@@ -801,6 +801,47 @@ fn new_code_made_on() -> Option<BridgeMessage> {
     }
 }
 
+/// Each case is a removal and the bridge's value for it, which the platform
+/// words.
+macro_rules! removals {
+    ($($name:ident: $removal:ident, $worded:ident;)*) => {
+        $(
+            #[test]
+            fn $name() {
+                let cause = bae_sync_status::SyncCauseLine::Removed(coven::Removal::$removal);
+                assert_eq!(
+                    BridgeSyncCause::from_core(cause),
+                    BridgeSyncCause::Removed { removal: BridgeSyncRemoval::$worded }
+                );
+            }
+        )*
+    };
+}
+
+removals! {
+    a_removed_device_is_the_platforms_to_word: Device, Device;
+    a_never_admitted_device_is_worded_as_a_removed_one: NeverAdmitted, Device;
+    a_removed_member_is_the_platforms_to_word: Member, Member;
+}
+
+#[test]
+fn an_offline_device_is_the_platforms_to_word() {
+    let cause = bae_sync_status::SyncCauseLine::Offline { unsent_changes: false };
+    assert_eq!(
+        BridgeSyncCause::from_core(cause),
+        BridgeSyncCause::Offline { unsent_changes: false }
+    );
+}
+
+#[test]
+fn an_offline_device_with_unsent_changes_is_the_platforms_to_word() {
+    let cause = bae_sync_status::SyncCauseLine::Offline { unsent_changes: true };
+    assert_eq!(
+        BridgeSyncCause::from_core(cause),
+        BridgeSyncCause::Offline { unsent_changes: true }
+    );
+}
+
 /// The causes that name the device reach a UI as themselves, not as a
 /// catalog message, so each platform words them.
 #[test]
@@ -810,27 +851,11 @@ fn device_causes_are_the_platforms_to_word() {
         BridgeSyncCause::from_core(C::AwaitingFreshCopy),
         BridgeSyncCause::AwaitingFreshCopy
     );
-    for unsent_changes in [false, true] {
-        assert_eq!(
-            BridgeSyncCause::from_core(C::Offline { unsent_changes }),
-            BridgeSyncCause::Offline { unsent_changes }
-        );
-    }
     assert_eq!(BridgeSyncCause::from_core(C::ClockWrong), BridgeSyncCause::ClockWrong);
     assert_eq!(
         BridgeSyncCause::from_core(C::NoAccess(coven::CloudProvider::Dropbox)),
         BridgeSyncCause::NoAccess { provider: bae_bridge_shared::BridgeCloudProvider::Dropbox }
     );
-    for (removal, worded) in [
-        (coven::Removal::Device, BridgeSyncRemoval::Device),
-        (coven::Removal::NeverAdmitted, BridgeSyncRemoval::Device),
-        (coven::Removal::Member, BridgeSyncRemoval::Member),
-    ] {
-        assert_eq!(
-            BridgeSyncCause::from_core(C::Removed(removal)),
-            BridgeSyncCause::Removed { removal: worded }
-        );
-    }
     assert_eq!(BridgeSyncCause::from_core(C::DeviceDiskFull), BridgeSyncCause::DeviceDiskFull);
     assert_eq!(
         BridgeSyncCause::from_core(C::DeviceKeysUnreadable),

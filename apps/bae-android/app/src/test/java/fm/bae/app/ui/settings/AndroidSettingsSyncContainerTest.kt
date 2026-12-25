@@ -177,39 +177,87 @@ class AndroidSettingsSyncContainerTest {
             .assertExists()
     }
 
-    /** A wait for a fresh copy and an offline device each say when syncing goes on, in this device's words. */
+    /** A wait for a fresh copy says what to do on another device. */
     @Test
-    fun theWaitsOnOtherDevicesAndTheNetworkAreWordedForThisDevice() {
-        assertCauseLines(
-            BridgeSyncCause.AwaitingFreshCopy to
-                "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes " +
+    fun aWaitForAFreshCopyIsWordedForThisDevice() {
+        assertCauseLine(
+            BridgeSyncCause.AwaitingFreshCopy,
+            "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes " +
                 "out. Open bae on one of them so it can save one.",
-            BridgeSyncCause.Offline(unsentChanges = false) to "Syncing resumes when this device reconnects.",
-            BridgeSyncCause.Offline(unsentChanges = true) to
-                "Syncing resumes when this device reconnects. Your changes stay here until then.",
         )
     }
 
-    /** Lost access, a wrong clock, a removal and unreadable keys each say what to do, in this device's words. */
+    /** An offline device says when syncing goes on. */
     @Test
-    fun theFailuresThatNameThisDeviceAreWordedForIt() {
-        assertCauseLines(
-            BridgeSyncCause.NoAccess(BridgeCloudProvider.DROPBOX) to
-                "This device can no longer reach the library in Dropbox. Ask the person who shared it to give you " +
+    fun anOfflineDeviceSaysWhenSyncingResumes() {
+        assertCauseLine(BridgeSyncCause.Offline(unsentChanges = false), "Syncing resumes when this device reconnects.")
+    }
+
+    /** An offline device with unsent changes says they stay on it. */
+    @Test
+    fun anOfflineDeviceSaysItsUnsentChangesStay() {
+        assertCauseLine(
+            BridgeSyncCause.Offline(unsentChanges = true),
+            "Syncing resumes when this device reconnects. Your changes stay here until then.",
+        )
+    }
+
+    /** Lost access to a provider names it. */
+    @Test
+    fun lostAccessNamesTheProvider() {
+        assertCauseLine(
+            BridgeSyncCause.NoAccess(BridgeCloudProvider.DROPBOX),
+            "This device can no longer reach the library in Dropbox. Ask the person who shared it to give you " +
                 "access again.",
-            BridgeSyncCause.NoAccess(BridgeCloudProvider.S3) to
-                "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you " +
+        )
+    }
+
+    /** Lost access to S3 names S3 storage. */
+    @Test
+    fun lostAccessToS3NamesS3Storage() {
+        assertCauseLine(
+            BridgeSyncCause.NoAccess(BridgeCloudProvider.S3),
+            "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you " +
                 "access again.",
-            BridgeSyncCause.ClockWrong to
-                "The storage service refuses this device’s requests because its clock is off. Set the date and time " +
+        )
+    }
+
+    /** A wrong clock says to set it in Settings. */
+    @Test
+    fun aWrongClockSaysToSetIt() {
+        assertCauseLine(
+            BridgeSyncCause.ClockWrong,
+            "The storage service refuses this device’s requests because its clock is off. Set the date and time " +
                 "automatically in Settings.",
-            BridgeSyncCause.Removed(BridgeSyncRemoval.DEVICE) to
-                "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device " +
+        )
+    }
+
+    /** A removed device says to add it again. */
+    @Test
+    fun aRemovedDeviceSaysToAddItAgain() {
+        assertCauseLine(
+            BridgeSyncCause.Removed(BridgeSyncRemoval.DEVICE),
+            "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device " +
                 "from one of your other devices.",
-            BridgeSyncCause.Removed(BridgeSyncRemoval.MEMBER) to
-                "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin " +
+        )
+    }
+
+    /** A removed member is told to ask an admin. */
+    @Test
+    fun aRemovedMemberIsToldToAskAnAdmin() {
+        assertCauseLine(
+            BridgeSyncCause.Removed(BridgeSyncRemoval.MEMBER),
+            "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin " +
                 "to re-add you.",
-            BridgeSyncCause.DeviceKeysUnreadable to "bae could not read its saved keys on this device. Restart bae.",
+        )
+    }
+
+    /** Unreadable saved keys say to restart bae. */
+    @Test
+    fun unreadableKeysSayToRestart() {
+        assertCauseLine(
+            BridgeSyncCause.DeviceKeysUnreadable,
+            "bae could not read its saved keys on this device. Restart bae.",
         )
     }
 
@@ -276,7 +324,7 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncShown(
                 statusKey = "core.sync.status.waiting_to_sync",
                 shortStatusKey = "core.sync.status.waiting_to_sync",
-                tone = BridgeSyncTone.NEUTRAL,
+                tone = BridgeSyncTone.WARNING,
                 cause =
                     BridgeSyncCause.Message(
                         message =
@@ -444,28 +492,23 @@ class AndroidSettingsSyncContainerTest {
             lastSynced = null,
         )
 
-    /** Shows the sync status with each cause in turn and checks that the page reads that cause's line. */
-    private fun assertCauseLines(vararg lines: Pair<BridgeSyncCause, String>) {
-        var shownCause by mutableStateOf(lines.first().first)
-        compose.setContent {
-            TestTheme {
-                val shown =
-                    BridgeSyncShown(
-                        statusKey = "core.sync.status.waiting_to_sync",
-                        shortStatusKey = "core.sync.status.waiting_to_sync",
-                        tone = BridgeSyncTone.NEUTRAL,
-                        cause = shownCause,
-                        fix = null,
-                        lastSynced = null,
-                    )
-                AndroidSyncStatus(line = SyncLine.Read(shown), onFix = {})
-            }
-        }
+    /** Shows the sync status with `cause` and checks that the page reads its line. */
+    private fun assertCauseLine(
+        cause: BridgeSyncCause,
+        text: String,
+    ) {
+        val shown =
+            BridgeSyncShown(
+                statusKey = "core.sync.status.waiting_to_sync",
+                shortStatusKey = "core.sync.status.waiting_to_sync",
+                tone = BridgeSyncTone.WARNING,
+                cause = cause,
+                fix = null,
+                lastSynced = null,
+            )
+        compose.setContent { TestTheme { AndroidSyncStatus(line = SyncLine.Read(shown), onFix = {}) } }
 
-        for ((cause, text) in lines) {
-            compose.runOnIdle { shownCause = cause }
-            compose.onNodeWithText(text).assertExists()
-        }
+        compose.onNodeWithText(text).assertExists()
     }
 
     private fun actions(onRestoreFromCode: () -> Unit = {}) =
