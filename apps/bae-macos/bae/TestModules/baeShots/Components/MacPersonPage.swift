@@ -170,30 +170,32 @@ extension ShotScene {
                         .padding(.top, ThemeSize.hitTarget - 2)
                     }
                 }
-                .padding(ThemeSpace.section)
+                // Padded and clipped as `MacLibraryPage`'s card is, so a
+                // scrolled page runs to the card's edges.
+                .safeAreaPadding(ThemeSpace.section)
                 .frame(
                     height: menuOpen || scrolled != nil ? height : nil,
                     alignment: .top
                 )
-                .background(
-                    Theme.surface,
-                    in: RoundedRectangle(cornerRadius: ThemeRadius.panel)
-                )
+                .background(Theme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: ThemeRadius.panel))
                 .libraryEnvironment(backing)
                 .environment(uiStore)
                 .environment(BugReports.recording())
         }
     }
 
-    /// Scrolls the page under `host` to `offset`, and returns whether it
-    /// stands there.
+    /// Scrolls the page under `host` to `offset` from the top of its content,
+    /// which a scroll view with an inset shows that far above zero, and
+    /// returns whether it stands there.
     static func scrollPage(in host: NSView, to offset: CGFloat) -> Bool {
         guard let scrollView = componentScrollView(in: host) else {
             return false
         }
         let clip = scrollView.contentView
-        if abs(clip.bounds.origin.y - offset) >= 0.5 {
-            clip.setBoundsOrigin(NSPoint(x: 0, y: offset))
+        let origin = offset - scrollView.contentInsets.top
+        if abs(clip.bounds.origin.y - origin) >= 0.5 {
+            clip.setBoundsOrigin(NSPoint(x: 0, y: origin))
             scrollView.reflectScrolledClipView(clip)
             return false
         }
