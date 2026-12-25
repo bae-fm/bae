@@ -261,11 +261,12 @@ async fn an_import_waits_for_the_pick_that_replaced_a_refused_one(_cx: &mut Test
         .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
     back(&mut stage);
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
-    assert_eq!(stage.calls(PICK).len(), 2);
+    assert_eq!(stage.calls(PICK).len(), 1);
     assert!(stage.imported.borrow().is_empty());
 
     answer_owed_write(&mut stage, PICK);
 
+    assert_eq!(stage.calls(PICK).len(), 2);
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();
 }
@@ -280,7 +281,8 @@ fn pick_import_and_pick_another(stage: &mut FolderStage) {
     stage
         .window
         .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
-    assert_eq!(stage.calls(PICK).len(), 2);
+    // The newer pick waits for core to answer the first.
+    assert_eq!(stage.calls(PICK).len(), 1);
     assert!(stage.imported.borrow().is_empty());
 }
 
@@ -291,6 +293,7 @@ async fn an_import_follows_a_pick_made_while_it_waits(_cx: &mut TestAppContext) 
 
     answer_owed_write(&mut stage, PICK);
 
+    assert_eq!(stage.calls(PICK).len(), 2);
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();
 }
@@ -518,15 +521,48 @@ fn find_release(stage: &mut FolderStage) {
 }
 
 #[gpui::test]
-async fn a_pick_made_while_a_reset_is_owed_reaches_core(_cx: &mut TestAppContext) {
+async fn a_pick_made_while_a_reset_is_owed_goes_after_it(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.hold(RESET);
     reset(&mut stage);
     find_release(&mut stage);
 
     stage.pick_a_pressing();
+    assert!(stage.calls(PICK).is_empty(), "core has not answered the reset");
+    answer_owed_write(&mut stage, RESET);
 
     assert_eq!(stage.calls(PICK).len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_newer_pick_goes_after_the_older_one_core_refuses(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
+    let line = stage.window.app.host.line.clone();
+    line.hold(PICK);
+    stage.pick_a_pressing();
+    stage
+        .window
+        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    assert_eq!(stage.calls(PICK).len(), 1, "core has not answered the first pick");
+
+    stage.window.app.counted(WorkBudget::discrete("Core refuses the first pick"), |_| {
+        // Core answers the first pick and owes the answer to the one after it.
+        line.release(PICK);
+        line.hand_on(PICK);
+        line.hold(PICK);
+    });
+
+    assert_eq!(stage.calls(PICK).len(), 2);
+    let picks = stage.picks.clone();
+    stage.window.app.cx.update(|cx| {
+        let picks = picks.read(cx);
+        assert!(picks.is_applying(FIRST));
+        assert_eq!(picks.failure(FIRST), None);
+    });
+    assert!(stage.errors.borrow().is_empty());
+    answer_owed_write(&mut stage, PICK);
     stage.finish();
 }
 

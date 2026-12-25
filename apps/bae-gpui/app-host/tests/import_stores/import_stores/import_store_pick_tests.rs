@@ -143,6 +143,15 @@ impl Test {
     fn command_pending(&self) -> bool {
         self.line.snapshot().pending_calls.iter().any(|call| call.name == SELECT)
     }
+
+    /// Core goes on with a cancelled pick it was asked for, and its answer changes nothing.
+    fn assert_the_answer_changes_nothing(&self, cx: &TestAppContext) {
+        assert!(self.command_pending());
+        self.land(cx);
+        assert!(!self.command_pending());
+        self.assert_applying(false, cx);
+        self.picks.read_with(cx, |picks, _| assert!(picks.failure(KEY).is_none()));
+    }
 }
 
 #[gpui::test]
@@ -223,7 +232,7 @@ fn changed_audio_cancels_the_pick(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.assert_applying(false, cx);
-    assert!(!test.command_pending());
+    test.assert_the_answer_changes_nothing(cx);
 }
 
 #[gpui::test]
@@ -238,5 +247,5 @@ fn a_removed_candidate_cancels_the_pick(cx: &mut TestAppContext) {
     test.answer_reads(None, cx);
 
     test.assert_applying(false, cx);
-    assert!(!test.command_pending());
+    test.assert_the_answer_changes_nothing(cx);
 }

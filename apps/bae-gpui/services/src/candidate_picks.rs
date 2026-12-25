@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, ImportErrorReporter};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
+use futures_util::future::FutureExt;
 use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
 use crate::{
@@ -47,13 +48,23 @@ enum PickState {
         /// The picked row's release; none for a command that names no row.
         release: Option<BridgeLookupRef>,
         step: Option<BridgeCatalogApplyStep>,
-        /// Dropping the command cancels the read it has in flight.
+        /// Waits for what comes ahead of the pick, asks core and ends the pick with its answer.
+        /// Dropping it before it asks keeps the pick from core.
         _command: Task<()>,
         _steps: ScreenSubscription,
-        /// Hears how the pick ended. A pick that is cancelled drops it unsent.
+        /// Tells whoever waits how the pick ended; a pick that is cancelled drops it unsent. The
+        /// call to core keeps a sender too, so the wait lasts until core answers.
         ended: async_channel::Sender<Stored>,
     },
     Failed(ReleaseSelectionFailure),
+}
+
+/// A command on a candidate's draft, and what comes ahead of it.
+struct DraftCommand {
+    /// Answers whether core stored what comes ahead of the command.
+    before: Task<Stored>,
+    /// Asks core when first awaited.
+    call: ImportAnswer<BridgePaneOutcome>,
 }
 
 struct Pick {
@@ -97,11 +108,11 @@ impl<I: Importer> CandidatePicks<I> {
 
     /// Link the candidate at `key` to the release `link` names and read its draft from it, once
     /// `before` stores what the read replaces. The candidate counts as applying from now on.
-    /// A newer pick replaces an older one and cancels its read.
+    /// A newer pick takes the place of an older one.
     ///
     /// This and the other picks answer how the pick ended: stored when core stored it or a newer
     /// pick replaced it, and refused when `before` is refused, core refuses the pick or the pick
-    /// is cancelled.
+    /// is cancelled. A pick that core was asked for answers only once core has.
     pub fn pick(
         &mut self,
         key: Vec<u8>,
@@ -115,10 +126,10 @@ impl<I: Importer> CandidatePicks<I> {
         let importer = self.importer.clone();
         let asked = key.clone();
         let sink = apply.apply;
-        let command = Box::pin(async move {
-            before.await?;
-            importer.apply_candidate_external_metadata(asked, link, sink).await
-        });
+        let call =
+            Box::pin(
+                async move { importer.apply_candidate_external_metadata(asked, link, sink).await },
+            );
         let mut steps = ScreenSubscription::default();
         let on_cancel_error = self.on_cancel_error.clone();
         let step_key = key.clone();
@@ -130,7 +141,7 @@ impl<I: Importer> CandidatePicks<I> {
             |_| {},
             move |error| on_cancel_error(error),
         );
-        self.apply(key, audio, Some(release), steps, command, cx)
+        self.apply(key, audio, Some(release), steps, DraftCommand { before, call }, cx)
     }
 
     /// Read the candidate's files' own tags into its draft, once `before` stores what the read
@@ -187,11 +198,9 @@ impl<I: Importer> CandidatePicks<I> {
     {
         let importer = self.importer.clone();
         let asked = key.clone();
-        let command = Box::pin(async move {
-            before.await?;
-            command(importer, asked).await
-        });
-        self.apply(key, audio, None, ScreenSubscription::default(), command, cx)
+        let call = Box::pin(async move { command(importer, asked).await });
+        let steps = ScreenSubscription::default();
+        self.apply(key, audio, None, steps, DraftCommand { before, call }, cx)
     }
 
     /// Whether a command that writes the candidate's draft is running.
@@ -223,28 +232,50 @@ impl<I: Importer> CandidatePicks<I> {
         }
     }
 
-    /// Drop the candidate's pick, cancelling the read it has in flight.
+    /// Drop the candidate's pick. Core's answer to it changes nothing.
     pub(crate) fn cancel(&mut self, key: &[u8], cx: &mut Context<Self>) {
         if self.picks.remove(key).is_some() {
             cx.notify();
         }
     }
 
-    /// Keep the pick of `command` under `key` until the command ends. Replacing or removing the
-    /// pick drops its command and its step read, so neither answers for a pick that is gone.
-    /// Answers how the pick ended.
+    /// Keep the pick under `key` until core answers `command`, which asks core once what comes
+    /// ahead of it is stored. Replacing or removing the pick drops its step read and keeps a
+    /// command that core has not been asked for from core. core finishes a command it has
+    /// begun, so one that core was asked for goes on, and its answer changes nothing. Answers
+    /// how the pick ended.
     fn apply(
         &mut self,
         key: Vec<u8>,
         audio: String,
         release: Option<BridgeLookupRef>,
         steps: ScreenSubscription,
-        command: ImportAnswer<BridgePaneOutcome>,
+        DraftCommand { before, call }: DraftCommand,
         cx: &mut Context<Self>,
     ) -> Task<Stored> {
         let settled = key.clone();
+        let (ended, end) = async_channel::bounded(1);
+        let asking = ended.clone();
         let command = cx.spawn(async move |picks, cx| {
-            let answer = command.await;
+            let answer = match before.await {
+                Ok(()) => {
+                    // The call has a task of its own that nothing cancels, so that what comes
+                    // after the pick waits until core has ended it.
+                    let call = cx
+                        .spawn(async move |_| {
+                            let _waited_for = asking;
+                            call.await
+                        })
+                        .shared();
+                    cx.spawn({
+                        let call = call.clone();
+                        async move |_| call.await
+                    })
+                    .detach();
+                    call.await
+                }
+                Err(refused) => Err(refused.into()),
+            };
             let settle = picks.update(cx, |picks, cx| picks.settle(&settled, answer, cx));
             if settle.is_err() {
                 tracing::debug!("The library closed before a metadata pick ended");
@@ -255,7 +286,6 @@ impl<I: Importer> CandidatePicks<I> {
             // The newer pick takes its place, so nothing refused it.
             tell(&ended, Ok(()));
         }
-        let (ended, end) = async_channel::bounded(1);
         let state =
             PickState::Applying { release, step: None, _command: command, _steps: steps, ended };
         self.picks.insert(key, Pick { audio, state });
@@ -338,11 +368,16 @@ impl<I: Importer> CandidatePicks<I> {
     }
 }
 
-/// Waits to hear how a pick ended: refused when the pick is cancelled, which tells nothing.
+/// Waits until a pick has ended and core has answered what it was asked for it: how the pick
+/// ended, or a refusal when it was cancelled, which tells nothing.
 fn heard<T: 'static>(end: async_channel::Receiver<Stored>, cx: &mut Context<T>) -> Task<Stored> {
-    cx.spawn(async move |_, _| match end.recv().await {
-        Ok(stored) => stored,
-        Err(async_channel::RecvError) => Err(FieldNotStored),
+    cx.spawn(async move |_, _| {
+        let mut stored = Err(FieldNotStored);
+        // The channel closes once the pick and its call to core have dropped their senders.
+        while let Ok(told) = end.recv().await {
+            stored = told;
+        }
+        stored
     })
 }
 
