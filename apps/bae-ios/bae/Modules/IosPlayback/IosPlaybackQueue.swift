@@ -202,18 +202,18 @@ private struct QueueLaneRows: View {
         let _ = countsBody
         ForEach(slots) { slot in
             Group {
-                if let entry = slot.entry {
-                    if slot.id != .left {
-                        QueuedTrack(
-                            entry: entry,
-                            opener: opener,
-                            dragging: slot.source == nil,
-                            commands: commands
-                        )
-                    }
-                }
-                else {
+                switch slot {
+                case .gap(let entry), .entry(let entry, _):
+                    QueuedTrack(
+                        entry: entry,
+                        opener: opener,
+                        dragging: slot.isGap,
+                        commands: commands
+                    )
+                case .unread:
                     IosQueuePlaceholderRow()
+                case .left:
+                    EmptyView()
                 }
             }
             .queueListRow()
@@ -222,11 +222,11 @@ private struct QueueLaneRows: View {
             .task(
                 id: UpcomingHold(
                     epoch: lane == .context ? playbackStore.upcomingEpoch : nil,
-                    index: slot.source
+                    index: slot.place
                 )
             ) {
-                if lane == .context, let source = slot.source {
-                    await playbackStore.holdUpcoming(at: source)
+                if lane == .context, let place = slot.place {
+                    await playbackStore.holdUpcoming(at: place)
                 }
             }
         }
@@ -261,23 +261,11 @@ private struct QueueLaneRows: View {
         let gap = drop.map { min($0.gap, entries.count) }
         return (0..<entries.count + (drop == nil ? 0 : 1)).lazy
             .map { slot -> LaneSlot in
-                if let drop, slot == gap {
-                    return LaneSlot(
-                        id: .entry(drop.entry.entryId),
-                        entry: drop.entry,
-                        source: nil
-                    )
-                }
-                let source = slot > (gap ?? entries.count) ? slot - 1 : slot
-                let entry = entries.at(source)
-                let id: LaneRowID =
-                    if let entry {
-                        entry.entryId == drop?.entry.entryId ? .left : .entry(entry.entryId)
-                    }
-                    else {
-                        .unread(slot: slot)
-                    }
-                return LaneSlot(id: id, entry: entry, source: source)
+                if let drop, slot == gap { return .gap(drop.entry) }
+                let place = slot > (gap ?? entries.count) ? slot - 1 : slot
+                guard let entry = entries.at(place) else { return .unread(place: place) }
+                return entry.entryId == drop?.entry.entryId
+                    ? .left : .entry(entry, place: place)
             }
     }
 
@@ -538,23 +526,58 @@ private struct LaneEntries {
 }
 
 /// One slot of a lane's list.
-private struct LaneSlot: Identifiable {
-    let id: LaneRowID
-    /// The entry of the slot; nil while bae has not read it.
-    let entry: BridgeQueueEntry?
-    /// The entry's place in the lane; nil in the gap of a pending drop, which
-    /// shows the lifted entry.
-    let source: Int?
+private enum LaneSlot: Identifiable {
+    /// The gap of a pending drop, which shows the lifted entry.
+    case gap(BridgeQueueEntry)
+    /// The entry at `place` in the lane.
+    case entry(BridgeQueueEntry, place: Int)
+    /// A place in the lane whose entry bae has not read.
+    case unread(place: Int)
+    /// The row the lifted entry left, which draws nothing while its drop is
+    /// pending.
+    case left
+
+    var id: LaneRowID {
+        switch self {
+        case .gap(let entry), .entry(let entry, _): .entry(entry.entryId)
+        case .unread(let place): .unread(place: place)
+        case .left: .left
+        }
+    }
+
+    var isGap: Bool {
+        if case .gap = self {
+            true
+        }
+        else {
+            false
+        }
+    }
+
+    /// The entry the slot shows, if it shows one.
+    var entry: BridgeQueueEntry? {
+        switch self {
+        case .gap(let entry), .entry(let entry, _): entry
+        case .unread, .left: nil
+        }
+    }
+
+    /// The place in the lane whose row the slot reads, if it reads one.
+    var place: Int? {
+        switch self {
+        case .entry(_, let place), .unread(let place): place
+        case .gap, .left: nil
+        }
+    }
 }
 
 /// What tells a lane's row apart from its other rows.
 private enum LaneRowID: Hashable {
     /// An entry's row, in the gap too while its drop is pending.
     case entry(String)
-    /// A slot whose entry bae has not read.
-    case unread(slot: Int)
-    /// The row the lifted entry left, which draws nothing while its drop is
-    /// pending.
+    /// A place whose entry bae has not read.
+    case unread(place: Int)
+    /// The row the lifted entry left.
     case left
 }
 

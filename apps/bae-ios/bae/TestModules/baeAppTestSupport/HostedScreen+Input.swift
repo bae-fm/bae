@@ -311,7 +311,7 @@ extension HostedScreen {
             )
         }
         let to = try trackPlace(of: drop, lifted: lifted.start, in: list)
-        guard lifted.from >= 0, to >= 0 else {
+        guard to >= 0 else {
             throw NothingToDrive(description: "A move needs two track rows.")
         }
         move(IndexSet(integer: lifted.from), to > lifted.from ? to + 1 : to)
