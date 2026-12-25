@@ -410,6 +410,34 @@ extension MediaControlServiceTests {
         #expect(infoCenter.nowPlayingInfo?[MPMediaItemPropertyArtwork] == nil)
     }
 
+    @Test("a seek past a preview's end goes to its end")
+    func aSeekPastAPreviewsEndGoesToItsEnd() {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let calls = RemoteCalls()
+        let playbackStore = PlaybackStore()
+        let playback = Playback()
+        let previewAudio = PreviewAudio(
+            previewSeekByRatio: { calls.add("seekByRatio(\($0))") }
+        )
+        let service = MediaControlService(now: TestClock().now)
+        service.activate(
+            playback: playback,
+            previewAudio: previewAudio,
+            playbackStore: playbackStore
+        )
+        defer { service.deactivate(playbackStore: playbackStore) }
+
+        service.applyMedia(
+            previewMedia(durationMs: 120_000, isPlaying: true),
+            images: noArt
+        )
+        _ = service.handleSeek(positionTime: 130)
+
+        #expect(calls.all == ["seekByRatio(1.0)"])
+    }
+
     @Test("Now Playing's artwork is the image store's picture of the cover")
     func artworkComesFromTheImageStore() async throws {
         let infoCenter = MPNowPlayingInfoCenter.default()

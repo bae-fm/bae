@@ -361,14 +361,15 @@ public final class MediaControlService {
 extension MediaControlService {
     // MARK: - Scrubbing
 
-    /// The seek ratio for a scrub to `positionTime`, or `nil` (logged) when no
-    /// duration is tracked — the seek would have no timeline to map onto.
+    /// The seek ratio for a scrub to `positionTime`, which core takes from 0
+    /// to 1, so a position past the end is the end; `nil` (logged) when no
+    /// duration is tracked, since the seek would have no timeline to map onto.
     func scrubRatio(for positionTime: TimeInterval) -> Double? {
         guard let durationMs = currentDurationMs, durationMs > 0 else {
             logger.error("Scrubber seek ignored: no current duration tracked")
             return nil
         }
-        return positionTime / (Double(durationMs) / 1000.0)
+        return min(positionTime / (Double(durationMs) / 1000.0), 1)
     }
 
     /// Shared library-scrub math: map the drag onto the timeline, move Now

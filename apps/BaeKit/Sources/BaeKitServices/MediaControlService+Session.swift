@@ -147,7 +147,7 @@ extension MediaControlService {
         return .success
     }
 
-    private func handleSeek(positionTime: TimeInterval)
+    func handleSeek(positionTime: TimeInterval)
         -> MPRemoteCommandHandlerStatus
     {
         guard let activeSession, let playback = activeSession.playback else {
