@@ -43,9 +43,10 @@ extension MacImportWindow {
     /// Store the field with the focus and end its editing, then run `change`,
     /// one call that writes the drafts of `candidateKeys` and answers with
     /// those core failed on. `change` takes its place among each folder's draft
-    /// writes: it runs after those asked for before this call, and those asked
-    /// for while it runs come after it. When core refused one of the earlier
-    /// writes or the field's text, `change` does not run, and each folder
+    /// writes: it runs after those asked for before this call and after the
+    /// covers asked for before it, and the draft writes asked for while it runs
+    /// come after it. When core refused one of the earlier writes or covers or
+    /// the field's text, `change` does not run, and each folder
     /// counts that as a refused change, and with several folders an alert says
     /// that the command did nothing. A cancelled call does not run `change`
     /// either, and counts nothing.
@@ -53,9 +54,11 @@ extension MacImportWindow {
         of candidateKeys: Set<Data>,
         with change: @escaping @MainActor () async -> Set<Data>
     ) async {
+        let importer = importer
         let writes = importer.draftWrites
-        let refused = { writes.failures(of: [$0]) }
+        let refused = { importer.refusedChanges(to: [$0]) }
         let before = refusals(of: candidateKeys, by: refused)
+        let covers = importer.coversAnswered(for: candidateKeys)
         // Core's answer to the text sent now: text typed after waits behind
         // the command's turn, so the command cannot wait for its answer.
         let field = editingCommands.sendActiveTexts()
@@ -70,6 +73,7 @@ extension MacImportWindow {
             counting: importer.unanswered
         ) {
             let text = await EditingCommitCommands.answer(of: field)
+            await covers.value
             guard !Task.isCancelled else { return [] }
             let refusedFolders = showRefusedFolders(
                 since: before,

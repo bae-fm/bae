@@ -27,7 +27,7 @@ extension ImportPaneLookupTests {
         }
     }
 
-    private static let listActionCall = "importList.runSelectionAction"
+    nonisolated static let listActionCall = "importList.runSelectionAction"
 
     @Test(
         "Import waits for a list's command that writes the folder's draft",
@@ -376,7 +376,7 @@ extension ImportPaneLookupTests {
     }
 
     /// Runs `command` from the menu of the folder's row and confirms it.
-    private static func confirm(
+    static func confirm(
         _ command: ListAction,
         in run: HarnessWindow
     ) async throws {
@@ -389,7 +389,7 @@ extension ImportPaneLookupTests {
     }
 
     /// Lists the fixture's folder alone, on a row that offers `action`.
-    private static func offer(
+    static func offer(
         _ action: BridgeCandidateAction,
         in fake: FakeImport
     ) {

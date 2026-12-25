@@ -31,6 +31,18 @@ extension ImportPaneLookupTests {
         }
     }
 
+    /// Core refuses each cover and takes each other write.
+    static func refuseCovers(on fake: FakeImport) {
+        fake.candidates.write.change {
+            $0 = { command, candidate in
+                if case .setCover = command {
+                    throw ImportPaneFixture.titleRefusal
+                }
+                return candidate
+            }
+        }
+    }
+
     /// Core's answers to the pane's searches and writes and to the import. A
     /// write leaves the candidate as it was. When `refusing`, it throws, or
     /// stores on the candidate why core refused it.

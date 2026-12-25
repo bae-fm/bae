@@ -272,4 +272,11 @@ enum ImportPaneInteraction: Hashable {
     /// *Cancel* of a selection's *Clear metadata*, after which the pane's
     /// *Clear metadata* behind it is sent.
     case cancelSelectionClearBeforePaneClear
+    /// Core's answer to a dropped cover, after which the pane's *Clear
+    /// metadata* is sent.
+    case writeClearAfterDroppedCover
+    /// The same for the *Clear metadata* of the folder's row.
+    case writeListClearAfterDroppedCover
+    /// Core's refusal of a dropped cover, which a *Clear metadata* waited for.
+    case refuseClearOverDroppedCover
 }

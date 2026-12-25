@@ -453,11 +453,12 @@ extension Importer {
     /// Run `write` as the next draft write of `candidateKey`, once core
     /// stored the pane's field edits. `endEditing` sends those at this call,
     /// and `write` takes its turn then: behind their writes, and ahead of each
-    /// write asked for later. Answers what core answered `write`, or nil when
-    /// core refused the text or an earlier write, and `write` did not run. A
-    /// cancel of the caller keeps a `write` that has not started from running.
-    /// One that has started goes on: core finishes a write it has begun, so
-    /// the next write waits until this one ends.
+    /// write asked for later. It also waits for the covers asked for before
+    /// this call. Answers what core answered `write`, or nil when core refused
+    /// the text, an earlier write or one of those covers, and `write` did not
+    /// run. A cancel of the caller keeps a `write` that has not started from
+    /// running. One that has started goes on: core finishes a write it has
+    /// begun, so the next write waits until this one ends.
     @MainActor
     public func writeDraft(
         _ candidateKey: Data,
@@ -466,6 +467,8 @@ extension Importer {
         _ write:
             @escaping @MainActor () async throws -> BridgePaneOutcome
     ) async throws -> BridgePaneOutcome? {
+        let refusedCovers = coverWrites.failures(of: [candidateKey])
+        let covers = coversAnswered(for: [candidateKey])
         let stored = await endEditing(candidateKey)
         let writes = draftWrites[candidateKey]
         let unanswered = unanswered
@@ -479,6 +482,11 @@ extension Importer {
                 refusal: BridgePaneOutcome?.some(.failed)
             ) { () -> BridgePaneOutcome? in
                 guard await stored.value == .stored else { return nil }
+                await covers.value
+                guard
+                    self.coverWrites.failures(of: [candidateKey])
+                        == refusedCovers
+                else { return nil }
                 try Task.checkCancellation()
                 // In a task of its own: a cancel would drop the call to core
                 // while core goes on with the write.
@@ -489,6 +497,20 @@ extension Importer {
             try await turn.value
         } onCancel: {
             turn.cancel()
+        }
+    }
+
+    /// A task that ends once core has answered the covers of `candidateKeys`
+    /// asked for before this call. What replaces a folder's draft replaces its
+    /// cover too, so it reaches core after them.
+    @MainActor
+    public func coversAnswered(
+        for candidateKeys: Set<Data>
+    ) -> Task<Void, Never> {
+        let writes = coverWrites
+        let unanswered = unanswered
+        return Task { @MainActor in
+            await writes.ended(of: candidateKeys, counting: unanswered)
         }
     }
 
