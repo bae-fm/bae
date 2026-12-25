@@ -17,10 +17,11 @@ use bae_gpui_bae_kit::{
     BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
+use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
-use gpui::{Pixels, Point};
+use gpui::{Bounds, Pixels, Point};
 
-use super::app_stage::{self, at, click, redraw, times_painted};
+use super::app_stage::{self, click, redraw, times_painted};
 use crate::{
     album_page::stage::{page, tracks},
     grid_fixture::credits,
@@ -132,13 +133,28 @@ impl Found {
     }
 }
 
-/// Clicks the empty search field, and returns where it is.
+/// Where the search field takes text, found by its role, as its name follows the language.
+fn field_bounds(app: &mut FakeApp) -> Bounds<Pixels> {
+    let mut painted = app.window.painted_elements().into_iter();
+    painted.find(|(role, ..)| *role == Role::Field).expect("a search field").2
+}
+
+/// Clicks the search field, and returns where it was clicked.
 fn focus_field(app: &mut FakeApp) -> Point<Pixels> {
-    let field = at(app, "Search");
+    let field = field_bounds(app).center();
     app.counted(bae_gpui_work_budgets::focus_search_by_click(), |app| {
         click(&mut app.window, field)
     });
     field
+}
+
+/// Whether the search field has the keys.
+fn field_has_keys(app: &mut FakeApp) -> bool {
+    app.window.activate_accessibility();
+    redraw(app);
+    // No element has the keys until the person gives them to one. The window has one search
+    // input, and its name follows the language.
+    app.window.node_with_keys().is_some_and(|node| node["aria"]["role"] == "SearchInput")
 }
 
 /// Types `typed` into the field that has the keys, waits for the typing to pause, and has core
@@ -177,6 +193,15 @@ fn searches(app: &FakeApp) -> Vec<String> {
 /// Whether the window draws the control `id`.
 fn draws(app: &mut FakeApp, id: &'static str) -> bool {
     app.window.visual.debug_bounds(id).is_some()
+}
+
+/// Where the middle of the control `id` is.
+fn middle(app: &mut FakeApp, id: &'static str) -> Point<Pixels> {
+    app.window
+        .visual
+        .debug_bounds(id)
+        .unwrap_or_else(|| panic!("the window draws no {id}"))
+        .center()
 }
 
 /// Has core answer the reads of the page of album `number`, which has four tracks, or sixty
@@ -219,8 +244,8 @@ fn shows_open_album(app: &mut FakeApp, title: &str) -> bool {
 fn field_text(app: &mut FakeApp) -> String {
     redraw(app);
     let mut painted = app.window.painted_semantics().into_iter();
-    let field = painted
-        .find(|(said, _)| said.native == "TextInput" && said.label.as_deref() == Some("Search"));
+    // The field is the window's one text input, and its name follows the language.
+    let field = painted.find(|(said, _)| said.native == "TextInput");
     field.expect("the title bar draws the search field").0.value.expect("a field says its text")
 }
 

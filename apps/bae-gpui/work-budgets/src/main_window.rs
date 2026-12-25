@@ -255,6 +255,21 @@ pub fn search_typed(letters: usize) -> WorkBudget {
     )
 }
 
+/// A space typed over the search field's whole text, which hides the results.
+pub fn replace_search_with_space() -> WorkBudget {
+    WorkBudget::discrete("replace_search_with_space")
+}
+
+/// A press in the search's card on no result, which keeps the results.
+pub fn click_in_search_results() -> WorkBudget {
+    WorkBudget::discrete("click_in_search_results")
+}
+
+/// A press on the search field while the card shows, which keeps the results.
+pub fn click_search_field_with_results() -> WorkBudget {
+    WorkBudget::discrete("click_search_field_with_results")
+}
+
 /// A press on an album or a track of the search's results, which opens it in the grid.
 pub fn open_search_album() -> WorkBudget {
     WorkBudget::discrete("open_search_album").allow_draws(

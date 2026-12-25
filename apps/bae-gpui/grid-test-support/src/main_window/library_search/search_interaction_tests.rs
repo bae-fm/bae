@@ -5,26 +5,21 @@
 
 use bae_gpui_app_host::{people_fixtures::WORK, FakeApp};
 use bae_gpui_bae_kit::BridgeAlbumDetailRequest;
+use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_work_budgets::{
-    focus_search_from_view_menu, open_search_album, open_search_page, show_section,
+    focus_search_from_view_menu, open_search_album, open_search_page, replace_search_with_space,
+    show_section,
 };
 use gpui::TestAppContext;
 
 use super::{
-    album, answer_album_page, artist, composer, draws, expect_dismissed_search, focus_field, open,
-    search, searches, shows_open_album, track, type_and_answer, work, Found, ARTIST, COMPOSER,
+    album, answer_album_page, artist, composer, draws, expect_dismissed_search, field_has_keys,
+    focus_field, middle, open, open_in, search, searches, shows_open_album, track, type_and_answer,
+    work, Found, ARTIST, COMPOSER,
 };
 use crate::main_window::app_stage::{
     card, cards, choose, paints, redraw, times_painted, FIRST_ALBUM, PAGE_WINDOW_SIZE,
 };
-
-/// Whether the search field has the keys.
-fn field_has_keys(app: &mut FakeApp) -> bool {
-    app.window.activate_accessibility();
-    redraw(app);
-    // No element has the keys until the person gives them to one.
-    app.window.node_with_keys().is_some_and(|node| node["aria"]["label"] == "Search")
-}
 
 /// Whether no card the grid draws stands above the card of album `number`.
 fn in_top_row(app: &mut FakeApp, number: usize) -> bool {
@@ -83,6 +78,23 @@ async fn typing_nothing_to_find_shows_no_matches(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+#[gpui::test]
+async fn replacing_the_text_with_a_space_hides_the_results(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, "Album 40", Found { albums: vec![album(40)], ..Found::default() }.results());
+    let before = app.host.line.calls().len();
+    app.counted(replace_search_with_space(), |app| {
+        app.window.shortcut("ctrl-a");
+        app.window.type_text(" ");
+    });
+    assert!(!draws(&mut app, "search-album-album-40"));
+    let mut asked = app.host.line.calls().split_off(before);
+    // A `.next` is the open read pulling core's answer, which the app does not ask for.
+    asked.retain(|call| !call.name.ends_with(".next"));
+    assert_eq!(asked, [RecordedCall::new("subscribe_library_search.set_query", "")]);
+    app.finish();
+}
+
 /// Presses the row `row` of album `number`, whose page core then answers.
 fn pick_album(app: &mut FakeApp, row: &'static str, number: usize) {
     app.counted(open_search_album(), |app| {
@@ -108,6 +120,19 @@ async fn picked_album_opens_in_the_grid(_cx: &mut TestAppContext) {
     app.window.resize(PAGE_WINDOW_SIZE);
     app.settle().unwrap();
     assert!(paints(&mut app, "Album 40 Track 1-01"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn picked_album_opens_in_hebrew(_cx: &mut TestAppContext) {
+    let mut app = open_in("he", |_| {}).await;
+    search(&mut app, "Album 40", Found { albums: vec![album(40)], ..Found::default() }.results());
+    let row = middle(&mut app, "search-album-album-40");
+    let width = app.window.visual.update(|window, _| window.viewport_size().width);
+    assert!(row.x < width / 2., "the field and its card are at the window's left");
+    pick_album(&mut app, "search-album-album-40", 40);
+    assert!(shows_open_album(&mut app, "Album 40"));
+    expect_dismissed_search(&mut app, "Album 40", "search-album-album-40");
     app.finish();
 }
 
