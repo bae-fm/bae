@@ -550,6 +550,19 @@ async fn a_larger_window_keeps_the_picture_until_its_new_size_arrives(_cx: &mut 
 }
 
 #[gpui::test]
+async fn a_picture_that_fails_at_a_new_size_says_why(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer("front", WIDER, Err(busy()));
+
+    let ((), asked) = stage.widen(|_| ());
+
+    assert_eq!(asked, 1);
+    assert!(stage.texts().contains(&"Could not load the image".to_owned()));
+    assert!(stage.has("lightbox-retry") && !stage.has("lightbox-picture"));
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_lone_picture_has_no_arrows_or_strip(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
     assert!(stage.has("lightbox-picture"));

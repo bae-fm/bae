@@ -4214,7 +4214,8 @@ and a fixed clock hold the tile still.
 
 On a desktop, a picture on screen stays there while bae decodes it again at
 another size or display scale, as when the person drags the window to a screen of
-another scale.
+another scale. A decode at the new size that fails shows the failure in the
+picture's place, as a first decode does.
 
 The sheet lists each source's pictures in a section of its own, under a
 heading that shows the section's count and stays at the top of the list, on the
