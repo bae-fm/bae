@@ -358,6 +358,9 @@ import BaeKitConcurrency
             )
         }
 
+    }
+
+    extension MacMenuSession {
         private func accessibilityItems(
             _ entries: [MacMenuEntry],
             size: NSSize,
@@ -412,9 +415,7 @@ import BaeKitConcurrency
             }
             return elements
         }
-    }
 
-    extension MacMenuSession {
         /// Whether this menu is the one open.
         var isOpen: Bool { Self.current === self }
 
