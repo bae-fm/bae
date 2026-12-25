@@ -1,16 +1,16 @@
 use std::{cell::RefCell, collections::VecDeque, ops::Range, rc::Rc};
 
 use async_channel::{Receiver, Sender};
-use bae_gpui_app_test_support::{reader_field, reader_text, HarnessWindow};
+use bae_gpui_app_test_support::{reader_field, reader_selection, reader_text, HarnessWindow};
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::SaveNameField;
 use bae_gpui_form_fields::{ChipValue, FieldPiece, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Bounds, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
-    IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext,
-    Window,
+    accesskit::ActionData, div, AccessibleAction, AppContext, Bounds, ClipboardItem, Context,
+    Entity, EntityInputHandler, Focusable, IntoElement, Modifiers, MouseButton, ParentElement,
+    Pixels, Render, Styled, TestAppContext, Window,
 };
 
 use bae_gpui_app_host::component_window::{dark_theme, painted_caret};
@@ -177,6 +177,18 @@ impl Bench {
     fn editor(&mut self) -> Entity<TextEditor> {
         let field = self.field.clone();
         self.window.visual.update(|_, cx| field.read(cx).editor().clone())
+    }
+
+    /// Asks the field for `action` with `data`, as a screen reader does.
+    fn ask(&mut self, action: AccessibleAction, data: ActionData) {
+        self.window.screen_reader_action("TextInput", "File name", action, Some(data));
+        self.window.visual.run_until_parked();
+    }
+
+    /// Asks the field to select from the character `anchor` to the character `focus`.
+    fn ask_to_select(&mut self, anchor: usize, focus: usize) {
+        let selection = reader_selection(&self.window.reader_tree(), "File name", anchor, focus);
+        self.ask(AccessibleAction::SetTextSelection, ActionData::SetTextSelection(selection));
     }
 
     /// The box of the chip named `name`.
@@ -382,6 +394,53 @@ fn a_chip_reads_as_its_value(cx: &mut TestAppContext) {
     let field = reader_field(&tree, "File name");
     let selection = field.text_selection().expect("a selection");
     assert_eq!(selection.text(), "Track №");
+}
+
+/// "Track № Title" reads as the chip from 0 to 7, a space, and the chip from 8 to 13.
+#[gpui::test]
+fn a_range_over_part_of_a_chips_name_selects_the_chip(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.window.activate_accessibility();
+    bench.window.visual.run_until_parked();
+
+    bench.ask_to_select(2, 4);
+    let tree = bench.window.reader_tree();
+    let field = reader_field(&tree, "File name");
+    assert_eq!(field.text_selection().expect("a selection").text(), "Track №");
+    bench.window.shortcut("backspace");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.pieces(), [text(" "), chip(TITLE)]);
+}
+
+#[gpui::test]
+fn a_caret_inside_a_chips_name_goes_beside_the_chip(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.window.activate_accessibility();
+    bench.window.visual.run_until_parked();
+
+    for (asked, goes) in [(2, 0), (5, 7), (9, 8), (12, 13)] {
+        bench.ask_to_select(asked, asked);
+        let tree = bench.window.reader_tree();
+        let field = reader_field(&tree, "File name");
+        let caret = field.text_selection_focus().expect("a caret");
+        assert_eq!(caret.to_global_usv_index(), goes, "a caret asked for at {asked}");
+    }
+}
+
+#[gpui::test]
+fn a_new_value_keeps_the_chips_it_names(cx: &mut TestAppContext) {
+    let mut bench = Bench::open(cx, default_pieces());
+    bench.window.activate_accessibility();
+    bench.window.visual.run_until_parked();
+
+    bench.ask(AccessibleAction::SetValue, ActionData::Value("Track № - Title".into()));
+    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text(" - "), chip(TITLE)]);
+    bench.window.shortcut("ctrl-z");
+    bench.window.visual.run_until_parked();
+    assert_eq!(bench.pieces(), default_pieces());
+
+    bench.ask(AccessibleAction::SetValue, ActionData::Value("Track № - Song".into()));
+    assert_eq!(bench.last_stored(), [chip(TRACK_NUMBER), text(" - Song")]);
 }
 
 #[gpui::test]

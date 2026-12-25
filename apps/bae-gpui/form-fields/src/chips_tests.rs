@@ -1,6 +1,6 @@
 use gpui::ClipboardItem;
 
-use super::{chip_char, copied, encode, pasted, pieces, readable, ChipValue, FieldPiece};
+use super::{chip_char, copied, encode, pasted, pieces, readable, replaced, ChipValue, FieldPiece};
 
 fn values() -> [ChipValue; 2] {
     [
@@ -55,4 +55,52 @@ fn a_copy_with_other_metadata_pastes_as_plain_text() {
 fn pasted_text_holds_no_character_that_stands_for_a_chip() {
     let item = ClipboardItem::new_string(format!("a{}b", chip_char(0)));
     assert_eq!(pasted(&item, &values()), Some("ab".into()));
+}
+
+/// The pieces of a field with `before` once `value` is set in it.
+fn set(before: &[FieldPiece], value: &str) -> Vec<FieldPiece> {
+    pieces(&replaced(&encode(before), value, &values()))
+}
+
+#[test]
+fn a_new_value_keeps_the_chips_at_its_start_and_end() {
+    let before = [FieldPiece::Chip(1), FieldPiece::Text(" by ".into()), FieldPiece::Chip(0)];
+    assert_eq!(
+        set(&before, "Title, sung by Artist"),
+        [FieldPiece::Chip(1), FieldPiece::Text(", sung by ".into()), FieldPiece::Chip(0)]
+    );
+    assert_eq!(
+        set(&before, "Title by Song"),
+        [FieldPiece::Chip(1), FieldPiece::Text(" by Song".into())]
+    );
+    assert_eq!(
+        set(&before, "Song by Artist"),
+        [FieldPiece::Text("Song by ".into()), FieldPiece::Chip(0)]
+    );
+}
+
+#[test]
+fn a_typed_character_does_not_cost_a_chip_that_the_value_names() {
+    let before = [FieldPiece::Text("T".into()), FieldPiece::Chip(1)];
+    assert_eq!(set(&before, "Title"), [FieldPiece::Chip(1)]);
+}
+
+#[test]
+fn an_empty_value_leaves_no_piece() {
+    assert_eq!(set(&[FieldPiece::Chip(1), FieldPiece::Chip(0)], ""), []);
+}
+
+#[test]
+fn a_value_with_one_chips_name_twice_keeps_one_chip() {
+    assert_eq!(
+        set(&[FieldPiece::Chip(1)], "Title Title"),
+        [FieldPiece::Chip(1), FieldPiece::Text(" Title".into())]
+    );
+    assert_eq!(set(&[FieldPiece::Chip(1), FieldPiece::Chip(1)], "Title"), [FieldPiece::Chip(1)]);
+}
+
+#[test]
+fn a_new_value_holds_no_character_that_stands_for_a_chip() {
+    let value = format!("a{}b", chip_char(0));
+    assert_eq!(set(&[], &value), [FieldPiece::Text("ab".into())]);
 }

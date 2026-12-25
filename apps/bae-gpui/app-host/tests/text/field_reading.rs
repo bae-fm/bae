@@ -17,7 +17,7 @@ const LONG_WORD: &str = "lanternlanternlanternlanternlanternlanternlanternlanter
 const PARAGRAPH: &str = "Paper kites drift above the quiet harbour wall while the evening ferry \
     counts its lamps and the gulls settle on the long breakwater until the tide turns back";
 
-struct EditorWindow {
+pub(crate) struct EditorWindow {
     editor: Entity<TextEditor>,
 }
 
@@ -29,13 +29,13 @@ impl Render for EditorWindow {
 }
 
 /// A focused field alone in a window that a screen reader reads, with the caret at the end.
-struct Field {
-    base: ComponentWindow<EditorWindow>,
-    editor: Entity<TextEditor>,
+pub(crate) struct Field {
+    pub(crate) base: ComponentWindow<EditorWindow>,
+    pub(crate) editor: Entity<TextEditor>,
 }
 
 impl Field {
-    async fn open(input: InputKind, value: &str) -> Self {
+    pub(crate) async fn open(input: InputKind, value: &str) -> Self {
         let value = value.to_owned();
         let mut base = ComponentWindow::open(move |window, cx| {
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
@@ -59,7 +59,7 @@ impl Field {
 
     /// A field whose typed text is on lines that wrap, as in a name pattern's field, which
     /// takes chips.
-    async fn open_wrapping(value: &str) -> Self {
+    pub(crate) async fn open_wrapping(value: &str) -> Self {
         let mut field = Self::open(InputKind::Text, value).await;
         let editor = field.editor.clone();
         field.base.input.visual.update(|_, cx| {
@@ -70,7 +70,7 @@ impl Field {
     }
 
     /// Presses each of `keys` in turn, each within a discrete input's budget.
-    fn keys(&mut self, keys: &str) {
+    pub(crate) fn keys(&mut self, keys: &str) {
         for key in keys.split(' ') {
             self.base.input("a key in a field", |window| window.shortcut(key));
         }
@@ -99,13 +99,13 @@ impl Field {
     }
 
     /// The text of the whole field, read as a range.
-    fn read(&mut self) -> String {
+    pub(crate) fn read(&mut self) -> String {
         let tree = self.base.input.reader_tree();
         reader_field(&tree, "Notes").document_range().text()
     }
 
     /// Where the selection started and where its moving end is, counted in characters.
-    fn selection(&mut self) -> (usize, usize) {
+    pub(crate) fn selection(&mut self) -> (usize, usize) {
         let tree = self.base.input.reader_tree();
         let field = reader_field(&tree, "Notes");
         let anchor = field.text_selection_anchor().expect("the field states its caret");
@@ -123,7 +123,7 @@ impl Field {
     }
 
     /// Each line, as a screen reader moves through them.
-    fn lines(&mut self) -> Vec<String> {
+    pub(crate) fn lines(&mut self) -> Vec<String> {
         let tree = self.base.input.reader_tree();
         let notes = reader_field(&tree, "Notes");
         let mut start = notes.document_start();

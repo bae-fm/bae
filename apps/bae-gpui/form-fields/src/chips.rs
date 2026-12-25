@@ -106,6 +106,47 @@ pub(crate) fn readable(text: &str, values: &[ChipValue]) -> String {
     read
 }
 
+/// The field's text for `value`, which a screen reader or voice control sets in a field with
+/// `text`. The chips at the start and at the end whose names `value` still has there stay, and
+/// the rest is typed text.
+pub(crate) fn replaced(text: &str, value: &str, values: &[ChipValue]) -> String {
+    let (start, past_start) =
+        chips_kept(text.chars(), value, values, |rest, words| rest.strip_prefix(words));
+    let (end, between) =
+        chips_kept(text[start..].chars().rev(), past_start, values, |rest, words| {
+            rest.strip_suffix(words)
+        });
+    format!("{}{}{}", &text[..start], typed(between), &text[text.len() - end..])
+}
+
+/// Matches `characters` of a field's text, a chip by its name, against the end of `value` that
+/// `strip` takes them from, until one is not there. Answers how many bytes of the field's text
+/// reach through the last chip that matched, and what `value` has past that chip.
+fn chips_kept<'a>(
+    characters: impl Iterator<Item = char>,
+    value: &'a str,
+    values: &[ChipValue],
+    strip: impl Fn(&'a str, &str) -> Option<&'a str>,
+) -> (usize, &'a str) {
+    let mut kept = (0, value);
+    let (mut bytes, mut rest) = (0, value);
+    for character in characters {
+        let mut utf8 = [0; 4];
+        let chip = name(character, values);
+        let words = match chip {
+            Some(name) => name.as_ref(),
+            None => character.encode_utf8(&mut utf8),
+        };
+        let Some(left) = strip(rest, words) else { break };
+        rest = left;
+        bytes += character.len_utf8();
+        if chip.is_some() {
+            kept = (bytes, rest);
+        }
+    }
+    kept
+}
+
 /// The clipboard's copy of the selected `text`. One chip alone also says which value it is, so
 /// that a field that knows the value pastes it as a chip.
 pub(crate) fn copied(text: &str, values: &[ChipValue]) -> ClipboardItem {

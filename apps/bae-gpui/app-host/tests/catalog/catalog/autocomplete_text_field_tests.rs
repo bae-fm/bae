@@ -9,9 +9,9 @@ use bae_gpui_form_fields::{
     AutocompleteTextField, EditorEvent, EditorOptions, InputKind, TextEditor,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, App, AppContext, Context, Entity, EntityInputHandler,
-    FocusHandle, Focusable, IntoElement, ParentElement, Render, Styled, TestAppContext, Window,
-    WindowAppearance,
+    accesskit::ActionData, div, prelude::FluentBuilder, px, AccessibleAction, App, AppContext,
+    Context, Entity, EntityInputHandler, FocusHandle, Focusable, IntoElement, ParentElement,
+    Render, Styled, TestAppContext, Window, WindowAppearance,
 };
 
 use crate::{
@@ -157,6 +157,20 @@ async fn ascii_completion_selects_suffix(_cx: &mut TestAppContext) {
     let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
     fixture.complete("ab");
     assert_eq!(fixture.contents(), ("abcd".to_owned(), 2..4));
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_value_a_screen_reader_sets_is_not_completed(_cx: &mut TestAppContext) {
+    let mut fixture = ComponentWindow::with_field("", &["abcd"]).await;
+    fixture.input.activate_accessibility();
+    fixture.app.settle().unwrap();
+    fixture.input("Set the album's value", |window| {
+        let value = Some(ActionData::Value("ab".into()));
+        window.screen_reader_action("TextInput", "Album Title", AccessibleAction::SetValue, value);
+    });
+    assert_eq!(fixture.contents(), ("ab".to_owned(), 2..2));
+    assert_eq!(fixture.told(), "ab");
     fixture.finish();
 }
 

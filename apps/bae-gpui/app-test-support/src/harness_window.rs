@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use accesskit_consumer::{Node, TextPosition, Tree};
 use bae_gpui_bae_kit_views::shot_elements::{Paint, Role, Semantics, ShotPaint};
 use gpui::{
-    accesskit::{ActionRequest, NodeId, TreeId},
+    accesskit::{ActionData, ActionRequest, NodeId, TextSelection, TreeId},
     px, AccessibleAction, AnyWindowHandle, App, Background, Bounds, KeyDownEvent, KeyUpEvent,
     Keystroke, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, Size, TestAppContext,
     VisualTestContext, Window,
@@ -153,14 +153,39 @@ impl HarnessWindow {
     /// Asks the one control with `role` and `label` for a click as a screen reader
     /// does, which sends the window no mouse event.
     pub fn screen_reader_click(&mut self, role: &str, label: &str) {
+        self.screen_reader_action(role, label, AccessibleAction::Click, None);
+    }
+
+    /// Asks the one control with `role` and `label` for `action` with `data`, as a screen
+    /// reader does.
+    pub fn screen_reader_action(
+        &mut self,
+        role: &str,
+        label: &str,
+        action: AccessibleAction,
+        data: Option<ActionData>,
+    ) {
+        let request = self.action_request(role, label, action, data);
+        self.visual.simulate_accessibility_action(request);
+    }
+
+    /// The request that a screen reader's adapter makes of the one control with `role` and
+    /// `label`.
+    pub fn action_request(
+        &mut self,
+        role: &str,
+        label: &str,
+        action: AccessibleAction,
+        data: Option<ActionData>,
+    ) -> ActionRequest {
         let node = self.accessible_node(role, label);
         let id = node["accesskit_id"].as_str().expect("GPUI reports each node's ID");
-        self.visual.simulate_accessibility_action(ActionRequest {
-            action: AccessibleAction::Click,
+        ActionRequest {
+            action,
             target_tree: TreeId::ROOT,
             target_node: NodeId(id.parse().expect("a node's ID is a number")),
-            data: None,
-        });
+            data,
+        }
     }
 
     /// The accessibility node of the one control with `role` and `label`, in the
@@ -249,6 +274,17 @@ pub fn reader_field<'tree>(tree: &'tree Tree, label: &str) -> Node<'tree> {
     let field = fields.next().unwrap_or_else(|| panic!("The window has no field named {label}"));
     assert!(fields.next().is_none(), "More than one field is named {label}");
     field
+}
+
+/// The selection from the character `anchor` to the character `focus` of the field that a
+/// screen reader names `label`, counted in its whole text, as an adapter states it.
+pub fn reader_selection(tree: &Tree, label: &str, anchor: usize, focus: usize) -> TextSelection {
+    let field = reader_field(tree, label);
+    let position = |index| {
+        let position = field.text_position_from_global_usv_index(index);
+        position.expect("a place in the text").to_degenerate_range().to_text_selection().anchor
+    };
+    TextSelection { anchor: position(anchor), focus: position(focus) }
 }
 
 /// What a screen reader reads between two positions of one field.

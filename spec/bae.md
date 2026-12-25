@@ -228,10 +228,10 @@ screens with the same layout, colours and controls, with these differences:
   and copy from the selection.
 - One Undo in a field takes back a run of typing, with the completion or the
   grouping that the typing brought. A deletion, a paste, a cut, a drop, an
-  added chip and a move of the caret each start a new step, and consecutive
-  deletions are one step of their own. A pause that sends the draft does not
-  end a run. A password field keeps no earlier text, so Undo does nothing
-  there.
+  added chip, a value that a screen reader or voice control sets and a move of
+  the caret each start a new step, and consecutive deletions are one step of
+  their own. A pause that sends the draft does not end a run. A password field
+  keeps no earlier text, so Undo does nothing there.
 - A field for a stored setting keeps its accepted draft while focused.
   Outside focus, the field follows stored updates once it has sent what the
   person typed and bae has stored it. A field keeps a text that bae could not
@@ -368,7 +368,12 @@ name and value, and an import row by a name that lists the row's words, and
 does not read the words drawn inside these a second time. On Windows and Linux,
 a screen reader reads a text field's text by character, by word and by line, and
 reads where the caret and the selection are. Punctuation is a word of its own.
-The screen reader reads a password field as its dots, a value that the field
+There, a screen reader, a braille display or voice control also moves a field's
+caret and selects a range of its text, and on Windows it gives a field a new
+value. The field takes the focus. A range over part of a chip's name selects the
+whole chip. A new value leaves the chips whose names it keeps at its start and
+end, and the rest becomes typed text. The screen reader reads a password field
+as its dots, a value that the field
 cuts with an ellipsis in full, and a text that an input method is still
 composing with the rest. What a control shows beyond its name, such as the value
 under a menu item's title or why a file is damaged, is its description. On

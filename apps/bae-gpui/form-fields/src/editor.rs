@@ -23,6 +23,7 @@ use crate::{
 mod element;
 mod input;
 mod keys;
+mod screen_reader;
 
 use keys::bind_keys;
 pub use keys::{Copy, Cut, Delete, Paste, PastePlainText, Redo, SelectAll, Undo, EDITOR_CONTEXT};
@@ -33,8 +34,9 @@ pub(super) const CARET_WIDTH: Pixels = ThemeSpace::HAIRLINE;
 /// Accepted changes and focus actions from a field.
 #[derive(Clone, Copy)]
 pub enum EditorEvent {
-    /// The person changed the text; `inserted` when they put text in, rather than deleting it or
-    /// stepping through the edit history.
+    /// The person changed the text; `inserted` when they put text in, rather than deleting it,
+    /// stepping through the edit history or setting the whole value through a screen reader or
+    /// voice control, which a field does not complete.
     Edited {
         inserted: bool,
     },

@@ -93,6 +93,16 @@ pub fn warn_slider_value(slider: &str, data: impl Debug) {
     tracing::warn!(slider, ?data, "A screen reader set a slider to no number");
 }
 
+/// A screen reader's request to a text field that gives no range to select or no text.
+pub fn warn_field_request(field: &str, data: impl Debug) {
+    tracing::warn!(field, ?data, "A screen reader asked a field for a change it did not give");
+}
+
+/// A screen reader's request to select in a text field, which the field leaves as it is.
+pub fn debug_selection_skipped(field: &str, why: &str) {
+    tracing::debug!(field, why, "A screen reader's selection was not made");
+}
+
 /// A person's menu chose an action for a person the library no longer holds.
 pub fn warn_person_gone() {
     tracing::warn!("The person disappeared before the action on them");

@@ -97,6 +97,7 @@ impl Render for TextEditor {
         } else {
             text.into_any_element()
         };
+        let frame_runs = runs.clone();
         let ring = self.chrome.ring(theme, self.is_focused(window), self.invalid);
         let element =
             self.chrome
@@ -133,6 +134,23 @@ impl Render for TextEditor {
                         .on_a11y_action(AccessibleAction::Focus, {
                             let focus = self.focus.clone();
                             move |_, window, cx| focus.focus(window, cx)
+                        })
+                        .on_a11y_action(AccessibleAction::SetTextSelection, {
+                            let editor = cx.entity();
+                            let runs = frame_runs.clone();
+                            move |data, window, cx| {
+                                editor.update(cx, |editor, cx| {
+                                    editor.screen_reader_selects(runs.get(), data, window, cx)
+                                })
+                            }
+                        })
+                        .on_a11y_action(AccessibleAction::SetValue, {
+                            let editor = cx.entity();
+                            move |data, window, cx| {
+                                editor.update(cx, |editor, cx| {
+                                    editor.screen_reader_sets_value(data, window, cx)
+                                })
+                            }
                         })
                         .on_action(cx.listener(|editor, _: &Up, window, cx| {
                             editor.move_vertical(false, false, window, cx)
