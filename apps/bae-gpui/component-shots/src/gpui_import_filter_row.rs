@@ -23,11 +23,13 @@ pub(super) struct Row {
     pub(super) importing: bool,
     pub(super) scanning: bool,
     pub(super) filtered: bool,
+    /// Whether a watched folder has a problem.
+    pub(super) problem: bool,
 }
 
 const NARROWED: Option<BridgeNarrowedCount> = Some(BridgeNarrowedCount { shown: 2, total: 14 });
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
+pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.import-filter-row.resting", |w, cx| draw(Row::default(), w, cx)),
     component("gpui.component.import-filter-row.typed", |w, cx| {
         draw(Row { text: "tide", narrowed: NARROWED, filtered: true, ..Row::default() }, w, cx)
@@ -44,6 +46,9 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
     component("gpui.component.import-filter-row.filtered", |w, cx| {
         draw(Row { filtered: true, ..Row::default() }, w, cx)
     }),
+    component("gpui.component.import-filter-row.folder-problem", |w, cx| {
+        draw(Row { problem: true, ..Row::default() }, w, cx)
+    }),
     component("gpui.component.import-filter-row.all-at-once", |w, cx| {
         let row = Row {
             text: "tide",
@@ -52,6 +57,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 7] = [
             importing: true,
             scanning: true,
             filtered: true,
+            problem: false,
         };
         draw(row, w, cx)
     }),
@@ -82,7 +88,7 @@ pub(super) fn filter_row(
         }),
         folder_scans: Some(BridgeFolderScans {
             statuses: Vec::new(),
-            has_problem: false,
+            has_problem: row.problem,
             scanning: row.scanning,
             alerts: Vec::new(),
         }),

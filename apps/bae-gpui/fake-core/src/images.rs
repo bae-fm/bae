@@ -22,6 +22,8 @@ struct Answers {
     at_every_size: BTreeMap<String, Bytes>,
     /// The catalogs' pictures that never arrive.
     never_arriving: BTreeSet<String>,
+    /// The single reads that never answer, of pictures that other reads are answered for.
+    never_answered: BTreeSet<RecordedCall>,
     levels: BTreeMap<RecordedCall, Levels>,
     turns: BTreeMap<RecordedCall, Arc<BridgePictureTurnSignal>>,
 }
@@ -63,6 +65,14 @@ impl FakeImages {
     /// still arriving.
     pub fn never_answer_remote_picture(&self, image: &BridgeRemoteImageSet) {
         self.answers.lock().unwrap().never_arriving.insert(format!("{image:?}"));
+    }
+
+    /// Never answers the read of the picture `source` whole, `pixels` across, which the app then
+    /// shows as still arriving. A read of the picture at another size is answered.
+    pub fn never_answer_whole_picture(&self, source: BridgeCoverImageSource, pixels: u32) {
+        let slot = BridgePictureSlot { pixels, fit: BridgePictureFit::Contain };
+        let call = image_call(&source.into(), slot);
+        self.answers.lock().unwrap().never_answered.insert(call);
     }
 
     pub fn answer_picture(
@@ -112,6 +122,9 @@ impl FakeImages {
         let every_size =
             self.answers.lock().unwrap().at_every_size.get(&format!("{source:?}")).cloned();
         let call = image_call(&source.into(), slot);
+        if self.answers.lock().unwrap().never_answered.contains(&call) {
+            return self.line.unanswered_image(&call.name, &call.arguments).await;
+        }
         self.line
             .image(&call.name, &call.arguments, || {
                 let answer = self.answers.lock().unwrap().bytes.get(&call).cloned();

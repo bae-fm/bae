@@ -7,9 +7,9 @@ use bae_gpui_bae_kit::{
     BridgeArtistField, BridgeCandidateCards, BridgeCandidateDraftSummary, BridgeCandidateImages,
     BridgeCandidateRuntimeSnapshot, BridgeCandidateTracks, BridgeCandidateUnplayedFiles,
     BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeDraftAlbum, BridgeError,
-    BridgeFolderImagesSnapshot, BridgeImportCandidateHead, BridgeInvalidCandidate,
-    BridgeInvalidCandidateFiles, BridgeLeftOutAudio, BridgeSearchCards, BridgeSearchHead,
-    BridgeSearchSources,
+    BridgeFolderImages, BridgeFolderImagesSnapshot, BridgeImportCandidateHead,
+    BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchSources,
 };
 use bae_gpui_bae_kit_services::{
     CandidateIdentifyReads, FolderImagesQuery, ImportCandidateQueries, ImportPictureReads,
@@ -19,11 +19,68 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{FakeDetailAnswers, OwedAnswers, PullQueue, RecordedCall};
 
+/// The folders whose reads the fake core answers at once. A read of any other folder is owed
+/// by the test.
+#[derive(Default)]
+pub struct FakeCandidates {
+    pub found: Vec<FakeCandidate>,
+    pub invalid: Vec<FakeInvalidFolder>,
+}
+
+/// One found folder as each of its reads answers it.
+pub struct FakeCandidate {
+    pub head: BridgeImportCandidateHead,
+    pub summary: Option<BridgeCandidateDraftSummary>,
+    pub album_artists: Option<BridgeArtistField>,
+    pub tracks: Option<BridgeCandidateTracks>,
+    pub files: Option<BridgeCandidateUnplayedFiles>,
+    pub images: Option<BridgeCandidateImages>,
+    pub filed_album: Option<BridgeDraftAlbum>,
+    pub left_out: Option<BridgeLeftOutAudio>,
+    /// What Find online reads of the folder, for one whose pane opens on it.
+    pub identify: Option<FakeIdentify>,
+    /// What the lightbox over the folder's images shows.
+    pub lightbox: Option<BridgeFolderImages>,
+}
+
+/// What the reads of a folder's identification and typed search answer.
+pub struct FakeIdentify {
+    pub runtime: BridgeCandidateRuntimeSnapshot,
+    pub cards: BridgeCandidateCards,
+    pub head: BridgeSearchHead,
+    pub sources: BridgeSearchSources,
+    pub search_cards: BridgeSearchCards,
+}
+
+/// A folder that failed the scan's checks, as each of its reads answers it.
+pub struct FakeInvalidFolder {
+    pub head: BridgeInvalidCandidate,
+    pub files: BridgeInvalidCandidateFiles,
+    pub images: BridgeCandidateImages,
+}
+
+impl FakeCandidates {
+    fn found(&self, key: &[u8]) -> Option<&FakeCandidate> {
+        self.found.iter().find(|folder| folder.head.candidate.candidate_key == key)
+    }
+
+    fn invalid(&self, key: &[u8]) -> Option<&FakeInvalidFolder> {
+        self.invalid.iter().find(|folder| folder.head.candidate_key == key)
+    }
+
+    fn identify(&self, key: &[u8]) -> Option<&FakeIdentify> {
+        self.found(key)?.identify.as_ref()
+    }
+}
+
 macro_rules! candidate_reads {
-    ($name:ident, $reads:ident { $($field:ident, $read:ident => $value:ty),+ $(,)? }) => {
+    ($name:ident, $reads:ident, $folder:ident {
+        $($field:ident, $read:ident => $value:ty = $known:expr),+ $(,)?
+    }) => {
         #[derive(Default)]
         pub struct $name {
             line: OwedAnswers,
+            known: Arc<FakeCandidates>,
             $(pub $field: FakeDetailAnswers<Vec<u8>, $value>,)+
         }
 
@@ -31,12 +88,21 @@ macro_rules! candidate_reads {
             pub fn new(line: OwedAnswers) -> Self {
                 Self { line, ..Self::default() }
             }
+
+            /// [`Self::new`], answering at once the reads of the folders `known` has.
+            pub fn knowing(line: OwedAnswers, known: Arc<FakeCandidates>) -> Self {
+                Self { line, known, ..Self::default() }
+            }
         }
 
         impl $reads for $name {
             $(
                 fn $read(&self, id: Vec<u8>) -> Result<KeyedDetailQuery<Vec<u8>, $value>, BridgeError> {
-                    self.$field.open(&self.line, stringify!($read), id)
+                    let known = self.known.clone();
+                    let answer: fn(&_) -> Option<$value> = $known;
+                    self.$field.open_known(&self.line, stringify!($read), id, move |id| {
+                        known.$folder(id).map(answer)
+                    })
                 }
             )+
         }
@@ -44,23 +110,34 @@ macro_rules! candidate_reads {
 }
 
 candidate_reads! {
-    FakeImportCandidateQueries, ImportCandidateQueries {
-        head, subscribe_import_candidate_head => BridgeImportCandidateHead,
-        summary, subscribe_import_candidate_summary => BridgeCandidateDraftSummary,
-        album_artists, subscribe_import_candidate_album_artists => BridgeArtistField,
-        tracks, subscribe_import_candidate_tracks => BridgeCandidateTracks,
-        files, subscribe_import_candidate_files => BridgeCandidateUnplayedFiles,
-        images, subscribe_import_candidate_images => BridgeCandidateImages,
-        filed_album, subscribe_import_candidate_filed_album => BridgeDraftAlbum,
-        left_out, subscribe_import_candidate_left_out => BridgeLeftOutAudio,
+    FakeImportCandidateQueries, ImportCandidateQueries, found {
+        head, subscribe_import_candidate_head => BridgeImportCandidateHead =
+            |folder: &FakeCandidate| Some(folder.head.clone()),
+        summary, subscribe_import_candidate_summary => BridgeCandidateDraftSummary =
+            |folder: &FakeCandidate| folder.summary.clone(),
+        album_artists, subscribe_import_candidate_album_artists => BridgeArtistField =
+            |folder: &FakeCandidate| folder.album_artists.clone(),
+        tracks, subscribe_import_candidate_tracks => BridgeCandidateTracks =
+            |folder: &FakeCandidate| folder.tracks.clone(),
+        files, subscribe_import_candidate_files => BridgeCandidateUnplayedFiles =
+            |folder: &FakeCandidate| folder.files.clone(),
+        images, subscribe_import_candidate_images => BridgeCandidateImages =
+            |folder: &FakeCandidate| folder.images.clone(),
+        filed_album, subscribe_import_candidate_filed_album => BridgeDraftAlbum =
+            |folder: &FakeCandidate| folder.filed_album.clone(),
+        left_out, subscribe_import_candidate_left_out => BridgeLeftOutAudio =
+            |folder: &FakeCandidate| folder.left_out.clone(),
     }
 }
 
 candidate_reads! {
-    FakeInvalidCandidateQueries, InvalidCandidateQueries {
-        head, subscribe_invalid_candidate_head => BridgeInvalidCandidate,
-        files, subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles,
-        images, subscribe_invalid_candidate_images => BridgeCandidateImages,
+    FakeInvalidCandidateQueries, InvalidCandidateQueries, invalid {
+        head, subscribe_invalid_candidate_head => BridgeInvalidCandidate =
+            |folder: &FakeInvalidFolder| Some(folder.head.clone()),
+        files, subscribe_invalid_candidate_files => BridgeInvalidCandidateFiles =
+            |folder: &FakeInvalidFolder| Some(folder.files.clone()),
+        images, subscribe_invalid_candidate_images => BridgeCandidateImages =
+            |folder: &FakeInvalidFolder| Some(folder.images.clone()),
     }
 }
 
@@ -68,17 +145,24 @@ candidate_reads! {
 type Newest<V> = RefCell<Weak<PullQueue<V>>>;
 
 macro_rules! identify_reads {
-    ($($field:ident, $owe:ident, $read:ident => $value:ty),+ $(,)?) => {
-        /// The reads of a candidate's identification and typed search. A test owes each value.
+    ($($field:ident, $owe:ident, $read:ident => $value:ty = $known:ident),+ $(,)?) => {
+        /// The reads of a candidate's identification and typed search. A test owes each value of
+        /// a folder that the fixture does not know.
         #[derive(Default)]
         pub struct FakeCandidateSearch {
             line: OwedAnswers,
+            known: Arc<FakeCandidates>,
             $($field: Newest<$value>,)+
         }
 
         impl FakeCandidateSearch {
             pub fn new(line: OwedAnswers) -> Self {
                 Self { line, ..Self::default() }
+            }
+
+            /// [`Self::new`], answering at once the reads of the folders `known` has.
+            pub fn knowing(line: OwedAnswers, known: Arc<FakeCandidates>) -> Self {
+                Self { line, known, ..Self::default() }
             }
 
             $(
@@ -91,7 +175,12 @@ macro_rules! identify_reads {
         impl CandidateIdentifyReads for FakeCandidateSearch {
             $(
                 fn $read(&self, key: Vec<u8>) -> Arc<PulledValues<$value>> {
-                    follow(&self.$field, &self.line, stringify!($read), &format!("{key:?}"))
+                    let source =
+                        follow(&self.$field, &self.line, stringify!($read), &format!("{key:?}"));
+                    if let Some(identify) = self.known.identify(&key) {
+                        source.owe(Ok(identify.$known.clone()));
+                    }
+                    PulledValues::map(source, std::convert::identity)
                 }
             )+
         }
@@ -99,11 +188,11 @@ macro_rules! identify_reads {
 }
 
 identify_reads! {
-    runtime, owe_runtime, candidate_runtime => BridgeCandidateRuntimeSnapshot,
-    cards, owe_cards, candidate_cards => BridgeCandidateCards,
-    head, owe_search_head, candidate_search_head => BridgeSearchHead,
-    sources, owe_search_sources, candidate_search_sources => BridgeSearchSources,
-    search_cards, owe_search_cards, candidate_search_cards => BridgeSearchCards,
+    runtime, owe_runtime, candidate_runtime => BridgeCandidateRuntimeSnapshot = runtime,
+    cards, owe_cards, candidate_cards => BridgeCandidateCards = cards,
+    head, owe_search_head, candidate_search_head => BridgeSearchHead = head,
+    sources, owe_search_sources, candidate_search_sources => BridgeSearchSources = sources,
+    search_cards, owe_search_cards, candidate_search_cards => BridgeSearchCards = search_cards,
 }
 
 impl FakeCandidateSearch {
@@ -129,16 +218,18 @@ fn follow<V: Send + 'static>(
     line: &OwedAnswers,
     name: &str,
     arguments: &str,
-) -> Arc<PulledValues<V>> {
+) -> Arc<PullQueue<V>> {
     let source = PullQueue::with_arguments(line, name, arguments);
     newest.replace(Arc::downgrade(&source));
-    PulledValues::map(source, std::convert::identity)
+    source
 }
 
-/// The reads of a candidate's pictures. A test owes each folder's images and each gallery.
+/// The reads of a candidate's pictures. A test owes each gallery, and the folder images of a
+/// folder that the fixture does not know.
 #[derive(Default)]
 pub struct FakeImportPictures {
     line: OwedAnswers,
+    known: Arc<FakeCandidates>,
     images: Newest<BridgeFolderImagesSnapshot>,
     pub galleries: FakeDetailAnswers<BridgeCoverGalleryRequest, BridgeCoverGallery>,
 }
@@ -146,6 +237,11 @@ pub struct FakeImportPictures {
 impl FakeImportPictures {
     pub fn new(line: OwedAnswers) -> Self {
         Self { line, ..Self::default() }
+    }
+
+    /// [`Self::new`], answering at once the images of the folders `known` has.
+    pub fn knowing(line: OwedAnswers, known: Arc<FakeCandidates>) -> Self {
+        Self { line, known, ..Self::default() }
     }
 
     pub fn owe_folder_images(&self, snapshot: BridgeFolderImagesSnapshot) {
@@ -156,14 +252,24 @@ impl FakeImportPictures {
 impl ImportPictureReads for FakeImportPictures {
     fn folder_images(&self) -> FolderImagesQuery {
         let line = self.line.clone();
+        let source = follow(&self.images, &self.line, "subscribe_folder_images", "");
+        let (answered, known) = (source.clone(), self.known.clone());
         FolderImagesQuery {
             set_request: Box::new(move |request| {
                 line.record(&RecordedCall::new(
                     "folder_images.set_request",
                     &format!("{request:?}"),
-                ))
+                ))?;
+                let images = request
+                    .as_ref()
+                    .and_then(|request| known.found(&request.candidate_key))
+                    .and_then(|folder| folder.lightbox.clone());
+                if let Some(images) = images {
+                    answered.owe(Ok(BridgeFolderImagesSnapshot { request, images: Some(images) }));
+                }
+                Ok(())
             }),
-            values: follow(&self.images, &self.line, "subscribe_folder_images", ""),
+            values: PulledValues::map(source, std::convert::identity),
         }
     }
 

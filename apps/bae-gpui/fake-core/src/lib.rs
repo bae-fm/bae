@@ -94,8 +94,9 @@ pub use {
     host::*,
     images::FakeImages,
     import_candidates::{
-        FakeCandidateSearch, FakeImportCandidateQueries, FakeImportPictures,
-        FakeInvalidCandidateQueries,
+        FakeCandidate, FakeCandidateSearch, FakeCandidates, FakeIdentify,
+        FakeImportCandidateQueries, FakeImportPictures, FakeInvalidCandidateQueries,
+        FakeInvalidFolder,
     },
     import_list::{FakeImportList, FakeImportListFixtures, FakeImportListPage},
     importer::FakeImporter,

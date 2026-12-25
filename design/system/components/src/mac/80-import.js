@@ -63,14 +63,17 @@
         props.importing ? ind('Importing…', 'bae-muted', h(Glyph, { set: P.glyphs, name: 'saveAs', size: 'medium' })) : null,
         // The button's name says what the spinner shows, so the spinner is not read on its own, as the app's button reads.
         props.scanning ? ind('Scanning folders', null, h('span', { 'aria-hidden': true, style: { display: 'flex' } }, h(P.Spinner, { size: 12 }))) : null,
-        ind('Sorting, filtering and watched folders', 'bae-muted', [h(Glyph, { key: 'g', set: P.glyphs, name: 'ellipsis', size: 'medium' }), props.filtered ? h('span', { key: 'd', className: 'bae-m-isb-dot' }) : null], { 'aria-haspopup': 'menu' }));
+        // `problem`: a watched folder has a problem, which marks the button instead of the filter's dot.
+        ind('Sorting, filtering and watched folders', 'bae-muted', [h(Glyph, { key: 'g', set: P.glyphs, name: 'ellipsis', size: 'medium' }),
+          props.problem ? h('span', { key: 'p', className: 'bae-m-isb-problem' }, h(StatusGlyph, { tone: 'danger', set: P.glyphs, size: 'badge', weight: 'regular' }))
+            : props.filtered ? h('span', { key: 'd', className: 'bae-m-isb-dot' }) : null], { 'aria-haspopup': 'menu' }));
     }
     // The left column: the tabs, the filter row, then the rows, or `empty`, the line an empty list shows.
     function ImportSidebar(props) {
       return h('div', { className: 'bae-m-isb', style: props.narrow ? { width: 410 } : null },
         h(P.ImportTabs, { tab: props.tab, found: props.found, imported: props.imported, skipped: props.skipped }),
         h('div', { className: 'bae-divider' }),
-        h(P.ImportFilterRow, { filter: props.filter, narrowed: props.narrowed, identifying: props.identifying, importing: props.importing, scanning: props.scanning, filtered: props.filtered }),
+        h(P.ImportFilterRow, { filter: props.filter, narrowed: props.narrowed, identifying: props.identifying, importing: props.importing, scanning: props.scanning, filtered: props.filtered, problem: props.problem }),
         h('div', { className: 'bae-divider' }),
         props.empty ? h(P.ContentUnavailable, { title: props.empty }) : h('div', { className: 'bae-m-isb-list' }, props.children));
     }

@@ -84,6 +84,18 @@ impl<'a> SceneHands<'a> {
         self.settle()
     }
 
+    /// Clicks the first control or line that says `label` with the platform's key that adds a
+    /// row to the selection, and waits for the app to settle.
+    pub fn press_adding(&mut self, label: &str) -> gpui::Result<()> {
+        self.cx.update_window(self.window.into(), |_, window, cx| {
+            let position = center_of(label, 0, window, cx)?;
+            let adding = Modifiers::secondary_key(cx);
+            click_at(position, MouseButton::Left, adding, window, cx);
+            Ok::<_, std::io::Error>(())
+        })??;
+        self.settle()
+    }
+
     /// Clicks `label` for a command whose `call` the fixture holds, and waits for the app to
     /// settle around it.
     pub fn press_holding(&mut self, label: &str, call: &str) -> gpui::Result<()> {
@@ -102,7 +114,7 @@ impl<'a> SceneHands<'a> {
     /// to settle.
     pub fn press_at(&mut self, position: Point<Pixels>) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
-            click_at(position, MouseButton::Left, window, cx);
+            click_at(position, MouseButton::Left, Modifiers::none(), window, cx);
         })?;
         self.settle()
     }
@@ -266,7 +278,7 @@ impl<'a> SceneHands<'a> {
     fn click(&mut self, label: &str, nth: usize) -> gpui::Result<()> {
         self.cx.update_window(self.window.into(), |_, window, cx| {
             let position = center_of(label, nth, window, cx)?;
-            click_at(position, MouseButton::Left, window, cx);
+            click_at(position, MouseButton::Left, Modifiers::none(), window, cx);
             Ok::<_, std::io::Error>(())
         })??;
         Ok(())
@@ -293,10 +305,16 @@ fn center_of(
     Ok(bounds.center())
 }
 
-/// Moves the pointer to `position` and presses `button` there.
-fn click_at(position: Point<Pixels>, button: MouseButton, window: &mut Window, cx: &mut App) {
+/// Moves the pointer to `position` and presses `button` there with `modifiers` held.
+fn click_at(
+    position: Point<Pixels>,
+    button: MouseButton,
+    modifiers: Modifiers,
+    window: &mut Window,
+    cx: &mut App,
+) {
     window.dispatch_event(moved_to(position).to_platform_input(), cx);
-    click(position, button, Modifiers::none(), 1, window, cx);
+    click(position, button, modifiers, 1, window, cx);
     pointer_leaves(window, cx);
 }
 

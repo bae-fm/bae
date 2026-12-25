@@ -44,14 +44,16 @@ impl DesktopServices for FakeAppHandle {
     }
 
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries> {
-        Arc::new(crate::import_candidates::FakeImportCandidateQueries::new(
+        Arc::new(crate::import_candidates::FakeImportCandidateQueries::knowing(
             self.settings.line.clone(),
+            self.settings.library.candidates.clone(),
         ))
     }
 
     fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries> {
-        Arc::new(crate::import_candidates::FakeInvalidCandidateQueries::new(
+        Arc::new(crate::import_candidates::FakeInvalidCandidateQueries::knowing(
             self.settings.line.clone(),
+            self.settings.library.candidates.clone(),
         ))
     }
 
@@ -107,11 +109,17 @@ impl DesktopServices for FakeAppHandle {
     }
 
     fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {
-        Rc::new(crate::import_candidates::FakeCandidateSearch::new(self.settings.line.clone()))
+        Rc::new(crate::import_candidates::FakeCandidateSearch::knowing(
+            self.settings.line.clone(),
+            self.settings.library.candidates.clone(),
+        ))
     }
 
     fn import_pictures(&self) -> Rc<dyn ImportPictureReads> {
-        Rc::new(crate::import_candidates::FakeImportPictures::new(self.settings.line.clone()))
+        Rc::new(crate::import_candidates::FakeImportPictures::knowing(
+            self.settings.line.clone(),
+            self.settings.library.candidates.clone(),
+        ))
     }
 
     fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {

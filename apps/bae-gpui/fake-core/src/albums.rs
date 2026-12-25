@@ -49,8 +49,19 @@ where
         id: K,
         known: impl Fn(&K) -> Option<V> + 'static,
     ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
-        let (query, source) =
-            answered_detail(line, name, id, move |id| Ok(known(id).map(|value| Ok(Some(value)))))?;
+        self.open_known(line, name, id, move |id| known(id).map(Some))
+    }
+
+    /// [`Self::open`], answering at once each id that `known` answers, with a value or with
+    /// none.
+    pub fn open_known(
+        &self,
+        line: &OwedAnswers,
+        name: &'static str,
+        id: K,
+        known: impl Fn(&K) -> Option<Option<V>> + 'static,
+    ) -> Result<KeyedDetailQuery<K, V>, BridgeError> {
+        let (query, source) = answered_detail(line, name, id, move |id| Ok(known(id).map(Ok)))?;
         if let Some(error) = self.refusal.lock().unwrap().take() {
             return Err(error);
         }

@@ -6,11 +6,12 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeError, BridgeImportFastValueChange, BridgeImportListCount,
-    BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem, BridgeImportListOrder,
-    BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
-    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
-    BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionSummary,
+    BridgeCandidateAction, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
+    BridgeImportListCount, BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem,
+    BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
+    BridgeImportListReveal, BridgeImportListView, BridgeImportListViewChange,
+    BridgeImportQueueSummary, BridgePendingFilter, BridgePendingFilterEntry,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
     BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -40,6 +41,8 @@ pub struct FakeImportListFixtures {
     pub pages: FakeAnswers<BridgeImportListRequest, FakeImportListPage>,
     pub summary: Option<BridgeImportQueueSummary>,
     pub filters: Option<Vec<BridgePendingFilterEntry>>,
+    /// How far a bulk action over the selection has got as its stream opens.
+    pub bulk_progress: Option<BridgeSelectionActionProgress>,
     pub selection: FakeAnswers<ImportKeys, BridgeSelectionSummary>,
     pub change: FakeAnswers<
         (BridgeImportListRequest, BridgeImportListRequest, ImportKeys),
@@ -233,6 +236,12 @@ impl FakeImportList {
             selection_action_progress: Box::new(move |report, cx| {
                 let source = FakeStream::new(&progress.line, "selection_action_progress");
                 progress.progress.replace(Arc::downgrade(&source));
+                if let Some(progress) = progress.fixtures.bulk_progress {
+                    source.owe(Ok(vec![BridgeImportFastValueChange {
+                        key: Vec::new(),
+                        value: Some(BridgeImportFastValue::SelectionActionProgress { progress }),
+                    }]));
+                }
                 LatestStream::bulk_action_progress(
                     source,
                     Arc::new(RecordingBugReporter::default()),

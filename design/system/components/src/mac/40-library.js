@@ -117,7 +117,9 @@
       var all = kids(props.children);
       var pane = all.filter(function (c) { return isType(c, P.SidePane); });
       var pause = all.filter(function (c) { return isType(c, P.SidePause); });
-      var content = all.filter(function (c) { return !isType(c, P.SidePane) && !isType(c, P.SidePause); });
+      // Windows and Linux read the lightbox after the now playing bar, which it covers.
+      var over = P.windowControls === 'buttons' ? all.filter(function (c) { return isType(c, P.Lightbox); }) : [];
+      var content = all.filter(function (c) { return !isType(c, P.SidePane) && !isType(c, P.SidePause) && over.indexOf(c) < 0; });
       // On macOS the side-pause card disables the controls behind it and hides them from VoiceOver. On Windows and Linux they stay in the window's tree, as under an alert.
       var behind = function (key, child) {
         if (pause.length && P.windowControls === 'lights') return h('fieldset', { key: key, style: { display: 'contents' }, disabled: true, 'aria-hidden': true }, child);
@@ -128,6 +130,7 @@
         P.MenuBar ? behind('menu', h(P.MenuBar, null)) : null,
         behind('body', h('div', { className: 'bae-m-main-body' }, h('div', { className: 'bae-m-main-content' }, content), pane)),
         behind('player', h(P.NowPlayingBar, { title: props.trackTitle, artist: props.trackArtist, album: props.trackAlbum, noCover: props.trackNoCover, playing: props.playing, waiting: props.waiting, held: props.held, elapsed: props.elapsed, duration: props.duration, shuffle: props.shuffle, repeat: props.repeat, casting: props.casting, noVolume: props.noVolume, queueOpen: props.queueOpen })),
+        over,
         pause);
     }
     // The Library's heading, above what the Library shows. `view`: the view's name, a menu of the library's views (Albums, Artists, Composers), 46pt at the top and 22pt once scrolled (`collapsed`), with the sort controls as children on the right. `back`: Back, named Back to and where it goes back to (`albums`, `artists` or `composers` for that view, else a title), first in the heading: before the view's name while a person picked in the Artists or Composers list shows beside the list, and alone in the heading, with no view and no controls, while a person's or a work's page opened in place fills the Library (`MacLibraryPage`).

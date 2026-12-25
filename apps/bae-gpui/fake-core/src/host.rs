@@ -302,6 +302,8 @@ pub struct FakeLibrary {
     pub repeat_mode: BridgeRepeatMode,
     /// What the import list's reads and calls answer.
     pub import_list: crate::import_list::FakeImportListFixtures,
+    /// The folders whose pane reads answer at once.
+    pub candidates: Arc<crate::FakeCandidates>,
     /// What the rating systems read answers first.
     pub ratings: Result<BridgeRatingSystems, BridgeError>,
     /// What each rename of the library answers.
@@ -418,6 +420,7 @@ impl FakeLibrary {
             up_next: Ok(Vec::new()),
             repeat_mode: BridgeRepeatMode::Off,
             import_list: crate::import_list::FakeImportListFixtures::empty_library(),
+            candidates: Arc::default(),
             ratings: Ok(BridgeRatingSystems {
                 albums: BridgeRatingSystem::Stars,
                 tracks: BridgeRatingSystem::Stars,

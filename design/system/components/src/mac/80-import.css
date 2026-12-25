@@ -14,6 +14,7 @@
 .bae-m-isb-filter { height: 36px; display: flex; align-items: center; gap: var(--space-related); padding: 0 var(--space-group); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
 .bae-m-isb-ind { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
 .bae-m-isb-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 999px; background: var(--accent); }
+.bae-m-isb-problem { position: absolute; top: 0; right: 0; display: flex; }
 .bae-m-isb-list { flex: 1; overflow: hidden; }
 .bae-m-igh { display: flex; align-items: center; gap: var(--space-compact); padding: var(--space-related) var(--space-group) var(--space-inline); background: var(--surface); font: var(--type-strong-weight) var(--type-strong-size)/var(--type-strong-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-irow { position: relative; display: flex; align-items: center; gap: var(--space-related); padding: var(--space-compact) var(--space-group); }

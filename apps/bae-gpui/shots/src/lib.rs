@@ -5,6 +5,8 @@ mod activity;
 mod album;
 mod history;
 #[cfg(all(debug_assertions, target_os = "linux"))]
+mod import;
+#[cfg(all(debug_assertions, target_os = "linux"))]
 mod playback;
 mod playlists;
 #[cfg(all(debug_assertions, target_os = "linux"))]
@@ -71,6 +73,7 @@ pub fn take() -> gpui::Result<()> {
                 .chain(album::SCENES)
                 .chain(album::save_as::SCENES)
                 .chain(history::SCENES)
+                .chain(import::SCENES)
                 .chain(playback::SCENES)
                 .chain(playlists::SCENES)
                 .chain(settings::SCENES.iter().copied().flatten().copied())
