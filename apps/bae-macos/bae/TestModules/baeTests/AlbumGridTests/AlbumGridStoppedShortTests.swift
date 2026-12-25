@@ -177,6 +177,19 @@ struct AlbumGridStoppedShortTests {
         #expect(grid.viewport.anchor == nil)
     }
 
+    @Test("a width change before a new order gives no place back")
+    func aWidthChangeBeforeANewOrderGivesNoPlaceBack() throws {
+        // The narrow width stops the grid short while it draws the old order.
+        var grid = try stoppedShort()
+        try grid.drawNewOrder { $0 }
+        grid.pass(at: grid.other)
+        let top = try #require(grid.viewport.anchor?.shows.card?.albumId)
+        let stood = try grid.screenTop(of: top)
+
+        grid.pass(at: grid.home)
+        #expect(try grid.screenTop(of: top) == stood)
+    }
+
     @Test("a new column count drawn with a new order gives no place back")
     func aNewColumnCountDrawnWithANewOrderGivesNoPlaceBack() throws {
         var grid = try leftAtEnd()
@@ -194,6 +207,44 @@ struct AlbumGridStoppedShortTests {
         grid.resize(height: 200)
         grid.pass(at: grid.other)
         #expect(try grid.screenTop(of: first) == stood)
+    }
+
+    @Test("albums arriving at the end leave the rows where they are")
+    func albumsArrivingAtTheEndLeaveTheRowsWhereTheyAre() throws {
+        var grid = try stoppedShort()
+        let top = try #require(grid.viewport.anchor?.shows.card?.albumId)
+        let stood = try grid.screenTop(of: top)
+
+        grid.count += 2 * Int(grid.home.columns)
+        grid.pass(at: grid.other)
+        #expect(try grid.screenTop(of: top) == stood)
+
+        grid.pass(at: grid.home)
+        #expect(grid.viewport.state == grid.left)
+    }
+
+    @Test("albums arriving after others left leave the rows where they are")
+    func albumsArrivingAfterOthersLeftLeaveTheRowsWhereTheyAre() throws {
+        var grid = try leftAtEnd()
+        // The first card of the row above the last is on top, and stays in the
+        // list without the three after it.
+        let position = grid.count - 1 - Int(grid.home.columns)
+        let slot = AlbumGridSlot.position(position)
+        grid.viewport.scrolled(
+            to: try #require(grid.viewport.offset(of: slot, delta: 10))
+        )
+        let top = "a\(position)"
+        try #require(grid.viewport.anchor?.shows.card?.albumId == top)
+        let offset = grid.viewport.state.offset
+
+        grid.count = position + 1
+        grid.pass(at: grid.home)
+        try #require(grid.viewport.state.offset < offset)
+        let stood = try grid.screenTop(of: top)
+
+        grid.count = position + 1 + Int(grid.home.columns)
+        grid.pass(at: grid.home)
+        #expect(try grid.screenTop(of: top) == stood)
     }
 
     /// A grid left at its end, then laid out in columns so narrow that the

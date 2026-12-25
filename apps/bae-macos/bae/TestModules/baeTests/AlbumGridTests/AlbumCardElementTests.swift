@@ -87,6 +87,14 @@ struct AlbumCardElementTests {
         #expect(words.string == "Glass Harbour Evenings")
     }
 
+    @Test("a card that cannot play here describes why")
+    func aCardThatCannotPlayHereDescribesWhy() throws {
+        let tile = tile()
+        tile.props.unplayable = true
+        let title = try #require(tile.elements?.lines.first)
+        #expect(title.accessibilityHelp() == "Not on this device")
+    }
+
     @Test("a line the tile has not drawn reads no look")
     func undrawnLineReadsNoLook() throws {
         let tile = tile()
