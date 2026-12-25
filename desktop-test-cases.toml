@@ -3678,12 +3678,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
-tests = [
-    "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs"
 tests = [
     "a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview",
@@ -4541,12 +4535,6 @@ tests = [
     "reset_from_cloud_closes_the_library_before_it_resets",
     "sign_in_again_connects_the_recorded_storage",
     "the_page_follows_a_running_setup_to_its_storage",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/text/text_fields.rs"
-tests = [
-    "digits_of_a_draft_are_tabular",
 ]
 
 [[uncompared]]

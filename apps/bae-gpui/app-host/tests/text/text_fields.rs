@@ -369,14 +369,18 @@ async fn assert_port_digits_are_tabular(save: PortSave) {
     assert_eq!(carets[0], carets[1]);
 }
 
-#[gpui::test]
-async fn digits_are_tabular(_cx: &mut TestAppContext) {
-    assert_port_digits_are_tabular(PortSave::Stored).await;
-}
+mod digits_are_tabular {
+    use super::{assert_port_digits_are_tabular, PortSave, TestAppContext};
 
-#[gpui::test]
-async fn digits_of_a_draft_are_tabular(_cx: &mut TestAppContext) {
-    assert_port_digits_are_tabular(PortSave::Draft).await;
+    #[gpui::test]
+    async fn of_a_stored_port(_cx: &mut TestAppContext) {
+        assert_port_digits_are_tabular(PortSave::Stored).await;
+    }
+
+    #[gpui::test]
+    async fn of_a_draft(_cx: &mut TestAppContext) {
+        assert_port_digits_are_tabular(PortSave::Draft).await;
+    }
 }
 
 #[gpui::test]

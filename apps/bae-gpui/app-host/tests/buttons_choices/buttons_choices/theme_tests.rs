@@ -79,32 +79,36 @@ fn assert_a_window_takes_the_accent(cx: &mut TestAppContext, accent: AccentChoic
     assert_the_box_fills(&mut window, accent.colors().light);
 }
 
-#[gpui::test]
-fn live_background_tones(cx: &mut TestAppContext) {
-    let (_settings, mut window) =
-        themed_box(cx, Default::default(), |theme| theme.surfaces().background);
-    for (mode, appearance) in [
-        (GpuiAppearanceMode::Light, WindowAppearance::Light),
-        (GpuiAppearanceMode::Dark, WindowAppearance::Dark),
-    ] {
-        store(cx, |stored| stored.mode = mode);
-        for &tone in SurfaceTone::CHOICES {
-            store(cx, |stored| stored.tone = tone);
-            assert_the_box_fills(&mut window, tone.surfaces(appearance).background);
+mod live_background_tones {
+    use super::*;
+
+    #[gpui::test]
+    fn reach_an_open_window(cx: &mut TestAppContext) {
+        let (_settings, mut window) =
+            themed_box(cx, Default::default(), |theme| theme.surfaces().background);
+        for (mode, appearance) in [
+            (GpuiAppearanceMode::Light, WindowAppearance::Light),
+            (GpuiAppearanceMode::Dark, WindowAppearance::Dark),
+        ] {
+            store(cx, |stored| stored.mode = mode);
+            for &tone in SurfaceTone::CHOICES {
+                store(cx, |stored| stored.tone = tone);
+                assert_the_box_fills(&mut window, tone.surfaces(appearance).background);
+            }
         }
     }
-}
 
-#[test]
-fn each_mode_and_tone_resolves_its_background() {
-    for (mode, system, appearance) in [
-        (GpuiAppearanceMode::Light, WindowAppearance::Dark, WindowAppearance::Light),
-        (GpuiAppearanceMode::Dark, WindowAppearance::Light, WindowAppearance::Dark),
-    ] {
-        for &tone in SurfaceTone::CHOICES {
-            let theme =
-                GpuiTheme::resolve(GpuiAppearance { mode, tone, ..Default::default() }, system);
-            assert_eq!(theme.surfaces().background, tone.surfaces(appearance).background);
+    #[test]
+    fn resolve_in_each_mode() {
+        for (mode, system, appearance) in [
+            (GpuiAppearanceMode::Light, WindowAppearance::Dark, WindowAppearance::Light),
+            (GpuiAppearanceMode::Dark, WindowAppearance::Light, WindowAppearance::Dark),
+        ] {
+            for &tone in SurfaceTone::CHOICES {
+                let theme =
+                    GpuiTheme::resolve(GpuiAppearance { mode, tone, ..Default::default() }, system);
+                assert_eq!(theme.surfaces().background, tone.surfaces(appearance).background);
+            }
         }
     }
 }
