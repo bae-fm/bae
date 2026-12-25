@@ -9542,7 +9542,8 @@ release, insert) adds only the tracks the library holds, and the screen that
 sent the command shows how many it added, on the queue button on macOS, Windows
 and Linux, in a snackbar on Android or in an alert on iOS. When an add puts no
 tracks in, no screen shows a count, and only the screen that sent an add shows
-its count.
+its count. On Windows and Linux, a screen reader reads the count until the count
+starts to fade out.
 
 On macOS, Windows and Linux the now-playing bar runs along the bottom of the
 main window. The playing track's cover, title and second line are one button,

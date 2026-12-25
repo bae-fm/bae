@@ -161,6 +161,23 @@ async fn with_motion_off_the_badge_goes_when_its_time_is_up(_cx: &mut TestAppCon
     stage.finish();
 }
 
+#[gpui::test]
+async fn a_screen_reader_hears_the_badge_until_it_is_on_its_way_out(_cx: &mut TestAppContext) {
+    let mut stage = badge(false).await;
+    stage.window.activate_accessibility();
+    add(&stage, 3);
+    stage.cx.run_until_parked();
+    let read = stage.window.read_aria();
+    let words = read.iter().filter_map(|node| node["value"].as_str().or(node["label"].as_str()));
+    assert_eq!(words.collect::<Vec<_>>(), ["3"]);
+    stage.cx.executor().advance_clock(Duration::from_millis(1_400));
+    assert_eq!(counts(&mut stage), ["3"], "the badge is on its way out");
+    assert_eq!(stage.window.read_aria(), Vec::<serde_json::Value>::new());
+    stage.run_at(Duration::from_nanos(16_666_667), Duration::from_millis(300));
+    stage.settle();
+    stage.finish();
+}
+
 async fn one_addition(frame: Duration, budget: WorkBudget) {
     let mut stage = badge(false).await;
     add(&stage, 3);

@@ -9,7 +9,10 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{PlaybackStore, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
-    control::symbol, shot_elements::shot_text, view_work_counter::ViewWorkCounter, MotionSettings,
+    control::symbol,
+    shot_elements::{shot_text, unspoken},
+    view_work_counter::ViewWorkCounter,
+    MotionSettings,
 };
 use gpui::{
     div, ease_out_quint, point, px, A11ySubtreeBuilder, Animation, AnimationExt, App, Bounds,
@@ -91,6 +94,9 @@ impl Render for GpuiQueueAddBadge {
         let number: SharedString = self.strings.read(cx).integer(count.into()).into();
         let accent = theme.accent_colors();
         let ink = accent.on_fill;
+        // A badge on its way out says nothing to a screen reader.
+        let words = shot_text(number.clone(), cx);
+        let words = if leaving { unspoken(words) } else { words };
         let capsule = GpuiThemeTextStyle::CHIP
             .styled_div(true)
             .id("queue-add-badge")
@@ -104,8 +110,7 @@ impl Render for GpuiQueueAddBadge {
             .bg(accent.fill)
             .text_color(ink)
             .child(symbol("add.svg", GpuiThemeIcon::BADGE.symbol_size(), ink))
-            .child(shot_text(number.clone(), cx));
-        // A badge on its way out says nothing to a screen reader.
+            .child(words);
         let capsule = if leaving { capsule } else { capsule.role(Role::Label).aria_label(number) };
         if motion_off {
             return capsule.into_any_element();
