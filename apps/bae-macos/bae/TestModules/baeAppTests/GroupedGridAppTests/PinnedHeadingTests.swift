@@ -92,7 +92,7 @@ struct PinnedHeadingTests {
             try await run.clickAndSettle(card: card.title, then: .open)
             // Until the detail's top stands at the line the strip stands at.
             let opened = try #require(run.recording.passes().last)
-            let top = try Self.detail(in: opened).minY
+            let top = try #require(opened.detail).minY
             try await run.scroll(
                 by: (top - opened.visible.minY - Self.ring).rounded(.up)
             )
@@ -101,7 +101,7 @@ struct PinnedHeadingTests {
             let pass = try #require(run.recording.passes().last)
             let strip = try #require(pass.pinned)
             let point = CGPoint(x: strip.midX, y: strip.midY)
-            let detail = try Self.detail(in: pass)
+            let detail = try #require(pass.detail)
             #expect(detail.minY <= strip.minY + 0.5)
             #expect(detail.contains(point), "\(detail) leaves \(strip) bare")
             let sample = try #require(run.recording.samples().last)
@@ -142,14 +142,6 @@ struct PinnedHeadingTests {
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    /// The frame of the open album's detail in `facts`.
-    private static func detail(in facts: some GridFacts) throws -> CGRect {
-        try #require(
-            facts.slots.first { $0.key.hasPrefix("detail") }?.value,
-            "no detail is drawn"
-        )
     }
 
     /// How far to scroll from `pass` so that the next heading comes to the
