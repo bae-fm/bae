@@ -259,9 +259,7 @@ async fn an_import_waits_for_the_pick_that_replaced_a_refused_one(_cx: &mut Test
     stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
     stage.window.app.host.line.hold(PICK);
     stage.pick_a_pressing();
-    stage
-        .window
-        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+    pick_another_pressing(&mut stage);
     back(&mut stage);
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
     assert_eq!(stage.calls(PICK).len(), 1);
