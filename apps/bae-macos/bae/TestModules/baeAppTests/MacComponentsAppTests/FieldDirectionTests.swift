@@ -258,9 +258,10 @@ struct FieldDirectionTests {
     private func inkColumns(of field: NSTextField) throws -> Range<CGFloat> {
         let bitmap = try SnapshotTestSupport.bitmap(of: field)
         let scale = CGFloat(bitmap.pixelsWide) / field.bounds.width
-        let inked = (0..<bitmap.pixelsWide)
+        let inked = try (0..<bitmap.pixelsWide)
             .filter { x in
-                (0..<bitmap.pixelsHigh).contains { y in isInk(bitmap, x, y) }
+                try (0..<bitmap.pixelsHigh)
+                    .contains { y in try isInk(bitmap, x, y) }
             }
         let first = try #require(inked.first, "the field draws nothing")
         let last = try #require(inked.last)
@@ -277,9 +278,9 @@ struct FieldDirectionTests {
         let scale = CGFloat(bitmap.pixelsWide) / field.bounds.width
         let pixels =
             Int(columns.lowerBound * scale)..<Int(columns.upperBound * scale)
-        let inked = (0..<bitmap.pixelsHigh)
+        let inked = try (0..<bitmap.pixelsHigh)
             .filter { y in
-                pixels.contains { x in isInk(bitmap, x, y) }
+                try pixels.contains { x in try isInk(bitmap, x, y) }
             }
         let first = try #require(inked.first)
         let last = try #require(inked.last)
@@ -287,7 +288,11 @@ struct FieldDirectionTests {
     }
 
     /// A field draws no background, so each pixel that isn't clear is ink.
-    private func isInk(_ bitmap: NSBitmapImageRep, _ x: Int, _ y: Int) -> Bool {
-        (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1
+    private func isInk(
+        _ bitmap: NSBitmapImageRep,
+        _ x: Int,
+        _ y: Int
+    ) throws -> Bool {
+        try #require(bitmap.colorAt(x: x, y: y)).alphaComponent > 0.1
     }
 }

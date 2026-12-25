@@ -22,7 +22,7 @@ struct SaveNameFieldDirectionTests {
         let pattern: [BridgeSaveFilenamePiece] = [
             .value(value: .artist), .text(text: " - "), .value(value: .album),
         ]
-        try await withField(pattern) { _, field in
+        try await withField(pattern) { field in
             let fromLeft = try [4, 3, 2, 1, 0]
                 .map {
                     try field.characterBox(at: $0)
@@ -43,7 +43,7 @@ struct SaveNameFieldDirectionTests {
             count: 12
         )
         .flatMap { $0 }
-        try await withField(pattern) { _, field in
+        try await withField(pattern) { field in
             // Each line's top and the right edge of its rightmost character.
             var lines: [(top: CGFloat, right: CGFloat)] = []
             for offset in 0..<field.storage.length {
@@ -69,7 +69,7 @@ struct SaveNameFieldDirectionTests {
     /// Hosts the field with `pattern`, focused, in a right-to-left layout.
     private func withField(
         _ pattern: [BridgeSaveFilenamePiece],
-        _ body: (NSWindow, SaveNameFieldView) async throws -> Void
+        _ body: (SaveNameFieldView) async throws -> Void
     ) async throws {
         try await SnapshotTestSupport.withHostedWindow(
             SaveNameField(
@@ -89,7 +89,7 @@ struct SaveNameFieldDirectionTests {
             )
             #expect(window.makeFirstResponder(field))
             try await SnapshotTestSupport.settle(host)
-            try await body(window, field)
+            try await body(field)
         }
     }
 }
