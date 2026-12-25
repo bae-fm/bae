@@ -513,6 +513,44 @@ extension HostedInput {
         }
     }
 
+    /// Sends a wheel event that moves what is under `point` by `distance`,
+    /// both in `window`'s coordinates, and returns it. `phase` is the scroll
+    /// gesture's `CGScrollPhase`, nil for a wheel with no gesture. A `CGEvent`
+    /// made in the app carries no window, and `NSEvent` takes its location as
+    /// a point on the screen: the location is the point in the window's
+    /// coordinates, which `window.sendEvent` reads it as.
+    @discardableResult
+    static func sendScroll(
+        _ distance: CGSize,
+        at point: NSPoint,
+        in window: NSWindow,
+        phase: CGScrollPhase? = nil
+    ) throws -> NSEvent {
+        try autoreleasepool {
+            let primary = try #require(NSScreen.screens.first).frame
+            let wheel = try #require(
+                CGEvent(
+                    scrollWheelEvent2Source: nil,
+                    units: .pixel,
+                    wheelCount: 2,
+                    wheel1: Int32(-distance.height),
+                    wheel2: Int32(distance.width),
+                    wheel3: 0
+                )
+            )
+            wheel.location = CGPoint(x: point.x, y: primary.maxY - point.y)
+            if let phase {
+                wheel.setIntegerValueField(
+                    .scrollWheelEventScrollPhase,
+                    value: Int64(phase.rawValue)
+                )
+            }
+            let event = try #require(NSEvent(cgEvent: wheel))
+            window.sendEvent(event)
+            return event
+        }
+    }
+
     /// A mouse event at `point` in `window`, which it marks as pressed, or
     /// with no window for `nil`, at `point` as given.
     private static func mouseEvent(

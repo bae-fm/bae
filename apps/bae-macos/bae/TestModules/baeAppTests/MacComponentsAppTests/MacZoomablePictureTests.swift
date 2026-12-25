@@ -32,12 +32,13 @@ struct MacZoomablePictureTests {
             try await stage.settle()
             expect(stage.shown, at: zoomed.origin.moved(by: Self.move))
 
-            try stage.scroll(
-                at: middle,
-                by: CGSize(
+            try HostedInput.sendScroll(
+                CGSize(
                     width: -Self.move.width,
                     height: -Self.move.height
-                )
+                ),
+                at: middle,
+                in: stage.window
             )
             try await stage.settle()
             expect(stage.shown, at: zoomed.origin)
@@ -143,8 +144,7 @@ struct MacZoomablePictureTests {
             fake: answers
         ) { window, host in
             let zoom = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? ZoomScrollView }.first
+                host.firstDescendant(ofType: ZoomScrollView.self)
             )
             let stage = ZoomStage(
                 window: window,
@@ -230,27 +230,6 @@ private struct ZoomStage {
 
     func send(_ type: NSEvent.EventType, at point: CGPoint) throws {
         try HostedInput.sendPointer(type, at: point, in: window)
-    }
-
-    /// A scroll that moves what is under `point` by `distance`, in the
-    /// window's coordinates. A `CGEvent` made in the app carries no window,
-    /// and `NSEvent` takes its location as a point on the screen: the
-    /// location is the point in the window's coordinates, which
-    /// `window.sendEvent` reads it as.
-    func scroll(at point: CGPoint, by distance: CGSize) throws {
-        let primary = try #require(NSScreen.screens.first).frame
-        let wheel = try #require(
-            CGEvent(
-                scrollWheelEvent2Source: nil,
-                units: .pixel,
-                wheelCount: 2,
-                wheel1: Int32(-distance.height),
-                wheel2: Int32(distance.width),
-                wheel3: 0
-            )
-        )
-        wheel.location = CGPoint(x: point.x, y: primary.maxY - point.y)
-        window.sendEvent(try #require(NSEvent(cgEvent: wheel)))
     }
 
     /// The middle of the forward arrow, the arrow further to the right, in

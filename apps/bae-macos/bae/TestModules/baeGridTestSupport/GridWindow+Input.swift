@@ -69,38 +69,22 @@ extension GridWindow {
     /// The wheel turns the grid's scroll by `delta` points, down when
     /// positive, as a person's scroll gesture does: it begins, moves and
     /// ends when the person lifts off, which the app announces as the scroll
-    /// coming to rest. A `CGEvent` made in the app carries no window, and
-    /// `NSEvent` takes its location as a point on the screen: the location
-    /// is the point in the window's coordinates, which `window.sendEvent`
-    /// reads it as.
+    /// coming to rest.
     func scrollWheel(by delta: Double) async throws {
         let scrollView = try gridScrollView()
         let box = scrollView.convert(scrollView.bounds, to: nil)
-        let primary = try #require(NSScreen.screens.first).frame
         let before = recording.passes().last?.offset
-        let location = CGPoint(
-            x: box.midX,
-            y: primary.maxY - box.midY
-        )
-        for (phase, moved) in [(1, 0.0), (2, delta), (4, 0.0)] {
-            let wheel = try #require(
-                CGEvent(
-                    scrollWheelEvent2Source: nil,
-                    units: .pixel,
-                    wheelCount: 1,
-                    wheel1: Int32(-moved),
-                    wheel2: 0,
-                    wheel3: 0
-                )
+        let phases: [(CGScrollPhase, Double)] = [
+            (.began, 0), (.changed, delta), (.ended, 0),
+        ]
+        for (phase, moved) in phases {
+            let event = try HostedInput.sendScroll(
+                CGSize(width: 0, height: moved),
+                at: CGPoint(x: box.midX, y: box.midY),
+                in: window,
+                phase: phase
             )
-            wheel.location = location
-            wheel.setIntegerValueField(
-                .scrollWheelEventScrollPhase,
-                value: Int64(phase)
-            )
-            let event = try #require(NSEvent(cgEvent: wheel))
-            window.sendEvent(event)
-            if phase == 2 {
+            if phase == .changed {
                 // The grid draws a pass at the new offset.
                 try await Wait.until(
                     "the wheel at \(event.locationInWindow) of \(box) (event window \(String(describing: event.window?.windowNumber)), delta \(event.scrollingDeltaY), precise \(event.hasPreciseScrollingDeltas)) to move the grid from \(String(describing: before))",
