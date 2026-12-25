@@ -198,12 +198,16 @@ extension ImportPaneLookupTests {
             beforeCommand: findImport
         ) { run in
             #expect(run.calls("import.startImport").isEmpty)
-            #expect(run.app.line.handOnHeld(call: Self.listActionCall))
-            try await run.settled("the import to be asked for") {
-                run.calls("import.startImport").count == 1
+            let over = try await run.overBudget(
+                .importPane(.importOverJustConfirmedListAction),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                #expect(run.app.line.handOnHeld(call: Self.listActionCall))
             }
             try await run.settled()
             #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

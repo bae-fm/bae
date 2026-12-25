@@ -153,6 +153,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of an *Unlink* that a cancelled selection's *Skip*
     /// waited for.
     case cancelSelectionSkipOverUnlink
+    /// *Import* pressed as a list's command is confirmed, from core's held
+    /// answer to the command until the import is asked for.
+    case importOverJustConfirmedListAction
     /// *Combine as one release* over a selection, from core's answer to a
     /// write it waited for until core is asked to combine.
     case combineAfterPendingUnlink

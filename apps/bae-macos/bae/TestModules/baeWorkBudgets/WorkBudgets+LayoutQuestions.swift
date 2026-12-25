@@ -597,6 +597,7 @@ extension WorkBudgets {
         .importPane(.refuseImportOverStoppedListCommand): 0,
         .importPane(.refuseSelectionImportOverTwoUnlinks): 0,
         .importPane(.cancelSelectionSkipOverUnlink): 0,
+        .importPane(.importOverJustConfirmedListAction): 34,
         .importPane(.combineAfterPendingUnlink): 0,
         .importPane(.separateAfterPendingUnlink): 0,
         .importPane(.separateAfterFolderLeft): 0,
