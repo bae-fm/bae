@@ -172,6 +172,21 @@ async fn a_title_typed_after_a_command_is_written_after_it(_cx: &mut TestAppCont
     stage.finish();
 }
 
+/// What waits on a track's edit hears that it is stored only once core answered it.
+#[gpui::test]
+async fn a_track_edit_answers_once_core_stored_it(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    import_while_owed(&mut stage, "change_candidate_track", |stage| {
+        stage.window.input("Focus the track's title", |input| input.click("track-title-track-1"));
+        stage.type_text(" Two");
+    });
+
+    answer_owed_write(&mut stage, "change_candidate_track");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
 #[gpui::test]
 async fn an_import_waits_for_a_sheet_placement(_cx: &mut TestAppContext) {
     let mut stage = over(sheet_sides()).await;
