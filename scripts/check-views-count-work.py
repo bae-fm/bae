@@ -117,6 +117,7 @@ BODY_ONLY = {
     f"{APP}bae/MacSearchCardContainer.swift:MacSearchCardContainer": (
         ONE_COUNTED_VIEW
     ),
+    f"{APP}ReleaseEditing/MacPeoplePicker.swift:MacFoundPeople": MOVING_ROWS,
     f"{APP}ReleaseEditing/MacReleaseEditor.swift:ReleaseEditorActionControls": (
         ONE_COUNTED_VIEW
     ),

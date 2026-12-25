@@ -11,9 +11,10 @@ import SwiftUI
 /// its caller gives it, and the Add row only has words while there is
 /// something to add.
 ///
-/// The found rows are built as they come near the view, and rows that come or
-/// go above the view leave the ones in it where they were, as far as the
-/// caller gives each row the same id from one value to the next.
+/// The found rows are built as they come near the view. When rows come or go
+/// above the view, the top row stays where it was, as long as the caller marks
+/// each row `keptRow`, gives it the same id from one value to the next and
+/// advances `foundRevision`.
 ///
 /// It is the content of a `macPopover` that hangs from the middle of the
 /// bottom of what opens it. Its padding above the first row equals its
@@ -39,6 +40,8 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     /// The Add row's words, or `nil` for no Add row.
     let add: String?
     let onAdd: @MainActor () -> Void
+    /// Advances when the found rows change.
+    let foundRevision: @MainActor () -> UInt64
     @ViewBuilder
     let picked: Picked
     @ViewBuilder
@@ -53,6 +56,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         note: String?,
         add: String?,
         onAdd: @escaping @MainActor () -> Void,
+        foundRevision: @escaping @MainActor () -> UInt64,
         @ViewBuilder picked: () -> Picked,
         @ViewBuilder suggested: () -> Suggested,
         @ViewBuilder found: () -> Found
@@ -63,10 +67,14 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         self.note = note
         self.add = add
         self.onAdd = onAdd
+        self.foundRevision = foundRevision
         self.picked = picked()
         self.suggested = suggested()
         self.found = found()
     }
+
+    @State
+    private var keptRows = KeptRows()
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -81,7 +89,9 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     found
                 }
+                .scrollTargetLayout()
             }
+            .modifier(KeepsTopRow(rows: keptRows, revision: foundRevision))
             if let note {
                 Text(verbatim: note)
                     .themeText(.body)

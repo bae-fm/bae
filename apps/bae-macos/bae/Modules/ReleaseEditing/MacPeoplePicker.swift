@@ -65,7 +65,8 @@ struct MacPeoplePicker: View {
             fieldLabel: "Person",
             note: unreachableLine,
             add: addWords,
-            onAdd: addTypedPerson
+            onAdd: addTypedPerson,
+            foundRevision: { search?.list?.contentRevision ?? 0 }
         ) {
             ForEach(Array(credits.enumerated()), id: \.offset) {
                 index,
@@ -107,7 +108,9 @@ struct MacPeoplePicker: View {
                 failureNotice(error)
             }
             if let list = search?.list {
-                libraryPeople(list)
+                MacFoundPeople(list: list) { person in
+                    pick(person, replacing: nil)
+                }
             }
             if !typedName.isEmpty {
                 catalogPeople
@@ -131,57 +134,6 @@ struct MacPeoplePicker: View {
         .countsLayout(countsBody)
     }
 
-    /// The people of `list`, a row for each of its positions.
-    private func libraryPeople(_ list: ArtistSearchList) -> some View {
-        // Read here, so that each delivery gives the rows their ids again.
-        let delivered = list.delivered
-        let places = (0..<list.positionCount).lazy
-            .map { position in
-                FoundPlace(
-                    position: position,
-                    id: delivered?.row(at: position)
-                        .map { .person(list.loadEpoch, $0.id) }
-                        ?? .unread(list.loadEpoch, position)
-                )
-            }
-        return ForEach(places) { place in
-            foundPerson(list.row(at: place.position))
-                .readTaskOnAppearance(
-                    id: RowLoadID(
-                        epoch: list.loadEpoch,
-                        index: place.position
-                    )
-                ) {
-                    await list.holdPage(containing: place.position)
-                }
-        }
-    }
-
-    /// One person the search found: their picture and name, and the other
-    /// name the search matched, if it matched one, else what MusicBrainz says
-    /// of them; a row whose page has not answered yet is the loading row.
-    private func foundPerson(_ result: BridgeArtistSearchResult?)
-        -> some View
-    {
-        MacLibraryRowButton(
-            picture: result?.image,
-            title: result?.artist.name,
-            subtitle: result?.matchedOtherName
-                .map {
-                    String(
-                        localized: "Also known as \($0)",
-                        comment:
-                            "Second line of a found person: the other name the search matched"
-                    )
-                } ?? result?.says?.line,
-            chevron: true,
-            loading: result == nil,
-            action: {
-                if let result { pick(result.artist, replacing: nil) }
-            }
-        )
-    }
-
     /// The people the catalogs found that the library doesn't hold, drawn as
     /// the library's are, or the loading row until the catalogs answer; why
     /// their read failed in their place.
@@ -203,6 +155,7 @@ struct MacPeoplePicker: View {
                         chevron: true,
                         action: { pickCataloged(person) }
                     )
+                    .keptRow(id: person.found.recordId)
                 }
             }
         }
@@ -303,17 +256,75 @@ struct MacPeoplePicker: View {
     }
 }
 
+/// The people of the library that the search found, a row for each position of
+/// its list. The rows are a view of their own, so that a delivery redraws them
+/// and leaves the dropdown around them as it is.
+private struct MacFoundPeople: View {
+    @CountsBody(MacFoundPeople.self)
+    private var countsBody
+
+    let list: ArtistSearchList
+    /// Credit the person whose row the person clicks.
+    let onPick: (BridgeExistingPerson) -> Void
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        // Read here, so that each delivery gives the rows their ids again.
+        let delivered = list.delivered
+        let places = (0..<list.positionCount).lazy
+            .map { position -> FoundPlace in
+                let load = RowLoadID(epoch: list.loadEpoch, index: position)
+                return FoundPlace(
+                    load: load,
+                    id: delivered?.row(at: position)
+                        .map { .person(load.epoch, $0.id) } ?? .unread(load)
+                )
+            }
+        ForEach(places) { place in
+            row(list.row(at: place.load.index))
+                .keptRow(id: place.id)
+                .readTaskOnAppearance(id: place.load) {
+                    await list.holdPage(containing: place.load.index)
+                }
+        }
+    }
+
+    /// One person the search found: their picture and name, and the other
+    /// name the search matched, if it matched one, else what MusicBrainz says
+    /// of them; a row whose page has not answered yet is the loading row.
+    private func row(_ result: BridgeArtistSearchResult?) -> some View {
+        MacLibraryRowButton(
+            picture: result?.image,
+            title: result?.artist.name,
+            subtitle: result?.matchedOtherName
+                .map {
+                    String(
+                        localized: "Also known as \($0)",
+                        comment:
+                            "Second line of a found person: the other name the search matched"
+                    )
+                } ?? result?.says?.line,
+            chevron: true,
+            loading: result == nil,
+            action: {
+                if let result { onPick(result.artist) }
+            }
+        )
+    }
+}
+
 /// A position of the search's list. Its row is identified by the person there,
-/// so that the dropdown keeps the row on top in place when a person arrives
-/// above it.
+/// so that the dropdown can keep that person in place when another arrives
+/// above them.
 private struct FoundPlace: Identifiable {
     enum RowID: Hashable {
         case person(LoadEpoch, String)
         /// A position whose row the list hasn't read.
-        case unread(LoadEpoch, Int)
+        case unread(RowLoadID)
     }
 
-    let position: Int
+    let load: RowLoadID
     let id: RowID
 }
 

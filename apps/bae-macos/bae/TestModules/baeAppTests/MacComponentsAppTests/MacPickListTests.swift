@@ -13,7 +13,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The pick list's found rows (spec §2.3, *Long lists*): a long search builds
+/// The pick list's found rows (spec §9.2, *Long lists*): a long search builds
 /// the rows near its view, and a row that arrives above them leaves them where
 /// they were.
 @MainActor
@@ -51,19 +51,25 @@ struct MacPickListTests {
         }
     }
 
-    private func pickList(_ rows: [Int], drawn: Drawn) -> some View {
+    private func pickList(
+        _ rows: [Int],
+        revision: UInt64 = 0,
+        drawn: Drawn
+    ) -> some View {
         MacPickList(
             query: .constant(""),
             placeholder: "Find a thing, or type a new name",
             fieldLabel: "Thing",
             note: nil,
             add: nil,
-            onAdd: {}
+            onAdd: {},
+            foundRevision: { revision }
         ) {
         } suggested: {
         } found: {
             ForEach(rows, id: \.self) { number in
                 FoundRow(number: number, drawn: drawn)
+                    .keptRow(id: number)
             }
         }
         .frame(
@@ -123,8 +129,11 @@ struct MacPickListTests {
             // Halfway down row 7, so row 8 is the first whole one.
             try await scroll(host, to: 7.5 * Self.rowHeight)
             let before = try #require(drawn.tops[8])
+            // A row arrives above and the last one leaves, as when a list
+            // that reads a window of its rows gets a new one.
             host.rootView.content = pickList(
-                [200] + Array(0..<200),
+                [200] + Array(0..<199),
+                revision: 1,
                 drawn: drawn
             )
             try await SnapshotTestSupport.settle(host)
@@ -132,7 +141,7 @@ struct MacPickListTests {
         }
     }
 
-    fileprivate static func person(_ number: Int) -> BridgeArtistSearchResult {
+    private static func person(_ number: Int) -> BridgeArtistSearchResult {
         BridgeArtistSearchResult(
             artist: BridgeExistingPerson(
                 personId: "person-\(number)",
@@ -155,92 +164,71 @@ struct MacPickListTests {
             .map { $0.center(in: window).y }
     }
 
-    /// A search's list that answers the people a test sends it.
-    private struct AnsweringSearch {
-        let rows = Feed<ListViewDelivery<BridgeArtistSearchResult>>()
-        let counts = Feed<LibraryListCount>()
-
-        var queries: BridgeListQueries<BridgeArtistSearchResult> {
-            BridgeListQueries(
-                view: { [rows] _, _ in
-                    ListViewQuery(
-                        setVisible: { _, _ in },
-                        values: PulledValues(read: {
-                            ListViewAnswer(window: try await rows.next())
-                        })
-                    )
-                },
-                count: { [counts] in
-                    PulledValues(read: { try await counts.next() })
-                }
-            )
-        }
-
-        @MainActor
-        func answer(_ numbers: [Int]) {
-            rows.emit(
-                ListViewDelivery(
-                    start: 0,
-                    rows: numbers.map(MacPickListTests.person)
-                )
-            )
-            counts.emit(
-                LibraryListCount(
-                    rows: UInt64(numbers.count),
-                    items: UInt64(numbers.count),
-                    extra: .library(.none)
-                )
-            )
-        }
-    }
-
-    @Test("a person who arrives above the picker's rows leaves them still")
-    func aPersonWhoArrivesAboveLeavesThePickersRowsStill() async throws {
-        let search = AnsweringSearch()
-        let queries = search.queries
-        let clock = ManualClock()
-        let picker = MacPeoplePicker(
+    /// The artist picker over `handle`, with "Person" typed.
+    private func peoplePicker(
+        over handle: FakeAppHandle,
+        clock: ManualClock
+    ) -> some View {
+        let library = Library(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        return MacPeoplePicker(
             field: nil,
-            artistSearch: { _ in queries },
+            artistSearch: library.artistSearch,
             query: "Person",
             onChange: { _ in },
             onClose: {}
         )
         .environment(\.debounceClock, DebounceClock(clock))
-        .environment(
-            PersonSources(catalogPeople: { _ in .fixed(.searching) })
-        )
+        .environment(PersonSources(handle: handle, unanswered: nil))
         .environment(ImageStore(fetchLibraryImageBytes: { _, _ in nil }))
         .frame(
             width: Self.size.width,
             height: Self.size.height,
             alignment: .top
         )
+    }
+
+    @Test("a person who arrives above the picker's rows leaves them still")
+    func aPersonWhoArrivesAboveLeavesThePickersRowsStill() async throws {
+        let found = (0..<200).map(Self.person)
+        var people = FakePeopleState()
+        people.artistMatches = ["Person": found]
+        people.catalogPeople = ["Person": .success(.searching)]
+        let line = OwedAnswers()
+        let handle = FakeAppHandle(line: line, people: people)
+        let clock = ManualClock()
         try await SnapshotTestSupport.withHostedWindow(
-            picker,
-            size: Self.size
+            peoplePicker(over: handle, clock: clock),
+            size: Self.size,
+            fake: line
         ) { window, host in
-            // The search's pause and the catalogs', which the loading row
-            // stands for.
+            // The search's pause and the catalogs', whose answer is the
+            // loading row.
             await clock.untilSleeps(begun: 2)
             clock.advance(by: .milliseconds(500))
-            search.answer(Array(0..<200))
-            try await Wait.untilLaidOut(host) {
+            try await Wait.untilSettled(window: window, fake: line) {
                 try top(of: "Person 0", in: window) != nil
             }
-            try await SnapshotTestSupport.settle(host)
             let scroll = try #require(
                 host.firstDescendant(ofType: NSScrollView.self)
             )
             // The library's people arrived above the catalogs' loading row,
             // and the list still shows the first of them.
             #expect(scroll.contentView.bounds.origin.y == 0)
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: 300))
-            scroll.reflectScrolledClipView(scroll.contentView)
-            try await SnapshotTestSupport.settle(host)
+            #expect(try top(of: "Person 199", in: window) == nil)
+            try await self.scroll(host, to: 300)
+            try await Wait.untilSettled(window: window, fake: line)
             let before = try #require(try top(of: "Person 8", in: window))
-            search.answer([200] + Array(0..<200))
-            try await SnapshotTestSupport.settle(host)
+            let height = try #require(scroll.documentView).frame.height
+            handle.fakePeople.publishArtistMatches(
+                [Self.person(200)] + found,
+                for: "Person"
+            )
+            try await Wait.untilSettled(window: window, fake: line)
+            #expect(try #require(scroll.documentView).frame.height > height)
             #expect(try top(of: "Person 8", in: window) == before)
         }
     }

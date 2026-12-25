@@ -72,7 +72,8 @@ extension ShotScene {
                     fieldLabel: "Thing",
                     note: note,
                     add: add,
-                    onAdd: {}
+                    onAdd: {},
+                    foundRevision: { 0 }
                 ) {
                     ForEach(picked, id: \.self) { name in
                         MacLibraryRow(

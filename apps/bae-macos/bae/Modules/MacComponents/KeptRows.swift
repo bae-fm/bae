@@ -1,0 +1,103 @@
+import SwiftUI
+
+/// The built rows of a lazy scroll view and where each stands in it, so that
+/// the scroll view can keep its top row in place. A lazy stack keeps the place
+/// by itself only when a change adds rows above and removes none, and a list
+/// that reads a window of its rows removes some as others arrive.
+@MainActor
+final class KeptRows {
+    private struct Row {
+        var frame: CGRect
+        /// Scroll `position` to the row, by the identity its `ForEach` gives
+        /// it.
+        let scroll:
+            (_ position: inout ScrollPosition, _ anchor: UnitPoint) -> Void
+    }
+
+    private var rows: [AnyHashable: Row] = [:]
+    /// The scroll view's height.
+    var viewport: CGFloat = 0
+
+    func place<ID: Hashable & Sendable>(_ id: ID, at frame: CGRect) {
+        rows[id] = Row(frame: frame) { position, anchor in
+            position.scrollTo(id: id, anchor: anchor)
+        }
+    }
+
+    func remove(_ id: some Hashable) {
+        rows[id] = nil
+    }
+
+    /// Scroll so that the row on top stays where it is, or nowhere if that
+    /// row is gone.
+    func keepTopRow(_ position: inout ScrollPosition) {
+        guard
+            let top = rows.values.first(where: {
+                $0.frame.minY <= 0 && $0.frame.maxY > 0
+            })
+        else { return }
+        // `scrollTo` lines up the point `anchor.y` of the row with the point
+        // `anchor.y` of the view, so the row's top lands at `anchor.y` times
+        // the difference of their heights.
+        let free = viewport - top.frame.height
+        top.scroll(
+            &position,
+            UnitPoint(x: 0, y: free == 0 ? 0 : top.frame.minY / free)
+        )
+    }
+}
+
+extension EnvironmentValues {
+    @Entry
+    fileprivate var keptRows: KeptRows?
+}
+
+extension View {
+    /// Mark a row that a scroll view can keep in place. `id` is the identity
+    /// the row's `ForEach` gives it.
+    public func keptRow(id: some Hashable & Sendable) -> some View {
+        modifier(KeptRow(id: id))
+    }
+}
+
+private struct KeptRow<ID: Hashable & Sendable>: ViewModifier {
+    let id: ID
+
+    @Environment(\.keptRows)
+    private var rows
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .scrollView)
+            } action: {
+                rows?.place(id, at: $0)
+            }
+            .onDisappear { rows?.remove(id) }
+    }
+}
+
+/// Keeps the top one of the scroll view's `keptRow`s where it is each time
+/// `revision` changes. Only this modifier reads the revision and the scroll
+/// position, so neither redraws the view around the scroll view.
+struct KeepsTopRow: ViewModifier {
+    let rows: KeptRows
+    let revision: @MainActor () -> UInt64
+
+    @State
+    private var position = ScrollPosition()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.keptRows, rows)
+            .scrollPosition($position)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                rows.viewport = $0
+            }
+            .onChange(of: revision()) {
+                rows.keepTopRow(&position)
+            }
+    }
+}

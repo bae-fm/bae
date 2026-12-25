@@ -36,6 +36,7 @@ bae_swift_library(
         "HostingTableCell.swift",
         "IconHoverButtonStyle.swift",
         "ImportPercentBar.swift",
+        "KeptRows.swift",
         "LayerClock.swift",
         "LayoutDirection+ParagraphStyle.swift",
         "LightboxImageLoad.swift",
