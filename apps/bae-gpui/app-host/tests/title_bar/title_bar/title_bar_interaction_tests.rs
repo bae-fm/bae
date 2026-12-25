@@ -245,6 +245,8 @@ impl Bar {
         })
         .await;
         let mut layers = layers;
+        // A person's window opens at this size, on a display with room for it.
+        layers.component.input.resize(MainWindow::DEFAULT_SIZE);
         layers.component.app.also_await(move |_| unanswered.value());
         layers.component.app.settle().unwrap();
         Self { layers, host, sync, ui, library: opened, asked }
