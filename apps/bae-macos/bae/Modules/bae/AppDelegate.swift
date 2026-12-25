@@ -362,7 +362,7 @@ extension AppDelegate {
             baeAppLogger.debug(
                 "Library open superseded before it could land; skipping"
             )
-        case .failed(let error):
+        case .failed(let error, let cleanup):
             let next = AppScreen.afterFailedOpen(
                 libraryId: libraryId,
                 from: error
@@ -370,7 +370,11 @@ extension AppDelegate {
             switch next {
             case .home:
                 screen = next
-                loadError = LoadError(openOf: libraryId, failedWith: error)
+                showFailedOpen(
+                    of: libraryId,
+                    failedWith: error,
+                    cleanup: cleanup
+                )
             case .resetUnfinished(let unfinished):
                 // Finishing needs nothing from the person, and only it opens
                 // the library.
@@ -380,6 +384,34 @@ extension AppDelegate {
                 // itself.
                 screen = next
             }
+        }
+    }
+
+    /// Show why the open of `libraryId` failed: in Activity over the library
+    /// still open, else on the welcome. `cleanup`, why closing what the open
+    /// had acquired failed as well, shows in an alert on the welcome. Over an
+    /// open library it shows only when the open's failure has nothing to show:
+    /// cancellation or shutdown ended the open.
+    private func showFailedOpen(
+        of libraryId: String,
+        failedWith error: Error,
+        cleanup: Error?
+    ) {
+        let failure = LoadError(openOf: libraryId, failedWith: error)
+        if appService != nil {
+            loadError =
+                failure
+                ?? cleanup.flatMap {
+                    LoadError(openOf: libraryId, failedWith: $0)
+                }
+            return
+        }
+        loadError = failure
+        if let cleanup {
+            uiStore.showError(
+                cleanup,
+                title: localizedCoreString("ui.library_close.title")
+            )
         }
     }
 

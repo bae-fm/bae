@@ -4337,7 +4337,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_failed_dev_reset_shows_why_on_the_welcome",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_copies_discovery_details",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_dismisses_discovery_details",
-    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_fails_with_the_settings_and_the_close_failures",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_keeps_the_open_library_through_a_failed_switch",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_created_library_before_closing_the_open_one",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_launchs_folder_after_a_cancelled_quit",

@@ -57,7 +57,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// Says that closing a library failed, over whatever the window shows next.
     pub(super) fn report_close_failure(&mut self, error: &BridgeError, cx: &mut Context<Self>) {
         let strings = self.strings.read(cx);
-        let title = text!(strings, Core, "ui.gpui.library_close.title").into_owned();
+        let title = text!(strings, Core, "ui.library_close.title").into_owned();
         // A cancelled close has no line, so it shows nothing.
         self.alert_failure(self.window.window_id(), error, Some(title), cx);
     }

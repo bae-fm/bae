@@ -60356,11 +60356,11 @@ da = "Du mister de ændringer på denne computer, som ikke er synkroniseret."
 nb = "Du mister endringene på denne datamaskinen som ikke er synkronisert."
 fi = "Menetät tämän tietokoneen muutokset, joita ei ole synkronoitu."
 
-[messages."ui.gpui.library_close.title"]
+[messages."ui.library_close.title"]
 comment = "The app ended a library session and encountered an error while closing it."
 value = "Could not close the library"
 
-[messages."ui.gpui.library_close.title".translations]
+[messages."ui.library_close.title".translations]
 es = "No se pudo cerrar la biblioteca"
 fr = "Impossible de fermer la bibliothèque"
 de = "Die Mediathek konnte nicht geschlossen werden"

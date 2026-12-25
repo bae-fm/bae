@@ -9528,11 +9528,15 @@ open and shows the failure over it, in Activity. A locked keychain instead
 shows the locked screen until the library is tried again (§9.1). Asking for the
 library that is already open shows it again and opens nothing.
 
-When reading a library's initial settings fails, the app closes that library
-and shows the settings failure. With no other library open, Details also shows
-a failure during that close, and Retry repeats the original open request when
-the cause allows it. If cancellation or shutdown ends the settings read and
-the close fails, the app shows the close failure.
+When reading a library's initial settings fails, the Mac, iOS, Windows and
+Linux apps close that library and show the settings failure. With no other
+library open, Retry repeats the original open request when the cause allows it,
+and when the close fails too, an alert also shows the close's failure. The Mac,
+Windows and Linux apps title that alert *Could not close the library*. With
+another library open, the screen doesn't show the failure of that close. If
+cancellation or shutdown ends the settings read and the close fails, the app
+shows the close's failure. When a newer open cancels this one, the app doesn't
+show the close's failure.
 
 On Windows and Linux, closing the main window and *Quit bae* do the same: bae
 saves the playing place, shows closing progress and then quits. The *Settings*

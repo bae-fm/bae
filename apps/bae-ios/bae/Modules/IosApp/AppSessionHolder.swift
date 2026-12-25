@@ -287,11 +287,14 @@ public final class AppSessionHolder {
                         line: localizedCoreString("core.error.keyring.locked")
                     )
                 )
-            case .failed(let error):
+            case .failed(let error, let cleanup):
                 logger.error(
                     "Failed to open the restored library: \(String(reflecting: error))"
                 )
-                showFailedBootstrappedOpen(libraryId, DisplayError(error))
+                showFailedBootstrappedOpen(
+                    libraryId,
+                    reportFailedOpen(error, cleanup: cleanup)
+                )
             }
         }
     }
@@ -408,7 +411,7 @@ extension AppSessionHolder {
             )
         case .superseded:
             logger.debug("Library open superseded before it could land")
-        case .failed(let error):
+        case .failed(let error, let cleanup):
             logger.error(
                 "Failed to open \(libraryId): \(String(reflecting: error))"
             )
@@ -420,9 +423,30 @@ extension AppSessionHolder {
             case BridgeOpenError.DeletionUnfinished(let error):
                 showFailedOpen(libraryId, DisplayError(error), offer: .finishRemoval)
             default:
-                showFailedOpen(libraryId, DisplayError(error), offer: .nothing)
+                showFailedOpen(
+                    libraryId,
+                    reportFailedOpen(error, cleanup: cleanup),
+                    offer: .nothing
+                )
             }
         }
+    }
+
+    /// Give what a failed open's screen shows: why the open failed, or why
+    /// closing what it had acquired failed when the open's failure has nothing
+    /// to show. With no library open, this also raises the alert of the
+    /// close's failure when the screen shows the open's.
+    private func reportFailedOpen(
+        _ error: Error,
+        cleanup: Error?
+    ) -> DisplayError? {
+        let failure = DisplayError(error)
+        let closeFailed = cleanup.flatMap { DisplayError($0) }
+        guard let failure else { return closeFailed }
+        if current == nil, let closeFailed {
+            closeFailure = closeFailed
+        }
+        return failure
     }
 
     /// What the app offers after a failed open, as core's failure says.

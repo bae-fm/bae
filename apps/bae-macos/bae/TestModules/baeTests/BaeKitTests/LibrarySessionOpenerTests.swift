@@ -156,13 +156,52 @@ struct LibrarySessionOpenerTests {
         ) { waiter.record($0) }
         let outcome = await waiter.value()
 
-        guard case .failed(let error) = outcome else {
+        guard case .failed(let error, cleanup: nil) = outcome else {
             Issue.record(
                 "a failed outbox seed should yield .failed, got \(outcome)"
             )
             return
         }
         #expect(error is SeedError)
+        #expect(handle.didClose)
+    }
+
+    @Test("a failed settings read and a failed close are both kept")
+    func librarySessionFailsWithTheSettingsAndTheCloseFailures() async {
+        let settings = BridgeError.Diagnostic(
+            category: .config,
+            detail: "the settings are broken"
+        )
+        let close = BridgeError.Diagnostic(
+            category: .internal,
+            detail: "the library stays open"
+        )
+        let handle = FakeHandle(
+            config: makeConfig(),
+            outbox: .failure(settings),
+            closeFailure: close
+        )
+        let opener = TestOpener(
+            makeHandle: { _, _ in handle },
+            makeService: { _, _, _ in
+                Issue.record("makeService must not run when the read fails")
+                fatalError("unreachable")
+            }
+        )
+
+        let waiter = OutcomeWaiter()
+        opener.open(
+            libraryId: "lib-4",
+            progress: host.openProgress()
+        ) { waiter.record($0) }
+        let outcome = await waiter.value()
+
+        guard case .failed(let error, let cleanup) = outcome else {
+            Issue.record("the open should fail, got \(outcome)")
+            return
+        }
+        #expect(error as? BridgeError == settings)
+        #expect(cleanup as? BridgeError == close)
         #expect(handle.didClose)
     }
 
@@ -237,14 +276,18 @@ extension LibrarySessionOpenerTests {
 private final class FakeHandle: LibrarySessionHandle, @unchecked Sendable {
     let config: BridgeConfig
     let outbox: Result<Bool, any Error>
+    /// What `closeLibrary` fails with, none for a close that succeeds.
+    let closeFailure: (any Error)?
     private let closeFlag = Flag()
 
     init(
         config: BridgeConfig,
-        outbox: Result<Bool, any Error> = .success(false)
+        outbox: Result<Bool, any Error> = .success(false),
+        closeFailure: (any Error)? = nil
     ) {
         self.config = config
         self.outbox = outbox
+        self.closeFailure = closeFailure
     }
 
     var didClose: Bool { closeFlag.isSet }
@@ -255,6 +298,7 @@ private final class FakeHandle: LibrarySessionHandle, @unchecked Sendable {
     }
     func closeLibrary(closing _: BridgeLibraryClosing?) throws {
         closeFlag.set()
+        if let closeFailure { throw closeFailure }
     }
 }
 

@@ -61,7 +61,9 @@ public final class LibrarySessionOpener<
         case opened(Service)
         case keychainLocked
         case superseded
-        case failed(Error)
+        /// Why the open failed. `cleanup` is why closing the library that the
+        /// open had acquired failed as well.
+        case failed(Error, cleanup: Error?)
     }
 
     private let makeHandle:
@@ -117,12 +119,18 @@ public final class LibrarySessionOpener<
                             .opened(self.makeService(handle, config, seed))
                         )
                     }
+                    catch is CancellationError {
+                        _ = await Self.close(handle)
+                        onOutcome(.superseded)
+                    }
                     catch {
                         logger.error("Failed to seed library: \(error)")
-                        try await DetachedWork.run {
-                            try handle.closeLibrary(closing: nil)
-                        }
-                        throw error
+                        let cleanup = await Self.close(handle)
+                        onOutcome(
+                            Task.isCancelled
+                                ? .superseded
+                                : .failed(error, cleanup: cleanup)
+                        )
                     }
                 }
                 catch is CancellationError {
@@ -135,11 +143,28 @@ public final class LibrarySessionOpener<
                     onOutcome(.keychainLocked)
                 }
                 catch {
-                    onOutcome(.failed(error))
+                    onOutcome(.failed(error, cleanup: nil))
                 }
             }
         }
     }
 
     public func cancel() { slot.cancel() }
+
+    /// Close the library of an open that makes no service, and give why the
+    /// close failed, none when it succeeded.
+    private static func close(_ handle: Handle) async -> Error? {
+        do {
+            try await DetachedWork.run {
+                try handle.closeLibrary(closing: nil)
+            }
+            return nil
+        }
+        catch {
+            logger.error(
+                "Could not close the library that did not open: \(error)"
+            )
+            return error
+        }
+    }
 }
