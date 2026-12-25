@@ -1,3 +1,4 @@
+use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference, BridgeCastReceiver, BridgeConfig, BridgeError,
     BridgeErrorCategory, BridgeListedCastReceiver, BridgeRendererKind,
@@ -81,7 +82,7 @@ async fn enabling_pauses_enables_the_countdown(_cx: &mut TestAppContext) {
     assert_eq!(settings.writes("set_pause_between_sides"), ["true"]);
     assert_eq!(settings.node("Switch", "Pause between sides and discs")["aria"]["toggled"], "True");
     let countdown = settings.node("ComboBox", "Resume automatically");
-    assert_ne!(countdown["aria"]["disabled"], true, "{countdown}");
+    assert!(takes_clicks(&countdown), "{countdown}");
     settings.finish();
 }
 
