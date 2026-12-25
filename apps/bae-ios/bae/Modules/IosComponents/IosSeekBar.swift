@@ -127,6 +127,8 @@ final class IosSeekBarView: UIView {
             label.textColor = UIColor(Theme.textSecondary)
             addSubview(label)
         }
+        // Set both sides: the natural alignment follows the app's language.
+        elapsed.textAlignment = .left
         left.textAlignment = .right
         slider.onIncrement = { [weak self] in self?.adjust(by: Self.adjustStep) }
         slider.onDecrement = { [weak self] in self?.adjust(by: -Self.adjustStep) }

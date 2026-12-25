@@ -137,6 +137,7 @@ public struct IosFullPlayer: View {
         HStack(spacing: 0) {
             Spacer(minLength: 0)
             Self.button("backward.fill", Text("Previous"), action: actions.previous)
+                .accessibilitySortPriority(2)
             Spacer(minLength: 0)
             Button(action: actions.playPause) {
                 Group {
@@ -157,10 +158,16 @@ public struct IosFullPlayer: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
             .accessibilityValue(isWaiting ? Text("Downloading the track…") : Text(verbatim: ""))
+            .accessibilitySortPriority(1)
             Spacer(minLength: 0)
             Self.button("forward.fill", Text("Next"), action: actions.next)
             Spacer(minLength: 0)
         }
+        // On a screen laid out from right to left VoiceOver would read this row
+        // from Next to Previous, so the row is a container that it reads by
+        // the buttons' priorities.
+        .accessibilityElement(children: .contain)
+        .keepsPlaybackDirection()
     }
 
     @ViewBuilder
@@ -182,6 +189,7 @@ public struct IosFullPlayer: View {
                         -(ThemeSize.hitTarget - IosVolumeSlider.thickness) / 2
                     )
             }
+            .keepsPlaybackDirection()
         case .setOn(let receiver):
             Text("Volume is set on \(receiver)")
                 .themeText(.detail)

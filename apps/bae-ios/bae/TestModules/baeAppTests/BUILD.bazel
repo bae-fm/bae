@@ -44,6 +44,7 @@ bae_ios_swift_test_library(
         "PersonPageFixture.swift",
         "PersonPageTests.swift",
         "PinningTests.swift",
+        "PlaybackDirectionTests.swift",
         "PlaybackScreenTests.swift",
         "PlayerInteractionTests.swift",
         "PlaylistDeleteFailureStaysInViewTests.swift",

@@ -8486,10 +8486,11 @@ the reader. A track's load, or a load at a saved position, fetches first the
 window its decode reads first.
 
 Playback controls follow time and level, not text. In Arabic and Hebrew, on the
-Mac, Windows and Linux apps, the transport, a seek bar with its times, and the
-volume run from the left as in other languages, and the rows around them run
-from the right. On the Mac, screen readers read the transport from Previous to
-Next there too.
+Mac, iPhone, Windows and Linux apps, the transport, a seek bar with its times,
+and the volume run from the left as in other languages, and the rows around them
+run from the right. The Play and Next of the iOS mini player keep their order
+too. On the Mac and iPhone, screen readers read the transport from Previous to
+Next there too, and the mini player's Play before its Next.
 
 The seek bar never leaves the player. On a Mac, VoiceOver reads the window's
 title bar, then its content, then the side pane when it is open, then the

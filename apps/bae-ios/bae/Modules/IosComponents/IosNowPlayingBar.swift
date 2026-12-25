@@ -113,39 +113,45 @@ public struct IosNowPlayingBar: View {
         HStack(spacing: ThemeSpace.related) {
             info
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onPlayPause) {
-                Color.clear
-                    .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
-            // The spinner or the icon is drawn over the button, so that the
-            // spinner is the progress bar Loading of its own, not a part of
-            // the button, and VoiceOver reads it after Pause, as the board
-            // lists them.
-            .overlay {
-                if isWaiting {
-                    IosSpinner()
-                        .allowsHitTesting(false)
-                        .accessibilitySortPriority(-1)
+            HStack(spacing: ThemeSpace.related) {
+                Button(action: onPlayPause) {
+                    Color.clear
+                        .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                        .contentShape(.rect)
                 }
-                else {
-                    Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .buttonStyle(.plain)
+                .accessibilityLabel(isPlaying || isWaiting ? Text("Pause") : Text("Play"))
+                // The spinner or the icon is drawn over the button, so that the
+                // spinner is the progress bar Loading of its own, not a part of
+                // the button, and VoiceOver reads it after Pause, as the board
+                // lists them.
+                .overlay {
+                    if isWaiting {
+                        IosSpinner()
+                            .allowsHitTesting(false)
+                            .accessibilitySortPriority(-1)
+                    }
+                    else {
+                        Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                            .themeIcon(.large)
+                            .accessibilityHidden(true)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                Button(action: onNext) {
+                    Image(systemName: "forward.fill")
                         .themeIcon(.large)
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
+                        .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
+                        .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Next"))
             }
+            // A container of their own, so that VoiceOver reads Play before
+            // Next on a screen laid out from right to left too.
             .accessibilityElement(children: .contain)
-            Button(action: onNext) {
-                Image(systemName: "forward.fill")
-                    .themeIcon(.large)
-                    .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("Next"))
+            .keepsPlaybackDirection()
         }
         .foregroundStyle(Theme.textPrimary)
         .padding(ThemeSpace.related)
