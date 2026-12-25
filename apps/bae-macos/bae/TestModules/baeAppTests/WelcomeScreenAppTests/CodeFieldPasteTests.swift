@@ -55,12 +55,9 @@ struct CodeFieldPasteTests {
         let window: NSWindow
         let host: NSView
 
-        /// Pastes `text` as Paste does, from a pasteboard of the test's own.
+        /// Pastes `text` and waits for the field to show what it took.
         func paste(_ text: String) async throws {
-            let pasteboard = NSPasteboard.withUniqueName()
-            defer { pasteboard.releaseGlobally() }
-            pasteboard.setString(text, forType: .string)
-            #expect(editor.readSelection(from: pasteboard, type: .string))
+            try HostedInput.paste(text, into: editor)
             try await SnapshotTestSupport.settle(host)
         }
 

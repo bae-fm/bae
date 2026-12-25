@@ -43,6 +43,12 @@ public struct MacPortField: View {
         invalid = false
     }
 
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
+    /// Shows the person the bug of a rewrite that lost their edit.
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
+
     /// The most digits a port has.
     private static let digits = 5
 
@@ -52,11 +58,6 @@ public struct MacPortField: View {
         let text = widest.size(withAttributes: [.font: ThemeText.body.nsFont])
         return ceil(text.width) + 2 * ThemeSpace.fieldInset + 4
     }()
-
-    /// What typing leaves of the text: the first five digits.
-    private static func digitsOnly(_ text: String) -> String {
-        text.asciiDigits(upTo: digits)
-    }
 
     public var body: some View {
         field
@@ -75,15 +76,18 @@ public struct MacPortField: View {
                 value: value,
                 fillsWidth: true,
                 invalid: invalid,
-                kind: .plain(filter: Self.digitsOnly),
+                kind: .digits(upTo: Self.digits),
                 onCommit: onCommit
             )
         case .draft(let text):
-            BoxedField(text: text)
-                .onChange(of: text.wrappedValue) { _, typed in
-                    let digits = Self.digitsOnly(typed)
-                    if digits != typed { text.wrappedValue = digits }
-                }
+            BoxedField(
+                text: text,
+                rewrite: TextRewrite(
+                    takingDigits: Self.digits,
+                    reportingTo: bugReports,
+                    onBug: { [uiStore] in uiStore?.showError($0) }
+                )
+            )
         }
     }
 }

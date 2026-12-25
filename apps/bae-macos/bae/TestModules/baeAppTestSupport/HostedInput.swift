@@ -211,6 +211,15 @@ enum HostedInput {
         }
     }
 
+    /// Pastes `text` into `editor` as Paste does, from a pasteboard of the
+    /// test's own, which leaves the person's clipboard as it was.
+    static func paste(_ text: String, into editor: NSTextView) throws {
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.setString(text, forType: .string)
+        try #require(editor.readSelection(from: pasteboard, type: .string))
+    }
+
     /// The Edit menu's Undo.
     static func undo(in window: NSWindow) throws {
         try sendUpTheChain("undo:", in: window)

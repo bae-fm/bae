@@ -28,6 +28,8 @@ public struct BoxedField: View {
     let placeholder: LocalizedStringResource?
     let text: TextEdits
     let secret: Bool
+    /// What a field that doesn't take each edit as typed keeps of one.
+    let rewrite: TextRewrite?
     let invalid: Bool
     let contentType: NSTextContentType?
     let owner: FocusOwner
@@ -60,7 +62,7 @@ public struct BoxedField: View {
     private var editor: BoxedTextEditor {
         var editor = BoxedTextEditor(
             text: text.binding,
-            kind: secret ? .secret : .plain(),
+            kind: secret ? .secret : .plain(rewrite: rewrite),
             placeholder: placeholder.map { String(localized: $0) },
             contentType: contentType
         )
@@ -74,12 +76,14 @@ public struct BoxedField: View {
         placeholder: LocalizedStringResource? = nil,
         text: Binding<String>,
         secret: Bool = false,
+        rewrite: TextRewrite? = nil,
         invalid: Bool = false,
         focusesWhenOn: Bool = false
     ) {
         self.placeholder = placeholder
         self.text = TextEdits(text)
         self.secret = secret
+        self.rewrite = rewrite
         self.invalid = invalid
         contentType = nil
         owner = .own(whenOn: focusesWhenOn)
@@ -97,6 +101,7 @@ public struct BoxedField: View {
         self.placeholder = placeholder
         self.text = TextEdits(text)
         secret = false
+        rewrite = nil
         self.invalid = invalid
         self.contentType = contentType
         owner = .shared(focus)

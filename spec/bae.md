@@ -8764,18 +8764,21 @@ until the receiver ends it. When the person cancels a prompt or starts another
 cast, bae stops asking for the earlier cast's code.
 
 The sheet's title gives *Pair with* and the receiver's name. The sheet
-says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN field accepts
-four ASCII digits and keeps leading zeros. When a prompt supplies six
-digits, the field accepts six. In each language the first digit is in the
+says why it asks and what to enter, and offers a field, Cancel and Pair. A PIN
+field accepts four ASCII digits and keeps leading zeros. When a prompt supplies
+six digits, the field accepts six. On the Mac, Windows and Linux, a paste or
+typing puts in those of its ASCII digits that fit beside the digits it leaves,
+in order, so an edit drops no digit outside the selection, and an edit with no
+digit that fits changes nothing. In each language the first digit is in the
 leftmost box, because a number reads from left to right in Arabic and Hebrew
 too. On the Mac, iPhone and Android, the boxes as a group start at the side
-where the sheet's text starts. The Windows and Linux field draws a cell
-for each digit and rings the next or final cell while focused. An error
-replaces the focus ring. When the caller returns focus after enabling the field,
-the editor selects the existing digits. The password field masks its text. Pair stays off until
-the PIN has all its digits or the password has a character. On a phone the
-field takes the keyboard as the sheet or dialog opens, the number pad for a
-PIN.
+where the sheet's text starts. The Windows and Linux field draws a cell for
+each digit and rings the next or final cell while focused. An error replaces
+the focus ring. When the caller returns focus after enabling the field, the
+editor selects the existing digits. The password field masks its text. Pair
+stays off until the PIN has all its digits or the password has a character. On
+a phone the field takes the keyboard as the sheet or dialog opens, the number
+pad for a PIN.
 
 - first pairing: "Enter the PIN it shows."
 - a receiver that asks for a PIN every time: "Kitchen asks for a PIN every
@@ -12293,10 +12296,10 @@ outside 1 to 65535 (kept as typed), is kept on and doesn't run until nothing
 stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
 
-On Windows and Linux, a port field accepts up to five ASCII digits. The
-field sends stored settings on the text field's commit schedule. A draft
-port field publishes accepted edits to the caller, which validates and
-submits the form.
+On the Mac, Windows and Linux, a port field accepts up to five ASCII digits,
+and takes a paste or typing as a PIN field does (§7.7). The field sends stored
+settings on the text field's commit schedule. A draft port field publishes
+accepted edits to the caller, which validates and submits the form.
 
 Desktop settings follow the section's reading order: eyebrow, heading, rows,
 then footer. A row's title and note precede its control. The reader reaches a

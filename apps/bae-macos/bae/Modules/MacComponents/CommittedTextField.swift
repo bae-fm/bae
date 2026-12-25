@@ -275,9 +275,10 @@ public struct CommittedTextField: View {
 
     /// What text the field takes, and how it shows it.
     public enum Kind {
-        /// Text shown as typed, of which `filter` keeps what the field takes.
-        /// What it drops goes as it is typed.
-        case plain(filter: @MainActor (String) -> String = { $0 })
+        /// Text shown as typed.
+        case plain
+        /// At most `upTo` ASCII digits, as `TextRewrite` takes them.
+        case digits(upTo: Int)
         /// Text whose characters are shown as dots.
         case secret
     }
@@ -301,7 +302,7 @@ public struct CommittedTextField: View {
     /// The field holds something that cannot be kept: its edge turns red.
     var invalid = false
     /// How the field shows its text, and what typing leaves of it.
-    var kind: Kind = .plain()
+    var kind: Kind = .plain
     /// Sends what was typed only on Return, on leaving the field and on a
     /// commit request, for a value that is wrong until it is whole.
     var savesOnlyWhenFinished = false
@@ -329,7 +330,7 @@ public struct CommittedTextField: View {
         textColor: NSColor = NSColor(Theme.textPrimary),
         placeholderRole: PlaceholderRole = .hint,
         invalid: Bool = false,
-        kind: Kind = .plain(),
+        kind: Kind = .plain,
         savesOnlyWhenFinished: Bool = false,
         editingCommands: EditingCommitCommands? = nil,
         removal: AnyPublisher<Void, Never>? = nil,
@@ -462,10 +463,12 @@ public struct CommittedTextField: View {
         switch kind {
         case .secret:
             .secret
-        case .plain(let filter):
+        case .plain:
+            .plain()
+        case .digits(let limit):
             .plain(
                 rewrite: TextRewrite(
-                    keeping: filter,
+                    takingDigits: limit,
                     reportingTo: bugReports,
                     onBug: { [uiStore] in uiStore?.showError($0) }
                 )

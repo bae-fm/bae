@@ -140,7 +140,7 @@ private struct PinEditor: NSViewRepresentable {
         field.setAccessibilityLabel(String(localized: "PIN"))
         field.delegate = coordinator
         field.rewrite = TextRewrite(
-            keeping: { [digits] in $0.asciiDigits(upTo: digits) },
+            takingDigits: digits,
             reportingTo: bugReporter,
             onBug: { [coordinator] in
                 coordinator.parent.uiStore?.showError($0)

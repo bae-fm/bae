@@ -23,7 +23,7 @@ struct CommittedTextFieldOffTests {
             CommittedTextField(
                 placeholder: "Username",
                 value: value,
-                kind: secret ? .secret : .plain(),
+                kind: secret ? .secret : .plain,
                 onCommit: {
                     sent.append($0)
                     return .stored
@@ -69,7 +69,7 @@ struct CommittedTextFieldOffTests {
             CommittedTextField(
                 placeholder: "Username",
                 value: "",
-                kind: secret ? .secret : .plain(),
+                kind: secret ? .secret : .plain,
                 editingCommands: commands,
                 onCommit: { text in
                     sending.append(text)

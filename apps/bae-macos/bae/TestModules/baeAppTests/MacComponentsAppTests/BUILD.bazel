@@ -23,6 +23,7 @@ bae_swift_test_library(
         "OpensWithoutFieldFocusTests.swift",
         "PinFieldDirectionTests.swift",
         "PinFieldOffTests.swift",
+        "PinFieldPasteTests.swift",
         "QRCodeFailureTests.swift",
         "RefusedRewriteTests.swift",
         "SheetStackResizeTests.swift",

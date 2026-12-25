@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitViews
 import OSLog
 
 private let logger = Logger.bae("TextViewEdits")
@@ -32,40 +33,61 @@ extension NSView {
 
 /// How a field that doesn't take each edit as typed rewrites one.
 public struct TextRewrite {
-    /// What the field keeps of an edit that would leave `text` with the caret
-    /// at `caret`, a UTF-16 offset: the text, and where the caret goes. A
-    /// rewrite leaves its own text as it is.
+    /// What the field does with an edit that puts `replacement` in `range` of
+    /// `text`: the text it takes and where the caret goes, a UTF-16 offset,
+    /// or nil when it takes nothing of the edit. A rewrite leaves its own
+    /// text as it is.
     let kept:
-        @MainActor (_ text: String, _ caret: Int) -> (text: String, caret: Int)
+        @MainActor (
+            _ text: String, _ range: NSRange, _ replacement: String
+        ) -> (text: String, caret: Int)?
     /// Takes the report when the view refuses the rewritten text.
     let bugReporter: (any BridgeBugReporter)?
     /// Shows the person that bug, which loses their edit.
     let onBug: @MainActor (BridgeError) -> Void
 
+    /// The rewrite of a field that reads each edit as the text it would
+    /// leave, with the caret at `caret`, a UTF-16 offset.
     public init(
         reportingTo bugReporter: (any BridgeBugReporter)?,
         onBug: @escaping @MainActor (BridgeError) -> Void,
         kept:
             @escaping @MainActor (String, Int) -> (text: String, caret: Int)
     ) {
-        self.kept = kept
+        self.kept = { text, range, replacement in
+            kept(
+                (text as NSString)
+                    .replacingCharacters(in: range, with: replacement),
+                range.location + replacement.utf16.count
+            )
+        }
         self.bugReporter = bugReporter
         self.onBug = onBug
     }
 
-    /// The rewrite of a field that keeps only some characters, which leaves
-    /// the caret after the ones it kept before it.
+    /// The rewrite of a field that takes at most `limit` ASCII digits. An
+    /// edit puts in those of its digits that fit beside the ones it leaves,
+    /// so it drops no digit outside its range. An edit with no digit that
+    /// fits changes nothing.
     public init(
-        keeping filter: @escaping @MainActor (String) -> String,
+        takingDigits limit: Int,
         reportingTo bugReporter: (any BridgeBugReporter)?,
         onBug: @escaping @MainActor (BridgeError) -> Void
     ) {
-        self.init(reportingTo: bugReporter, onBug: onBug) { text, caret in
-            (
-                filter(text),
-                filter((text as NSString).substring(to: caret)).utf16.count
+        kept = { text, range, replacement in
+            let left = (text as NSString).length - range.length
+            // The caller can set a text longer than the limit, which leaves
+            // no room.
+            let digits = replacement.asciiDigits(upTo: max(limit - left, 0))
+            guard !digits.isEmpty || replacement.isEmpty else { return nil }
+            return (
+                (text as NSString)
+                    .replacingCharacters(in: range, with: digits),
+                range.location + digits.utf16.count
             )
         }
+        self.bugReporter = bugReporter
+        self.onBug = onBug
     }
 }
 
@@ -80,12 +102,11 @@ extension NSTextView {
         in range: NSRange,
         rewrittenBy rewrite: TextRewrite
     ) -> Bool {
+        guard let kept = rewrite.kept(string, range, replacement) else {
+            return false
+        }
         let typed = (string as NSString)
             .replacingCharacters(in: range, with: replacement)
-        let kept = rewrite.kept(
-            typed,
-            range.location + replacement.utf16.count
-        )
         guard kept.text != typed else { return true }
         if kept.text != string {
             do throws(BridgeError) {

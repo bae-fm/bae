@@ -19,7 +19,7 @@ struct RefusedRewriteTests {
             of: CommittedTextField(
                 placeholder: "Port",
                 value: "",
-                kind: .plain(filter: { $0.filter(\.isNumber) }),
+                kind: .digits(upTo: 5),
                 onCommit: { _ in .stored }
             )
         )
