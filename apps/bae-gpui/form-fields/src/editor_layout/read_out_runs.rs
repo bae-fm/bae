@@ -14,7 +14,7 @@ use super::{EditorLayout, Row, RowContent};
 use crate::{
     chip_lines::Placed,
     pin_cells,
-    text_buffer::{Caret, InputKind, Selection},
+    text_buffer::{Affinity, Caret, InputKind, Selection},
     GpuiToken, TextEditor,
 };
 
@@ -36,6 +36,8 @@ pub(crate) struct ReadOutRuns {
 struct Run {
     /// The row that shows the run.
     row: usize,
+    /// Where that row wraps onto the next one, when it does.
+    wraps_at: Option<usize>,
     node: Node,
     /// The first offset of the editor's text whose caret is read in the run.
     from: usize,
@@ -111,11 +113,18 @@ impl ReadOutRuns {
         let anchor = self.place(asked.anchor)?;
         let head = self.place(asked.focus)?;
         let order = (anchor.run, anchor.character).cmp(&(head.run, head.character));
-        Some(match order {
-            Ordering::Less => Selection::new(self.start_at(anchor), self.end_at(head)),
-            Ordering::Equal => Selection::caret(self.caret_at(anchor)),
-            Ordering::Greater => Selection::new(self.end_at(anchor), self.start_at(head)),
-        })
+        let (from, to) = match order {
+            Ordering::Less => (self.start_at(anchor), self.end_at(head)),
+            Ordering::Equal => (self.caret_at(anchor), self.caret_at(head)),
+            Ordering::Greater => (self.end_at(anchor), self.start_at(head)),
+        };
+        // Where a row wraps, the caret is on the line that `asked` names it on.
+        let affinity = if self.runs[head.run].wraps_at == Some(to) {
+            Affinity::Upstream
+        } else {
+            Affinity::Downstream
+        };
+        Some(Selection { anchor: from, head: Caret { offset: to, affinity } })
     }
 
     /// The run and character that `position` names, when these runs have them.
@@ -171,6 +180,7 @@ impl EditorLayout {
         // Each run's first offset, and where each of its characters is in the editor's text.
         let mut offsets: Vec<(usize, Vec<usize>)> = Vec::new();
         for (index, row) in self.rows.iter().enumerate() {
+            let wraps_at = self.wraps_at(index, row.end).then_some(row.end);
             for stretch in self.stretches(row, text, secret, &words) {
                 let mut chunks = stretch.characters.chunks(RUN_CHARACTERS).collect::<Vec<_>>();
                 if chunks.is_empty() {
@@ -187,6 +197,7 @@ impl EditorLayout {
                     offsets.push((from, chunk.iter().map(|character| character.at).collect()));
                     runs.push(Run {
                         row: index,
+                        wraps_at,
                         node: self.run_node(index, chunk, scale),
                         from,
                         stands_for: chunk

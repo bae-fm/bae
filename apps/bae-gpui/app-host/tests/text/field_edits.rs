@@ -94,6 +94,25 @@ async fn a_screen_reader_moves_the_caret(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_screen_reader_puts_the_caret_at_a_wrapped_line_s_end(_cx: &mut TestAppContext) {
+    let value = "Paper kites drift above the quiet harbour wall until the tide turns back";
+    let mut field = Field::open_wrapping(value).await;
+    let first = field.lines()[0].chars().count();
+
+    let tree = field.base.input.reader_tree();
+    let end = reader_field(&tree, "Notes").document_start().forward_to_line_end();
+    let selection = end.to_degenerate_range().to_text_selection();
+    field.ask(AccessibleAction::SetTextSelection, ActionData::SetTextSelection(selection));
+    assert_eq!(field.selection(), (first, first));
+    assert!(field.caret_reads_at_a_line_s_end());
+
+    // The same place of the text starts the next line.
+    ask_to_select(&mut field, first, first);
+    assert_eq!(field.selection(), (first, first));
+    assert!(!field.caret_reads_at_a_line_s_end());
+}
+
+#[gpui::test]
 async fn a_screen_reader_selects_a_range(_cx: &mut TestAppContext) {
     let value = format!("Paper kites {}lantern", "tide ".repeat(70));
     let mut field = Field::open(InputKind::Text, &value).await;

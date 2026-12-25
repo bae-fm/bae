@@ -91,7 +91,7 @@ impl Field {
     }
 
     /// Whether a screen reader reads the caret as ending a line, not as starting one.
-    fn caret_reads_at_a_line_s_end(&mut self) -> bool {
+    pub(crate) fn caret_reads_at_a_line_s_end(&mut self) -> bool {
         let tree = self.base.input.reader_tree();
         let field = reader_field(&tree, "Notes");
         let caret = field.text_selection_focus().expect("the field states its caret");
