@@ -3,7 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError};
+use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, Visible, WindowSpan};
 use bae_gpui_bae_kit_services::{
     BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery,
 };
@@ -40,20 +40,50 @@ impl Changes {
     }
 }
 
+/// One open window as core's view keeps it.
+struct View {
+    /// The rows on screen.
+    shown: Visible,
+    /// The window asked for.
+    window: WindowSpan,
+    /// The position of the first row of the window's answer and how many rows it holds, `None`
+    /// while the window has no answer.
+    answered: Option<(u64, u64)>,
+}
+
+impl View {
+    fn open(shown: Visible) -> Self {
+        Self { shown, window: WindowSpan::around(shown), answered: None }
+    }
+
+    /// Move the window where core's goes for the rows on screen: whether it moved. A window with
+    /// no answer stays.
+    fn place(&mut self) -> bool {
+        let Some((start, held)) = self.answered else { return false };
+        let placed = WindowSpan { start, limit: self.window.limit };
+        match placed.moved(self.shown, held) {
+            Some(window) if window != self.window => {
+                self.window = window;
+                self.answered = None;
+                true
+            }
+            _ => false,
+        }
+    }
+}
+
 /// A list's window over `rows` and its `count`, read under `key`: the open
 /// window and count answer from `rows` and `count` again each time `changes`
-/// changes. A window move is recorded under `list_view`. The window's answer
-/// says what `beside` says of its marks and groups, from the list's rows and the
-/// positions the window has. The window has `screens_around` times as many rows as are on
-/// screen before them and after them, as core's windows have one screen. Where
-/// `fails_after` is `Some((read, error))`, a window reads the rows before `read`, and its
-/// read of the rest fails with `error`.
+/// changes. A report of the rows on screen is recorded under `list_view`. Core's [`WindowSpan`]
+/// places the window and says when a report moves it, and only a move owes the window's answer
+/// again. The window's answer says what `beside` says of its marks and groups, from the list's
+/// rows and the positions the window has. Where `fails_after` is `Some((read, error))`, a window
+/// reads the rows before `read`, and its read of the rest fails with `error`.
 #[expect(clippy::too_many_arguments, reason = "the parts of one list's reads")]
 pub(super) fn live_list_reads<Row, Extra, Sections, Mark>(
     line: &OwedAnswers,
     changes: &Changes,
     list_view: &'static str,
-    screens_around: usize,
     key: String,
     rows: impl Fn() -> Result<Arc<[Row]>, BridgeError> + Send + Sync + 'static,
     beside: impl Fn(&[Row], Range<usize>, &[Mark]) -> Beside<Mark> + Send + Sync + 'static,
@@ -79,31 +109,46 @@ where
                 "subscribe_list_view",
                 &format!("{key}, {first}, {last}"),
             );
-            let shown = Arc::new(Mutex::new((first, last)));
+            let view = Arc::new(Mutex::new(View::open(Visible::new(first, last))));
             let window = Arc::downgrade(&read);
             let rows = rows.clone();
-            let answered = shown.clone();
+            let placing = view.clone();
             let beside = beside.clone();
             let marks = Arc::new(Mutex::new(Vec::new()));
             let asked = marks.clone();
             let fails_after = fails_after.clone();
             let deliver: Owe = Arc::new(move || {
                 let Some(window) = window.upgrade() else { return };
-                let (first, last) = *answered.lock().unwrap();
-                let mut unread = None;
-                window.owe(rows().map(|rows| {
-                    let around = screens_around * (last - first + 1) as usize;
-                    let start = (first as usize).saturating_sub(around).min(rows.len());
-                    let mut end = (last as usize).saturating_add(1 + around).min(rows.len());
+                let mut view = placing.lock().unwrap();
+                let rows = match rows() {
+                    Ok(rows) => rows,
+                    Err(error) => {
+                        view.answered = None;
+                        window.owe(Err(error));
+                        return;
+                    }
+                };
+                // Core's view does not send a window that its own answer moves.
+                let (range, unread) = loop {
+                    let start = (view.window.start as usize).min(rows.len());
+                    let end = start.saturating_add(view.window.limit as usize).min(rows.len());
                     if let Some((read, error)) = &fails_after {
                         if end > *read {
-                            end = *read;
-                            unread = Some(error.clone());
+                            view.answered = None;
+                            break (start.min(*read)..*read, Some(error.clone()));
                         }
                     }
-                    let start = start.min(end);
-                    let (marked, groups) = beside(&rows, start..end, &asked.lock().unwrap());
-                    ListViewDelivery { start, rows: rows[start..end].to_vec(), marked, groups }
+                    view.answered = Some((start as u64, (end - start) as u64));
+                    if !view.place() {
+                        break (start..end, None);
+                    }
+                };
+                let (marked, groups) = beside(&rows, range.clone(), &asked.lock().unwrap());
+                window.owe(Ok(ListViewDelivery {
+                    start: range.start,
+                    rows: rows[range].to_vec(),
+                    marked,
+                    groups,
                 }));
                 if let Some(error) = unread {
                     window.owe(Err(error));
@@ -120,8 +165,14 @@ where
                         &format!("{list_view}.set_visible"),
                         &format!("{first}, {last}"),
                     );
-                    *shown.lock().unwrap() = (first, last);
-                    deliver();
+                    let moved = {
+                        let mut view = view.lock().unwrap();
+                        view.shown = Visible::new(first, last);
+                        view.place()
+                    };
+                    if moved {
+                        deliver();
+                    }
                 }),
                 set_marks: Box::new(move |asked| {
                     marks_line.record_infallible_with(
@@ -175,3 +226,7 @@ pub(super) fn fixed<V: Send + 'static>(
     source.owe(value);
     PulledValues::map(source, std::convert::identity)
 }
+
+#[cfg(test)]
+#[path = "list_reads_tests.rs"]
+mod tests;

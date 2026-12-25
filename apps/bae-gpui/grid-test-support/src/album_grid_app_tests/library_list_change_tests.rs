@@ -19,7 +19,7 @@ fn artists(count: usize) -> Albums {
 /// The grid of `albums` in a window of `size`, scrolled far enough from its top and its end
 /// that a change of its order or grouping can keep the card on top where it is.
 async fn scrolled_to_the_middle(albums: Albums, size: (f32, f32)) -> GridFixture {
-    let mut fixture = GridFixture::open_reading_around(albums).await;
+    let mut fixture = GridFixture::open(albums).await;
     fixture.resize(size.0, size.1);
     fixture.scroll_to_the_middle();
     fixture
@@ -67,7 +67,7 @@ fn stays_at_the_top(frames: &[BridgeAlbumGridFrame]) {
 }
 
 async fn groups_at_the_top(size: (f32, f32)) {
-    let mut fixture = GridFixture::open_reading_around(artists(6)).await;
+    let mut fixture = GridFixture::open(artists(6)).await;
     fixture.resize(size.0, size.1);
     let (flat, grouped) = ("album-card-album-1-", "album-card-album-1-artist-1");
     let top = fixture.top_of(flat);
@@ -121,7 +121,7 @@ fn resorts_at_the_top(fixture: &mut GridFixture) {
 }
 
 async fn sorts_at_the_top(size: (f32, f32)) {
-    let mut fixture = GridFixture::open_reading_around(Albums::flat(30)).await;
+    let mut fixture = GridFixture::open(Albums::flat(30)).await;
     fixture.resize(size.0, size.1);
     let top = fixture.top_of("album-card-album-1-");
     resorts_at_the_top(&mut fixture);

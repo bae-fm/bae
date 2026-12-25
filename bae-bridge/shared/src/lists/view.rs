@@ -129,27 +129,49 @@ struct Placed<'a> {
     keys: &'a [OrderKey],
 }
 
-/// Where the window goes for the rows `visible` on screen, given where it
-/// stands. The window holds the rows on screen and one screen of rows on
-/// each side, and moves once the rows on screen come within half a screen
-/// of an edge past which the list goes on.
-fn wanted(visible: Visible, placed: Option<Placed<'_>>) -> Move {
-    let screen = visible.rows();
-    let start = visible.first.saturating_sub(screen);
-    let limit = 3 * screen;
-    let Some(placed) = placed else {
-        return start_at(start, limit, None);
-    };
-    let held = placed.keys.len() as u64;
-    let end = placed.start + held;
-    let near = screen.div_ceil(2);
-    let short = placed.window.limit < limit;
-    let near_top = placed.start > 0 && visible.first < placed.start + near;
-    let near_end = held == placed.window.limit && visible.last + near >= end;
-    if !(short || near_top || near_end) {
-        return Move::Stay;
+/// A list's window by position: where it starts and how many rows it asks
+/// for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowSpan {
+    pub start: u64,
+    pub limit: u64,
+}
+
+impl WindowSpan {
+    /// The window for the rows `visible` on screen: those rows and one screen
+    /// of rows on each side.
+    pub fn around(visible: Visible) -> Self {
+        let screen = visible.rows();
+        Self { start: visible.first.saturating_sub(screen), limit: 3 * screen }
     }
-    start_at(start, limit, Some(&placed))
+
+    /// Where this window goes for the rows `visible` on screen, once it has
+    /// answered with `held` rows, or `None` while it stays. The window moves
+    /// once the rows on screen come within half a screen of an edge past which
+    /// the list goes on, or once the screen shows more rows than it was sized
+    /// for.
+    pub fn moved(self, visible: Visible, held: u64) -> Option<Self> {
+        let around = Self::around(visible);
+        let near = visible.rows().div_ceil(2);
+        let short = self.limit < around.limit;
+        let near_top = self.start > 0 && visible.first < self.start + near;
+        let near_end = held == self.limit && visible.last + near >= self.start + held;
+        (short || near_top || near_end).then_some(around)
+    }
+}
+
+/// Where the window goes for the rows `visible` on screen, given where it
+/// stands.
+fn wanted(visible: Visible, placed: Option<Placed<'_>>) -> Move {
+    let span = match &placed {
+        None => Some(WindowSpan::around(visible)),
+        Some(placed) => WindowSpan { start: placed.start, limit: placed.window.limit }
+            .moved(visible, placed.keys.len() as u64),
+    };
+    match span {
+        Some(span) => start_at(span.start, span.limit, placed.as_ref()),
+        None => Move::Stay,
+    }
 }
 
 /// The window of `limit` rows from the row at `position`: the list's top, a

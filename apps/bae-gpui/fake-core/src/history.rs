@@ -75,7 +75,6 @@ impl FakeHistory {
             line,
             &self.changes,
             "history_list_view",
-            0,
             key,
             move || rows().map(|answer| answer.plays),
             |_, _, _: &[()]| Beside::default(),

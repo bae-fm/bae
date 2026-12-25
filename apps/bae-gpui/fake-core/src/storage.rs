@@ -230,7 +230,6 @@ impl FakeStorage {
                     &list.line,
                     &list.list_changes,
                     "storage_list",
-                    0,
                     key,
                     move || Ok(rows()),
                     |_, _, _: &[()]| Beside::default(),

@@ -31,12 +31,9 @@ fn covered(count: usize) -> Vec<BridgeImportListItem> {
         .collect()
 }
 
-/// A table of 200 releases whose covers the fake can answer, but that have none yet. Its list's
-/// window has a screen of rows on each side of those on screen, as core's has.
+/// A table of 200 releases whose covers the fake can answer, but that have none yet.
 async fn coverless() -> TableStage {
-    let mut fixtures = fixtures(releases(200));
-    fixtures.screens_around = 1;
-    let table = TableStage::open(fixtures).await;
+    let table = TableStage::open(fixtures(releases(200))).await;
     for index in 0..200 {
         table.pictures.answer_picture_at_every_size(&cover(index), Ok(Some(png())));
     }

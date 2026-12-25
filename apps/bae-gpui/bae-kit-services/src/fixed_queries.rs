@@ -5,7 +5,7 @@ use std::{
     task::{Poll, Waker},
 };
 
-use bae_gpui_bae_kit::BridgeError;
+use bae_gpui_bae_kit::{BridgeError, Visible, WindowSpan};
 use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
@@ -120,9 +120,9 @@ where
                 let requests = Requests::new(first..=last);
                 let rows = rows.clone();
                 let values = fixed_read(requests.clone(), move |range: RangeInclusive<u64>| {
-                    let screen = (range.end() - range.start() + 1) as usize;
-                    let start = (*range.start() as usize).saturating_sub(screen).min(rows.len());
-                    let end = start.saturating_add(screen.saturating_mul(3)).min(rows.len());
+                    let window = WindowSpan::around(Visible::new(*range.start(), *range.end()));
+                    let start = (window.start as usize).min(rows.len());
+                    let end = start.saturating_add(window.limit as usize).min(rows.len());
                     ListViewDelivery {
                         start,
                         rows: rows[start..end].to_vec(),

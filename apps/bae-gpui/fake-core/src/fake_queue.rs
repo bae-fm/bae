@@ -74,7 +74,6 @@ impl FakeUpcoming {
                 &line,
                 &changes,
                 "upcoming",
-                1,
                 format!("upcoming {shuffled}"),
                 rows,
                 |_, _, _: &[()]| Beside::default(),

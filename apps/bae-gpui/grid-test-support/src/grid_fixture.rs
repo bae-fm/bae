@@ -296,20 +296,6 @@ impl GridFixture {
 
     /// `range` is what core answers a shift-click's range with.
     pub(crate) async fn open_ranging(albums: Albums, range: Vec<String>) -> Self {
-        Self::open_scripted(albums, range, |_| {}).await
-    }
-
-    /// Open the grid over `albums`, on a fake library whose lists read a screen of rows around
-    /// those on screen, as core's do.
-    pub(crate) async fn open_reading_around(albums: Albums) -> Self {
-        Self::open_scripted(albums, Vec::new(), |fake| fake.browse.screens_around = 1).await
-    }
-
-    async fn open_scripted(
-        albums: Albums,
-        range: Vec<String>,
-        script: impl FnOnce(&mut FakeLibrary),
-    ) -> Self {
         let commands = Rc::new(RefCell::new(Vec::new()));
         let details = TestDetails::default();
         let (picked, asked) = (commands.clone(), details.clone());
@@ -321,7 +307,7 @@ impl GridFixture {
                 |error| panic!("{error}"),
             )
         };
-        let mut fixture = Self::open_hosting(albums, range, script, host).await;
+        let mut fixture = Self::open_hosting(albums, range, |_| {}, host).await;
         fixture.commands = commands;
         fixture.details = details;
         fixture

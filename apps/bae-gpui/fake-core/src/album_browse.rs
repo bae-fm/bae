@@ -125,10 +125,6 @@ pub struct FakeAlbumBrowse {
     pub selectable: FakeSelectableAlbums,
     pub release_order: Vec<String>,
     pub range: Vec<String>,
-    /// How many screens of rows a list's window reads on each side of those on screen. Core
-    /// reads one, and a test of what a list shows as it takes another order or grouping sets
-    /// that. None by default, so that a list reads the rows it shows.
-    pub screens_around: usize,
 }
 
 impl FakeAlbumBrowse {
@@ -148,7 +144,6 @@ impl FakeAlbumBrowse {
             selectable: FakeSelectableAlbums::default(),
             release_order: Vec::new(),
             range: Vec::new(),
-            screens_around: 0,
         }
     }
 
@@ -160,7 +155,6 @@ impl FakeAlbumBrowse {
             selectable: self.selectable.clone(),
             release_order: self.release_order.clone(),
             range: self.range.clone(),
-            screens_around: self.screens_around,
         })
     }
 
@@ -200,7 +194,6 @@ impl FakeAlbumBrowse {
             &self.line,
             &self.listing.changes,
             "albums_list_view",
-            self.screens_around,
             format!("{list:?}"),
             move || listed().map(|listed| listed.rows.into()),
             beside,
