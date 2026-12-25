@@ -495,6 +495,12 @@ jobs:
         ./scripts/upgrade-windows-app.ps1 refuse "installed/$env:PRODUCT-setup.exe" next $tag `
           key/update.pem "$env:PRODUCT-refused.png"
 
+    - name: Open bae again while it updates
+      run: |
+        $tag = "windows-v0.$([int]$env:VERSION.Substring(2) + 1)"
+        ./scripts/upgrade-windows-app.ps1 reopen "installed/$env:PRODUCT-setup.exe" next $tag `
+          key/update.pem "$env:PRODUCT-reopened.png"
+
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
       with:

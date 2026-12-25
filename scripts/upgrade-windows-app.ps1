@@ -1,17 +1,19 @@
 # Check that an installed Windows app updates itself to the next signed release
 # at quit and leaves the library intact, against a local server that answers as
 # GitHub. With `refuse`, the server's feed has one changed byte, and the app
-# stages nothing and keeps its version.
+# stages nothing and keeps its version. With `reopen`, the shortcut opens the app
+# again while the update installs, and that app stays open. `reopen` opens the
+# library that `accept` made, so `accept` runs first.
 #
 # It runs on a runner that is thrown away, as its administrator: it installs the
 # app for that account, adds the server's certificate to the machine's roots and,
 # while it runs, names the local server github.com and api.github.com.
 #
-# Usage: upgrade-windows-app.ps1 accept|refuse SETUP RELEASE_FOLDER TAG PRIVATE_KEY PICTURE
+# Usage: upgrade-windows-app.ps1 accept|refuse|reopen SETUP RELEASE_FOLDER TAG PRIVATE_KEY PICTURE
 # RELEASE_FOLDER has the next version's full package and feed, TAG is its tag
 # and PRIVATE_KEY is the key whose public half the app has.
 param(
-    [Parameter(Mandatory)][ValidateSet('accept', 'refuse')][string]$Mode,
+    [Parameter(Mandatory)][ValidateSet('accept', 'refuse', 'reopen')][string]$Mode,
     [Parameter(Mandatory)][string]$Setup,
     [Parameter(Mandatory)][string]$ReleaseFolder,
     [Parameter(Mandatory)][string]$Tag,
@@ -177,10 +179,11 @@ try {
         # The keys of the welcome screen: Return on it starts a new library, and
         # Return on the name makes it. A key sent before the screen takes keys
         # is lost, so the keys are sent again until the library's database exists.
+        # `reopen` makes none: the app opens the library that `accept` made.
         $stores = @{}
-        Wait-For 60 'the new library' {
+        Wait-For 60 'the library' {
             $stores.found = Get-Item "$env:USERPROFILE/.bae/stores/*/store.db" -ErrorAction SilentlyContinue
-            if (!$stores.found) {
+            if (!$stores.found -and $Mode -eq 'accept') {
                 Send-AppKey $app 0x0D
                 Start-Sleep -Seconds 2
                 foreach ($character in 'Upgrade test'.ToCharArray()) { Send-AppMessage $app 0x102 ([int]$character) }
@@ -220,22 +223,49 @@ try {
             $now = Get-Date
             ($now - $started).TotalSeconds -ge 20 -and ($now - $read.last).TotalSeconds -ge 2
         }
-        # Update.exe cannot move the app's folder while a program has it or a
-        # file in it open.
-        $paths = @("$root\current") +
-            @(Get-ChildItem -Recurse -Force "$root\current" | ForEach-Object FullName)
-        Close-App $app
-        # Update.exe runs the installed program once before it exits.
-        Wait-For 60 "the update to $version to install" {
-            $record.Add("$(Get-Date -Format 'HH:mm:ss.fff'):")
-            foreach ($line in Get-FileUsers $paths) { $record.Add($line) }
-            !(Get-Process -Name Update -ErrorAction SilentlyContinue | Where-Object Path -eq "$root\Update.exe") -and
-                (Test-Path "$root/current/sq.version") -and (Get-InstalledVersion) -eq $version
+        function Test-Installing {
+            Get-Process -Name Update -ErrorAction SilentlyContinue | Where-Object Path -eq "$root\Update.exe"
         }
-
-        # The installed program has the older version stamped, so its updater
-        # logs a configuration error at launch.
-        $app = Open-App $shortcut $program
+        if ($Mode -eq 'accept') {
+            # Update.exe cannot move the app's folder while a program has it or
+            # a file in it open.
+            $paths = @("$root\current") +
+                @(Get-ChildItem -Recurse -Force "$root\current" | ForEach-Object FullName)
+            Close-App $app
+            # Update.exe runs the installed program once before it exits.
+            Wait-For 60 "the update to $version to install" {
+                $record.Add("$(Get-Date -Format 'HH:mm:ss.fff'):")
+                foreach ($line in Get-FileUsers $paths) { $record.Add($line) }
+                !(Test-Installing) -and (Test-Path "$root/current/sq.version") -and
+                    (Get-InstalledVersion) -eq $version
+            }
+            # The installed program has the older version stamped, so its updater
+            # logs a configuration error at launch.
+            $app = Open-App $shortcut $program
+        } else {
+            Close-App $app
+            # Open-App fails when the first process ends, as a launch during an
+            # install does.
+            Start-Process -FilePath $shortcut
+            $reopened = @{}
+            Wait-For 90 'the app to open after the install' {
+                if (Test-Installing) { return $false }
+                $reopened.app = Get-Process -Name $edition -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Path -eq $program -and $_.MainWindowHandle -ne 0 }
+                $reopened.app
+            }
+            $app = $reopened.app
+            # The window appears before its first frame.
+            Start-Sleep -Seconds 3
+            $app.Refresh()
+            if ($app.HasExited) { throw 'The reopened app exited after it showed a window.' }
+            # The runner's own agent can block the install, so the version that
+            # opens is not checked.
+            Write-Host "The installed version is $(Get-InstalledVersion)."
+            if (!(Read-AppLog).Contains('An update installs, so bae opens once it has ended')) {
+                Write-Host '::warning::The installer had ended before bae opened again, so this run did not test a launch during an install.'
+            }
+        }
         Save-AppPicture $app $Picture
         Close-App $app
         if (!(Test-Path $store)) { throw "The library's database is gone." }
@@ -247,7 +277,7 @@ try {
     # Update.exe deletes itself and its folder after it exits.
     Wait-For 60 "the uninstaller to delete $root" { !(Test-Path $root) }
     if (Test-Path $shortcut) { throw "The uninstaller left the shortcut $shortcut." }
-    if ($Mode -eq 'accept' -and !(Test-Path $store)) { throw "Uninstalling deleted the library's database." }
+    if ($Mode -ne 'refuse' -and !(Test-Path $store)) { throw "Uninstalling deleted the library's database." }
 } catch {
     # A failed run shows what the app, Update.exe and the server logged.
     if (Test-Path "$work/app.etl") { Read-AppLog | Write-Host }
