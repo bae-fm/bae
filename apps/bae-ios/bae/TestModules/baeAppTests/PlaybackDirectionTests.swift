@@ -38,7 +38,7 @@ final class PlaybackDirectionTests: HostedTestCase {
     /// language, which a test cannot change, so no picture here shows the
     /// difference: the test reads each time's alignment.
     func testTheSeekBarsTimesStayAtTheirEnds() {
-        let bar = IosSeekBarView(clock: DeviceLineClock())
+        let bar = IosSeekBarView(clock: DeviceLineClock(), textSize: .large)
         bar.frame = CGRect(x: 0, y: 0, width: 320, height: bar.intrinsicContentSize.height)
         bar.layoutIfNeeded()
 
