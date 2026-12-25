@@ -61,22 +61,26 @@ public struct PersonSectionScreen: View {
 
     public var body: some View {
         DetailReadContainer(id: personId, open: library.personReads.head) { state, retry in
-            IosScreen(
-                Text("\(kind.title) · \(personName(state))"),
-                back: back
-            ) {
-                ScrollView {
-                    switch state {
-                    case .reading, .missing:
-                        EmptyView()
-                    case .failed(let error):
-                        DetailReadFailure(
-                            title: Text("Could not load this person"),
-                            error: error,
-                            retry: retry
-                        )
-                    case .read:
-                        PersonSectionRows(personId: personId, kind: kind, shown: nil)
+            IosScreen(title(state), back: back) {
+                // The line that the person is gone is centred on the screen,
+                // so it takes the place of the scroll view.
+                if case .missing = state {
+                    PersonUnavailable()
+                }
+                else {
+                    ScrollView {
+                        switch state {
+                        case .reading, .missing:
+                            EmptyView()
+                        case .failed(let error):
+                            DetailReadFailure(
+                                title: Text("Could not load this person"),
+                                error: error,
+                                retry: retry
+                            )
+                        case .read:
+                            PersonSectionRows(personId: personId, kind: kind, shown: nil)
+                        }
                     }
                 }
             }
@@ -84,12 +88,13 @@ public struct PersonSectionScreen: View {
         .countsLayout(countsBody)
     }
 
-    private func personName(_ state: DetailReadState<BridgePersonHead>) -> String {
+    /// The section's name, and the person's once the read has one.
+    private func title(_ state: DetailReadState<BridgePersonHead>) -> Text {
         if case .read(let head) = state {
-            head.name
+            Text("\(kind.title) · \(head.name)")
         }
         else {
-            ""
+            Text(verbatim: kind.title)
         }
     }
 }

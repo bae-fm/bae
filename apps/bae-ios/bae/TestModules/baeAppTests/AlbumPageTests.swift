@@ -501,7 +501,7 @@ extension AlbumPageTests {
         let albums = try XCTUnwrap(library.handle.albumArea)
         let gone = HostedQuery.text("This album is not in your library anymore.")
         let over = try await screen.performing(
-            .removeOpenAlbumElsewhere,
+            .leftLibrary(.openAlbum),
             settling: "the album page to say that the album left the library",
             until: { screen.find(gone) != nil }
         ) {

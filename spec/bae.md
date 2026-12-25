@@ -1602,7 +1602,10 @@ Android, when no app on the device opens a link, a notice under the link's row
 says so, and so does one on Windows or Linux that the browser does not open. There,
 a link that fails while its row is off screen says so in the window's alert, as when
 the person left the page or opened a section's whole list or a work; a person who
-comes back from the list or the work finds the notice under the row too.
+comes back from the list or the work finds the notice under the row too. On
+Android and iOS, a page whose person leaves the library says *This person is not
+in your library anymore.* and stays open until the person using bae goes back.
+The whole list of a section says the same, and an open *Edit* or *Merge* closes.
 The page's menu (⋯ on a computer and on iOS, ⋮ on Android) offers **Edit…** and
 **Merge…**. On Android and iOS the bar shows the person's small round picture and
 name as the header scrolls under it (§2.1, *Browsing*).
@@ -2155,7 +2158,9 @@ from Details, a person's page, search or another page, in the Library in place o
 what it showed, at full width, with Back (§2.1, *Browsing*). A part listed in
 Details or on a person's page opens the page of the work it is part of; on its
 work's page, a part opens its own page. Back on a work's page shows the page the
-work was opened from. On Windows and Linux, selecting another work clears the
+work was opened from. On Android and iOS, a page whose work leaves the library
+says *This work is not in your library anymore.* and stays open until the person
+goes back. On Windows and Linux, selecting another work clears the
 previous page. The page shows the selected work once its heading, parts,
 releases, recordings and section counts have arrived. On a computer, if a read
 fails before the page shows the work, the page says *Could not load this work*,

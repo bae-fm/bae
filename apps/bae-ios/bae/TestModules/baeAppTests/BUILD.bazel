@@ -90,6 +90,7 @@ bae_ios_swift_test_library(
         "WorkBudgets+HeartAlbumOnIphone.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveLibraries.swift",
+        "WorkBudgets+LeftLibrary.swift",
         "WorkBudgets+MakePlaylist.swift",
         "WorkBudgets+MoveQueueRow.swift",
         "WorkBudgets+OpenAbout.swift",

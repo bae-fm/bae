@@ -460,6 +460,81 @@ extension PersonPageTests {
     }
 }
 
+extension PersonPageTests {
+    private static let personGone = HostedQuery.text(
+        "This person is not in your library anymore."
+    )
+
+    @objc
+    func testAPersonWhoLeavesTheLibrarySaysSo() async throws {
+        let (library, screen) = try await artistPage()
+        let over = try await screen.performing(
+            .leftLibrary(.openPerson),
+            settling: "the person page to say that the person left the library",
+            until: { screen.find(Self.personGone) != nil }
+        ) {
+            library.handle.fakePeople.publishHead(nil, for: Fixture.artistId)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(Self.options))
+        XCTAssertNotNil(screen.find(.button("Artists")))
+    }
+
+    @objc
+    func testAWorkThatLeavesTheLibrarySaysSo() async throws {
+        let (library, screen) = try await composerPage()
+        try await screen.tap(.button(starting: Fixture.work.title))
+        try await screen.untilSettled()
+        let part = HostedQuery.button(starting: AlbumPageFixture.part.title)
+        XCTAssertNotNil(screen.find(part))
+        let gone = HostedQuery.text("This work is not in your library anymore.")
+        let over = try await screen.performing(
+            .leftLibrary(.openWork),
+            settling: "the work page to say that the work left the library",
+            until: { screen.find(gone) != nil }
+        ) {
+            library.handle.fakePeople.removeWorkFromLibrary(Fixture.work.workId)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(part))
+        XCTAssertNotNil(screen.find(.button("Back")))
+    }
+
+    @objc
+    func testAWholeListSaysThatItsPersonLeftTheLibrary() async throws {
+        let (library, screen) = try await artistPage(page: Fixture.artistWithAlbums)
+        try await screen.tap(.button(starting: "See all"))
+        try await screen.untilSettled()
+        let lastAlbum = HostedQuery.button(starting: Fixture.wholeListAlbum.album.title)
+        XCTAssertNotNil(screen.find(lastAlbum))
+        let over = try await screen.performing(
+            .leftLibrary(.personUnderWholeList),
+            settling: "the whole list to say that the person left the library",
+            until: { screen.find(Self.personGone) != nil }
+        ) {
+            library.handle.fakePeople.publishHead(nil, for: Fixture.artistId)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        XCTAssertNil(screen.find(lastAlbum))
+        XCTAssertNil(screen.find(.any(containing: "Albums · ")))
+        XCTAssertNotNil(screen.find(.button("Back")))
+    }
+
+    @objc
+    func testTheEditorClosesWhenItsPersonLeavesTheLibrary() async throws {
+        let (library, screen) = try await editor(.throughMore)
+        XCTAssertNotNil(screen.find(.button("Save")))
+        let over = try await screen.performing(
+            .leftLibrary(.personUnderEditor),
+            settling: "the editor to close over the page that says the person left",
+            until: { screen.find(Self.personGone) != nil && screen.find(.button("Save")) == nil }
+        ) {
+            library.handle.fakePeople.publishHead(nil, for: Fixture.artistId)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+    }
+}
+
 /// How a case reaches the editor or the merge sheet: over an empty screen,
 /// when its steps stay in the sheet, or through the page's More menu, when
 /// they check the page under it, read the person's header that the page

@@ -80,8 +80,11 @@ private struct WorkPageContent: View {
     @ViewBuilder
     private var content: some View {
         switch DetailReadState(reader.state) {
-        case .reading, .missing:
+        case .reading:
             EmptyView()
+        case .missing:
+            IosContentUnavailable(Text("This work is not in your library anymore."))
+                .iosFillsScreen()
         case .failed(let error):
             DetailReadFailure(
                 title: Text("Could not load this work"),

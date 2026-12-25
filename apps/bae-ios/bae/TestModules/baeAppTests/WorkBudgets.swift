@@ -370,9 +370,8 @@ enum Interaction: Hashable {
     /// An album delete that ends after the artist page opened over the album
     /// closes the album's page and the artist page.
     case finishAlbumDeleteUnderArtistPage
-    /// A delete on another device takes the open album from the library, and
-    /// its page says so.
-    case removeOpenAlbumElsewhere
+    /// A change on another device takes what a screen shows from the library.
+    case leftLibrary(LeftLibraryInteraction)
     /// Tapping Show where it is names the device with the release.
     case showAlbumDevice
     /// Scrolling past the tracks shows the release’s details.

@@ -26,6 +26,8 @@
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
+        private let workHeadReads = CallLog<FakeWorkHeadRead>()
+        private let removedWorks = Recorded<Set<String>>([])
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let pictures: FakePersonPictures
         /// What a save of a person's editor fails with, when a test sets it.
@@ -194,9 +196,7 @@
 
         public override func subscribeWorkHead() -> WorkHeadSubscription {
             line.record("subscribeWorkHead")
-            return FakeWorkHeadRead(line: line) {
-                try self.work($0, read: "workHead")?.work
-            }
+            return workHeadRead()
         }
 
         public override func subscribeWorkParts() -> WorkPartsSubscription {
@@ -424,6 +424,14 @@
     }
 
     extension FakePeople {
+        private func workHeadRead() -> FakeWorkHeadRead {
+            let read = FakeWorkHeadRead(line: line) {
+                try self.work($0, read: "workHead")?.work
+            }
+            workHeadReads.record(read)
+            return read
+        }
+
         /// A read of a work's tracks, each row marked as playback stands.
         private func workTracksRead() -> FakeWorkTracksRead {
             let read = FakeWorkTracksRead(
@@ -470,7 +478,8 @@
         }
 
         private func work(_ id: String, read: String) throws -> FakeWorkPage? {
-            try fixture(for: "\(read)(\(id))").work(id)
+            let fixture = try fixture(for: "\(read)(\(id))")
+            return removedWorks.value.contains(id) ? nil : fixture.work(id)
         }
 
         private func sections(for id: String) throws -> BridgePersonSections {
@@ -574,6 +583,14 @@
         public func publishHead(_ head: BridgePersonHead?, for id: String) {
             heads.change { $0.updateValue(head, forKey: id) }
             for read in headReads.all { read.changed(id: id) }
+        }
+
+        /// Takes the work `workId` from the library, as a change on any device
+        /// does: the open reads of its head answer that the library has no
+        /// such work.
+        public func removeWorkFromLibrary(_ workId: String) {
+            removedWorks.change { $0.insert(workId) }
+            for read in workHeadReads.all { read.changed(id: workId) }
         }
 
         /// Makes the catalogs' read for `name` answer `answer`, which its open

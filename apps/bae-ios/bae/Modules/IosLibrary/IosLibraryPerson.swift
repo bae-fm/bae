@@ -87,8 +87,10 @@ private struct PersonPage: View {
             }
         } content: {
             switch state {
-            case .reading, .missing:
+            case .reading:
                 EmptyView()
+            case .missing:
+                PersonUnavailable()
             case .failed(let error):
                 DetailReadFailure(
                     title: Text("Could not load this person"),
@@ -100,6 +102,13 @@ private struct PersonPage: View {
             }
         } nowPlaying: {
             IosNowPlayingBarContainer()
+        }
+        // A sheet over a person who left the library has nothing to edit or
+        // merge, so the task ends with them.
+        .onChange(of: isMissing) { _, missing in
+            if missing {
+                task = .none
+            }
         }
         .environmentSheet(isPresented: isShown(.editing)) {
             if case .read(let head) = state {
@@ -124,6 +133,15 @@ private struct PersonPage: View {
             }
         }
         .countsLayout(countsBody)
+    }
+
+    private var isMissing: Bool {
+        if case .missing = state {
+            true
+        }
+        else {
+            false
+        }
     }
 
     /// The person in the bar, once the page has read its header.
@@ -163,6 +181,18 @@ private struct PersonPage: View {
         else {
             asked = link
         }
+    }
+}
+
+/// What a screen of a person says once the person left the library.
+struct PersonUnavailable: View {
+    @CountsBody(PersonUnavailable.self)
+    private var countsBody
+
+    var body: some View {
+        IosContentUnavailable(Text("This person is not in your library anymore."))
+            .iosFillsScreen()
+            .countsLayout(countsBody)
     }
 }
 
