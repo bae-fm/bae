@@ -4987,6 +4987,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheEndACountBeforeItsRowsKeepsTheTopRow",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheEndRowsBeforeTheirCountKeepTheTopRow",
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/MacPeoplePickerTests.swift::aCatalogsPersonWhoLeavesAboveLeavesThePickersRowsStill",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",

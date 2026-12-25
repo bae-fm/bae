@@ -67,7 +67,12 @@ struct MacPeoplePicker: View {
             add: addWords,
             onAdd: addTypedPerson,
             foundList: { search?.list?.loadEpoch },
-            foundRevision: { search?.list?.contentRevision ?? 0 }
+            foundRevision: {
+                FoundPeopleRevision(
+                    library: search?.list?.contentRevision,
+                    cataloged: catalogRecordIds
+                )
+            }
         ) {
             ForEach(Array(credits.enumerated()), id: \.offset) {
                 index,
@@ -160,6 +165,15 @@ struct MacPeoplePicker: View {
                 }
             }
         }
+    }
+
+    /// The record ids of the catalogs' people that `catalogPeople` has a row
+    /// for.
+    private var catalogRecordIds: [String] {
+        guard !typedName.isEmpty, catalogs.failure == nil,
+            case .answered(let people, _) = catalogs.value
+        else { return [] }
+        return people.map(\.found.recordId)
     }
 
     /// Why a search failed, in the place of the people it would have found.
@@ -255,6 +269,13 @@ struct MacPeoplePicker: View {
         onChange(.add(credit: .typed(typedName)))
         onClose()
     }
+}
+
+/// The revision of the found people's rows: the library list's, and the record
+/// ids of the catalogs' people listed after the library's, in order.
+private struct FoundPeopleRevision: Equatable {
+    let library: UInt64?
+    let cataloged: [String]
 }
 
 /// The people of the library that the search found, a row for each position of

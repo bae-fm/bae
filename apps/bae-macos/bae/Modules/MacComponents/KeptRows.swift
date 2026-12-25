@@ -66,11 +66,11 @@ extension View {
     /// at its top. A scroll view that starts at `offset` has no
     /// `scrollTargetLayout`, with which SwiftUI leaves the top inset out of
     /// the offset.
-    public func keepsTopRow(
+    public func keepsTopRow<Revision: Equatable>(
         from offset: Double? = nil,
         staysAtTop: Bool = true,
         list: @escaping @MainActor () -> LoadEpoch? = { nil },
-        revision: @escaping @MainActor () -> UInt64
+        revision: @escaping @MainActor () -> Revision
     ) -> some View {
         modifier(
             KeepsTopRow(
@@ -106,20 +106,20 @@ private struct KeptRow<ID: Hashable & Sendable>: ViewModifier {
     }
 }
 
-/// The list a scroll view's rows are of, and how far those rows have changed.
-private struct RowsRevision: Equatable {
+/// The list a scroll view's rows are of, and the revision of those rows.
+private struct RowsRevision<Content: Equatable>: Equatable {
     let list: LoadEpoch?
-    let content: UInt64
+    let content: Content
 }
 
 /// Keeps the scroll view's `keptRow`s on screen where they are each time
 /// `revision` changes, and shows another list from its first row. Only this
 /// modifier reads the list, the revision and the scroll position, so none of
 /// them redraws the view around the scroll view.
-private struct KeepsTopRow: ViewModifier {
+private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
     let staysAtTop: Bool
     let list: @MainActor () -> LoadEpoch?
-    let revision: @MainActor () -> UInt64
+    let revision: @MainActor () -> Revision
 
     @State
     private var rows = KeptRows()
@@ -131,7 +131,7 @@ private struct KeepsTopRow: ViewModifier {
         offset: Double?,
         staysAtTop: Bool,
         list: @escaping @MainActor () -> LoadEpoch?,
-        revision: @escaping @MainActor () -> UInt64
+        revision: @escaping @MainActor () -> Revision
     ) {
         self.staysAtTop = staysAtTop
         self.list = list

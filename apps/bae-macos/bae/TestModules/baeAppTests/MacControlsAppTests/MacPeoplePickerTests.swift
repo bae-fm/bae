@@ -12,8 +12,8 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The artist dropdown's found people (spec §9.2, *Long lists*): a person who
-/// arrives above them leaves them where they were.
+/// The artist dropdown's found people (spec §9.2, *Long lists*): people who
+/// arrive or leave above the rows in view leave those rows where they were.
 @MainActor
 @Suite("People picker")
 struct MacPeoplePickerTests {
@@ -31,6 +31,23 @@ struct MacPeoplePickerTests {
             image: nil,
             matchedOtherName: nil,
             says: nil
+        )
+    }
+
+    private static func catalogPerson(_ number: Int) -> BridgeCatalogPerson {
+        BridgeCatalogPerson(
+            found: BridgeCatalogArtistMatch(
+                recordId: "record-\(number)",
+                name: "Catalog \(number)",
+                says: .discogs(thumbnail: nil)
+            ),
+            credit: BridgeArtistCredit(
+                name: "Catalog \(number)",
+                sortName: nil,
+                musicbrainzArtistId: nil,
+                discogsArtistId: "record-\(number)",
+                creditedAs: nil
+            )
         )
     }
 
@@ -108,6 +125,48 @@ struct MacPeoplePickerTests {
             try await Wait.untilSettled(window: window, fake: line)
             #expect(try #require(scroll.documentView).frame.height > height)
             #expect(try top(of: "Person 8", in: window) == before)
+        }
+    }
+
+    @Test("a catalog's person who leaves above leaves the picker's rows still")
+    func aCatalogsPersonWhoLeavesAboveLeavesThePickersRowsStill() async throws {
+        var cataloged = (0..<200).map(Self.catalogPerson)
+        var people = FakePeopleState()
+        people.artistMatches = ["Person": (0..<2).map(Self.person)]
+        people.catalogPeople = [
+            "Person": .success(
+                .answered(people: cataloged, unreachable: nil)
+            )
+        ]
+        let line = OwedAnswers()
+        let handle = FakeAppHandle(line: line, people: people)
+        let clock = ManualClock()
+        try await SnapshotTestSupport.withHostedWindow(
+            peoplePicker(over: handle, clock: clock),
+            size: Self.size,
+            fake: line
+        ) { window, host in
+            await clock.untilSleeps(begun: 2)
+            clock.advance(by: .milliseconds(500))
+            try await Wait.untilSettled(window: window, fake: line) {
+                try top(of: "Catalog 0", in: window) != nil
+            }
+            let scroll = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
+            )
+            // Past the library's two people, so a catalog's person is on top.
+            try await scroll.scroll(to: 300, settling: host)
+            try await Wait.untilSettled(window: window, fake: line)
+            let before = try #require(try top(of: "Catalog 8", in: window))
+            let height = try #require(scroll.documentView).frame.height
+            cataloged.remove(at: 1)
+            handle.fakePeople.publishCatalogPeople(
+                .success(.answered(people: cataloged, unreachable: nil)),
+                for: "Person"
+            )
+            try await Wait.untilSettled(window: window, fake: line)
+            #expect(try #require(scroll.documentView).frame.height < height)
+            #expect(try top(of: "Catalog 8", in: window) == before)
         }
     }
 }
