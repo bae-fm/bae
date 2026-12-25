@@ -38,7 +38,6 @@ unread = [
     "BridgeJoinRequestInfo.device_name",
     "BridgeJoinRequestInfo.invite",
     "BridgeJoinRequestInfo.member",
-    "BridgeLibrarySearchSnapshot.request_revision",
     "BridgeLoadProgress.done",
     "BridgeLoadProgress.step",
     "BridgeLoadProgress.total",
