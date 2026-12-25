@@ -1,0 +1,159 @@
+extension WorkBudgets {
+    /// The totals of `layoutQuestionTotals` for the interactions of Import's
+    /// screens and its settings.
+    static let importLayoutQuestionTotals: [Interaction: Int] = [
+        .importSettings(.changeDestination): 31,
+        .importSettings(.disableAutomatic): 2,
+        .importSettings(.enableAutomatic): 2,
+        .importList(.openImportsPopover): 54,
+        .importList(.cancelImports): 0,
+        .importList(.openIdentifyingPopover): 68,
+        .importList(.goToIdentifying): 677,
+        .importList(.cancelIdentification): 0,
+        .importList(.openScansPopover): 27,
+        .importList(.openMenu): 88,
+        .importList(.chooseFoundFilter): 191,
+        // CI's runs of the whole class count up to 7 more than named runs.
+        .importList(.open): 426,
+        .importList(.showImported): 397,
+        .importList(.showSkipped): 397,
+        // The case counts in the inactive app, whose window can lay out once
+        // more. Repeats count 369 or 389.
+        .importList(.showFound): 389,
+        .importList(.changeOrder): 217,
+        // Repeats count 308 or 316.
+        .importList(.search): 316,
+        // A header click lays out the pressed button and the rows returned by the fold.
+        .importList(.fold(.collapseGroup)): 176,
+        .importList(.fold(.expandGroup)): 248,
+        .importList(.fold(.collapseAllGroups)): 152,
+        .importList(.fold(.expandAllGroups)): 214,
+        .importList(.refreshFolder): 24,
+        .importList(.removeFolder): 8,
+        .importList(.showListFailureDetails): 8,
+        .importList(.retryFailedList): 108,
+        .importList(.selectAll): 116,
+        // Repeats count 172 or 180.
+        .importList(.selectRow): 180,
+        .importList(.selectNextRow): 69,
+        // Up from the bulk pane lays out the pane for nothing selected, which
+        // asks 4.
+        .importList(.selectPreviousRow): 4,
+        .importList(.commandClickRow): 80,
+        // Extending a range lays out the table's keyboard selection and the bulk pane.
+        .importList(.shiftClickRow): 80,
+        .importList(.shiftArrowRow): 80,
+        // Repeats count 1332 or 1340: in some runs the window lays out its
+        // root once more in the same turns (MacImportWindow and
+        // MainWindowChrome asked 14 times instead of 13, 4 questions each).
+        .importList(.skipSelection): 1340,
+        // Runs of each gave 1312 or 1320.
+        .importList(.identifySelection): 1320,
+        // The bulk pane lays out the new rows' actions, which arrive before
+        // the action returns, and again as the progress line goes when it
+        // does.
+        .importList(.importSelection): 190,
+        .importList(.separateRow): 207,
+        .importList(.revealBrokenRow): 0,
+        .importList(.revealImportedRow): 0,
+        .importList(.showRowInLibrary): 270,
+        .importList(.leaveImportWhileCombining): 258,
+        .importList(.chooseImportFolder): 0,
+        .importList(.failFolderPicker): 0,
+        .importList(.pressFilterRow): 0,
+        .importList(.clearFilter): 115,
+        .importList(.openImportedAlbum): 0,
+        .importList(.revealCandidate): 115,
+        .importList(.askToClearRowMetadata): 0,
+        // The alert closes, and the pane of the row lays out from nothing.
+        .importList(.clearRowMetadata): 562,
+        .importList(.revealRow): 0,
+        // The pane of the row lays out from nothing.
+        .importList(.skipTwoRows): 562,
+        // The menus lay out, and then the Library replaces Import.
+        .importList(.leaveImportWhileRevealingAndImporting): 312,
+        .importList(.skipRowOverRefusedTitle): 0,
+        .importPane(.identifyAutomatically): 300,
+        .importPane(.searchCatalog): 1288,
+        // In two of three runs SwiftUI lays out the window's root once more, 8
+        // questions.
+        .importPane(.pickPressing): 1241,
+        .importPane(.editAlbumTitle): 25,
+        .importPane(.removeTwoAlbumArtists): 300,
+        .importPane(.pickTrackArtistWhileTitleStored): 244,
+        .importPane(.importDuringRefusedCreditRemoval): 0,
+        // As the picker closes, the window becomes key again and the sheet
+        // ends, and SwiftUI updates the window for the two.
+        .importPane(.changeCover): 608,
+        // The sheet opens and lays out its gallery from nothing, then again
+        // as the pictures and the lookup answer.
+        .importPane(.openCoverPicker): 429,
+        .importPane(.arrowsDuringCoverSave): 0,
+        .importPane(.startImport): 100,
+        .importPane(.leaveImportWhileStarting): 258,
+        .importPane(.leaveImportWhileSavingRelease): 258,
+        // The Details button's error box answers as it opens the alert.
+        .importPane(.openDraftFailureDetails): 8,
+        .importPane(.openFindOnlineFailureDetails): 8,
+        .importPane(.importOverTypedTitle): 34,
+        .importPane(.importOverPendingWrite): 34,
+        .importPane(.importOverPendingReset): 34,
+        .importPane(.importOverPendingPick): 34,
+        .importPane(.refuseImportOverPendingWrite): 0,
+        .importPane(.refuseImportOverPendingCommand): 111,
+        .importPane(.refuseImportOverPendingReset): 111,
+        .importPane(.refuseUnlinkOverPendingPick): 0,
+        .importPane(.importAfterLaterTitle): 34,
+        .importPane(.importAfterUnsentTitle): 34,
+        .importPane(.importAfterLaterCommand): 34,
+        .importPane(.refuseImportOverLaterTitle): 0,
+        .importPane(.refuseImportOverLaterUnlink): 111,
+        .importPane(.refuseImportOverLaterSheet): 0,
+        // Each of the two rows gains its import's line.
+        .importPane(.importSelectionAfterLaterChange): 66,
+        .importPane(.writeTitleAfterClearMetadata): 34,
+        .importPane(.writeUnlinkAfterTitle): 34,
+        .importPane(.importOverPendingListAction): 34,
+        .importPane(.refuseImportOverPendingListAction): 0,
+        .importPane(.writeTitleAfterListAction): 34,
+        // The selection's pane becomes the folder's pane, all of it new.
+        .importPane(.refuseSelectionImportOverPendingUnlink): 914,
+        .importPane(.refuseListCommandOverTypedTitle): 0,
+        .importPane(.writeTitleRetypedDuringListAction): 0,
+        .importPane(.refuseImportOverStoppedListCommand): 0,
+        .importPane(.refuseImportOverStoppedSelectionCommand): 0,
+        .importPane(.refuseSelectionImportOverTwoUnlinks): 0,
+        .importPane(.cancelSelectionSkipOverUnlink): 0,
+        .importPane(.importOverJustConfirmedListAction): 34,
+        .importPane(.combineAfterPendingUnlink): 0,
+        .importPane(.separateAfterPendingUnlink): 0,
+        .importPane(.separateAfterFolderLeft): 0,
+        .importPane(.skipOverOtherFoldersWrite): 0,
+        .importPane(.refuseImportOverTypedTitle): 0,
+        .importPane(.importTwiceOverTypedTitle): 34,
+        .importPane(.leaveImportWhileTitleStored): 258,
+        .importPane(.importOverTypedLabel): 0,
+        .importPane(.removeLabelWithRefusedText): 44,
+        .importPane(.removeLabelDuringAPause): 44,
+        .importPane(.removeRefusedLabel): 0,
+        .importPane(.typeDuringRefusedRemoval): 43,
+        .importPane(.removeDuringRefusedRemoval): 0,
+        .importPane(.importDuringRemovals): 98,
+        .importPane(.importDuringRefusedRemoval): 0,
+        .importPane(.addLabelTwice): 149,
+        .importPane(.addLabelsOverAnotherRemoval): 367,
+        .importPane(.addLabelOverAnotherWrite): 367,
+        .importPane(.importOverTextOfARemovedLabel): 228,
+        .importPane(.removeTheTypedLabel): 73,
+        .importPane(.removeTheTypedTrack): 6,
+        .importPane(.changeTheAudioUnderATypedTitle): 96,
+        .importPane(.removeRunAboveATypedTitle): 18,
+        .importPane(.removeLabelAboveATypedOne): 44,
+        .importPane(.importAfterRemovingATypedLabel): 44,
+        .importList(.showAllFound): 457,
+        .importList(.showNeedsYouFound): 332,
+        .importList(.showIdentifiedFound): 178,
+        .importList(.showUnmatchedFound): 178,
+        .importList(.showNotLookedUpFound): 178,
+    ]
+}
