@@ -9,7 +9,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportBulk`, one shot for each row of its preview.
-    public static let macImportBulkScenes: [ShotScene] =
+    public static var macImportBulkScenes: [ShotScene] {
         [
             component(
                 "mac.component.import-bulk.several",
@@ -59,24 +59,26 @@ extension ShotScene {
                 return importBulk(selection: selection, height: 568)
             },
         ] + importBulkRunningScenes
+    }
 
     /// `MacImportBulk` while its Identify action runs, ready once the
     /// selection holds the run.
-    private static let importBulkRunningScenes: [ShotScene] = {
+    private static var importBulkRunningScenes: [ShotScene] {
         let running = RunningBulk()
         return [
             component(
                 "mac.component.import-bulk.running",
                 width: 842,
                 height: 625,
-                isReady: { running.selection?.running != nil }
-            ) {
-                let selection = runningSelection()
-                running.selection = selection
-                return importBulk(selection: selection, height: 625)
-            }
+                isReady: { running.selection?.running != nil },
+                view: {
+                    let selection = runningSelection()
+                    running.selection = selection
+                    return importBulk(selection: selection, height: 625)
+                }
+            )
         ]
-    }()
+    }
 
     /// A selection whose Identify action is under way, its bar at two
     /// folders of five and never finishing.

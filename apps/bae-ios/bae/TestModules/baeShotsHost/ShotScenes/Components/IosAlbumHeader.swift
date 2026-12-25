@@ -60,7 +60,7 @@ extension ShotScene {
                 rating: rating,
                 cover: cover ? picture("Low Tide Hours") : nil,
                 releases: releases,
-                onCover: cover ? {} : nil
+                onCover: cover ? { @MainActor in } : nil
             ) {
                 PreviewSlot("Actions")
             }

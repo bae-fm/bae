@@ -99,253 +99,265 @@ extension ShotScene {
 
     /// The alerts the Import and Save as panes raise, over the Settings
     /// window on that pane.
-    private static let settingsPaneAlertScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.import.turn-off-discogs",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                OverWindow.alert(
-                    TurnOffDiscogsConfirmation.alert {},
-                    over: SettingsWindowShot(
-                        on: .import,
-                        page: MacSettingsImport()
-                            .environment(
-                                PreviewData.makeConfigStore(
-                                    libraryFullWidth: false,
-                                    importWhenIdentified: true,
-                                    storage: PreviewData.previewStorage
+    private static var settingsPaneAlertScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.settings.import.turn-off-discogs",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.alert(
+                        TurnOffDiscogsConfirmation.alert {},
+                        over: SettingsWindowShot(
+                            on: .import,
+                            page: MacSettingsImport()
+                                .environment(
+                                    PreviewData.makeConfigStore(
+                                        libraryFullWidth: false,
+                                        importWhenIdentified: true,
+                                        storage: PreviewData.previewStorage
+                                    )
                                 )
-                            )
-                            .environment(Discogs.stub())
-                            .environment(Importer.stub())
-                            .environment(UiStore())
+                                .environment(Discogs.stub())
+                                .environment(Importer.stub())
+                                .environment(UiStore())
+                        )
                     )
                 )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.settings.save-as.delete-format",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                OverWindow.alert(
-                    DeleteFormatConfirmation.alert(named: "MP3") {},
-                    over: SettingsWindowShot(
-                        on: .saveAs,
-                        page: MacSettingsSaveAs()
-                            .environment(PreviewData.configStore())
-                            .environment(Outputs.stub())
-                            .environment(UiStore())
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.settings.save-as.delete-format",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.alert(
+                        DeleteFormatConfirmation.alert(named: "MP3") {},
+                        over: SettingsWindowShot(
+                            on: .saveAs,
+                            page: MacSettingsSaveAs()
+                                .environment(PreviewData.configStore())
+                                .environment(Outputs.stub())
+                                .environment(UiStore())
+                        )
                     )
                 )
-            )
-            .awaitingAlert()
-        },
-    ]
+                .awaitingAlert()
+            },
+        ]
+    }
 
     /// The alerts People and devices raises, over the Settings window.
-    private static let devicesAlertScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.devices.cut-off",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                peopleSettingsWindow(
-                    subpage: .devices,
-                    alert: CutOffAlerts.step(
-                        .removeAppAccess(provider: .dropbox),
-                        offersCutOff: true
-                    ) {}
+    private static var devicesAlertScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.settings.devices.cut-off",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    peopleSettingsWindow(
+                        subpage: .devices,
+                        alert: CutOffAlerts.step(
+                            .removeAppAccess(provider: .dropbox),
+                            offersCutOff: true
+                        ) {}
+                    )
                 )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.settings.devices.cut-off-other",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                peopleSettingsWindow(
-                    subpage: .devices,
-                    alert: CutOffAlerts.step(
-                        .removeAppAccess(provider: .dropbox),
-                        offersCutOff: false
-                    ) {}
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.settings.devices.cut-off-other",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    peopleSettingsWindow(
+                        subpage: .devices,
+                        alert: CutOffAlerts.step(
+                            .removeAppAccess(provider: .dropbox),
+                            offersCutOff: false
+                        ) {}
+                    )
                 )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.settings.devices.cut-off-running",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                peopleSettingsWindow(
-                    subpage: .devices,
-                    alert: CutOffAlerts.retry(.providerRequestRunning) {}
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.settings.devices.cut-off-running",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    peopleSettingsWindow(
+                        subpage: .devices,
+                        alert: CutOffAlerts.retry(.providerRequestRunning) {}
+                    )
                 )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.settings.devices.cut-off-not-here",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                peopleSettingsWindow(
-                    subpage: .devices,
-                    alert: CutOffAlerts.retry(.deviceNotGone) {}
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.settings.devices.cut-off-not-here",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    peopleSettingsWindow(
+                        subpage: .devices,
+                        alert: CutOffAlerts.retry(.deviceNotGone) {}
+                    )
                 )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.settings.invite.cancel",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            let invite = BridgeInvite(
-                id: "11",
-                member: "4a1f2c3d-0000-4000-8000-000000000009",
-                label: "dan@example.com",
-                labelInitials: "D",
-                access: .providerAccount(email: "dan@example.com"),
-                shown: .code(code: "invite-code", progress: .waiting),
-                held: nil
-            )
-            return ShotStage(
-                peopleSettingsWindow(
-                    subpage: .people,
-                    invites: [invite],
-                    alert: InviteCancelAlert.alert(for: invite) {}
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.settings.invite.cancel",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                let invite = BridgeInvite(
+                    id: "11",
+                    member: "4a1f2c3d-0000-4000-8000-000000000009",
+                    label: "dan@example.com",
+                    labelInitials: "D",
+                    access: .providerAccount(email: "dan@example.com"),
+                    shown: .code(code: "invite-code", progress: .waiting),
+                    held: nil
                 )
-            )
-            .awaitingAlert()
-        },
-    ]
+                return ShotStage(
+                    peopleSettingsWindow(
+                        subpage: .people,
+                        invites: [invite],
+                        alert: InviteCancelAlert.alert(for: invite) {}
+                    )
+                )
+                .awaitingAlert()
+            },
+        ]
+    }
 
     /// The alerts over a window that is not Settings: resetting a device that
     /// must be reset, and the details of a library that could not be read and
     /// of a problem the Activity panel lists.
-    private static let overWindowAlertScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.welcome.reset.confirm",
-            size: WelcomeWindow.size,
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            ShotStage(
-                OverWindow.alert(
-                    DeviceResetConfirmation.alert {},
-                    over: ShotScenes.deviceReset(error: nil)
-                )
-            )
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.library.view-failed",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            guard
-                let error = DisplayError(LibraryView.unreadableError),
-                let details = ErrorDetails(
-                    title: String(localized: "Could not read your library"),
-                    advice: nil,
-                    error: error
-                )
-            else {
-                preconditionFailure("the library's read error has details")
-            }
-            let backing = LibraryView.previewUnreadableBacking(uiStore: uiStore)
-            let images = coverStore()
-            return ShotStage(
-                OverWindow.alert(
-                    details.alert,
-                    over: ShotScenes.libraryWindow(
-                        uiStore: uiStore,
-                        backing: backing,
-                        playbackStore: boardPlayback(),
-                        images: images,
-                        size: CGSize(width: 1200, height: 760)
+    private static var overWindowAlertScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.welcome.reset.confirm",
+                size: WelcomeWindow.size,
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.alert(
+                        DeviceResetConfirmation.alert {},
+                        over: ShotScenes.deviceReset(error: nil)
                     )
-                ),
-                images: images
+                )
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.library.view-failed",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                backing.session.albums.list?.initialLoadError != nil
-            }
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.library.albums.failed",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            let backing = LibraryView.previewUnreadableBacking(uiStore: uiStore)
-            return ShotStage(
-                ShotScenes.libraryWindow(
-                    uiStore: uiStore,
-                    backing: backing,
-                    playbackStore: idlePlayback(),
-                    size: CGSize(width: 1200, height: 760)
+                let uiStore = UiStore()
+                guard
+                    let error = DisplayError(LibraryView.unreadableError),
+                    let details = ErrorDetails(
+                        title: String(localized: "Could not read your library"),
+                        advice: nil,
+                        error: error
+                    )
+                else {
+                    preconditionFailure("the library's read error has details")
+                }
+                let backing = LibraryView.previewUnreadableBacking(
+                    uiStore: uiStore
                 )
-            ) {
-                backing.session.albums.list?.initialLoadError != nil
-            }
-        },
-        ShotScene(
-            id: "mac.activity.panel.problem-open",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            let launchProblems = LaunchProblems(
-                signInSettings: DisplayError(
-                    line: "The sign-in settings file is missing.",
-                    detail: "OAuthConfig: missing client id"
-                )
-            )
-            let problem = launchProblems.problems[0]
-            let backing = boardLibraryBacking(uiStore: uiStore)
-            let images = coverGalleryImages()
-            guard
-                let details = ErrorDetails(
-                    title: problem.title,
-                    advice: problem.advice,
-                    error: problem.error
-                )
-            else {
-                preconditionFailure("the sign-in settings problem has causes")
-            }
-            return ShotStage(
-                OverWindow.alert(
-                    details.alert,
-                    over:
-                        ShotScenes.libraryWindow(
+                let images = coverStore()
+                return ShotStage(
+                    OverWindow.alert(
+                        details.alert,
+                        over: ShotScenes.libraryWindow(
                             uiStore: uiStore,
                             backing: backing,
                             playbackStore: boardPlayback(),
                             images: images,
                             size: CGSize(width: 1200, height: 760)
                         )
-                        .environment(\.launchProblems, launchProblems)
-                ),
-                images: images
+                    ),
+                    images: images
+                ) {
+                    backing.session.albums.list?.initialLoadError != nil
+                }
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.library.albums.failed",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                (backing.session.albums.list?.positionCount ?? 0) > 0
-            }
-            .awaitingAlert()
-        },
-    ]
+                let uiStore = UiStore()
+                let backing = LibraryView.previewUnreadableBacking(
+                    uiStore: uiStore
+                )
+                return ShotStage(
+                    ShotScenes.libraryWindow(
+                        uiStore: uiStore,
+                        backing: backing,
+                        playbackStore: idlePlayback(),
+                        size: CGSize(width: 1200, height: 760)
+                    )
+                ) {
+                    backing.session.albums.list?.initialLoadError != nil
+                }
+            },
+            ShotScene(
+                id: "mac.activity.panel.problem-open",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                let uiStore = UiStore()
+                let launchProblems = LaunchProblems(
+                    signInSettings: DisplayError(
+                        line: "The sign-in settings file is missing.",
+                        detail: "OAuthConfig: missing client id"
+                    )
+                )
+                let problem = launchProblems.problems[0]
+                let backing = boardLibraryBacking(uiStore: uiStore)
+                let images = coverGalleryImages()
+                guard
+                    let details = ErrorDetails(
+                        title: problem.title,
+                        advice: problem.advice,
+                        error: problem.error
+                    )
+                else {
+                    preconditionFailure(
+                        "the sign-in settings problem has causes"
+                    )
+                }
+                return ShotStage(
+                    OverWindow.alert(
+                        details.alert,
+                        over:
+                            ShotScenes.libraryWindow(
+                                uiStore: uiStore,
+                                backing: backing,
+                                playbackStore: boardPlayback(),
+                                images: images,
+                                size: CGSize(width: 1200, height: 760)
+                            )
+                            .environment(\.launchProblems, launchProblems)
+                    ),
+                    images: images
+                ) {
+                    (backing.session.albums.list?.positionCount ?? 0) > 0
+                }
+                .awaitingAlert()
+            },
+        ]
+    }
 
     /// The Activity popover over the library window
     /// (`mac.activity.panel.<state>`), under the title bar's button.

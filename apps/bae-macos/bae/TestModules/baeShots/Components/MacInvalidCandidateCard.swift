@@ -10,26 +10,32 @@ import SwiftUI
 extension ShotScene {
     /// `MacInvalidCandidateCard`: a folder its tags name, with its own
     /// cover, and one they name nothing, by its folder's name.
-    public static let macInvalidCandidateCardScenes: [ShotScene] = [
-        component(
-            "mac.component.invalid-candidate-card.tagged",
-            width: cardWidth,
-            height: 240,
-            images: PreviewData.artImageStore()
-        ) {
-            MacInvalidCandidateCard(invalid: try skippedFolder(tagged: true))
+    public static var macInvalidCandidateCardScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.invalid-candidate-card.tagged",
+                width: cardWidth,
+                height: 240,
+                images: PreviewData.artImageStore()
+            ) {
+                MacInvalidCandidateCard(
+                    invalid: try skippedFolder(tagged: true)
+                )
                 .frame(width: 720, alignment: .leading)
-        },
-        component(
-            "mac.component.invalid-candidate-card.no-tags",
-            width: cardWidth,
-            height: 240,
-            images: PreviewData.artImageStore()
-        ) {
-            MacInvalidCandidateCard(invalid: try skippedFolder(tagged: false))
+            },
+            component(
+                "mac.component.invalid-candidate-card.no-tags",
+                width: cardWidth,
+                height: 240,
+                images: PreviewData.artImageStore()
+            ) {
+                MacInvalidCandidateCard(
+                    invalid: try skippedFolder(tagged: false)
+                )
                 .frame(width: 720, alignment: .leading)
-        },
-    ]
+            },
+        ]
+    }
 
     /// The preview's 720pt box.
     private static let cardWidth: CGFloat = 720

@@ -8,290 +8,292 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macFindOnlineScenes: [ShotScene] = [
-        component(
-            "mac.component.find-online.default",
-            width: 842,
-            height: 340,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(height: 340)
-        },
-        component(
-            "mac.component.find-online.command-failed",
-            width: 842,
-            height: 392,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
+    public static var macFindOnlineScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.find-online.default",
+                width: 842,
+                height: 340,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(height: 340)
+            },
+            component(
+                "mac.component.find-online.command-failed",
+                width: 842,
                 height: 392,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 392,
+                    state: PreviewData.searchState(
+                        identifyState: .notFoundAnywhere(
+                            run: PreviewData.identifyRunNothingFound
+                        ),
+                        signals: PreviewData.settledSignals,
+                        error: BridgePaneFailure(
+                            command: .changeLookups,
+                            error: .Diagnostic(
+                                category: .database,
+                                detail: "the lookups could not be saved"
+                            )
+                        )
+                        .displayError
+                    )
+                )
+            },
+            component(
+                "mac.component.find-online.no-discogs-bar",
+                width: 842,
+                height: 240,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(height: 240, showsDiscogsBar: false)
+            },
+            component(
+                "mac.component.find-online.not-started",
+                width: 842,
+                height: 280,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 280,
+                    state: PreviewData.searchStateIdle,
+                    atContentHeight: true
+                )
+            },
+            component(
+                "mac.component.find-online.working",
+                width: 842,
+                height: 256,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 256,
+                    state: PreviewData.searchState(
+                        identifyState: .triangulating(
+                            run: PreviewData.identifyRunNothingFound,
+                            narrowedOutCount: 0
+                        ),
+                        signals: PreviewData.settledSignals
+                    ),
+                    atContentHeight: true
+                )
+            },
+            component(
+                "mac.component.find-online.failed",
+                width: 842,
+                height: 256,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 256,
+                    state: PreviewData.searchState(
+                        identifyState: .failed(
+                            run: PreviewData.identifyRunNothingFound,
+                            failureLines: nil,
+                            narrowedOutCount: 0,
+                            offersSharedAlbum: false
+                        ),
+                        signals: PreviewData.settledSignals
+                    ),
+                    atContentHeight: true
+                )
+            },
+            component(
+                "mac.component.find-online.sentence",
+                width: 842,
+                height: 381,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 381,
+                    state: PreviewData.searchStateNotFoundNeedsYou,
+                    keepsOwnDraft: false
+                )
+            },
+            component(
+                "mac.component.find-online.nothing-found-an-answer",
+                width: 842,
+                height: 431,
+                images: PreviewData.artImageStore()
+            ) {
+                findOnline(
+                    height: 431,
+                    state: PreviewData.searchStateNotFoundNeedsYou
+                )
+            },
+            findOnlineScene(
+                "mac.component.find-online.found",
+                height: 395,
+                state: try PreviewData.searchStateFoundBoard(),
+                showsDiscogsBar: true
+            ),
+            findOnlineScene(
+                "mac.component.find-online.queued",
+                height: 300,
+                state: PreviewData.searchState(identifyState: .queued),
+                showsDiscogsBar: true
+            ),
+            findOnlineScene(
+                "mac.component.find-online.no-signals",
+                height: 204,
+                state: PreviewData.searchStateNoSignals
+            ),
+            findOnlineScene(
+                "mac.component.find-online.awaiting-a-catalog-number",
+                height: 192,
+                state: PreviewData.searchStateAwaitingCatalog
+            ),
+            findOnlineScene(
+                "mac.component.find-online.failure-lines",
+                height: 260,
+                state: PreviewData.searchState(
+                    identifyState: .failed(
+                        run: PreviewData.identifyRunFailureBoard,
+                        failureLines: failureLines,
+                        narrowedOutCount: 0,
+                        offersSharedAlbum: false
+                    ),
+                    signals: PreviewData.settledSignals
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.failure-lines-no-band",
+                height: 194,
+                state: PreviewData.searchState(
+                    identifyState: .failed(
+                        run: nil,
+                        failureLines: BridgeFailureLines(
+                            all: [
+                                BridgeCatalogFailure(
+                                    source: .discogs,
+                                    failure: .timeout
+                                )
+                            ],
+                            pickFailures: nil,
+                            missingSearches: []
+                        ),
+                        narrowedOutCount: 0,
+                        offersSharedAlbum: false
+                    )
+                )
+            ),
+            // The board draws the whole pane, Search's heading at its foot.
+            findOnlineScene(
+                "mac.component.find-online.error",
+                height: 408,
+                state: PreviewData.searchState(
+                    identifyState: .error(
+                        failure: BridgeInternalFailure(
+                            detail: "checking the library: the store is locked"
+                        )
+                    )
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.unread",
+                height: 108,
+                state: PreviewData.searchState(identifyState: nil)
+            ),
+            findOnlineScene(
+                "mac.component.find-online.collapsed-nothing-found",
+                height: 260,
+                state: PreviewData.searchStateNotFound,
+                openSection: .search
+            ),
+            findOnlineScene(
+                "mac.component.find-online.collapsed-no-signals",
+                height: 260,
+                state: PreviewData.searchStateNoSignals,
+                openSection: .search
+            ),
+            findOnlineScene(
+                "mac.component.find-online.set-aside-closed",
+                height: 293,
+                state: try PreviewData.searchStatePressingBoard(
+                    excluded: [.europe, .japan, .vinylReissue]
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.set-aside-shown",
+                height: 323,
+                state: try PreviewData.searchStatePressingBoard(
+                    excluded: [.europe]
+                ),
+                showsNarrowedOut: true
+            ),
+            findOnlineScene(
+                "mac.component.find-online.sole-match-no-tracks",
+                height: 291,
+                state: try PreviewData.searchStatePressingBoard(
+                    folderCheck: .sourceTracksUnknown
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.sole-match-being-read",
+                height: 287,
+                state: try PreviewData.searchStatePressingBoard(
+                    usIsBeingRead: true
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.search-reading-artwork",
+                height: 284,
+                state: PreviewData.searchState(
+                    identifyState: .notFoundAnywhere(
+                        run: PreviewData.identifyRunNothingFound
+                    ),
+                    signals: Signals(
+                        bridge: BridgeSignals(
+                            text: .scanning(
+                                catalogs: [],
+                                freeText: ["Album Title"]
+                            )
+                        )
+                    )
+                ),
+                openSection: .search
+            ),
+            findOnlineScene(
+                "mac.component.find-online.matches-failed",
+                height: 208,
+                state: PreviewData.searchState(
+                    identifyState: .found(
+                        run: PreviewData.identifyRunNothingFound,
+                        trackCount: 10,
+                        narrowedOutCount: 0,
+                        folderCheck: nil,
+                        offersSharedAlbum: false
+                    ),
+                    // Core says the run has matches, whose own read failed.
+                    groups: [PreviewData.searchGroupExact],
+                    signals: PreviewData.settledSignals,
+                    matchesFailure: libraryFailure
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.run-state-failed",
+                height: 164,
+                state: PreviewData.searchState(
+                    identifyState: nil,
+                    runFailure: libraryFailure
+                )
+            ),
+            findOnlineScene(
+                "mac.component.find-online.search-failed",
+                height: 312,
                 state: PreviewData.searchState(
                     identifyState: .notFoundAnywhere(
                         run: PreviewData.identifyRunNothingFound
                     ),
                     signals: PreviewData.settledSignals,
-                    error: BridgePaneFailure(
-                        command: .changeLookups,
-                        error: .Diagnostic(
-                            category: .database,
-                            detail: "the lookups could not be saved"
-                        )
-                    )
-                    .displayError
-                )
-            )
-        },
-        component(
-            "mac.component.find-online.no-discogs-bar",
-            width: 842,
-            height: 240,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(height: 240, showsDiscogsBar: false)
-        },
-        component(
-            "mac.component.find-online.not-started",
-            width: 842,
-            height: 280,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 280,
-                state: PreviewData.searchStateIdle,
-                atContentHeight: true
-            )
-        },
-        component(
-            "mac.component.find-online.working",
-            width: 842,
-            height: 256,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 256,
-                state: PreviewData.searchState(
-                    identifyState: .triangulating(
-                        run: PreviewData.identifyRunNothingFound,
-                        narrowedOutCount: 0
-                    ),
-                    signals: PreviewData.settledSignals
+                    searchFailure: libraryFailure
                 ),
-                atContentHeight: true
-            )
-        },
-        component(
-            "mac.component.find-online.failed",
-            width: 842,
-            height: 256,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 256,
-                state: PreviewData.searchState(
-                    identifyState: .failed(
-                        run: PreviewData.identifyRunNothingFound,
-                        failureLines: nil,
-                        narrowedOutCount: 0,
-                        offersSharedAlbum: false
-                    ),
-                    signals: PreviewData.settledSignals
-                ),
-                atContentHeight: true
-            )
-        },
-        component(
-            "mac.component.find-online.sentence",
-            width: 842,
-            height: 381,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 381,
-                state: PreviewData.searchStateNotFoundNeedsYou,
-                keepsOwnDraft: false
-            )
-        },
-        component(
-            "mac.component.find-online.nothing-found-an-answer",
-            width: 842,
-            height: 431,
-            images: PreviewData.artImageStore()
-        ) {
-            findOnline(
-                height: 431,
-                state: PreviewData.searchStateNotFoundNeedsYou
-            )
-        },
-        findOnlineScene(
-            "mac.component.find-online.found",
-            height: 395,
-            state: try PreviewData.searchStateFoundBoard(),
-            showsDiscogsBar: true
-        ),
-        findOnlineScene(
-            "mac.component.find-online.queued",
-            height: 300,
-            state: PreviewData.searchState(identifyState: .queued),
-            showsDiscogsBar: true
-        ),
-        findOnlineScene(
-            "mac.component.find-online.no-signals",
-            height: 204,
-            state: PreviewData.searchStateNoSignals
-        ),
-        findOnlineScene(
-            "mac.component.find-online.awaiting-a-catalog-number",
-            height: 192,
-            state: PreviewData.searchStateAwaitingCatalog
-        ),
-        findOnlineScene(
-            "mac.component.find-online.failure-lines",
-            height: 260,
-            state: PreviewData.searchState(
-                identifyState: .failed(
-                    run: PreviewData.identifyRunFailureBoard,
-                    failureLines: failureLines,
-                    narrowedOutCount: 0,
-                    offersSharedAlbum: false
-                ),
-                signals: PreviewData.settledSignals
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.failure-lines-no-band",
-            height: 194,
-            state: PreviewData.searchState(
-                identifyState: .failed(
-                    run: nil,
-                    failureLines: BridgeFailureLines(
-                        all: [
-                            BridgeCatalogFailure(
-                                source: .discogs,
-                                failure: .timeout
-                            )
-                        ],
-                        pickFailures: nil,
-                        missingSearches: []
-                    ),
-                    narrowedOutCount: 0,
-                    offersSharedAlbum: false
-                )
-            )
-        ),
-        // The board draws the whole pane, Search's heading at its foot.
-        findOnlineScene(
-            "mac.component.find-online.error",
-            height: 408,
-            state: PreviewData.searchState(
-                identifyState: .error(
-                    failure: BridgeInternalFailure(
-                        detail: "checking the library: the store is locked"
-                    )
-                )
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.unread",
-            height: 108,
-            state: PreviewData.searchState(identifyState: nil)
-        ),
-        findOnlineScene(
-            "mac.component.find-online.collapsed-nothing-found",
-            height: 260,
-            state: PreviewData.searchStateNotFound,
-            openSection: .search
-        ),
-        findOnlineScene(
-            "mac.component.find-online.collapsed-no-signals",
-            height: 260,
-            state: PreviewData.searchStateNoSignals,
-            openSection: .search
-        ),
-        findOnlineScene(
-            "mac.component.find-online.set-aside-closed",
-            height: 293,
-            state: try PreviewData.searchStatePressingBoard(
-                excluded: [.europe, .japan, .vinylReissue]
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.set-aside-shown",
-            height: 323,
-            state: try PreviewData.searchStatePressingBoard(
-                excluded: [.europe]
+                openSection: .search
             ),
-            showsNarrowedOut: true
-        ),
-        findOnlineScene(
-            "mac.component.find-online.sole-match-no-tracks",
-            height: 291,
-            state: try PreviewData.searchStatePressingBoard(
-                folderCheck: .sourceTracksUnknown
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.sole-match-being-read",
-            height: 287,
-            state: try PreviewData.searchStatePressingBoard(
-                usIsBeingRead: true
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.search-reading-artwork",
-            height: 284,
-            state: PreviewData.searchState(
-                identifyState: .notFoundAnywhere(
-                    run: PreviewData.identifyRunNothingFound
-                ),
-                signals: Signals(
-                    bridge: BridgeSignals(
-                        text: .scanning(
-                            catalogs: [],
-                            freeText: ["Album Title"]
-                        )
-                    )
-                )
-            ),
-            openSection: .search
-        ),
-        findOnlineScene(
-            "mac.component.find-online.matches-failed",
-            height: 208,
-            state: PreviewData.searchState(
-                identifyState: .found(
-                    run: PreviewData.identifyRunNothingFound,
-                    trackCount: 10,
-                    narrowedOutCount: 0,
-                    folderCheck: nil,
-                    offersSharedAlbum: false
-                ),
-                // Core says the run has matches, whose own read failed.
-                groups: [PreviewData.searchGroupExact],
-                signals: PreviewData.settledSignals,
-                matchesFailure: libraryFailure
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.run-state-failed",
-            height: 164,
-            state: PreviewData.searchState(
-                identifyState: nil,
-                runFailure: libraryFailure
-            )
-        ),
-        findOnlineScene(
-            "mac.component.find-online.search-failed",
-            height: 312,
-            state: PreviewData.searchState(
-                identifyState: .notFoundAnywhere(
-                    run: PreviewData.identifyRunNothingFound
-                ),
-                signals: PreviewData.settledSignals,
-                searchFailure: libraryFailure
-            ),
-            openSection: .search
-        ),
-    ]
+        ]
+    }
 
     /// Why each failed read's row could not read the library.
     private static let libraryFailure = DisplayError(

@@ -30,7 +30,7 @@ struct ShotWindowPlacementTests {
         defer { NSWindow.removeFrame(usingName: name) }
         let initialSize = CGSize(width: 500, height: 320)
         let display = UUID()
-        var displayGone = false
+        let displayGone = Mutex(false)
         let autosave = WindowFrameAutosave(
             name: name,
             defaults: defaults,
@@ -40,7 +40,9 @@ struct ShotWindowPlacementTests {
                     "Unexpected placement error \(String(reflecting: $0))"
                 )
             },
-            identifyDisplay: { _ in displayGone ? UUID() : display }
+            identifyDisplay: { _ in
+                displayGone.withLock { $0 } ? UUID() : display
+            }
         )
         func makeController(size: CGSize) -> HostingWindowController {
             let placement = WindowFrameAutosave.Opening(
@@ -65,7 +67,7 @@ struct ShotWindowPlacementTests {
         let disconnected = reopen == .missingDisplayAndAppKitFrame
         if disconnected {
             NSWindow.removeFrame(usingName: name)
-            displayGone = true
+            displayGone.withLock { $0 = true }
         }
         let reopened = makeController(size: reopenedSize)
         let window = try #require(reopened.window)

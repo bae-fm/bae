@@ -8,10 +8,12 @@ import SwiftUI
 extension ShotScene {
     /// BaeKit's `StatusChip` as the iPhone draws it, in the chip role's iOS
     /// style.
-    static let statusChipScenes: [ShotScene] = [
-        component("ios.component.status-chip.ios") {
-            StatusChip(Text(verbatim: "Synced"))
-                .background(Theme.surfaceElevated)
-        }
-    ]
+    static var statusChipScenes: [ShotScene] {
+        [
+            component("ios.component.status-chip.ios") {
+                StatusChip(Text(verbatim: "Synced"))
+                    .background(Theme.surfaceElevated)
+            }
+        ]
+    }
 }

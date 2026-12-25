@@ -13,36 +13,38 @@ extension ShotScene {
     /// `MacTrackColumns`, one shot for each row of its preview: two tracks,
     /// one in each column, then the same under its side's heading, then a
     /// side of nine tracks split five over four and one of eight kept whole.
-    public static let macTrackColumnsScenes: [ShotScene] = [
-        component(
-            "mac.component.track-columns.default",
-            width: 580,
-            height: 100
-        ) {
-            columns(heading: nil)
-        },
-        component(
-            "mac.component.track-columns.side-heading",
-            width: 580,
-            height: 100
-        ) {
-            columns(heading: .sided(sideLetter: "A"))
-        },
-        component(
-            "mac.component.track-columns.nine-tracks",
-            width: 580,
-            height: 230
-        ) {
-            columns(groups: sideOfTracks(count: 9, secondColumnStart: 5))
-        },
-        component(
-            "mac.component.track-columns.eight-tracks",
-            width: 580,
-            height: 320
-        ) {
-            columns(groups: sideOfTracks(count: 8, secondColumnStart: nil))
-        },
-    ]
+    public static var macTrackColumnsScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.track-columns.default",
+                width: 580,
+                height: 100
+            ) {
+                columns(heading: nil)
+            },
+            component(
+                "mac.component.track-columns.side-heading",
+                width: 580,
+                height: 100
+            ) {
+                columns(heading: .sided(sideLetter: "A"))
+            },
+            component(
+                "mac.component.track-columns.nine-tracks",
+                width: 580,
+                height: 230
+            ) {
+                columns(groups: sideOfTracks(count: 9, secondColumnStart: 5))
+            },
+            component(
+                "mac.component.track-columns.eight-tracks",
+                width: 580,
+                height: 320
+            ) {
+                columns(groups: sideOfTracks(count: 8, secondColumnStart: nil))
+            },
+        ]
+    }
 
     /// The two columns of `twoColumnGroups(heading:)`.
     private static func columns(heading: BridgeSideHeading?) -> some View {

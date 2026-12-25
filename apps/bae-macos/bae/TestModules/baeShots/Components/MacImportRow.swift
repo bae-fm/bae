@@ -11,108 +11,110 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macImportRowScenes: [ShotScene] = [
-        component(
-            "mac.component.import-row.default",
-            width: 420,
-            height: 260,
-            images: PreviewData.artImageStore()
-        ) {
-            importStores(try importRows())
-                .frame(width: 420, alignment: .leading)
-        },
-        importRowScene("mac.component.import-row.unidentified") {
-            importRow(
-                try listRow(.untitled07, live: PreviewData.triageLive([]))
-            )
-        },
-        importRowScene("mac.component.import-row.from-a-record") {
-            importRow(try lowTideRow(live: PreviewData.triageLive([])))
-        },
-        importRowScene("mac.component.import-row.not-from-a-record") {
-            importRow(
-                try listRow(
-                    .lowTideHours,
-                    title: "Low Tide Hours",
-                    artist: "Mara Quill",
-                    live: PreviewData.triageLive([])
+    public static var macImportRowScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.import-row.default",
+                width: 420,
+                height: 260,
+                images: PreviewData.artImageStore()
+            ) {
+                importStores(try importRows())
+                    .frame(width: 420, alignment: .leading)
+            },
+            importRowScene("mac.component.import-row.unidentified") {
+                importRow(
+                    try listRow(.untitled07, live: PreviewData.triageLive([]))
                 )
-            )
-        },
-        importRowScene(
-            "mac.component.import-row.importing",
-            percentFolder: .lowTideHours
-        ) {
-            importRow(
-                try lowTideRow(
-                    live: PreviewData.triageLive(
-                        [],
-                        status: .line(
-                            line: .importing(
-                                step: .running(phase: .measuringLoudness)
+            },
+            importRowScene("mac.component.import-row.from-a-record") {
+                importRow(try lowTideRow(live: PreviewData.triageLive([])))
+            },
+            importRowScene("mac.component.import-row.not-from-a-record") {
+                importRow(
+                    try listRow(
+                        .lowTideHours,
+                        title: "Low Tide Hours",
+                        artist: "Mara Quill",
+                        live: PreviewData.triageLive([])
+                    )
+                )
+            },
+            importRowScene(
+                "mac.component.import-row.importing",
+                percentFolder: .lowTideHours
+            ) {
+                importRow(
+                    try lowTideRow(
+                        live: PreviewData.triageLive(
+                            [],
+                            status: .line(
+                                line: .importing(
+                                    step: .running(phase: .measuringLoudness)
+                                )
                             )
                         )
                     )
                 )
-            )
-        },
-        importRowScene("mac.component.import-row.badge-tone-danger") {
-            importRow(
-                try lowTideRow(
-                    live: PreviewData.triageLive(
-                        [.skip, .revealFolder],
-                        badge: BridgeRowBadge(
-                            says: .needsYou(reason: .matches(count: 3)),
-                            tone: .failure
+            },
+            importRowScene("mac.component.import-row.badge-tone-danger") {
+                importRow(
+                    try lowTideRow(
+                        live: PreviewData.triageLive(
+                            [.skip, .revealFolder],
+                            badge: BridgeRowBadge(
+                                says: .needsYou(reason: .matches(count: 3)),
+                                tone: .failure
+                            )
                         )
                     )
                 )
-            )
-        },
-        importRowScene("mac.component.import-row.grouped") {
-            let row = try lowTideRow(live: PreviewData.triageLive([]))
-            MacImportRow(
-                row: row,
-                coverContent: row.cover
-                    .map(
-                        ImageContent.init(bridge:)
-                    ),
-                isGroupMember: true
-            )
-        },
-        importRowScene("mac.component.import-row.selected") {
-            try selectedImportRow()
-        },
-        importRowScene("mac.component.import-row.identifying") {
-            importRow(
-                try lowTideRow(
-                    live: PreviewData.triageLive(
-                        [.skip, .revealFolder],
-                        identifying: .running
+            },
+            importRowScene("mac.component.import-row.grouped") {
+                let row = try lowTideRow(live: PreviewData.triageLive([]))
+                MacImportRow(
+                    row: row,
+                    coverContent: row.cover
+                        .map(
+                            ImageContent.init(bridge:)
+                        ),
+                    isGroupMember: true
+                )
+            },
+            importRowScene("mac.component.import-row.selected") {
+                try selectedImportRow()
+            },
+            importRowScene("mac.component.import-row.identifying") {
+                importRow(
+                    try lowTideRow(
+                        live: PreviewData.triageLive(
+                            [.skip, .revealFolder],
+                            identifying: .running
+                        )
                     )
                 )
-            )
-        },
-        importRowScene("mac.component.import-row.import-queued") {
-            importRow(
-                try lowTideRow(
-                    live: PreviewData.triageLive(
-                        [],
-                        status: .queuedToImport
+            },
+            importRowScene("mac.component.import-row.import-queued") {
+                importRow(
+                    try lowTideRow(
+                        live: PreviewData.triageLive(
+                            [],
+                            status: .queuedToImport
+                        )
                     )
                 )
-            )
-        },
-        importRowScene("mac.component.import-row.uploading") {
-            importRow(try uploadingRow())
-                .environment(
-                    uploadingOutbox(
-                        PreviewData.boardImported(.lowTideHours).releaseId,
-                        fraction: 0.3
+            },
+            importRowScene("mac.component.import-row.uploading") {
+                importRow(try uploadingRow())
+                    .environment(
+                        uploadingOutbox(
+                            PreviewData.boardImported(.lowTideHours).releaseId,
+                            fraction: 0.3
+                        )
                     )
-                )
-        },
-    ]
+            },
+        ]
+    }
 
     /// A Found row of the import list, as the boards draw it.
     private static func listRow(

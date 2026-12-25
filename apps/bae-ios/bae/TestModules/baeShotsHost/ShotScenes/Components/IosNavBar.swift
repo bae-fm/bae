@@ -10,56 +10,62 @@ import UIKit
 extension ShotScene {
     /// `IosNavBar`: its title inline and large, a page's subject in the bar
     /// as the header scrolls under it, and an action at its end.
-    static let iosNavBarScenes: [ShotScene] = [
-        component("ios.component.nav-bar.inline-title") {
-            IosNavBar(
-                Text("Storage"),
-                large: false,
-                back: Text("Settings"),
-                content: .fixed(nil, EmptyView()),
-                goBack: IosBack()
-            )
-        },
-        component("ios.component.nav-bar.large-title") {
-            IosNavBar(
-                Text("Storage"),
-                large: true,
-                back: Text("Settings"),
-                content: .fixed(nil, EmptyView()),
-                goBack: IosBack()
-            )
-        },
-        pictured("ios.component.nav-bar.person") {
-            subjectBar(
-                .picture(ImageContent.libraryImage(BoardArtwork.ref("Juno Vale", type: .artist)))
-            )
-        },
-        pictured("ios.component.nav-bar.album") {
-            subjectBar(.cover(ImageContent.libraryImage(BoardArtwork.ref("Juno Vale"))))
-        },
-        pictured("ios.component.nav-bar.playlist") {
-            subjectBar(
-                .playlist(
-                    .grid(
-                        covers: ["Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns"]
-                            .map { BoardArtwork.ref($0) }
+    static var iosNavBarScenes: [ShotScene] {
+        [
+            component("ios.component.nav-bar.inline-title") {
+                IosNavBar(
+                    Text("Storage"),
+                    large: false,
+                    back: Text("Settings"),
+                    content: .fixed(nil, EmptyView()),
+                    goBack: IosBack()
+                )
+            },
+            component("ios.component.nav-bar.large-title") {
+                IosNavBar(
+                    Text("Storage"),
+                    large: true,
+                    back: Text("Settings"),
+                    content: .fixed(nil, EmptyView()),
+                    goBack: IosBack()
+                )
+            },
+            pictured("ios.component.nav-bar.person") {
+                subjectBar(
+                    .picture(
+                        ImageContent.libraryImage(BoardArtwork.ref("Juno Vale", type: .artist))
                     )
                 )
-            )
-        },
-        component("ios.component.nav-bar.no-picture") {
-            subjectBar(.none)
-        },
-        component("ios.component.nav-bar.trailing") {
-            IosNavBar(
-                Text("Storage"),
-                large: false,
-                back: Text("Settings"),
-                content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {}),
-                goBack: IosBack()
-            )
-        },
-    ]
+            },
+            pictured("ios.component.nav-bar.album") {
+                subjectBar(.cover(ImageContent.libraryImage(BoardArtwork.ref("Juno Vale"))))
+            },
+            pictured("ios.component.nav-bar.playlist") {
+                subjectBar(
+                    .playlist(
+                        .grid(
+                            covers: [
+                                "Low Tide Hours", "Copper Sky", "Small Hours", "Paper Lanterns",
+                            ]
+                            .map { BoardArtwork.ref($0) }
+                        )
+                    )
+                )
+            },
+            component("ios.component.nav-bar.no-picture") {
+                subjectBar(.none)
+            },
+            component("ios.component.nav-bar.trailing") {
+                IosNavBar(
+                    Text("Storage"),
+                    large: false,
+                    back: Text("Settings"),
+                    content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {}),
+                    goBack: IosBack()
+                )
+            },
+        ]
+    }
 
     /// The bar over a page whose header is half gone, naming Juno Vale with
     /// `picture`.

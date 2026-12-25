@@ -20,25 +20,27 @@ import SwiftUI
 extension ShotScene {
     /// The library window on its albums as a window behind another app's
     /// window draws: neither key nor main, so its window buttons are grey.
-    static let inactiveLibraryScene = ShotScene(
-        id: "mac.library.albums.inactive",
-        size: CGSize(width: 1200, height: 760),
-        frame: .window(title: "bae", titleBar: .hidden, inactive: true)
-    ) {
-        let uiStore = UiStore()
-        let backing = boardLibraryBacking(uiStore: uiStore)
-        let images = coverGalleryImages()
-        return ShotStage(
-            ShotScenes.libraryWindow(
-                uiStore: uiStore,
-                backing: backing,
-                playbackStore: boardPlayback(),
-                images: images,
-                size: CGSize(width: 1200, height: 760)
-            ),
-            images: images
+    static var inactiveLibraryScene: ShotScene {
+        ShotScene(
+            id: "mac.library.albums.inactive",
+            size: CGSize(width: 1200, height: 760),
+            frame: .window(title: "bae", titleBar: .hidden, inactive: true)
         ) {
-            (backing.session.albums.list?.positionCount ?? 0) > 0
+            let uiStore = UiStore()
+            let backing = boardLibraryBacking(uiStore: uiStore)
+            let images = coverGalleryImages()
+            return ShotStage(
+                ShotScenes.libraryWindow(
+                    uiStore: uiStore,
+                    backing: backing,
+                    playbackStore: boardPlayback(),
+                    images: images,
+                    size: CGSize(width: 1200, height: 760)
+                ),
+                images: images
+            ) {
+                (backing.session.albums.list?.positionCount ?? 0) > 0
+            }
         }
     }
 
@@ -218,65 +220,68 @@ extension ShotScene {
 
     /// The Artists list while the selected artist's page is still reading:
     /// the page's read answers nothing, so the pane shows its empty page.
-    static let artistsReadingScene = ShotScene(
-        id: "mac.library.artists.reading",
-        size: CGSize(width: 1200, height: 1140),
-        frame: .window(title: "bae", titleBar: .hidden)
-    ) {
-        let uiStore = UiStore()
-        uiStore.setLibraryBrowserMode(.artists)
-        let artists = [
-            ("Juno Vale", 3), ("Mara Quill", 4),
-            ("Northlight String Quartet", 2), ("Odile Fen", 2),
-            ("Tomas Brell", 1),
-        ]
-        .map { artistSummary($0.0, albums: UInt64($0.1)) }
-        let library = Library(
-            albumList: boardAlbumList(boardAlbums(), sections: []),
-            albumPlaceReads: boardAlbumPlaces(boardAlbums(), []),
-            artistList: { _ in
-                .fixed(artists, answers: UnansweredCount())
-            },
-            playlistReads: PlaylistReads(
-                playlists: LibraryView.noPlaylists,
-                playlistAddTargets: LibraryView.noPlaylistAddTargets,
-                playlistsEmpty: { _ in .fixed(true) },
-                canCreatePlaylist: LibraryView.canCreatePlaylist
-            ),
-            personReads: PersonReads(
-                head: { .fixed(answers: UnansweredCount()) { _ in nil } },
-                sections: { _, _ in .fixed(BridgePersonSections(sections: []))
+    static var artistsReadingScene: ShotScene {
+        ShotScene(
+            id: "mac.library.artists.reading",
+            size: CGSize(width: 1200, height: 1140),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            let uiStore = UiStore()
+            uiStore.setLibraryBrowserMode(.artists)
+            let artists = [
+                ("Juno Vale", 3), ("Mara Quill", 4),
+                ("Northlight String Quartet", 2), ("Odile Fen", 2),
+                ("Tomas Brell", 1),
+            ]
+            .map { artistSummary($0.0, albums: UInt64($0.1)) }
+            let library = Library(
+                albumList: boardAlbumList(boardAlbums(), sections: []),
+                albumPlaceReads: boardAlbumPlaces(boardAlbums(), []),
+                artistList: { _ in
+                    .fixed(artists, answers: UnansweredCount())
                 },
-                shownText: { _, _ in
-                    .fixed(BridgePersonShownText(bio: nil, links: nil))
-                }
-            )
-        )
-        let session = LibraryBrowseSession(
-            library: library,
-            uiStore: uiStore,
-            defaults: ScratchDefaults()
-        )
-        session.start()
-        session.selectArtist("Juno Vale")
-        let images = coverStore()
-        let window = ShotScenes.libraryWindow(
-            uiStore: uiStore,
-            backing: LibraryBacking(library: library, session: session),
-            playbackStore: boardPlayback(
-                held: [BridgeTrackSpan(start: 0, end: 0.4)],
-                playing: BoardNowPlaying(
-                    title: "Glass Weather",
-                    artist: "Juno Vale",
-                    positionMs: 72_000,
-                    durationMs: 281_000
+                playlistReads: PlaylistReads(
+                    playlists: LibraryView.noPlaylists,
+                    playlistAddTargets: LibraryView.noPlaylistAddTargets,
+                    playlistsEmpty: { _ in .fixed(true) },
+                    canCreatePlaylist: LibraryView.canCreatePlaylist
+                ),
+                personReads: PersonReads(
+                    head: { .fixed(answers: UnansweredCount()) { _ in nil } },
+                    sections: { _, _ in
+                        .fixed(BridgePersonSections(sections: []))
+                    },
+                    shownText: { _, _ in
+                        .fixed(BridgePersonShownText(bio: nil, links: nil))
+                    }
                 )
-            ),
-            images: images,
-            size: CGSize(width: 1200, height: 1140)
-        )
-        return ShotStage(window, images: images) {
-            session.artists.list?.delivered != nil
+            )
+            let session = LibraryBrowseSession(
+                library: library,
+                uiStore: uiStore,
+                defaults: ScratchDefaults()
+            )
+            session.start()
+            session.selectArtist("Juno Vale")
+            let images = coverStore()
+            let window = ShotScenes.libraryWindow(
+                uiStore: uiStore,
+                backing: LibraryBacking(library: library, session: session),
+                playbackStore: boardPlayback(
+                    held: [BridgeTrackSpan(start: 0, end: 0.4)],
+                    playing: BoardNowPlaying(
+                        title: "Glass Weather",
+                        artist: "Juno Vale",
+                        positionMs: 72_000,
+                        durationMs: 281_000
+                    )
+                ),
+                images: images,
+                size: CGSize(width: 1200, height: 1140)
+            )
+            return ShotStage(window, images: images) {
+                session.artists.list?.delivered != nil
+            }
         }
     }
 

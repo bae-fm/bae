@@ -13,86 +13,88 @@ import SwiftUI
 extension ShotScene {
     /// The Save as pane's board (`mac.settings.save-as`): the Settings window
     /// on the pane, with its formats, its two name fields and their previews.
-    static let saveAsSettingsScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.save-as",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(saveAsPane(PreviewData.configStore()))
-        },
-        ShotScene(
-            id: "mac.settings.save-as.format-menu",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            formatMenuStage(PreviewData.configStore())
-        },
-        ShotScene(
-            id: "mac.settings.save-as.last-format",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            formatMenuStage(
-                PreviewData.makeConfigStore(
-                    libraryFullWidth: false,
-                    savePresets: [PreviewData.savePresets[0]]
+    static var saveAsSettingsScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.settings.save-as",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(saveAsPane(PreviewData.configStore()))
+            },
+            ShotScene(
+                id: "mac.settings.save-as.format-menu",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                formatMenuStage(PreviewData.configStore())
+            },
+            ShotScene(
+                id: "mac.settings.save-as.last-format",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                formatMenuStage(
+                    PreviewData.makeConfigStore(
+                        libraryFullWidth: false,
+                        savePresets: [PreviewData.savePresets[0]]
+                    )
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.save-as.name-invalid",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(saveAsPane(slashInFolderName()))
-        },
-        ShotScene(
-            id: "mac.settings.save-as.format-editor",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                OverWindow.attachedSheet(
-                    formatEditor(PreviewData.savePresets[1]),
-                    over: saveAsPane(PreviewData.configStore())
+            },
+            ShotScene(
+                id: "mac.settings.save-as.name-invalid",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(saveAsPane(slashInFolderName()))
+            },
+            ShotScene(
+                id: "mac.settings.save-as.format-editor",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.attachedSheet(
+                        formatEditor(PreviewData.savePresets[1]),
+                        over: saveAsPane(PreviewData.configStore())
+                    )
                 )
-            )
-            .awaitingSheet(atRest: true)
-        },
-        ShotScene(
-            id: "mac.settings.save-as.format-name-taken",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            nameTakenStage()
-        },
-        ShotScene(
-            id: "mac.settings.save-as.bit-depth-menu",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            popUpStage(
-                preset: PreviewData.savePresets[0],
-                entries: MacMenu(
-                    PresetBitDepthRow.options,
-                    selection: BridgeSaveBitDepth.sameAsSource,
-                    select: { _ in }
+                .awaitingSheet(atRest: true)
+            },
+            ShotScene(
+                id: "mac.settings.save-as.format-name-taken",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                nameTakenStage()
+            },
+            ShotScene(
+                id: "mac.settings.save-as.bit-depth-menu",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                popUpStage(
+                    preset: PreviewData.savePresets[0],
+                    entries: MacMenu(
+                        PresetBitDepthRow.options,
+                        selection: BridgeSaveBitDepth.sameAsSource,
+                        select: { _ in }
+                    )
+                    .entries,
+                    highlighted: 0,
+                    at: CGPoint(x: 295, y: 106),
+                    size: CGSize(width: 160, height: 56)
                 )
-                .entries,
-                highlighted: 0,
-                at: CGPoint(x: 295, y: 106),
-                size: CGSize(width: 160, height: 56)
-            )
-        },
-        ShotScene(
-            id: "mac.settings.save-as.bitrate-menu",
-            size: saveAsSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            bitrateMenuStage()
-        },
-    ]
+            },
+            ShotScene(
+                id: "mac.settings.save-as.bitrate-menu",
+                size: saveAsSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                bitrateMenuStage()
+            },
+        ]
+    }
 
     private static let saveAsSize = CGSize(width: 690, height: 600)
 

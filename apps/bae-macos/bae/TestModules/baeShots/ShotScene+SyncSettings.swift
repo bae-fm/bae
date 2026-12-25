@@ -16,7 +16,7 @@ extension ShotScene {
     /// restore code shown. Each shows the whole Settings window, as the
     /// boards draw it: the sidebar with Library chosen, and the page over the
     /// Library pane.
-    static let syncSettingsScenes: [ShotScene] =
+    static var syncSettingsScenes: [ShotScene] {
         [
             ShotScene(
                 id: "mac.settings.sync.pending",
@@ -67,6 +67,7 @@ extension ShotScene {
                 )
             },
         ] + providerScenes + s3KeyScenes
+    }
 
     /// The Sync page of a library synced over Dropbox, OneDrive or iCloud
     /// (`mac.settings.sync.<provider>`), and signed out of Dropbox or

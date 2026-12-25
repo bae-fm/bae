@@ -9,86 +9,88 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macReleaseIdentityScenes: [ShotScene] = [
-        identityScene("mac.component.release-identity.filled") {
-            identity(
-                lowTideEdit(),
-                artists: PreviewData.boardLibraryArtists("Mara Quill"),
-                album: libraryAlbum,
-                audio: true,
-                cover: try coverWell(true)
-            )
-        },
-        identityScene("mac.component.release-identity.new-artist") {
-            identity(
-                lowTideEdit(),
-                artists: newArtists,
-                album: .new,
-                audio: true,
-                cover: try coverWell(true)
-            )
-        },
-        identityScene("mac.component.release-identity.many-artists") {
-            identity(
-                lowTideEdit(),
-                artists: PreviewData.manyAlbumArtists,
-                album: libraryAlbum,
-                audio: true,
-                cover: try coverWell(true)
-            )
-        },
-        identityScene(
-            "mac.component.release-identity.cover-off-while-a-save-reads"
-        ) {
-            identity(
-                lowTideEdit(),
-                artists: PreviewData.boardLibraryArtists("Mara Quill"),
-                album: libraryAlbum,
-                audio: true,
-                cover: try coverWell(true, canEdit: false)
-            )
-        },
-        identityScene("mac.component.release-identity.no-cover") {
-            identity(
-                lowTideEdit(),
-                artists: PreviewData.boardLibraryArtists("Mara Quill"),
-                album: nil,
-                audio: true,
-                cover: try coverWell(false)
-            )
-        },
-        identityScene("mac.component.release-identity.long-title") {
-            identity(
-                PreviewData.boardEdit(
-                    title:
-                        "Low Tide Hours and Other Songs from the Harbor at Night",
-                    year: "1992"
-                ),
-                artists: PreviewData.boardLibraryArtists("Mara Quill"),
-                album: .new,
-                audio: true,
-                cover: try coverWell(true)
-            )
-        },
-        identityScene("mac.component.release-identity.nothing-under-it") {
-            identity(
-                lowTideEdit(),
-                artists: PreviewData.boardLibraryArtists("Mara Quill"),
-                album: nil,
-                audio: false,
-                cover: try coverWell(true)
-            )
-        },
-        identityScene("mac.component.release-identity.empty") {
-            identity(
-                blankEdit(),
-                artists: nil,
-                album: nil,
-                audio: false,
-                cover: try coverWell(false)
-            )
-        },
-    ]
+    public static var macReleaseIdentityScenes: [ShotScene] {
+        [
+            identityScene("mac.component.release-identity.filled") {
+                identity(
+                    lowTideEdit(),
+                    artists: PreviewData.boardLibraryArtists("Mara Quill"),
+                    album: libraryAlbum,
+                    audio: true,
+                    cover: try coverWell(true)
+                )
+            },
+            identityScene("mac.component.release-identity.new-artist") {
+                identity(
+                    lowTideEdit(),
+                    artists: newArtists,
+                    album: .new,
+                    audio: true,
+                    cover: try coverWell(true)
+                )
+            },
+            identityScene("mac.component.release-identity.many-artists") {
+                identity(
+                    lowTideEdit(),
+                    artists: PreviewData.manyAlbumArtists,
+                    album: libraryAlbum,
+                    audio: true,
+                    cover: try coverWell(true)
+                )
+            },
+            identityScene(
+                "mac.component.release-identity.cover-off-while-a-save-reads"
+            ) {
+                identity(
+                    lowTideEdit(),
+                    artists: PreviewData.boardLibraryArtists("Mara Quill"),
+                    album: libraryAlbum,
+                    audio: true,
+                    cover: try coverWell(true, canEdit: false)
+                )
+            },
+            identityScene("mac.component.release-identity.no-cover") {
+                identity(
+                    lowTideEdit(),
+                    artists: PreviewData.boardLibraryArtists("Mara Quill"),
+                    album: nil,
+                    audio: true,
+                    cover: try coverWell(false)
+                )
+            },
+            identityScene("mac.component.release-identity.long-title") {
+                identity(
+                    PreviewData.boardEdit(
+                        title:
+                            "Low Tide Hours and Other Songs from the Harbor at Night",
+                        year: "1992"
+                    ),
+                    artists: PreviewData.boardLibraryArtists("Mara Quill"),
+                    album: .new,
+                    audio: true,
+                    cover: try coverWell(true)
+                )
+            },
+            identityScene("mac.component.release-identity.nothing-under-it") {
+                identity(
+                    lowTideEdit(),
+                    artists: PreviewData.boardLibraryArtists("Mara Quill"),
+                    album: nil,
+                    audio: false,
+                    cover: try coverWell(true)
+                )
+            },
+            identityScene("mac.component.release-identity.empty") {
+                identity(
+                    blankEdit(),
+                    artists: nil,
+                    album: nil,
+                    audio: false,
+                    cover: try coverWell(false)
+                )
+            },
+        ]
+    }
 
     /// Low Tide Hours, a CD from Harbor Records, as the draft card holds it.
     private static func lowTideEdit() -> BridgeRawReleaseEdit {

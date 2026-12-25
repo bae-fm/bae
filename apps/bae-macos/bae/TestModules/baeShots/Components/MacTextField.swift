@@ -9,38 +9,43 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacTextField`, a label beside a boxed field, with the note under it.
-    public static let macTextFieldScenes: [ShotScene] = [
-        textField("mac.component.text-field.resting"),
-        textField("mac.component.text-field.focused", state: .focused),
-        textField("mac.component.text-field.selected", state: .selected),
-        textField("mac.component.text-field.empty", text: ""),
-        textField(
-            "mac.component.text-field.note",
-            note: "People in this library see this name."
-        ),
-        textField(
-            "mac.component.text-field.error",
-            error: "Enter a name.",
-            text: "",
-            state: .invalid
-        ),
-        textField("mac.component.text-field.off", state: .off),
-        textField("mac.component.text-field.secret", state: .secret),
-        component(
-            "mac.component.text-field.label-inside",
-            width: previewWidth,
-            height: 90
-        ) {
-            FieldColumn {
-                MacTextField("Name", labelHidden: true) {
-                    BoxedField(placeholder: "Name", text: .constant(""))
+    public static var macTextFieldScenes: [ShotScene] {
+        [
+            textField("mac.component.text-field.resting"),
+            textField("mac.component.text-field.focused", state: .focused),
+            textField("mac.component.text-field.selected", state: .selected),
+            textField("mac.component.text-field.empty", text: ""),
+            textField(
+                "mac.component.text-field.note",
+                note: "People in this library see this name."
+            ),
+            textField(
+                "mac.component.text-field.error",
+                error: "Enter a name.",
+                text: "",
+                state: .invalid
+            ),
+            textField("mac.component.text-field.off", state: .off),
+            textField("mac.component.text-field.secret", state: .secret),
+            component(
+                "mac.component.text-field.label-inside",
+                width: previewWidth,
+                height: 90
+            ) {
+                FieldColumn {
+                    MacTextField("Name", labelHidden: true) {
+                        BoxedField(placeholder: "Name", text: .constant(""))
+                    }
                 }
-            }
-            .frame(width: previewWidth, alignment: .leading)
-        },
-        codeField("mac.component.text-field.code"),
-        textField("mac.component.text-field.label-column", labelColumn: true),
-    ]
+                .frame(width: previewWidth, alignment: .leading)
+            },
+            codeField("mac.component.text-field.code"),
+            textField(
+                "mac.component.text-field.label-column",
+                labelColumn: true
+            ),
+        ]
+    }
 
     /// The code field, as the Enter code screen draws it: a typed code in
     /// groups of four. A component's window is not the active app, so the

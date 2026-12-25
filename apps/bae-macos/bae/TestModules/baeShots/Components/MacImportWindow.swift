@@ -12,24 +12,26 @@ import SwiftUI
 extension ShotScene {
     /// `MacImportWindow` with a folder picked and with none, over the
     /// preview's list of two rows.
-    public static let macImportWindowScenes: [ShotScene] = [
-        component(
-            "mac.component.import-window.folder-picked",
-            width: 1_000,
-            height: 420,
-            images: PreviewData.artImageStore()
-        ) {
-            try importWindow(openingLowTideHours: true)
-        },
-        component(
-            "mac.component.import-window.no-selection",
-            width: 1_000,
-            height: 420,
-            images: PreviewData.artImageStore()
-        ) {
-            try importWindow(openingLowTideHours: false)
-        },
-    ]
+    public static var macImportWindowScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.import-window.folder-picked",
+                width: 1_000,
+                height: 420,
+                images: PreviewData.artImageStore()
+            ) {
+                try importWindow(openingLowTideHours: true)
+            },
+            component(
+                "mac.component.import-window.no-selection",
+                width: 1_000,
+                height: 420,
+                images: PreviewData.artImageStore()
+            ) {
+                try importWindow(openingLowTideHours: false)
+            },
+        ]
+    }
 
     /// The Import window with its two Found rows and no work running.
     @MainActor
@@ -67,7 +69,8 @@ extension ShotScene {
         let slot = fixture.slot(uiStore: uiStore, selection: selection)
         // The list and the pane draw in hosting views of their own, which
         // take what the layer environment installs.
-        let installed = { (content: AnyView) -> AnyView in
+        let installed = {
+            @MainActor @Sendable (content: AnyView) -> AnyView in
             AnyView(
                 content
                     .environment(uiStore)

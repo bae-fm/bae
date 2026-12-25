@@ -7,13 +7,15 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosAccentPicker` in an `IosList` across 340 points, pink chosen.
-    static let iosAccentPickerScenes: [ShotScene] = [
-        component("ios.component.accent-picker.resting") {
-            IosList {
-                IosAccentPicker(selected: .pink) { _ in }
+    static var iosAccentPickerScenes: [ShotScene] {
+        [
+            component("ios.component.accent-picker.resting") {
+                IosList {
+                    IosAccentPicker(selected: .pink) { _ in }
+                }
+                .frame(width: 340)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(width: 340)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    ]
+        ]
+    }
 }

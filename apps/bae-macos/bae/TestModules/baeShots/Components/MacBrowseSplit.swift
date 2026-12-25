@@ -8,26 +8,28 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacBrowseSplit`: the list and the page's card, each a plain slot.
-    public static let macBrowseSplitScenes: [ShotScene] = [
-        component(
-            "mac.component.browse-split.default",
-            width: 1_000,
-            height: 360
-        ) {
-            MacBrowseSplit {
-                PreviewSlot("List")
-            } detail: {
-                PreviewSlot("Page")
+    public static var macBrowseSplitScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.browse-split.default",
+                width: 1_000,
+                height: 360
+            ) {
+                MacBrowseSplit {
+                    PreviewSlot("List")
+                } detail: {
+                    PreviewSlot("Page")
+                }
+                // The main window draws its background behind the list.
+                .background(alignment: .leading) {
+                    Rectangle()
+                        .fill(Theme.background)
+                        .frame(
+                            width: MacBrowseSplit<PreviewSlot, PreviewSlot>
+                                .listWidth
+                        )
+                }
             }
-            // The main window draws its background behind the list.
-            .background(alignment: .leading) {
-                Rectangle()
-                    .fill(Theme.background)
-                    .frame(
-                        width: MacBrowseSplit<PreviewSlot, PreviewSlot>
-                            .listWidth
-                    )
-            }
-        }
-    ]
+        ]
+    }
 }

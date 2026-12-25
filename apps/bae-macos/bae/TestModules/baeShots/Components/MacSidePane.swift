@@ -13,78 +13,80 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacSidePane`, one shot for each row of its preview.
-    public static let macSidePaneScenes: [ShotScene] = [
-        // `MacSidePane`, docked at the window's right: with a track playing,
-        // paused, with a track that has no cover or no album, and with an
-        // empty queue.
-        queueTab(
-            "mac.component.side-pane.playing",
-            QueuePlaying(isPlaying: true, covered: true)
-        ),
-        queueTab(
-            "mac.component.side-pane.paused",
-            QueuePlaying(isPlaying: false, covered: true)
-        ),
-        queueTab(
-            "mac.component.side-pane.no-cover",
-            QueuePlaying(isPlaying: true, covered: false)
-        ),
-        // A track the library no longer holds: no cover, and no album for
-        // Go to now playing to open.
-        queueTab(
-            "mac.component.side-pane.no-album",
-            QueuePlaying(isPlaying: true, covered: false, goes: false)
-        ),
-        queueTab(
-            "mac.component.side-pane.no-artist",
-            QueuePlaying(isPlaying: true, covered: true, artist: nil)
-        ),
-        queueTab("mac.component.side-pane.empty", nil),
-        sidePane(
-            "mac.component.side-pane.playlists",
-            tab: .playlists,
-            lead: .list(canCreate: true) {}
-        ) {
-            let playlists = sidePanePlaylists
-            PlaylistList(list: playlists, isEmpty: playlists.isEmpty)
-                .environment(LibraryProjectionStore(library: Library()))
-        },
-        sidePane(
-            "mac.component.side-pane.playlist-open",
-            tab: .playlists,
-            lead: .playlist {}
-        ) {
-            Color.clear
-        },
-        sidePane("mac.component.side-pane.history", tab: .history) {
-            MacQueueSection(
-                title: String(localized: "Today"),
-                kind: .day(
-                    menu: historyMenu(person: nil)
-                        .inlineMenu(action: false) { _ in }
+    public static var macSidePaneScenes: [ShotScene] {
+        [
+            // `MacSidePane`, docked at the window's right: with a track playing,
+            // paused, with a track that has no cover or no album, and with an
+            // empty queue.
+            queueTab(
+                "mac.component.side-pane.playing",
+                QueuePlaying(isPlaying: true, covered: true)
+            ),
+            queueTab(
+                "mac.component.side-pane.paused",
+                QueuePlaying(isPlaying: false, covered: true)
+            ),
+            queueTab(
+                "mac.component.side-pane.no-cover",
+                QueuePlaying(isPlaying: true, covered: false)
+            ),
+            // A track the library no longer holds: no cover, and no album for
+            // Go to now playing to open.
+            queueTab(
+                "mac.component.side-pane.no-album",
+                QueuePlaying(isPlaying: true, covered: false, goes: false)
+            ),
+            queueTab(
+                "mac.component.side-pane.no-artist",
+                QueuePlaying(isPlaying: true, covered: true, artist: nil)
+            ),
+            queueTab("mac.component.side-pane.empty", nil),
+            sidePane(
+                "mac.component.side-pane.playlists",
+                tab: .playlists,
+                lead: .list(canCreate: true) {}
+            ) {
+                let playlists = sidePanePlaylists
+                PlaylistList(list: playlists, isEmpty: playlists.isEmpty)
+                    .environment(LibraryProjectionStore(library: Library()))
+            },
+            sidePane(
+                "mac.component.side-pane.playlist-open",
+                tab: .playlists,
+                lead: .playlist {}
+            ) {
+                Color.clear
+            },
+            sidePane("mac.component.side-pane.history", tab: .history) {
+                MacQueueSection(
+                    title: String(localized: "Today"),
+                    kind: .day(
+                        menu: historyMenu(person: nil)
+                            .inlineMenu(action: false) { _ in }
+                    )
                 )
-            )
-            // The margin the plays' times hang into, which the preview
-            // leaves 40pt wide.
-            .padding(
-                .leading,
-                ThemeSpace.related + MacTrackRow.hang(leadWidth: 40)
-            )
-            .padding(.trailing, ThemeSpace.related)
-        },
-        sidePane(
-            "mac.component.side-pane.history-empty",
-            tab: .history
-        ) {
-            HistoryEmpty(menu: historyMenu(person: nil)) { _ in }
-        },
-        sidePane(
-            "mac.component.side-pane.history-empty-for-a-person",
-            tab: .history
-        ) {
-            HistoryEmpty(menu: historyMenu(person: benMemberId)) { _ in }
-        },
-    ]
+                // The margin the plays' times hang into, which the preview
+                // leaves 40pt wide.
+                .padding(
+                    .leading,
+                    ThemeSpace.related + MacTrackRow.hang(leadWidth: 40)
+                )
+                .padding(.trailing, ThemeSpace.related)
+            },
+            sidePane(
+                "mac.component.side-pane.history-empty",
+                tab: .history
+            ) {
+                HistoryEmpty(menu: historyMenu(person: nil)) { _ in }
+            },
+            sidePane(
+                "mac.component.side-pane.history-empty-for-a-person",
+                tab: .history
+            ) {
+                HistoryEmpty(menu: historyMenu(person: benMemberId)) { _ in }
+            },
+        ]
+    }
 
     /// One of Mara Quill's tracks in the queue, as the boards list it, with
     /// its album's cover unless `covered` is false.

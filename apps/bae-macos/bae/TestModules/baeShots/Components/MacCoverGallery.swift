@@ -11,89 +11,91 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macCoverGalleryScenes: [ShotScene] = [
-        component(
-            "mac.component.cover-gallery.resting",
-            width: 842,
-            height: 820,
-            images: coverGalleryImages()
-        ) {
-            coverGallery(lightboxGallery())
-        },
-        component(
-            "mac.component.cover-gallery.no-linked-release",
-            width: 842,
-            height: 820,
-            images: coverGalleryImages()
-        ) {
-            coverGallery(lightboxGallery(catalogs: .unlinked))
-        },
-        component(
-            "mac.component.cover-gallery.embedded-stuck",
-            width: 842,
-            height: 820,
-            images: coverGalleryImages(),
-            isDrawn: alignEmbeddedSection
-        ) {
-            coverGallery(lightboxGallery())
-        },
-        stuckGalleryScene(
-            "mac.component.cover-gallery.discogs-stuck",
-            scrolled: 1_572,
-            height: 500
-        ),
-        galleryScene(
-            "mac.component.cover-gallery.cover-from-a-catalog",
-            lightboxGallery(cover: .remote(url: discogsFrontUrl))
-        ),
-        galleryScene(
-            "mac.component.cover-gallery.cover-no-listed-picture-matches",
-            lightboxGallery(cover: .saved)
-        ),
-        galleryScene(
-            "mac.component.cover-gallery.no-embedded-pictures",
-            lightboxGallery(embedded: false)
-        ),
-        component(
-            "mac.component.cover-gallery.fetching",
-            width: 842,
-            height: 820,
-            images: coverGalleryImages()
-        ) {
-            coverGallery(
-                lightboxGallery(catalogs: .awaited),
-                isLookingUp: true
-            )
-        },
-        component(
-            "mac.component.cover-gallery.waiting-catalog",
-            width: 842,
-            height: 820,
-            images: coverGalleryImages()
-        ) {
-            coverGallery(waitingCatalogGallery(), isLookingUp: true)
-        },
-        component(
-            "mac.component.cover-gallery.fetch-failed",
-            width: 842,
-            height: 900,
-            images: coverGalleryImages()
-        ) {
-            coverGallery(
-                lightboxGallery(catalogs: .unlisted),
-                lookupFailure: CoverGalleryState.lookupFailure(
-                    BridgeError.Diagnostic(
-                        category: .catalogLookupFailed(
-                            catalog: "Discogs",
-                            failure: .network
-                        ),
-                        detail: "offline"
-                    )
-                ),
-                height: 900
-            )
-        },
-    ]
+    public static var macCoverGalleryScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.cover-gallery.resting",
+                width: 842,
+                height: 820,
+                images: coverGalleryImages()
+            ) {
+                coverGallery(lightboxGallery())
+            },
+            component(
+                "mac.component.cover-gallery.no-linked-release",
+                width: 842,
+                height: 820,
+                images: coverGalleryImages()
+            ) {
+                coverGallery(lightboxGallery(catalogs: .unlinked))
+            },
+            component(
+                "mac.component.cover-gallery.embedded-stuck",
+                width: 842,
+                height: 820,
+                images: coverGalleryImages(),
+                isDrawn: alignEmbeddedSection
+            ) {
+                coverGallery(lightboxGallery())
+            },
+            stuckGalleryScene(
+                "mac.component.cover-gallery.discogs-stuck",
+                scrolled: 1_572,
+                height: 500
+            ),
+            galleryScene(
+                "mac.component.cover-gallery.cover-from-a-catalog",
+                lightboxGallery(cover: .remote(url: discogsFrontUrl))
+            ),
+            galleryScene(
+                "mac.component.cover-gallery.cover-no-listed-picture-matches",
+                lightboxGallery(cover: .saved)
+            ),
+            galleryScene(
+                "mac.component.cover-gallery.no-embedded-pictures",
+                lightboxGallery(embedded: false)
+            ),
+            component(
+                "mac.component.cover-gallery.fetching",
+                width: 842,
+                height: 820,
+                images: coverGalleryImages()
+            ) {
+                coverGallery(
+                    lightboxGallery(catalogs: .awaited),
+                    isLookingUp: true
+                )
+            },
+            component(
+                "mac.component.cover-gallery.waiting-catalog",
+                width: 842,
+                height: 820,
+                images: coverGalleryImages()
+            ) {
+                coverGallery(waitingCatalogGallery(), isLookingUp: true)
+            },
+            component(
+                "mac.component.cover-gallery.fetch-failed",
+                width: 842,
+                height: 900,
+                images: coverGalleryImages()
+            ) {
+                coverGallery(
+                    lightboxGallery(catalogs: .unlisted),
+                    lookupFailure: CoverGalleryState.lookupFailure(
+                        BridgeError.Diagnostic(
+                            category: .catalogLookupFailed(
+                                catalog: "Discogs",
+                                failure: .network
+                            ),
+                            detail: "offline"
+                        )
+                    ),
+                    height: 900
+                )
+            },
+        ]
+    }
 
     /// The gallery with its sections scrolled `offset` points, so that a
     /// section's heading is stuck at the top with the rule under it.

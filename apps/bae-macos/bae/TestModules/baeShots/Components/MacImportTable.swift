@@ -8,7 +8,7 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macImportTableScenes: [ShotScene] =
+    public static var macImportTableScenes: [ShotScene] {
         [
             component(
                 "mac.component.import-table.default",
@@ -24,6 +24,7 @@ extension ShotScene {
                 ])
             }
         ]
+    }
 
     private static func importTable(
         _ sides: [BridgeTrackTableSide]

@@ -7,14 +7,16 @@ import SwiftUI
 extension ShotScene {
     /// `IosPinsAtOnce` across 402 points with three chosen: up to eight, the most core allows, and
     /// up to a limit of four.
-    static let iosPinsAtOnceScenes: [ShotScene] = [
-        component("ios.component.pins-at-once.three-at-once") {
-            pinsAtOnce(limit: 8)
-        },
-        component("ios.component.pins-at-once.limit") {
-            pinsAtOnce(limit: 4)
-        },
-    ]
+    static var iosPinsAtOnceScenes: [ShotScene] {
+        [
+            component("ios.component.pins-at-once.three-at-once") {
+                pinsAtOnce(limit: 8)
+            },
+            component("ios.component.pins-at-once.limit") {
+                pinsAtOnce(limit: 4)
+            },
+        ]
+    }
 
     private static func pinsAtOnce(limit: UInt32) -> some View {
         IosPinsAtOnce(selected: 3, limit: limit) { _ in }

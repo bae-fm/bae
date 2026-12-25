@@ -9,29 +9,31 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacArtistAlbumGrid`, one shot for each row of its preview.
-    public static let macArtistAlbumGridScenes: [ShotScene] = [
-        component(
-            "mac.component.artist-album-grid.three-albums",
-            width: wideColumn,
-            height: 250,
-            images: coverStore()
-        ) {
-            let albums = [
-                artistAlbum("Low Tide Hours", 1992),
-                artistAlbum("Field Recordings", 1979),
-                artistAlbum("Northbound", 1974),
-            ]
-            MacArtistAlbumGrid(
-                positions: { albums.count },
-                columns: MacArtistAlbumGrid.columns(in: wideColumn),
-                epoch: LoadEpoch(instance: ObjectIdentifier(UiStore.self)),
-                entry: { albums[$0] },
-                hold: { _ in }
-            )
-            .frame(width: wideColumn, alignment: .leading)
-            .environment(UiStore())
-        }
-    ]
+    public static var macArtistAlbumGridScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.artist-album-grid.three-albums",
+                width: wideColumn,
+                height: 250,
+                images: coverStore()
+            ) {
+                let albums = [
+                    artistAlbum("Low Tide Hours", 1992),
+                    artistAlbum("Field Recordings", 1979),
+                    artistAlbum("Northbound", 1974),
+                ]
+                MacArtistAlbumGrid(
+                    positions: { albums.count },
+                    columns: MacArtistAlbumGrid.columns(in: wideColumn),
+                    epoch: LoadEpoch(instance: ObjectIdentifier(UiStore.self)),
+                    entry: { albums[$0] },
+                    hold: { _ in }
+                )
+                .frame(width: wideColumn, alignment: .leading)
+                .environment(UiStore())
+            }
+        ]
+    }
 
     /// An album of the artist's page, which this Mac can play unless
     /// `unplayable`.

@@ -15,144 +15,146 @@ extension ShotScene {
     /// receiver, the Play on sheet, the pairing sheet and the alerts for a
     /// cast that failed, the full player and the queue, each over the
     /// library screen with the boards' track in the bar.
-    static let playbackScenes: [ShotScene] = [
-        ShotScene(id: "ios.playback.bar.side-ended") {
-            let shot = albumsLibrary(BoardLibrary.albums, playing: false)
-            shot.playbackStore.apply(
-                .paused(
-                    track: BoardAlbum.playingTrack(),
-                    reason: .sideEnded(
-                        prompt: BridgeSidePausePrompt(
-                            id: "side-pause",
-                            ended: .sided(sideLetter: "A"),
-                            countdown: BridgeCountdown(
-                                key: "core.playback.pause.side_ended.countdown",
-                                until: BaeShotLook.clock.addingTimeInterval(11.95)
+    static var playbackScenes: [ShotScene] {
+        [
+            ShotScene(id: "ios.playback.bar.side-ended") {
+                let shot = albumsLibrary(BoardLibrary.albums, playing: false)
+                shot.playbackStore.apply(
+                    .paused(
+                        track: BoardAlbum.playingTrack(),
+                        reason: .sideEnded(
+                            prompt: BridgeSidePausePrompt(
+                                id: "side-pause",
+                                ended: .sided(sideLetter: "A"),
+                                countdown: BridgeCountdown(
+                                    key: "core.playback.pause.side_ended.countdown",
+                                    until: BaeShotLook.clock.addingTimeInterval(11.95)
+                                )
                             )
                         )
                     )
                 )
-            )
-            return libraryStage(shot) { $0 }
-        },
-        ShotScene(id: "ios.playback.casting") {
-            let shot = albumsLibrary(BoardLibrary.albums)
-            shot.castStore.applyStatus(.on(device: BoardSettings.livingRoom))
-            return libraryStage(shot) { $0 }
-        },
-        ShotScene(id: "ios.playback.cast-picker") {
-            playOnSheet(castStart: .stub())
-        },
-        ShotScene(id: "ios.playback.cast-picker.owner-deciding") {
-            playOnSheet(
-                castStart: .drawn(
-                    connecting: CastStart.Connecting(
-                        receiver: BoardPlayback.kitchen,
-                        ownerDeciding: true
+                return libraryStage(shot) { $0 }
+            },
+            ShotScene(id: "ios.playback.casting") {
+                let shot = albumsLibrary(BoardLibrary.albums)
+                shot.castStore.applyStatus(.on(device: BoardSettings.livingRoom))
+                return libraryStage(shot) { $0 }
+            },
+            ShotScene(id: "ios.playback.cast-picker") {
+                playOnSheet(castStart: .stub())
+            },
+            ShotScene(id: "ios.playback.cast-picker.owner-deciding") {
+                playOnSheet(
+                    castStart: .drawn(
+                        connecting: CastStart.Connecting(
+                            receiver: BoardPlayback.kitchen,
+                            ownerDeciding: true
+                        )
                     )
                 )
-            )
-        },
-        ShotScene(id: "ios.playback.cast-pin") {
-            pairingSheet(BoardPlayback.pinRequest(), typed: "48", overPicker: true)
-        },
-        ShotScene(id: "ios.playback.cast-pin.over-app") {
-            pairingSheet(BoardPlayback.pinRequest(), typed: "48", overPicker: false)
-        },
-        ShotScene(id: "ios.playback.cast-pin.pairing") {
-            pairingSheet(
-                BoardPlayback.pinRequest(),
-                typed: "4821",
-                overPicker: true,
-                pairing: true
-            )
-        },
-        ShotScene(id: "ios.playback.cast-pin.wrong-code") {
-            pairingSheet(
-                BoardPlayback.pinRequest(lastTry: .wrongCode),
-                typed: "4821",
-                overPicker: true
-            )
-        },
-        ShotScene(id: "ios.playback.cast-pin.password") {
-            pairingSheet(BoardPlayback.passwordRequest, typed: "gardenwall", overPicker: true)
-        },
-        // The refusal in the Play on sheet, which says it itself.
-        ShotScene(id: "ios.playback.cast-pin.refused") {
-            let shot = albumsLibrary(BoardLibrary.albums)
-            shot.configStore.config = BoardSettings.config(castEnabled: true)
-            shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
-            shot.castStore.receivers = BoardPlayback.foundReceivers
-            shot.castStore.listsNothing = false
-            openCastPicker(shot.screens)
-            return libraryStage(shot, sheets: 1) { screen in
-                screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
-            }
-        },
-        // The refusal as an alert over the library, while the sheet is closed.
-        ShotScene(id: "ios.playback.cast-pin.refused-alert") {
-            let shot = albumsLibrary(BoardLibrary.albums)
-            shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
-            return libraryStage(shot) { $0 }
-        },
-        ShotScene(id: "ios.playback.cast-pin.pairing-lost") {
-            let shot = albumsLibrary(BoardLibrary.albums)
-            shot.playbackStore.failure = .audioOutput(
-                problem: .airPlayPairingLost(receiver: BoardPlayback.kitchen)
-            )
-            return libraryStage(shot) { $0 }
-        },
-        ShotScene(id: "ios.playback.full-player") {
-            fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
-        },
-        ShotScene(id: "ios.playback.full-player.more", touches: "More") {
-            fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
-        },
-        ShotScene(id: "ios.playback.full-player.no-volume") {
-            let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
-            shot.castStore.applyStatus(.on(device: BoardPlayback.livingRoomWithoutVolume))
-            return fullPlayer(shot)
-        },
-        ShotScene(id: "ios.playback.full-player.track-removed") {
-            let shot = albumsLibrary(BoardLibrary.albums, playing: false, readsPlaylists: true)
-            shot.playbackStore.apply(
-                .playing(
-                    track: BridgeNowPlayingTrack(
-                        track: BoardAlbum.playingTrack().track,
-                        display: .removed
+            },
+            ShotScene(id: "ios.playback.cast-pin") {
+                pairingSheet(BoardPlayback.pinRequest(), typed: "48", overPicker: true)
+            },
+            ShotScene(id: "ios.playback.cast-pin.over-app") {
+                pairingSheet(BoardPlayback.pinRequest(), typed: "48", overPicker: false)
+            },
+            ShotScene(id: "ios.playback.cast-pin.pairing") {
+                pairingSheet(
+                    BoardPlayback.pinRequest(),
+                    typed: "4821",
+                    overPicker: true,
+                    pairing: true
+                )
+            },
+            ShotScene(id: "ios.playback.cast-pin.wrong-code") {
+                pairingSheet(
+                    BoardPlayback.pinRequest(lastTry: .wrongCode),
+                    typed: "4821",
+                    overPicker: true
+                )
+            },
+            ShotScene(id: "ios.playback.cast-pin.password") {
+                pairingSheet(BoardPlayback.passwordRequest, typed: "gardenwall", overPicker: true)
+            },
+            // The refusal in the Play on sheet, which says it itself.
+            ShotScene(id: "ios.playback.cast-pin.refused") {
+                let shot = albumsLibrary(BoardLibrary.albums)
+                shot.configStore.config = BoardSettings.config(castEnabled: true)
+                shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
+                shot.castStore.receivers = BoardPlayback.foundReceivers
+                shot.castStore.listsNothing = false
+                openCastPicker(shot.screens)
+                return libraryStage(shot, sheets: 1) { screen in
+                    screen.sheet(isPresented: .constant(true)) { IosPlaybackCastPicker() }
+                }
+            },
+            // The refusal as an alert over the library, while the sheet is closed.
+            ShotScene(id: "ios.playback.cast-pin.refused-alert") {
+                let shot = albumsLibrary(BoardLibrary.albums)
+                shot.castStart = .drawn(refusal: BoardPlayback.kitchenRefusal)
+                return libraryStage(shot) { $0 }
+            },
+            ShotScene(id: "ios.playback.cast-pin.pairing-lost") {
+                let shot = albumsLibrary(BoardLibrary.albums)
+                shot.playbackStore.failure = .audioOutput(
+                    problem: .airPlayPairingLost(receiver: BoardPlayback.kitchen)
+                )
+                return libraryStage(shot) { $0 }
+            },
+            ShotScene(id: "ios.playback.full-player") {
+                fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
+            },
+            ShotScene(id: "ios.playback.full-player.more", touches: "More") {
+                fullPlayer(albumsLibrary(BoardLibrary.albums, readsPlaylists: true))
+            },
+            ShotScene(id: "ios.playback.full-player.no-volume") {
+                let shot = albumsLibrary(BoardLibrary.albums, readsPlaylists: true)
+                shot.castStore.applyStatus(.on(device: BoardPlayback.livingRoomWithoutVolume))
+                return fullPlayer(shot)
+            },
+            ShotScene(id: "ios.playback.full-player.track-removed") {
+                let shot = albumsLibrary(BoardLibrary.albums, playing: false, readsPlaylists: true)
+                shot.playbackStore.apply(
+                    .playing(
+                        track: BridgeNowPlayingTrack(
+                            track: BoardAlbum.playingTrack().track,
+                            display: .removed
+                        )
                     )
                 )
-            )
-            return fullPlayer(shot)
-        },
-        ShotScene(id: "ios.playback.queue") {
-            queueSheet(
-                upNext: BoardPlayback.upNext,
-                playingFrom: BoardPlayback.playingFrom,
-                readsFailing: false
-            )
-        },
-        ShotScene(
-            id: "ios.playback.queue.track-menu",
-            touches: [.hold("Margins, Mara Quill, Northbound, 4:55")]
-        ) {
-            queueSheet(
-                upNext: BoardPlayback.upNext,
-                playingFrom: BoardPlayback.playingFrom,
-                readsFailing: false,
-                detent: .large
-            )
-        },
-        // The first two tracks of what's playing from read, then the read
-        // fails.
-        ShotScene(id: "ios.playback.queue.failed") {
-            queueSheet(
-                upNext: [],
-                playingFrom: Array(BoardPlayback.playingFrom.prefix(2)),
-                readsFailing: true
-            )
-        },
-    ]
+                return fullPlayer(shot)
+            },
+            ShotScene(id: "ios.playback.queue") {
+                queueSheet(
+                    upNext: BoardPlayback.upNext,
+                    playingFrom: BoardPlayback.playingFrom,
+                    readsFailing: false
+                )
+            },
+            ShotScene(
+                id: "ios.playback.queue.track-menu",
+                touches: [.hold("Margins, Mara Quill, Northbound, 4:55")]
+            ) {
+                queueSheet(
+                    upNext: BoardPlayback.upNext,
+                    playingFrom: BoardPlayback.playingFrom,
+                    readsFailing: false,
+                    detent: .large
+                )
+            },
+            // The first two tracks of what's playing from read, then the read
+            // fails.
+            ShotScene(id: "ios.playback.queue.failed") {
+                queueSheet(
+                    upNext: [],
+                    playingFrom: Array(BoardPlayback.playingFrom.prefix(2)),
+                    readsFailing: true
+                )
+            },
+        ]
+    }
 
     /// The library screen in `shot`, with what `over` presents over it, drawn
     /// once a field in it has the focus when `focusing`, and once `sheets`

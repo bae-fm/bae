@@ -18,80 +18,82 @@ extension ShotScene {
     /// the receivers found, the search before the first answer, Kitchen
     /// once it has held bae's request for its owner, the ⋯ menu of the
     /// receiver playing open, and its details popover.
-    static let settingsPlaybackScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.playback",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(
-                receivers: [],
-                playsOnOtherDevices: false
-            ) { $0 }
-        },
-        ShotScene(
-            id: "mac.settings.playback.receivers-found",
-            size: CGSize(width: 690, height: 830),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(receivers: foundReceivers) { $0 }
-        },
-        ShotScene(
-            id: "mac.settings.playback.receivers-looking",
-            size: CGSize(width: 690, height: 830),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(
-                receivers: []
-            ) { $0 }
-        },
-        ShotScene(
-            id: "mac.settings.playback.receivers-owner-deciding",
-            size: CGSize(width: 690, height: 830),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(
-                receivers: foundReceivers,
-                start: CastStart.drawn(
-                    connecting: CastStart.Connecting(
-                        receiver: foundReceivers[1].receiver,
-                        ownerDeciding: true
+    static var settingsPlaybackScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.settings.playback",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(
+                    receivers: [],
+                    playsOnOtherDevices: false
+                ) { $0 }
+            },
+            ShotScene(
+                id: "mac.settings.playback.receivers-found",
+                size: CGSize(width: 690, height: 830),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(receivers: foundReceivers) { $0 }
+            },
+            ShotScene(
+                id: "mac.settings.playback.receivers-looking",
+                size: CGSize(width: 690, height: 830),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(
+                    receivers: []
+                ) { $0 }
+            },
+            ShotScene(
+                id: "mac.settings.playback.receivers-owner-deciding",
+                size: CGSize(width: 690, height: 830),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(
+                    receivers: foundReceivers,
+                    start: CastStart.drawn(
+                        connecting: CastStart.Connecting(
+                            receiver: foundReceivers[1].receiver,
+                            ownerDeciding: true
+                        )
                     )
-                )
-            ) { $0 }
-        },
-        ShotScene(
-            id: "mac.settings.playback.receiver-menu",
-            size: CGSize(width: 690, height: 830),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(receivers: foundReceivers) { window in
-                ZStack(alignment: .topTrailing) {
-                    window
-                    MacMenuInPlace {
-                        MacMenuItem("Details…") {}
-                        MacMenuItem("Disconnect") {}
+                ) { $0 }
+            },
+            ShotScene(
+                id: "mac.settings.playback.receiver-menu",
+                size: CGSize(width: 690, height: 830),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(receivers: foundReceivers) { window in
+                    ZStack(alignment: .topTrailing) {
+                        window
+                        MacMenuInPlace {
+                            MacMenuItem("Details…") {}
+                            MacMenuItem("Disconnect") {}
+                        }
+                        .padding(.top, 576)
+                        .padding(.trailing, 30)
                     }
-                    .padding(.top, 576)
-                    .padding(.trailing, 30)
                 }
-            }
-        },
-        ShotScene(
-            id: "mac.settings.playback.receiver-details",
-            size: CGSize(width: 690, height: 830),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            playbackStage(receivers: foundReceivers) { window in
-                OverWindow.popover(
-                    CastReceiverDetails(receiver: livingRoom),
-                    top: 560,
-                    trailing: 12,
-                    over: window
-                )
-            }
-        },
-    ]
+            },
+            ShotScene(
+                id: "mac.settings.playback.receiver-details",
+                size: CGSize(width: 690, height: 830),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                playbackStage(receivers: foundReceivers) { window in
+                    OverWindow.popover(
+                        CastReceiverDetails(receiver: livingRoom),
+                        top: 560,
+                        trailing: 12,
+                        over: window
+                    )
+                }
+            },
+        ]
+    }
 
     /// The receiver playback is on, as the boards name it.
     private static let livingRoom = BridgeCastReceiver(

@@ -15,151 +15,153 @@ import SwiftUI
 extension ShotScene {
     /// The queue open over the library window, with a track playing and
     /// after the playing track was deleted from the library.
-    static let playbackScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.playback.queue",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(isDrawn: hoverSecondEntry)
-        },
-        ShotScene(
-            id: "mac.playback.queue.track-menu",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(dressed: { window in
-                AnyView(
-                    withTrackMenu(
-                        window,
-                        at: CGPoint(x: 900, y: 262),
-                        removal: .fromQueue {}
+    static var playbackScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.playback.queue",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(isDrawn: hoverSecondEntry)
+            },
+            ShotScene(
+                id: "mac.playback.queue.track-menu",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(dressed: { window in
+                    AnyView(
+                        withTrackMenu(
+                            window,
+                            at: CGPoint(x: 900, y: 262),
+                            removal: .fromQueue {}
+                        )
                     )
-                )
-            })
-        },
-        ShotScene(
-            id: "mac.playback.queue.now-playing-menu",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(dressed: { window in
-                AnyView(
-                    withTrackMenu(
-                        window,
-                        at: CGPoint(x: 900, y: 150),
-                        playing: true
+                })
+            },
+            ShotScene(
+                id: "mac.playback.queue.now-playing-menu",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(dressed: { window in
+                    AnyView(
+                        withTrackMenu(
+                            window,
+                            at: CGPoint(x: 900, y: 150),
+                            playing: true
+                        )
                     )
-                )
-            })
-        },
-        ShotScene(
-            id: "mac.playback.queue.track-removed",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            uiStore.setSidePanePresented(true)
-            let backing = boardLibraryBacking(
-                uiStore: uiStore,
-                albumCount: 6
-            )
-            let playbackStore = boardPlayback(removedFromLibrary: true)
-            let images = coverStore()
-            let manual = manualQueue
-            let upcoming = boardUpcoming
-            let queue = Queue(upcomingQueries: { _ in
-                .fixed(upcoming, answers: UnansweredCount())
-            })
-            playbackStore.applyUpNext(manual)
-            playbackStore.applyQueueStatus(
-                BridgeQueueStatus(
-                    context: BridgePlaybackContext(
-                        kind: .release,
-                        sourceTitle: "Low Tide Hours"
-                    ),
-                    shuffled: false,
-                    repeatMode: .off,
-                    hasNext: true,
-                    hasPrevious: false,
-                    upNextCount: UInt32(manual.count),
-                    isEmpty: false
-                )
-            )
-            return ShotStage(
-                ShotScenes.libraryWindow(
+                })
+            },
+            ShotScene(
+                id: "mac.playback.queue.track-removed",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                let uiStore = UiStore()
+                uiStore.setSidePanePresented(true)
+                let backing = boardLibraryBacking(
                     uiStore: uiStore,
-                    backing: backing,
-                    playbackStore: playbackStore,
-                    images: images,
-                    size: CGSize(width: 1200, height: 760),
-                    window: AnyView(
-                        MacMainWindowContainer()
-                            .layerEnvironment { $0.environment(queue) }
+                    albumCount: 6
+                )
+                let playbackStore = boardPlayback(removedFromLibrary: true)
+                let images = coverStore()
+                let manual = manualQueue
+                let upcoming = boardUpcoming
+                let queue = Queue(upcomingQueries: { _ in
+                    .fixed(upcoming, answers: UnansweredCount())
+                })
+                playbackStore.applyUpNext(manual)
+                playbackStore.applyQueueStatus(
+                    BridgeQueueStatus(
+                        context: BridgePlaybackContext(
+                            kind: .release,
+                            sourceTitle: "Low Tide Hours"
+                        ),
+                        shuffled: false,
+                        repeatMode: .off,
+                        hasNext: true,
+                        hasPrevious: false,
+                        upNextCount: UInt32(manual.count),
+                        isEmpty: false
                     )
-                ),
-                images: images,
-                isReady: {
-                    backing.session.albums.list?.positionCount == 6
-                        && playbackStore.upcomingTotal == upcoming.count
-                }
-            )
-        },
-        ShotScene(
-            id: "mac.playback.queue.nothing-up-next",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(
-                content: QueueShot(context: nil, manual: [], upcoming: [])
-            )
-        },
-        ShotScene(
-            id: "mac.playback.queue.tail-failed",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(
-                content: QueueShot(
-                    manual: [],
-                    upcoming: Array(boardUpcoming.prefix(3)),
-                    unreadFrom: 2
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.playback.queue.these-tracks",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            queueStage(
-                content: QueueShot(
-                    context: BridgePlaybackContext(
-                        kind: .tracks,
-                        sourceTitle: nil
+                return ShotStage(
+                    ShotScenes.libraryWindow(
+                        uiStore: uiStore,
+                        backing: backing,
+                        playbackStore: playbackStore,
+                        images: images,
+                        size: CGSize(width: 1200, height: 760),
+                        window: AnyView(
+                            MacMainWindowContainer()
+                                .layerEnvironment { $0.environment(queue) }
+                        )
                     ),
-                    manual: [],
-                    upcoming: [
-                        queueEntry(
-                            "Tin Roof",
-                            album: "Low Tide Hours",
-                            duration: 341_000
-                        ),
-                        queueEntry(
-                            "Margins",
-                            album: "Northbound",
-                            duration: 295_000
-                        ),
-                        queueEntry(
-                            "Night Ferry",
-                            album: "Driftwood",
-                            duration: 276_000
-                        ),
-                    ]
+                    images: images,
+                    isReady: {
+                        backing.session.albums.list?.positionCount == 6
+                            && playbackStore.upcomingTotal == upcoming.count
+                    }
                 )
-            )
-        },
-    ]
+            },
+            ShotScene(
+                id: "mac.playback.queue.nothing-up-next",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(
+                    content: QueueShot(context: nil, manual: [], upcoming: [])
+                )
+            },
+            ShotScene(
+                id: "mac.playback.queue.tail-failed",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(
+                    content: QueueShot(
+                        manual: [],
+                        upcoming: Array(boardUpcoming.prefix(3)),
+                        unreadFrom: 2
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.playback.queue.these-tracks",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                queueStage(
+                    content: QueueShot(
+                        context: BridgePlaybackContext(
+                            kind: .tracks,
+                            sourceTitle: nil
+                        ),
+                        manual: [],
+                        upcoming: [
+                            queueEntry(
+                                "Tin Roof",
+                                album: "Low Tide Hours",
+                                duration: 341_000
+                            ),
+                            queueEntry(
+                                "Margins",
+                                album: "Northbound",
+                                duration: 295_000
+                            ),
+                            queueEntry(
+                                "Night Ferry",
+                                album: "Driftwood",
+                                duration: 276_000
+                            ),
+                        ]
+                    )
+                )
+            },
+        ]
+    }
 
     /// What a queue scene's panel lists: what plays from, the Up next
     /// entries, and the tracks of the context.

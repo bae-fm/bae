@@ -8,14 +8,16 @@ import SwiftUI
 extension ShotScene {
     /// `IosKeptPictures`: a person's two kept pictures with the first the
     /// main one, and with the second.
-    static let iosKeptPicturesScenes: [ShotScene] = [
-        pictured("ios.component.kept-pictures.two-pictures") {
-            keptPictures(main: 1)
-        },
-        pictured("ios.component.kept-pictures.second-is-main") {
-            keptPictures(main: 2)
-        },
-    ]
+    static var iosKeptPicturesScenes: [ShotScene] {
+        [
+            pictured("ios.component.kept-pictures.two-pictures") {
+                keptPictures(main: 1)
+            },
+            pictured("ios.component.kept-pictures.second-is-main") {
+                keptPictures(main: 2)
+            },
+        ]
+    }
 
     private static func keptPictures(main: Int) -> some View {
         IosKeptPictures(

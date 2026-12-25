@@ -19,133 +19,135 @@ extension ShotScene {
     /// the new name (`mac.settings.library.renamed`), and the change this Mac
     /// asked for while it waits to sync or once it is done. The pane's Sync row
     /// and the sidebar state a problem (`mac.settings.library.sync-problem`).
-    static let librarySettingsScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.settings.library",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    page: libraryPane(libraryFixture(admin: true))
+    static var librarySettingsScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.settings.library",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        page: libraryPane(libraryFixture(admin: true))
+                    )
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.member",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    page: libraryPane(libraryFixture(admin: false))
+            },
+            ShotScene(
+                id: "mac.settings.library.member",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        page: libraryPane(libraryFixture(admin: false))
+                    )
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.not-synced",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    shown: .fixtureNotSynced,
-                    page: libraryPane(
-                        MacSettingsLibraryPreviewFixture(
-                            storage: nil,
-                            libraryName: "Home music",
-                            ratingSystems: BridgeRatingSystems(
-                                albums: .stars,
-                                tracks: .heart,
-                                canChange: true
+            },
+            ShotScene(
+                id: "mac.settings.library.not-synced",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        shown: .fixtureNotSynced,
+                        page: libraryPane(
+                            MacSettingsLibraryPreviewFixture(
+                                storage: nil,
+                                libraryName: "Home music",
+                                ratingSystems: BridgeRatingSystems(
+                                    albums: .stars,
+                                    tracks: .heart,
+                                    canChange: true
+                                )
                             )
                         )
                     )
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.rename",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                OverWindow.attachedSheet(
-                    MacSettingsLibraryRename(
-                        state: RenameLibrarySheetState(
-                            id: "home",
-                            newName: "Our music"
+            },
+            ShotScene(
+                id: "mac.settings.library.rename",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    OverWindow.attachedSheet(
+                        MacSettingsLibraryRename(
+                            state: RenameLibrarySheetState(
+                                id: "home",
+                                newName: "Our music"
+                            ),
+                            isPresented: { true },
+                            onCancel: {},
+                            onCommit: { _ in }
                         ),
-                        isPresented: { true },
-                        onCancel: {},
-                        onCommit: { _ in }
-                    ),
-                    over: SettingsWindowShot(
+                        over: SettingsWindowShot(
+                            page: libraryPane(libraryFixture(admin: true))
+                        )
+                    )
+                )
+                .awaitingSheet()
+            },
+            ShotScene(
+                id: "mac.settings.library.renamed",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        page: libraryPane(
+                            libraryFixture(admin: true, name: "Our music")
+                        )
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.settings.library.rename-waiting",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        page: libraryPane(
+                            libraryFixture(
+                                admin: true,
+                                changes: [renameChange(state: .waiting)]
+                            )
+                        )
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.settings.library.rename-done",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        page: libraryPane(
+                            libraryFixture(
+                                admin: true,
+                                name: "Our music",
+                                changes: [renameChange(state: .done)]
+                            )
+                        )
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.settings.library.sync-problem",
+                size: CGSize(width: 690, height: 600),
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        shown: .fixtureStorageFull,
                         page: libraryPane(libraryFixture(admin: true))
                     )
                 )
-            )
-            .awaitingSheet()
-        },
-        ShotScene(
-            id: "mac.settings.library.renamed",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    page: libraryPane(
-                        libraryFixture(admin: true, name: "Our music")
-                    )
-                )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.rename-waiting",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    page: libraryPane(
-                        libraryFixture(
-                            admin: true,
-                            changes: [renameChange(state: .waiting)]
-                        )
-                    )
-                )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.rename-done",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    page: libraryPane(
-                        libraryFixture(
-                            admin: true,
-                            name: "Our music",
-                            changes: [renameChange(state: .done)]
-                        )
-                    )
-                )
-            )
-        },
-        ShotScene(
-            id: "mac.settings.library.sync-problem",
-            size: CGSize(width: 690, height: 600),
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    shown: .fixtureStorageFull,
-                    page: libraryPane(libraryFixture(admin: true))
-                )
-            )
-        },
-    ]
+            },
+        ]
+    }
 
     @MainActor
     private static func libraryFixture(

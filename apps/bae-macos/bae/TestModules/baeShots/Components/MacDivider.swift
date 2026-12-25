@@ -7,10 +7,12 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacDivider`, one shot for each row of its preview.
-    public static let macDividerScenes: [ShotScene] = [
-        component("mac.component.divider.default", page: true, height: 60) {
-            MacDivider()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    ]
+    public static var macDividerScenes: [ShotScene] {
+        [
+            component("mac.component.divider.default", page: true, height: 60) {
+                MacDivider()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        ]
+    }
 }

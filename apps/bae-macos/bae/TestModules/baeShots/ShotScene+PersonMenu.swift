@@ -15,50 +15,52 @@ extension ShotScene {
     /// The person's menu open under their picture, on a library with a cloud
     /// home and on one with none, and the sheet Add device opens on the
     /// latter, as the boards draw them.
-    static let personMenuScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.library.avatar-menu",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personMenuWindow(hasCloudHome: true, highlighted: 3)
-        },
-        ShotScene(
-            id: "mac.library.avatar-menu.no-cloud-home-asks",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personMenuWindow(hasCloudHome: false, highlighted: 1)
-        },
-        ShotScene(
-            id: "mac.library.avatar-menu.no-cloud-home-sheet",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            let backing = boardLibraryBacking(uiStore: uiStore)
-            let images = coverGalleryImages()
-            let window = personMenuLibrary(
-                hasCloudHome: false,
-                uiStore: uiStore,
-                backing: backing,
-                images: images
-            )
-            return ShotStage(
-                OverWindow.attachedSheet(
-                    MacLibraryAvatarMenuNoCloudHome(
-                        reason: .addDevice,
-                        onCancel: {},
-                        onSetUp: {}
-                    ),
-                    over: window
-                )
+    static var personMenuScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.library.avatar-menu",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                (backing.session.albums.list?.positionCount ?? 0) > 0
-            }
-            .awaitingSheet()
-        },
-    ]
+                personMenuWindow(hasCloudHome: true, highlighted: 3)
+            },
+            ShotScene(
+                id: "mac.library.avatar-menu.no-cloud-home-asks",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                personMenuWindow(hasCloudHome: false, highlighted: 1)
+            },
+            ShotScene(
+                id: "mac.library.avatar-menu.no-cloud-home-sheet",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                let uiStore = UiStore()
+                let backing = boardLibraryBacking(uiStore: uiStore)
+                let images = coverGalleryImages()
+                let window = personMenuLibrary(
+                    hasCloudHome: false,
+                    uiStore: uiStore,
+                    backing: backing,
+                    images: images
+                )
+                return ShotStage(
+                    OverWindow.attachedSheet(
+                        MacLibraryAvatarMenuNoCloudHome(
+                            reason: .addDevice,
+                            onCancel: {},
+                            onSetUp: {}
+                        ),
+                        over: window
+                    )
+                ) {
+                    (backing.session.albums.list?.positionCount ?? 0) > 0
+                }
+                .awaitingSheet()
+            },
+        ]
+    }
 
     /// The window with the person's menu open under their picture, the item
     /// at `highlighted` under the pointer.

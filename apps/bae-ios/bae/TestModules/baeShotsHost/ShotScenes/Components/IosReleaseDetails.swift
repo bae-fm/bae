@@ -12,14 +12,16 @@ extension ShotScene {
     /// with no credits. The preview's row of a release with every kind of
     /// credit is taller than the screen, so the album boards
     /// (`ios.album.credits`) show it.
-    static let iosReleaseDetailsScenes: [ShotScene] = [
-        pictured("ios.component.release-details.sections-left-out") {
-            details(releaseStatingLittle)
-        },
-        pictured("ios.component.release-details.no-credits") {
-            details(BoardDetails.releaseDetails(credits: false))
-        },
-    ]
+    static var iosReleaseDetailsScenes: [ShotScene] {
+        [
+            pictured("ios.component.release-details.sections-left-out") {
+                details(releaseStatingLittle)
+            },
+            pictured("ios.component.release-details.no-credits") {
+                details(BoardDetails.releaseDetails(credits: false))
+            },
+        ]
+    }
 
     /// A release that states only its medium, length and audio, one
     /// musician and one producer.

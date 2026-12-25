@@ -10,37 +10,39 @@ extension ShotScene {
     /// states lists them; over them and a slot; on an iPhone with no
     /// library; and with Home music's menu open, which the scene taps its
     /// More button to show.
-    static let iosWelcomeHomeScenes: [ShotScene] = [
-        home("ios.component.welcome-home.libraries", .resting),
-        ShotScene(id: "ios.component.welcome-home.empty", frame: .component) {
-            ShotStage(
-                asScreen: IosScreen {
-                    IosWelcomeHome(
-                        empty: IosWelcomeActions(onScanCode: {}, onEnterCode: {})
-                    )
-                }
-            )
-        },
-        ShotScene(id: "ios.component.welcome-home.children", frame: .component) {
-            ShotStage(
-                asScreen: IosScreen {
-                    IosWelcomeHome {
-                        libraries(.resting)
-                    } children: {
-                        PreviewSlot("Content")
+    static var iosWelcomeHomeScenes: [ShotScene] {
+        [
+            home("ios.component.welcome-home.libraries", .resting),
+            ShotScene(id: "ios.component.welcome-home.empty", frame: .component) {
+                ShotStage(
+                    asScreen: IosScreen {
+                        IosWelcomeHome(
+                            empty: IosWelcomeActions(onScanCode: {}, onEnterCode: {})
+                        )
                     }
-                }
-            )
-        },
-        home("ios.component.welcome-home.removing", .removing),
-        home("ios.component.welcome-home.unreadable", .unreadable),
-        home("ios.component.welcome-home.damaged-join", .damagedJoin),
-        home(
-            "ios.component.welcome-home.menu-open",
-            .resting,
-            touches: "Options for Home music"
-        ),
-    ]
+                )
+            },
+            ShotScene(id: "ios.component.welcome-home.children", frame: .component) {
+                ShotStage(
+                    asScreen: IosScreen {
+                        IosWelcomeHome {
+                            libraries(.resting)
+                        } children: {
+                            PreviewSlot("Content")
+                        }
+                    }
+                )
+            },
+            home("ios.component.welcome-home.removing", .removing),
+            home("ios.component.welcome-home.unreadable", .unreadable),
+            home("ios.component.welcome-home.damaged-join", .damagedJoin),
+            home(
+                "ios.component.welcome-home.menu-open",
+                .resting,
+                touches: "Options for Home music"
+            ),
+        ]
+    }
 
     /// The states the preview lists the libraries in: at rest; while Home
     /// music is removed; with a library whose name can't be read; and with

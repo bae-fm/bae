@@ -13,50 +13,52 @@ import SwiftUI
 extension ShotScene {
     /// The windows whose track menu opens from somewhere other than a list of
     /// a side pane: the now-playing bar and a work's recordings.
-    static let trackMenuScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.playback.bar.track-menu",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            let backing = boardLibraryBacking(uiStore: uiStore)
-            let images = coverStore()
-            let window = ShotScenes.libraryWindow(
-                uiStore: uiStore,
-                backing: backing,
-                playbackStore: boardPlayback(),
-                images: images,
-                size: CGSize(width: 1200, height: 760)
-            )
-            return ShotStage(
-                AnyView(
-                    withTrackMenu(
-                        window,
-                        at: CGPoint(x: 90, y: 512),
-                        playing: true
-                    )
-                ),
-                images: images
-            ) { (backing.session.albums.list?.positionCount ?? 0) > 0 }
-        },
-        ShotScene(
-            id: "mac.library.work.track-menu",
-            size: CGSize(width: 1200, height: 900),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            workPage(height: 900) {
-                withTrackMenu($0, at: CGPoint(x: 700, y: 628))
-            }
-        },
-        ShotScene(
-            id: "mac.library.work",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            workPage(height: 760) { $0 }
-        },
-    ]
+    static var trackMenuScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.playback.bar.track-menu",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                let uiStore = UiStore()
+                let backing = boardLibraryBacking(uiStore: uiStore)
+                let images = coverStore()
+                let window = ShotScenes.libraryWindow(
+                    uiStore: uiStore,
+                    backing: backing,
+                    playbackStore: boardPlayback(),
+                    images: images,
+                    size: CGSize(width: 1200, height: 760)
+                )
+                return ShotStage(
+                    AnyView(
+                        withTrackMenu(
+                            window,
+                            at: CGPoint(x: 90, y: 512),
+                            playing: true
+                        )
+                    ),
+                    images: images
+                ) { (backing.session.albums.list?.positionCount ?? 0) > 0 }
+            },
+            ShotScene(
+                id: "mac.library.work.track-menu",
+                size: CGSize(width: 1200, height: 900),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                workPage(height: 900) {
+                    withTrackMenu($0, at: CGPoint(x: 700, y: 628))
+                }
+            },
+            ShotScene(
+                id: "mac.library.work",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                workPage(height: 760) { $0 }
+            },
+        ]
+    }
 
     /// The board's Low Tide Suite as a page opened in place of the albums
     /// view, in a window `height` points tall, dressed by `dress`.

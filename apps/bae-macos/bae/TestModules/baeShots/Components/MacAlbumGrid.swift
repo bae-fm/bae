@@ -11,7 +11,7 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacAlbumGrid` over four albums, one row of four columns.
-    public static let macAlbumGridScenes: [ShotScene] = {
+    public static var macAlbumGridScenes: [ShotScene] {
         let images = coverStore()
         return [
             component(
@@ -54,7 +54,7 @@ extension ShotScene {
                 }
             }
         ]
-    }()
+    }
 
     public static func gridAlbum(
         _ title: String,

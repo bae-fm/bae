@@ -7,27 +7,29 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacListHeading`, one shot for each row of its preview.
-    public static let macListHeadingScenes: [ShotScene] = [
-        component(
-            "mac.component.list-heading.default",
-            height: 70
-        ) {
-            MacListHeading(title: "Works")
-                .frame(width: 380, alignment: .leading)
-        },
-        component(
-            "mac.component.list-heading.count",
-            height: 70
-        ) {
-            MacListHeading(title: "Works", count: 2)
-                .frame(width: 480, alignment: .leading)
-        },
-        component(
-            "mac.component.list-heading.see-all",
-            height: 70
-        ) {
-            MacListHeading(title: "Albums", count: 24, onSeeAll: {})
-                .frame(width: 480, alignment: .leading)
-        },
-    ]
+    public static var macListHeadingScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.list-heading.default",
+                height: 70
+            ) {
+                MacListHeading(title: "Works")
+                    .frame(width: 380, alignment: .leading)
+            },
+            component(
+                "mac.component.list-heading.count",
+                height: 70
+            ) {
+                MacListHeading(title: "Works", count: 2)
+                    .frame(width: 480, alignment: .leading)
+            },
+            component(
+                "mac.component.list-heading.see-all",
+                height: 70
+            ) {
+                MacListHeading(title: "Albums", count: 24, onSeeAll: {})
+                    .frame(width: 480, alignment: .leading)
+            },
+        ]
+    }
 }

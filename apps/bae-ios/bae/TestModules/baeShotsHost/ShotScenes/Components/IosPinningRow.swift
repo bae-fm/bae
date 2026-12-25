@@ -9,28 +9,30 @@ import SwiftUI
 extension ShotScene {
     /// `IosPinningRow` across 402 points: queued, pinning 35% along, after
     /// a failed pin, and of a release the library no longer holds.
-    static let iosPinningRowScenes: [ShotScene] = [
-        component("ios.component.pinning-row.queued") {
-            pinningRow(title: "Late Arrivals", state: .queued)
-        },
-        component("ios.component.pinning-row.pinning") {
-            pinningRow(
-                title: "Late Arrivals",
-                state: .active(
-                    pinProgress(done: 120_000_000, of: 344_000_000, fraction: 0.35)
+    static var iosPinningRowScenes: [ShotScene] {
+        [
+            component("ios.component.pinning-row.queued") {
+                pinningRow(title: "Late Arrivals", state: .queued)
+            },
+            component("ios.component.pinning-row.pinning") {
+                pinningRow(
+                    title: "Late Arrivals",
+                    state: .active(
+                        pinProgress(done: 120_000_000, of: 344_000_000, fraction: 0.35)
+                    )
                 )
-            )
-        },
-        component("ios.component.pinning-row.failed") {
-            pinningRow(
-                title: "Late Arrivals",
-                state: .failed(onDetails: {}, onRetry: {})
-            )
-        },
-        component("ios.component.pinning-row.release-removed") {
-            pinningRow(title: nil, state: .queued)
-        },
-    ]
+            },
+            component("ios.component.pinning-row.failed") {
+                pinningRow(
+                    title: "Late Arrivals",
+                    state: .failed(onDetails: {}, onRetry: {})
+                )
+            },
+            component("ios.component.pinning-row.release-removed") {
+                pinningRow(title: nil, state: .queued)
+            },
+        ]
+    }
 
     private static func pinningRow(title: String?, state: IosPinningRowState) -> some View {
         IosPinningRow(

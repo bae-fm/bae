@@ -15,70 +15,72 @@ import SwiftUI
 /// The person page's states: a band with its members, a link asked about,
 /// the page's menu open, a page after a merge and a page scrolled.
 extension ShotScene {
-    static let personStateScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.library.person.band",
-            size: CGSize(width: 1200, height: 1140),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personStateStage(.quartet, height: 1140)
-        },
-        ShotScene(
-            id: "mac.library.person.link-ask",
-            size: CGSize(width: 1200, height: 1140),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personStateStage(.juno, height: 1140) { window in
-                OverWindow.alert(
-                    OpenLinkConfirmation.alert(for: askedLink) {},
-                    over: window
+    static var personStateScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.library.person.band",
+                size: CGSize(width: 1200, height: 1140),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                personStateStage(.quartet, height: 1140)
+            },
+            ShotScene(
+                id: "mac.library.person.link-ask",
+                size: CGSize(width: 1200, height: 1140),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                personStateStage(.juno, height: 1140) { window in
+                    OverWindow.alert(
+                        OpenLinkConfirmation.alert(for: askedLink) {},
+                        over: window
+                    )
+                }
+                .awaitingAlert()
+            },
+            ShotScene(
+                id: "mac.library.person.menu",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                // Its board draws no sections under the bio.
+                personStateStage(.junoWithoutSections, height: 760) { window in
+                    OverWindow.menu(
+                        MacMenuInPlace({
+                            MacLibraryPersonMenu(
+                                reader: PersonPageReader(),
+                                reads: PersonEditorReads(),
+                                uiStore: UiStore()
+                            )
+                        }),
+                        at: CGPoint(x: 1_058, y: 256),
+                        over: window
+                    )
+                }
+            },
+            ShotScene(
+                id: "mac.library.person.merged",
+                // The page runs past the window, which fills the shots' free
+                // area, as its board draws it.
+                size: CGSize(width: 1200, height: 1170),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                personStateStage(
+                    .maraMerged,
+                    height: 1170,
+                    otherNames: [
+                        BridgeOtherName(key: "mara-quil", name: "Mara Quil")
+                    ]
                 )
-            }
-            .awaitingAlert()
-        },
-        ShotScene(
-            id: "mac.library.person.menu",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            // Its board draws no sections under the bio.
-            personStateStage(.junoWithoutSections, height: 760) { window in
-                OverWindow.menu(
-                    MacMenuInPlace({
-                        MacLibraryPersonMenu(
-                            reader: PersonPageReader(),
-                            reads: PersonEditorReads(),
-                            uiStore: UiStore()
-                        )
-                    }),
-                    at: CGPoint(x: 1_058, y: 256),
-                    over: window
-                )
-            }
-        },
-        ShotScene(
-            id: "mac.library.person.merged",
-            // The page runs past the window, which fills the shots' free
-            // area, as its board draws it.
-            size: CGSize(width: 1200, height: 1170),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personStateStage(
-                .maraMerged,
-                height: 1170,
-                otherNames: [
-                    BridgeOtherName(key: "mara-quil", name: "Mara Quil")
-                ]
-            )
-        },
-        ShotScene(
-            id: "mac.library.person.scrolled",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            personStateStage(.juno, height: 760, scrolled: 500)
-        },
-    ]
+            },
+            ShotScene(
+                id: "mac.library.person.scrolled",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                personStateStage(.juno, height: 760, scrolled: 500)
+            },
+        ]
+    }
 
     /// The link the board asks about.
     private static var askedLink: BridgeWebLink {

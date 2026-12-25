@@ -10,12 +10,14 @@ import SwiftUI
 
 extension ShotScene {
     /// Import settings with no Discogs key and automatic import off.
-    static let importSettingsScene = ShotScene(
-        id: "mac.settings.import",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        ShotStage(importSettingsWindow())
+    static var importSettingsScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(importSettingsWindow())
+        }
     }
 
     /// Import settings with each search's ⓘ popover open under it.
@@ -78,91 +80,99 @@ extension ShotScene {
     }
 
     /// Import settings with Discogs on, no key saved and automatic import off.
-    static let importNoKeyScene = ShotScene(
-        id: "mac.settings.import.no-key",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        ShotStage(
-            SettingsWindowShot(
-                on: .import,
-                page: MacSettingsImport()
-                    .environment(
-                        PreviewData.makeConfigStore(
-                            libraryFullWidth: false,
-                            discogsUsable: false,
-                            storage: PreviewData.previewStorage
+    static var importNoKeyScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.no-key",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(
+                SettingsWindowShot(
+                    on: .import,
+                    page: MacSettingsImport()
+                        .environment(
+                            PreviewData.makeConfigStore(
+                                libraryFullWidth: false,
+                                discogsUsable: false,
+                                storage: PreviewData.previewStorage
+                            )
                         )
-                    )
-                    .environment(Discogs.stub())
-                    .environment(Importer.stub())
-                    .environment(UiStore())
-            ),
-            isDrawn: ShotStage.leaveField(in:)
-        )
+                        .environment(Discogs.stub())
+                        .environment(Importer.stub())
+                        .environment(UiStore())
+                ),
+                isDrawn: ShotStage.leaveField(in:)
+            )
+        }
     }
 
     /// Import settings with Discogs on and its key saved, so no key field
     /// shows, and importing when identified on.
-    static let importDiscogsConnectedScene = ShotScene(
-        id: "mac.settings.import.discogs-connected",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        ShotStage(
-            SettingsWindowShot(
-                on: .import,
-                page: MacSettingsImport()
-                    .environment(
-                        PreviewData.makeConfigStore(
-                            libraryFullWidth: false,
-                            importWhenIdentified: true,
-                            storage: PreviewData.previewStorage
+    static var importDiscogsConnectedScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.discogs-connected",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(
+                SettingsWindowShot(
+                    on: .import,
+                    page: MacSettingsImport()
+                        .environment(
+                            PreviewData.makeConfigStore(
+                                libraryFullWidth: false,
+                                importWhenIdentified: true,
+                                storage: PreviewData.previewStorage
+                            )
                         )
-                    )
-                    .environment(Discogs.stub())
-                    .environment(Importer.stub())
-                    .environment(UiStore())
+                        .environment(Discogs.stub())
+                        .environment(Importer.stub())
+                        .environment(UiStore())
+                )
             )
-        )
+        }
     }
 
     /// Import settings after Discogs turned down the key: the key in the
     /// field, at rest, over Invalid key.
-    static let importSettingsKeyRejectedScene = ShotScene(
-        id: "mac.settings.import.key-rejected",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        let key = StoredKey()
-        return ShotStage(
-            keySettingsWindow(
-                status: .rejected,
-                // A rejected key leaves Discogs on and not asked, so
-                // MusicBrainz can't be turned off.
-                availability: .notConfigured,
-                discogs: Discogs(
-                    revalidateDiscogsToken: {},
-                    getDiscogsToken: { "3f9c0d1e7a2b45c8" }
-                )
-            ),
-            isDrawn: key.isAtRest(in:)
-        )
+    static var importSettingsKeyRejectedScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.key-rejected",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            let key = StoredKey()
+            return ShotStage(
+                keySettingsWindow(
+                    status: .rejected,
+                    // A rejected key leaves Discogs on and not asked, so
+                    // MusicBrainz can't be turned off.
+                    availability: .notConfigured,
+                    discogs: Discogs(
+                        revalidateDiscogsToken: {},
+                        getDiscogsToken: { "3f9c0d1e7a2b45c8" }
+                    )
+                ),
+                isDrawn: key.isAtRest(in:)
+            )
+        }
     }
 
     /// Import settings with a key saved that Discogs has not confirmed.
-    static let importSettingsKeyUnvalidatedScene = ShotScene(
-        id: "mac.settings.import.key-unvalidated",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        ShotStage(
-            keySettingsWindow(
-                status: .unvalidated,
-                availability: .on,
-                discogs: Discogs.stub()
+    static var importSettingsKeyUnvalidatedScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.key-unvalidated",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            ShotStage(
+                keySettingsWindow(
+                    status: .unvalidated,
+                    availability: .on,
+                    discogs: Discogs.stub()
+                )
             )
-        )
+        }
     }
 
     /// The Import pane with Discogs on and its key in the state `status`.
@@ -190,36 +200,38 @@ extension ShotScene {
 
     /// Import settings while Discogs checks a key just typed: no key is
     /// stored yet, the field has the key, and the check never answers.
-    static let importSettingsCheckingKeyScene = ShotScene(
-        id: "mac.settings.import.checking-key",
-        size: CGSize(width: 690, height: 600),
-        frame: .window(title: "Settings", titleBar: .hidden)
-    ) {
-        let key = TypedKey("3f9c0d1e7a2b45c8")
-        return ShotStage(
-            SettingsWindowShot(
-                on: .import,
-                page: MacSettingsImport()
-                    .environment(
-                        PreviewData.makeConfigStore(
-                            libraryFullWidth: false,
-                            discogsUsable: false,
-                            storage: PreviewData.previewStorage
+    static var importSettingsCheckingKeyScene: ShotScene {
+        ShotScene(
+            id: "mac.settings.import.checking-key",
+            size: CGSize(width: 690, height: 600),
+            frame: .window(title: "Settings", titleBar: .hidden)
+        ) {
+            let key = TypedKey("3f9c0d1e7a2b45c8")
+            return ShotStage(
+                SettingsWindowShot(
+                    on: .import,
+                    page: MacSettingsImport()
+                        .environment(
+                            PreviewData.makeConfigStore(
+                                libraryFullWidth: false,
+                                discogsUsable: false,
+                                storage: PreviewData.previewStorage
+                            )
                         )
-                    )
-                    .environment(
-                        Discogs(
-                            revalidateDiscogsToken: {
-                                try await Task.sleep(for: .seconds(86_400))
-                            },
-                            getDiscogsToken: { nil }
+                        .environment(
+                            Discogs(
+                                revalidateDiscogsToken: {
+                                    try await Task.sleep(for: .seconds(86_400))
+                                },
+                                getDiscogsToken: { nil }
+                            )
                         )
-                    )
-                    .environment(Importer.stub())
-                    .environment(UiStore())
-            ),
-            isDrawn: key.isTyped(in:)
-        )
+                        .environment(Importer.stub())
+                        .environment(UiStore())
+                ),
+                isDrawn: key.isTyped(in:)
+            )
+        }
     }
 }
 

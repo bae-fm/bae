@@ -11,66 +11,68 @@ extension ShotScene {
     /// `MacSettingsWindow`'s frame with only the heading of its pane: the
     /// Library pane, a page pushed over it, the Library pane while sync is
     /// offline, which marks its row, and the Save as pane in front.
-    public static let macSettingsWindowScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.component.settings-window.a-pane",
-            size: settingsWindowSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(page: pane("Library"))
-            )
-        },
-        ShotScene(
-            id: "mac.component.settings-window.a-page-in-a-pane",
-            size: settingsWindowSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(page: pane("Sync", back: "Library"))
-            )
-        },
-        ShotScene(
-            id: "mac.component.settings-window.a-pane-with-a-status",
-            size: settingsWindowSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    shown: .fixtureOffline,
-                    page: pane("Library")
+    public static var macSettingsWindowScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.component.settings-window.a-pane",
+                size: settingsWindowSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(page: pane("Library"))
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.component.settings-window.in-front",
-            size: settingsWindowSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(on: .saveAs, page: pane("Save as"))
-            )
-        },
-        ShotScene(
-            id: "mac.component.settings-window.a-pane-with-a-danger-status",
-            size: settingsWindowSize,
-            frame: .window(title: "Settings", titleBar: .hidden)
-        ) {
-            ShotStage(
-                SettingsWindowShot(
-                    shown: BridgeSyncShown(
-                        statusKey: "core.sync.offline",
-                        shortStatusKey: "core.sync.offline",
-                        tone: .danger,
-                        cause: nil,
-                        fix: nil,
-                        lastSynced: ShotClock.moment(secondsAgo: 2 * 3_600)
-                    ),
-                    page: pane("Library")
+            },
+            ShotScene(
+                id: "mac.component.settings-window.a-page-in-a-pane",
+                size: settingsWindowSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(page: pane("Sync", back: "Library"))
                 )
-            )
-        },
-    ]
+            },
+            ShotScene(
+                id: "mac.component.settings-window.a-pane-with-a-status",
+                size: settingsWindowSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        shown: .fixtureOffline,
+                        page: pane("Library")
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.component.settings-window.in-front",
+                size: settingsWindowSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(on: .saveAs, page: pane("Save as"))
+                )
+            },
+            ShotScene(
+                id: "mac.component.settings-window.a-pane-with-a-danger-status",
+                size: settingsWindowSize,
+                frame: .window(title: "Settings", titleBar: .hidden)
+            ) {
+                ShotStage(
+                    SettingsWindowShot(
+                        shown: BridgeSyncShown(
+                            statusKey: "core.sync.offline",
+                            shortStatusKey: "core.sync.offline",
+                            tone: .danger,
+                            cause: nil,
+                            fix: nil,
+                            lastSynced: ShotClock.moment(secondsAgo: 2 * 3_600)
+                        ),
+                        page: pane("Library")
+                    )
+                )
+            },
+        ]
+    }
 
     /// A pane with only its heading, as the design's preview draws the
     /// window, and a back button to `back` on a page inside a pane.

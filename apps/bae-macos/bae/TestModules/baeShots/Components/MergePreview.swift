@@ -7,17 +7,19 @@ import SwiftUI
 
 extension ShotScene {
     /// `MergePreview`, as its preview draws the merge of two people.
-    public static let mergePreviewScenes: [ShotScene] = [
-        component(
-            "mac.component.merge-preview.two-people",
-            width: 420,
-            height: 340,
-            images: coverStore()
-        ) {
-            MergePreview(preview: twoPeople, keptName: "Mara Quill")
-                .frame(width: 420)
-        }
-    ]
+    public static var mergePreviewScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.merge-preview.two-people",
+                width: 420,
+                height: 340,
+                images: coverStore()
+            ) {
+                MergePreview(preview: twoPeople, keptName: "Mara Quill")
+                    .frame(width: 420)
+            }
+        ]
+    }
 
     /// Mara Quill and the spelling Mara Quil, and the page they become.
     private static var twoPeople: BridgeMergePreview {

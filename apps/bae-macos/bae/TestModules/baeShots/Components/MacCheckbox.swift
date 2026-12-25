@@ -7,14 +7,16 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacCheckbox`, off and on.
-    public static let macCheckboxScenes: [ShotScene] = [
-        component("mac.component.checkbox.off", height: 40) {
-            MacCheckbox("Group by artist", isOn: .constant(false))
-                .themeText(.body)
-        },
-        component("mac.component.checkbox.on", height: 40) {
-            MacCheckbox("Group by artist", isOn: .constant(true))
-                .themeText(.body)
-        },
-    ]
+    public static var macCheckboxScenes: [ShotScene] {
+        [
+            component("mac.component.checkbox.off", height: 40) {
+                MacCheckbox("Group by artist", isOn: .constant(false))
+                    .themeText(.body)
+            },
+            component("mac.component.checkbox.on", height: 40) {
+                MacCheckbox("Group by artist", isOn: .constant(true))
+                    .themeText(.body)
+            },
+        ]
+    }
 }

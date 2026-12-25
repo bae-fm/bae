@@ -8,20 +8,22 @@ import SwiftUI
 extension ShotScene {
     /// `IosSheet` around the preview's stand-in, as the system's sheet presents it over the
     /// dimmed screen: a task, its action off, Done, and a full-height sheet.
-    static let iosSheetScenes: [ShotScene] = [
-        component("ios.component.sheet.task") {
-            partialSheet(end: .action(Text("Create"), off: false) {})
-        },
-        component("ios.component.sheet.action-off") {
-            partialSheet(end: .action(Text("Create"), off: true) {})
-        },
-        component("ios.component.sheet.done") {
-            partialSheet(end: .done)
-        },
-        component("ios.component.sheet.full") {
-            fullSheet(end: .action(Text("Create"), off: false) {})
-        },
-    ]
+    static var iosSheetScenes: [ShotScene] {
+        [
+            component("ios.component.sheet.task") {
+                partialSheet(end: .action(Text("Create"), off: false) {})
+            },
+            component("ios.component.sheet.action-off") {
+                partialSheet(end: .action(Text("Create"), off: true) {})
+            },
+            component("ios.component.sheet.done") {
+                partialSheet(end: .done)
+            },
+            component("ios.component.sheet.full") {
+                fullSheet(end: .action(Text("Create"), off: false) {})
+            },
+        ]
+    }
 
     /// The sheet's height in its preview row.
     private static var sheetHeight: CGFloat { 360 }

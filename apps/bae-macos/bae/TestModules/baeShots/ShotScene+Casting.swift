@@ -17,171 +17,173 @@ extension ShotScene {
     /// receiver's code, and the alerts for a cast that failed, over the
     /// library window; and the Play on popover while a receiver holds the
     /// cast for its owner.
-    static let castingScenes: [ShotScene] = [
-        ShotScene(
-            id: "mac.playback.cast-picker.owner-deciding",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let start = CastStart.drawn(connecting: kitchenOwnerDeciding)
-            return libraryWindowStage(
-                castStore: receiversCastStore(),
-                held: []
+    static var castingScenes: [ShotScene] {
+        [
+            ShotScene(
+                id: "mac.playback.cast-picker.owner-deciding",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
             ) {
-                window in
-                AnyView(
-                    OverWindow.popover(
-                        MacCastPopover(
-                            receivers: ownerDecidingReceivers,
-                            listsNothing: false,
-                            endedFailure: nil,
-                            onDisconnect: {}
-                        )
-                        .environment(start),
-                        bottom: 76,
-                        trailing: 96,
-                        arrowFromTrailing: 132,
-                        over: window
-                    )
-                )
-            }
-        },
-        ShotScene(
-            id: "mac.playback.cast-picker",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            libraryWindowStage(castStore: receiversCastStore(), held: []) {
-                window in
-                AnyView(
-                    OverWindow.popover(
-                        MacCastPopover(
-                            receivers: ownerDecidingReceivers,
-                            listsNothing: false,
-                            endedFailure: nil,
-                            onDisconnect: {}
-                        )
-                        .environment(CastStart.stub()),
-                        bottom: 76,
-                        trailing: 96,
-                        arrowFromTrailing: 132,
-                        over: window
-                    )
-                )
-            }
-        },
-        ShotScene(
-            id: "mac.playback.casting",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            // A receiver fetches the track itself, so this Mac holds none.
-            libraryWindowStage(castStore: receiversCastStore(), held: []) {
-                $0
-            }
-        },
-        ShotScene(
-            id: "mac.playback.casting.no-volume",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            let uiStore = UiStore()
-            let backing = boardLibraryBacking(uiStore: uiStore)
-            let castStore = CastStore()
-            // A receiver that takes no volume from bae, as a UPnP renderer
-            // with no RenderingControl service is.
-            castStore.applyStatus(
-                .on(
-                    device: BridgeCastReceiver(
-                        id: "living-room",
-                        name: "Living Room",
-                        kind: .dlna,
-                        model: nil,
-                        address: "192.168.1.41",
-                        takesVolume: false
-                    )
-                )
-            )
-            let images = coverGalleryImages()
-            return ShotStage(
-                ShotScenes.libraryWindow(
-                    uiStore: uiStore,
-                    backing: backing,
-                    // A receiver fetches the track itself, so this Mac holds none of it.
-                    playbackStore: boardPlayback(held: []),
-                    castStore: castStore,
-                    images: images,
-                    size: CGSize(width: 1200, height: 760)
-                ),
-                images: images
-            ) {
-                (backing.session.albums.list?.positionCount ?? 0) > 0
-            }
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castPinSheet(asking: pinRequest(), typed: "48")
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin.pairing",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castPinSheet(asking: pinRequest(), typed: "4821", pairing: true)
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin.wrong-code",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castPinSheet(
-                asking: pinRequest(lastTry: .wrongCode),
-                typed: "4821"
-            )
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin.password",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castPinSheet(
-                asking: BridgeAirPlayCodeRequest(
-                    code: .password,
-                    why: .firstPairing,
-                    lastTry: nil
-                ),
-                typed: "gardenwall"
-            )
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin.refused",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castAlert(
-                CastAlertContent.refused(
-                    by: kitchen.name,
-                    error: DisplayError(
-                        line:
-                            BridgeErrorCategory.airPlayLockedOut(
-                                receiver: kitchen.name
+                let start = CastStart.drawn(connecting: kitchenOwnerDeciding)
+                return libraryWindowStage(
+                    castStore: receiversCastStore(),
+                    held: []
+                ) {
+                    window in
+                    AnyView(
+                        OverWindow.popover(
+                            MacCastPopover(
+                                receivers: ownerDecidingReceivers,
+                                listsNothing: false,
+                                endedFailure: nil,
+                                onDisconnect: {}
                             )
-                            .localizedLine
+                            .environment(start),
+                            bottom: 76,
+                            trailing: 96,
+                            arrowFromTrailing: 132,
+                            over: window
+                        )
+                    )
+                }
+            },
+            ShotScene(
+                id: "mac.playback.cast-picker",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                libraryWindowStage(castStore: receiversCastStore(), held: []) {
+                    window in
+                    AnyView(
+                        OverWindow.popover(
+                            MacCastPopover(
+                                receivers: ownerDecidingReceivers,
+                                listsNothing: false,
+                                endedFailure: nil,
+                                onDisconnect: {}
+                            )
+                            .environment(CastStart.stub()),
+                            bottom: 76,
+                            trailing: 96,
+                            arrowFromTrailing: 132,
+                            over: window
+                        )
+                    )
+                }
+            },
+            ShotScene(
+                id: "mac.playback.casting",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                // A receiver fetches the track itself, so this Mac holds none.
+                libraryWindowStage(castStore: receiversCastStore(), held: []) {
+                    $0
+                }
+            },
+            ShotScene(
+                id: "mac.playback.casting.no-volume",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                let uiStore = UiStore()
+                let backing = boardLibraryBacking(uiStore: uiStore)
+                let castStore = CastStore()
+                // A receiver that takes no volume from bae, as a UPnP renderer
+                // with no RenderingControl service is.
+                castStore.applyStatus(
+                    .on(
+                        device: BridgeCastReceiver(
+                            id: "living-room",
+                            name: "Living Room",
+                            kind: .dlna,
+                            model: nil,
+                            address: "192.168.1.41",
+                            takesVolume: false
+                        )
                     )
                 )
-            )
-        },
-        ShotScene(
-            id: "mac.playback.cast-pin.pairing-lost",
-            size: CGSize(width: 1200, height: 760),
-            frame: .window(title: "bae", titleBar: .hidden)
-        ) {
-            castAlert(CastAlertContent.pairingLost(error: pairingLost) {})
-        },
-    ]
+                let images = coverGalleryImages()
+                return ShotStage(
+                    ShotScenes.libraryWindow(
+                        uiStore: uiStore,
+                        backing: backing,
+                        // A receiver fetches the track itself, so this Mac holds none of it.
+                        playbackStore: boardPlayback(held: []),
+                        castStore: castStore,
+                        images: images,
+                        size: CGSize(width: 1200, height: 760)
+                    ),
+                    images: images
+                ) {
+                    (backing.session.albums.list?.positionCount ?? 0) > 0
+                }
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castPinSheet(asking: pinRequest(), typed: "48")
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin.pairing",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castPinSheet(asking: pinRequest(), typed: "4821", pairing: true)
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin.wrong-code",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castPinSheet(
+                    asking: pinRequest(lastTry: .wrongCode),
+                    typed: "4821"
+                )
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin.password",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castPinSheet(
+                    asking: BridgeAirPlayCodeRequest(
+                        code: .password,
+                        why: .firstPairing,
+                        lastTry: nil
+                    ),
+                    typed: "gardenwall"
+                )
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin.refused",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castAlert(
+                    CastAlertContent.refused(
+                        by: kitchen.name,
+                        error: DisplayError(
+                            line:
+                                BridgeErrorCategory.airPlayLockedOut(
+                                    receiver: kitchen.name
+                                )
+                                .localizedLine
+                        )
+                    )
+                )
+            },
+            ShotScene(
+                id: "mac.playback.cast-pin.pairing-lost",
+                size: CGSize(width: 1200, height: 760),
+                frame: .window(title: "bae", titleBar: .hidden)
+            ) {
+                castAlert(CastAlertContent.pairingLost(error: pairingLost) {})
+            },
+        ]
+    }
 
     /// The AirPlay receiver the pairing boards cast to.
     private static let kitchen = BridgeCastReceiver(

@@ -9,50 +9,52 @@ import SwiftUI
 
 extension ShotScene {
     /// `MacImportSheetCaption`, one shot for each row of its preview.
-    public static let macImportSheetCaptionScenes: [ShotScene] = [
-        component(
-            "mac.component.import-sheet-caption.default",
-            width: 842,
-            height: 110
-        ) {
-            VStack(alignment: .leading, spacing: 0) {
-                MacImportSheetCaption(
-                    sheet: PreviewData.fieldRecordingsSheet(
-                        1,
-                        bound: .describes(
-                            container: PreviewData.fieldRecordingsContainer
-                        )
-                    ),
-                    actions: captionActions
-                )
-                MacImportSheetCaption(
-                    sheet: PreviewData.fieldRecordingsSheet(
-                        2,
-                        bound: .unresolved(
-                            requested: ["Field Recordings CD2.flac"]
-                        )
-                    ),
-                    actions: captionActions
-                )
-            }
-            .frame(width: 842, alignment: .leading)
-        },
-        longNameScene(
-            "mac.component.import-sheet-caption.long-name-bound",
-            width: 552,
-            bound: true
-        ),
-        longNameScene(
-            "mac.component.import-sheet-caption.long-name-unbound",
-            width: 552,
-            bound: false
-        ),
-        longNameScene(
-            "mac.component.import-sheet-caption.long-name-bound-1200-points",
-            width: 1200,
-            bound: true
-        ),
-    ]
+    public static var macImportSheetCaptionScenes: [ShotScene] {
+        [
+            component(
+                "mac.component.import-sheet-caption.default",
+                width: 842,
+                height: 110
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    MacImportSheetCaption(
+                        sheet: PreviewData.fieldRecordingsSheet(
+                            1,
+                            bound: .describes(
+                                container: PreviewData.fieldRecordingsContainer
+                            )
+                        ),
+                        actions: captionActions
+                    )
+                    MacImportSheetCaption(
+                        sheet: PreviewData.fieldRecordingsSheet(
+                            2,
+                            bound: .unresolved(
+                                requested: ["Field Recordings CD2.flac"]
+                            )
+                        ),
+                        actions: captionActions
+                    )
+                }
+                .frame(width: 842, alignment: .leading)
+            },
+            longNameScene(
+                "mac.component.import-sheet-caption.long-name-bound",
+                width: 552,
+                bound: true
+            ),
+            longNameScene(
+                "mac.component.import-sheet-caption.long-name-unbound",
+                width: 552,
+                bound: false
+            ),
+            longNameScene(
+                "mac.component.import-sheet-caption.long-name-bound-1200-points",
+                width: 1200,
+                bound: true
+            ),
+        ]
+    }
 
     private static let captionActions = SheetCaptionActions(
         open: { _, _ in },

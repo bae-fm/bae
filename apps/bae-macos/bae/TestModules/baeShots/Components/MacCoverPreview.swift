@@ -7,33 +7,35 @@ import SwiftUI
 @testable import ShotsHarness
 
 extension ShotScene {
-    public static let macCoverPreviewScenes: [ShotScene] = [
-        coverPreviewScene("mac.component.cover-preview.first", position: 1),
-        coverPreviewScene(
-            "mac.component.cover-preview.booklet-spread",
-            position: 1,
-            spread: true
-        ),
-        coverPreviewScene(
-            "mac.component.cover-preview.saved-cover",
-            position: 1,
-            isCover: true
-        ),
-        coverPreviewScene(
-            "mac.component.cover-preview.lone-picture",
-            position: 1,
-            count: 1
-        ),
-        component(
-            "mac.component.cover-preview.no-picture",
-            width: 440,
-            height: 560
-        ) {
-            // The pane the gallery gives the message: 240 points high, the
-            // least the message takes.
-            stagedPreview(picture: nil, position: 0, count: 0, height: 240)
-        },
-    ]
+    public static var macCoverPreviewScenes: [ShotScene] {
+        [
+            coverPreviewScene("mac.component.cover-preview.first", position: 1),
+            coverPreviewScene(
+                "mac.component.cover-preview.booklet-spread",
+                position: 1,
+                spread: true
+            ),
+            coverPreviewScene(
+                "mac.component.cover-preview.saved-cover",
+                position: 1,
+                isCover: true
+            ),
+            coverPreviewScene(
+                "mac.component.cover-preview.lone-picture",
+                position: 1,
+                count: 1
+            ),
+            component(
+                "mac.component.cover-preview.no-picture",
+                width: 440,
+                height: 560
+            ) {
+                // The pane the gallery gives the message: 240 points high, the
+                // least the message takes.
+                stagedPreview(picture: nil, position: 0, count: 0, height: 240)
+            },
+        ]
+    }
 
     /// The preview of `front.jpg`, the `position`th of `count` images, between
     /// the arrows that step to its neighbors, which a lone image lacks; with

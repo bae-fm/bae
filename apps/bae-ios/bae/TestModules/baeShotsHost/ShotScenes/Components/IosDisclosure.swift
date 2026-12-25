@@ -6,14 +6,16 @@ import SwiftUI
 
 extension ShotScene {
     /// `IosDisclosure` closed and open, over two rows.
-    static let iosDisclosureScenes: [ShotScene] = [
-        component("ios.component.disclosure.closed") {
-            disclosure(open: false)
-        },
-        component("ios.component.disclosure.open") {
-            disclosure(open: true)
-        },
-    ]
+    static var iosDisclosureScenes: [ShotScene] {
+        [
+            component("ios.component.disclosure.closed") {
+                disclosure(open: false)
+            },
+            component("ios.component.disclosure.open") {
+                disclosure(open: true)
+            },
+        ]
+    }
 
     private static func disclosure(open: Bool) -> some View {
         IosDisclosure(Text("Removed devices (2)"), isExpanded: .constant(open)) {
