@@ -265,16 +265,17 @@ extension PeoplePageInteractionTests {
                 Self.request(from: "Tablet", confirmation: "041 778"),
                 to: "1"
             )
+            try await settings.settled("the first sheet to show its request") {
+                try settings.nodes(in: sheet)
+                    .contains { $0.controlName == "Add" }
+            }
             fake.deliverAddDeviceStatus(
                 Self.request(from: "Laptop", confirmation: "302 915"),
                 to: "2"
             )
-            try await settings.settled("each sheet to show its request") {
-                try [sheet, other]
-                    .allSatisfy { window in
-                        try settings.nodes(in: window)
-                            .contains { $0.controlName == "Add" }
-                    }
+            try await settings.settled("the other sheet to show its request") {
+                try settings.nodes(in: other)
+                    .contains { $0.controlName == "Add" }
             }
             try settings.expectText("Tablet wants to join", in: sheet)
             try settings.expectText("041 778", in: sheet)
