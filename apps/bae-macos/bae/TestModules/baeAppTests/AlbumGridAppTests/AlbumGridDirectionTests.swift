@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import SwiftUI
 import Testing
 
 @testable import AlbumGrid
@@ -197,6 +198,21 @@ struct AlbumGridDirectionTests {
             #expect(Self.titles.firstIndex(of: rightmost.title) == places.min())
             _ = try await run.click(card: rightmost.title, then: .open)
         }
+    }
+
+    @Test(
+        "A long Hebrew card title keeps its start, its ellipsis at the left",
+        arguments: [LayoutDirection.leftToRight, .rightToLeft]
+    )
+    func aLongHebrewCardTitleIsCutAtItsEnd(
+        direction: LayoutDirection
+    ) throws {
+        let cutAtItsEnd = try AlbumCardTitleDrawing.draws(
+            "אבג דהו זחט",
+            asCutTo: "אבג דהו…",
+            direction: direction
+        )
+        #expect(cutAtItsEnd)
     }
 
     @Test("VoiceOver reads each row from the right")

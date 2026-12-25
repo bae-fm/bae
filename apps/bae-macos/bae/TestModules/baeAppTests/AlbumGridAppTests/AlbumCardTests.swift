@@ -8,8 +8,8 @@ import Testing
 @testable import baeGridTestSupport
 @testable import baeTestSupport
 
-/// The album grid's cards as VoiceOver reads them, in a window of the running
-/// app.
+/// The album grid's cards: what VoiceOver reads of them in a window of the
+/// running app, and where a card cuts its title.
 @MainActor
 @Suite("The album grid's cards")
 struct AlbumCardTests {
@@ -44,6 +44,16 @@ struct AlbumCardTests {
                 + ["\(NSAccessibility.Role.button.rawValue) Album options"]
             #expect(read == expected)
         }
+    }
+
+    @Test("A grid card's title is cut where its board cuts it")
+    func aGridCardTitleIsCutWhereItsBoardCutsIt() throws {
+        let cutWhereTheBoardCuts = try AlbumCardTitleDrawing.draws(
+            "Harbor Hall, Second Night",
+            asCutTo: "Harbor Hall,…",
+            direction: .leftToRight
+        )
+        #expect(cutWhereTheBoardCuts)
     }
 
     /// The grid's tiles in `window`.
