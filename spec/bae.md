@@ -9533,10 +9533,11 @@ Linux apps close that library and show the settings failure. With no other
 library open, Retry repeats the original open request when the cause allows it,
 and when the close fails too, an alert also shows the close's failure. The Mac,
 Windows and Linux apps title that alert *Could not close the library*. With
-another library open, the screen doesn't show the failure of that close. If
-cancellation or shutdown ends the settings read and the close fails, the app
-shows the close's failure. When a newer open cancels this one, the app doesn't
-show the close's failure.
+another library open, the screen doesn't show the failure of that close. If the
+settings read itself ends with a cancellation or a shutdown and the close
+fails, the app shows the close's failure. When the person opens another library,
+closes or resets the open one, or quits before this open ends, the app logs a
+failure of this close and doesn't show it.
 
 On Windows and Linux, closing the main window and *Quit bae* do the same: bae
 saves the playing place, shows closing progress and then quits. The *Settings*
