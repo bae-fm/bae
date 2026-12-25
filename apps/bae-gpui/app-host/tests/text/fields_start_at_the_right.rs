@@ -5,9 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
 };
 use bae_gpui_form_fields::{ChipValue, EditorOptions, FieldPiece, InputKind, TextEditor};
-use gpui::{
-    point, px, AppContext, EntityInputHandler, Focusable, Modifiers, Pixels, TestAppContext,
-};
+use gpui::{point, px, AppContext, Focusable, Modifiers, Pixels, TestAppContext};
 
 use crate::{
     component_window::dark_theme,
@@ -172,11 +170,7 @@ async fn a_hebrew_value_too_long_for_its_field_shows_its_start(_cx: &mut TestApp
 async fn typing_moves_the_text_away_from_the_right_edge(_cx: &mut TestAppContext) {
     let mut field = Field::open_in("he", InputKind::Text, "").await;
     for (typed, letter) in ["א", "ב", "ג"].into_iter().enumerate() {
-        let editor = field.editor.clone();
-        field.base.input.visual.update(|window, cx| {
-            editor.update(cx, |editor, cx| editor.replace_text_in_range(None, letter, window, cx))
-        });
-        field.base.app.settle().unwrap();
+        field.base.type_keys("a key in a field", letter);
         assert_at(caret_x(&mut field, 0), RIGHT);
         assert!(caret_x(&mut field, typed + 1) < RIGHT);
     }
