@@ -14,8 +14,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
-    import_pane_commit_field, import_pane_identify, import_pane_pick, import_pane_search,
-    import_pane_start_import, import_pane_step, import_split_drag,
+    import_pane_commit_field, import_pane_identify, import_pane_leave_moved_label,
+    import_pane_pick, import_pane_remove_typed_label, import_pane_search, import_pane_start_import,
+    import_pane_step, import_split_drag,
 };
 use gpui::{point, px, Modifiers, MouseButton, TestAppContext};
 
@@ -316,7 +317,9 @@ async fn text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppContext
     let mut stage = types_over_the_second_label().await;
     stage.app.host.line.refuse_next("change_candidate_labels", second_label_gone());
 
-    another_write_leaves(&mut stage, &[label(1, "Label A")]);
+    stage.counted(import_pane_remove_typed_label(), |stage| {
+        another_write_leaves(stage, &[label(1, "Label A")]);
+    });
 
     let calls = stage.calls("change_candidate_labels");
     assert_eq!(calls.len(), 1);
@@ -330,14 +333,16 @@ async fn text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppContext
 async fn a_typed_name_stays_with_its_label(_cx: &mut TestAppContext) {
     let mut stage = types_over_the_second_label().await;
 
-    another_write_leaves(&mut stage, &[label(2, "Label B")]);
-    stage.window.click("album-title");
-    stage.settle();
+    stage.counted(import_pane_leave_moved_label(), |stage| {
+        another_write_leaves(stage, &[label(2, "Label B")]);
+        stage.window.click("album-title");
+    });
 
     let calls = stage.calls("change_candidate_labels");
     assert_eq!(calls.len(), 1);
     assert!(calls[0].contains(r#"Name { id: "label-2", name: "Label New" }"#), "{calls:?}");
     assert_eq!(stage.error(), None);
+    assert!(stage.fills("Label New"));
     stage.finish();
 }
 

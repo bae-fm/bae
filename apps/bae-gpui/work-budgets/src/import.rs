@@ -188,6 +188,20 @@ pub fn import_pane_commit_field() -> WorkBudget {
         .allow_draws(3, "GPUI draws the key, the release and the draft core stored")
 }
 
+/// Another write removes the label above the one being typed in, which the person then leaves.
+pub fn import_pane_leave_moved_label() -> WorkBudget {
+    WorkBudget::discrete("leave a label after the one above it is removed").allow_draws(
+        4,
+        "GPUI draws the other write's draft, the press, the release and core's answer",
+    )
+}
+
+/// Another write removes the label being typed in, whose text core then refuses.
+pub fn import_pane_remove_typed_label() -> WorkBudget {
+    WorkBudget::discrete("remove the label being typed in")
+        .allow_draws(2, "GPUI draws the other write's draft and core's refusal")
+}
+
 /// *Import* in a folder's pane, which then shows the import's progress.
 pub fn import_pane_start_import() -> WorkBudget {
     WorkBudget::discrete("start an import").allow_draws(
