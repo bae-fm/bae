@@ -388,6 +388,33 @@
                 )
             }
 
+            public override func setSheetPlace(
+                candidateKey: Data,
+                sheetFileId: String,
+                place: BridgeSheetPlace
+            ) async throws {
+                try await candidates.run(
+                    .setSheetPlace(sheetFileId, place),
+                    on: candidateKey,
+                    calling: "import.setSheetPlace",
+                    ", \(sheetFileId), \(place)"
+                )
+            }
+
+            public override func setSheetBinding(
+                candidateKey: Data,
+                sheetFileId: String,
+                fileReference: String,
+                audioFileId: String?
+            ) async throws {
+                try await candidates.run(
+                    .setSheetBinding(sheetFileId, fileReference, audioFileId),
+                    on: candidateKey,
+                    calling: "import.setSheetBinding",
+                    ", \(sheetFileId), \(fileReference), \(String(describing: audioFileId))"
+                )
+            }
+
             public override func startImport(candidateKey: Data) async throws
                 -> BridgePaneOutcome
             {

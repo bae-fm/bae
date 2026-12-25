@@ -3764,8 +3764,9 @@ selection. *Identify automatically*, *Import* and a library release's *Save* and
 *Cancel* do too. When bae cannot store that text, bae says why and the command
 does nothing. The field keeps that text, also after the person leaves it, and
 the next of these commands stores it again first. While *Import* or *Retry
-import* waits for the field to be stored, another press starts no second import,
-and leaving the folder starts none, while an import already sent goes on.
+import* waits for the field to be stored, or for a write of the folder that core
+has not answered, another press starts no second import, and leaving the folder
+starts none, while an import already sent goes on.
 Since each edit is written as it is made,
 the pane has no reset and no undo: to start over, the person applies a source
 again (a catalog release, or the files' tags) or clears the metadata, and the
@@ -4265,6 +4266,9 @@ metadata*, and the picks from *Find online*: a pressing, *Keep my info* and *Not
 sure*), and stop when core refuses one. On Windows and Linux, when the person
 makes another pick while an import waits for one, the import waits for the newer
 pick instead, and stops when core refuses that one.
+On the Mac, the pane's *Import* also waits until core has answered each change
+the person made before it to a CUE sheet's place, to a sheet's audio and to the
+cover, and starts nothing when core refuses one.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

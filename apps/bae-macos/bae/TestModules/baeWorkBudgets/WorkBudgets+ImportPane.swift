@@ -71,6 +71,11 @@ enum ImportPaneInteraction: Hashable {
     /// Remove on one of the album's artists, which core refuses, then Import
     /// before core's answer.
     case importDuringRefusedCreditRemoval
+    /// Import before core answers a sheet's place, a sheet's audio or a
+    /// dropped cover.
+    case importOverPendingWrite
+    /// The same, where core refuses the write and an alert says why.
+    case refuseImportOverPendingWrite
 }
 
 extension WorkBudgets {

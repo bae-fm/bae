@@ -47,6 +47,8 @@
             case editAlbumPeople(BridgeCreditsEdit)
             case changeTrack(String, BridgeTrackChange)
             case setCover(BridgeCoverSelection)
+            case setSheetPlace(String, BridgeSheetPlace)
+            case setSheetBinding(String, String, String?)
             case startImport
         }
 

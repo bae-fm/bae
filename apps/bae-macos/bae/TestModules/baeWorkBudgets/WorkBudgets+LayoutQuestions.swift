@@ -558,6 +558,8 @@ extension WorkBudgets {
         .importPane(.openDraftFailureDetails): 8,
         .importPane(.openFindOnlineFailureDetails): 8,
         .importPane(.importOverTypedTitle): 34,
+        .importPane(.importOverPendingWrite): 34,
+        .importPane(.refuseImportOverPendingWrite): 0,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,

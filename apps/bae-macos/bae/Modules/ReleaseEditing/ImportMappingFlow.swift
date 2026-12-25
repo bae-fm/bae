@@ -181,14 +181,17 @@ extension ImportMappingFlow {
     /// Begin one of the table's decisions. The user asked for it and nothing in
     /// the pane takes it back, so the work runs to completion on its own; the
     /// reads it triggers are held on the candidate, where a second pick cancels
-    /// the first. The importer counts it among its unanswered commands until
-    /// it ends.
+    /// the first. It takes its turn among the pane's commands, and the importer
+    /// counts it among its unanswered commands until it ends.
     @MainActor
     private static func start(
         _ services: ImportMappingServices,
         _ work: @escaping @MainActor () async -> Void
     ) {
-        UnansweredCommand.task(counting: services.importer.unanswered, work)
+        services.importer.draftCommands.enqueue(
+            counting: services.importer.unanswered,
+            work
+        )
     }
 
     @MainActor
@@ -241,12 +244,17 @@ extension ImportMappingFlow {
     ) async {
         guard await services.endEditing() == .stored else { return }
         do {
-            try await services.importer.setSheetBinding(
-                key,
-                sheetFileId,
-                fileReference,
-                audioFileId
-            )
+            let importer = services.importer
+            try await importer.draftWrites.perform(
+                counting: importer.unanswered
+            ) {
+                try await importer.setSheetBinding(
+                    key,
+                    sheetFileId,
+                    fileReference,
+                    audioFileId
+                )
+            }
         }
         catch is CancellationError {
             return
@@ -280,7 +288,12 @@ extension ImportMappingFlow {
     ) async {
         guard await services.endEditing() == .stored else { return }
         do {
-            try await services.importer.setSheetPlace(key, sheetFileId, place)
+            let importer = services.importer
+            try await importer.draftWrites.perform(
+                counting: importer.unanswered
+            ) {
+                try await importer.setSheetPlace(key, sheetFileId, place)
+            }
         }
         catch is CancellationError {
             return

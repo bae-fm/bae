@@ -340,9 +340,16 @@ public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
     /// The cover saves, one candidate's one at a time.
     private let coverWrites = KeyedSerialCommands<Data>()
-    /// The writes of drafts that the pane's fields and rows ask for, one at a
-    /// time, so that core takes them in the order the person made them.
+    /// The writes of drafts that the pane's fields, rows and commands ask for,
+    /// one at a time, so that core takes them in the order the person made
+    /// them.
     public let draftWrites = SerialCommands()
+    /// The pane's commands that store the focused field's text and then write,
+    /// one at a time, in the order the person pressed them, so that Import
+    /// waits for those pressed before it. They are apart from `draftWrites`,
+    /// which each sends its write through: a command first waits for the
+    /// field's writes, and those would wait behind it there.
+    public let draftCommands = SerialCommands()
     /// The fake library's counter for the reads this importer opens.
     public let unanswered: UnansweredCount?
 
@@ -778,6 +785,17 @@ extension Importer {
             .perform(counting: unanswered) {
                 try await write(candidateKey, cover)
             }
+    }
+
+    /// Takes its turn after the covers asked for `candidateKey` before this
+    /// call, and answers whether core stored each that it had yet to answer.
+    @MainActor
+    public func coverWritesEnded(_ candidateKey: Data) -> Task<Bool, Never> {
+        let writes = coverWrites[candidateKey]
+        let failedBefore = writes.failures
+        return writes.enqueue(counting: unanswered) {
+            writes.failures == failedBefore
+        }
     }
 
     /// Record one album-level metadata field as the user left it.
