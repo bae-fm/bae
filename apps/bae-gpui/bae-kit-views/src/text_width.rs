@@ -1,9 +1,20 @@
-use gpui::{px, Font, Pixels, SharedString, TextRun, Window};
+use gpui::{px, Font, Hsla, Pixels, ShapedLine, SharedString, TextRun, Window};
+
+/// `text` shaped on one line, written in `font` at `size` in `color`.
+pub fn shaped_line(
+    text: SharedString,
+    font: Font,
+    size: Pixels,
+    color: Hsla,
+    window: &Window,
+) -> ShapedLine {
+    let run = TextRun { len: text.len(), font, color, ..TextRun::default() };
+    window.text_system().shape_line(text, size, &[run], None)
+}
 
 /// The width the glyphs of `text` take written in `font` at `size` on one line, unrounded.
 pub fn shaped_width(text: SharedString, font: Font, size: Pixels, window: &Window) -> Pixels {
-    let run = TextRun { len: text.len(), font, ..TextRun::default() };
-    window.text_system().shape_line(text, size, &[run], None).width()
+    shaped_line(text, font, size, Hsla::default(), window).width()
 }
 
 /// The width of the box GPUI gives `text` written in `font` at `size` on one line: that of its

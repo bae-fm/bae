@@ -5,10 +5,13 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::{paint_element, Role, Semantics};
+use bae_gpui_bae_kit_views::{
+    shaped_line,
+    shot_elements::{paint_element, Role, Semantics},
+};
 use gpui::{
     canvas, fill, point, px, size, App, Bounds, Font, IntoElement, Pixels, Rgba, ShapedLine,
-    SharedString, Styled, TextAlign, TextRun, TextStyle, Window,
+    SharedString, Styled, TextAlign, TextStyle, Window,
 };
 
 pub struct GpuiToken {
@@ -24,14 +27,8 @@ impl GpuiToken {
 
     /// The token of the value named `name`, in `font` at the size of body text.
     pub fn new(name: SharedString, font: Font, accent: Rgba, window: &Window) -> Self {
-        let runs = [TextRun {
-            len: name.len(),
-            font: font.clone(),
-            color: accent.into(),
-            ..TextRun::default()
-        }];
         let size = GpuiThemeTextStyle::BODY.size;
-        let line = window.text_system().shape_line(name.clone(), size, &runs, None);
+        let line = shaped_line(name.clone(), font.clone(), size, accent.into(), window);
         Self { name, font, accent, line }
     }
 

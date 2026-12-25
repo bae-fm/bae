@@ -2,9 +2,9 @@
 //! after a space. A word wider than the line breaks between its graphemes.
 
 use bae_gpui_bae_kit::theme::ThemeSpace;
+use bae_gpui_bae_kit_views::shaped_line;
 use gpui::{
-    point, px, size, App, Bounds, Pixels, Point, Rgba, ShapedLine, SharedString, TextAlign,
-    TextRun, Window,
+    point, px, size, App, Bounds, Pixels, Point, Rgba, ShapedLine, SharedString, TextAlign, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -105,18 +105,8 @@ struct Wrap<'a> {
 
 impl Wrap<'_> {
     fn shape(&self, text: &str, color: Rgba, window: &Window) -> ShapedLine {
-        let runs = [TextRun {
-            len: text.len(),
-            font: self.editor.font(),
-            color: color.into(),
-            ..TextRun::default()
-        }];
-        window.text_system().shape_line(
-            SharedString::from(text.to_owned()),
-            self.editor.style.size,
-            &runs,
-            None,
-        )
+        let text = SharedString::from(text.to_owned());
+        shaped_line(text, self.editor.font(), self.editor.style.size, color.into(), window)
     }
 
     fn break_line(&mut self, at: usize) {

@@ -130,7 +130,7 @@ pub use status_chip::StatusChip;
 pub use status_glyph::StatusGlyph;
 pub use switch::GpuiSwitch;
 pub use tab_row::tab_row_keys;
-pub use text_width::{line_width, shaped_width};
+pub use text_width::{line_width, shaped_line, shaped_width};
 pub use ticking_label::TickingLabel;
 pub use virtual_rows::VirtualRows;
 pub use visible_positions::{VisibleData, VisiblePositions};
