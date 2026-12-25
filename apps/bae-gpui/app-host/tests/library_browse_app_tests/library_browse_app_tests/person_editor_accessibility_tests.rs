@@ -52,7 +52,7 @@ fn named(controls: &[(&str, &str)]) -> Vec<(String, String)> {
 }
 
 #[gpui::test]
-fn a_screen_reader_reads_the_editor_in_order(cx: &mut TestAppContext) {
+fn a_screen_reader_reads_the_persons_editor_in_order(cx: &mut TestAppContext) {
     let mut stage = PersonStage::open(editor_fixtures(), cx);
     open_editor(&mut stage, cx);
 

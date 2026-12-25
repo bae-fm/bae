@@ -151,7 +151,7 @@ fn enter_goes_on_and_merges(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn cancel_closes_the_sheet(cx: &mut TestAppContext) {
+fn cancel_closes_the_merge_question(cx: &mut TestAppContext) {
     let mut stage = open_question(merge_fixtures(), cx);
     let budget = person_merge_press("person-merge-cancel");
     stage.click_within(Role::Button, "Cancel", budget, cx);

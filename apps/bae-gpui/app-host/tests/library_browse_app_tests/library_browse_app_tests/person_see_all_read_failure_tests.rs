@@ -33,7 +33,7 @@ fn reports_a_failed_read(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn details_show_the_failure_s_causes(cx: &mut TestAppContext) {
+fn details_show_why_a_whole_list_failed(cx: &mut TestAppContext) {
     let (mut stage, _) = failed_see_all(cx);
     stage.click_within(Role::Button, "Details", person_press("person-section-details"), cx);
     let words = stage.words();

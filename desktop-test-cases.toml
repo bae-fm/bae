@@ -63,6 +63,11 @@ tests = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::english_details_start_works_at_the_left",
     "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::hebrew_credits_start_at_the_right",
     "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::hebrew_details_start_works_at_the_right",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_linked_records_name_is_left_of_its_number_in_english",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_linked_records_name_is_right_of_its_number_in_hebrew",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_persons_options_and_the_lists_count_are_on_the_right_in_english",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_persons_options_are_at_the_sidebars_left_edge_in_hebrew",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::the_lists_count_is_left_of_its_title_in_hebrew",
 ]
 reason = "SwiftUI mirrors the Mac's views in a right-to-left language, and each GPUI view sets the direction of its own parts."
 
@@ -327,6 +332,62 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_seek_let_go_beside_the_sheet_keeps_the_preview",
 ]
 reason = "The Mac's seek bar takes the pointer's events until the release, and GPUI gives the release to the view under the pointer."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_row_that_came_above_while_away_keeps_the_top_row",
+]
+reason = "On Windows and Linux alone, an artists or composers list that comes back into view follows the row it left at its top."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_wheel_past_either_end_stands_at_that_end",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::measuring_a_row_reads_no_picture",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::the_report_covers_a_clipped_last_row",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::rows_cover_their_albums",
+]
+reason = "SwiftUI's scroll views and lazy stacks stop at their ends, choose the rows to build and measure them, and the GPUI app computes a list's rows itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs::a_row_answers_the_keyboard",
+]
+reason = "The Mac's row is a SwiftUI button, which answers Tab and Space with no code of bae's, and a GPUI row handles them itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_change_of_language_reads_the_bio_again",
+]
+reason = "The Windows and Linux app takes a new system language while it runs, and a Mac app takes one at its next launch."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_heading_held_after_a_jump_comes_before_its_rows",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_heading_that_the_next_one_pushes_stays_inside_the_cards_corner",
+]
+reason = "SwiftUI pins a section's heading in the Mac's page and pushes it with the next one, and the GPUI page draws the held heading itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_still_opens_after_the_page_moves_on",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_that_fails_after_the_page_moved_on_says_so",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_that_fails_under_see_all_says_so",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_the_browser_does_not_open_says_so",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_interaction_tests.rs::a_link_that_fails_under_a_works_page_says_so",
+]
+reason = "macOS opens a link that the app hands it, and the Windows and Linux app starts the browser itself, which takes time and can fail."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_menu_over_a_person_who_disappeared_asks_nothing",
+]
+reason = "The Mac's menu stays open when its person disappears, and a choice in it then shows an error; the GPUI menu leaves with the person."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::save_is_off_while_an_other_name_is_blank",
+]
+reason = "Save is off while another name is blank on iOS, Windows and Linux alone."
 
 [[one_app]]
 tests = [
@@ -1506,6 +1567,16 @@ reason = "The Mac checks this in the whole window, and GPUI also checks it on th
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryModeScrollTests.swift::listsKeepTheirScroll",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::each_mode_keeps_its_own_offset",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_mode_scroll_tests.rs::lists_keep_their_scroll",
+]
+reason = "The GPUI app has a test of the two lists alone and one of them in the Library's view, and the Mac's test opens the main window."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryWindowResizeTests.swift::resizeReachesNoSwiftUI",
 ]
 gpui = [
@@ -1802,6 +1873,27 @@ gpui = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::tab_stays_in_the_lightbox",
 ]
 reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonMergeInteractionTests.swift::mergeOpensTheFinder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::merge_opens_the_finder",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::the_menu_hands_its_host_the_person",
+]
+reason = "The GPUI app has a test of Merge in the page's menu and one of the finder that opens, and the Mac's test opens the finder from the menu."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPageInteractionTests.swift::albumOfTheSectionOpens",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_press_on_a_tile_runs_its_action_once",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_tile_opens_its_album",
+    "apps/bae-gpui/grid-test-support/src/library_view/person_page_interaction_tests.rs::album_of_the_section_opens",
+]
+reason = "The GPUI app has a test of the press on a tile alone, one of it on the person's page and one of it in the Library's view, and the Mac's test opens the main window."
 
 [[pair]]
 mac = [
@@ -2516,6 +2608,16 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeWorkPageAppTests/WorkPageInteractionTests.swift::partOnTheComposerPageOpensItsWorksPage",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_part_opens_the_page_the_list_names",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_interaction_tests.rs::part_on_the_composer_page_opens_its_works_page",
+]
+reason = "The GPUI app has a test of the press on the part's row and one of the work's page that opens, and the Mac's test checks both."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeWorkPageAppTests/WorkPageInteractionTests.swift::workInDetailsOpensItsPage",
 ]
 gpui = [
@@ -2750,6 +2852,57 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::an_import_waits_for_a_clear_run_over_two_folders",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cancelled_clear_counts_as_no_refusal",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::an_import_of_the_other_folder_sends_nothing_behind_a_stopped_clear",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_failed_first_read_is_retried_in_its_place",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_list_with_no_credits_says_so",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_reversed_sort_does_not_follow_the_top_row",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_scroll_beside_a_page_leaves_the_page_alone",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::before_the_answer_the_list_reports_the_rows_that_cover_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_failed_cover_retries_without_opening_the_album",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_resize_within_one_column_count_decodes_no_cover_again",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::a_tile_joins_its_artists_and_year",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::an_unplayable_tile_still_runs_its_action",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs::columns_and_widest_tile_follow_the_width",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_opens_and_closes_a_source_menu",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_link_sheet_from_its_name_field",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs::a_screen_reader_reads_the_persons_editor_in_order",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_blank_other_name_is_not_added",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_change_of_language_leaves_a_late_source_answer_unshown",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_link_that_fails_keeps_the_sheet",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_linked_record_opens_its_catalog_page",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::a_picked_source_fills_the_field_and_is_saved_with_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::an_editor_outlives_the_page_that_opened_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::an_open_menu_asks_the_sources_of_the_language_that_arrives",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::cancel_after_add_picture_leaves_the_picture_kept",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::link_links_the_picked_artist_and_closes",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::remove_takes_a_kept_picture_away",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::remove_takes_an_other_name_away_and_save_sends_it",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::return_in_the_name_field_searches_again",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs::use_as_main_makes_a_kept_picture_the_main_one",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs::each_row_is_a_button_read_in_order_with_the_pick_selected",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_failed_merge_keeps_the_sheet_and_the_choice",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_failed_preview_keeps_the_finder_and_merge_reads_again",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_late_answer_for_an_earlier_text_changes_no_row",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_new_text_takes_the_failed_searches_words_away",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_person_who_leaves_closes_the_question",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::a_search_after_one_person_reads_the_rows_listed",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::cancel_closes_the_merge_question",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::choosing_the_other_name_renames_the_merged_page",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::enter_goes_on_and_merges",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::people_found_above_leave_the_top_person_in_place",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::the_question_reads_both_people_then_the_names",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs::two_presses_on_merge_send_one_call",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_late_head_of_the_person_before_shows_nothing",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_link_to_another_site_asks_first",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_member_opens_their_page",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_section_that_counts_nothing_reads_its_list_once",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::a_section_that_left_ends_its_list",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::each_failure_after_the_rows_shows",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs::more_shows_the_whole_bio",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::a_draft_with_no_change_sends_no_call",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs::a_save_that_fails_keeps_the_draft_and_works_again",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_see_all_read_failure_tests.rs::details_show_why_a_whole_list_failed",
+    "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_failure_tests.rs::each_failure_over_a_shown_work_is_shown",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_picture_closes_the_lightbox",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_thumbnails_closes_the_lightbox_once",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_failed_tile_shows_why_and_retry_fits_the_picture",
@@ -3048,138 +3201,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs"
-tests = [
-    "a_failed_first_read_is_retried_in_its_place",
-    "a_list_with_no_credits_says_so",
-    "a_reversed_sort_does_not_follow_the_top_row",
-    "a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive",
-    "a_row_that_came_above_while_away_keeps_the_top_row",
-    "a_scroll_beside_a_page_leaves_the_page_alone",
-    "a_wheel_past_either_end_stands_at_that_end",
-    "before_the_answer_the_list_reports_the_rows_that_cover_it",
-    "each_mode_keeps_its_own_offset",
-    "measuring_a_row_reads_no_picture",
-    "the_report_covers_a_clipped_last_row",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/library_page_tiles_tests.rs"
-tests = [
-    "a_failed_cover_retries_without_opening_the_album",
-    "a_press_on_a_tile_runs_its_action_once",
-    "a_resize_within_one_column_count_decodes_no_cover_again",
-    "a_tile_joins_its_artists_and_year",
-    "an_unplayable_tile_still_runs_its_action",
-    "columns_and_widest_tile_follow_the_width",
-    "rows_cover_their_albums",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_accessibility_tests.rs"
-tests = [
-    "a_screen_reader_opens_and_closes_a_source_menu",
-    "a_screen_reader_reads_the_editor_in_order",
-    "a_screen_reader_reads_the_link_sheet_from_its_name_field",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_editor_interaction_tests.rs"
-tests = [
-    "a_blank_other_name_is_not_added",
-    "a_change_of_language_leaves_a_late_source_answer_unshown",
-    "a_link_that_fails_keeps_the_sheet",
-    "a_linked_record_opens_its_catalog_page",
-    "a_linked_records_name_is_left_of_its_number_in_english",
-    "a_linked_records_name_is_right_of_its_number_in_hebrew",
-    "a_picked_source_fills_the_field_and_is_saved_with_it",
-    "an_editor_outlives_the_page_that_opened_it",
-    "an_open_menu_asks_the_sources_of_the_language_that_arrives",
-    "cancel_after_add_picture_leaves_the_picture_kept",
-    "link_links_the_picked_artist_and_closes",
-    "remove_takes_a_kept_picture_away",
-    "remove_takes_an_other_name_away_and_save_sends_it",
-    "return_in_the_name_field_searches_again",
-    "use_as_main_makes_a_kept_picture_the_main_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_list_interaction_tests.rs"
-tests = [
-    "a_row_answers_the_keyboard",
-    "each_row_is_a_button_read_in_order_with_the_pick_selected",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_merge_interaction_tests.rs"
-tests = [
-    "a_failed_merge_keeps_the_sheet_and_the_choice",
-    "a_failed_preview_keeps_the_finder_and_merge_reads_again",
-    "a_late_answer_for_an_earlier_text_changes_no_row",
-    "a_new_text_takes_the_failed_searches_words_away",
-    "a_person_who_leaves_closes_the_question",
-    "a_search_after_one_person_reads_the_rows_listed",
-    "cancel_closes_the_sheet",
-    "choosing_the_other_name_renames_the_merged_page",
-    "enter_goes_on_and_merges",
-    "people_found_above_leave_the_top_person_in_place",
-    "the_question_reads_both_people_then_the_names",
-    "two_presses_on_merge_send_one_call",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_page_interaction_tests.rs"
-tests = [
-    "a_change_of_language_reads_the_bio_again",
-    "a_heading_held_after_a_jump_comes_before_its_rows",
-    "a_heading_that_the_next_one_pushes_stays_inside_the_cards_corner",
-    "a_late_head_of_the_person_before_shows_nothing",
-    "a_link_still_opens_after_the_page_moves_on",
-    "a_link_that_fails_after_the_page_moved_on_says_so",
-    "a_link_that_fails_under_see_all_says_so",
-    "a_link_the_browser_does_not_open_says_so",
-    "a_link_to_another_site_asks_first",
-    "a_member_opens_their_page",
-    "a_menu_over_a_person_who_disappeared_asks_nothing",
-    "a_part_opens_the_page_the_list_names",
-    "a_persons_options_and_the_lists_count_are_on_the_right_in_english",
-    "a_persons_options_are_at_the_sidebars_left_edge_in_hebrew",
-    "a_section_that_counts_nothing_reads_its_list_once",
-    "a_section_that_left_ends_its_list",
-    "a_tile_opens_its_album",
-    "each_failure_after_the_rows_shows",
-    "more_shows_the_whole_bio",
-    "the_lists_count_is_left_of_its_title_in_hebrew",
-    "the_menu_hands_its_host_the_person",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_save_interaction_tests.rs"
-tests = [
-    "a_draft_with_no_change_sends_no_call",
-    "a_save_that_fails_keeps_the_draft_and_works_again",
-    "save_is_off_while_an_other_name_is_blank",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/person_see_all_read_failure_tests.rs"
-tests = [
-    "details_show_the_failure_s_causes",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_failure_tests.rs"
-tests = [
-    "each_failure_over_a_shown_work_is_shown",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/work_page_interaction_tests.rs"
-tests = [
-    "a_link_that_fails_under_a_works_page_says_so",
 ]
 
 [[uncompared]]
