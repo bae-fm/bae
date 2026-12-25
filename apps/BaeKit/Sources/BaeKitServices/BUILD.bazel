@@ -33,6 +33,7 @@ baekit_swift_library(
         "CastStore.swift",
         "ChangeTasks.swift",
         "CommandAnswer.swift",
+        "CommandContinuation.swift",
         "CommonSubscriptions.swift",
         "ConfigStore.swift",
         "CreateLibraryForm.swift",

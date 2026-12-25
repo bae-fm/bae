@@ -1,5 +1,4 @@
 import BaeKit
-import BaeKitStore
 import Foundation
 
 /// Waiting suspends tasks, each under a key. The owner resumes a task when
@@ -7,33 +6,10 @@ import Foundation
 /// task resumes itself. An owner with one thing to wait for uses the key zero.
 @MainActor
 final class Waiting {
-    /// A suspended task. In a debug build its command does not count while it
-    /// waits (`UnansweredCommand`).
+    /// A suspended task.
     private struct Waiter {
         let key: Int
-        private let continuation: CheckedContinuation<Void, Never>
-        #if DEBUG
-            private let command = UnansweredCommand.current
-        #endif
-
-        /// The task that runs now waits from now on. Its command stops
-        /// counting.
-        init(key: Int, continuation: CheckedContinuation<Void, Never>) {
-            self.key = key
-            self.continuation = continuation
-            #if DEBUG
-                command?.changeWaits(by: 1)
-            #endif
-        }
-
-        /// Ends the wait. The command counts again, and then the task goes on,
-        /// so that no moment comes between the two when nothing counts.
-        func resume() {
-            #if DEBUG
-                command?.changeWaits(by: -1)
-            #endif
-            continuation.resume()
-        }
+        let continuation: CommandContinuation<Void>
     }
 
     private var waiters: [UUID: Waiter] = [:]
@@ -57,11 +33,15 @@ final class Waiting {
                     continuation.resume()
                     return
                 }
-                waiters[id] = Waiter(key: key, continuation: continuation)
+                waiters[id] = Waiter(
+                    key: key,
+                    continuation: CommandContinuation(continuation)
+                )
             }
         } onCancel: {
             Task { @MainActor [weak self] in
-                self?.waiters.removeValue(forKey: id)?.resume()
+                self?.waiters.removeValue(forKey: id)?.continuation
+                    .resume(returning: ())
             }
         }
     }
@@ -70,7 +50,7 @@ final class Waiting {
     func release(where done: (Int) -> Bool) {
         for (id, waiter) in waiters where done(waiter.key) {
             waiters.removeValue(forKey: id)
-            waiter.resume()
+            waiter.continuation.resume(returning: ())
         }
     }
 
