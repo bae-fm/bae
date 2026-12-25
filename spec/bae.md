@@ -1596,12 +1596,13 @@ Windows and Linux a link's name underlines under the pointer, and screen
 readers read it as a link. bae tells the site by the link's host: Wikipedia, Wikidata, Discogs, MusicBrainz,
 AllMusic, Bandcamp,
 YouTube, Instagram, SoundCloud or Facebook, and any other address is a website.
-Known sites use their own marks at the same visual size. MusicBrainz and
-unknown sites use the globe. On desktops, release catalog links use the marks
-for AllMusic, Apple Music, Bandcamp, Deezer, Discogs, Genius, Musik-Sammler,
-Rate Your Music, Spotify and Wikidata. Phones use the catalog's mark for
-Discogs, AllMusic, Bandcamp and Wikidata and use the globe for the other
-catalogs.
+Bandcamp and Instagram use their own marks at the same visual size.
+MusicBrainz, unknown sites, and sites whose owner's terms do not allow the logo
+as bae draws it use the globe: Wikipedia, Wikidata, Discogs, AllMusic, Apple
+Music, Genius, Spotify, YouTube, SoundCloud and Facebook. On desktops, release
+catalog links use the marks for Bandcamp, Deezer, Musik-Sammler and Rate Your
+Music. Phones use the catalog's mark for Bandcamp and use the globe for the
+other catalogs.
 Wikipedia, Wikidata, Discogs and MusicBrainz links open at once; a link to any other site first asks "Open
 link?" and says "The link goes to" the address, with **Open**, the default, and **Cancel**. On
 Android, when no app on the device opens a link, a notice under the link's row

@@ -34,21 +34,22 @@ import uniffi.bae_bridge_shared.BridgeLinkSite
 
 /**
  * The drawable of each mark: the site's own logo in the design system's 16-point grid. MusicBrainz draws the website's
- * globe, since its logo is a music note.
+ * globe, since its logo is a music note, and so does each site whose owner's terms do not allow its logo as bae draws
+ * marks (apps/BaeKit/SiteMarks.md).
  */
 private val BridgeLinkSite.drawable: Int
     get() =
         when (this) {
-            BridgeLinkSite.WIKIPEDIA -> R.drawable.site_mark_wikipedia
-            BridgeLinkSite.WIKIDATA -> R.drawable.site_mark_wikidata
-            BridgeLinkSite.DISCOGS -> R.drawable.site_mark_discogs
+            BridgeLinkSite.WIKIPEDIA -> R.drawable.site_mark_website
+            BridgeLinkSite.WIKIDATA -> R.drawable.site_mark_website
+            BridgeLinkSite.DISCOGS -> R.drawable.site_mark_website
             BridgeLinkSite.MUSIC_BRAINZ -> R.drawable.site_mark_website
-            BridgeLinkSite.ALL_MUSIC -> R.drawable.site_mark_allmusic
+            BridgeLinkSite.ALL_MUSIC -> R.drawable.site_mark_website
             BridgeLinkSite.BANDCAMP -> R.drawable.site_mark_bandcamp
-            BridgeLinkSite.YOU_TUBE -> R.drawable.site_mark_youtube
+            BridgeLinkSite.YOU_TUBE -> R.drawable.site_mark_website
             BridgeLinkSite.INSTAGRAM -> R.drawable.site_mark_instagram
-            BridgeLinkSite.SOUND_CLOUD -> R.drawable.site_mark_soundcloud
-            BridgeLinkSite.FACEBOOK -> R.drawable.site_mark_facebook
+            BridgeLinkSite.SOUND_CLOUD -> R.drawable.site_mark_website
+            BridgeLinkSite.FACEBOOK -> R.drawable.site_mark_website
             BridgeLinkSite.WEBSITE -> R.drawable.site_mark_website
         }
 

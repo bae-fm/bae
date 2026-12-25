@@ -278,41 +278,51 @@ fn a_downloading_picture_rests_while_motion_is_reduced() {
     assert!(!painted.quads.is_empty());
 }
 
-const CATALOGS_WITH_MARKS: [BridgeCatalog; 10] = [
-    BridgeCatalog::Discogs,
-    BridgeCatalog::AllMusic,
-    BridgeCatalog::AppleMusic,
+const CATALOGS_WITH_MARKS: [BridgeCatalog; 4] = [
     BridgeCatalog::Bandcamp,
     BridgeCatalog::Deezer,
-    BridgeCatalog::Genius,
     BridgeCatalog::MusikSammler,
     BridgeCatalog::RateYourMusic,
-    BridgeCatalog::Spotify,
-    BridgeCatalog::Wikidata,
 ];
 
 #[test]
-fn every_catalog_has_its_own_mark() {
+fn a_catalog_with_a_mark_has_one_of_its_own() {
     let kinds: HashSet<_> = CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().collect();
     assert_eq!(kinds.len(), CATALOGS_WITH_MARKS.len());
     assert!(!kinds.contains(&SiteMarkKind::Website));
 }
 
 #[test]
-fn music_brainz_draws_the_website_mark() {
-    assert_eq!(SiteMarkKind::from(BridgeCatalog::MusicBrainz), SiteMarkKind::Website);
-    assert_eq!(SiteMarkKind::from(BridgeLinkSite::MusicBrainz), SiteMarkKind::Website);
+fn a_site_without_a_mark_draws_the_website_mark() {
+    let catalogs = [
+        BridgeCatalog::MusicBrainz,
+        BridgeCatalog::Discogs,
+        BridgeCatalog::AllMusic,
+        BridgeCatalog::AppleMusic,
+        BridgeCatalog::Genius,
+        BridgeCatalog::Spotify,
+        BridgeCatalog::Wikidata,
+    ];
+    let sites = [
+        BridgeLinkSite::Wikipedia,
+        BridgeLinkSite::Wikidata,
+        BridgeLinkSite::Discogs,
+        BridgeLinkSite::MusicBrainz,
+        BridgeLinkSite::AllMusic,
+        BridgeLinkSite::YouTube,
+        BridgeLinkSite::SoundCloud,
+        BridgeLinkSite::Facebook,
+    ];
+    let kinds = catalogs.map(SiteMarkKind::from).into_iter().chain(sites.map(SiteMarkKind::from));
+    for kind in kinds {
+        assert_eq!(kind, SiteMarkKind::Website);
+    }
 }
 
 #[gpui::test]
 fn the_catalog_has_the_mark(cx: &mut TestAppContext) {
-    let kinds = CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().chain([
-        SiteMarkKind::Wikipedia,
-        SiteMarkKind::Facebook,
-        SiteMarkKind::Instagram,
-        SiteMarkKind::SoundCloud,
-        SiteMarkKind::YouTube,
-    ]);
+    let kinds =
+        CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().chain([SiteMarkKind::Instagram]);
     cx.read(|cx| {
         for kind in kinds {
             let bytes = site_mark_bytes(kind).unwrap();

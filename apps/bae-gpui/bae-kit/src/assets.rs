@@ -103,20 +103,10 @@ pub fn site_mark_bytes(kind: crate::SiteMarkKind) -> Option<&'static [u8]> {
     }
 
     match kind {
-        Wikipedia => site_mark!("wikipedia"),
-        Wikidata => site_mark!("wikidata"),
-        Discogs => site_mark!("discogs"),
-        AllMusic => site_mark!("allmusic"),
-        AppleMusic => site_mark!("applemusic"),
         Bandcamp => site_mark!("bandcamp"),
         Deezer => site_mark!("deezer"),
-        Facebook => site_mark!("facebook"),
-        Genius => site_mark!("genius"),
         Instagram => site_mark!("instagram"),
         MusikSammler => site_mark!("musiksammler"),
-        SoundCloud => site_mark!("soundcloud"),
-        Spotify => site_mark!("spotify"),
-        YouTube => site_mark!("youtube"),
         RateYourMusic => Some(RATE_YOUR_MUSIC),
         Website => None,
     }

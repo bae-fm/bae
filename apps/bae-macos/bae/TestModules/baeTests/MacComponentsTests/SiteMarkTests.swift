@@ -5,26 +5,38 @@ import Testing
 
 @testable import MacComponents
 
-/// Every catalog but MusicBrainz has a mark of its own, and the app draws it.
+/// Bandcamp, Deezer, Instagram, Musik-Sammler and Rate Your Music have a mark
+/// of their own, and the app draws it. Every other site draws the globe.
 @Suite("Site marks")
 struct SiteMarkTests {
-    @Test("every catalog but MusicBrainz has a mark of its own")
-    func everyCatalogHasItsOwnMark() {
+    @Test("a catalog with a mark has one of its own")
+    func eachMarkedCatalogHasItsOwnMark() {
         let catalogs: [BridgeCatalog] = [
-            .discogs, .allMusic, .appleMusic, .bandcamp,
-            .deezer, .genius, .musikSammler, .rateYourMusic, .spotify,
-            .wikidata,
+            .bandcamp, .deezer, .musikSammler, .rateYourMusic,
         ]
         let kinds = catalogs.map(SiteMarkKind.init(catalog:))
         #expect(Set(kinds).count == catalogs.count)
         #expect(!kinds.contains(.website))
     }
 
-    /// MusicBrainz's logo is a music note, which bae draws nowhere.
-    @Test("MusicBrainz draws the website mark")
-    func musicBrainzDrawsTheWebsiteMark() {
-        #expect(SiteMarkKind(catalog: .musicBrainz) == .website)
-        #expect(SiteMarkKind(site: .musicBrainz) == .website)
+    /// MusicBrainz's logo is a music note, which bae draws nowhere, and the
+    /// other owners' terms do not allow their logos as bae draws marks.
+    @Test("a site without a mark draws the website mark")
+    func aSiteWithoutAMarkDrawsTheWebsiteMark() {
+        let catalogs: [BridgeCatalog] = [
+            .musicBrainz, .discogs, .allMusic, .appleMusic, .genius, .spotify,
+            .wikidata,
+        ]
+        let sites: [BridgeLinkSite] = [
+            .wikipedia, .wikidata, .discogs, .musicBrainz, .allMusic, .youTube,
+            .soundCloud, .facebook,
+        ]
+        for catalog in catalogs {
+            #expect(SiteMarkKind(catalog: catalog) == .website)
+        }
+        for site in sites {
+            #expect(SiteMarkKind(site: site) == .website)
+        }
     }
 
     /// Rate Your Music's mark is drawn in code, and a website's is the

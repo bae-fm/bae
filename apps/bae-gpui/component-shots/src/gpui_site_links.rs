@@ -9,16 +9,16 @@ use crate::scenes::{component, preview, ComponentDraw};
 
 const SITES: [(&str, SiteMarkKind); 11] = [
     ("MusicBrainz", SiteMarkKind::Website),
-    ("Discogs", SiteMarkKind::Discogs),
-    ("AllMusic", SiteMarkKind::AllMusic),
-    ("Apple Music", SiteMarkKind::AppleMusic),
+    ("Discogs", SiteMarkKind::Website),
+    ("AllMusic", SiteMarkKind::Website),
+    ("Apple Music", SiteMarkKind::Website),
     ("Bandcamp", SiteMarkKind::Bandcamp),
     ("Deezer", SiteMarkKind::Deezer),
-    ("Genius", SiteMarkKind::Genius),
+    ("Genius", SiteMarkKind::Website),
     ("Musik-Sammler", SiteMarkKind::MusikSammler),
     ("Rate Your Music", SiteMarkKind::RateYourMusic),
-    ("Spotify", SiteMarkKind::Spotify),
-    ("Wikidata", SiteMarkKind::Wikidata),
+    ("Spotify", SiteMarkKind::Website),
+    ("Wikidata", SiteMarkKind::Website),
 ];
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 3] = [

@@ -1,39 +1,33 @@
 use crate::{BridgeCatalog, BridgeLinkSite};
 
+/// The sites that have a mark of their own, and `Website`, the globe, which
+/// a site at any other address draws. MusicBrainz draws the globe too: its
+/// logo is a music note, and bae draws none. So does each site whose owner's
+/// terms do not allow its logo as bae draws marks (apps/BaeKit/SiteMarks.md).
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum SiteMarkKind {
-    Wikipedia,
-    Wikidata,
-    Discogs,
-    AllMusic,
-    AppleMusic,
     Bandcamp,
     Deezer,
-    Facebook,
-    Genius,
     Instagram,
     MusikSammler,
     RateYourMusic,
-    SoundCloud,
-    Spotify,
-    YouTube,
     Website,
 }
 
 impl From<BridgeCatalog> for SiteMarkKind {
     fn from(catalog: BridgeCatalog) -> Self {
         match catalog {
-            BridgeCatalog::MusicBrainz => Self::Website,
-            BridgeCatalog::Discogs => Self::Discogs,
-            BridgeCatalog::AllMusic => Self::AllMusic,
-            BridgeCatalog::AppleMusic => Self::AppleMusic,
             BridgeCatalog::Bandcamp => Self::Bandcamp,
             BridgeCatalog::Deezer => Self::Deezer,
-            BridgeCatalog::Genius => Self::Genius,
             BridgeCatalog::MusikSammler => Self::MusikSammler,
             BridgeCatalog::RateYourMusic => Self::RateYourMusic,
-            BridgeCatalog::Spotify => Self::Spotify,
-            BridgeCatalog::Wikidata => Self::Wikidata,
+            BridgeCatalog::MusicBrainz
+            | BridgeCatalog::Discogs
+            | BridgeCatalog::AllMusic
+            | BridgeCatalog::AppleMusic
+            | BridgeCatalog::Genius
+            | BridgeCatalog::Spotify
+            | BridgeCatalog::Wikidata => Self::Website,
         }
     }
 }
@@ -41,16 +35,17 @@ impl From<BridgeCatalog> for SiteMarkKind {
 impl From<BridgeLinkSite> for SiteMarkKind {
     fn from(site: BridgeLinkSite) -> Self {
         match site {
-            BridgeLinkSite::Wikipedia => Self::Wikipedia,
-            BridgeLinkSite::Wikidata => Self::Wikidata,
-            BridgeLinkSite::Discogs => Self::Discogs,
-            BridgeLinkSite::MusicBrainz | BridgeLinkSite::Website => Self::Website,
-            BridgeLinkSite::AllMusic => Self::AllMusic,
             BridgeLinkSite::Bandcamp => Self::Bandcamp,
-            BridgeLinkSite::YouTube => Self::YouTube,
             BridgeLinkSite::Instagram => Self::Instagram,
-            BridgeLinkSite::SoundCloud => Self::SoundCloud,
-            BridgeLinkSite::Facebook => Self::Facebook,
+            BridgeLinkSite::Wikipedia
+            | BridgeLinkSite::Wikidata
+            | BridgeLinkSite::Discogs
+            | BridgeLinkSite::MusicBrainz
+            | BridgeLinkSite::AllMusic
+            | BridgeLinkSite::YouTube
+            | BridgeLinkSite::SoundCloud
+            | BridgeLinkSite::Facebook
+            | BridgeLinkSite::Website => Self::Website,
         }
     }
 }

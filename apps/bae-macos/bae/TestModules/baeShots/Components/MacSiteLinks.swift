@@ -14,7 +14,7 @@ extension ShotScene {
             "mac.component.site-links.a-few-sites",
             height: 80,
             [
-                ("Wikipedia", .wikipedia), ("Discogs", .discogs),
+                ("Wikipedia", .website), ("Discogs", .website),
                 ("Website", .website),
             ]
         ),
@@ -22,12 +22,12 @@ extension ShotScene {
             "mac.component.site-links.every-catalog",
             height: 260,
             [
-                ("MusicBrainz", .website), ("Discogs", .discogs),
-                ("AllMusic", .allmusic), ("Apple Music", .applemusic),
+                ("MusicBrainz", .website), ("Discogs", .website),
+                ("AllMusic", .website), ("Apple Music", .website),
                 ("Bandcamp", .bandcamp), ("Deezer", .deezer),
-                ("Genius", .genius), ("Musik-Sammler", .musiksammler),
-                ("Rate Your Music", .rateyourmusic), ("Spotify", .spotify),
-                ("Wikidata", .wikidata),
+                ("Genius", .website), ("Musik-Sammler", .musiksammler),
+                ("Rate Your Music", .rateyourmusic), ("Spotify", .website),
+                ("Wikidata", .website),
             ]
         ),
         siteLinks(
@@ -48,7 +48,7 @@ extension ShotScene {
                     MacSiteLink(
                         mark: mark,
                         name: name,
-                        id: "\(mark)",
+                        id: name,
                         open: {}
                     )
                 }

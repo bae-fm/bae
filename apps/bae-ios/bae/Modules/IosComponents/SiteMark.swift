@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The mark of the site a person's link goes to, drawn in the secondary text
 /// colour, 18 points across: a template image of the asset catalog's
-/// `SiteMarks`, which both apps bundle. A website, MusicBrainz among them,
-/// draws a globe, since MusicBrainz's logo is a music note.
+/// `SiteMarks`, which both apps bundle. A site of the kind `website`
+/// (`SiteMarkKind`) draws a globe.
 struct SiteMark: View {
     @CountsBody(SiteMark.self)
     private var countsBody
