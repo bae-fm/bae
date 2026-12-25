@@ -213,17 +213,22 @@ final class QueueTableController: NSObject {
     /// nearest one above it that stays, so that the rows under it close up as
     /// they do further down. A row the person dropped lands on screen, so a
     /// drop keeps the row above the top one, and a row dropped at the top
-    /// shows there. The table at its top stays there, so that rows that come
-    /// above the first one show.
+    /// shows there; a drop that moves the row above the top one keeps the top
+    /// one. The table at its top stays there, so that rows that come above the
+    /// first one show.
     private func keepingTopRow(
         through difference: CollectionDifference<QueueTableRow>,
         dropped: Bool,
         _ change: () -> Void
     ) {
         let top = scrollView.contentView.bounds.minY
-        let first =
-            top > 0
-            ? table.row(at: NSPoint(x: 0, y: top)) - (dropped ? 1 : 0) : -1
+        var first = -1
+        if top > 0 {
+            first = table.row(at: NSPoint(x: 0, y: top))
+            if dropped, difference.offset(after: first - 1) != nil {
+                first -= 1
+            }
+        }
         let kept = stride(from: first, through: 0, by: -1).lazy
             .compactMap { old in
                 difference.offset(after: old).map { (old: old, new: $0) }

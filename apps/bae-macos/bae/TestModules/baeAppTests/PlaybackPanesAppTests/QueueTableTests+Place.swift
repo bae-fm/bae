@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import SwiftUI
 import Testing
 
 @testable import MacComponents
@@ -18,22 +19,11 @@ extension QueueTableTests {
     @Test("a scrolled queue keeps its rows as playback takes the first")
     func aScrolledQueueKeepsItsRowsAsPlaybackTakesTheFirst() async throws {
         let calls = Calls()
-        let recorder = MotionRecorder()
         let context = Lane(Self.numberedEntries(60))
-        try await AppHostedWindow.with(
-            LaneTable(
-                lane: Lane([]),
-                context: context,
-                calls: calls,
-                recorder: recorder
-            ),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
             // Part of the twentieth entry's row is above the screen.
             try Self.scroll(table, toRow: 20, offset: 20)
             try await SnapshotTestSupport.settle(host)
@@ -88,22 +78,11 @@ extension QueueTableTests {
     @Test("a refused move of a row above the screen keeps the rows on screen")
     func aRefusedMoveOfARowAboveTheScreenKeepsTheRowsOnScreen() async throws {
         let calls = Calls()
-        let recorder = MotionRecorder()
         let context = Lane(Self.numberedEntries(60))
-        try await AppHostedWindow.with(
-            LaneTable(
-                lane: Lane([]),
-                context: context,
-                calls: calls,
-                recorder: recorder
-            ),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
             // A heading and the entries: the third entry is table row 3.
             let payload = try #require(
                 try Self.startDrag(of: table, row: 3)
@@ -116,6 +95,11 @@ extension QueueTableTests {
             // Between the entries 42 and 43.
             Self.drop(payload, on: table, at: table.rect(ofRow: 44).minY + 2)
             try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: "entry-42",
+                below: "entry-43"
+            )
+            #expect(calls.reorders.all == ["entry-2 \(gap)"])
             try await SnapshotTestSupport.settle(host)
             let dropped = try Self.placedEntries(of: table)
             #expect(dropped.first == before.first)
@@ -138,8 +122,99 @@ extension QueueTableTests {
     @Test("a row dropped at the top of a scrolled queue shows there")
     func aRowDroppedAtTheTopOfAScrolledQueueShowsThere() async throws {
         let calls = Calls()
-        let recorder = MotionRecorder()
         let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            recorder in
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            // The entry 43, four rows down the screen.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 44)
+            )
+
+            let bodies = try Self.bodies(recorder)
+
+            Self.drop(payload, on: table, at: table.rect(ofRow: 41).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: "entry-39",
+                below: "entry-40"
+            )
+            #expect(calls.reorders.all == ["entry-43 \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+
+            let placed = try Self.placedEntries(of: table)
+            #expect(placed.first == PlacedEntry(id: "entry-43", top: 0))
+            #expect(placed.dropFirst().first?.id == "entry-40")
+            // The table moves the row on its own layer: no row's body runs
+            // again.
+            #expect(try Self.bodies(recorder) == bodies)
+            calls.releaseWrites()
+        }
+    }
+
+    /// The person drags the entry just above the screen and drops it further
+    /// down, and the rows above the drop stay where they were.
+    @MainActor
+    @Test("a row dragged from just above the screen keeps the rows on screen")
+    func aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen() async throws {
+        let calls = Calls()
+        let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            recorder in
+            // A heading and the entries: the entry 8 is table row 9.
+            try Self.scroll(table, toRow: 9, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 9)
+            )
+            try Self.scroll(table, toRow: 10, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.placedEntries(of: table)
+            #expect(before.first == PlacedEntry(id: "entry-9", top: 0))
+            let bodies = try Self.bodies(recorder)
+
+            // Between the entries 12 and 13.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 14).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: "entry-12",
+                below: "entry-13"
+            )
+            #expect(calls.reorders.all == ["entry-8 \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+
+            let placed = try Self.placedEntries(of: table)
+            #expect(placed.first == before.first)
+            #expect(
+                placed.prefix(5).map(\.id) == [
+                    "entry-9", "entry-10", "entry-11", "entry-12", "entry-8",
+                ]
+            )
+            // The dragged row comes into view from above the screen, so it
+            // alone runs its body.
+            #expect(
+                try Self.bodies(recorder) == [bodies[0] + 1, bodies[1]]
+            )
+            calls.releaseWrites()
+        }
+    }
+
+    /// Shows the queue with `context` as its only lane with entries, settled,
+    /// and runs `body` with its table.
+    @MainActor
+    private static func withContextQueue(
+        _ context: Lane,
+        calls: Calls,
+        _ body: (
+            QueueNSTableView, HostedView<AnyView>, MotionRecorder
+        ) async throws -> Void
+    ) async throws {
+        let recorder = MotionRecorder()
         try await AppHostedWindow.with(
             LaneTable(
                 lane: Lane([]),
@@ -154,20 +229,7 @@ extension QueueTableTests {
             let table = try #require(
                 host.firstDescendant(ofType: QueueNSTableView.self)
             )
-            try Self.scroll(table, toRow: 41, offset: 0)
-            try await SnapshotTestSupport.settle(host)
-            // The entry 43, four rows down the screen.
-            let payload = try #require(
-                try Self.startDrag(of: table, row: 44)
-            )
-
-            Self.drop(payload, on: table, at: table.rect(ofRow: 41).minY + 2)
-            try await SnapshotTestSupport.settle(host)
-
-            let placed = try Self.placedEntries(of: table)
-            #expect(placed.first == PlacedEntry(id: "entry-43", top: 0))
-            #expect(placed.dropFirst().first?.id == "entry-40")
-            calls.releaseWrites()
+            try await body(table, host, recorder)
         }
     }
 
