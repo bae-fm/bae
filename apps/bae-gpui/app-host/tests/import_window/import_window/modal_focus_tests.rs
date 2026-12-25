@@ -1,4 +1,5 @@
-//! While the document viewer or the folder's lightbox is open, Tab reaches only what it has.
+//! While the document viewer or the folder's lightbox is open, a screen reader and Tab reach only
+//! what it has.
 
 use bae_gpui_app_host::{folder_fixtures::FIRST, stage, test_strings::english, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
@@ -16,6 +17,13 @@ fn assert_tab_stays_inside(window: &mut HarnessWindow, inside: &str) {
         window.shortcut("tab");
         assert_eq!(window.focused_aria()["label"].as_str(), Some(inside));
     }
+}
+
+/// Checks that the layer named `name` is modal to a screen reader, which then reaches no control
+/// of the window under it.
+fn assert_modal(window: &mut HarnessWindow, name: &str) {
+    let dialog = window.accessible_node("Dialog", name);
+    assert_eq!(dialog["aria"]["modal"], true, "{dialog}");
 }
 
 #[gpui::test]
@@ -53,6 +61,7 @@ async fn document(_cx: &mut TestAppContext) {
     window.activate_accessibility();
     app.cx.run_until_parked();
 
+    assert_modal(&mut window, "rip.log");
     assert_tab_stays_inside(&mut window, "Done");
     window.visual.update(|window, _| window.remove_window());
 }
@@ -66,6 +75,7 @@ async fn folder_lightbox(_cx: &mut TestAppContext) {
     stage.window.activate_accessibility();
     stage.settle();
 
+    assert_modal(&mut stage.window, "cover.jpg");
     assert_tab_stays_inside(&mut stage.window, "Close");
     stage.finish();
 }

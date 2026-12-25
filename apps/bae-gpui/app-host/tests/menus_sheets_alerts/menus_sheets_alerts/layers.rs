@@ -659,6 +659,10 @@ async fn panel_follows_and_keeps_key(_cx: &mut TestAppContext) {
     stage.layers.component.input.resize(size(px(700.), px(500.)));
     stage.settle();
     assert_eq!(stage.bounds("sheet").center().x, px(350.));
+    // A press on the window behind the sheet leaves the keys with the sheet.
+    let next = stage.bounds("next").center();
+    assert!(!stage.bounds("sheet").contains(&next), "{next:?} is beside the sheet");
+    stage.click_at(next);
     stage.keys("escape");
     assert_eq!(stage.answers(), ["closed the sheet"]);
     assert!(!stage.is_open(sheet));

@@ -914,6 +914,8 @@ async fn change_cover_lightbox(_cx: &mut TestAppContext) {
     stage.change(Fixture::open_sheet);
     stage.change(Fixture::open);
     stage.assert_tab_stays_inside();
+    let dialog = stage.layer.component.input.accessible_node("Dialog", "front.jpg");
+    assert_eq!(dialog["aria"]["modal"], true, "{dialog}");
     stage.change(|fixture, window, cx| {
         let sheet = fixture.sheet.expect("the sheet is open");
         fixture.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx));
