@@ -275,10 +275,8 @@
                 let at: Int
                 switch place {
                 case .start: at = 0
-                case .beside(.before(let id)):
-                    at = try Self.index(of: id, in: existing)
-                case .beside(.after(let id)):
-                    at = try Self.index(of: id, in: existing) + 1
+                case .beside(let beside):
+                    at = try Self.index(for: beside, in: existing)
                 }
                 playlists[index].entries.insert(contentsOf: entries, at: at)
             }
@@ -314,6 +312,18 @@
             guard let at = entries.firstIndex(where: { $0.positionId == id })
             else { throw missing("entry \(id)") }
             return at
+        }
+
+        /// The index in `entries` of an entry put at `place`, beside one of
+        /// them.
+        static func index(
+            for place: BridgeBesideEntry,
+            in entries: [Entry]
+        ) throws -> Int {
+            switch place {
+            case .before(let id): try index(of: id, in: entries)
+            case .after(let id): try index(of: id, in: entries) + 1
+            }
         }
     }
 

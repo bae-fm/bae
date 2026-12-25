@@ -230,11 +230,11 @@
                     switch place {
                     case .up: to = max(from - 1, 0)
                     case .down: to = min(from + 1, entries.count)
-                    case .beside(.after(let id)):
-                        to =
-                            try FakePlaylistState.index(of: id, in: entries) + 1
-                    case .beside(.before(let id)):
-                        to = try FakePlaylistState.index(of: id, in: entries)
+                    case .beside(let beside):
+                        to = try FakePlaylistState.index(
+                            for: beside,
+                            in: entries
+                        )
                     }
                     entries.insert(entry, at: to)
                     playlists[at].entries = entries
