@@ -196,7 +196,7 @@ GPUI uses the selected weight for variable-font shaping, glyph measurements and 
              .builder(font_ref)
              .size(pixel_size * params.scale_factor)
              .hint(true)
-+            .variations(loaded_font.variations())
++            .normalized_coords(loaded_font.coords())
              .build();
  
          let sources: &[Source] = if params.is_emoji {

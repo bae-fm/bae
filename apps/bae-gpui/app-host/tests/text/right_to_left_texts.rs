@@ -25,14 +25,20 @@ use crate::{
 fn a_long_hebrew_name_is_cut_at_its_end() {
     const NAME: &str = "אבג דהו זחט";
     const CUT: &str = "אבג דהו…";
-    // The rasterizer that the tests share rasters an ellipsis a pixel wider until it has rastered
-    // a Hebrew letter, so it rasters one before the cuts compare glyphs.
-    paint("א", None);
     assert_one_line_cut(NAME, just_wide_enough(CUT), CUT);
     assert_card_title_cut(NAME, CUT);
     // The leftmost glyph is as tall as an ellipsis.
     let leftmost = &from_left(paint(CUT, None).sprites)[0];
     assert_eq!(leftmost.bounds.size.height, paint("…", None).sprites[0].bounds.size.height);
+}
+
+#[test]
+fn an_ellipsis_rasters_the_same_after_a_hebrew_letter() {
+    let ellipsis = || paint("…", None).sprites;
+    let before = ellipsis();
+    // Noto Sans Hebrew's first variation axis is its weight, and Inter's is its optical size.
+    paint("א", None);
+    assert_eq!(ellipsis(), before);
 }
 
 #[test]
