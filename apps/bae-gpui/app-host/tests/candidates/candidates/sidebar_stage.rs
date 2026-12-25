@@ -34,13 +34,14 @@ use bae_gpui_import_window::{
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
-    commit_fields::CommitFields,
+    commit_fields::SendFieldTexts,
     file_panels::{FilePanel, FilePanelSession, FilePanels},
     import_folder_entry::ImportFolderEntry,
     import_list_slot::{candidate_key, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
     importer::ImporterWrites,
+    serial_commands::CommitRequest,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
 };
@@ -289,14 +290,14 @@ impl SidebarStage {
         let settings = app.cx.update(|cx| cx.new(|_| SettingsNavigation::default()));
         let (stores, actions, pane_parts) = app.cx.update(|cx| {
             let revealed = log.clone();
-            let commit: CommitFields = Rc::new(|_| gpui::Task::ready(Ok(())));
+            let send_texts: SendFieldTexts = Rc::new(|_| CommitRequest::for_texts());
             let commands = cx.new(|_| {
                 ImportCandidateCommands::new(
                     importer.clone(),
                     selection.clone(),
                     ui.clone(),
                     strings.clone(),
-                    commit,
+                    send_texts,
                     ImporterWrites::default(),
                     Rc::new(move |folder, _| {
                         revealed.borrow_mut().push(format!("reveal {}", folder.display()));

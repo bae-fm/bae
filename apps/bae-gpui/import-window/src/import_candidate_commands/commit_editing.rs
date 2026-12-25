@@ -34,7 +34,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
     ) -> Task<Stored> {
         let refused: Refused = ImporterWrites::refused_draft_changes;
         let show_refused = self.show_refused_folders(&keys, refused, window);
-        let field = (self.send_texts)(cx);
+        let sent = (self.send_texts)(cx);
         let writes = self.writes.clone();
         cx.spawn(async move |cx| {
             // The field has taken the request by now, so its write is among these.
@@ -42,7 +42,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
             let ahead: Vec<_> = keys.iter().map(|key| drafts.of(key).drain()).collect();
             // A refused one counts for its folder.
             let (Ok(()) | Err(FieldNotStored)) = all_stored(ahead).await;
-            let text = field.await;
+            let text = sent.answered().await;
             if cx.update(show_refused) == 0 {
                 text
             } else {
@@ -63,7 +63,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
     ) -> Task<Stored> {
         let refused: Refused = ImporterWrites::refused_changes;
         let show_refused = self.show_refused_folders(&keys, refused, window);
-        let mut field = (self.send_texts)(cx);
+        let mut sent = (self.send_texts)(cx);
         let (send_texts, writes) = (self.send_texts.clone(), self.writes.clone());
         cx.spawn(async move |cx| loop {
             // Joined once the field has taken the request, this request also gets each change
@@ -72,8 +72,10 @@ impl<I: Importer> ImportCandidateCommands<I> {
             for commands in writes.of_candidates(&keys) {
                 commands.join(&changes);
             }
-            let waits = changes.is_waiting();
-            let text = field.await;
+            // The text the person typed while a folder's write or a field's was unanswered
+            // may not be sent yet.
+            let waits = changes.is_waiting() || sent.is_waiting();
+            let text = sent.answered().await;
             // A refused one counts for its folder.
             let (Ok(()) | Err(FieldNotStored)) = changes.answered().await;
             if cx.update(&show_refused) > 0 || text.is_err() {
@@ -83,7 +85,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
                 return Ok(());
             }
             // A field the person went to meanwhile may have text core has not got.
-            field = cx.update(|cx| send_texts(cx));
+            sent = cx.update(|cx| send_texts(cx));
         })
     }
 
@@ -94,14 +96,14 @@ impl<I: Importer> ImportCandidateCommands<I> {
         &self,
         cx: &mut App,
     ) -> Task<Stored> {
-        let field = (self.send_texts)(cx);
+        let sent = (self.send_texts)(cx);
         let writes = self.writes.clone();
         cx.spawn(async move |_| {
             let ahead: Vec<_> =
                 writes.draft_writes.all().iter().map(SerialCommands::drain).collect();
             // The command goes on over a folder whose change core refused.
             let (Ok(()) | Err(FieldNotStored)) = all_stored(ahead).await;
-            field.await
+            sent.answered().await
         })
     }
 

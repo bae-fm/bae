@@ -1587,6 +1587,7 @@ dependencies = [
  "bae-gpui-storage-manager",
  "bae-gpui-test-support",
  "bae-gpui-work-budgets",
+ "futures-util",
  "gpui",
  "gpui_renderer_wgpu",
  "image",

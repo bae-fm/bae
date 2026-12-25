@@ -6,6 +6,8 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::BridgeError;
 use gpui::{App, Task};
 
+use crate::serial_commands::CommitRequest;
+
 /// Core did not store the text of a field's write. The write itself tells the person why.
 #[derive(Clone, Copy, Debug)]
 pub struct FieldNotStored;
@@ -27,6 +29,7 @@ pub type Stored = Result<(), FieldNotStored>;
 /// is no such write.
 pub type CommitFields = Rc<dyn Fn(&mut App) -> Task<Stored>>;
 
-/// Sends the text of the field with the focus, and again a refused text that a field still shows,
-/// and ends once core has answered the fields' writes. It waits for no other change.
-pub type SendFieldTexts = Rc<dyn Fn(&mut App) -> Task<Stored>>;
+/// Sends the text of the field with the focus, and again a refused text that a field still shows.
+/// The request it answers gets the writes that the fields wait on once the caller's update ends,
+/// and no other change.
+pub type SendFieldTexts = Rc<dyn Fn(&mut App) -> CommitRequest>;

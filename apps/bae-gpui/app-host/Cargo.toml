@@ -57,6 +57,7 @@ bae-gpui-album-grid = { workspace = true }
 qrcode = { workspace = true }
 bae-gpui-form-fields = { workspace = true }
 async-channel = { workspace = true }
+futures-util = { workspace = true }
 bae-gpui-import-preview = { workspace = true }
 
 [lints]

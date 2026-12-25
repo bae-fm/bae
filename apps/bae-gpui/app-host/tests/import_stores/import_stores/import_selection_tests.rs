@@ -183,6 +183,51 @@ fn cancel_running_action(cx: &mut TestAppContext) {
     test.check();
 }
 
+/// Asks `test`'s selection to clear its rows, and answers what the action answers once the test
+/// is parked.
+fn clear_answering(test: &Test, cx: &mut TestAppContext) -> Option<Vec<Vec<u8>>> {
+    let answered = test.selection.update(cx, |selection, cx| {
+        selection.run_answering(BridgeCandidateAction::ClearMetadata, Task::ready(Ok(())), cx)
+    });
+    let answer: Rc<RefCell<Option<Vec<Vec<u8>>>>> = Rc::default();
+    let into = answer.clone();
+    cx.spawn(async move |_| *into.borrow_mut() = Some(answered.await)).detach();
+    cx.run_until_parked();
+    answer.take()
+}
+
+#[gpui::test]
+fn an_action_asked_for_while_one_runs_answers_each_selected_row(cx: &mut TestAppContext) {
+    let mut fixtures = FakeImportListFixtures::default();
+    let chosen = keys(&[OTHER, SHOWN]).into_iter().collect::<Vec<_>>();
+    fixtures
+        .action
+        .set((request(), BridgeCandidateAction::Skip, chosen.clone()), vec![Ok(Vec::new())]);
+    let test = Test::on_list(cx, fixtures);
+    test.select(&[OTHER, SHOWN], cx);
+    test.line.hold("run_selection_action");
+    test.selection.update(cx, |selection, cx| {
+        selection.run(BridgeCandidateAction::Skip, Task::ready(Ok(())), cx)
+    });
+
+    assert_eq!(clear_answering(&test, cx), Some(chosen));
+
+    test.line.release("run_selection_action");
+    test.settle(cx);
+    test.check();
+}
+
+#[gpui::test]
+fn an_action_before_a_list_answers_each_selected_row(cx: &mut TestAppContext) {
+    let test = Test::new(cx, FakeImportListFixtures::default());
+    test.select(&[SHOWN], cx);
+
+    assert_eq!(clear_answering(&test, cx), Some(vec![SHOWN.to_vec()]));
+
+    assert_eq!(test.errors.borrow().len(), 1);
+    check_work(&test.work);
+}
+
 fn progress_change() -> BridgeImportFastValueChange {
     BridgeImportFastValueChange {
         key: Vec::new(),

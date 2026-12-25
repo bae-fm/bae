@@ -126,7 +126,9 @@ impl CommittedTextField {
         cx: &mut Context<Self>,
     ) {
         cx.subscribe_in(commands.requests(), window, |field, _, request, window, cx| {
-            request.add(field.drain(window, cx).shared());
+            if let Some(answer) = field.send_unanswered(window, cx) {
+                request.add(answer.shared());
+            }
         })
         .detach();
     }
@@ -147,6 +149,15 @@ impl CommittedTextField {
     /// write that replaced it during the wait, so that what follows the answer acts on the text
     /// the person reads.
     pub fn drain(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Task<Stored> {
+        self.send_unanswered(window, cx).unwrap_or_else(|| Task::ready(Ok(())))
+    }
+
+    /// Does what [`Self::drain`] does, and answers `None` when the field waits on no write.
+    fn send_unanswered(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Task<Stored>> {
         self.commit(window, cx);
         if self.shows_refused_text(cx) {
             self.send(window, cx);
@@ -158,9 +169,9 @@ impl CommittedTextField {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
-        let Some(mut awaited) = answer else { return Task::ready(Ok(())) };
+        let mut awaited = answer?;
         let field = cx.entity();
-        cx.spawn(async move |_, cx| loop {
+        Some(cx.spawn(async move |_, cx| loop {
             let stored = awaited.clone().await;
             let latest = field
                 .read_with(cx, |field, _| field.write.as_ref().map(|write| write.answer.clone()));
@@ -168,7 +179,7 @@ impl CommittedTextField {
                 Some(latest) if !latest.ptr_eq(&awaited) => awaited = latest,
                 _ => return stored,
             }
-        })
+        }))
     }
 
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {

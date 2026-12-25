@@ -277,11 +277,11 @@ impl ImportMappingFlow {
         let (folders, replacing) = (writes.clone(), keys.clone());
         let ahead = move || folders.of_candidates(&replacing);
         let writes = writes.clone();
-        Self::replace_behind(send_texts, window, cx, ahead, move |text, ahead, cx| {
+        Self::replace_behind(send_texts, window, cx, ahead, move |sent, ahead, cx| {
             let before = cx.spawn(async move |_| {
                 // A refused one counts for its folder.
                 let (Ok(()) | Err(FieldNotStored)) = ahead.await;
-                text.await
+                sent.answered().await
             });
             let answered = action(before, cx).shared();
             let replaced = keys.into_iter().map(|key| {
@@ -306,13 +306,12 @@ impl ImportMappingFlow {
     /// writes of `ahead`, and answers, for each folder it replaces, the writes of its draft with
     /// whether core did what it asks there. The command gets a place among those writes, where
     /// commit requests and later changes wait for it.
-    fn replace_behind(
-        commit: &CommitFields,
+    fn replace_behind<T: 'static>(
+        commit: &Rc<dyn Fn(&mut App) -> T>,
         window: &Window,
         cx: &mut App,
         ahead: impl FnOnce() -> Vec<SerialCommands> + 'static,
-        command: impl FnOnce(Task<Stored>, Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)>
-            + 'static,
+        command: impl FnOnce(T, Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)> + 'static,
     ) {
         Self::behind_field(commit, window, cx, move |field, window, cx| {
             // Taken before the command joins the writes, so that it does not wait for itself.
@@ -328,11 +327,11 @@ impl ImportMappingFlow {
     /// has sent its text there. `send` takes what `commit` answers. A `commit` that waits for
     /// the folder's changes waits for the change `send` puts among them too, so that change
     /// does not wait for the answer.
-    fn behind_field(
-        commit: &CommitFields,
+    fn behind_field<T: 'static>(
+        commit: &Rc<dyn Fn(&mut App) -> T>,
         window: &Window,
         cx: &mut App,
-        send: impl FnOnce(Task<Stored>, &mut Window, &mut App) + 'static,
+        send: impl FnOnce(T, &mut Window, &mut App) + 'static,
     ) {
         let field = commit(cx);
         // The field takes the commit request before this runs.

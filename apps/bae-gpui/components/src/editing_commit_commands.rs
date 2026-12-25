@@ -36,19 +36,21 @@ impl EditingCommitCommands {
     /// the writes asked for while this waits included: whether core stored each, as
     /// [`CommittedTextField::drain`](crate::CommittedTextField::drain) counts a field's.
     pub fn commit_active_edits(&self, cx: &mut App) -> Task<Stored> {
-        self.ask(CommitRequest::default(), cx)
+        let request = self.ask(CommitRequest::default(), cx);
+        cx.spawn(async move |_| request.answered().await)
     }
 
-    /// Does what [`Self::commit_active_edits`] does, but waits for the fields' writes alone and
-    /// not for the followed [`SerialCommands`], for a command that waits for the writes it
-    /// follows itself.
-    pub fn send_active_texts(&self, cx: &mut App) -> Task<Stored> {
+    /// Does what [`Self::commit_active_edits`] does for the fields alone, not for the followed
+    /// [`SerialCommands`]: for a command that waits for the writes it follows itself. The request
+    /// it answers has the writes that the fields wait on once the caller's update ends.
+    pub fn send_active_texts(&self, cx: &mut App) -> CommitRequest {
         self.ask(CommitRequest::for_texts(), cx)
     }
 
-    fn ask(&self, request: CommitRequest, cx: &mut App) -> Task<Stored> {
+    /// Has the fields and followed commands take `request` once the caller's update ends, before
+    /// a task that the caller spawns first runs.
+    fn ask(&self, request: CommitRequest, cx: &mut App) -> CommitRequest {
         self.requests.update(cx, |_, cx| cx.emit(request.clone()));
-        // The fields and followed commands take the request before this task first runs.
-        cx.spawn(async move |_| request.answered().await)
+        request
     }
 }

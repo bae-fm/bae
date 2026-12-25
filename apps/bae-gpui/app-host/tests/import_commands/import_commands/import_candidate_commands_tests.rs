@@ -1,15 +1,26 @@
-use std::{cell::RefCell, collections::BTreeSet, path::PathBuf, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeSet,
+    path::PathBuf,
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeCandidateActionGroup};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImporter, OwedAnswers};
 use bae_gpui_import_window::ImportCandidateCommands;
 use bae_gpui_services::{
-    app_error_alert::AppErrorAlert, commit_fields::FieldNotStored,
-    import_candidate_action_offer::ImportCandidateActionOffer, import_selection::ImportSelection,
-    importer::ImporterWrites, ui_store::UiStore,
+    app_error_alert::AppErrorAlert,
+    commit_fields::{CommitFields, FieldNotStored, SendFieldTexts},
+    import_candidate_action_offer::ImportCandidateActionOffer,
+    import_selection::ImportSelection,
+    importer::ImporterWrites,
+    serial_commands::CommitRequest,
+    ui_store::UiStore,
 };
 use bae_gpui_test_support::Settling;
+use futures_util::FutureExt;
 use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
 
 use super::{commands_sent, commit_fields};
@@ -63,13 +74,13 @@ impl Screen {
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         let revealed: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
         let show = revealed.clone();
-        let commit = commit_fields(&line, stored);
+        let send_texts = send_one_text(commit_fields(&line, stored));
         let commands = ImportCandidateCommands::new(
             importer,
             selection.clone(),
             ui,
             strings,
-            commit.clone(),
+            send_texts,
             ImporterWrites::default(),
             Rc::new(move |folder, _| show.borrow_mut().push(folder.to_owned())),
             count.clone(),
@@ -90,6 +101,19 @@ impl Screen {
     fn settle(&self, cx: &TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
+}
+
+/// The fields of a form where the one with the focus has one text to send, which `commit` sends:
+/// a later ask finds no field that waits on a write.
+fn send_one_text(commit: CommitFields) -> SendFieldTexts {
+    let sent = Cell::new(false);
+    Rc::new(move |cx| {
+        let request = CommitRequest::for_texts();
+        if !sent.replace(true) {
+            request.add(commit(cx).shared());
+        }
+        request
+    })
 }
 
 /// A row's offer of `action`. The group a menu lists it in changes nothing about running it.

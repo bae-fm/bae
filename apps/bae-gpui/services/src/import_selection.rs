@@ -457,16 +457,24 @@ impl ImportSelection {
                 Some(SelectionResult::Failures(_, failures)) => {
                     failures.iter().map(|failure| failure.candidate_key.clone()).collect()
                 }
-                // `run_then` asks for the rows the action failed on.
-                Some(SelectionResult::Select(_) | SelectionResult::Combined(_)) => return,
+                Some(SelectionResult::Select(_) | SelectionResult::Combined(_)) => {
+                    tracing::error!("An action over the import list answered no failed rows");
+                    chosen
+                }
             };
             if answer.try_send(failed).is_err() {
                 tracing::debug!("Nothing waits for the action's answer");
             }
         };
         self.run_then(action, before, then, cx);
-        // A cancelled action drops the sender with no answer sent, which closes the channel.
-        cx.spawn(async move |_, _| answered.recv().await.unwrap_or_default())
+        cx.spawn(async move |_, _| match answered.recv().await {
+            Ok(failed) => failed,
+            // A cancelled action drops the sender with no answer sent, which closes the channel.
+            Err(async_channel::RecvError) => {
+                tracing::debug!("The action was cancelled, so it counts for no row");
+                Vec::new()
+            }
+        })
     }
 
     fn run_then(
@@ -577,8 +585,8 @@ impl ImportSelection {
     }
 
     /// Asks core for what `run` answers once `before` stores the field. `then` takes what core
-    /// answered, or `None` when core did not do it: `before` refused it, or the call failed. It
-    /// does not run for a cancelled command.
+    /// answered, or `None` when core did not do it: another command runs, the list is not open,
+    /// `before` refused it or the call failed. It does not run for a cancelled command.
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
@@ -593,12 +601,14 @@ impl ImportSelection {
         ) -> ImportAnswer<SelectionResult>,
     ) {
         if self.command.is_some() {
+            then(None, cx);
             return;
         }
         let request = match self.request() {
             Ok(request) => request,
             Err(error) => {
                 (self.report)(error, cx);
+                then(None, cx);
                 return;
             }
         };

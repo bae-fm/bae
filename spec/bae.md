@@ -4350,14 +4350,11 @@ the picks from *Find online*: a pressing, *Keep my info* and *Not sure*), and
 stop when core refuses one. On Windows and Linux, a save and an import also wait
 for such a change that the person makes while they wait, and stop when core
 refuses it. A newer pick takes the place of the pick before it, so core's
-refusal of the older pick does not stop them. On Windows and Linux, a *Clear
-metadata* or *Reset to file metadata* run from the import list reaches core
-after the changes to found folders made before it, and does nothing when core
-refuses one of those.
-On the Mac, a change to a CUE sheet's place or to a sheet's audio, *Unlink*,
-*Clear metadata*, *Reset to file metadata* and a pick from Find online (a
-pressing, *Keep my info* or *Not sure*) reach core after the folder's changes
-made before them, and do nothing when core refuses one of those. The import
+refusal of the older pick does not stop them. A change to a CUE sheet's place or
+to a sheet's audio, *Unlink*, *Clear metadata*, *Reset to file metadata* and a
+pick from Find online (a pressing, *Keep my info* or *Not sure*) reach core
+after the folder's changes made before them, and do nothing when core refuses
+one of those. The import
 list's *Clear metadata* and *Reset to file metadata*, from a row or a selection,
 are such a change to each folder they run on: the folder's later changes reach
 core after them, and core failing one on a folder counts for that folder as a

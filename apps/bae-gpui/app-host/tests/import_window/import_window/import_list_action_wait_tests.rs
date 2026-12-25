@@ -1,8 +1,8 @@
-//! *Import* pressed in a found folder's pane while core owes the answer to a *Clear metadata*
-//! that the person ran from the import list.
+//! An *Import* while core owes an answer that it waits for: to a *Clear metadata* that the
+//! person ran from the import list, or to a field's text.
 
 use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
-use bae_gpui_bae_kit::{BridgeError, BridgeMetadataPresentation};
+use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeError, BridgeMetadataPresentation};
 use gpui::TestAppContext;
 
 use super::{import_pane_lookup_tests::key, section_stage::SectionStage};
@@ -107,5 +107,38 @@ async fn a_row_clear_after_a_refused_field_sends_nothing(_cx: &mut TestAppContex
     stage.settle();
 
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    stage.finish();
+}
+
+/// Types into the album title of the folder at `key`, whose pane shows its draft. The field sends
+/// nothing yet.
+fn type_in_title(stage: &mut SectionStage, key: &[u8]) {
+    stage.answer(Reads::draft(key, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.window.click("album-title");
+    stage.settle();
+    stage.window.visual.simulate_input("2");
+}
+
+#[gpui::test]
+async fn a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_field(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = SectionStage::listing_first_offering(BridgeCandidateAction::Import, &[]).await;
+    stage.app.host.line.hold(FIELD);
+    stage.select(&[SECOND]);
+    type_in_title(&mut stage, SECOND);
+    stage.pick_from_the_row_menu();
+    type_in_title(&mut stage, FIRST);
+    assert_eq!(stage.calls(FIELD).len(), 1);
+
+    stage.app.host.line.release(FIELD);
+    stage.app.cx.run_until_parked();
+    assert!(stage.app.host.line.hand_on_next(), "core owes the first title's answer");
+    stage.app.cx.run_until_parked();
+
+    assert_eq!(stage.calls(FIELD).len(), 2);
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    stage.settle();
+    assert_eq!(stage.calls(RUN).len(), 1);
     stage.finish();
 }
