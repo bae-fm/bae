@@ -602,7 +602,7 @@ filegroup(
 # (//apps/bae-gpui/release) build in the configuration of their edition. bae has
 # the crash reporter, and baeium sends no crash reports. The program compiles
 # the sources of `bae` with that program's dependencies, and libloading, which
-# loads the crash runtime.
+# loads the crash runtime. On Windows it links its icon and version block.
 _APP = existing_rule("bae")
 
 _BAEIUM_RELEASES = [
@@ -637,6 +637,11 @@ rust_binary(
     deps = _APP["deps"] + select({
         "//bazel/config:gpui_windows": ["@crates//:libloading-0.8.9"],
         "//conditions:default": ["@crates_bridge//:libloading-0.8.9"],
+    }),
+    link_deps = select({
+        "//bazel/config:windows": ["//apps/bae-gpui/release:bae_windows_resource"],
+        "//bazel/config:windows_baeium": ["//apps/bae-gpui/release:baeium_windows_resource"],
+        "//conditions:default": [],
     }),
     proc_macro_deps = _APP["proc_macro_deps"],
     aliases = _APP["aliases"],

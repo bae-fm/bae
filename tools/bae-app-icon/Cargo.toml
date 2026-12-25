@@ -13,6 +13,7 @@ name = "app-icon-gen"
 path = "src/main.rs"
 
 [dependencies]
+image = { workspace = true, features = ["ico"] }
 resvg = { workspace = true }
 
 [lints]

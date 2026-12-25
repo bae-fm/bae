@@ -4,10 +4,13 @@ A release target is a folder with the program of one edition, the libraries it
 loads and the notices it carries, built in the release's compiler settings
 (bazel/release.bzl) for the platform of the command (`--platforms`). An
 installer packs this folder. On Linux an AppImage packs the AppDir that
-`gpui_appdir` lays it out in.
+`gpui_appdir` lays it out in. On Windows the program links the icon and the
+version block of `gpui_windows_resource`.
 """
 
 load("@bazel_tools//tools/cpp:toolchain_utils.bzl", "find_cpp_toolchain", "use_cpp_toolchain")
+load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
+load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settings")
 
 _BRIDGE = "//bazel/config:bridge"
@@ -190,5 +193,60 @@ target's name ends in `.AppDir`, which makes vpk keep the folder's layout.""",
             default = "//apps/bae-gpui/release:stage_appdir.py",
             allow_single_file = True,
         ),
+    },
+)
+
+def _gpui_windows_resource_impl(ctx):
+    resource = ctx.actions.declare_file(ctx.label.name + ".res")
+
+    args = ctx.actions.args()
+    args.add(ctx.file._compile)
+    args.add("--rc", ctx.file._rc)
+    args.add("--edition", ctx.attr.edition)
+    args.add("--icon", ctx.file.icon)
+    args.add("--status", ctx.info_file)
+    args.add("--out", resource)
+
+    python = ctx.attr._python[platform_common.TemplateVariableInfo].variables["PYTHON3"]
+    ctx.actions.run(
+        executable = python,
+        arguments = [args],
+        inputs = depset(
+            [ctx.file._compile, ctx.file._rc, ctx.file._rcdll, ctx.file.icon, ctx.info_file],
+            transitive = [ctx.attr._python[DefaultInfo].default_runfiles.files],
+        ),
+        outputs = [resource],
+        mnemonic = "GpuiWindowsResource",
+        progress_message = "Compiling %{label}",
+    )
+
+    # A linker input of the program that depends on this target.
+    linker_input = cc_common.create_linker_input(
+        owner = ctx.label,
+        user_link_flags = depset([resource.path]),
+        additional_inputs = depset([resource]),
+    )
+    return [
+        DefaultInfo(files = depset([resource])),
+        CcInfo(linking_context = cc_common.create_linking_context(linker_inputs = depset([linker_input]))),
+    ]
+
+gpui_windows_resource = rule(
+    doc = """The icon and the version block that the Windows program of `edition`
+links.""",
+    implementation = _gpui_windows_resource_impl,
+    attrs = {
+        "edition": attr.string(mandatory = True, values = ["bae", "baeium"]),
+        "icon": attr.label(mandatory = True, allow_single_file = [".ico"]),
+        "_compile": attr.label(
+            default = "//apps/bae-gpui/release:compile_windows_resource.py",
+            allow_single_file = True,
+        ),
+        "_python": attr.label(
+            default = "@rules_python//python:current_py_toolchain",
+            cfg = "exec",
+        ),
+        "_rc": attr.label(default = "@windows_tools//:rc.exe", cfg = "exec", allow_single_file = True),
+        "_rcdll": attr.label(default = "@windows_tools//:rcdll.dll", cfg = "exec", allow_single_file = True),
     },
 )

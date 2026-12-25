@@ -150,3 +150,8 @@ runs:
           Select-Object -First 1
         if (!$fxc) { throw 'The Windows SDK lacks fxc.exe.' }
         "BAE_FXC=$($fxc.FullName)" >> $env:GITHUB_ENV
+
+        # The resource compiler of the same SDK.
+        $rc = Join-Path $fxc.DirectoryName 'rc.exe'
+        if (!(Test-Path $rc)) { throw 'The Windows SDK lacks rc.exe.' }
+        "BAE_RC=$rc" >> $env:GITHUB_ENV

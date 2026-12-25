@@ -11,12 +11,13 @@ load(
     "third_party_notices_test",
     "third_party_package",
 )
-load(":release.bzl", "gpui_appdir", "gpui_release")
+load(":release.bzl", "gpui_appdir", "gpui_release", "gpui_windows_resource")
 
 package(default_visibility = ["//visibility:public"])
 
 exports_files([
     "BUILD.bazel",
+    "compile_windows_resource.py",
     "stage_appdir.py",
     "stage_release.py",
 ])
@@ -105,22 +106,53 @@ third_party_notices(
     tags = ["manual"],
 )
 
+# The sheep as AppIcon draws it above 32 px, at 32 px and at 16 px, in the
+# order that app-icon-gen reads them.
+_SHEEP_DRAWINGS = [
+    "//:design/system/assets/Logos/bae-sheep.svg",
+    "//:design/system/assets/Logos/bae-favicon-32.svg",
+    "//:design/system/assets/Logos/bae-favicon-16.svg",
+]
+
+_SHEEP_ARGUMENTS = " ".join(["$(execpath %s)" % drawing for drawing in _SHEEP_DRAWINGS])
+
 # The sizes of the app's icon on Linux (design/mocks/linux.icon.app.dc.html).
-_ICON_SIZES = [256, 128, 64, 48, 32]
+_LINUX_ICON_SIZES = [256, 128, 64, 48, 32]
 
 generated_files(
     name = "linux_icons",
-    srcs = [
-        "//:design/system/assets/Logos/bae-sheep.svg",
-        "//:design/system/assets/Logos/bae-favicon-32.svg",
-    ],
-    outs = ["icons/{}.png".format(size) for size in _ICON_SIZES],
-    cmd = "$(execpath //tools/bae-app-icon:app-icon-gen) " +
-          "$(execpath //:design/system/assets/Logos/bae-sheep.svg) " +
-          "$(execpath //:design/system/assets/Logos/bae-favicon-32.svg) " +
-          "$(RULEDIR)/icons " + " ".join([str(size) for size in _ICON_SIZES]),
+    srcs = _SHEEP_DRAWINGS,
+    outs = ["icons/{}.png".format(size) for size in _LINUX_ICON_SIZES],
+    cmd = "$(execpath //tools/bae-app-icon:app-icon-gen) png " + _SHEEP_ARGUMENTS +
+          " $(RULEDIR)/icons " + " ".join([str(size) for size in _LINUX_ICON_SIZES]),
     tools = ["//tools/bae-app-icon:app-icon-gen"],
 )
+
+# The sizes of the app's icon on Windows (design/mocks/windows.icon.app.dc.html).
+_WINDOWS_ICON_SIZES = [256, 48, 32, 16]
+
+# The icon that the Windows program, its installer and its launcher have.
+generated_files(
+    name = "windows_icon",
+    srcs = _SHEEP_DRAWINGS,
+    outs = ["bae.ico"],
+    cmd = "$(execpath //tools/bae-app-icon:app-icon-gen) ico " + _SHEEP_ARGUMENTS +
+          " $@ " + " ".join([str(size) for size in _WINDOWS_ICON_SIZES]),
+    tools = ["//tools/bae-app-icon:app-icon-gen"],
+)
+
+# The icon and the version block that each edition's Windows program links
+# (//apps/bae-gpui:bae_release).
+[
+    gpui_windows_resource(
+        name = edition + "_windows_resource",
+        edition = edition,
+        icon = ":windows_icon",
+        tags = ["manual"],
+        target_compatible_with = ["@platforms//os:windows"],
+    )
+    for edition in ["bae", "baeium"]
+]
 
 # Each edition's folder, for the platform of the command (--platforms). baeium
 # sends no crash reports, so it has no crash reporter.

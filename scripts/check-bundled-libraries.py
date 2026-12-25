@@ -269,7 +269,10 @@ def parse_elf(data):
 
 # --- PE --------------------------------------------------------------------
 
-def parse_pe(data):
+def pe_layout(data):
+    """The layout of a PE file, or None for data that is none: its machine, the
+    file offset of an address in the loaded image (None outside its sections),
+    and each data directory's address and size."""
     if data[:2] != b"MZ" or len(data) < 0x40:
         return None
     (pe_offset,) = struct.unpack_from("<I", data, 0x3C)
@@ -299,6 +302,15 @@ def parse_pe(data):
         if index >= directory_count:
             return 0, 0
         return struct.unpack_from("<2I", data, directories + index * 8)
+
+    return machine, offset_of, directory
+
+
+def parse_pe(data):
+    layout = pe_layout(data)
+    if layout is None:
+        return None
+    machine, offset_of, directory = layout
 
     pe = Pe(machine)
     import_rva, _ = directory(1)

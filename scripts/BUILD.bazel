@@ -929,6 +929,15 @@ checker_py_test(
     main = "tests/check-bundled-libraries-test.py",
 )
 
+checker_py_test(
+    name = "windows_program_test",
+    data = [
+        "check-bundled-libraries.py",
+        "check-windows-program.py",
+    ],
+    main = "tests/check-windows-program-test.py",
+)
+
 # The licence check, and its table's rows against the pins of the libraries that
 # the builds link.
 checker_py_test(

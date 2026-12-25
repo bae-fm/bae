@@ -155,6 +155,9 @@ jobs:
         Copy-Item -Recurse "$root/$app" "dist/$env:PRODUCT"
         Copy-Item -Recurse "$root/$symbols" "dist/$env:PRODUCT-symbols"
         Get-ChildItem -Recurse -File dist | Sort-Object Length -Descending | Format-Table Length, FullName
+        python scripts/check-windows-program.py "dist/$env:PRODUCT/${{ matrix.edition }}.exe" `
+          --edition ${{ matrix.edition }} --version $env:BAE_VERSION
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
         7z a -tzip -mx=9 "$env:PRODUCT.zip" "./dist/$env:PRODUCT"
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         # baeium reports no crash, so its symbols go nowhere.

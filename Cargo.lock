@@ -935,6 +935,7 @@ dependencies = [
 name = "bae-app-icon"
 version = "0.1.0"
 dependencies = [
+ "image",
  "resvg",
 ]
 
