@@ -10891,8 +10891,10 @@ that one's command: the two count once, and not while a call of either waits in
 the fake. The end of an Add device pairing counts from the press that closes the
 sheet. A read that a command opens and a screen keeps reading is no part of
 the command, and neither is the open of a library, which the loading screen
-covers. A command keeps the app from settling while it runs. When it waits for
-an answer in the fake, the wait can hand on that answer. The fake takes a
+covers. A command keeps the app from settling while it runs. When a question,
+an alert or a save panel follows a command, the command counts until its task
+has asked for what follows. When it waits for an answer in the fake, the wait
+can hand on that answer. The fake takes a
 screen's read, such as a listing, a picture or a source menu that a screen
 reads as it shows, apart from a command. A Mac interaction test fails when a
 call it expects reached the fake from no command that counts in the fake's

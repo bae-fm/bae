@@ -142,7 +142,9 @@ public final class UnansweredCommand: Sendable {
     /// `unanswered` from now until it ends, and then runs `rest` in that task,
     /// uncounted, with how the command ended: for a command that a longer
     /// task goes on after, such as the read of a track's suggested name, which
-    /// a save panel follows. A cancel of the task reaches the command.
+    /// a save panel follows. `rest` starts in the turn of the main actor that
+    /// ends the count, so a settle finds the command or what `rest` did before
+    /// it first suspended. A cancel of the task reaches the command.
     @discardableResult
     public static func task<Value: Sendable>(
         counting unanswered: UnansweredCount?,
@@ -151,19 +153,28 @@ public final class UnansweredCommand: Sendable {
             sending @escaping @MainActor (Result<Value, any Error>) async ->
             Void
     ) -> Task<Void, Never> {
-        let sent = pressed(counting: unanswered)
-        // The command has its own task so that the count ends with it: a task
-        // releases what its closure captured once it ends.
-        let counted = Task { @MainActor in
-            try await sent.runOnMainActor(command)
-        }
+        var sent: UnansweredCommand? = pressed(counting: unanswered)
         return Task { @MainActor in
-            let ended = await withTaskCancellationHandler {
-                await counted.result
-            } onCancel: {
-                counted.cancel()
+            guard let ended = await sent?.ended(running: command) else {
+                preconditionFailure("The command was released before it ran")
             }
+            // Releasing the command ends its count. No await may come between
+            // this and `rest`.
+            sent = nil
             await rest(ended)
+        }
+    }
+
+    /// Runs `command` as this command, and returns how it ended.
+    @MainActor
+    private func ended<Value: Sendable>(
+        running command: @MainActor () async throws -> Value
+    ) async -> Result<Value, any Error> {
+        do {
+            return .success(try await runOnMainActor(command))
+        }
+        catch {
+            return .failure(error)
         }
     }
 

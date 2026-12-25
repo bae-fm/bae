@@ -3,6 +3,7 @@ import BaeKitServices
 import BaeKitStore
 import FakeCore
 import Foundation
+import Observation
 import Testing
 
 @testable import ShotsHarness
@@ -515,6 +516,30 @@ extension OwedAnswersTests {
         #expect(unanswered.commandsRunning == 1)
 
         await task.value
+    }
+
+    @Test("what follows a command starts before a wait finds no command")
+    func whatFollowsStartsBeforeAWaitFindsNoCommand() async throws {
+        let unanswered = line.unanswered
+        let followed = CallLog<String>()
+        let waitFound = CallLog<[String]>()
+        // A command that suspends, as a read of core does.
+        let task = UnansweredCommand.task(counting: unanswered) {
+            await Task.yield()
+        } then: { _ in
+            followed.record("followed")
+        }
+        // A wait for the app to settle looks in a turn of the main actor
+        // after a change of the count, as this does.
+        withObservationTracking {
+            _ = unanswered.commandsRunning
+        } onChange: {
+            Task { @MainActor in waitFound.record(followed.all) }
+        }
+
+        await task.value
+        try await Wait.until { !waitFound.all.isEmpty }
+        #expect(waitFound.all == [["followed"]])
     }
 
     @Test("a cancel of the task reaches the command it goes on after")
