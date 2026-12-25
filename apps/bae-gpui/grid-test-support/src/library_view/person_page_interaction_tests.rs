@@ -1,21 +1,55 @@
-//! A person's page opened in place in the Library, and Back from it.
+//! A person's page opened in place in the Library or picked beside a list of people, and Back
+//! from it.
 
-use bae_gpui_app_host::people_fixtures::{fixtures, list_key, section, PERSON};
-use bae_gpui_bae_kit::{BridgePeopleListRows, BridgePersonSectionKind};
+use bae_gpui_app_host::people_fixtures::{add_person, section, section_key, works, PERSON};
+use bae_gpui_bae_kit::{BridgePeopleListRows, BridgePersonSection, BridgePersonSectionKind};
+use bae_gpui_fake_core::FakePeopleFixtures;
+use bae_gpui_services::ui_store::LibraryBrowserMode;
 use bae_gpui_work_budgets::library_press;
 use gpui::TestAppContext;
 
 use super::stage::{numbered_album, Fixture, LibraryStage};
 
-/// The page of a person with ten albums, four of them shown, opened in place.
-async fn person_page(cx: &mut TestAppContext) -> LibraryStage {
-    let kind = BridgePersonSectionKind::Albums;
-    let mut people = fixtures(vec![section(kind.clone(), 10, 4)], Vec::new());
+/// A library with the page of `person_id`, named `name`, which has one `section` of `rows`.
+fn people_with(
+    person_id: &str,
+    name: &str,
+    section: BridgePersonSection,
+    rows: BridgePeopleListRows,
+) -> FakePeopleFixtures {
+    let mut people = FakePeopleFixtures::default();
+    let key = section_key(person_id, section.kind.clone());
+    add_person(&mut people, person_id, name, vec![section], Vec::new());
+    people.lists.set(key, vec![Ok(rows)]);
+    people
+}
+
+/// A library with the page of a person with ten albums, four of them shown.
+fn people_with_albums(person_id: &str, name: &str) -> FakePeopleFixtures {
+    let albums = section(BridgePersonSectionKind::Albums, 10, 4);
     let rows = (1..=10).map(numbered_album).collect();
-    people.lists.set(list_key(kind), vec![Ok(BridgePeopleListRows::Albums { rows })]);
+    people_with(person_id, name, albums, BridgePeopleListRows::Albums { rows })
+}
+
+/// The page of a person with albums, opened in place.
+async fn person_page(cx: &mut TestAppContext) -> LibraryStage {
+    let people = people_with_albums(PERSON, "Person Name");
     let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
     let ui = stage.browse.ui.clone();
     stage.update(|cx| ui.update(cx, |ui, cx| ui.open_person(PERSON.into(), cx)));
+    stage
+}
+
+/// The Library showing the list of `mode`, after a click on the row of `name` there.
+async fn picked(
+    people: FakePeopleFixtures,
+    mode: LibraryBrowserMode,
+    name: &str,
+    cx: &mut TestAppContext,
+) -> LibraryStage {
+    let mut stage = LibraryStage::open(Fixture { people, ..Fixture::default() }, cx).await;
+    stage.show_mode(mode);
+    stage.click_named(name);
     stage
 }
 
@@ -35,8 +69,34 @@ async fn back_from_opened_page_shows_the_grid(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
+    let people = people_with_albums("artist-2", "Artist 002");
+
+    let mut stage = picked(people, LibraryBrowserMode::Artists, "Artist 002", cx).await;
+
+    for words in ["Albums", "See all"] {
+        assert!(stage.paints(words), "{words} is not in {:?}", stage.words());
+    }
+    stage.close();
+}
+
+#[gpui::test]
+async fn picked_composer_shows_their_page(cx: &mut TestAppContext) {
+    let section = section(BridgePersonSectionKind::Works, 3, 3);
+    let people = people_with("composer-1", "Composer 001", section, works(3, false));
+
+    let mut stage = picked(people, LibraryBrowserMode::Composers, "Composer 001", cx).await;
+
+    for words in ["Works", "Work Title 0"] {
+        assert!(stage.paints(words), "{words} is not in {:?}", stage.words());
+    }
+    stage.close();
+}
+
+#[gpui::test]
 async fn album_of_the_section_opens(cx: &mut TestAppContext) {
-    let mut stage = person_page(cx).await;
+    let people = people_with_albums("artist-2", "Artist 002");
+    let mut stage = picked(people, LibraryBrowserMode::Artists, "Artist 002", cx).await;
 
     stage.within(library_press("Open an album of a person's section", 12), |stage| {
         stage.click_named_opening("Album 01");
@@ -44,5 +104,8 @@ async fn album_of_the_section_opens(cx: &mut TestAppContext) {
     });
 
     assert!(stage.paints("Album 1 Track 1-01"), "{:?}", stage.words());
+    let ui = stage.browse.ui.clone();
+    let mode = stage.window.visual.update(|_, cx| ui.read(cx).library_browser_mode());
+    assert_eq!(mode, LibraryBrowserMode::Albums);
     stage.close();
 }

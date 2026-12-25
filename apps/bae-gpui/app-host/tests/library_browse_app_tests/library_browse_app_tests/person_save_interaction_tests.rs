@@ -1,17 +1,24 @@
 //! Saving a person's editor and merging two people, in a window of the test's own over a fake
 //! library.
 
+use std::sync::Arc;
+
+use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeCountLabel};
 use bae_gpui_bae_kit_views::shot_elements::Role;
-use bae_gpui_work_budgets::{person_edit_press, person_edit_save, person_merge_commit};
-use gpui::TestAppContext;
+use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_work_budgets::{
+    person_edit_press, person_edit_save, person_merge_commit, person_save_failed,
+};
+use gpui::{px, size, AppContext, TestAppContext};
 
 use super::{
     merge_stage::{merge_fixtures, open_question, shows, OTHER, WHICH_NAME},
     person_edit_stage::{
         editing, editor_fixtures, editor_head, open_editor, refusal, refusal_line, type_name,
     },
-    person_stage::{PersonStage, PERSON},
+    person_stage::{control_of, PersonStage, PERSON},
 };
+use crate::{people_window::Listed, test_strings::english, FakeApp};
 
 /// A library whose person's editor is open with the other name "Edited Alias" added.
 fn editor_with_an_added_name(cx: &mut TestAppContext) -> PersonStage {
@@ -71,7 +78,7 @@ fn a_save_that_fails_keeps_the_draft_and_works_again(cx: &mut TestAppContext) {
     stage.people.answer_edit(PERSON, Err(refusal()));
 
     stage.press(Role::Button, "Save", cx);
-    assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
+    assert_eq!(stage.take_error(), Some(refusal_line(&stage.strings, cx)));
     stage.settle(cx);
     assert!(editing(&mut stage));
 
@@ -88,34 +95,87 @@ fn a_save_that_fails_keeps_the_draft_and_works_again(cx: &mut TestAppContext) {
 fn saving_goes_on_after_close(cx: &mut TestAppContext) {
     let mut stage = editor_with_an_added_name(cx);
     stage.people.answer_edit(PERSON, Err(refusal()));
+    stage.show_errors();
+    stage.window.activate_accessibility();
     stage.browse.line.hold("edit_person");
     stage.press(Role::Button, "Save", cx);
     stage.press(Role::Button, "Cancel", cx);
     assert!(!editing(&mut stage));
 
+    stage.work.take();
     stage.browse.line.release("edit_person");
     stage.settle(cx);
 
-    assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
+    person_save_failed().check(&stage.work.take()).unwrap();
+    assert_eq!(stage.window.alert_message(), Some(refusal_line(&stage.strings, cx)));
     stage.close();
 }
 
-/// The editor and then the page have left the window when the save fails, as when the library
-/// closed.
+/// Clicks the one control of `role` that the app's window paints as `name`, then settles.
+fn press(app: &mut FakeApp, role: Role, name: &str) {
+    let at = control_of(&mut app.window, role, name);
+    app.window.visual.simulate_click(at, Default::default());
+    app.settle().unwrap();
+}
+
+/// The app over a library that lists [`PERSON`] as an artist and refuses a save of them, with
+/// their editor open over their page and the other name "Edited Alias" added.
+async fn app_editing_a_person() -> FakeApp {
+    let mut people = editor_fixtures();
+    people.editor.edit.set(PERSON.into(), vec![Err(refusal())]);
+    let artist = BridgeArtistSummary {
+        person_id: PERSON.into(),
+        name: "Person Name".into(),
+        count_line: BridgeCountLabel { key: "core.count.album".into(), count: 1 },
+        image: None,
+    };
+    let mut library = FakeLibrary::new("library-1");
+    library.people = Arc::new(people);
+    let listed = Listed { artists: vec![artist], ..Listed::default() };
+    library.browse.listing.change(listed.rows(), Vec::new());
+    let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
+    app.settle().unwrap();
+    // The editor's buttons are below the window's first size.
+    app.window.resize(size(px(1200.), px(900.)));
+    app.settle().unwrap();
+    for id in ["library-view", "menu-line-1"] {
+        app.window.click(id);
+        app.settle().unwrap();
+    }
+    press(&mut app, Role::Button, "Person Name");
+    press(&mut app, Role::Popup, "More");
+    press(&mut app, Role::Text, "Edit…");
+    app.window.click("person-another-name");
+    app.window.type_text("Edited Alias");
+    app.settle().unwrap();
+    press(&mut app, Role::Button, "+ Add");
+    app
+}
+
+/// Closing the library closes the editor, and the failure of its save then shows in the window.
 #[gpui::test]
-fn saving_fails_after_the_library_closes(cx: &mut TestAppContext) {
-    let mut stage = editor_with_an_added_name(cx);
-    stage.people.answer_edit(PERSON, Err(refusal()));
-    stage.browse.line.hold("edit_person");
-    stage.press(Role::Button, "Save", cx);
-    stage.press(Role::Button, "Cancel", cx);
-    stage.release_page(cx);
+async fn saving_fails_after_the_library_closes(_cx: &mut TestAppContext) {
+    let mut app = app_editing_a_person().await;
+    app.window.activate_accessibility();
+    app.host.line.hold_past_close("edit_person");
+    press(&mut app, Role::Button, "Save");
 
-    stage.browse.line.release("edit_person");
-    stage.settle(cx);
+    app.root.update(&mut app.cx, |root, _, cx| root.close_library(cx)).unwrap();
+    app.settle().unwrap();
+    assert!(!app.window.painted_words().iter().any(|word| word == "Other names"));
+    // The app's settle wait counts nothing of a closed library, so the step hands on the
+    // save's answer itself.
+    app.counted(person_save_failed(), |app| {
+        app.host.line.release("edit_person");
+        assert!(app.host.line.hand_on_next(), "the save owes its answer");
+    });
 
-    assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
-    stage.close();
+    let strings = app.cx.update(|cx| cx.new(|_| english()));
+    assert_eq!(app.window.alert_message(), Some(refusal_line(&strings, &app.cx)));
+    app.window.click("alert-answer-0");
+    app.settle().unwrap();
+    assert_eq!(app.window.alert_message(), None);
+    app.finish();
 }
 
 #[gpui::test]

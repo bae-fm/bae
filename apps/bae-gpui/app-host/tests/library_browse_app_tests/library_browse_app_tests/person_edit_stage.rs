@@ -1,7 +1,7 @@
 //! The editor of a person, opened from their page over a library that answers its reads.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeCatalogArtistMatch, BridgeCatalogSays,
+    bridge_words::LocalizedFailure, strings::Strings, BridgeCatalogArtistMatch, BridgeCatalogSays,
     BridgeCatalogSearchState, BridgeEditLanguage, BridgeError, BridgeLinkedRecord, BridgeLinksMenu,
     BridgeLookupCatalog, BridgeOtherName, BridgePersonBio, BridgePersonEditText,
     BridgePersonEditTextRequest, BridgePersonHead, BridgePersonPicture, BridgePersonPictures,
@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_work_budgets::{person_edit_open, person_edit_press, person_edit_read};
-use gpui::{Modifiers, MouseButton, TestAppContext};
+use gpui::{Entity, Modifiers, MouseButton, TestAppContext};
 
 use super::person_stage::{add_person, head, PersonStage, PERSON};
 
@@ -94,8 +94,8 @@ pub(super) fn refusal() -> BridgeError {
 }
 
 /// The line the alert shows for [`refusal`].
-pub(super) fn refusal_line(stage: &PersonStage, cx: &TestAppContext) -> String {
-    let error = stage.strings.read_with(cx, |strings, _| refusal().display_error(strings));
+pub(super) fn refusal_line(strings: &Entity<Strings>, cx: &TestAppContext) -> String {
+    let error = strings.read_with(cx, |strings, _| refusal().display_error(strings));
     error.expect("a refusal shows").line
 }
 

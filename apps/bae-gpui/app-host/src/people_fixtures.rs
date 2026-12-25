@@ -3,10 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeDurationClock, BridgeListedTrack, BridgePeopleList, BridgePersonHead,
+    BridgeCreditLine, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
+    BridgeListedTrack, BridgePeopleList, BridgePeopleListRows, BridgePersonHead,
     BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
-    BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
-    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgePersonWork, BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
+    BridgeWebLink, BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -57,7 +58,12 @@ pub fn add_person(
 
 /// The key of the list of `section` on the page of [`PERSON`].
 pub fn list_key(section: BridgePersonSectionKind) -> String {
-    format!("{:?}", BridgePeopleList::PersonSection { person_id: PERSON.into(), section })
+    section_key(PERSON, section)
+}
+
+/// The key of the list of `section` on the page of `person_id`.
+pub fn section_key(person_id: &str, section: BridgePersonSectionKind) -> String {
+    format!("{:?}", BridgePeopleList::PersonSection { person_id: person_id.into(), section })
 }
 
 /// The title of the work of [`work_pages`], and of its part.
@@ -70,6 +76,31 @@ pub fn work_summary(id: &str, title: &str) -> BridgeWorkSummary {
         title: title.into(),
         composer_names: Some("Person Name".into()),
         representative_cover: None,
+    }
+}
+
+/// `count` works, each with a cover of its own when `covered`.
+pub fn works(count: usize, covered: bool) -> BridgePeopleListRows {
+    let rows = (0..count)
+        .map(|number| BridgePersonWork {
+            id: number as i64,
+            work: BridgeWorkSummary {
+                representative_cover: covered.then(|| cover(number)),
+                ..work_summary(&format!("work-{number}"), &format!("Work Title {number}"))
+            },
+            part: false,
+            page_work_id: format!("work-{number}"),
+        })
+        .collect();
+    BridgePeopleListRows::PersonWorks { rows }
+}
+
+/// The cover of the work `number`.
+pub fn cover(number: usize) -> BridgeImageRef {
+    BridgeImageRef {
+        id: format!("cover-{number}"),
+        version: "1".into(),
+        image_type: BridgeLibraryImageType::Cover,
     }
 }
 

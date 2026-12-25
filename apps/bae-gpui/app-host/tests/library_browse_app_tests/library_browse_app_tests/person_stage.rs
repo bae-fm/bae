@@ -11,14 +11,14 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgePeopleListRows, BridgePersonWork,
-    BridgeTrackCredits, BridgeWorkSummary, RecordingBugReporter,
+    BridgeError, BridgePeopleListRows, BridgeTrackCredits, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
     focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
 };
+use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
     FakeAlbumCommands, FakeAnswers, FakeAppHandle, FakeImages, FakeLibrary, FakeOutputs,
     FakePeople, FakePeopleFixtures,
@@ -37,11 +37,11 @@ use bae_gpui_services::{
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Point, Render, Styled, TestAppContext, Window, WindowHandle,
+    Pixels, Point, Render, Styled, TestAppContext, Window,
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
-    add_person, fixtures, head, list_key, section, PERSON,
+    add_person, cover, fixtures, head, list_key, section, works, PERSON,
 };
 
 use crate::{
@@ -92,8 +92,7 @@ impl Works {
 
 struct Root {
     back: Entity<GpuiLibraryBack>,
-    /// The person's page, none once it left the window.
-    page: Option<Entity<Page>>,
+    page: Entity<Page>,
     works: Option<Works>,
     stack: Entity<Presentations>,
     focus: FocusHandle,
@@ -105,7 +104,7 @@ impl Render for Root {
         let work = self.works.as_ref().and_then(|works| works.page.clone());
         let page = match work {
             Some(work) => Some(work.into_any_element()),
-            None => self.page.clone().map(|page| page.into_any_element()),
+            None => Some(self.page.clone().into_any_element()),
         };
         let content = div()
             .size_full()
@@ -119,7 +118,6 @@ impl Render for Root {
 }
 
 pub(super) struct PersonStage {
-    handle: WindowHandle<Root>,
     pub(super) browse: Browse,
     pub(super) window: HarnessWindow,
     pub(super) page: Entity<Page>,
@@ -136,6 +134,9 @@ pub(super) struct PersonStage {
     pub(super) refuses: Rc<Cell<bool>>,
     /// How long the browser takes to start, on the test's clock.
     pub(super) takes: Rc<Cell<Duration>>,
+    stack: Entity<Presentations>,
+    /// The window's error box, once [`PersonStage::show_errors`] added it.
+    error_box: Option<Entity<ErrorAlert>>,
 }
 
 impl PersonStage {
@@ -329,12 +330,11 @@ impl PersonStage {
                     cx,
                 )
             });
-            Root { back, page: Some(page), works, stack, focus: focus_handle }
+            Root { back, page, works, stack, focus: focus_handle }
         });
-        let page = handle
-            .update(cx, |root, _, _| root.page.clone())
-            .expect("the window is open")
-            .expect("the window starts with the page");
+        let (page, stack) = handle
+            .update(cx, |root, _, _| (root.page.clone(), root.stack.clone()))
+            .expect("the window is open");
         let mut window = HarnessWindow::new(handle.into(), cx);
         window.set_viewport();
         // As the window's error box does, so the alert gives the window its errors.
@@ -345,7 +345,6 @@ impl PersonStage {
         });
         window.resize(size(px(1000.), px(700.)));
         let mut stage = Self {
-            handle,
             browse,
             window,
             page,
@@ -358,6 +357,8 @@ impl PersonStage {
             opened,
             refuses,
             takes,
+            stack,
+            error_box: None,
         };
         stage.settle(cx);
         stage
@@ -391,12 +392,7 @@ impl PersonStage {
 
     /// The middle of the one control of `role` that paints `name`.
     pub(super) fn control(&mut self, role: Role, name: &str) -> Point<Pixels> {
-        let painted = self.window.painted_elements();
-        let mut found =
-            painted.iter().filter(|(painted, label, _)| *painted == role && label == name);
-        let (_, _, bounds) = found.next().unwrap_or_else(|| panic!("no {name} among {painted:?}"));
-        assert!(found.next().is_none(), "more than one {name} among {painted:?}");
-        bounds.center()
+        control_of(&mut self.window, role, name)
     }
 
     pub(super) fn click_at(&mut self, at: Point<Pixels>, cx: &TestAppContext) {
@@ -423,6 +419,17 @@ impl PersonStage {
         budget.check(&self.work.take()).unwrap();
     }
 
+    /// Add the box that shows each of the window's errors in an alert, as the app's windows
+    /// have. Only the alert's buttons take such an alert down.
+    pub(super) fn show_errors(&mut self) {
+        let (alert, stack, strings) =
+            (self.browse.alert.clone(), self.stack.clone(), self.strings.clone());
+        self.error_box =
+            Some(self.window.visual.update(|window, cx| {
+                cx.new(|cx| ErrorAlert::new(alert, stack, strings, window, cx))
+            }));
+    }
+
     /// The error the window's alert shows, which the person then dismisses.
     pub(super) fn take_error(&mut self) -> Option<String> {
         let alert = self.browse.alert.clone();
@@ -437,19 +444,18 @@ impl PersonStage {
         })
     }
 
-    /// Take the page out of the window.
-    pub(super) fn release_page(&mut self, cx: &mut TestAppContext) {
-        let released = self.handle.update(cx, |root, _, cx| {
-            root.page = None;
-            cx.notify();
-        });
-        released.expect("the window is open");
-        self.settle(cx);
-    }
-
     pub(super) fn close(mut self) {
         self.window.visual.update(|window, _| window.remove_window());
     }
+}
+
+/// The middle of the one control of `role` that `window` paints as `name`.
+pub(super) fn control_of(window: &mut HarnessWindow, role: Role, name: &str) -> Point<Pixels> {
+    let painted = window.painted_elements();
+    let mut found = painted.iter().filter(|(painted, label, _)| *painted == role && label == name);
+    let (_, _, bounds) = found.next().unwrap_or_else(|| panic!("no {name} among {painted:?}"));
+    assert!(found.next().is_none(), "more than one {name} among {painted:?}");
+    bounds.center()
 }
 
 pub(super) fn albums(count: usize) -> BridgePeopleListRows {
@@ -469,30 +475,4 @@ pub(super) fn albums(count: usize) -> BridgePeopleListRows {
         })
         .collect();
     BridgePeopleListRows::Albums { rows }
-}
-
-/// `count` works, each with a cover of its own when `covered`.
-pub(super) fn works(count: usize, covered: bool) -> BridgePeopleListRows {
-    let rows = (0..count)
-        .map(|number| BridgePersonWork {
-            id: number as i64,
-            work: BridgeWorkSummary {
-                work_id: format!("work-{number}"),
-                title: format!("Work Title {number}"),
-                composer_names: Some("Person Name".into()),
-                representative_cover: covered.then(|| cover(number)),
-            },
-            part: false,
-            page_work_id: format!("work-{number}"),
-        })
-        .collect();
-    BridgePeopleListRows::PersonWorks { rows }
-}
-
-pub(super) fn cover(number: usize) -> BridgeImageRef {
-    BridgeImageRef {
-        id: format!("cover-{number}"),
-        version: "1".into(),
-        image_type: BridgeLibraryImageType::Cover,
-    }
 }

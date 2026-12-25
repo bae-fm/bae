@@ -59,6 +59,8 @@ fn a_new_text_drops_the_picked_person(cx: &mut TestAppContext) {
     find(&mut fixtures, "Composer 01", &[(OTHER, "Composer 01")]);
     let mut stage = open_picked(fixtures, cx);
     assert!(semantics(&mut stage, Role::Button, "Merge…").enabled);
+    let picked = semantics(&mut stage, Role::Button, &found_row("Composer 01"));
+    assert_eq!(picked.selected, Some(true));
     // The pick gave the found person's row the keyboard.
     stage.press(Role::Field, "Name", cx);
     stage.work.take();

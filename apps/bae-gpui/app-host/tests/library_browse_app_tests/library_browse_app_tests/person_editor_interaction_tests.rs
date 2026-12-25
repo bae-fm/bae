@@ -15,8 +15,8 @@ use gpui::TestAppContext;
 use super::{
     person_edit_stage::{
         bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures,
-        open_editor, open_link, open_picture_menu, refusal, refusal_line, request,
-        selected_pictures, text, type_name,
+        open_editor, open_link, open_picture_menu, refusal, refusal_line, selected_pictures, text,
+        type_name,
     },
     person_stage::{add_person, PersonStage, PERSON},
 };
@@ -255,7 +255,9 @@ fn browse_sources_opens_the_pictures(cx: &mut TestAppContext) {
     }
     // The line that names the sources still asked is under the sections of those that answered.
     let needs = at("Needs a key").expect("Discogs needs a key");
-    let fetching = at("Fetching pictures from").expect("a source is still asked");
+    let line = "Fetching pictures from Wikimedia Commons…";
+    let fetching = words.iter().position(|painted| painted == line);
+    let fetching = fetching.unwrap_or_else(|| panic!("{line} is not in {words:?}"));
     assert!(needs < fetching, "{words:?}");
     stage.close();
 }
@@ -368,7 +370,7 @@ fn a_link_that_fails_keeps_the_sheet(cx: &mut TestAppContext) {
 
     stage.press(Role::Button, "Link", cx);
 
-    assert_eq!(stage.take_error(), Some(refusal_line(&stage, cx)));
+    assert_eq!(stage.take_error(), Some(refusal_line(&stage.strings, cx)));
     stage.settle(cx);
     assert!(shows(&mut stage, "Link MusicBrainz"));
     stage.close();

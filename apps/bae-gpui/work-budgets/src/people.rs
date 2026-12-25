@@ -186,6 +186,11 @@ pub fn person_edit_save() -> WorkBudget {
     )
 }
 
+/// Core refusing a save of a person after their editor closed: the window's alert opens.
+pub fn person_save_failed() -> WorkBudget {
+    WorkBudget::discrete("person-save-failed").allow_draws(1, "GPUI draws the alert")
+}
+
 /// A press that opens a work's page in place of the page shown: the card empties, the reads of
 /// the work answer together, and the Back button's title in one more.
 pub fn work_open(interaction: &'static str) -> WorkBudget {

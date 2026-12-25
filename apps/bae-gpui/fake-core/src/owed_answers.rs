@@ -101,6 +101,8 @@ struct State {
     reads: BTreeMap<usize, Read>,
     calls: BTreeMap<usize, Call>,
     held: BTreeSet<String>,
+    /// The names of the calls that a close of their library leaves running.
+    past_close: BTreeSet<String>,
     /// The failure that the next call of each of these names answers.
     refused: BTreeMap<String, BridgeError>,
     /// What the next write of each of these names changes when it succeeds.
@@ -258,6 +260,14 @@ impl OwedAnswers {
 
     pub fn hold(&self, name: &str) {
         self.state.lock().unwrap().held.insert(name.into());
+    }
+
+    /// [`Self::hold`], for a call whose answer reaches the app after its library closed: core
+    /// closes a library once its running calls have ended, so such a call is not cancelled.
+    pub fn hold_past_close(&self, name: &str) {
+        let mut state = self.state.lock().unwrap();
+        state.held.insert(name.into());
+        state.past_close.insert(name.into());
     }
 
     pub fn release(&self, name: &str) {
@@ -564,10 +574,11 @@ impl OwedAnswers {
                     wake.push(waker);
                 }
             }
-            for (_, call) in state
-                .calls
-                .extract_if(.., |_, c| self.session.is_none() || self.session == c.session)
-            {
+            let State { calls, past_close, .. } = &mut *state;
+            for (_, call) in calls.extract_if(.., |_, c| {
+                self.session.is_none()
+                    || self.session == c.session && !past_close.contains(&c.request.name)
+            }) {
                 wake.extend(call.waiting);
             }
         }
