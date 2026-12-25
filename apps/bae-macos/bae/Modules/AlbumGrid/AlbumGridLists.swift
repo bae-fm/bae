@@ -208,7 +208,12 @@ struct AlbumGridOpening: Equatable {
 @Observable
 final class AlbumGridLists {
     /// The list the grid draws; nil until the grid first shows one.
-    private(set) var drawn: AlbumGridSource?
+    var drawn: AlbumGridSource? {
+        access(keyPath: \.drawn)
+        return drawnSource
+    }
+    @ObservationIgnored
+    private var drawnSource: AlbumGridSource?
     /// The card the grid keeps on top, while it keeps one.
     private(set) var kept: BridgeAlbumCard?
     /// The card whose place a change of the columns' width stopped short of,
@@ -231,10 +236,11 @@ final class AlbumGridLists {
         keptPlaces = AlbumGridPlaces(reads: reads)
     }
 
-    /// Draws `source` when the grid draws no list yet.
+    /// Takes `source` as the drawn list when the grid has none. The grid's
+    /// first pass draws `source` already, so no view draws again for this.
     func start(_ source: AlbumGridSource) {
-        if drawn == nil {
-            drawn = source
+        if drawnSource == nil {
+            drawnSource = source
         }
     }
 
@@ -425,7 +431,7 @@ final class AlbumGridLists {
         let carry = carried(change, open: open, in: viewport, models: models)
         if carry == .waits { return }
         viewport.leavesList()
-        drawn = change.next
+        withMutation(keyPath: \.drawn) { drawnSource = change.next }
         switch carry {
         case .moves(let anchor):
             viewport.carryAnchor(to: anchor.shows, delta: anchor.delta)
