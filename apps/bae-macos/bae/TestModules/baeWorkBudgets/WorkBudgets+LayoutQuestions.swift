@@ -271,9 +271,12 @@ extension WorkBudgets {
         .retryLockedWelcomeLibrary: 1253,
         .retryBusyWelcomeLibrary: 1253,
         .showWelcomeOpenFailureDetails: 12,
+        .cancelSignInOnResetScreen: 74,
+        .cancelSignInOnWelcome: 212,
+        .cancelSignInOnUnfinishedReset: 80,
         // AppKit places the title-bar controls as the library window opens.
-        .signInAgainOnResetScreen: 702,
-        .signInAgainOnWelcome: 696,
+        .signInAgainOnResetScreen: 764,
+        .signInAgainOnWelcome: 758,
         .resumeNowPlaying: 0,
         .pauseNowPlaying: 0,
         .nextTrack: 0,
@@ -503,6 +506,8 @@ extension WorkBudgets {
         .typeSearch: 414,
         .typeSearchWithNoMatches: 302,
         .typeSearchAfterWheel: 77,
+        // The card shows a track's row beside the album's.
+        .deleteTypedSearchAfterWheel: 111,
         .focusSearchWithResults: 77,
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
