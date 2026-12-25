@@ -342,14 +342,12 @@ public final class ImportSelection {
 
     /// Read the release at `key` as the releases it is made of, and select
     /// them.
-    @discardableResult
-    public func separate(_ key: Data) async throws -> [Data] {
+    public func separate(_ key: Data) async throws {
         let separated = try await operations.separate(
             try shownRequest(),
             [key]
         )
         select(Set(separated))
-        return separated
     }
 
     /// Run `action` over every row selected now that the list shows and that
