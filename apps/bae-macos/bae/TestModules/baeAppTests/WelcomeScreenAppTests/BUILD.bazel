@@ -12,6 +12,7 @@ bae_swift_test_library(
         "WelcomeCodeInteractionTests.swift",
         "WelcomeInteractionTests.swift",
         "WelcomeInteractionTests+Create.swift",
+        "WelcomeResetTests.swift",
     ],
     module_name = "WelcomeScreenAppTests",
     deps = [

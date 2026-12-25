@@ -827,3 +827,143 @@ extension WelcomeInteractionTests {
         }
     }
 }
+
+/// Removals that failed or stopped partway, a removal's question that a join
+/// takes the place of, and libraries that can't be read.
+extension WelcomeInteractionTests {
+    @Test("Retry after a removal that failed removes the library")
+    func aFailedRemovalRetries() async throws {
+        try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
+            welcome.host.removalError.change {
+                $0 = .Diagnostic(
+                    category: .network,
+                    detail: "The storage did not answer"
+                )
+            }
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove("Delete…")
+                try welcome.press("Delete")
+                try await welcome.settle {
+                    try welcome.control("Retry") != nil
+                }
+                #expect(try welcome.shows("Could not remove Home library"))
+                welcome.host.removalError.change { $0 = nil }
+                try await welcome.countPress(
+                    .welcomeRecovery(.retryRemoval),
+                    "Retry"
+                ) {
+                    try welcome.control("Create new library…") != nil
+                }
+            }
+            #expect(welcome.calls("removeLibrary") == [Self.library.id])
+            #expect(try welcome.libraryRow(Self.library.title) == nil)
+        }
+    }
+
+    @Test(
+        "A join that resumes while the question about a removal is open closes the question"
+    )
+    func aJoinThatResumesClosesTheRemovalsQuestion() async throws {
+        try await WelcomeWindow.with(
+            libraries: [Self.syncedLibrary],
+            prepare: Self.aJoinAboutToResume
+        ) { welcome in
+            try await welcome.withKeyFocus {
+                try await welcome.askToRemove()
+                try await welcome.held("unfinishedJoins")
+                try #require(
+                    welcome.host.line.handOnHeld(call: "unfinishedJoins")
+                )
+                try await welcome.settle {
+                    try welcome.window.attachedSheet == nil
+                        && welcome.words()
+                            .contains(WelcomeFlowFixture.confirmation)
+                }
+            }
+            #expect(
+                welcome.calls("resumeJoin") == [WelcomeFlowFixture.libraryName]
+            )
+            #expect(welcome.calls("removeLibrary").isEmpty)
+        }
+    }
+
+    /// A join under way that the listing has yet to answer, and whose call
+    /// is held once it goes on.
+    private static func aJoinAboutToResume(_ host: WelcomeHost) {
+        host.unfinished.joins.change { $0 = [FakeUnfinishedJoin()] }
+        host.bootstrapStates.change { $0 = [WelcomeFlowFixture.waiting] }
+        host.line.hold(call: "unfinishedJoins")
+        host.line.hold(call: "resumeJoin")
+    }
+
+    @Test("A removal that stopped partway shows its line and offers to finish")
+    func anInterruptedRemovalOffersToFinish() async throws {
+        let stopped = BridgeLibrary.fake(
+            name: "Home library",
+            state: .deletionUnfinished(
+                lineKey: "core.error.deletion_unfinished"
+            ),
+            offersOpen: false
+        )
+        try await WelcomeWindow.with(libraries: [stopped]) { welcome in
+            #expect(
+                try welcome.shows(
+                    "Removing this library from this device did not finish."
+                )
+            )
+            try await welcome.withKeyFocus {
+                try await welcome.openLibraryMenu()
+                try await welcome.count(.welcomeRecovery(.finishRemoval)) {
+                    try OpenMenu.press("Finish removing")
+                } until: {
+                    try welcome.control("Create new library…") != nil
+                }
+            }
+            #expect(welcome.calls("finishDeletion") == [stopped.id])
+            #expect(try welcome.libraryRow(stopped.title) == nil)
+        }
+    }
+
+    @Test(
+        "A library whose name or state can't be read shows why under its name"
+    )
+    func unreadableNameAndStateShowUnderTheName() async throws {
+        let broken = BridgeLibrary.fake(
+            id: "broken-library",
+            name: "Broken library",
+            state: .unreadable(
+                error: .Diagnostic(
+                    category: .internal,
+                    detail: "The fixture cannot read it"
+                )
+            ),
+            offersOpen: false
+        )
+        let unnamed = BridgeLibrary(
+            id: "unnamed-library",
+            name: nil,
+            path: "/libraries/unnamed-library",
+            state: .nameUnreadable,
+            isActive: false,
+            offersOpen: false
+        )
+        try await WelcomeWindow.with(libraries: [broken, unnamed]) { welcome in
+            let words = try welcome.words()
+            for shown in [
+                broken.title, "Something went wrong.",
+                "Library that cannot be read", unnamed.id,
+            ] {
+                #expect(words.contains(shown), "\(words)")
+            }
+            // A row that opens its library is a button of its name.
+            let opening = [
+                try welcome.control(broken.title),
+                try welcome.control(unnamed.title),
+            ]
+            #expect(opening.allSatisfy { $0 == nil })
+            let remove = try welcome.control("Remove…")
+            #expect(remove != nil)
+            #expect(welcome.calls("libraryStanding").isEmpty)
+        }
+    }
+}

@@ -28,6 +28,15 @@ extension WorkBudgets {
         scanRestoreCodeTurns,
         signInAgainOnResetScreenTurns,
         signInAgainOnWelcomeTurns,
+        signInAgainOnUnfinishedResetTurns,
+        resetFromCloudTurns,
+        retryResetFromCloudTurns,
+        finishStoppedResetTurns,
+        finishStoppedRestoreTurns,
+        openStoppedResetTurns,
+        retryWelcomeRemovalTurns,
+        finishWelcomeRemovalTurns,
+        discardUnreadableInstallationTurns,
     ]
 
     static let welcomeExceptions: [[Exception]] = [
@@ -56,5 +65,15 @@ extension WorkBudgets {
         restoreSavedCodeExceptions,
         signInAgainOnResetScreenExceptions,
         signInAgainOnWelcomeExceptions,
+        signInAgainOnUnfinishedResetExceptions,
+        resetFromCloudExceptions,
+        retryResetFromCloudExceptions,
+        finishStoppedResetExceptions,
+        finishStoppedRestoreExceptions,
+        openStoppedResetExceptions,
+        failWelcomeLibraryCreationExceptions,
+        retryWelcomeRemovalExceptions,
+        finishWelcomeRemovalExceptions,
+        discardUnreadableInstallationExceptions,
     ]
 }

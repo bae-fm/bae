@@ -859,6 +859,7 @@ enum Interaction: Hashable, Sendable {
     case leaving(LeavingInteraction)
     case storageManager(StorageManagerInteraction)
     case welcomeCode(WelcomeCodeInteraction)
+    case welcomeRecovery(WelcomeRecoveryInteraction)
     case cloudHomeSetup(CloudHomeSetupInteraction)
     case lateDelete(LateDeleteInteraction)
     case notice(NoticeInteraction)

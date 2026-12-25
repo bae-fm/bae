@@ -123,4 +123,34 @@ extension WelcomeInteractionTests {
             #expect(try welcome.shows("No albums"))
         }
     }
+
+    @Test(
+        "A library that core can't create shows why and turns Cancel on again"
+    )
+    func aFailedCreationTurnsCancelOn() async throws {
+        try await WelcomeWindow.with { welcome in
+            welcome.host.createError.change {
+                $0 = .Diagnostic(
+                    category: .internal,
+                    detail: "The fixture cannot create it"
+                )
+            }
+            try welcome.press("Create new library…")
+            try await welcome.settle()
+            try await welcome.withKeyFocus {
+                try welcome.type("Nora")
+                try await welcome.settle()
+            }
+            try await welcome.countPress(
+                .welcomeRecovery(.failCreation),
+                "Create"
+            ) {
+                try welcome.shows("Something went wrong.")
+            }
+            #expect(try welcome.control("Cancel")?.enabled == true)
+            #expect(!welcome.app.libraryIsOpen)
+            try await welcome.countPress(.cancelLibraryCreation, "Cancel")
+            #expect(try welcome.control("Create new library…") != nil)
+        }
+    }
 }

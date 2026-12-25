@@ -15,6 +15,13 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
     case returnToCodeField
     /// Escape on the S3 key goes back to the code.
     case leaveS3Key
+    /// A running restore's next count moves its bar.
+    case showRestoreCount
+    /// Discard on a join that can't be read lists what is under way again and
+    /// goes on with the next join.
+    case discardUnreadableInstallation
+    /// OK on a resumed join that ended returns to the first screen.
+    case leaveEndedResumedJoin
 }
 
 extension WorkBudgets {

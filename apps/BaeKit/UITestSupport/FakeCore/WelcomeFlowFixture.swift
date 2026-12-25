@@ -19,7 +19,14 @@
             profile: nil
         )
 
-        private static func metadata(carriesS3Key: Bool) -> BridgeCodeMetadata {
+        /// The invite that `inviteCode` reads as.
+        public static let invite = BridgeInviteInfo(
+            metadata: metadata(carriesS3Key: true),
+            libraryName: libraryName,
+            inviter: inviter
+        )
+
+        static func metadata(carriesS3Key: Bool) -> BridgeCodeMetadata {
             BridgeCodeMetadata(
                 libraryId: "library-1",
                 memberId: "member-1",
@@ -31,13 +38,7 @@
         }
 
         public static let codes: [String: BridgeCodeInfo] = [
-            inviteCode: .invite(
-                invite: BridgeInviteInfo(
-                    metadata: metadata(carriesS3Key: true),
-                    libraryName: libraryName,
-                    inviter: inviter
-                )
-            ),
+            inviteCode: .invite(invite: invite),
             pairingCode: .pairing(metadata: metadata(carriesS3Key: true)),
             restoreCode: .restore(metadata: metadata(carriesS3Key: true)),
             restoreCodeWithoutKey: .restore(
@@ -62,6 +63,41 @@
             host.codes.change { $0 = codes }
             host.savedCodes.change { $0 = savedCodes }
             return host
+        }
+    }
+
+    /// A join under way from the fixture's invite.
+    public final class FakeUnfinishedJoin: BridgeUnfinishedJoin,
+        @unchecked Sendable
+    {
+        public init() {
+            super.init(noHandle: BridgeUnfinishedJoin.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake unfinished join is made by init()")
+        }
+
+        public override func info() -> BridgeInviteInfo {
+            WelcomeFlowFixture.invite
+        }
+    }
+
+    /// A restore onto this device that stopped partway, of the library the
+    /// fixture's restore codes name.
+    public final class FakeUnfinishedRestore: BridgeUnfinishedRestore,
+        @unchecked Sendable
+    {
+        public init() {
+            super.init(noHandle: BridgeUnfinishedRestore.NoHandle())
+        }
+
+        public required init(unsafeFromHandle handle: UInt64) {
+            preconditionFailure("a fake unfinished restore is made by init()")
+        }
+
+        public override func info() -> BridgeCodeMetadata {
+            WelcomeFlowFixture.metadata(carriesS3Key: true)
         }
     }
 

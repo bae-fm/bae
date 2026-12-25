@@ -36,10 +36,14 @@
         /// pairing or reset.
         private let followedStates =
             Recorded<PullQueue<BridgeBootstrapState>?>(nil)
+        /// The steps stream that the app made last for one of those.
+        private let followedSteps = Recorded<FakeFastValueStream?>(nil)
         /// The handle of the library `wiring` opened last.
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
+        /// The joins and restores this device has under way.
+        public let unfinished = FakeUnfinishedWork()
 
         /// A host that lists `libraries`.
         public init(
@@ -53,12 +57,6 @@
 
         public required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake host is made by init(line:libraries:)")
-        }
-
-        /// The libraries the host lists.
-        public var libraries: [BridgeLibrary] {
-            get { libraryState.value }
-            set { libraryState.change { $0 = newValue } }
         }
 
         open override func listLibraries() async throws -> BridgeLibraryListing
@@ -239,18 +237,52 @@
             )
         }
 
-        /// The joins under way, of which the fake has none.
+        /// The joins under way, `unfinished.joins`, unless one of them
+        /// can't be read.
         open override func unfinishedJoins() async throws
             -> [BridgeUnfinishedJoin]
         {
-            try await line.read("unfinishedJoins") { [] }
+            try await line.read("unfinishedJoins") {
+                try unfinished.listedJoins()
+            }
         }
 
-        /// The restores that stopped partway, of which the fake has none.
+        /// The restores that stopped partway, `unfinished.restores`.
         open override func unfinishedRestores() async throws
             -> [BridgeUnfinishedRestore]
         {
-            try await line.read("unfinishedRestores") { [] }
+            try await line.read("unfinishedRestores") {
+                unfinished.restores.value
+            }
+        }
+
+        /// The removal of the unfinished join that can't be read.
+        open override func discardUnfinishedInstallation(libraryId: String)
+            async throws
+        {
+            try await line.call("discardUnfinishedInstallation", libraryId) {
+                unfinished.unreadableInstallation.change { $0 = nil }
+            }
+        }
+
+        open override func resumeJoin(
+            join: BridgeUnfinishedJoin,
+            setup: BridgeLibrarySetup,
+            control: BridgeJoinControl
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap("resumeJoin", join.info().libraryName)
+        }
+
+        open override func resumeRestore(
+            restore: BridgeUnfinishedRestore,
+            setup: BridgeLibrarySetup,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            try await answerBootstrap(
+                "resumeRestore",
+                restore.info().libraryId,
+                cancellable: true
+            )
         }
 
         // MARK: Removals
@@ -312,14 +344,20 @@
             try await line.call("finishRemovals") {}
         }
 
+    }
+
+    extension FakeBridgeHost {
+        /// The libraries the host lists.
+        public var libraries: [BridgeLibrary] {
+            get { libraryState.value }
+            set { libraryState.change { $0 = newValue } }
+        }
+
         /// Leaves `libraryId` out of the listing, as a removal does.
         public func leave(_ libraryId: String) {
             libraries.removeAll { $0.id == libraryId }
         }
 
-    }
-
-    extension FakeBridgeHost {
         // MARK: Answering a restore, a join and a reset
 
         /// A reset that signs in first: it says that it is signing in, then
@@ -457,6 +495,23 @@
             states.owe(state)
         }
 
+        /// The running restore, join, pairing or reset now runs `step`, once
+        /// the test hands the answer on.
+        public func showBootstrapStep(_ step: BridgeBootstrapStep) {
+            guard let steps = followedSteps.value else {
+                line.fail(
+                    "No restore, join, pairing or reset follows its steps"
+                )
+                return
+            }
+            steps.owe([
+                BridgeFastValueChange(
+                    key: Data(),
+                    value: .bootstrapStep(step: step)
+                )
+            ])
+        }
+
         /// The steps of a setup call, which no call writes into.
         public func setupSteps(
             bugReporter: any BridgeBugReporter = RecordingBugReporter()
@@ -471,7 +526,11 @@
         @MainActor
         public func resetSteps() -> DeviceResetSteps {
             DeviceResetSteps(
-                setup: FakeLibrarySetup(line: line, followed: followedStates),
+                setup: FakeLibrarySetup(
+                    line: line,
+                    followed: followedStates,
+                    followedSteps: followedSteps
+                ),
                 bugReporter: RecordingBugReporter(),
                 cancellation: FakeCancellation()
             )
@@ -512,11 +571,12 @@
                 host: self,
                 deviceName: deviceName,
                 bugReporter: bugReporter,
-                makeSetup: { [bootstrapStates, followedStates] in
+                makeSetup: { [bootstrapStates, followedStates, followedSteps] in
                     FakeLibrarySetup(
                         line: line,
                         states: bootstrapStates.value,
-                        followed: followedStates
+                        followed: followedStates,
+                        followedSteps: followedSteps
                     )
                 },
                 makeOpening: { FakeLibraryOpening(line: line) }
@@ -542,21 +602,24 @@
         }
     }
 
-    /// A setup whose steps stream carries nothing, and whose states are
-    /// those its test gives.
+    /// A setup whose steps stream carries the steps a test gives it, and
+    /// whose states are those its test gives.
     final class FakeLibrarySetup: BridgeLibrarySetup, @unchecked Sendable {
         private let line: OwedAnswers
         private let states: [BridgeBootstrapState]
         private let followed: Recorded<PullQueue<BridgeBootstrapState>?>?
+        private let followedSteps: Recorded<FakeFastValueStream?>?
 
         init(
             line: OwedAnswers,
             states: [BridgeBootstrapState] = [],
-            followed: Recorded<PullQueue<BridgeBootstrapState>?>? = nil
+            followed: Recorded<PullQueue<BridgeBootstrapState>?>? = nil,
+            followedSteps: Recorded<FakeFastValueStream?>? = nil
         ) {
             self.line = line
             self.states = states
             self.followed = followed
+            self.followedSteps = followedSteps
             super.init(noHandle: BridgeLibrarySetup.NoHandle())
         }
 
@@ -565,7 +628,9 @@
         }
 
         override func feedSetupSteps() -> FastValueStream {
-            FakeFastValueStream(line: line)
+            let stream = FakeFastValueStream(line: line)
+            followedSteps?.change { $0 = stream }
+            return stream
         }
 
         override func subscribeStates() -> SetupStatesSubscription {

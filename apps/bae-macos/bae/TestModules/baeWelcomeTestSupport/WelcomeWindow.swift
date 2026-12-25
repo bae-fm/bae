@@ -16,6 +16,11 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
     let openError = Recorded<BridgeOpenError?>(nil)
     /// How listing the libraries fails, when a test says it does.
     let listError = Recorded<BridgeError?>(nil)
+    /// How creating a library fails, when a test says it does.
+    let createError = Recorded<BridgeError?>(nil)
+    /// How each removal of a library that opens fails, while a test says
+    /// that they do.
+    let removalError = Recorded<BridgeError?>(nil)
     private let closing = Recorded<FakeLibraryClosing?>(nil)
     private let opening = Recorded<BridgeLibraryOpening?>(nil)
     private let removalHandle = Recorded<FakeAppHandle?>(nil)
@@ -47,7 +52,9 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                     "\(id), \(restore), \(progressArgument(progress))"
                 )
                 let handle = try base.openHandle(id, restore, progress)
-                removalHandle.change { $0 = handle as? FakeAppHandle }
+                let fake = handle as? FakeAppHandle
+                fake?.removalError.change { $0 = removalError.value }
+                removalHandle.change { $0 = fake }
                 return handle
             }
         )
@@ -108,6 +115,7 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
             "createLibrary",
             "\(String(reflecting: name)), \(creatorName), \(deviceName), \(setupArgument)"
         ) {
+            if let error = createError.value { throw error }
             let id = "new-library"
             libraries = [.fake(id: id, name: "New library", isActive: true)]
             return FakeOpenedLibrary(id: id, line: line)
@@ -130,10 +138,15 @@ final class WelcomeWindow {
         self.host = host
     }
 
+    /// Runs `body` over the welcome of a Mac that has `libraries`, once it
+    /// shows its first screen, with the libraries or the first-run actions.
+    /// `firstScreen` is what the window says first when something else takes
+    /// that screen's place, such as a join that goes on.
     static func with(
         libraries: [BridgeLibrary] = [],
         scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
         prepare: (WelcomeHost) -> Void = { _ in },
+        firstScreen: String? = nil,
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
         let host = WelcomeHost(libraries: libraries)
@@ -158,6 +171,9 @@ final class WelcomeWindow {
             }
             let welcome = WelcomeWindow(app: app, host: host)
             try await welcome.settle {
+                if let firstScreen {
+                    return try welcome.words().contains(firstScreen)
+                }
                 if libraries.isEmpty {
                     return try welcome.control("Create new library…") != nil
                 }

@@ -407,6 +407,22 @@ extension WorkBudgets {
         // lays out the whole first screen at once.
         .cancelSignInOnWelcome: 233,
         .cancelSignInOnUnfinishedReset: 80,
+        .welcomeRecovery(.failCreation): 96,
+        .welcomeRecovery(.retryRemoval): 233,
+        .welcomeRecovery(.finishRemoval): 215,
+        .welcomeRecovery(.reset): 719,
+        .welcomeRecovery(.cancelReset): 128,
+        .welcomeRecovery(.retryReset): 719,
+        .welcomeRecovery(.signInAgain): 780,
+        .welcomeRecovery(.finishReset): 719,
+        .welcomeRecovery(.finishRestore): 180,
+        .welcomeRecovery(.leaveRestore): 218,
+        .welcomeRecovery(.openStoppedReset): 176,
+        .welcomeRecovery(.closeStoppedReset): 128,
+        // The bar is a native view that takes each count itself.
+        .welcomeCode(.showRestoreCount): 0,
+        .welcomeCode(.discardUnreadableInstallation): 323,
+        .welcomeCode(.leaveEndedResumedJoin): 176,
         // AppKit places the title-bar controls as the library window opens.
         // The title bar also asks how narrow its search field can get (5
         // questions), because the field narrows where the window is short of

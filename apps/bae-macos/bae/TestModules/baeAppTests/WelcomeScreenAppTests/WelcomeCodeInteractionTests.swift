@@ -4,6 +4,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
+import MacComponents
 import Testing
 
 @testable import SettingsWindow
@@ -605,21 +606,268 @@ extension WelcomeCodeInteractionTests {
     }
 }
 
+/// A restore that core runs, which waits or counts what it downloads, and
+/// what the first screen goes on with as it shows.
 extension WelcomeCodeInteractionTests {
+    /// The bar is a native view that takes each count itself, so a new count
+    /// runs no view's body.
+    @Test("A new count of a restore's download moves its bar alone")
+    func aChangedRestoreCountDrawsTheBarOnce() async throws {
+        try await Self.open(states: [Self.connectingRestore]) { welcome in
+            try await Self.startRestore(welcome)
+            welcome.host.showBootstrapStep(Self.downloading(30))
+            try await welcome.settle {
+                Self.restoreBar(welcome)?.progress == 0.3
+            }
+            try await welcome.count(.welcomeCode(.showRestoreCount)) {
+                welcome.host.showBootstrapStep(Self.downloading(50))
+            } until: {
+                Self.restoreBar(welcome)?.progress == 0.5
+            }
+            #expect(
+                welcome.app.counter.bodyRuns.isEmpty,
+                "\(welcome.app.counter.bodyRuns)"
+            )
+        }
+    }
+
+    @Test("A restore that waits says what it waits for and why, with Details")
+    func aWaitingRestoreSaysWhatWaitsAndWhy() async throws {
+        try await Self.open(states: [Self.connectingRestore]) { welcome in
+            try await Self.startRestore(welcome)
+            let record = BridgePendingRecord(
+                subject: BridgeMessage(
+                    key: "core.pending.subject.snapshot",
+                    args: []
+                ),
+                reason: BridgePendingReason(
+                    key: "core.pending.reason.storage",
+                    detail: "the storage refused the request",
+                    causes: []
+                )
+            )
+            welcome.host.moveBootstrap(
+                to: BridgeBootstrapState(
+                    status: .pending(records: [record]),
+                    cancellable: true
+                )
+            )
+            try await welcome.settle {
+                try welcome.control("Details") != nil
+            }
+            let words = try welcome.words()
+            #expect(
+                words.contains("A copy of the library in the cloud"),
+                "\(words)"
+            )
+            #expect(words.contains("Cloud request failed"), "\(words)")
+        }
+    }
+
+    @Test(
+        "An unfinished join goes on as the first screen shows, before an unfinished restore"
+    )
+    func anUnfinishedJoinResumesOnTheFirstShowing() async throws {
+        try await Self.open(
+            states: [Codes.waiting],
+            prepare: Self.aJoinAndARestoreUnderWay,
+            firstScreen: Codes.confirmation
+        ) { welcome in
+            let words = try welcome.words()
+            #expect(
+                words.contains("Tell \(Codes.inviter) this code"),
+                "\(words)"
+            )
+            #expect(welcome.calls("resumeJoin") == [Codes.libraryName])
+            #expect(welcome.calls("resumeRestore").isEmpty)
+        }
+    }
+
+    @Test(
+        "Discarding a join that can't be read lists what is under way again and goes on with the next join"
+    )
+    func discardingADamagedInstallationListsWhatIsUnderWayAgain() async throws {
+        try await Self.open(
+            states: [Codes.waiting],
+            prepare: Self.anUnreadableJoinBeforeAnother,
+            firstScreen: "Unfinished join that cannot be read"
+        ) { welcome in
+            try await welcome.withKeyFocus {
+                try welcome.press("Discard…")
+                try await welcome.settle {
+                    welcome.window.attachedSheet != nil
+                }
+                try await welcome.countPress(
+                    .welcomeCode(.discardUnreadableInstallation),
+                    "Discard"
+                ) {
+                    try welcome.words().contains(Codes.confirmation)
+                }
+            }
+            #expect(
+                welcome.calls("discardUnfinishedInstallation") == [
+                    "damaged-library"
+                ]
+            )
+            #expect(welcome.calls("resumeJoin") == [Codes.libraryName])
+        }
+    }
+
+    @Test("OK on a resumed join whose invite ended returns to the first screen")
+    func okOnAnEndedResumedJoinReturnsToTheFirstScreen() async throws {
+        try await Self.open(
+            ends: true,
+            prepare: Self.aJoinUnderWay,
+            firstScreen: "OK"
+        ) { welcome in
+            #expect(try welcome.words().contains("This invite has ended"))
+            try await welcome.withKeyFocus {
+                try await welcome.countPress(
+                    .welcomeCode(.leaveEndedResumedJoin),
+                    "OK"
+                ) {
+                    try welcome.control("Create new library…") != nil
+                }
+            }
+            #expect(try welcome.control("Continue") == nil)
+            #expect(welcome.window.attachedSheet == nil)
+        }
+    }
+
+    @Test(
+        "OK on an ended invite typed after a resumed restore returns to Enter code"
+    )
+    func okOnAnInviteTypedAfterAResumedRestoreShowsEnterCode() async throws {
+        try await Self.open(
+            states: [Self.connectingRestore],
+            prepare: Self.aRestoreUnderWayThatFails,
+            firstScreen: "Connecting…"
+        ) { welcome in
+            #expect(welcome.calls("resumeRestore") == ["library-1"])
+            // The restore that fails brings up the Enter code sheet, which
+            // takes the keyboard.
+            try await welcome.withKeyFocus {
+                try #require(
+                    welcome.host.line.handOnHeld(call: "resumeRestore")
+                )
+                try await welcome.settle {
+                    welcome.window.attachedSheet?.isKeyWindow == true
+                }
+            }
+            welcome.host.bootstrapError.change { $0 = nil }
+            welcome.host.bootstrapResult.change { $0 = .declined }
+            try await welcome.withKeyFocus {
+                try await Self.type(Codes.inviteCode, into: welcome)
+                try await Self.nameOnTheInvite(welcome)
+                try welcome.press("Join")
+                try await welcome.settle { try welcome.control("OK") != nil }
+                try await welcome.countPress(
+                    .welcomeCode(.acknowledgeEndedInvite),
+                    "OK"
+                ) {
+                    try welcome.control("Continue")?.enabled == false
+                }
+                #expect(welcome.codeEditor()?.string == "")
+            }
+        }
+    }
+}
+
+extension WelcomeCodeInteractionTests {
+    private static func aJoinUnderWay(_ host: WelcomeHost) {
+        host.unfinished.joins.change { $0 = [FakeUnfinishedJoin()] }
+    }
+
+    /// A join and a restore under way, the join's call held.
+    private static func aJoinAndARestoreUnderWay(_ host: WelcomeHost) {
+        aJoinUnderWay(host)
+        host.unfinished.restores.change { $0 = [FakeUnfinishedRestore()] }
+        host.line.hold(call: "resumeJoin")
+    }
+
+    /// A join that can't be read, listed before one that can, whose call is
+    /// held.
+    private static func anUnreadableJoinBeforeAnother(_ host: WelcomeHost) {
+        host.unfinished.unreadableInstallation.change {
+            $0 = "damaged-library"
+        }
+        aJoinUnderWay(host)
+        host.line.hold(call: "resumeJoin")
+    }
+
+    /// A restore under way, whose held call fails once handed on.
+    private static func aRestoreUnderWayThatFails(_ host: WelcomeHost) {
+        host.unfinished.restores.change { $0 = [FakeUnfinishedRestore()] }
+        host.bootstrapError.change {
+            $0 = .Diagnostic(category: .network, detail: "offline")
+        }
+        host.line.hold(call: "resumeRestore")
+    }
+
     /// Opens the Enter code sheet and types `code` in it.
     private static func enter(_ code: String, into welcome: WelcomeWindow)
         async throws
     {
         try await welcome.openCodeSheet()
+        try await type(code, into: welcome)
+    }
+
+    /// Types `code` in the open Enter code sheet.
+    private static func type(_ code: String, into welcome: WelcomeWindow)
+        async throws
+    {
         try welcome.type(code)
         try await welcome.settle {
             try welcome.control("Continue")?.enabled == true
         }
     }
 
+    /// Enters the restore code and continues, to the restore that runs until
+    /// the test hands its answer on.
+    private static func startRestore(_ welcome: WelcomeWindow) async throws {
+        welcome.host.line.hold(call: "restoreFromCode")
+        try await welcome.withKeyFocus {
+            try await enter(Codes.restoreCode, into: welcome)
+            try welcome.press("Continue")
+            try await welcome.settle {
+                welcome.window.attachedSheet == nil
+                    && !welcome.calls("restoreFromCode").isEmpty
+            }
+        }
+    }
+
+    /// The step of a restore that has downloaded `done` of 100 units.
+    private static func downloading(_ done: UInt64) -> BridgeBootstrapStep {
+        .loading(
+            progress: BridgeLoadProgress(
+                step: .streamingLibrary,
+                key: "core.library.load_step.streaming_library",
+                done: done,
+                total: 100,
+                fraction: Double(done) / 100
+            )
+        )
+    }
+
+    /// The bar of the running restore.
+    private static func restoreBar(_ welcome: WelcomeWindow)
+        -> ProgressTrackNSView?
+    {
+        welcome.window.contentView.flatMap {
+            SnapshotTestSupport.descendants(of: $0)
+                .compactMap { $0 as? ProgressTrackNSView }
+                .first
+        }
+    }
+
     /// Continues on the invite's code and types the person's name.
     private static func askName(_ welcome: WelcomeWindow) async throws {
         try await enter(Codes.inviteCode, into: welcome)
+        try await nameOnTheInvite(welcome)
+    }
+
+    /// Continues on the typed invite and types the person's name.
+    private static func nameOnTheInvite(_ welcome: WelcomeWindow) async throws {
         try welcome.press("Continue")
         try await welcome.settle { try welcome.control("Join") != nil }
         try await welcome.fill("Your name", "Ines")
@@ -631,13 +879,17 @@ extension WelcomeCodeInteractionTests {
     /// The welcome over a core that reads the fixture's codes and keeps the
     /// saved code of Studio when `savedCodes`. A restore or join says
     /// `states`, then hands the app a library when `opens`, or ends without
-    /// letting this Mac in when `ends`.
+    /// letting this Mac in when `ends`. `prepare` sets what else core holds
+    /// at launch, and `firstScreen` what the window says first when it does
+    /// not show the first screen (`WelcomeWindow.with`).
     private static func open(
         opens: Bool = false,
         ends: Bool = false,
         states: [BridgeBootstrapState] = [],
         savedCodes: Bool = false,
         scannerCamera: @escaping ScannerCamera = { _ in .unavailable },
+        prepare: (WelcomeHost) -> Void = { _ in },
+        firstScreen: String? = nil,
         _ body: (WelcomeWindow) async throws -> Void
     ) async throws {
         try await WelcomeWindow.with(
@@ -659,7 +911,9 @@ extension WelcomeCodeInteractionTests {
                         $0 = [.readable(code: FakeSavedRestoreCode())]
                     }
                 }
+                prepare(host)
             },
+            firstScreen: firstScreen,
             body
         )
     }

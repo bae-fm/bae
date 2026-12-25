@@ -1,6 +1,6 @@
 import BaeKitViews
 
-/// Both Sign in again presses replace a failed reset's notice with the same
+/// Each Sign in again press replaces a failed reset's screen with the same
 /// screens: resetting, which says that it signs in, opening, then the
 /// library.
 extension WorkBudgets {
@@ -53,6 +53,17 @@ extension WorkBudgets {
 
     static let signInAgainOnWelcomeExceptions = exceptions(
         of: .signInAgainOnWelcome,
+        signInAgainBodies
+    )
+
+    static let signInAgainOnUnfinishedResetTurns = TurnException(
+        interaction: .welcomeRecovery(.signInAgain),
+        turns: 6,
+        reason: signInAgainReason
+    )
+
+    static let signInAgainOnUnfinishedResetExceptions = exceptions(
+        of: .welcomeRecovery(.signInAgain),
         signInAgainBodies
     )
 }

@@ -91,8 +91,13 @@ struct FakeBridgeHostTests {
             processExitsWith: .signal(SIGTRAP),
             observing: [\.standardErrorContent]
         ) {
-            try await FakeBridgeHost()
-                .discardUnfinishedInstallation(libraryId: "lib-01")
+            FakeBridgeHost()
+                .setOauthClients(
+                    clients: BridgeOAuthClients(
+                        dropboxAppKey: nil,
+                        onedriveClientId: nil
+                    )
+                )
         }
         let exit = try #require(result)
         let message = try #require(
@@ -100,7 +105,7 @@ struct FakeBridgeHostTests {
         )
         #expect(
             message.contains(
-                "a handle-less FakeBridgeHost reached core from discardUnfinishedInstallation(libraryId:)"
+                "a handle-less FakeBridgeHost reached core from setOauthClients(clients:)"
             )
         )
     }

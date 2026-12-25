@@ -193,19 +193,6 @@
             historyReads.count(of: list)
         }
 
-        /// Changes History's plays to `plays`, newest first, which its open
-        /// reads then owe.
-        public func publishHistory(_ plays: [BridgeHistoryPlay]) {
-            historyReads.publish(plays)
-        }
-
-        /// Fails History's reads of the plays with `plays` and of their count
-        /// with `count`, or has them answer again where one is nil. An open
-        /// read answers so only from the next `publishHistory`.
-        public func failHistory(plays: BridgeError?, count: BridgeError?) {
-            historyReads.fail(plays: plays, count: count)
-        }
-
         public override func albums() -> BridgeAlbums { requiredAlbumArea }
 
         #if os(macOS)
@@ -249,6 +236,8 @@
 
         /// The closing the last `removeLibrary` call received.
         public let removalClosing = Recorded<BridgeLibraryClosing?>(nil)
+        /// What the removal fails with, when a test sets it.
+        public let removalError = Recorded<BridgeError?>(nil)
 
         /// The removal of this library, which leaves it out of the host's
         /// listing.
@@ -257,6 +246,7 @@
         ) async throws -> BridgeLibraryRemoval {
             removalClosing.change { $0 = closing }
             return try await line.call("removeLibrary", libraryId) {
+                if let error = removalError.value { throw error }
                 removed()
                 return .removed
             }
@@ -331,6 +321,19 @@
     }
 
     extension FakeAppHandle {
+        /// Changes History's plays to `plays`, newest first, which its open
+        /// reads then owe.
+        public func publishHistory(_ plays: [BridgeHistoryPlay]) {
+            historyReads.publish(plays)
+        }
+
+        /// Fails History's reads of the plays with `plays` and of their count
+        /// with `count`, or has them answer again where one is nil. An open
+        /// read answers so only from the next `publishHistory`.
+        public func failHistory(plays: BridgeError?, count: BridgeError?) {
+            historyReads.fail(plays: plays, count: count)
+        }
+
         /// The album area, which a test that reads albums gives its rows.
         private var requiredAlbumArea: FakeAlbums {
             guard let albumArea else {
