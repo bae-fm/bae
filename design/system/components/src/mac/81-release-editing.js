@@ -3,15 +3,9 @@
     var mac = P === MAC;
     // The release a folder holds, as the import pane shows it beside its cover: the title (`placeholder` when the draft has none yet, in secondary text), the artist, then the release lines: the edition line (`edition`), the copy line (`copy`) and the audio line (`audio`, written with plain spaces and hyphens, as VoiceOver speaks it; the component draws it with no-break ones, as the app does, and gives the plain words as the line's aria-label).
     function ImportReleaseSummary(props) {
-      var stack = useStackFit(), fit = stack.fit('title');
       var title = props.placeholder ? 'Album title' : props.title;
-      var titleClass = cx('bae-m-isummary-title', props.placeholder && 'bae-muted');
       return h('div', { className: 'bae-m-isummary' },
-        // A title cut as CSS cuts it keeps a space before the ellipsis, which GPUI drops.
-        P.trimsEndCut
-          ? h('div', { ref: stack.ref, 'data-stack': true, className: titleClass },
-            h('span', { 'data-cut': 'tail', 'data-cut-trim': true, 'data-key': 'title', style: { display: 'block', overflow: 'hidden', whiteSpace: 'pre', width: fit ? fit.width : null } }, h(CutWords, { text: title, cut: fit && fit.cut })))
-          : h('div', { className: titleClass }, title),
+        h('div', { className: cx('bae-m-isummary-title', props.placeholder && 'bae-muted') }, title),
         props.artist ? h('div', { className: 'bae-m-isummary-artist' }, props.artist) : null,
         props.edition ? h('div', { className: 'bae-m-isummary-facts' }, props.edition) : null,
         props.copy ? h('div', { className: 'bae-m-isummary-audio' }, props.copy) : null,
