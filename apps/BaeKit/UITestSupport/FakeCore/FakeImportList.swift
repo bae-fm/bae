@@ -49,6 +49,7 @@
             private let countReads =
                 CallLog<(BridgeImportListRequest, FakeImportListCount)>()
             private let selectionReads = CallLog<FakeImportSelection>()
+            private let filterReads = CallLog<FakeImportFilterEntries>()
 
             public init(line: OwedAnswers) {
                 self.line = line
@@ -187,7 +188,15 @@
                 line.record("importList.subscribeFilterEntries")
                 let read = FakeImportFilterEntries(line: line)
                 read.values.owe(fixture.value?.entries ?? [])
+                filterReads.record(read)
                 return read
+            }
+
+            /// Owes `entries` to each read of Found's filter entries.
+            public func publishFilterEntries(
+                _ entries: [BridgePendingFilterEntry]
+            ) {
+                for read in filterReads.all { read.values.owe(entries) }
             }
 
             public override func subscribeSelection()

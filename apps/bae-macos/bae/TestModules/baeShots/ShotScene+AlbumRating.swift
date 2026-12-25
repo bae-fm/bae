@@ -242,10 +242,9 @@ extension ShotScene {
         top: CGFloat
     ) -> some View {
         let lines = entries.lazy.compactMap { entry -> [MacMenuEntry]? in
-            guard case .submenu(title, let items, _) = entry else {
-                return nil
-            }
-            return items
+            guard case .submenu(let submenu) = entry, submenu.title == title
+            else { return nil }
+            return submenu.content
         }
         guard let items = lines.first else {
             preconditionFailure("the track's menu has a \(title) submenu")
@@ -289,14 +288,14 @@ extension ShotScene {
     /// The lines of the album menu's Rate submenu.
     private static func rateSubmenu(_ album: AlbumDetail) -> [MacMenuEntry] {
         guard case .stars(let mine, let raters) = album.rating,
-            case .submenu(_, let items, _) = RateMenu(
+            case .submenu(let rate) = RateMenu(
                 stars: mine,
                 raters: raters,
                 onRate: { _ in }
             )
             .entries.first
         else { return [] }
-        return items
+        return rate.content
     }
 
     /// The board's four playlists as Add to playlist lists them.

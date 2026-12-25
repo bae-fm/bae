@@ -2614,9 +2614,10 @@ says *Reading…* and lists no folder. On a Mac, Windows or Linux, the menu's
 Filter section says *Reading…* until the filter's entries have loaded. The scan
 indicator lists each folder bae is scanning, with how many folders the scan has
 stored so far. Each folder's line in the menu offers *Refresh*, *Reveal in
-Finder* (*Show in file manager* on Windows and Linux) and *Remove folder*. On
-Windows and Linux an open menu shows the folders, their scan states and the
-filter's counts as they change.
+Finder* (*Show in file manager* on Windows and Linux) and *Remove folder*. On a
+Mac, Windows or Linux an open menu shows the folders, their scan states and the
+filter's counts as they change, and an open folder's submenu stays open while
+the folder is in the menu.
 
 On a Mac, Windows or Linux, when a folder's scan failed or bae is not watching
 it, the import list's menu button shows a red mark, and so does the folder's

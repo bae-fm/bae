@@ -11,7 +11,7 @@ import BaeKit
         case header(String)
         /// A sentence in body type that wraps, which chooses nothing.
         case note(String)
-        case submenu(String, [MacMenuEntry], MacMenuAccessory?)
+        case submenu(MacMenuSubmenu)
 
         /// Whether the highlight can rest on this line.
         var isChoosable: Bool {
@@ -25,7 +25,17 @@ import BaeKit
         public var title: String? {
             switch self {
             case .item(let item): item.title
-            case .submenu(let title, _, _): title
+            case .submenu(let submenu): submenu.title
+            case .divider, .header, .note: nil
+            }
+        }
+
+        /// What tells the line from the others as an open menu takes new
+        /// lines; `nil` for a line the highlight never rests on.
+        var id: AnyHashable? {
+            switch self {
+            case .item(let item): item.id
+            case .submenu(let submenu): submenu.id
             case .divider, .header, .note: nil
             }
         }
@@ -111,6 +121,9 @@ import BaeKit
         /// What the item says, and what accessibility reads when the item
         /// draws an image in its place.
         public let title: String
+        /// What tells the item from the others as an open menu takes new
+        /// lines: its title, unless the title changes while the item stays.
+        public let id: AnyHashable
         /// What the menu draws in place of the title, such as a rating's
         /// stars; `nil` draws the title.
         public let image: AnyView?
@@ -139,12 +152,14 @@ import BaeKit
         /// A title that is a name or a value, shown as it is.
         public init(
             verbatim title: String,
+            id: AnyHashable? = nil,
             checked: Bool = false,
             disabled: Bool = false,
             detail: MacMenuDetail? = nil,
             action: @escaping () -> Void
         ) {
             self.title = title
+            self.id = id ?? AnyHashable(title)
             self.image = nil
             self.isChecked = checked
             self.isDisabled = disabled
@@ -161,6 +176,7 @@ import BaeKit
             action: @escaping () -> Void
         ) {
             self.title = String(localized: title)
+            self.id = AnyHashable(self.title)
             self.image = AnyView(image)
             self.isChecked = checked
             self.isDisabled = false
@@ -182,6 +198,7 @@ import BaeKit
 
         private init(title: String, image: AnyView, isDisabled: Bool) {
             self.title = title
+            self.id = AnyHashable(title)
             self.image = image
             self.isChecked = false
             self.isDisabled = isDisabled
@@ -228,9 +245,13 @@ import BaeKit
 
     /// A line that opens more items to its side.
     public struct MacMenuSubmenu: MacMenuPart {
-        let title: String
-        let accessory: MacMenuAccessory?
-        let content: [MacMenuEntry]
+        public let title: String
+        /// What tells the submenu from the others as an open menu takes new
+        /// lines, so that an open one stays open: its title, unless two can
+        /// share a title.
+        public let id: AnyHashable
+        public let accessory: MacMenuAccessory?
+        public let content: [MacMenuEntry]
 
         public init(
             _ title: LocalizedStringResource,
@@ -244,17 +265,17 @@ import BaeKit
 
         public init(
             verbatim title: String,
+            id: AnyHashable? = nil,
             accessory: MacMenuAccessory? = nil,
             @MacMenuBuilder content: () -> [MacMenuEntry]
         ) {
             self.title = title
+            self.id = id ?? AnyHashable(title)
             self.accessory = accessory
             self.content = content()
         }
 
-        public var entries: [MacMenuEntry] {
-            [.submenu(title, content, accessory)]
-        }
+        public var entries: [MacMenuEntry] { [.submenu(self)] }
     }
 
     @resultBuilder
@@ -390,6 +411,7 @@ import BaeKit
                         .item(
                             MacMenuItem(
                                 verbatim: option.title,
+                                id: option.value,
                                 checked: isChosen,
                                 disabled: option.isDisabled,
                                 detail: option.detail

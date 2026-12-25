@@ -25,7 +25,7 @@ struct MacLibraryAvatarMenuTests {
             case .divider: "—"
             case .header(let title): title
             case .note(let words): words
-            case .submenu(let title, _, _): title
+            case .submenu(let submenu): submenu.title
             }
         }
     }

@@ -35,7 +35,7 @@ extension ShotScene {
         // The Downloads line, after the Music line that ends the Folders
         // heading's first two lines.
         let downloads = 17
-        guard case .submenu(_, let folderLines, _) = lines[downloads] else {
+        guard case .submenu(let folder) = lines[downloads] else {
             preconditionFailure("the menu's line \(downloads) is a folder's")
         }
         return ShotStage(
@@ -44,7 +44,7 @@ extension ShotScene {
                 MacMenuInPlace({ lines }, highlighted: downloads)
                     .padding(.leading, 250)
                     .padding(.top, 132)
-                MacMenuInPlace({ folderLines })
+                MacMenuInPlace({ folder.content })
                     .padding(.leading, 474)
                     .padding(.top, 508)
             },

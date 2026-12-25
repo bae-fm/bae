@@ -15,7 +15,7 @@ import Testing
 @MainActor
 enum ImportListFixture {
     private nonisolated static let path = "/imports"
-    private static let watched = BridgeWatchedFolder(
+    static let watched = BridgeWatchedFolder(
         path: Data(path.utf8),
         pathText: path,
         name: "Imports"

@@ -131,8 +131,8 @@ struct MacMenuTests {
         case .divider: "-"
         case .header(let title): "#\(title)"
         case .note(let words): "\(words)"
-        case .submenu(let title, let inside, _):
-            ">\(title)[\(inside.map(describe).joined(separator: ","))]"
+        case .submenu(let submenu):
+            ">\(submenu.title)[\(submenu.content.map(describe).joined(separator: ","))]"
         }
     }
 }

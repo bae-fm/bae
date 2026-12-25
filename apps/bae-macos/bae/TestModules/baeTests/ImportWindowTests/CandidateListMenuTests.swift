@@ -79,10 +79,9 @@ struct CandidateListMenuTests {
     private func importsSubmenu(of controller: CandidateListMenuController)
         -> (lines: [MacMenuEntry], accessory: MacMenuAccessory?)?
     {
-        for case .submenu("Imports", let lines, let accessory)
-            in controller.entries
-        {
-            return (lines, accessory)
+        for case .submenu(let folder) in controller.entries
+        where folder.title == "Imports" {
+            return (folder.content, folder.accessory)
         }
         return nil
     }

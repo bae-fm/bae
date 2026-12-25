@@ -24,6 +24,7 @@ bae_swift_test_library(
         "ImportSelectionInteractionTests+Single.swift",
         "ImportStandingRowTests.swift",
         "ImportWatchedFolderTests.swift",
+        "ImportWatchedFolderTests+OpenMenu.swift",
         "ImportWindowLeavingTests.swift",
         "MacImportBulkResizeTests.swift",
         "MacImportBulkTests.swift",

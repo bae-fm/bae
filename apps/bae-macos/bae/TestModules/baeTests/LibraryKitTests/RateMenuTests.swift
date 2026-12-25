@@ -10,16 +10,12 @@ struct RateMenuTests {
         onRate: @escaping (BridgeStars?) -> Void = { _ in }
     ) throws -> [MacMenuEntry] {
         let entries = RateMenu(stars: stars, onRate: onRate).entries
-        guard
-            case .submenu(let title, let items, _) = try #require(
-                entries.first
-            )
-        else {
+        guard case .submenu(let rate) = try #require(entries.first) else {
             Issue.record("Rate is not a submenu")
             return []
         }
-        #expect(title == "Rate")
-        return items
+        #expect(rate.title == "Rate")
+        return rate.content
     }
 
     @Test(
@@ -64,15 +60,15 @@ struct RateMenuTests {
         )
         .entries
         guard
-            case .submenu(_, let items, _) = try #require(entries.first),
-            case .item(let line) = try #require(items.first)
+            case .submenu(let rate) = try #require(entries.first),
+            case .item(let line) = try #require(rate.content.first)
         else {
             Issue.record("Rate is not a submenu led by a line")
             return
         }
         #expect(line.title == "You · Ana rated it 5")
         #expect(line.isDisabled)
-        guard case .divider = items[1] else {
+        guard case .divider = rate.content[1] else {
             Issue.record("No divider under the line")
             return
         }

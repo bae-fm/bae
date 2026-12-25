@@ -5,7 +5,7 @@ import MacComponents
 import SwiftUI
 
 /// What the candidate list's menu shows.
-struct CandidateListMenuState {
+struct CandidateListMenuState: Equatable {
     /// Every watched root with where its scan stands and whether it is on a
     /// network volume, from core's folder scans. Core checks network volumes
     /// on a schedule, so the menu shows a change at the next check, not the
@@ -48,11 +48,9 @@ struct CandidateListMenuActions {
 /// The candidate list's menu: sort order, Found's filter, watched folders,
 /// and expanding or collapsing every folder group.
 ///
-/// Drawn by bae's menu, built from the state as it stands each time it
-/// opens. While it is open, a change to the filter's counts or to what can be
-/// chosen is shown in its lines where they stand, so the counts on screen are
-/// the list's latest and the menu stays open under the pointer. Everything
-/// else it shows is taken up the next time it opens.
+/// Drawn by bae's menu, built from the state as it stands. While it is open,
+/// a change of the state shows in its lines where they stand, and the menu and
+/// the folder's submenu the person opened stay open under the pointer.
 @MainActor
 final class CandidateListMenuController {
     private(set) var state: CandidateListMenuState
@@ -64,15 +62,12 @@ final class CandidateListMenuController {
         self.actions = actions
     }
 
-    /// Show `state`: an open menu takes the filter's entries at once, the
-    /// rest of it when the menu next opens.
+    /// Show `state`, which an open menu takes at once.
     func show(_ state: CandidateListMenuState) {
-        let before = filterLines(of: self.state)
+        guard state != self.state else { return }
         self.state = state
         guard let handle, handle.isOpen else { return }
-        if filterLines(of: state) != before {
-            handle.update(entries)
-        }
+        handle.update(entries)
     }
 
     /// Opens the menu under `view`.
@@ -89,23 +84,6 @@ final class CandidateListMenuController {
             appearance: appearance,
             layoutDirection: layoutDirection
         )
-    }
-
-    /// What Found's filter shows: each entry's words, whether it can be
-    /// chosen and whether it is the chosen one; `nil` until core sends the
-    /// entries.
-    private func filterLines(
-        of state: CandidateListMenuState
-    ) -> [String]? {
-        state.pendingFilterEntries?
-            .map { entry in
-                [
-                    entry.filter.label(count: entry.count),
-                    String(state.pendingFilterApplies && entry.selectable),
-                    String(entry.filter == state.pendingFilter),
-                ]
-                .joined(separator: "|")
-            }
     }
 
     // MARK: Building
@@ -183,6 +161,7 @@ final class CandidateListMenuController {
         return .item(
             MacMenuItem(
                 verbatim: filter.label(count: entry.count),
+                id: filter,
                 checked: filter == state.pendingFilter,
                 disabled: !(state.pendingFilterApplies && entry.selectable)
             ) { [weak self] in
@@ -243,6 +222,7 @@ final class CandidateListMenuController {
         )
         let submenu = MacMenuSubmenu(
             verbatim: folder.folder.name,
+            id: folder.folder.path,
             accessory: accessory
         ) {
             MacMenuItem(
@@ -261,7 +241,7 @@ final class CandidateListMenuController {
                 self?.actions.onRemoveFolder(folder.folder.path)
             }
         }
-        return submenu.entries[0]
+        return .submenu(submenu)
     }
 
     /// The tooltip line saying how a network folder is checked.

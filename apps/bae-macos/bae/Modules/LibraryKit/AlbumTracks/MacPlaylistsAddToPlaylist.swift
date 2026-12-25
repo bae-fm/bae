@@ -24,7 +24,7 @@ struct MacPlaylistsAddToPlaylist: MacMenuPart {
         case .offered(let targets, let targetsEmpty):
             items = playlists(targets, targetsEmpty: targetsEmpty)
         }
-        return [.submenu(String(localized: "Add to playlist"), items, nil)]
+        return MacMenuSubmenu("Add to playlist") { items }.entries
     }
 
     /// Each playlist of `targets`, then New playlist….

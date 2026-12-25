@@ -325,13 +325,10 @@ extension MacMenuAccessibilityTests {
 
     /// A line that opens a submenu of one line.
     private static var linesWithSubmenu: [MacMenuEntry] {
-        [
-            .submenu(
-                "More",
-                [.item(MacMenuItem(verbatim: "Inside") {})],
-                nil
-            )
-        ]
+        MacMenuSubmenu(verbatim: "More") {
+            MacMenuItem(verbatim: "Inside") {}
+        }
+        .entries
     }
 
     /// The face of the open menu that lists `title`, on the screen, inside

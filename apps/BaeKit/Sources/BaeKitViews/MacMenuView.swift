@@ -413,14 +413,14 @@ import BaeKit
                     disabled: item.isDisabled,
                     submenu: false
                 )
-            case .submenu(let title, _, let accessory):
+            case .submenu(let submenu):
                 row(
                     index,
-                    title: title,
+                    title: submenu.title,
                     checked: false,
                     disabled: false,
                     submenu: true,
-                    accessory: accessory
+                    accessory: submenu.accessory
                 )
             }
         }

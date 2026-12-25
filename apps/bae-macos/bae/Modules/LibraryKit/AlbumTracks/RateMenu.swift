@@ -51,6 +51,6 @@ public struct RateMenu: MacMenuPart {
                 }
             )
         )
-        return [.submenu(String(localized: "Rate"), items, nil)]
+        return MacMenuSubmenu("Rate") { items }.entries
     }
 }

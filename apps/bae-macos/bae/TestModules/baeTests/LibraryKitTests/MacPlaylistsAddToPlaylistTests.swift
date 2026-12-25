@@ -26,7 +26,7 @@ struct MacPlaylistsAddToPlaylistTests {
         entries.map {
             switch $0 {
             case .item(let item): item.title
-            case .submenu(let title, _, _): title
+            case .submenu(let submenu): submenu.title
             case .divider: "-"
             case .header(let title): title
             case .note(let words): words
@@ -109,10 +109,11 @@ struct MacPlaylistsAddToPlaylistTests {
         let menu = entries(offer(failing: read, with: failed)) {
             shown.append($0)
         }
-        guard case .submenu(_, let items, _) = menu.first else {
+        guard case .submenu(let submenu) = menu.first else {
             Issue.record("the first entry is the submenu")
             return
         }
+        let items = submenu.content
         #expect(
             titles(items) == ["Could not read your library", "Details…"]
         )
@@ -143,10 +144,11 @@ struct MacPlaylistsAddToPlaylistTests {
             onShowDetails: { _ in }
         )
 
-        guard case .submenu(_, let items, _) = menu.entries[0] else {
+        guard case .submenu(let submenu) = menu.entries[0] else {
             Issue.record("the first entry is the submenu")
             return
         }
+        let items = submenu.content
         #expect(
             titles(items) == ["Late night", "Running", "-", "New playlist…"]
         )
@@ -167,10 +169,11 @@ struct MacPlaylistsAddToPlaylistTests {
             onNewPlaylist: {},
             onShowDetails: { _ in }
         )
-        guard case .submenu(_, let items, _) = menu.entries[0] else {
+        guard case .submenu(let submenu) = menu.entries[0] else {
             Issue.record("the first entry is the submenu")
             return
         }
+        let items = submenu.content
         #expect(titles(items) == ["New playlist…"])
     }
 }
