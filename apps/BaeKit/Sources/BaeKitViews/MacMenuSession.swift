@@ -8,26 +8,6 @@ import BaeKitConcurrency
 
     private let menuLog = Logger.bae("menu")
 
-    /// What a menu takes from where it opens: the tone and accent it draws
-    /// in, its layout direction, and what the view that opens it installs on
-    /// its content (`HostedWork`). Code that draws with AppKit opens a menu
-    /// from no SwiftUI view, and its menus install nothing.
-    struct MacMenuOrigin {
-        let appearance: HostedAppearance
-        let layoutDirection: LayoutDirection
-        let hosting: @MainActor (AnyView) -> AnyView
-
-        init(
-            appearance: HostedAppearance,
-            layoutDirection: LayoutDirection,
-            hosting: @escaping @MainActor (AnyView) -> AnyView
-        ) {
-            self.appearance = appearance
-            self.layoutDirection = layoutDirection
-            self.hosting = hosting
-        }
-    }
-
     /// A borderless panel. The root panel can take the keyboard when its
     /// parent does not have it.
     private final class MacMenuPanel: MacTransientPanel {
