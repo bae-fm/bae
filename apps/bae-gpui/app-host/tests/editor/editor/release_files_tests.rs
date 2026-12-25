@@ -18,7 +18,10 @@ use gpui::{
     Render, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
-use super::host::{opening, EditorHost, PartSetup};
+use super::{
+    host::{opening, EditorHost, PartSetup},
+    release_editor_interaction_tests_pressing::field_values,
+};
 use crate::component_window::ComponentWindow;
 
 /// What the list's actions ran, in order.
@@ -210,12 +213,10 @@ async fn a_damaged_pictures_row_reads_why_and_its_size(_cx: &mut TestAppContext)
     let mut scan = file("scan.png", BridgeMappingRole::DamagedImage);
     scan.size = 6_000;
     let mut fixture = open(vec![scan], Files::skipped_folder).await;
-    fixture.input.activate_accessibility();
-    fixture.app.settle().unwrap();
+    let texts = field_values(&mut fixture);
+    assert_eq!(texts, ["Files", "scan.png", "Damaged image, not used as artwork", "6 KB"]);
     let read = fixture.input.read_in_order();
     assert!(!read.iter().any(|node| node["aria"]["role"] == "Button"), "{read:?}");
-    let texts: Vec<_> = read.iter().filter_map(|node| node["aria"]["value"].as_str()).collect();
-    assert_eq!(texts, ["Files", "scan.png", "Damaged image, not used as artwork", "6 KB"]);
     fixture.finish();
 }
 
