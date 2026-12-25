@@ -824,7 +824,7 @@ extension ImportPaneLookupTests {
 
     /// Types `text` over the field named `name` that shows `old`, which keeps
     /// the focus.
-    private static func type(
+    static func type(
         _ text: String,
         over old: String,
         of name: String,

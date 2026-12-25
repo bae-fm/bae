@@ -71,6 +71,13 @@ enum ImportPaneInteraction: Hashable {
     case importOverTextOfARemovedLabel
     /// Another write removes the label being typed in.
     case removeTheTypedLabel
+    /// Another write removes the track whose title is being typed.
+    case removeTheTypedTrack
+    /// Another write gives the row whose title is being typed other audio.
+    case changeTheAudioUnderATypedTitle
+    /// Another write removes the run above the track whose title is being
+    /// typed.
+    case removeRunAboveATypedTitle
     /// Another write removes the label above the one being typed in, which
     /// the person then leaves.
     case removeLabelAboveATypedOne

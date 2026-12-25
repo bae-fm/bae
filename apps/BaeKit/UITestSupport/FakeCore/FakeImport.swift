@@ -372,7 +372,7 @@
                     .changeTrack(trackId, change),
                     on: candidateKey,
                     calling: "import.changeCandidateTrack",
-                    ", \(trackId), \(change)"
+                    ", \(trackId), \(String(describing: file)), \(change)"
                 )
             }
 

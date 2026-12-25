@@ -22,19 +22,14 @@ struct MacImportTable: View {
         ScrollView(.horizontal) {
             VStack(spacing: 0) {
                 trackHeaderRow
-                ForEach(Array(sides.enumerated()), id: \.offset) {
-                    index,
-                    side in
-                    if !side.side.headingText.isEmpty {
-                        sideHeader(side.side.headingText, index: index)
-                    }
-                    ForEach(Array(side.runs.enumerated()), id: \.offset) {
-                        _,
-                        run in
-                        if case .sheet(let sheet, _) = run {
-                            sheetCaption(sheet)
-                        }
-                        ForEach(run.rows, id: \.track.id, content: trackRow)
+                ForEach(lines) { line in
+                    switch line.content {
+                    case .heading(let words, let first):
+                        sideHeader(words, first: first)
+                    case .caption(let sheet):
+                        sheetCaption(sheet)
+                    case .track(let row):
+                        trackRow(row)
                     }
                 }
             }
@@ -50,10 +45,50 @@ struct MacImportTable: View {
         .countsLayout(countsBody)
     }
 
-    private func sideHeader(_ text: String, index: Int) -> some View {
+    /// The lines under the column names, from the top. They are one list, so
+    /// that a track keeps its view, with the text typed in it and the focus,
+    /// when a line above it goes.
+    private var lines: [TableLine] {
+        var lines: [TableLine] = []
+        var captions: [String: Int] = [:]
+        for (place, side) in sides.enumerated() {
+            if !side.side.headingText.isEmpty {
+                lines.append(
+                    TableLine(
+                        id: .heading(side: place),
+                        content: .heading(
+                            side.side.headingText,
+                            first: place == 0
+                        )
+                    )
+                )
+            }
+            for run in side.runs {
+                if case .sheet(let sheet, _) = run {
+                    let nth = captions[sheet.sheetId, default: 0]
+                    captions[sheet.sheetId] = nth + 1
+                    lines.append(
+                        TableLine(
+                            id: .caption(sheet: sheet.sheetId, nth: nth),
+                            content: .caption(sheet)
+                        )
+                    )
+                }
+                lines += run.rows.map { row in
+                    TableLine(
+                        id: .track(row.track.id, audio: row.track.file),
+                        content: .track(row)
+                    )
+                }
+            }
+        }
+        return lines
+    }
+
+    private func sideHeader(_ text: String, first: Bool) -> some View {
         MacEyebrow(verbatim: text)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, index == 0 ? ThemeSpace.line : ThemeSpace.edge)
+            .padding(.top, first ? ThemeSpace.line : ThemeSpace.edge)
             .padding(.bottom, ThemeSpace.compact)
     }
 
@@ -90,6 +125,30 @@ struct MacImportTable: View {
     private func eyebrow(_ key: String) -> some View {
         MacEyebrow(verbatim: localizedCoreString(key))
     }
+}
+
+/// One line of the track table, under the identity that its view keeps from
+/// one answer to the next.
+private struct TableLine: Identifiable {
+    enum Identity: Hashable {
+        /// A side's heading, by the side's place in the table.
+        case heading(side: Int)
+        /// A sheet's caption. A sheet split across sides heads its tracks
+        /// again on the next one, so `nth` counts its captions from the top.
+        case caption(sheet: String, nth: Int)
+        /// A track, by its id and its audio together, as core finds it: an id
+        /// that now plays other audio names another row.
+        case track(String, audio: BridgeAudioFile?)
+    }
+
+    enum Content {
+        case heading(String, first: Bool)
+        case caption(BridgeSheetGroup)
+        case track(BridgeTrackTableRow)
+    }
+
+    let id: Identity
+    let content: Content
 }
 
 /// What the track table's controls do, as its host runs them.
