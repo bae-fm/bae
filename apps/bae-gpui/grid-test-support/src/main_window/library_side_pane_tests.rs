@@ -181,18 +181,6 @@ async fn a_far_scroll_during_the_motion_asks_for_rows_near_the_view(_cx: &mut Te
     let before = fixture.line.calls().len();
     fixture.scroll_before_answers(FAR);
     fixture.frame();
-    let asked: Vec<_> = fixture
-        .line
-        .calls()
-        .split_off(before)
-        .into_iter()
-        .filter(|call| call.name == "albums_list_view.set_visible")
-        .collect();
-    assert!(!asked.is_empty(), "the grid asked for no rows");
-    for call in asked {
-        let (first, last) = call.arguments.split_once(", ").expect("a first and a last row");
-        let rows: usize = last.parse::<usize>().unwrap() - first.parse::<usize>().unwrap() + 1;
-        assert!(rows <= 100, "the grid asked for rows {}", call.arguments);
-    }
+    fixture.assert_asked_for_at_most(before, 100);
     fixture.finish();
 }

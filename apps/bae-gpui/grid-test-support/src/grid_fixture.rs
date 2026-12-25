@@ -1,5 +1,6 @@
 //! The album grid in a test window, over a fake library's reads.
 
+mod asked_rows;
 mod covers;
 mod screen_reader;
 

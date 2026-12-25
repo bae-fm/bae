@@ -37,19 +37,7 @@ async fn pass(
     let built = shaped_cards(&fixture.work());
     assert!((1..=NEAR).contains(&built), "the grid built {built} cards");
     assert!(fixture.bounds(first_card).is_none());
-    let asked: Vec<_> = fixture
-        .line
-        .calls()
-        .split_off(before)
-        .into_iter()
-        .filter(|call| call.name == "albums_list_view.set_visible")
-        .collect();
-    assert!(!asked.is_empty(), "the grid asked for no rows");
-    for call in asked {
-        let (first, last) = call.arguments.split_once(", ").expect("a first and a last row");
-        let rows = last.parse::<usize>().unwrap() - first.parse::<usize>().unwrap() + 1;
-        assert!(rows <= NEAR, "the grid asked for rows {}", call.arguments);
-    }
+    fixture.assert_asked_for_at_most(before, NEAR);
     fixture.reveal("album-50001", None);
     let card = fixture.bounds(middle_card).expect("the open album's card is in view");
     let detail = fixture.bounds("album-detail").expect("a detail shows");
