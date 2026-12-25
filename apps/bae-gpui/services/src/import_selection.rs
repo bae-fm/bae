@@ -99,12 +99,6 @@ struct Command {
     _task: Task<()>,
 }
 
-enum SelectionResult {
-    Select(ImportKeys),
-    Combined(Vec<u8>),
-    Failures(BridgeCandidateAction, Vec<BridgeSelectionActionFailure>),
-}
-
 /// The keys the person keeps selected, including rows that move out of the list.
 pub struct ImportSelection {
     list: Rc<ImportListHandle>,
@@ -393,14 +387,14 @@ impl ImportSelection {
         cx: &mut Context<Self>,
     ) {
         let keys = self.byte_ordered_keys();
-        let then = move |result: Option<&SelectionResult>, cx: &mut App| {
-            if let Some(SelectionResult::Combined(release)) = result {
-                combined(release.clone(), cx);
+        let take = move |selection: &mut Self, release: Option<Vec<u8>>, cx: &mut Context<Self>| {
+            if let Some(release) = release {
+                selection.select_only([release.clone()].into(), cx);
+                combined(release, cx);
             }
         };
-        self.start(None, keys, before, then, cx, |list, request, keys| {
-            let command = (list.combine_selection)(request, keys);
-            Box::pin(async move { command.await.map(SelectionResult::Combined) })
+        self.start(None, keys, before, take, cx, |list, request, keys| {
+            (list.combine_selection)(request, keys)
         });
     }
 
@@ -417,17 +411,14 @@ impl ImportSelection {
             tracing::debug!("The release to keep as separate releases is no longer selected");
             return;
         }
-        self.start(
-            None,
-            vec![key],
-            before,
-            |_, _| {},
-            cx,
-            |list, request, keys| {
-                let command = (list.separate_selection)(request, keys);
-                Box::pin(async move { command.await.map(SelectionResult::Select) })
-            },
-        );
+        let take = |selection: &mut Self, releases: Option<ImportKeys>, cx: &mut Context<Self>| {
+            if let Some(releases) = releases {
+                selection.select_only(releases.into_iter().collect(), cx);
+            }
+        };
+        self.start(None, vec![key], before, take, cx, |list, request, keys| {
+            (list.separate_selection)(request, keys)
+        });
     }
 
     /// Runs `action` over the selected rows that offer it once `before` stores the field.
@@ -437,7 +428,7 @@ impl ImportSelection {
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
-        self.run_then(action, before, |_, _| {}, cx);
+        self.run_then(action, before, |_| {}, cx);
     }
 
     /// Does what [`Self::run`] does, and answers the keys of the rows core did not change once
@@ -451,15 +442,11 @@ impl ImportSelection {
     ) -> Task<Vec<Vec<u8>>> {
         let (answer, answered) = async_channel::bounded(1);
         let chosen = self.byte_ordered_keys();
-        let then = move |result: Option<&SelectionResult>, _: &mut App| {
-            let failed = match result {
+        let then = move |failures: Option<Vec<BridgeSelectionActionFailure>>| {
+            let failed = match failures {
                 None => chosen,
-                Some(SelectionResult::Failures(_, failures)) => {
-                    failures.iter().map(|failure| failure.candidate_key.clone()).collect()
-                }
-                Some(SelectionResult::Select(_) | SelectionResult::Combined(_)) => {
-                    tracing::error!("An action over the import list answered no failed rows");
-                    chosen
+                Some(failures) => {
+                    failures.into_iter().map(|failure| failure.candidate_key).collect()
                 }
             };
             if answer.try_send(failed).is_err() {
@@ -481,15 +468,20 @@ impl ImportSelection {
         &mut self,
         action: BridgeCandidateAction,
         before: Task<Result<(), FieldNotStored>>,
-        then: impl FnOnce(Option<&SelectionResult>, &mut App) + 'static,
+        then: impl FnOnce(Option<Vec<BridgeSelectionActionFailure>>) + 'static,
         cx: &mut Context<Self>,
     ) {
         let keys = self.byte_ordered_keys();
-        self.start(Some(action), keys, before, then, cx, move |list, request, keys| {
-            let command = (list.run_selection_action)(request, action, keys);
-            Box::pin(async move {
-                command.await.map(|failures| SelectionResult::Failures(action, failures))
-            })
+        let take = move |selection: &mut Self,
+                         failures: Option<Vec<BridgeSelectionActionFailure>>,
+                         cx: &mut Context<Self>| {
+            if let Some(failures) = &failures {
+                selection.show_failures(action, failures, cx);
+            }
+            then(failures);
+        };
+        self.start(Some(action), keys, before, take, cx, move |list, request, keys| {
+            (list.run_selection_action)(request, action, keys)
         });
     }
 
@@ -584,31 +576,27 @@ impl ImportSelection {
         (self.alert)(DisplayError { detail, ..DisplayError::new(line) }, cx);
     }
 
-    /// Asks core for what `run` answers once `before` stores the field. `then` takes what core
+    /// Asks core for what `run` answers once `before` stores the field. `take` gets what core
     /// answered, or `None` when core did not do it: another command runs, the list is not open,
     /// `before` refused it or the call failed. It does not run for a cancelled command.
-    fn start(
+    fn start<T: 'static>(
         &mut self,
         action: Option<BridgeCandidateAction>,
         keys: ImportKeys,
         before: Task<Result<(), FieldNotStored>>,
-        then: impl FnOnce(Option<&SelectionResult>, &mut App) + 'static,
+        take: impl FnOnce(&mut Self, Option<T>, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>,
-        run: impl FnOnce(
-            &ImportListHandle,
-            BridgeImportListRequest,
-            ImportKeys,
-        ) -> ImportAnswer<SelectionResult>,
+        run: impl FnOnce(&ImportListHandle, BridgeImportListRequest, ImportKeys) -> ImportAnswer<T>,
     ) {
         if self.command.is_some() {
-            then(None, cx);
+            take(self, None, cx);
             return;
         }
         let request = match self.request() {
             Ok(request) => request,
             Err(error) => {
                 (self.report)(error, cx);
-                then(None, cx);
+                take(self, None, cx);
                 return;
             }
         };
@@ -629,27 +617,14 @@ impl ImportSelection {
             move |selection, answer, cx| {
                 selection.command = None;
                 match answer {
-                    CommandAnswer::Returned(Some(Ok(result))) => {
-                        match &result {
-                            SelectionResult::Select(keys) => {
-                                selection.select_only(keys.iter().cloned().collect(), cx);
-                            }
-                            SelectionResult::Combined(release) => {
-                                selection.select_only([release.clone()].into(), cx);
-                            }
-                            SelectionResult::Failures(action, failures) => {
-                                selection.show_failures(*action, failures, cx);
-                            }
-                        }
-                        then(Some(&result), cx);
-                    }
-                    CommandAnswer::Returned(None) => then(None, cx),
+                    CommandAnswer::Returned(Some(Ok(result))) => take(selection, Some(result), cx),
+                    CommandAnswer::Returned(None) => take(selection, None, cx),
                     CommandAnswer::Returned(Some(Err(
                         BridgeError::Cancelled | BridgeError::ShuttingDown,
                     ))) => {}
                     CommandAnswer::Returned(Some(Err(error))) | CommandAnswer::Failed(error) => {
                         (selection.report)(error, cx);
-                        then(None, cx);
+                        take(selection, None, cx);
                     }
                 }
                 cx.notify();
