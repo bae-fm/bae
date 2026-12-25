@@ -303,13 +303,69 @@ extension AlbumLeavesTheListTests {
         "An album that two artists share keeps both cards while a read of the list has failed"
     )
     func aSharedAlbumKeepsBothCardsAfterAFailedRead() async throws {
-        let first = (1...7).map { Self.row($0) }
-        let second = (7...20).map { Self.row($0) }
+        try await Self.withASharedAlbum { run in
+            var steps = 0
+            while Self.sharedCards(in: run).count < 2, steps < 30 {
+                try await run.scroll(by: 100)
+                steps += 1
+            }
+            try await run.settled("core to place the card on top")
+            try #require(Self.sharedCards(in: run).count == 2)
+
+            try await Self.addAnAlbumAfterAFailedRead(run)
+
+            let cards = Self.sharedCards(in: run)
+            #expect(
+                cards.keys.sorted() == [
+                    "album(\"\(Self.shared.album.id)\", "
+                        + #"sectionId: Optional("artist-1"))"#,
+                    "album(\"\(Self.shared.album.id)\", "
+                        + #"sectionId: Optional("artist-2"))"#,
+                ]
+            )
+            let origins = cards.values.map(\.origin)
+            #expect(Set(origins.map { "\($0)" }).count == 2)
+        }
+    }
+
+    @Test(
+        "A shared album's detail stays with the card it was opened from while a read of the list has failed"
+    )
+    func aSharedAlbumsDetailKeepsItsCardAfterAFailedRead() async throws {
+        try await Self.withASharedAlbum { run in
+            let title = Self.shared.album.title
+            var steps = 0
+            while run.recording.card(title) == nil, steps < 30 {
+                try await run.scroll(by: 100)
+                steps += 1
+            }
+            // The first of the two cards on screen is artist-1's.
+            try await run.clickAndSettle(card: title, then: .open)
+
+            try await Self.addAnAlbumAfterAFailedRead(run)
+
+            // The added album moved the card down a row.
+            try await run.scroll(by: 300)
+            try await run.clickAndSettle(card: title, then: .closed)
+        }
+    }
+
+    /// The page of the album that both artists share.
+    private static var shared: FakeAlbumPage {
+        FakeAlbumPage.album(number: 7, tracks: 4, hasCover: false)
+    }
+
+    /// A grid grouped by artist where artist-1 has albums 1 to 6 and the
+    /// shared album, and artist-2 the shared album and albums 8 to 20.
+    private static func withASharedAlbum(
+        _ body: (GridWindow) async throws -> Void
+    ) async throws {
         let handle = FakeAppHandle(
-            albumRows: first + second,
+            albumRows: firstArtistsRows + secondArtistsRows,
+            albumPages: [shared],
             albumSections: [
-                Self.section("1", firstPosition: 0, albumCount: 7),
-                Self.section("2", firstPosition: 7, albumCount: 14),
+                section("1", firstPosition: 0, albumCount: 7),
+                section("2", firstPosition: 7, albumCount: 14),
             ],
             albumChange: .list
         )
@@ -320,38 +376,36 @@ extension AlbumLeavesTheListTests {
             minimumCardRows: 1
         ) { run in
             try await run.groupByArtist()
-            var steps = 0
-            while Self.cardsOnScreen(of: 7, in: run).count < 2, steps < 30 {
-                try await run.scroll(by: 100)
-                steps += 1
-            }
-            try await run.settled("core to place the card on top")
-            try #require(Self.cardsOnScreen(of: 7, in: run).count == 2)
-
-            let albums = try #require(run.handle.albumArea)
-            albums.failListCounts(
-                BridgeError.Diagnostic(category: .database, detail: "locked")
-            )
-            try await run.handOn(read: "AlbumsListCountSubscription")
-            albums.changeList(
-                rows: [Self.row(100)] + first + second,
-                sections: [
-                    Self.section("1", firstPosition: 0, albumCount: 8),
-                    Self.section("2", firstPosition: 8, albumCount: 14),
-                ]
-            )
-            try await run.handOn(read: "AlbumsListViewSubscription")
-
-            let cards = Self.cardsOnScreen(of: 7, in: run)
-            #expect(
-                cards.keys.sorted() == [
-                    #"album("leaving-7", sectionId: Optional("artist-1"))"#,
-                    #"album("leaving-7", sectionId: Optional("artist-2"))"#,
-                ]
-            )
-            let origins = cards.values.map(\.origin)
-            #expect(Set(origins.map { "\($0)" }).count == 2)
+            try await body(run)
         }
+    }
+
+    private static var firstArtistsRows: [BridgeAlbumAppearance] {
+        (1...6).map { row($0) } + [shared.appearance]
+    }
+
+    private static var secondArtistsRows: [BridgeAlbumAppearance] {
+        [shared.appearance] + (8...20).map { row($0) }
+    }
+
+    /// Fails the list's count, adds an album at the start of artist-1, and
+    /// hands on the list's window alone.
+    private static func addAnAlbumAfterAFailedRead(
+        _ run: GridWindow
+    ) async throws {
+        let albums = try #require(run.handle.albumArea)
+        albums.failListCounts(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await run.handOn(read: "AlbumsListCountSubscription")
+        albums.changeList(
+            rows: [row(100)] + firstArtistsRows + secondArtistsRows,
+            sections: [
+                section("1", firstPosition: 0, albumCount: 8),
+                section("2", firstPosition: 8, albumCount: 14),
+            ]
+        )
+        try await run.handOn(read: "AlbumsListViewSubscription")
     }
 }
 
@@ -407,15 +461,12 @@ extension AlbumLeavesTheListTests {
         #expect(changed.moved.isEmpty, "moved at offsets \(changed.moved)")
     }
 
-    /// The frames of the cards of `row(number)` wholly on screen in the
-    /// grid's last pass, by slot name.
-    private static func cardsOnScreen(
-        of number: Int,
-        in run: GridWindow
-    ) -> [String: CGRect] {
+    /// The frames of the shared album's cards wholly on screen in the grid's
+    /// last pass, by slot name.
+    private static func sharedCards(in run: GridWindow) -> [String: CGRect] {
         guard let pass = run.recording.passes().last else { return [:] }
         return pass.slots.filter {
-            pass.albums[$0.key] == "leaving-\(number)"
+            pass.albums[$0.key] == shared.album.id
                 && pass.visible.contains($0.value)
         }
     }

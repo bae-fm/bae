@@ -87,12 +87,20 @@ extension AlbumGridSource {
     }
 
     /// `position` with the group of the artist that has it, no group in the
-    /// flat grid; nil while the artists' groups end before it.
+    /// flat grid: the group of the window's row, so that a detail there is in
+    /// its card's group, or, with no row in the window, that of the artists'
+    /// groups; nil while those end before it.
     func place(at position: Int) -> BridgeAlbumPlace? {
         guard case .byArtist(let sections) = grouping else {
             return BridgeAlbumPlace(
                 position: UInt64(position),
                 sectionId: nil
+            )
+        }
+        if let card = list.loadedCards()(position) {
+            return BridgeAlbumPlace(
+                position: UInt64(position),
+                sectionId: card.sectionId
             )
         }
         // The grid places a detail before it has measured its columns, so

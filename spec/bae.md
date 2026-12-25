@@ -1186,12 +1186,14 @@ the desktop grids keep drawing the rows they have while the rows and the artists
 groups come from different states of the library, so that each card stays under
 its own artist. With no album open, the flat grid doesn't wait for its count,
 which moves no card there. While a read of the list has failed and hasn't
-answered since, the grid doesn't wait, and shows no detail until the reads
-agree. The grid then still takes each card's artist from the groups that the
-window names, so an album that two artists share keeps both of its cards. When
-core's read of the open album's place fails, the Mac grid shows the failure, and
-shows no detail for that album until the read answers. A write that moves the
-entry, such as a new title under a title sort, keeps the detail with it. Revealing an album opens it
+answered since, the grid doesn't wait: the grid draws the window's new rows under
+the groups it has, and shows no detail that it would otherwise wait to place.
+Each card then still belongs to the artist whose group the window says its row is
+in, and an open detail stays with its card, so an album that two artists share
+keeps both of its cards. When core's read of the open album's place fails, the
+Mac grid shows the failure, and shows no detail for that album until the read
+answers. A write that moves the entry, such as a new title under a title sort,
+keeps the detail with it. Revealing an album opens it
 and scrolls to the associated entry. A write that moves the entry while the
 reveal waits sends the reveal to its new place. Revealing a track from search,
 Go to album or Go to Now Playing also scrolls that track into view within the
