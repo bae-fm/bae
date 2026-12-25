@@ -16,10 +16,10 @@ import Testing
 /// padding, on every hosting.
 ///
 /// The text field behind it clips to its own bounds, and a SwiftUI
-/// `TextField` now and then handed it the height of another field in the
-/// same tree, cutting the top off a title. The field lays itself out from a
-/// Text of the same font, pads it as its chrome does and edits in exactly
-/// that frame, so its height is that box's on the first hosting, on a
+/// `TextField` now and then handed it the height of another field, also one
+/// of an earlier window, cutting the top off a title. The field lays itself
+/// out from a Text of the same font, pads it as its chrome does and edits in
+/// exactly that frame, so its height is that box's on the first hosting, on a
 /// remount, and everywhere in between.
 @MainActor
 @Suite("Inline field height")

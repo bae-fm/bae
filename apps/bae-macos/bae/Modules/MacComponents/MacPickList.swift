@@ -26,7 +26,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
 
     @Binding
     var query: String
-    let placeholder: LocalizedStringKey
+    let placeholder: LocalizedStringResource
     /// What assistive technology calls the search field.
     let fieldLabel: LocalizedStringKey
     /// One line after the found rows, where more of them would be: what the
@@ -44,7 +44,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
 
     public init(
         query: Binding<String>,
-        placeholder: LocalizedStringKey,
+        placeholder: LocalizedStringResource,
         fieldLabel: LocalizedStringKey,
         note: String?,
         add: String?,
@@ -72,7 +72,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
             BoxedField(placeholder: placeholder, text: $query)
                 .accessibilityLabel(Text(fieldLabel))
                 .padding(.horizontal, ThemeSpace.related)
-                .onSubmit(onAdd)
+                .onFieldSubmit(onAdd)
             ContentSizedScrollView(maxHeight: Self.foundHeight) {
                 VStack(alignment: .leading, spacing: 0) {
                     found

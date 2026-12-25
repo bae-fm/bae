@@ -28,13 +28,13 @@ public final class FieldFocus {
         if on, !wasOn { request() }
     }
 
-    fileprivate func attach(_ field: NSTextField) {
+    func attach(_ field: NSTextField) {
         self.field = field
         serve()
     }
 
     /// Take the keyboard if a request is pending and the field can.
-    fileprivate func serve() {
+    func serve() {
         guard pending, let field, let window = field.window else {
             return
         }

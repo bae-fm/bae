@@ -4,9 +4,8 @@ import SwiftUI
 
 /// A text field in the shared boxed chrome: the field's height, inset,
 /// corners, fill and focus ring are `FieldChrome`'s, and its placeholder is
-/// the tertiary colour, which a plain `TextField` on macOS would draw in the
-/// system's own. A field under a visible label has no placeholder, since the
-/// label names it; its label names it to assistive technology.
+/// the tertiary colour. A field under a visible label has no placeholder,
+/// since the label names it; its label names it to assistive technology.
 /// `invalid` turns its edge red. A field that is off dims as a whole, whatever
 /// view turned it off.
 /// A field that owns its focus can take the keyboard whenever it is on: as
@@ -26,17 +25,17 @@ public struct BoxedField<Focus: Hashable>: View {
         case shared(FocusState<Focus>.Binding, value: Focus)
     }
 
-    let placeholder: LocalizedStringKey?
+    let placeholder: LocalizedStringResource?
     let text: TextEdits
-    let font: ThemeText
     let secret: Bool
     let invalid: Bool
+    let contentType: NSTextContentType?
     let owner: FocusOwner
 
     public var body: some View {
         Group {
             let box =
-                textField.modifier(
+                editor.modifier(
                     BoxedFieldFocus(owner: owner, invalid: invalid)
                 )
             if let placeholder {
@@ -49,70 +48,57 @@ public struct BoxedField<Focus: Hashable>: View {
         .countsLayout(countsBody)
     }
 
-    @ViewBuilder
-    private var textField: some View {
-        field
-            .labelsHidden()
-            .textFieldStyle(.plain)
-            .fieldText(text.binding, font, secret: secret)
-    }
-
-    /// The field, titled with an empty String, not a literal, so the title
-    /// is not a localizable key: the prompt names it.
-    @ViewBuilder
-    private var field: some View {
-        if secret {
-            SecureField(String(), text: text.binding, prompt: prompt)
-        }
-        else {
-            TextField(String(), text: text.binding, prompt: prompt)
-        }
-    }
-
-    /// The placeholder, which assistive technology reads as the field's
-    /// placeholder, in the tertiary colour.
-    private var prompt: Text? {
-        placeholder.map { Text($0).foregroundColor(Theme.textTertiary) }
+    private var editor: some View {
+        BoxedTextEditor(
+            text: text.binding,
+            kind: secret ? .secret : .plain(),
+            placeholder: placeholder.map { String(localized: $0) },
+            insets: BoxedTextEditor.bodyLineInsets,
+            contentType: contentType
+        )
     }
 
     /// A field that owns its focus, and takes the keyboard whenever it is
     /// on when `focusesWhenOn`.
     public init(
-        placeholder: LocalizedStringKey? = nil,
+        placeholder: LocalizedStringResource? = nil,
         text: Binding<String>,
-        font: ThemeText = .body,
         secret: Bool = false,
         invalid: Bool = false,
         focusesWhenOn: Bool = false
     ) where Focus == Bool {
         self.placeholder = placeholder
         self.text = TextEdits(text)
-        self.font = font
         self.secret = secret
         self.invalid = invalid
+        contentType = nil
         owner = .own(whenOn: focusesWhenOn)
     }
 
     /// A field whose focus the caller owns: it is focused when `focus` holds
     /// `value`.
     public init(
-        placeholder: LocalizedStringKey? = nil,
+        placeholder: LocalizedStringResource? = nil,
         text: Binding<String>,
         focus: FocusState<Focus>.Binding,
         equals value: Focus,
         secret: Bool = false,
-        invalid: Bool = false
+        invalid: Bool = false,
+        contentType: NSTextContentType? = nil
     ) {
         self.placeholder = placeholder
         self.text = TextEdits(text)
-        font = .body
         self.secret = secret
         self.invalid = invalid
+        self.contentType = contentType
         owner = .shared(focus, value: value)
     }
 }
 
-/// Gives the editor its focus binding and updates the chrome when focus moves.
+/// Gives the editor its focus binding, puts it in the frame of a line of body
+/// type, and draws the chrome round that line, ringed while the field has the
+/// focus. The focus binding goes on the editor itself: on a view round it,
+/// SwiftUI does not learn that the AppKit field took the keyboard.
 private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     let owner: BoxedField<Focus>.FocusOwner
     let invalid: Bool
@@ -130,6 +116,9 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     func body(content: Content) -> some View {
         switch owner {
         case .own(let whenOn):
+            // SwiftUI's state gives the field the keyboard: a field that
+            // takes it from AppKit as it enters its window does so before
+            // SwiftUI follows it, and draws no ring.
             chrome(
                 content
                     .focused($ownFocus)
@@ -148,9 +137,10 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     }
 
     private func chrome(_ content: some View, focused: Bool) -> some View {
-        content.modifier(
-            FieldChrome(focused: focused, style: .boxed, invalid: invalid)
-        )
-        .opacity(isEnabled ? 1 : ThemeOpacity.off)
+        content.fillingLine(of: .body)
+            .modifier(
+                FieldChrome(focused: focused, style: .boxed, invalid: invalid)
+            )
+            .opacity(isEnabled ? 1 : ThemeOpacity.off)
     }
 }

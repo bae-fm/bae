@@ -281,19 +281,13 @@ extension ShotStage {
     }
 
     /// The editor of the field of `window` that has the keyboard, once it has
-    /// text and shows that text's whole line. AppKit can lay the editor out
-    /// shorter than its line for a moment, which cuts the letters off. The
-    /// line's height comes from the font: reading the editor's own
-    /// `layoutManager` would move it to TextKit 1, which draws the selection
-    /// another way.
+    /// text.
     @MainActor
     private static func typedFieldEditor(in window: NSWindow?) -> NSTextView? {
         guard let editor = window?.firstResponder as? NSTextView,
-            !editor.string.isEmpty,
-            let font = editor.font
+            !editor.string.isEmpty
         else { return nil }
-        let line = NSLayoutManager().defaultLineHeight(for: font)
-        return editor.visibleRect.height >= line ? editor : nil
+        return editor
     }
 
     /// This stage, drawn once its sheet's focused field holds the caret after

@@ -23,6 +23,7 @@ bae_swift_test_library(
         "ReleaseEditControlsTests.swift",
         "ReleaseEditorWaitTests.swift",
         "ReleaseFileRowTests.swift",
+        "TitleSearchChipCommitTests.swift",
         "TitleSearchChipOffTests.swift",
         "TriageRowIdentifiedTests.swift",
     ],

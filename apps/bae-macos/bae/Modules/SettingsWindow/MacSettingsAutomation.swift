@@ -3,6 +3,7 @@ import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import FormFields
 import MacComponents
 import MacServices
 import Observation
@@ -136,7 +137,7 @@ struct AutomationSettingsContent: View {
                 }
                 MacFieldRow("Port") {
                     MacPortField(draft: $portText)
-                        .onSubmit(applyPort)
+                        .onFieldSubmit(applyPort)
                     MacButton("Save", action: applyPort)
                         .disabled(isWorking)
                 }

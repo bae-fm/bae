@@ -33,7 +33,7 @@ struct MacWelcomeCreate: View {
                             text: $form.name,
                             focusesWhenOn: true
                         )
-                        .onSubmit { form.create() }
+                        .onFieldSubmit { form.create() }
                     }
                 }
                 .frame(width: 400)

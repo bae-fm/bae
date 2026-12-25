@@ -64,28 +64,27 @@ public struct MacSearchField: View, @MainActor Equatable {
             spacing: kind == .filter ? ThemeSpace.compact : ThemeSpace.related
         ) {
             glyph
-            // The prompt is drawn here, since a plain field on macOS draws
-            // its own in the system's placeholder colour. The title is an
-            // empty String, not a literal, so it is not a localizable key.
-            TextField(String(), text: edits.binding)
-                .fieldText(edits.binding, .body, color: textColor)
-                .overlay(alignment: .leading) {
-                    if text.isEmpty {
-                        Text(prompt)
-                            .themeText(.body)
-                            .foregroundStyle(Theme.textTertiary)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    }
+            // The prompt is drawn here, as the boards draw it, and names the
+            // field to assistive technology.
+            BoxedTextEditor(
+                text: edits.binding,
+                textColor: NSColor(textColor),
+                insets: BoxedTextEditor.bodyLineInsets
+            )
+            .onFieldEscape(onEscape)
+            .focused(focused)
+            .accessibilityLabel(prompt)
+            .accessibilityAddTraits(.isSearchField)
+            .fillingLine(of: .body)
+            .overlay(alignment: .leading) {
+                if text.isEmpty {
+                    Text(prompt)
+                        .themeText(.body)
+                        .foregroundStyle(Theme.textTertiary)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                .textFieldStyle(.plain)
-                .focused(focused)
-                .accessibilityLabel(prompt)
-                .accessibilityAddTraits(.isSearchField)
-                .onKeyPress(.escape) {
-                    onEscape()
-                    return .handled
-                }
+            }
         }
         .modifier(MacSearchFieldBox(kind: kind, focused: focused.wrappedValue))
         .opacity(isEnabled ? 1 : ThemeOpacity.off)

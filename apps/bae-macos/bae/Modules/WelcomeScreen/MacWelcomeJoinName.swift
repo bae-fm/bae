@@ -31,7 +31,7 @@ struct MacWelcomeJoinName: View {
                             text: $form.joinName,
                             focusesWhenOn: true
                         )
-                        .onSubmit { form.join() }
+                        .onFieldSubmit { form.join() }
                     }
                 }
                 .frame(width: 400)

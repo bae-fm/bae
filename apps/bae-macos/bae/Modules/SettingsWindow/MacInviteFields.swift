@@ -159,10 +159,10 @@ struct MacInviteFields: View {
                 BoxedField(
                     text: $email,
                     focus: $focused,
-                    equals: true
+                    equals: true,
+                    contentType: .emailAddress
                 )
                 .accessibilityLabel(Text(label))
-                .textContentType(.emailAddress)
             }
         }
     }

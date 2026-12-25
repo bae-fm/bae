@@ -64,21 +64,30 @@ extension ShotScene {
         focusing: Bool = false,
         off: Bool = false
     ) -> ShotScene {
-        component(id, height: 50) {
-            ShotSearchField(
-                kind: kind,
-                prompt: prompt,
-                text: text,
-                focusing: focusing
-            )
-            // The title bar's field is 300 points wide; the inline field
-            // fills a row that wide in the preview.
-            .frame(
-                width: kind == .filter ? nil : 300,
-                alignment: .leading
-            )
-            .disabled(off)
-        }
+        component(
+            id,
+            height: 50,
+            // Focusing a field selects the text it holds; the board draws the
+            // caret after it, so the capture moves the caret there.
+            isDrawn: { host in
+                !focusing || ShotStage.caretAfterTypedText(in: host.window)
+            },
+            view: {
+                ShotSearchField(
+                    kind: kind,
+                    prompt: prompt,
+                    text: text,
+                    focusing: focusing
+                )
+                // The title bar's field is 300 points wide; the inline field
+                // fills a row that wide in the preview.
+                .frame(
+                    width: kind == .filter ? nil : 300,
+                    alignment: .leading
+                )
+                .disabled(off)
+            }
+        )
     }
 }
 
@@ -87,7 +96,6 @@ private struct ShotSearchField: View {
     let kind: MacSearchFieldKind
     let prompt: LocalizedStringKey
     let focusing: Bool
-    let initialText: String
     @State
     private var text: String
     @FocusState
@@ -102,7 +110,6 @@ private struct ShotSearchField: View {
         self.kind = kind
         self.prompt = prompt
         self.focusing = focusing
-        initialText = text
         _text = State(initialValue: text)
     }
 
@@ -113,15 +120,6 @@ private struct ShotSearchField: View {
             prompt: prompt,
             focused: $focused
         )
-        .onAppear {
-            focused = focusing
-            // Focusing a field selects the text it holds; the board draws
-            // the caret after it. Typing the text once the field has focus
-            // leaves it unselected.
-            if focusing {
-                text = ""
-                DispatchQueue.main.async { text = initialText }
-            }
-        }
+        .onAppear { focused = focusing }
     }
 }

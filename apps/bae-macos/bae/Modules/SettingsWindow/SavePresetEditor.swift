@@ -142,7 +142,7 @@ struct SavePresetEditor: View {
                     equals: true,
                     invalid: nameTaken
                 )
-                .onSubmit(commitName)
+                .onFieldSubmit(commitName)
                 .onChange(of: nameFocused) { _, focused in
                     if !focused {
                         commitName()

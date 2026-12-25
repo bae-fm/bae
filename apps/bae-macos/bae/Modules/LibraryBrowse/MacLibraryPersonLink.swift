@@ -61,7 +61,7 @@ struct MacLibraryPersonLink: View {
                 FieldColumn {
                     MacTextField("Name", labelHidden: true) {
                         BoxedField(placeholder: "Name", text: $name)
-                            .onSubmit(startSearch)
+                            .onFieldSubmit(startSearch)
                     }
                 }
                 ScrollView {

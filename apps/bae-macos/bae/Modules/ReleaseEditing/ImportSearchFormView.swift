@@ -212,7 +212,7 @@ struct ImportSearchFormView: View {
                         focus: $barcodeHasFocus,
                         equals: true
                     )
-                    .onSubmit(submitSearch)
+                    .onFieldSubmit(submitSearch)
                     // Like the autocomplete fields: serve a pending request
                     // when the field shows, and each new one as it arrives.
                     .onChange(of: focusRequest, initial: true) { _, request in

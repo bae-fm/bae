@@ -432,13 +432,15 @@ struct TitleSearchChip<Trailing: View>: View {
             .hidden()
             .frame(minWidth: Self.fieldLeastWidth, alignment: .leading)
             .overlay {
-                TextField(name, text: text, prompt: Text(verbatim: ""))
-                    .textFieldStyle(.plain)
-                    .fieldText(text, .detail, color: valueColor)
-                    .focused($focused, equals: field)
-                    .disabled(isWaiting)
-                    .onSubmit { focused = nil }
-                    .accessibilityLabel(name)
+                BoxedTextEditor(
+                    text: text,
+                    role: .detail,
+                    textColor: NSColor(valueColor)
+                )
+                .onFieldSubmit { focused = nil }
+                .focused($focused, equals: field)
+                .disabled(isWaiting)
+                .accessibilityLabel(name)
             }
             .identifierInset(overlapsNext: overlapsNext)
     }

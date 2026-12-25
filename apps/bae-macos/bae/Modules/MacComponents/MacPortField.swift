@@ -7,8 +7,9 @@ import SwiftUI
 /// A port number for a server bae runs: a field five digits wide that takes
 /// digits only. As made with a stored value, it saves on Return or on leaving
 /// the field. As made with a draft, it edits the caller's text, which the
-/// caller saves with its own button and on Return, with `onSubmit`. It takes what is wrong with
-/// the port from its row, which says so on its second line.
+/// caller saves with its own button and on Return, with `onFieldSubmit`. It
+/// takes what is wrong with the port from its row, which says so on its second
+/// line.
 public struct MacPortField: View {
     @CountsBody(MacPortField.self)
     private var countsBody

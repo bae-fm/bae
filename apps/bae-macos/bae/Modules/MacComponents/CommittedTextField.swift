@@ -228,6 +228,11 @@ public struct CommittedTextField: View {
     private var clock
     @Environment(\.commandCount)
     private var commandCount
+    @Environment(BugReports.self)
+    private var bugReports: BugReports?
+    /// Shows the person the bug of a rewrite that lost their edit.
+    @Environment(UiStore.self)
+    private var uiStore: UiStore?
 
     @State
     private var draft: String
@@ -280,18 +285,18 @@ public struct CommittedTextField: View {
             // Over the whole chrome, so the editor's frame is the box the
             // person sees and its text sits inside the chrome's padding.
             .overlay {
-                CommittedTextEditor(
+                BoxedTextEditor(
                     text: $draft,
-                    kind: kind,
+                    kind: editorKind,
                     focused: $focused,
-                    placeholder: placeholder,
-                    placeholderRole: placeholderRole,
+                    placeholder: shownPlaceholder,
                     name: name,
                     role: role,
                     textColor: textColor,
                     insets: FieldChrome.padding(of: chrome),
-                    onSubmit: { commit(draft) }
+                    truncatesTail: true
                 )
+                .onFieldSubmit { commit(draft) }
             }
             .onTurnedOff { focused = false }
             .onAppear { show(value) }
@@ -315,10 +320,33 @@ public struct CommittedTextField: View {
             }
     }
 
+    /// How the editor shows the text, and what typing leaves of it.
+    private var editorKind: BoxedTextEditor.Kind {
+        switch kind {
+        case .secret:
+            .secret
+        case .plain(let filter):
+            .plain(
+                rewrite: TextRewrite(
+                    keeping: filter,
+                    reportingTo: bugReports,
+                    onBug: { [uiStore] in uiStore?.showError($0) }
+                )
+            )
+        }
+    }
+
+    /// The placeholder is the tertiary label colour in both roles; an empty
+    /// mark is gone while editing, so the caret sits alone at the leading
+    /// edge.
+    private var shownPlaceholder: String? {
+        placeholderRole == .hint || !focused ? placeholder : nil
+    }
+
     /// The frame of a hidden Text of the same font and content, which the
-    /// chrome pads and the editor fills, since a `TextField` can take a
-    /// neighbour's height and clip. Its width is the Text's full width, up to
-    /// the width proposed.
+    /// chrome pads and the editor fills, since a `TextField` can take the
+    /// height of another field, also one of an earlier window, and clip. Its
+    /// width is the Text's full width, up to the width proposed.
     private var field: some View {
         WidthUpToProposal {
             Text(verbatim: draft.isEmpty ? placeholder : draft)
@@ -423,205 +451,5 @@ private struct WidthUpToProposal: Layout {
                 anchor: .topLeading,
                 proposal: ProposedViewSize(bounds.size)
             )
-    }
-}
-
-/// The `NSTextField` a committed field edits in, sized to exactly what its
-/// caller proposes: the frame of the Text that lays the field out.
-private struct CommittedTextEditor: NSViewRepresentable {
-    @Binding
-    var text: String
-    let kind: CommittedTextField.Kind
-    @Binding
-    var focused: Bool
-    let placeholder: String
-    let placeholderRole: CommittedTextField.PlaceholderRole
-    let name: String?
-    let role: ThemeText
-    let textColor: NSColor
-    /// How far the text sits inside the field's frame.
-    let insets: NSSize
-    let onSubmit: () -> Void
-    @Environment(BugReports.self)
-    private var bugReports: BugReports?
-    /// Shows the person the bug of a rewrite that lost their edit.
-    @Environment(UiStore.self)
-    private var uiStore: UiStore?
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-
-    func makeNSView(context: Context) -> NSTextField {
-        let reportEditing = onEditingChange(context.coordinator)
-        let field: NSTextField
-        let cell: NSTextFieldCell
-        switch kind {
-        case .secret:
-            field = SecureEditorField(onEditingChange: reportEditing)
-            cell = InsetSecureTextFieldCell(textCell: "")
-        case .plain(let filter):
-            let editor = UndimmedTextField()
-            editor.onEditingChange = reportEditing
-            editor.rewrite = TextRewrite(
-                keeping: filter,
-                reportingTo: bugReports,
-                onBug: { [coordinator = context.coordinator] in
-                    coordinator.parent.uiStore?.showError($0)
-                }
-            )
-            field = editor
-            cell = InsetTextFieldCell(textCell: "")
-        }
-        field.useAsBoxedEditor(cell: cell)
-        field.delegate = context.coordinator
-        return field
-    }
-
-    private func onEditingChange(_ coordinator: Coordinator) -> (Bool) -> Void {
-        { [coordinator] editing in
-            if coordinator.parent.focused != editing {
-                coordinator.parent.focused = editing
-            }
-        }
-    }
-
-    func updateNSView(_ field: NSTextField, context: Context) {
-        context.coordinator.parent = self
-        if field.stringValue != text {
-            field.stringValue = text
-        }
-        guard let cell = field.cell as? any InsetCell else {
-            preconditionFailure("makeNSView installs an inset cell")
-        }
-        cell.insets = insets
-        field.font = role.nsFont
-        field.textColor = textColor
-        if role.macOSTracking != 0 { track(field) }
-        // A disabled field refuses focus but is not AppKit-disabled, because
-        // AppKit would dim its text to 50 percent; the view that disables the
-        // field dims it to `ThemeOpacity.off`, as the boards draw every
-        // disabled control. SwiftUI sets `isEnabled` from the environment
-        // before this runs, so it is set back on here. The field stays
-        // editable so it is still a text field to assistive technology.
-        field.isEnabled = true
-        field.setTakesInput(context.environment.isEnabled)
-        field.setAccessibilityLabel(name)
-        // The placeholder is the tertiary label colour in both roles; an
-        // empty mark is gone while editing, so the caret sits alone at the
-        // leading edge.
-        let showsPlaceholder = placeholderRole == .hint || !focused
-        if showsPlaceholder {
-            field.setBoxedPlaceholder(
-                placeholder,
-                font: role.nsFont,
-                tracking: role.macOSTracking
-            )
-        }
-        else {
-            field.placeholderAttributedString = nil
-        }
-        if !focused, (field as? any EditingField)?.isEditing == true {
-            field.window?.makeFirstResponder(nil)
-        }
-    }
-
-    /// Space the field's letters by the role's tracking, which `NSTextField`
-    /// has no property for: in the field editor while it is in the field, and in
-    /// the field's own string at rest.
-    private func track(_ field: NSTextField) {
-        if let editor = field.currentEditor() as? NSTextView,
-            let storage = editor.textStorage
-        {
-            editor.typingAttributes[.kern] = role.macOSTracking
-            storage.addAttribute(
-                .kern,
-                value: role.macOSTracking,
-                range: NSRange(location: 0, length: storage.length)
-            )
-            return
-        }
-        let style = NSMutableParagraphStyle()
-        style.lineBreakMode = .byTruncatingTail
-        field.attributedStringValue = NSAttributedString(
-            string: text,
-            attributes: [
-                .font: role.nsFont,
-                .foregroundColor: textColor,
-                .kern: role.macOSTracking,
-                .paragraphStyle: style,
-            ]
-        )
-    }
-
-    /// Exactly the proposed size: the frame the Text laid out.
-    func sizeThatFits(
-        _ proposal: ProposedViewSize,
-        nsView: NSTextField,
-        context: Context
-    ) -> CGSize? {
-        proposal.replacingUnspecifiedDimensions(by: .zero)
-    }
-
-    @MainActor
-    final class Coordinator: NSObject, NSTextFieldDelegate {
-        var parent: CommittedTextEditor
-
-        init(_ parent: CommittedTextEditor) {
-            self.parent = parent
-        }
-
-        func controlTextDidChange(_ notification: Notification) {
-            guard let field = notification.object as? NSTextField else {
-                return
-            }
-            parent.text = field.stringValue
-        }
-
-        /// Return commits and keeps editing, since AppKit's own Return
-        /// reports a blur and would send the value twice.
-        func control(
-            _ control: NSControl,
-            textView: NSTextView,
-            doCommandBy selector: Selector
-        ) -> Bool {
-            guard selector == #selector(NSResponder.insertNewline(_:)) else {
-                return false
-            }
-            parent.onSubmit()
-            return true
-        }
-    }
-
-    /// A secure field that says what `EditingTextField` says, with the typed
-    /// characters shown as dots.
-    final class SecureEditorField: NSSecureTextField, EditingField {
-        let onEditingChange: (Bool) -> Void
-
-        init(onEditingChange: @escaping (Bool) -> Void) {
-            self.onEditingChange = onEditingChange
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("not from a nib") }
-
-        /// Never dimmed by AppKit, as `UndimmedTextField`.
-        override var isEnabled: Bool {
-            didSet {
-                if !isEnabled { isEnabled = true }
-            }
-        }
-
-        override func becomeFirstResponder() -> Bool {
-            let became = super.becomeFirstResponder()
-            if became { onEditingChange(true) }
-            return became
-        }
-
-        override func textDidEndEditing(_ notification: Notification) {
-            super.textDidEndEditing(notification)
-            onEditingChange(false)
-        }
     }
 }

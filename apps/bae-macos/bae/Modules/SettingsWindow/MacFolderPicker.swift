@@ -97,8 +97,8 @@ import MacComponents
                                     focusesWhenOn: true
                                 )
                                 .accessibilityLabel(Text("Folder name"))
-                                .onSubmit { browser.createFolder() }
-                                .onExitCommand { browser.stopNaming() }
+                                .onFieldSubmit { browser.createFolder() }
+                                .onFieldEscape { browser.stopNaming() }
                                 MacButton("Create", kind: .fieldAction) {
                                     browser.createFolder()
                                 }

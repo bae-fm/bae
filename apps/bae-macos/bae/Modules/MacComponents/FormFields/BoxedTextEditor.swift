@@ -1,0 +1,252 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import SwiftUI
+
+/// The `NSTextField` a field of bae's own chrome edits in, sized to exactly
+/// what its caller proposes: the frame of the Text that lays the field out.
+/// SwiftUI's `TextField` can take the height of another field, also one of an
+/// earlier window, and draw its line off its place.
+public struct BoxedTextEditor: NSViewRepresentable {
+    /// How the field shows its text.
+    public enum Kind {
+        /// Text shown as typed, or as `rewrite` rewrites it.
+        case plain(rewrite: TextRewrite? = nil)
+        /// Text whose characters are shown as dots.
+        case secret
+    }
+
+    /// The insets of a body line in a frame as tall as the line: the cell
+    /// draws that line a point below where `Text` draws it in the same frame
+    /// (`InsetCell.inset`), so the cell's frame starts a point above the
+    /// field's.
+    public static let bodyLineInsets = NSSize(width: 0, height: -1)
+
+    @Binding
+    var text: String
+    var kind: Kind
+    /// Whether the person is typing in the field, for a caller that keeps
+    /// that itself: setting it false ends the editing. A caller whose
+    /// `FocusState` owns the focus passes none and applies `focused` to the
+    /// editor.
+    var focused: Binding<Bool>?
+    var placeholder: String?
+    /// What assistive technology calls the field.
+    var name: String?
+    var role: ThemeText
+    var textColor: NSColor
+    /// How far the text sits inside the field's frame.
+    var insets: NSSize
+    var contentType: NSTextContentType?
+    /// Whether text too long for the field ends in "…" while nobody edits it,
+    /// and not cut off at the field's edge.
+    var truncatesTail: Bool
+
+    public init(
+        text: Binding<String>,
+        kind: Kind = .plain(),
+        focused: Binding<Bool>? = nil,
+        placeholder: String? = nil,
+        name: String? = nil,
+        role: ThemeText = .body,
+        textColor: NSColor = NSColor(Theme.textPrimary),
+        insets: NSSize = .zero,
+        contentType: NSTextContentType? = nil,
+        truncatesTail: Bool = false
+    ) {
+        _text = text
+        self.kind = kind
+        self.focused = focused
+        self.placeholder = placeholder
+        self.name = name
+        self.role = role
+        self.textColor = textColor
+        self.insets = insets
+        self.contentType = contentType
+        self.truncatesTail = truncatesTail
+    }
+
+    public func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+
+    public func makeNSView(context: Context) -> NSTextField {
+        let reportEditing = onEditingChange(context.coordinator)
+        let field: NSTextField
+        let cell: NSTextFieldCell
+        switch kind {
+        case .secret:
+            let secure = SecureEditorField(onEditingChange: reportEditing)
+            field = secure
+            cell = InsetSecureTextFieldCell(textCell: "")
+        case .plain(let rewrite):
+            let editor = UndimmedTextField()
+            editor.onEditingChange = reportEditing
+            editor.rewrite = rewrite
+            field = editor
+            cell = InsetTextFieldCell(textCell: "")
+        }
+        field.useAsBoxedEditor(cell: cell)
+        if !truncatesTail { field.lineBreakMode = .byClipping }
+        field.delegate = context.coordinator
+        field.contentType = contentType
+        return field
+    }
+
+    private func onEditingChange(_ coordinator: Coordinator) -> (Bool) -> Void {
+        { [coordinator] editing in
+            guard let focused = coordinator.parent.focused else { return }
+            if focused.wrappedValue != editing {
+                focused.wrappedValue = editing
+            }
+        }
+    }
+
+    public func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.parent = self
+        context.coordinator.onSubmit = context.environment.fieldSubmit
+        context.coordinator.onEscape = context.environment.fieldEscape
+        if field.stringValue != text {
+            field.stringValue = text
+        }
+        guard let cell = field.cell as? any InsetCell else {
+            preconditionFailure("makeNSView installs an inset cell")
+        }
+        cell.insets = insets
+        field.font = role.nsFont
+        field.textColor = textColor
+        if role.macOSTracking != 0 { track(field) }
+        // A disabled field refuses focus but is not AppKit-disabled, because
+        // AppKit would dim its text to 50 percent; the view that disables the
+        // field dims it to `ThemeOpacity.off`, as the boards draw every
+        // disabled control. SwiftUI sets `isEnabled` from the environment
+        // before this runs, so it is set back on here. The field stays
+        // editable so it is still a text field to assistive technology.
+        field.isEnabled = true
+        field.setTakesInput(context.environment.isEnabled)
+        field.setAccessibilityLabel(name)
+        if let placeholder {
+            field.setBoxedPlaceholder(
+                placeholder,
+                font: role.nsFont,
+                tracking: role.macOSTracking
+            )
+        }
+        else {
+            field.placeholderAttributedString = nil
+        }
+        if focused?.wrappedValue == false,
+            (field as? any EditingField)?.isEditing == true
+        {
+            field.window?.makeFirstResponder(nil)
+        }
+    }
+
+    /// Space the field's letters by the role's tracking, which `NSTextField`
+    /// has no property for: in the field editor while it is in the field, and in
+    /// the field's own string at rest.
+    private func track(_ field: NSTextField) {
+        if let editor = field.currentEditor() as? NSTextView,
+            let storage = editor.textStorage
+        {
+            editor.typingAttributes[.kern] = role.macOSTracking
+            storage.addAttribute(
+                .kern,
+                value: role.macOSTracking,
+                range: NSRange(location: 0, length: storage.length)
+            )
+            return
+        }
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = field.lineBreakMode
+        field.attributedStringValue = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: role.nsFont,
+                .foregroundColor: textColor,
+                .kern: role.macOSTracking,
+                .paragraphStyle: style,
+            ]
+        )
+    }
+
+    /// Exactly the proposed size: the frame the Text laid out.
+    public func sizeThatFits(
+        _ proposal: ProposedViewSize,
+        nsView: NSTextField,
+        context: Context
+    ) -> CGSize? {
+        proposal.replacingUnspecifiedDimensions(by: .zero)
+    }
+
+    @MainActor
+    public final class Coordinator: NSObject, NSTextFieldDelegate {
+        var parent: BoxedTextEditor
+        /// What Return does; `nil` leaves Return to AppKit.
+        var onSubmit: (@MainActor () -> Void)?
+        /// What Escape does; `nil` leaves Escape to the views around the
+        /// field.
+        var onEscape: (@MainActor () -> Void)?
+
+        init(_ parent: BoxedTextEditor) {
+            self.parent = parent
+        }
+
+        public func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else {
+                return
+            }
+            parent.text = field.stringValue
+        }
+
+        /// A caller's Return keeps editing, since AppKit's own Return reports
+        /// a blur, on which a committed field would send its value twice.
+        public func control(
+            _ control: NSControl,
+            textView: NSTextView,
+            doCommandBy selector: Selector
+        ) -> Bool {
+            let action: (@MainActor () -> Void)? =
+                switch selector {
+                case #selector(NSResponder.insertNewline(_:)): onSubmit
+                case #selector(NSResponder.cancelOperation(_:)): onEscape
+                default: nil
+                }
+            guard let action else { return false }
+            action()
+            return true
+        }
+    }
+
+    /// A secure field that says what `EditingTextField` says, with the typed
+    /// characters shown as dots.
+    final class SecureEditorField: NSSecureTextField, EditingField {
+        let onEditingChange: (Bool) -> Void
+
+        init(onEditingChange: @escaping (Bool) -> Void) {
+            self.onEditingChange = onEditingChange
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("not from a nib") }
+
+        /// Never dimmed by AppKit, as `UndimmedTextField`.
+        override var isEnabled: Bool {
+            didSet {
+                if !isEnabled { isEnabled = true }
+            }
+        }
+
+        override func becomeFirstResponder() -> Bool {
+            let became = super.becomeFirstResponder()
+            if became { onEditingChange(true) }
+            return became
+        }
+
+        override func textDidEndEditing(_ notification: Notification) {
+            super.textDidEndEditing(notification)
+            onEditingChange(false)
+        }
+    }
+}
