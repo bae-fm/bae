@@ -156,30 +156,11 @@ extension LibraryView {
                 .leadingInset
         }) {
             MacLibraryHeadingContainer(
-                controls: AnyView(headingControls),
+                controls: AnyView(MacLibraryHeadingControls()),
                 scrolls: pageScrolls
             )
         }
         .frame(maxWidth: .infinity)
-    }
-
-    @ViewBuilder
-    private var headingControls: some View {
-        switch uiStore.libraryBrowserMode {
-        case .albums:
-            MacCheckbox(
-                "Group by artist",
-                isOn: Binding(
-                    get: { session.albumGrouping.byArtist },
-                    set: { session.setGroupAlbumsByArtist($0) }
-                )
-            )
-            MacSortCriteriaContainer(slot: session.albums)
-        case .composers:
-            MacSortCriteriaContainer(slot: session.composers)
-        case .artists:
-            MacSortCriteriaContainer(slot: session.artists)
-        }
     }
 
     /// The grid of the album list `albums`.
@@ -207,7 +188,7 @@ extension LibraryView {
             state: session.albumGrid,
             heading: .full(
                 back: nil,
-                controls: AnyView(headingControls)
+                controls: AnyView(MacLibraryHeadingControls())
             ),
             expansionContent: { albumId, reader in
                 AlbumDetailView(

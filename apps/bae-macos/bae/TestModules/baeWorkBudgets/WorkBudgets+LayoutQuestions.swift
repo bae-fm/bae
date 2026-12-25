@@ -542,10 +542,10 @@ extension WorkBudgets {
         .switchAlbumDetailToAnotherRow: 409,
         .showArtists: 503,
         .showComposers: 233,
-        .showAlbums: 283,
-        // Repeats count 322 or 340: in the higher runs the albums build one
-        // more More menu button (MacMoreMenu, MacMenuOpener, MacButton).
-        .showAlbumsAfterArtistScroll: 340,
+        // The grid's heading counts its controls as a view of their own
+        // (MacLibraryHeadingControls).
+        .showAlbums: 371,
+        .showAlbumsAfterArtistScroll: 395,
         .returnToArtistsFromAlbums: 1646,
         .returnToArtistsFromComposers: 1416,
         .showComposersAfterArtistScroll: 1007,

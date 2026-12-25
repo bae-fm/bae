@@ -5,6 +5,7 @@ bae_swift_library(
     srcs = [
         "LibraryView.swift",
         "MacLibraryAlbums.swift",
+        "MacLibraryHeadingControls.swift",
         "MacSortCriteriaContainer.swift",
     ],
     module_name = "LibraryScreen",

@@ -148,8 +148,14 @@ struct LibraryViewInteractionTests {
 
     @Test("The composers' direction button reverses the composers")
     func directionReversesTheComposers() async throws {
-        try await GridLibraryFixture.openLibrary(showing: .composers) { run in
+        try await GridLibraryFixture.openLibrary(showing: .artists) { run in
             let composers = run.target.libraryBrowseSession.composers
+            try await run.settled("the artists to show") {
+                try run.element(named: "Artist", as: .button) != nil
+            }
+            // The person comes from the artists, whose sort controls the
+            // heading showed.
+            run.target.uiStore.setLibraryBrowserMode(.composers)
             try await run.settled("the composers to show") {
                 try run.element(named: "Composer 02", as: .button) != nil
             }
