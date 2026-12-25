@@ -172,12 +172,7 @@ struct StorageManagerRestoreTests {
         let release = StorageManagerFixture.local
         let upload = missing.map { missing in
             BridgeStorageInspectorTransfer.upload(
-                release: BridgeInspectedRelease(
-                    id: release.id,
-                    title: release.album.title,
-                    fileCount: UInt64(release.release.fileCount),
-                    totalSize: release.release.totalSize
-                ),
+                release: StorageManagerFixture.inspectedLocal,
                 upload: BridgeReleaseUpload(
                     summary: [],
                     step: step ?? .waitingForFile(fileName: missing)

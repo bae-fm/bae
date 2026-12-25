@@ -80,6 +80,32 @@ enum StorageManagerFixture {
         transitioning: true
     )
 
+    /// `local` as the inspector names a release it moves.
+    static var inspectedLocal: BridgeInspectedRelease {
+        BridgeInspectedRelease(
+            id: local.id,
+            title: local.album.title,
+            fileCount: UInt64(local.release.fileCount),
+            totalSize: local.release.totalSize
+        )
+    }
+
+    /// An export of `local` that failed with `error`.
+    static func failedExport(error: String) -> BridgeStorageInspectorTransfer {
+        .output(
+            operation: BridgeOutputOp(
+                releaseId: local.id,
+                targetDir: "/Music/Exports",
+                fileCount: UInt64(local.release.fileCount),
+                totalSize: local.release.totalSize,
+                release: BridgeQueuedRelease(title: local.album.title),
+                createdAt: 0,
+                state: .failed(error: error),
+                kind: .export
+            )
+        )
+    }
+
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 

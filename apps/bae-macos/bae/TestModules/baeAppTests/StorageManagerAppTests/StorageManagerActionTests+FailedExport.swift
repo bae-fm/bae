@@ -100,20 +100,7 @@ extension StorageManagerActionTests {
         run.app.handle.fakeTransfers.deliverStorageInspector(
             BridgeStorageInspector(
                 transfers: [
-                    .output(
-                        operation: BridgeOutputOp(
-                            releaseId: release.id,
-                            targetDir: "/Music/Exports",
-                            fileCount: UInt64(release.release.fileCount),
-                            totalSize: release.release.totalSize,
-                            release: BridgeQueuedRelease(
-                                title: release.album.title
-                            ),
-                            createdAt: 0,
-                            state: .failed(error: exportError),
-                            kind: .export
-                        )
-                    )
+                    StorageManagerFixture.failedExport(error: exportError)
                 ],
                 waitingFile: nil,
                 hasFiles: true,

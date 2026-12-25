@@ -27,7 +27,7 @@ extension StorageInspectorTests {
         try await Self.press(
             "Cancel",
             on: .upload(
-                release: Self.inspectedRelease,
+                release: StorageManagerFixture.inspectedLocal,
                 upload: BridgeReleaseUpload(summary: [], step: .queued)
             ),
             sends: "cancelReleaseTransition",
@@ -37,21 +37,9 @@ extension StorageInspectorTests {
 
     @Test("The button on a failed export's row cancels the export")
     func cancelRemovesAFailedExport() async throws {
-        let release = StorageManagerFixture.local
         try await Self.press(
             "Cancel this export",
-            on: .output(
-                operation: BridgeOutputOp(
-                    releaseId: release.id,
-                    targetDir: "/Music/Exports",
-                    fileCount: UInt64(release.release.fileCount),
-                    totalSize: release.release.totalSize,
-                    release: BridgeQueuedRelease(title: release.album.title),
-                    createdAt: 0,
-                    state: .failed(error: "refused"),
-                    kind: .export
-                )
-            ),
+            on: StorageManagerFixture.failedExport(error: "refused"),
             sends: "cancelOutput",
             counting: .cancelFailedExport
         )
@@ -72,7 +60,7 @@ extension StorageInspectorTests {
         try await Self.press(
             "Cancel upload",
             on: .moveFailed(
-                release: Self.inspectedRelease,
+                release: StorageManagerFixture.inspectedLocal,
                 changed: "Track.flac",
                 detail: nil
             ),
@@ -89,16 +77,6 @@ extension StorageInspectorTests {
             sends: "retryDownload",
             leaving: [Self.pin(.queued)],
             counting: .retryPin
-        )
-    }
-
-    private static var inspectedRelease: BridgeInspectedRelease {
-        let release = StorageManagerFixture.local
-        return BridgeInspectedRelease(
-            id: release.id,
-            title: release.album.title,
-            fileCount: UInt64(release.release.fileCount),
-            totalSize: release.release.totalSize
         )
     }
 
