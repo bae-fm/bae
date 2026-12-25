@@ -1,8 +1,9 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange, BridgePersonSource,
-    BridgePersonSourcePictures, BridgePictureSection, BridgePictureSectionState,
+    BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange, BridgePersonEditTextRequest,
+    BridgePersonHead, BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
+    BridgePictureSectionState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
@@ -15,7 +16,7 @@ use super::{
     person_edit_stage::{
         bio_menus, discogs_record, editing, editor_fixtures, editor_head, kept_pictures,
         open_editor, open_link, open_picture_menu, refusal, refusal_line, request,
-        selected_pictures, type_name,
+        selected_pictures, text, type_name,
     },
     person_stage::{add_person, PersonStage, PERSON},
 };
@@ -29,16 +30,29 @@ fn names(stage: &mut PersonStage) -> usize {
     stage.words().iter().filter(|word| *word == "Remove").count()
 }
 
+/// The picked person was merged into another, so the page shows the survivor, whom *Edit…*
+/// edits.
 #[gpui::test]
 fn edit_opens_the_editor(cx: &mut TestAppContext) {
-    let mut stage = PersonStage::open(editor_fixtures(), cx);
+    let mut fixtures = editor_fixtures();
+    let survivor = BridgePersonHead {
+        person_id: "person-2".into(),
+        name: "Survivor Name".into(),
+        ..editor_head()
+    };
+    fixtures.head.set(PERSON.into(), vec![Ok(Some(survivor))]);
+    fixtures.editor.pictures.set("person-2".into(), vec![Ok(kept_pictures(&[("kept-1", true)]))]);
+    let asked = BridgePersonEditTextRequest { person_id: "person-2".into(), language: None };
+    fixtures.editor.text.set(asked.clone(), vec![Ok(Some(text("en", "An English bio.")))]);
+    let mut stage = PersonStage::open(fixtures, cx);
 
     open_editor(&mut stage, cx);
 
-    for word in ["Edit", "Person Name", "Discogs", "An English bio.", "Wikipedia", "Other names"] {
+    let shown = ["Edit", "Survivor Name", "Discogs", "An English bio.", "Wikipedia"];
+    for word in shown.into_iter().chain(["Pictures", "Other names", "Linked to"]) {
         assert!(shows(&mut stage, word), "{word} is not in {:?}", stage.words());
     }
-    assert_eq!(stage.calls("subscribe_person_edit_text.set_id"), [format!("{:?}", request(None))]);
+    assert_eq!(stage.calls("subscribe_person_edit_text.set_id"), [format!("{asked:?}")]);
     stage.close();
 }
 

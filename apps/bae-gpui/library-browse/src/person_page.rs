@@ -302,23 +302,31 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         self.services.browse.update(cx, |browse, cx| browse.open_see_all(see_all, cx));
     }
 
+    /// The id of the person the page shows, which after a merge is the survivor's. None once the
+    /// library no longer holds them, which the window's alert says.
+    fn held_person_id(&self, cx: &mut App) -> Option<String> {
+        let person_id = self.shown.head.read(cx).value().map(|value| value.person_id.clone());
+        if person_id.is_none() {
+            self.services.person_disappeared(self.window, cx);
+        }
+        person_id
+    }
+
     /// *Edit…* over the person the library still holds.
     pub(crate) fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(person_id) = self.held_person_id(cx) else {
+            return;
+        };
         let head = self.shown.head.clone();
-        if head.read(cx).value().is_none() {
-            return self.services.person_disappeared(self.window, cx);
-        }
-        let (services, person_id) = (self.services.clone(), self.shown.person_id.clone());
-        GpuiLibraryPersonEdit::present(services, person_id, head, window, cx);
+        GpuiLibraryPersonEdit::present(self.services.clone(), person_id, head, window, cx);
     }
 
     /// *Merge…* over the person the library still holds.
     pub(crate) fn merge(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let head = self.shown.head.clone();
-        let Some(person_id) = head.read(cx).value().map(|value| value.person_id.clone()) else {
-            return self.services.person_disappeared(self.window, cx);
+        let Some(person_id) = self.held_person_id(cx) else {
+            return;
         };
-        (self.actions.merge)(person_id, head, window, cx);
+        (self.actions.merge)(person_id, self.shown.head.clone(), window, cx);
     }
 
     /// Read the width the card takes, after layout.
