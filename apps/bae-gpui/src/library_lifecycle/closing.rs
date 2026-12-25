@@ -7,7 +7,9 @@ use bae_gpui_bae_kit_services::{LibraryBootstrapHost, LibrarySessionHandle};
 use bae_gpui_services::desktop_services::DesktopServices;
 use gpui::{AnyWindowHandle, App, Context, Task, Window};
 
-use super::{LibraryOperation, LibraryRequest, QuitChange};
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use super::QuitChange;
+use super::{LibraryOperation, LibraryRequest};
 use crate::{
     app_screen::{AppScreen, LoadingWork},
     app_service::AppService,

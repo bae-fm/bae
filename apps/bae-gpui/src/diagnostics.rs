@@ -236,15 +236,6 @@ pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
     );
 }
 
-pub(crate) fn report_update_record(reporter: &Reporter, error: &io::Error) {
-    report_bug(
-        reporter,
-        "Read the attempted update",
-        CauseChain(error),
-        "The record of the attempted update could not be parsed",
-    );
-}
-
 /// Log a desktop operation's failure with its causes and stack.
 pub fn log_failure(operation: &str, error: &(dyn Error + 'static)) {
     let detail = CauseChain(error);

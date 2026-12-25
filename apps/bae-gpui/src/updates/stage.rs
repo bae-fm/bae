@@ -6,7 +6,11 @@ use std::{
     sync::atomic::AtomicBool,
 };
 
-use bae_gpui_bae_kit::device_preferences::{read_json_file, replace_json_file};
+use bae_gpui_bae_kit::{
+    device_preferences::{read_json_file, replace_json_file},
+    diagnostics::report_bug,
+    CauseChain,
+};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -107,7 +111,12 @@ impl FailedAttempt {
 fn read_attempt(path: &Path, reporter: &diagnostics::Reporter) -> io::Result<Option<Attempt>> {
     match read_json_file("the attempted update", path) {
         Err(error) if error.kind() == io::ErrorKind::InvalidData => {
-            diagnostics::report_update_record(reporter, &error);
+            report_bug(
+                reporter,
+                "Read the attempted update",
+                CauseChain(&error),
+                "The record of the attempted update could not be parsed",
+            );
             fs::remove_file(path)?;
             Ok(None)
         }
