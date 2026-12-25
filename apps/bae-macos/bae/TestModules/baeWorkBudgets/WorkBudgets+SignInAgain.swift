@@ -1,26 +1,27 @@
 import BaeKitViews
 
 /// Both Sign in again presses replace a failed reset's notice with the same
-/// screens: resetting, opening, then the library.
+/// screens: resetting, which says that it signs in, opening, then the
+/// library.
 extension WorkBudgets {
     private static let signInAgainReason =
-        "the window shows the resetting screen, then the opening screen, then lays out the library as its reads answer"
+        "the window shows the resetting screen, then what it says while it signs in, then the opening screen, then lays out the library as its reads answer"
 
     private static let signInAgainBodies:
         [(reason: String, views: [String: [ViewWork: Int]])] = [
             (
-                "the main window switches to resetting, gives that screen the reset's steps, then switches to opening and to the library",
+                "the main window switches to resetting, gives that screen the reset's steps and then that it signs in, then switches to opening and to the library",
                 [
-                    "MainWindowRoot": [.body: 4]
+                    "MainWindowRoot": [.body: 5]
                 ]
             ),
             (
-                "the welcome window and its progress screen change from resetting to opening",
+                "the welcome window and its progress screen change from resetting to signing in to opening",
                 [
-                    "MacWelcomeWindow": [.body: 2],
-                    "MacWelcomeOpening": [.body: 2],
-                    "MacProgressContainer": [.body: 4],
-                    "MacSpinner": [.body: 2],
+                    "MacWelcomeWindow": [.body: 3],
+                    "MacWelcomeOpening": [.body: 3],
+                    "MacProgressContainer": [.body: 7],
+                    "MacSpinner": [.body: 3],
                 ]
             ),
             (
@@ -33,7 +34,7 @@ extension WorkBudgets {
 
     static let signInAgainOnResetScreenTurns = TurnException(
         interaction: .signInAgainOnResetScreen,
-        turns: 5,
+        turns: 6,
         reason: signInAgainReason
     )
 
@@ -44,7 +45,7 @@ extension WorkBudgets {
 
     static let signInAgainOnWelcomeTurns = TurnException(
         interaction: .signInAgainOnWelcome,
-        turns: 5,
+        turns: 6,
         reason: signInAgainReason
     )
 

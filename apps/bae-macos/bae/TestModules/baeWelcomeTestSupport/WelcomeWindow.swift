@@ -223,6 +223,16 @@ extension WelcomeWindow {
         }
     }
 
+    /// `settle` while the app's loading screen stays up, as it does while a
+    /// call the test holds runs: `settle` itself waits for that screen to go.
+    func settleLoading(_ condition: @MainActor () throws -> Bool) async throws {
+        try await Wait.untilSettled(
+            window: window,
+            fake: host.line,
+            condition
+        )
+    }
+
     func expectChooserReads() {
         #expect(
             interactionCalls.map(\.name).sorted() == [

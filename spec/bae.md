@@ -7717,7 +7717,11 @@ that the device is signed out of that provider, such as "Signed out of
 Dropbox", and offers *Sign in again…*: it opens the provider's sign-in, then
 resets, also without a second warning. A sign-in that the person declines, or
 leaves until it times out, fails the reset with *Retry*, which resets with the
-refused sign-in and so offers *Sign in again…* once more. On Android and iOS,
+refused sign-in and so offers *Sign in again…* once more. On macOS, bae shows
+"Signing in to Dropbox in your browser…", naming the provider, with *Cancel*
+while it waits for the sign-in. *Cancel* gives the sign-in up and returns to the
+screen the reset started from, with its failure and *Sign in again…*. A reset
+that began before the cancel reached it goes on. On Android and iOS,
 closing the provider's page leaves the failure on screen. A reset
 fails as a busy database when another handle holds the library's copy, and as a
 local file (G.1) when the file system refuses a change to the library's files,
@@ -7795,7 +7799,8 @@ which shows how far it has come and offers *Cancel*. If it fails, the screen
 says why and the code finishes it too, signing in to the provider again, as a
 refused Dropbox or OneDrive sign-in needs; *Cancel* while it signs in gives up
 only the sign-in, and the restore stays to finish. A reset under way can't be
-cancelled, so finishing one offers no *Cancel*. The Mac's screen offers *Close*, which
+cancelled, so finishing one offers no *Cancel*, apart from the one a Mac offers
+while it signs in again first. The Mac's screen offers *Close*, which
 leaves the reset waiting. Cancelling a restore before
 its new device registered gives it up, and this device's copy is the library
 again; after, coven keeps it, and the cancel shows "The restore cannot be

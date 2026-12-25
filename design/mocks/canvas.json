@@ -2514,6 +2514,14 @@
    "x": 1960,
    "y": 21964
   },
+  "mac.welcome.opening.signing-in.dc.html": {
+   "h": 600,
+   "page": "welcome",
+   "title": "MacOS: resetting, signing in",
+   "w": 900,
+   "x": 8820,
+   "y": 21964
+  },
   "android.settings.restore-code.printed.dc.html": {
    "h": 792,
    "page": "sync",
@@ -13789,6 +13797,7 @@
   "mac.welcome.reset.open-failed.dc.html",
   "mac.welcome.reset.confirm.dc.html",
   "mac.welcome.opening.resetting.dc.html",
+  "mac.welcome.opening.signing-in.dc.html",
   "mac.welcome.reset.failed.dc.html",
   "mac.welcome.reset.sign-in-refused.dc.html",
   "mac.welcome.reset.unfinished.dc.html",

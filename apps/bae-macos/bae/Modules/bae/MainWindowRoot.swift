@@ -126,7 +126,12 @@ struct MainWindowRoot: View {
                 opening: appDelegate.openProgress?.steps,
                 reset: appDelegate.resetSteps.flatMap { reset in
                     reset.status.map {
-                        MacWelcomeOpeningReset(steps: reset.steps, status: $0)
+                        MacWelcomeOpeningReset(
+                            steps: reset.steps,
+                            status: $0,
+                            cancellable: reset.cancellable,
+                            onCancel: reset.cancel
+                        )
                     }
                 }
             )
@@ -239,7 +244,12 @@ struct MainWindowRoot: View {
                 opening: appDelegate.openProgress?.steps,
                 reset: appDelegate.resetSteps.flatMap { reset in
                     reset.status.map {
-                        MacWelcomeOpeningReset(steps: reset.steps, status: $0)
+                        MacWelcomeOpeningReset(
+                            steps: reset.steps,
+                            status: $0,
+                            cancellable: reset.cancellable,
+                            onCancel: reset.cancel
+                        )
                     }
                 }
             )

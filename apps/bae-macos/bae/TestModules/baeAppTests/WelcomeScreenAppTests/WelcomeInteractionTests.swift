@@ -656,6 +656,164 @@ extension WelcomeInteractionTests {
         }
     }
 
+    /// Presses Sign in again…, whose sign-in call `call` the test holds, and
+    /// waits for the resetting screen to say that it signs in.
+    private static func pressSignInAgain(
+        holding call: String,
+        in welcome: WelcomeWindow
+    ) async throws {
+        welcome.host.line.hold(call: call)
+        try welcome.press("Sign in again…")
+        try await welcome.settleLoading {
+            try welcome.words()
+                .contains("Signing in to Dropbox in your browser…")
+        }
+    }
+
+    /// Cancels the sign-in and waits for the screen the reset started from,
+    /// which shows the failure it showed before the press.
+    private static func cancelSignIn(in welcome: WelcomeWindow) async throws {
+        try welcome.press("Cancel")
+        try await welcome.settle {
+            try welcome.control("Sign in again…") != nil
+        }
+        #expect(try welcome.shows("Signed out of Dropbox"))
+        #expect(welcome.app.libraryIsOpen == false)
+    }
+
+    /// Opens `syncedLibrary`, has core reset it at once as a copy that is
+    /// behind, and waits for the reset's failure on the welcome.
+    private static func failResetOntoTheWelcome(
+        in welcome: WelcomeWindow
+    ) async throws {
+        welcome.host.bootstrapError.change { $0 = signedOutOfDropbox }
+        try welcome.clickLibrary(syncedLibrary.title)
+        try await welcome.settle { welcome.app.libraryIsOpen }
+        try await welcome.held("copyReset")
+        try #require(welcome.host.line.handOnHeld(call: "copyReset"))
+        try await welcome.settle {
+            try welcome.control("Sign in again…") != nil
+        }
+    }
+
+    @Test("Cancel gives up a reset's sign-in and shows its failure again")
+    func cancellingASignInOnTheResetScreen() async throws {
+        let damaged = BridgeOpenError.ResetFromCloud(
+            error: .Diagnostic(category: .databaseDamaged, detail: "damaged")
+        )
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            welcome.host.openError.change { $0 = damaged }
+            welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.syncedLibrary.title)
+                try await welcome.settle {
+                    try welcome.control("Reset from cloud…") != nil
+                }
+                try welcome.press("Reset from cloud…")
+                try await welcome.settle {
+                    try welcome.control("Cancel") != nil
+                }
+                try welcome.press("Reset from cloud…")
+                try await welcome.settle {
+                    welcome.window.attachedSheet != nil
+                }
+                try welcome.press("Reset")
+                try await welcome.settle {
+                    try welcome.control("Sign in again…") != nil
+                }
+                try await Self.pressSignInAgain(
+                    holding: "confirmDeviceResetSignedIn",
+                    in: welcome
+                )
+                try await Self.cancelSignIn(in: welcome)
+            }
+            #expect(try welcome.shows("Could not reset from cloud"))
+        }
+    }
+
+    @Test("Cancel gives up a sign-in started from the welcome's notice")
+    func cancellingASignInOnTheWelcome() async throws {
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            try await welcome.withKeyFocus {
+                try await Self.failResetOntoTheWelcome(in: welcome)
+                try await Self.pressSignInAgain(
+                    holding: "confirmDeviceResetSignedIn",
+                    in: welcome
+                )
+                try await Self.cancelSignIn(in: welcome)
+            }
+            #expect(try welcome.shows("Your libraries"))
+            #expect(try welcome.shows("Could not reset from cloud"))
+        }
+    }
+
+    @Test("Cancel gives up an unfinished reset's sign-in")
+    func cancellingASignInOfAnUnfinishedReset() async throws {
+        let unfinished = BridgeOpenError.ReplacementUnfinished(
+            by: .reset,
+            error: .Diagnostic(
+                category: .replacementUnfinished(by: .reset),
+                detail: "reset_device"
+            )
+        )
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            welcome.host.openError.change { $0 = unfinished }
+            welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
+            try await welcome.withKeyFocus {
+                try welcome.clickLibrary(Self.syncedLibrary.title)
+                try await welcome.settle {
+                    try welcome.control("Sign in again…") != nil
+                }
+                try await Self.pressSignInAgain(
+                    holding: "finishResetSignedIn",
+                    in: welcome
+                )
+                try await Self.cancelSignIn(in: welcome)
+            }
+            #expect(try welcome.shows("Finish reset from cloud?"))
+            #expect(
+                welcome.calls("finishResetSignedIn") == [
+                    Self.syncedLibrary.id
+                ]
+            )
+        }
+    }
+
+    @Test("A reset under way offers no Cancel")
+    func aResetUnderWayOffersNoCancel() async throws {
+        try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
+            welcome in
+            try await welcome.withKeyFocus {
+                try await Self.failResetOntoTheWelcome(in: welcome)
+                try await Self.pressSignInAgain(
+                    holding: "confirmDeviceResetSignedIn",
+                    in: welcome
+                )
+                #expect(try welcome.control("Cancel") != nil)
+                welcome.host.moveBootstrap(
+                    to: BridgeBootstrapState(
+                        status: .committing,
+                        cancellable: false
+                    )
+                )
+                try await welcome.settleLoading {
+                    try welcome.words().contains("Finishing…")
+                }
+                #expect(try welcome.control("Cancel") == nil)
+                welcome.host.succeedReset(of: Self.syncedLibrary.id)
+                try #require(
+                    welcome.host.line.handOnHeld(
+                        call: "confirmDeviceResetSignedIn"
+                    )
+                )
+                try await welcome.settle { welcome.app.libraryIsOpen }
+            }
+        }
+    }
+
     @Test("Details names the damaged object when the library cannot open")
     func failedOpenDetailsNamesTheDamagedObject() async throws {
         let detail = "Wrong schema for album_title_index"

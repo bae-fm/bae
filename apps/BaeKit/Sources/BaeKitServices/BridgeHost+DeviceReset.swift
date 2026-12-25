@@ -23,17 +23,24 @@ extension BridgeHost {
 
     /// Reset as `resetDevice` does, once the provider refused the sign-in core
     /// kept: sign in again to the provider of the library's location, then
-    /// reset through that sign-in. A cancel stops a sign-in that still waits.
+    /// reset through that sign-in. Cancelling `steps` stops a sign-in that
+    /// still waits.
+    @MainActor
     public func resetDeviceSignedIn(
         libraryId: String,
         deviceName: String,
-        setup: BridgeLibrarySetup
+        steps: DeviceResetSteps
     ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
         let reset = try prepareDeviceReset(
             libraryId: libraryId,
             deviceName: deviceName
         )
-        return Self.reset(try await reset.confirmSignedIn(setup: setup))
+        return Self.reset(
+            try await reset.confirmSignedIn(
+                setup: steps.setup,
+                cancellation: steps.cancellation
+            )
+        )
     }
 
     /// Finish a reset of a library's copy on this device that stopped
@@ -57,16 +64,18 @@ extension BridgeHost {
     /// Finish a reset that stopped partway after the provider refused the
     /// sign-in core kept for it: sign in again to the provider of the
     /// library's location, then finish the reset through that sign-in.
-    /// Returns as `resetDevice` does.
+    /// Cancelling `steps` stops a sign-in that still waits. Returns as
+    /// `resetDevice` does.
+    @MainActor
     public func finishResetSignedIn(
         libraryId: String,
-        setup: BridgeLibrarySetup
+        steps: DeviceResetSteps
     ) async throws -> (library: OpenedLibrary, warning: BridgeError?) {
         Self.reset(
             try await finishResetSignedIn(
                 libraryId: libraryId,
-                setup: setup,
-                cancellation: BridgeCancellation()
+                setup: steps.setup,
+                cancellation: steps.cancellation
             )
         )
     }
@@ -119,9 +128,13 @@ extension BridgeCopyResetNotice {
 public final class DeviceResetSteps {
     /// Where the reset stands; nil until it says.
     public var status: BridgeBootstrapStatus? { following.state?.status }
+    /// Whether the reset can still be cancelled: while it signs in.
+    public var cancellable: Bool { following.state?.cancellable == true }
     /// The counted step the reset runs, for the line that draws it.
     public var steps: LatestSource<BridgeBootstrapStep> { following.steps }
     public var setup: BridgeLibrarySetup { following.setup }
+    /// What a call that signs in is handed, which `cancel` sends.
+    public let cancellation: BridgeCancellation
     private let following: BootstrapFollowing
 
     public convenience init(
@@ -130,16 +143,27 @@ public final class DeviceResetSteps {
     ) {
         self.init(
             setup: BridgeLibrarySetup(host: host),
-            bugReporter: bugReporter
+            bugReporter: bugReporter,
+            cancellation: BridgeCancellation()
         )
     }
 
     /// The steps of `setup`, which a test that has no host makes itself.
-    public init(setup: BridgeLibrarySetup, bugReporter: any BridgeBugReporter) {
+    public init(
+        setup: BridgeLibrarySetup,
+        bugReporter: any BridgeBugReporter,
+        cancellation: BridgeCancellation
+    ) {
+        self.cancellation = cancellation
         following = BootstrapFollowing(
             setup: setup,
             bugReporter: bugReporter
         )
+    }
+
+    /// Give up the reset's sign-in. A reset under way goes on.
+    public func cancel() {
+        cancellation.cancel()
     }
 
     /// Stop following; the status stays as it last was.

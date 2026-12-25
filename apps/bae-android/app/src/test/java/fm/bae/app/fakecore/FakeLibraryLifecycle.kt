@@ -222,7 +222,10 @@ internal class FakeLibraryLifecycle(
                     recovered(libraryId)
                 }
 
-            override suspend fun confirmSignedIn(setup: BridgeLibrarySetup): BridgeBootstrapResult =
+            override suspend fun confirmSignedIn(
+                setup: BridgeLibrarySetup,
+                cancellation: BridgeCancellation,
+            ): BridgeBootstrapResult =
                 line.answerCall("confirmSignedIn", listOf(libraryId)) {
                     recorded += LifecycleCall.ConfirmResetSignedIn(libraryId)
                     confirmResetSignedInFailure?.let { throw it }

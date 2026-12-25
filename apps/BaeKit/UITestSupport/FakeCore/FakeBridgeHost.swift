@@ -32,8 +32,8 @@
         public let prepareResetError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
-        /// The states read that the app made last for a restore, join or
-        /// pairing.
+        /// The states read that the app made last for a restore, join,
+        /// pairing or reset.
         private let followedStates =
             Recorded<PullQueue<BridgeBootstrapState>?>(nil)
         /// The handle of the library `wiring` opened last.
@@ -84,16 +84,26 @@
 
         /// The reset of a library on this device, which the caller confirms
         /// after the person accepted its warning. Each confirmation answers
-        /// as `bootstrapError` and `bootstrapResult` say.
+        /// as `bootstrapError` and `bootstrapResult` say, the one that signs
+        /// in as `answerSigningIn` does.
         open override func prepareDeviceReset(
             libraryId: String,
             deviceName: String
         ) throws -> BridgeDeviceReset {
             line.record("prepareDeviceReset", "\(libraryId), \(deviceName)")
             if let error = prepareResetError.value { throw error }
-            return FakeDeviceReset { [self] call in
-                try await answerBootstrap(call, libraryId)
-            }
+            return FakeDeviceReset(
+                confirm: { [self] in
+                    try await answerBootstrap("confirmDeviceReset", libraryId)
+                },
+                confirmSignedIn: { [self] cancellation in
+                    try await answerSigningIn(
+                        "confirmDeviceResetSignedIn",
+                        libraryId,
+                        cancellation: cancellation
+                    )
+                }
+            )
         }
 
         // MARK: What the welcome lists
@@ -216,38 +226,17 @@
         }
 
         /// The finishing of a reset after signing in again, which answers as
-        /// `resumeReplacement` does.
+        /// `answerSigningIn` does.
         open override func finishResetSignedIn(
             libraryId: String,
             setup: BridgeLibrarySetup,
             cancellation: BridgeCancellation
         ) async throws -> BridgeBootstrapResult {
-            try await answerBootstrap("finishResetSignedIn", libraryId)
-        }
-
-        /// The error `bootstrapError` holds, thrown, or else the answer
-        /// `bootstrapResult` gives. A restore, which the app
-        /// cancels by cancelling its task, is `cancellable`: it ends as
-        /// cancelled once the app cancels it, as core's restore does. A join
-        /// takes its cancel through its `BridgeJoinControl`, which the fake
-        /// does not read.
-        private func answerBootstrap(
-            _ name: String,
-            _ arguments: String,
-            cancellable: Bool = false
-        ) async throws -> BridgeBootstrapResult {
-            let answer: @Sendable () throws -> BridgeBootstrapResult = {
-                [line, bootstrapError, bootstrapResult] in
-                if let error = bootstrapError.value { throw error }
-                guard let result = bootstrapResult.value else {
-                    throw line.fail("The test gave no answer for \(name)")
-                }
-                return result
-            }
-            return
-                try await cancellable
-                ? line.cancellableCall(name, arguments, answer: answer)
-                : line.call(name, arguments, answer: answer)
+            try await answerSigningIn(
+                "finishResetSignedIn",
+                libraryId,
+                cancellation: cancellation
+            )
         }
 
         /// The joins under way, of which the fake has none.
@@ -331,6 +320,74 @@
     }
 
     extension FakeBridgeHost {
+        // MARK: Answering a restore, a join and a reset
+
+        /// A reset that signs in first: it says that it is signing in, then
+        /// answers as `answerBootstrap` does, unless the app cancels the
+        /// sign-in through a `FakeCancellation`, which ends it as cancelled,
+        /// as core's call ends. The phones pass a cancellation they never
+        /// cancel, which the fake doesn't wait for.
+        private func answerSigningIn(
+            _ name: String,
+            _ libraryId: String,
+            cancellation: BridgeCancellation
+        ) async throws -> BridgeBootstrapResult {
+            moveBootstrap(
+                to: BridgeBootstrapState(
+                    status: .signingIn(provider: .dropbox),
+                    cancellable: true
+                )
+            )
+            guard let cancellation = cancellation as? FakeCancellation else {
+                return try await answerBootstrap(name, libraryId)
+            }
+            return try await withThrowingTaskGroup(
+                of: BridgeBootstrapResult.self
+            ) { group in
+                group.addTask {
+                    try await self.answerBootstrap(
+                        name,
+                        libraryId,
+                        cancellable: true
+                    )
+                }
+                group.addTask {
+                    await cancellation.cancelled()
+                    throw BridgeError.Cancelled
+                }
+                defer { group.cancelAll() }
+                guard let answer = try await group.next() else {
+                    preconditionFailure("the group has two tasks")
+                }
+                return answer
+            }
+        }
+
+        /// The error `bootstrapError` holds, thrown, or else the answer
+        /// `bootstrapResult` gives. A restore, which the app
+        /// cancels by cancelling its task, is `cancellable`: it ends as
+        /// cancelled once the app cancels it, as core's restore does. A join
+        /// takes its cancel through its `BridgeJoinControl`, which the fake
+        /// does not read.
+        private func answerBootstrap(
+            _ name: String,
+            _ arguments: String,
+            cancellable: Bool = false
+        ) async throws -> BridgeBootstrapResult {
+            let answer: @Sendable () throws -> BridgeBootstrapResult = {
+                [line, bootstrapError, bootstrapResult] in
+                if let error = bootstrapError.value { throw error }
+                guard let result = bootstrapResult.value else {
+                    throw line.fail("The test gave no answer for \(name)")
+                }
+                return result
+            }
+            return
+                try await cancellable
+                ? line.cancellableCall(name, arguments, answer: answer)
+                : line.call(name, arguments, answer: answer)
+        }
+
         // MARK: Progress objects
 
         /// The steps of an open, which no call writes into.
@@ -382,11 +439,13 @@
             )
         }
 
-        /// The running restore, join or pairing now says it stands at
+        /// The running restore, join, pairing or reset now says it stands at
         /// `state`, once the test hands the answer on.
         public func moveBootstrap(to state: BridgeBootstrapState) {
             guard let states = followedStates.value else {
-                line.fail("No restore, join or pairing follows its state")
+                line.fail(
+                    "No restore, join, pairing or reset follows its state"
+                )
                 return
             }
             states.owe(state)
@@ -406,8 +465,9 @@
         @MainActor
         public func resetSteps() -> DeviceResetSteps {
             DeviceResetSteps(
-                setup: FakeLibrarySetup(line: line),
-                bugReporter: RecordingBugReporter()
+                setup: FakeLibrarySetup(line: line, followed: followedStates),
+                bugReporter: RecordingBugReporter(),
+                cancellation: FakeCancellation()
             )
         }
 

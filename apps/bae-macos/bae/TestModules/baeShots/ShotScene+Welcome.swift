@@ -356,7 +356,30 @@ extension ShotScene {
                                     holding: .loading(progress: progress)
                                 )
                                 .only,
-                            status: .loading
+                            status: .loading,
+                            cancellable: false,
+                            onCancel: {}
+                        )
+                    )
+                }
+            )
+        },
+        ShotScene(
+            id: "mac.welcome.opening.signing-in",
+            size: loadingSize,
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            ShotStage(
+                MacWelcomeWindow(size: loadingSize) {
+                    MacWelcomeOpening<BridgeOpenProgress>(
+                        title: AppScreen.LoadingWork.resetting.title,
+                        leading: nil,
+                        opening: nil,
+                        reset: MacWelcomeOpeningReset(
+                            steps: LatestStream.bootstrapSteps().only,
+                            status: .signingIn(provider: .dropbox),
+                            cancellable: true,
+                            onCancel: {}
                         )
                     )
                 }

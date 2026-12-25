@@ -30,6 +30,7 @@ import fm.bae.app.ScreenFailure
 import fm.bae.app.coreString
 import fm.bae.app.session.AppScreen
 import fm.bae.app.session.AppSessionHolder
+import fm.bae.app.session.BaeApp
 import fm.bae.app.session.DeviceResetRun
 import fm.bae.app.session.PreparedReset
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -186,7 +187,9 @@ internal fun ResetOfferedRecovery(
             scope.launch {
                 val run =
                     DeviceResetRun(libraryId, failure.resetNotice, shownBefore = failure) { setup ->
-                        reset.confirmSignedIn(setup)
+                        // Nothing cancels this: the person gives up a sign-in by closing the provider's page.
+                        val libraries = (context.applicationContext as BaeApp).libraries
+                        reset.confirmSignedIn(setup, libraries.newCancellation())
                     }
                 AppSessionHolder.resetDevice(context, coreWaits, run, onScreen)
             }

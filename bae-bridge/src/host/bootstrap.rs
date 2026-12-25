@@ -552,13 +552,14 @@ impl BridgeDeviceReset {
     }
 
     /// `confirm` once the provider refused the Dropbox or OneDrive sign-in coven kept: sign in
-    /// again to the provider of the library's location, then reset. Dropping the call stops a
-    /// sign-in that still waits.
+    /// again to the provider of the library's location, then reset. `cancellation` stops only
+    /// the sign-in, as dropping the call does: a reset under way goes on.
     pub async fn confirm_signed_in(
         self: Arc<Self>,
         setup: Arc<crate::BridgeLibrarySetup>,
+        cancellation: Arc<BridgeCancellation>,
     ) -> Result<BridgeBootstrapResult, BridgeError> {
-        let (cancel, _cancel_on_drop) = BridgeCancellation::new().watched();
+        let (cancel, _cancel_on_drop) = cancellation.watched();
         let steps = crate::screens::SetupFeed::new(Some(setup.clone())).steps();
         self.host
             .operations

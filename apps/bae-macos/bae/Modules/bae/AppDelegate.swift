@@ -454,13 +454,14 @@ extension AppDelegate {
     /// Reset from cloud for a library: close it if it is open, then load it
     /// from storage again under a fresh device id. The person saw the warning
     /// before choosing, so nothing is shown after. A failed reset returns to
-    /// the screen it was started from, with why.
+    /// the screen it was started from, with why, and a cancelled sign-in
+    /// returns there as it was.
     func resetDevice(libraryId: String, notice: String? = nil) {
         resetDevice(libraryId: libraryId, notice: notice) {
             try await $0.resetDevice(
                 libraryId: libraryId,
                 deviceName: $1,
-                setup: $2
+                setup: $2.setup
             )
         }
     }
@@ -472,7 +473,7 @@ extension AppDelegate {
             try await $0.resetDeviceSignedIn(
                 libraryId: libraryId,
                 deviceName: $1,
-                setup: $2
+                steps: $2
             )
         }
     }
@@ -481,13 +482,14 @@ extension AppDelegate {
         libraryId: String,
         notice: String?,
         by confirm:
-            @escaping @MainActor (BridgeHost, String, BridgeLibrarySetup)
+            @escaping @MainActor (BridgeHost, String, DeviceResetSteps)
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
     ) {
         let host = requiredApplicationServices.host
         let wiring = requiredApplicationServices.wiring
         let deviceName = requiredApplicationServices.deviceName
         let startedFrom = screen
+        let shownBefore = loadError
         let open = appService.flatMap { $0.libraryId == libraryId ? $0 : nil }
         if open != nil {
             prepareForLibraryShutdown()
@@ -509,7 +511,7 @@ extension AppDelegate {
                     steps.stop()
                     self.resetSteps = nil
                 }
-                let reset = try await confirm(host, deviceName, steps.setup)
+                let reset = try await confirm(host, deviceName, steps)
                 // What opening the library starts goes on after the
                 // reset's command.
                 UnansweredCommand.apart {
@@ -524,11 +526,14 @@ extension AppDelegate {
                 baeAppLogger.error(
                     "Device reset failed: \(String(reflecting: error))"
                 )
-                self.loadError = LoadError(
-                    resetOf: libraryId,
-                    notice: notice,
-                    failedWith: error
-                )
+                // A cancel of the sign-in has nothing to show, so the screen
+                // the reset started from shows what it did before.
+                self.loadError =
+                    LoadError(
+                        resetOf: libraryId,
+                        notice: notice,
+                        failedWith: error
+                    ) ?? shownBefore
                 self.screen = startedFrom
             }
         }
@@ -552,8 +557,11 @@ extension AppDelegate {
     /// library opens; a failed finish lands on the screen that finishes it,
     /// saying why.
     func finishReset(libraryId: String) {
-        finishReset(libraryId: libraryId) { host, setup in
-            try await host.finishReset(libraryId: libraryId, setup: setup)
+        finishReset(libraryId: libraryId) { host, steps in
+            try await host.finishReset(
+                libraryId: libraryId,
+                setup: steps.setup
+            )
         }
     }
 
@@ -561,10 +569,10 @@ extension AppDelegate {
     /// sign-in core kept for it: sign in again to the library's provider,
     /// then finish the reset, as `finishReset` does.
     func signInAndFinishReset(libraryId: String) {
-        finishReset(libraryId: libraryId) { host, setup in
+        finishReset(libraryId: libraryId) { host, steps in
             try await host.finishResetSignedIn(
                 libraryId: libraryId,
-                setup: setup
+                steps: steps
             )
         }
     }
@@ -572,11 +580,12 @@ extension AppDelegate {
     private func finishReset(
         libraryId: String,
         by finish:
-            @escaping @MainActor (BridgeHost, BridgeLibrarySetup)
+            @escaping @MainActor (BridgeHost, DeviceResetSteps)
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
     ) {
         let host = requiredApplicationServices.host
         let wiring = requiredApplicationServices.wiring
+        let shownBefore = loadError
         loadError = nil
         showAddLibrarySheet = false
         screen = .loading(.resetting)
@@ -590,7 +599,7 @@ extension AppDelegate {
                 self.resetSteps = nil
             }
             do {
-                let reset = try await finish(host, steps.setup)
+                let reset = try await finish(host, steps)
                 UnansweredCommand.apart {
                     self.openOpenedLibrary(
                         reset.library,
@@ -602,11 +611,12 @@ extension AppDelegate {
                 baeAppLogger.error(
                     "Finishing the device reset failed: \(String(reflecting: error))"
                 )
-                self.loadError = LoadError(
-                    resetOf: libraryId,
-                    notice: nil,
-                    failedWith: error
-                )
+                self.loadError =
+                    LoadError(
+                        resetOf: libraryId,
+                        notice: nil,
+                        failedWith: error
+                    ) ?? shownBefore
                 self.screen = .resetUnfinished(libraryId: libraryId)
             }
         }

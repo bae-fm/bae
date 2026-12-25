@@ -835,6 +835,7 @@ mac.welcome.library-menu
 mac.welcome.opening.finding-libraries
 mac.welcome.opening.library-locked
 mac.welcome.opening.resetting
+mac.welcome.opening.signing-in
 mac.welcome.opening.steps
 mac.welcome.opening.uncounted
 mac.welcome.remove

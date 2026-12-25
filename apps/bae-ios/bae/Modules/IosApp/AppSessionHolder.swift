@@ -639,8 +639,8 @@ extension AppSessionHolder {
             libraryId,
             failed: { .resetOffered(libraryId: libraryId, $0) },
             notice: notice
-        ) { setup in
-            try await reset.confirm(setup: setup)
+        ) { steps in
+            try await reset.confirm(setup: steps.setup)
         }
     }
 
@@ -659,8 +659,13 @@ extension AppSessionHolder {
             libraryId,
             failed: { .resetOffered(libraryId: libraryId, $0 ?? failure) },
             notice: failure.resetNotice
-        ) { setup in
-            try await reset.confirmSignedIn(setup: setup)
+        ) { steps in
+            // Nothing cancels here: the person gives up a sign-in by closing
+            // the provider's page.
+            try await reset.confirmSignedIn(
+                setup: steps.setup,
+                cancellation: steps.cancellation
+            )
         }
     }
 
@@ -704,13 +709,13 @@ extension AppSessionHolder {
             libraryId,
             failed: { .resetUnfinished(libraryId: libraryId, $0) },
             notice: nil
-        ) { setup in
+        ) { steps in
             // A reset under way goes on whatever is cancelled, so nothing
             // cancels this.
             try await host.resumeReplacement(
                 libraryId: libraryId,
                 by: .reset,
-                setup: setup,
+                setup: steps.setup,
                 cancellation: BridgeCancellation()
             )
         }
@@ -725,13 +730,13 @@ extension AppSessionHolder {
             libraryId,
             failed: { .resetUnfinished(libraryId: libraryId, $0 ?? failure) },
             notice: nil
-        ) { setup in
-            // A cancel here would stop only a sign-in that still waits, which
-            // the person stops by closing the provider's page.
+        ) { steps in
+            // Nothing cancels here: the person gives up a sign-in by closing
+            // the provider's page.
             try await host.finishResetSignedIn(
                 libraryId: libraryId,
-                setup: setup,
-                cancellation: BridgeCancellation()
+                setup: steps.setup,
+                cancellation: steps.cancellation
             )
         }
     }
@@ -838,13 +843,13 @@ extension AppSessionHolder {
         _ libraryId: String,
         failed: (ScreenFailure?) -> Recovery,
         notice: DisplayError?,
-        reset: (BridgeLibrarySetup) async throws -> BridgeBootstrapResult
+        reset: (DeviceResetSteps) async throws -> BridgeBootstrapResult
     ) async {
         let steps = wiring.resetSteps()
         screen = .resetting(steps)
         let result: BridgeBootstrapResult
         do {
-            result = try await reset(steps.setup)
+            result = try await reset(steps)
         }
         catch {
             steps.stop()

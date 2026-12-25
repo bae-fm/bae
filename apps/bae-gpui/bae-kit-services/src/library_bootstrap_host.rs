@@ -260,7 +260,9 @@ impl LibraryBootstrapHost for BridgeHost {
                 self.prepare_device_reset(library_id, device_name)?.confirm(setup).await?
             }
             ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
-                self.prepare_device_reset(library_id, device_name)?.confirm_signed_in(setup).await?
+                self.prepare_device_reset(library_id, device_name)?
+                    .confirm_signed_in(setup, BridgeCancellation::new())
+                    .await?
             }
             ResetLibrary::Resume { library_id } => {
                 self.resume_replacement(
