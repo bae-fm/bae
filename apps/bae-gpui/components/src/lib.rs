@@ -78,7 +78,6 @@ mod storage_usage;
 mod text_field;
 mod thumbnail_strip;
 mod title_trailing;
-mod token;
 mod usage_key;
 mod window;
 
@@ -162,6 +161,5 @@ pub use storage_usage::GpuiStorageUsage;
 pub use text_field::GpuiTextField;
 pub use thumbnail_strip::GpuiThumbnailStrip;
 pub use title_trailing::SearchFieldPlace;
-pub use token::GpuiToken;
 pub use usage_key::GpuiUsageKey;
 pub use window::{GpuiWindow, TitledToolbar, WindowToolbar};

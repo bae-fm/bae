@@ -7,11 +7,13 @@ mod editor;
 mod editor_layout;
 mod pin_cells;
 mod text_buffer;
+mod token;
 
 pub use autocomplete_text_field::AutocompleteTextField;
 pub use chips::{ChipValue, FieldPiece};
 pub use editor::{EditorEvent, EditorOptions, TextEditor, EDITOR_CONTEXT};
 pub use text_buffer::InputKind;
+pub use token::GpuiToken;
 
 /// The editor's actions that an *Edit* menu sends to the field that has the keys.
 pub mod edit_actions {

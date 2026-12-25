@@ -7,10 +7,10 @@ use std::{
 
 use bae_gpui_bae_kit::{
     text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity},
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
-use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField, GpuiToken};
+use bae_gpui_components::{CommittedTextField, FieldNote, GpuiTextField};
 use bae_gpui_form_fields::{BoxedField, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use bae_gpui_work_budgets::WorkBudget;
@@ -307,32 +307,6 @@ async fn shows_an_error_line_unchanged(_cx: &mut TestAppContext) {
         });
         fixture.finish();
     }
-}
-
-struct NamedToken(GpuiTheme);
-
-impl Render for NamedToken {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        div().child(GpuiToken::new("Artist").element(self.0, GpuiThemeTextStyle::BODY, cx))
-    }
-}
-
-#[gpui::test]
-async fn name_reads_in_its_font_and_accent(_cx: &mut TestAppContext) {
-    // Not the app's standard accent, so a token that ignores its theme's accent fails.
-    let theme = dark_theme(AccentChoice::Mint);
-    let mut token = ComponentWindow::open(move |_, _| NamedToken(theme)).await;
-    let painted = token.input.painted_semantics();
-    let (said, _) = painted
-        .iter()
-        .find(|(said, _)| said.label.as_deref() == Some("Artist"))
-        .expect("the window paints the name");
-    let text = said.text.as_ref().expect("the name is a text");
-    assert_eq!(text.font(), GpuiThemeTextStyle::BODY.font());
-    assert_eq!(text.font_size, GpuiThemeTextStyle::BODY.size.into());
-    assert_eq!(text.color, theme.accent().into());
-    token.finish();
 }
 
 #[gpui::test]

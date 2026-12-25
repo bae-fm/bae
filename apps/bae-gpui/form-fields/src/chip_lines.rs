@@ -1,16 +1,16 @@
 //! The lines of a field with chips. A line breaks before or after a chip, and in typed text
 //! after a space. A word wider than the line breaks between its graphemes.
 
-use bae_gpui_bae_kit::theme::{ThemeOpacity, ThemeRadius, ThemeSpace};
+use bae_gpui_bae_kit::theme::ThemeSpace;
 use gpui::{
-    fill, point, px, size, App, Bounds, Pixels, Point, Rgba, ShapedLine, SharedString, TextAlign,
+    point, px, size, App, Bounds, Pixels, Point, Rgba, ShapedLine, SharedString, TextAlign,
     TextRun, Window,
 };
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
     chips::{chip_index, ChipValue},
-    TextEditor,
+    GpuiToken, TextEditor,
 };
 
 /// The space between two lines of a field with chips.
@@ -22,23 +22,26 @@ pub(super) struct Placed {
     pub end: usize,
     pub x: Pixels,
     pub width: Pixels,
-    line: ShapedLine,
-    /// The name a chip shows. None for typed text.
-    chip: Option<SharedString>,
+    content: Content,
+}
+
+enum Content {
+    Words(ShapedLine),
+    Chip(GpuiToken),
 }
 
 impl Placed {
     /// The place across the line of the caret before the byte at `offset`.
     fn x_for(&self, offset: usize) -> Pixels {
-        match self.chip {
-            Some(_) if offset <= self.start => self.x,
-            Some(_) => self.x + self.width,
-            None => self.x + self.line.x_for_index(offset.min(self.end) - self.start),
+        match &self.content {
+            Content::Chip(_) if offset <= self.start => self.x,
+            Content::Chip(_) => self.x + self.width,
+            Content::Words(line) => self.x + line.x_for_index(offset.min(self.end) - self.start),
         }
     }
 
     pub(super) fn is_chip(&self) -> bool {
-        self.chip.is_some()
+        matches!(self.content, Content::Chip(_))
     }
 }
 
@@ -54,10 +57,10 @@ pub(super) fn index_at(placed: &[Placed], x: Pixels, start: usize) -> usize {
     let Some(part) = placed.get(index.saturating_sub(1)) else {
         return start;
     };
-    match part.chip {
-        Some(_) if x < part.x + part.width * 0.5 => part.start,
-        Some(_) => part.end,
-        None => part.start + part.line.closest_index_for_x(x - part.x),
+    match &part.content {
+        Content::Chip(_) if x < part.x + part.width * 0.5 => part.start,
+        Content::Chip(_) => part.end,
+        Content::Words(line) => part.start + line.closest_index_for_x(x - part.x),
     }
 }
 
@@ -66,38 +69,20 @@ pub(super) fn paint(
     placed: &[Placed],
     origin: Point<Pixels>,
     height: Pixels,
-    accent: Rgba,
     window: &mut Window,
     cx: &mut App,
 ) {
     for part in placed {
-        let mut at = origin + point(part.x, px(0.));
-        if let Some(name) = &part.chip {
-            let bounds = Bounds::new(at, size(part.width, height));
-            let tint = accent.opacity(ThemeOpacity::TINT);
-            window.paint_quad(fill(bounds, tint).corner_radii(ThemeRadius::CHIP));
-            // Records the chip's name where the chip is, for a shot of the field.
-            bae_gpui_bae_kit_views::shot_elements::paint_element(
-                chip_semantics(name),
-                bounds,
-                window,
-                cx,
-                |_, _| (),
-            );
-            at.x += ThemeSpace::RELATED;
+        let at = origin + point(part.x, px(0.));
+        match &part.content {
+            Content::Chip(token) => {
+                token.paint(Bounds::new(at, size(part.width, height)), window, cx);
+            }
+            Content::Words(line) => line
+                .paint(at, height, TextAlign::Left, None, window, cx)
+                .expect("the field's laid out text can paint"),
         }
-        part.line
-            .paint(at, height, TextAlign::Left, None, window, cx)
-            .expect("the field's laid out text can paint");
     }
-}
-
-fn chip_semantics(name: &SharedString) -> bae_gpui_bae_kit_views::shot_elements::Semantics {
-    use bae_gpui_bae_kit_views::shot_elements::{Role, Semantics};
-
-    let mut semantics = Semantics::new(Role::Text, "Text");
-    semantics.label = Some(name.to_string());
-    semantics
 }
 
 /// A line of the field: the bytes it shows and what is placed in it.
@@ -150,21 +135,22 @@ impl Wrap<'_> {
 
     fn chip(&mut self, start: usize, end: usize, index: usize, window: &Window) {
         let name = self.values[index].name.clone();
-        let line = self.shape(&name, self.accent, window);
-        let width = line.width() + ThemeSpace::RELATED * 2.;
-        let advance = width + ThemeSpace::LINE * 2.;
+        let token = GpuiToken::new(name, self.editor.font(), self.accent, window);
+        let width = token.width();
+        let advance = width + GpuiToken::MARGIN * 2.;
         if !self.line.placed.is_empty() && self.x + advance > self.width {
             self.break_line(start);
         }
-        let x = self.x + ThemeSpace::LINE;
-        self.place(Placed { start, end, x, width, line, chip: Some(name) }, advance);
+        let x = self.x + GpuiToken::MARGIN;
+        self.place(Placed { start, end, x, width, content: Content::Chip(token) }, advance);
     }
 
     fn words(&mut self, start: usize, text: &str, width: Pixels, window: &Window) {
         let line = self.shape(text, self.ink, window);
         let advance = line.width();
         let end = start + text.len();
-        self.place(Placed { start, end, x: self.x, width, line, chip: None }, advance);
+        let content = Content::Words(line);
+        self.place(Placed { start, end, x: self.x, width, content }, advance);
     }
 
     /// The width of `text` without the spaces after its last word, which may hang past the

@@ -89,7 +89,6 @@ impl Row {
         origin: Point<Pixels>,
         height: Pixels,
         color: gpui::Rgba,
-        accent: gpui::Rgba,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -106,9 +105,7 @@ impl Row {
                     window.paint_quad(fill(bounds, color).corner_radii(SECRET_DOT_SIZE * 0.5));
                 }
             }
-            RowContent::Chips(placed) => {
-                chip_lines::paint(placed, origin, height, accent, window, cx)
-            }
+            RowContent::Chips(placed) => chip_lines::paint(placed, origin, height, window, cx),
         }
     }
 }
@@ -365,7 +362,7 @@ impl EditorLayout {
                 }
             }
             for (index, row) in self.rows.iter().enumerate() {
-                row.paint(self.origin(index), self.height, text_color, accent, window, cx);
+                row.paint(self.origin(index), self.height, text_color, window, cx);
             }
             if let Some(marked) = editor.marked() {
                 for mut bounds in self.range_bounds(marked) {

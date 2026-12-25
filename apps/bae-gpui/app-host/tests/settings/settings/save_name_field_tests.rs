@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 
 use async_channel::{Receiver, Sender};
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::GpuiWindowTheme;
+use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::SaveNameField;
 use bae_gpui_form_fields::{ChipValue, FieldPiece};
@@ -12,6 +12,8 @@ use gpui::{
     IntoElement, Modifiers, MouseButton, ParentElement, Pixels, Render, Styled, TestAppContext,
     Window,
 };
+
+use bae_gpui_app_host::component_window::dark_theme;
 
 use crate::stage::theme;
 
@@ -64,6 +66,10 @@ fn with(
 
 impl Bench {
     fn open(cx: &mut TestAppContext, pieces: Vec<FieldPiece>) -> Self {
+        Self::open_in(cx, theme(), pieces)
+    }
+
+    fn open_in(cx: &mut TestAppContext, theme: GpuiTheme, pieces: Vec<FieldPiece>) -> Self {
         let stored = Rc::new(RefCell::new(Vec::new()));
         let held: Rc<RefCell<VecDeque<Receiver<()>>>> = Rc::default();
         let (sent, holds) = (stored.clone(), held.clone());
@@ -72,7 +78,7 @@ impl Bench {
             .to_vec();
         let counter = cx.update(ViewWorkCounter::install);
         let window = cx.add_window(|window, cx| {
-            let theme = GpuiWindowTheme::fixed(theme(), cx);
+            let theme = GpuiWindowTheme::fixed(theme, cx);
             let save = move |pieces, cx: &mut gpui::App| {
                 sent.borrow_mut().push(pieces);
                 let hold = holds.borrow_mut().pop_front();
@@ -319,6 +325,22 @@ fn a_chip_reads_as_its_value(cx: &mut TestAppContext) {
     bench.window.visual.run_until_parked();
     let field = bench.window.accessible_node("TextInput", "File name");
     assert_eq!(field["aria"]["value"], "Track № Title");
+}
+
+#[gpui::test]
+fn name_reads_in_its_font_and_accent(cx: &mut TestAppContext) {
+    // Not the app's standard accent, so a chip that ignores its theme's accent fails.
+    let theme = dark_theme(AccentChoice::Mint);
+    let mut bench = Bench::open_in(cx, theme, vec![chip(ARTIST)]);
+    let painted = bench.window.painted_semantics();
+    let (said, _) = painted
+        .iter()
+        .find(|(said, _)| said.role == Role::Text && said.label.as_deref() == Some("Artist"))
+        .expect("the field paints the name");
+    let text = said.text.as_ref().expect("the name is a text");
+    assert_eq!(text.font(), GpuiThemeTextStyle::BODY.font());
+    assert_eq!(text.font_size, GpuiThemeTextStyle::BODY.size.into());
+    assert_eq!(text.color, theme.accent().into());
 }
 
 #[gpui::test]
