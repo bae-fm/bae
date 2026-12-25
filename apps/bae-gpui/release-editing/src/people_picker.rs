@@ -15,12 +15,12 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{
     ArtistSearchResults, AsyncSubscriptionReader, BridgeListQueries, ImageCore, ImageStore,
-    ListAnchor, PersonSources,
+    PersonSources,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus::kept_focus, resize_run, search_failure, view_work_counter::ViewWorkCounter,
-    Presentations, WindowAction,
+    focus::kept_focus, keep_anchor, resize_run, search_failure, top_anchor,
+    view_work_counter::ViewWorkCounter, Presentations, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiPickList, GpuiSearchSection, PickListContent};
 use bae_gpui_form_fields::TextEditor;
@@ -30,8 +30,8 @@ use bae_gpui_library_kit::{
 };
 use bae_gpui_picture_gallery::{PictureServices, RemotePicture};
 use gpui::{
-    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, ListOffset,
-    Render, SharedString, Subscription, Task, WeakEntity, Window,
+    AnyElement, App, AppContext, Context, ElementId, Entity, Focusable, IntoElement, Render,
+    SharedString, Subscription, Task, WeakEntity, Window,
 };
 
 /// How long typing pauses before the catalogs are asked: each ask is a request to a service that
@@ -393,9 +393,8 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let library_on_top = self.list.found.logical_scroll_top().item_ix < self.library_rows.rows;
         self.lay_out_found(cx);
         let anchor = self.search.read(cx).anchor_position(cx).filter(|_| library_on_top);
-        if let Some((position, offset)) = anchor {
-            let item_ix = usize::from(self.library_rows.failed) + position;
-            self.list.found.scroll_to(ListOffset { item_ix, offset_in_item: -offset });
+        if let Some(anchor) = anchor {
+            keep_anchor(&self.list.found, usize::from(self.library_rows.failed), anchor);
         }
         cx.notify();
     }
@@ -602,11 +601,9 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiPeoplePicker<S, H> {
                 if positions.is_empty() {
                     return;
                 }
-                let offset = -found.logical_scroll_top().offset_in_item;
                 search.update(cx, |search, cx| {
-                    let anchor = rows.start.checked_sub(failure).and_then(|position| {
-                        let id = search.row(position, cx)?.artist.person_id.clone();
-                        Some(ListAnchor { id, position, offset })
+                    let anchor = top_anchor(&found, failure, |position| {
+                        Some(search.row(position, cx)?.artist.person_id.clone())
                     });
                     search.set_visible(positions, anchor, cx);
                 });

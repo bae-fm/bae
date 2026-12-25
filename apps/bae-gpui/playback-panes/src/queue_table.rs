@@ -24,9 +24,9 @@ use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
 };
 use bae_gpui_bae_kit_views::{
-    next_frame::on_next_frame, resize_run, view_work_counter::ViewWorkCounter, AnchorBounds,
-    GpuiNotice, MovedDown, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook,
-    VisiblePositions, WindowAction,
+    keep_anchor, next_frame::on_next_frame, resize_run, top_anchor,
+    view_work_counter::ViewWorkCounter, AnchorBounds, GpuiNotice, MovedDown, NoticeAction,
+    NoticeDetails, NoticeHeading, NoticeLook, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiQueueInsertLine;
 use bae_gpui_library_kit::{clear_picks_while_shown, Dropped, ListedTrackActions, QueueActions};
@@ -39,7 +39,6 @@ use gpui::{
 };
 
 use crate::{
-    list_anchor::{keep_anchor, top_anchor},
     queue_entry_row::{drag_source, entry_frame, QueueEntryDrag, QueueEntryRow},
     queue_rows_shift::RowsShift,
     queue_table_layout::{ContextRows, QueueDrop, QueuePayload, QueueRow, QueueRows},

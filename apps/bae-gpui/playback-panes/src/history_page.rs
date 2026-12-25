@@ -23,8 +23,8 @@ use bae_gpui_bae_kit_services::{
     LibraryCalls, LibrarySessionHandle, ListReadFailed,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, resize_run, view_work_counter::ViewWorkCounter, GpuiMenuItem,
-    LibraryReadFailure, MenuEntry, VisiblePositions, WindowAction,
+    control::Control, keep_anchor, resize_run, top_anchor, view_work_counter::ViewWorkCounter,
+    GpuiMenuItem, LibraryReadFailure, MenuEntry, VisiblePositions, WindowAction,
 };
 use bae_gpui_components::GpuiInlineMenu;
 use bae_gpui_library_kit::{clear_picks_while_shown, ListedTrackActions};
@@ -37,7 +37,6 @@ use gpui::{
 
 use crate::{
     history_row_view::{inset, HistoryRowHandles, HistoryRowView},
-    list_anchor::{keep_anchor, top_anchor},
     queue_table::PITCH,
     GpuiHistoryEmpty, GpuiQueuePlaceholderRow, GpuiQueueSection, QueueSectionKind,
 };
