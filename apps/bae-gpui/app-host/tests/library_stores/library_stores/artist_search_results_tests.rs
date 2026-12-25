@@ -202,3 +202,23 @@ fn failure_ends_when_the_read_answers(cx: &mut TestAppContext) {
     search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_none()));
     assert_eq!(search.shown(0, cx).as_deref(), Some("artist-2"));
 }
+
+#[gpui::test]
+fn replaced_lists_failure_goes(cx: &mut TestAppContext) {
+    let search = Search::new(cx);
+    let list = format!("{:?}", BridgePeopleList::ArtistSearch { text: "First".into() });
+    let rows = BridgePeopleListRows::ArtistSearch { rows: vec![artist("artist-1")] };
+    // A list with its whole rows given is one whose open window the test can answer.
+    search.people.set_list(list.clone(), vec![Ok(rows)]);
+    search.reader.update(cx, |reader, cx| reader.show("First".into(), cx));
+    search.wait(cx);
+    search.people.answer_window(&list, Err(BridgeError::internal("The artist window failed")));
+    search.wait(cx);
+    search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_some()));
+
+    search.reader.update(cx, |reader, cx| reader.show("Second".into(), cx));
+    search.wait(cx);
+
+    search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_none()));
+    assert_eq!(search.shown(0, cx).as_deref(), Some("artist-2"));
+}

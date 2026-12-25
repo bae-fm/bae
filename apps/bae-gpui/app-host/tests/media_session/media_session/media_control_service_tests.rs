@@ -32,7 +32,7 @@ use crate::followed_stores::{follow_playback, no_failure, stopped_sources, Follo
 
 const START: i64 = 1_000_000_000;
 
-fn track(id: &str, paused: bool) -> BridgeMediaControlPlayback {
+pub(super) fn track(id: &str, paused: bool) -> BridgeMediaControlPlayback {
     let mut track = fake_current_track(id);
     track.track.duration_ms = Some(200_000);
     let state = if paused {
@@ -56,7 +56,7 @@ fn preview(is_playing: bool) -> BridgeMediaControlPlayback {
     }
 }
 
-fn line(id: &str, position_ms: i64, at_ms: i64, moving: bool) -> BridgePlaybackTimeline {
+pub(super) fn line(id: &str, position_ms: i64, at_ms: i64, moving: bool) -> BridgePlaybackTimeline {
     BridgePlaybackTimeline {
         library: Some(BridgeTimelinePoint {
             track_id: id.into(),
@@ -289,12 +289,12 @@ fn remote_pause_and_play_set_the_state_asked() {
     );
 }
 
-struct LiveCase {
+pub(super) struct LiveCase {
     line: OwedAnswers,
     images: Arc<FakeImages>,
     store: ImageStore<FakeImages>,
-    read: Arc<PullQueue<BridgeMediaControlPlayback>>,
-    timeline: Arc<PullQueue<BridgePlaybackTimeline>>,
+    pub(super) read: Arc<PullQueue<BridgeMediaControlPlayback>>,
+    pub(super) timeline: Arc<PullQueue<BridgePlaybackTimeline>>,
     unanswered: UnansweredCount,
     followed: Followed,
     settling: Settling,
@@ -304,7 +304,7 @@ struct LiveCase {
 }
 
 impl LiveCase {
-    fn new(cx: &TestAppContext) -> Self {
+    pub(super) fn new(cx: &TestAppContext) -> Self {
         let line = OwedAnswers::default();
         let images = Arc::new(FakeImages::new(line.clone()));
         let store = ImageStore::new(images.clone(), cx.executor());
@@ -341,7 +341,7 @@ impl LiveCase {
         }
     }
 
-    fn connect(
+    pub(super) fn connect(
         &self,
         cx: &TestAppContext,
         published: Rc<RefCell<Vec<MediaPublication>>>,
@@ -368,7 +368,7 @@ impl LiveCase {
         })
     }
 
-    fn settle(&self, cx: &TestAppContext) {
+    pub(super) fn settle(&self, cx: &TestAppContext) {
         self.settling
             .wait(cx, |_| self.unanswered.value() + self.store.unanswered_images())
             .unwrap();

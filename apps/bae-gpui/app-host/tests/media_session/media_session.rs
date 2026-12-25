@@ -1,1 +1,2 @@
 mod media_control_service_tests;
+mod media_subscription_tests;

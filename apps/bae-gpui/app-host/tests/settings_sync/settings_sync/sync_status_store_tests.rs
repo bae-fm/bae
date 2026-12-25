@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::{
     BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
     BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
 };
-use bae_gpui_bae_kit_services::{CommonSources, LibrarySessionHandle, PreparedLibrary};
+use bae_gpui_bae_kit_services::{
+    CommonSources, LibrarySessionHandle, PreparedLibrary, SyncStatusStore,
+};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{
@@ -19,12 +21,12 @@ use gpui::TestAppContext;
 
 use crate::followed_stores::{follow_library, idle_sources, no_failure, stopped_sources, Followed};
 
-struct StoreTest {
-    line: OwedAnswers,
+pub(super) struct StoreTest {
+    pub(super) line: OwedAnswers,
     handle: Arc<FakeAppHandle>,
-    sync: Arc<FakeSync>,
+    pub(super) sync: Arc<FakeSync>,
     followed: Followed,
-    failures: Rc<RefCell<Vec<BridgeError>>>,
+    pub(super) failures: Rc<RefCell<Vec<BridgeError>>>,
     count: UnansweredCount,
     settling: Settling,
     work: ViewWorkCounter,
@@ -32,7 +34,7 @@ struct StoreTest {
 
 impl StoreTest {
     /// The stores of an open library, before their first reads are handed on.
-    fn new(cx: &mut TestAppContext) -> Self {
+    pub(super) fn new(cx: &mut TestAppContext) -> Self {
         let host = FakeBridgeHost::device_with_a_library();
         let library = host.libraries[0].clone();
         let handle = host.prepared(library).open(false).unwrap();
@@ -57,13 +59,13 @@ impl StoreTest {
         Self { line, handle, sync, followed, failures, count, settling, work }
     }
 
-    fn settle(&self, cx: &TestAppContext) {
+    pub(super) fn settle(&self, cx: &TestAppContext) {
         self.settling.wait(cx, |_| self.count.value()).unwrap();
     }
 
     /// What the status read answers: nothing before its first value, else the latest value or
     /// why it couldn't be read.
-    fn shown(&self, cx: &TestAppContext) -> Option<Result<String, BridgeError>> {
+    pub(super) fn shown(&self, cx: &TestAppContext) -> Option<Result<String, BridgeError>> {
         let status = &self.followed.stores.sync_status;
         cx.read(|cx| match status.read_error().read(cx) {
             Some(error) => Some(Err(error.clone())),
@@ -87,7 +89,7 @@ impl StoreTest {
         self.settle(cx);
     }
 
-    fn finish(self, name: &'static str, cx: &TestAppContext) {
+    pub(super) fn finish(self, name: &'static str, cx: &TestAppContext) {
         cx.update(|cx| drop(self.followed.stop(cx)));
         self.settling.wait(cx, |_| self.count.value()).unwrap();
         self.handle.close_library(None).unwrap();
@@ -99,9 +101,9 @@ impl StoreTest {
 }
 
 /// The key of the words of a library in sync.
-const SYNCED: &str = "core.sync.synced";
+pub(super) const SYNCED: &str = "core.sync.synced";
 
-fn synced_snapshot() -> BridgeSyncStatusSnapshot {
+pub(super) fn synced_snapshot() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: BridgeSyncShown {
             status_key: SYNCED.into(),
@@ -178,25 +180,25 @@ fn the_state_is_absent_until_the_status_is_read(cx: &mut TestAppContext) {
     test.finish("Follow the first sync status", cx);
 }
 
+/// A read that fails withdraws the state with the snapshot it came from, and says it couldn't
+/// be read until a read succeeds.
 #[gpui::test]
 fn a_failed_read_withdraws_the_state(cx: &mut TestAppContext) {
-    let test = StoreTest::new(cx);
-    assert_eq!(test.shown(cx), None);
-    test.settle(cx);
-    test.sync.status.owe(Ok(synced_snapshot()));
-    test.settle(cx);
-    assert_eq!(test.shown(cx), Some(Ok(SYNCED.into())));
+    let store = cx.update(SyncStatusStore::new);
+    let shown =
+        |cx: &TestAppContext| cx.read(|cx| store.shown(cx).map(|shown| shown.status_key.clone()));
+    let unreadable = |cx: &TestAppContext| cx.read(|cx| store.unreadable(cx));
+    cx.update(|cx| store.apply(synced_snapshot(), cx));
+    assert_eq!(shown(cx), Some(SYNCED.into()));
 
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
-    test.sync.status.owe(Err(error.clone()));
-    test.settle(cx);
-    assert_eq!(test.shown(cx), Some(Err(error.clone())));
-    assert_eq!(*test.failures.borrow(), [error]);
+    cx.update(|cx| store.fail(error, cx));
+    assert_eq!(shown(cx), None);
+    assert!(unreadable(cx));
 
-    test.sync.status.owe(Ok(synced_snapshot()));
-    test.settle(cx);
-    assert_eq!(test.shown(cx), Some(Ok(SYNCED.into())));
-    test.finish("Follow the sync status through a failed read", cx);
+    cx.update(|cx| store.apply(synced_snapshot(), cx));
+    assert_eq!(shown(cx), Some(SYNCED.into()));
+    assert!(!unreadable(cx));
 }
 
 #[gpui::test]
