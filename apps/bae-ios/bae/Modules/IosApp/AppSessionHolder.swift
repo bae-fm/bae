@@ -40,6 +40,12 @@ public final class AppSessionHolder {
     let bugReports: BugReports
     @ObservationIgnored
     private let diagnostics: BridgeDiagnostics
+    /// Where UIKit posts what happens to the app, such as that it went to
+    /// the background.
+    @ObservationIgnored
+    private let notifications: NotificationCenter
+    @ObservationIgnored
+    private let backgroundTelemetry: BackgroundTelemetry
     @ObservationIgnored
     private let mediaControlService = MediaControlService()
     /// The library whose open the keychain refused while this iPhone was
@@ -108,10 +114,16 @@ public final class AppSessionHolder {
         environment: [String: String],
         diagnostics: BridgeDiagnostics,
         bugReports: BugReports,
+        notifications: NotificationCenter,
         wiring: HostWiring? = nil
     ) {
         self.environment = environment
         self.diagnostics = diagnostics
+        self.notifications = notifications
+        backgroundTelemetry = BackgroundTelemetry(
+            diagnostics: diagnostics,
+            notifications: notifications
+        )
         self.bugReports = bugReports
         switch launch {
         case .ready(let host, let problems):
@@ -553,7 +565,7 @@ extension AppSessionHolder {
     /// Open the library the keychain refused once this iPhone unlocks.
     private func watchForUnlock() {
         guard unlockObserver == nil else { return }
-        unlockObserver = NotificationCenter.default.addObserver(
+        unlockObserver = notifications.addObserver(
             forName: UIApplication.protectedDataDidBecomeAvailableNotification,
             object: nil,
             queue: .main

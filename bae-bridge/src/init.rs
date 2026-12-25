@@ -187,13 +187,14 @@ impl BridgeDiagnostics {
     }
 }
 
-#[cfg(desktop)]
+#[cfg(any(desktop, target_os = "ios"))]
 #[uniffi::export]
 impl BridgeDiagnostics {
-    /// Send the telemetry still buffered, as the app quits. Blocks the caller
-    /// no longer than [`bae_diagnostics::QUIT_FLUSH_LIMIT`].
+    /// Send the telemetry still buffered, as a desktop app quits or the iPhone
+    /// app goes to the background. Blocks the caller no longer than
+    /// [`bae_diagnostics::FLUSH_LIMIT`].
     pub fn flush_telemetry(&self) -> Result<(), bae_bridge_shared::BridgeError> {
-        self.inner.flush_blocking(bae_diagnostics::QUIT_FLUSH_LIMIT).map_err(|error| {
+        self.inner.flush_blocking(bae_diagnostics::FLUSH_LIMIT).map_err(|error| {
             bae_bridge_shared::BridgeError::internal(format!("diagnostics failed: {error}"))
         })
     }

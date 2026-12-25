@@ -75,9 +75,9 @@ use bae_util::retry::retry_with_backoff_if;
 const BATCH_SIZE: usize = 50;
 const MAX_BUFFERED_EVENTS: usize = 1_000;
 const FLUSH_INTERVAL: Duration = Duration::from_secs(2);
-/// How long an app that is quitting waits for its buffered events to go out.
-/// An offline device must still quit.
-pub const QUIT_FLUSH_LIMIT: Duration = Duration::from_secs(1);
+/// How long an app that quits or goes to the background waits for its
+/// buffered events to go out. An offline device must not be kept waiting.
+pub const FLUSH_LIMIT: Duration = Duration::from_secs(1);
 /// Three tries, a quarter second apart: diagnostics are dropped rather than
 /// queued, so there is no busy server here worth waiting out.
 const RETRY: bae_util::retry::RetryPolicy =

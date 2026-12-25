@@ -10145,7 +10145,10 @@ awaited between two pulls of one task waits for itself.
   its own. The baeium edition sends none. Development builds of the Windows
   and Linux app keep diagnostics on the device. As the Mac app or the Windows
   and Linux app quits, bae sends the events it has not sent yet. bae waits at
-  most one second for the send and then quits, even when the send fails.
+  most one second for the send and then quits, even when the send fails. As the
+  iPhone app goes to the background, bae sends the events it has not sent yet,
+  before iOS suspends it. bae keeps an event it could not send in memory and
+  sends it when the app runs again, unless iOS ends the app first.
 - **Errors keep their cause.** A failure reaches the person who can act on it
   with its reason, and bae never puts a default in place of an error. A logged
   error keeps its whole chain of causes and its stack.

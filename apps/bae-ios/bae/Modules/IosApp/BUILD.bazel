@@ -5,6 +5,8 @@ bae_ios_swift_library(
     srcs = [
         "AppRuntime.swift",
         "AppSessionHolder.swift",
+        "BackgroundTasks.swift",
+        "BackgroundTelemetry.swift",
         "ContentView.swift",
         "OAuthSignIn.swift",
         "Settled.swift",

@@ -1,10 +1,10 @@
-#if DEBUG && os(macOS)
+#if DEBUG
     import BaeKit
     import BaeKitStore
 
     /// A `BridgeDiagnostics` with no core object behind it: it drops each
     /// event, as a sink that sends nothing does, and records each flush in the
-    /// line's log. The bridge gives a flush to the desktop apps alone.
+    /// line's log.
     public final class FakeBridgeDiagnostics: BridgeDiagnostics,
         @unchecked Sendable
     {

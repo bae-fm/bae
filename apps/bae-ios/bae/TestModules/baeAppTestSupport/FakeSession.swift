@@ -16,6 +16,10 @@ import XCTest
 struct FakeSession {
     let host: FakeBridgeHost
     let holder: AppSessionHolder
+    /// Where the session hears what happens to the app. The session has its
+    /// own: a notification a test posts to the default center reaches UIKit
+    /// too, which ends a test host on a Mac.
+    let notifications = NotificationCenter()
 
     /// The answers the fake owes and the calls it recorded.
     var line: OwedAnswers { host.line }
@@ -29,8 +33,9 @@ struct FakeSession {
         holder = AppSessionHolder(
             launch: .ready(host, .none),
             environment: [:],
-            diagnostics: configureDiagnostics(config: .disabled, bugReporter: reporter),
+            diagnostics: FakeBridgeDiagnostics(line: host.line),
             bugReports: BugReports(reporter),
+            notifications: notifications,
             wiring: host.wiring(albums: albums)
         )
     }
