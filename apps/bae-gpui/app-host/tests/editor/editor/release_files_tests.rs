@@ -203,6 +203,22 @@ async fn a_row_that_opens_describes_its_size(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
+/// A damaged picture's row opens nothing, so a screen reader reads its texts, which say why the
+/// file is damaged and its size.
+#[gpui::test]
+async fn a_damaged_pictures_row_reads_why_and_its_size(_cx: &mut TestAppContext) {
+    let mut scan = file("scan.png", BridgeMappingRole::DamagedImage);
+    scan.size = 6_000;
+    let mut fixture = open(vec![scan], Files::skipped_folder).await;
+    fixture.input.activate_accessibility();
+    fixture.app.settle().unwrap();
+    let read = fixture.input.read_in_order();
+    assert!(!read.iter().any(|node| node["aria"]["role"] == "Button"), "{read:?}");
+    let texts: Vec<_> = read.iter().filter_map(|node| node["aria"]["value"].as_str()).collect();
+    assert_eq!(texts, ["Files", "scan.png", "Damaged image, not used as artwork", "6 KB"]);
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn plays_and_stops_a_folder_file(_cx: &mut TestAppContext) {
     let target = BridgePreviewTarget {
