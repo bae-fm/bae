@@ -1,5 +1,6 @@
 load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
+load("//bazel:test_kind.bzl", "kind_tag")
 load(":check.bzl", "windows_metadata")
 
 check_srcs()
@@ -50,7 +51,7 @@ alias(
 build_test(
     name = "compile_test",
     size = "small",
-    tags = ["ci", "manual"],
+    tags = ["ci", "manual", kind_tag("unit")],
     targets = [
         ":bae_release_metadata",
         ":release_metadata",

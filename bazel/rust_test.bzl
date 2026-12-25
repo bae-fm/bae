@@ -3,10 +3,12 @@ RUST_TEST_LOAD). A target that SHARDS names runs in that many shards, each an
 action of the target's cores that runs its part of the tests. libtest has no sharding of its
 own, so such a target runs its binary through rust_test_shard.sh. The binary is
 the target <name>_binary, which is manual: it builds as the data of the target
-and no run of `bazel test //...` runs it whole."""
+and no run of `bazel test //...` runs it whole. Each test target of the GPUI
+app's crates states its kind (test_kind.bzl) by its package and name."""
 
 load("//bazel/deps:gpui_display.bzl", "gpui_display_test")
 load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
+load("//bazel:test_kind.bzl", "kind_tag")
 load("@rules_rust//rust:defs.bzl", _rust_test = "rust_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
@@ -19,6 +21,26 @@ SHARDS = {
     "core/bae-import/base:unit_tests": 2,
     "core/bae-import:unit_tests": 2,
 }
+
+# The GPUI app's packages of the code that takes the shots.
+_GPUI_SHOTS_PACKAGES = [
+    "apps/bae-gpui/component-shots",
+    "apps/bae-gpui/shots",
+    "apps/bae-gpui/shots-harness",
+]
+
+def _gpui_kind(package, name):
+    """The kind of the test target `name` of the GPUI app's `package`."""
+    if package == "apps/bae-gpui" and name == "test_launch":
+        return "xcuitest"
+    if package in _GPUI_SHOTS_PACKAGES:
+        return "shots-harness"
+
+    # The tests of these targets run screens in the app: app-host's test_<area>
+    # targets, and most of grid-test-support's tests.
+    if package == "apps/bae-gpui/grid-test-support" or (package == "apps/bae-gpui/app-host" and name.startswith("test_")):
+        return "interaction"
+    return "unit"
 
 # macOS drops DYLD_* in the test runner. Find each dist from a binary
 # beside its runfiles or from a copy inside the runfiles on a worker. A shard's
@@ -41,7 +63,10 @@ def _rpaths(name, binary, origin, platform):
     ]
 
 def rust_test(name, windows_runtime = None, **kwargs):
-    if native.package_name() == "apps/bae-gpui" and name == "test_launch":
+    package = native.package_name()
+    if package == "apps/bae-gpui" or package.startswith("apps/bae-gpui/"):
+        kwargs["tags"] = kwargs.get("tags", []) + [kind_tag(_gpui_kind(package, name))]
+    if package == "apps/bae-gpui" and name == "test_launch":
         binary = name + "_binary"
         compatibility = kwargs["target_compatible_with"] + [
             "@platforms//os:linux",
@@ -68,7 +93,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
         native.test_suite(name = name, tests = tests)
         return
 
-    renderer = native.package_name() in [
+    renderer = package in [
         "apps/bae-gpui/component-shots",
         "apps/bae-gpui/shots-harness",
     ] and name == "unit_tests"
@@ -100,7 +125,7 @@ def rust_test(name, windows_runtime = None, **kwargs):
     })
     if renderer:
         linux = ["@platforms//os:linux", "@platforms//cpu:x86_64"]
-        gpui_renderer_test(name = name, binary = ":" + binary, target_compatible_with = linux)
+        gpui_renderer_test(name = name, binary = ":" + binary, tags = kwargs.get("tags"), target_compatible_with = linux)
         return
     sh_test(
         name = name,

@@ -1,5 +1,6 @@
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel:test_kind.bzl", "kind_tag")
 load("//bazel/deps:gpui_shots.bzl", "gpui_renderer_test")
 load("@rules_rust//rust:defs.bzl", "rust_test")
 
@@ -12,7 +13,7 @@ rust_test(
     srcs = ["test.rs"],
     crate_root = "test.rs",
     edition = "2021",
-    tags = ["manual"],
+    tags = ["manual", kind_tag("shots-harness")],
     target_compatible_with = LINUX_X86_64,
     deps = ["//apps/bae-gpui/shots:bae-gpui-shots", "@crates//:gpui-0.3.0"],
 )
@@ -28,6 +29,6 @@ gpui_renderer_test(
     env_inherit = shots_env_inherit("gpui"),
     exec_properties = shots_properties("gpui", {}),
     shard_count = 4,
-    tags = shots_tags("gpui"),
+    tags = shots_tags("gpui") + [kind_tag("shots-harness")],
     target_compatible_with = LINUX_X86_64,
 )

@@ -2,6 +2,7 @@
 
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
+load("//bazel:test_kind.bzl", "kind_tag")
 load(
     "//bazel/deps:third_party_notices.bzl",
     "third_party_notices",
@@ -143,7 +144,7 @@ third_party_notices_test(
         "//apps/bae-gpui:bae",
         "//apps/bae-gpui/windows:bae_release_metadata",
     ],
-    tags = ["check"],
+    tags = ["check", kind_tag("unit")],
 )
 
 # Each edition's folder as its AppImage packs it on Linux, with the app ID of
