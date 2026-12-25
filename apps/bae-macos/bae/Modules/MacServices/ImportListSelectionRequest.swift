@@ -26,8 +26,8 @@ extension SelectionGesture {
     }
 }
 
-/// What the table's own selection handling proposed for a person's click or
-/// typed letters, read as the change it makes to the keys the screen keeps selected.
+/// What the table's own selection handling proposed for a person's click,
+/// read as the change it makes to the keys the screen keeps selected.
 ///
 /// The table's own selection only proposes rows by position, some of them
 /// headers or rows whose page has not loaded, and ImportListSelectionRequest

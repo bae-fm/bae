@@ -2964,14 +2964,16 @@ Shift, or selects only its own release when they picked none. Its range takes
 the place of the one the Shift gesture before it selected from there, the
 releases of that range that left the list included.
 On macOS typing a row's first letters selects, in place of the selection, the
-first loaded release whose row starts with the typed text. The search runs down
-from the row below the topmost selected one, or from the top when nothing is
-selected, and goes back to the top after the last row. A further letter keeps
-the release found while its row still starts with the text. A row starts with
-its release's title, or with its folder's name where it shows that. Typed text
-that matches no release leaves the selection as it was. A Shift held for a
-capital letter changes nothing of this. In Storage Manager, typing leaves the
-selection as it was.
+first release the list shows whose row starts with the typed text, ignoring
+case, wherever the list is scrolled, and the list scrolls to show it. The search
+runs down from the row below the topmost selected one, or from the top when
+nothing is selected, and goes back to the top after the last row. A further
+letter keeps the release found while its row still starts with the text. A row
+starts with its release's title, or with its folder's name where it shows that.
+Typed text that matches no release leaves the selection as it was. Typed letters
+wait for the list's answer and replace one another as a held arrow key's presses
+do (below). A Shift held for a capital letter changes nothing of this. In Storage
+Manager, typing leaves the selection as it was.
 An arrow key picks the next row from the selected one and passes over a group's
 header. On macOS, Windows and Linux an arrow key moves from the release the
 person picked last, wherever the list is scrolled, and the list scrolls to show

@@ -2,10 +2,11 @@ import BaeKitConcurrency
 import BaeKitServices
 import BaeKitStore
 
-/// A list's arrow presses, which run one at a time, each after a read that
-/// says where it goes, so that a held key moves as fast as core answers.
+/// A list's key presses, such as its arrow keys, which run one at a time, each
+/// after a read that says where it goes, so that a held key moves as fast as
+/// core answers.
 @MainActor
-public final class KeyStep {
+public final class KeyStep<Press: Sendable> {
     private let task = CancellableTaskSlot()
     private var state = State.idle
     /// Counts a running press as a command.
@@ -16,11 +17,11 @@ public final class KeyStep {
     }
 
     /// Run `press` with `step`, or keep it, in place of any press that waits
-    /// already, while another runs. `step` returns whether it moved: one that
-    /// finds no release or fails drops the press that waits.
+    /// already, while another runs. `step` returns whether the press that waits
+    /// runs after it: an arrow that finds no release or fails drops it.
     public func press(
-        _ press: ArrowPress,
-        step: @escaping @MainActor (ArrowPress) async -> Bool
+        _ press: Press,
+        step: @escaping @MainActor (Press) async -> Bool
     ) {
         if case .running = state {
             state = .running(waiting: press)
@@ -41,7 +42,7 @@ public final class KeyStep {
     }
 
     /// The press that waits, which no longer waits once taken.
-    private func takeWaiting() -> ArrowPress? {
+    private func takeWaiting() -> Press? {
         guard case .running(let waiting?) = state else { return nil }
         state = .running(waiting: nil)
         return waiting
@@ -58,6 +59,6 @@ public final class KeyStep {
         case idle
         /// A press runs. `waiting` is the newest press that arrived
         /// meanwhile, which runs next.
-        case running(waiting: ArrowPress?)
+        case running(waiting: Press?)
     }
 }

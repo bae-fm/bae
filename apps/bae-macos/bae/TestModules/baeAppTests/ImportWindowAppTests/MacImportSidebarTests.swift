@@ -50,8 +50,11 @@ struct MacImportSidebarTests {
 
     @Test("Typing letters that name no release keeps the selection")
     func typingLettersThatNameNoReleaseKeepsTheSelection() async throws {
-        try await ImportListFixture.open(prepare: Self.answerSelections) {
-            run in
+        func answer(_ fake: FakeImport) {
+            Self.answerSelections(fake)
+            fake.list.releaseTypedAnswer.change { $0 = { _, _, _, _ in nil } }
+        }
+        try await ImportListFixture.open(prepare: answer) { run in
             let table = try ImportListFixture.table(in: run)
             let writes = run.handle.fakeImport.list.selectionWrites
 
@@ -64,27 +67,41 @@ struct MacImportSidebarTests {
                 let before = writes.all
                 let over = try await run.overBudget(
                     .importList(.typeUnmatchedLetters),
-                    settling: "the letters to leave the list as it was",
-                    until: { table.selectedRowIndexes == [1] }
+                    settling: "core to be asked for the letters",
+                    until: {
+                        run.calls("importList.releaseTyped").last?
+                            .hasSuffix(", xq, true") == true
+                    }
                 ) {
                     try HostedInput.type("xq", in: run.window)
                 }
 
+                #expect(table.selectedRowIndexes == [1])
                 #expect(writes.all == before)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
 
+    /// The release the letters name is far below the rows in view, so only
+    /// core can say which one it is.
     @Test("Typing the start of a release's name selects it alone")
     func typingAReleasesNameSelectsItAlone() async throws {
+        let releases =
+            (1...60).map { ImportListFixture.item("Release \($0)") }
+            + [ImportListFixture.item("Third release")]
+        let named = ImportListFixture.key(for: "Third release")
+        func answer(_ fake: FakeImport) {
+            Self.answerSelections(fake)
+            fake.list.releaseTypedAnswer.change {
+                $0 = { _, _, _, _ in
+                    BridgeImportListRelease(candidateKey: named, position: 60)
+                }
+            }
+        }
         try await ImportListFixture.open(
-            answers: ImportPaneFixture.fixture(rows: [
-                ImportListFixture.item("Release 01"),
-                ImportListFixture.item("Release 02"),
-                ImportListFixture.item("Third release"),
-            ]),
-            prepare: Self.answerSelections
+            answers: ImportPaneFixture.fixture(rows: releases),
+            prepare: answer
         ) { run in
             let table = try ImportListFixture.table(in: run)
             let writes = run.handle.fakeImport.list.selectionWrites
@@ -98,16 +115,18 @@ struct MacImportSidebarTests {
                 let before = writes.all.count
                 let over = try await run.overBudget(
                     .importList(.typeReleaseName),
-                    settling: "the typed release to be selected",
-                    until: { table.selectedRowIndexes == [2] }
+                    settling: "the typed release to be selected and shown",
+                    until: {
+                        run.calls("importList.releaseTyped").last?
+                            .hasSuffix(", thi, true") == true
+                            && table.selectedRowIndexes == [60]
+                            && table.rows(in: table.visibleRect).contains(60)
+                    }
                 ) {
                     try HostedInput.type("thi", in: run.window)
                 }
 
-                #expect(
-                    writes.all.dropFirst(before)
-                        == [[ImportListFixture.key(for: "Third release")]]
-                )
+                #expect(writes.all.dropFirst(before) == [[named]])
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

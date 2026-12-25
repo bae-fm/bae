@@ -232,6 +232,31 @@ impl ImportList {
             .await
     }
 
+    /// The release typing `typed` selects in the list `request` shows with
+    /// the releases at `keys` selected: the first whose title or folder name
+    /// starts with the text, ignoring case, searched down from below the first
+    /// selected release, or from it when `keeps_selected`, and going back to
+    /// the top after the last. Absent when no release the list shows starts
+    /// with the text.
+    pub async fn release_typed(
+        self: std::sync::Arc<Self>,
+        request: crate::types::BridgeImportListRequest,
+        keys: Vec<Vec<u8>>,
+        typed: String,
+        keeps_selected: bool,
+    ) -> Result<Option<crate::types::BridgeImportListRelease>, BridgeError> {
+        let runtime = self.runtime.clone();
+        runtime
+            .run("ImportList.release_typed", move || async move {
+                let keys = keys.into_iter().map(Into::into).collect();
+                Ok(self
+                    .services
+                    .import_list_release_typed(request.into_core()?, keys, typed, keeps_selected)
+                    .await?)
+            })
+            .await
+    }
+
     /// What Shift with an arrow key changes in the list `request` shows:
     /// [`Self::release_beside`]'s release; the releases from the one at
     /// `anchor` to it, in the list's order, or it alone without an `anchor`

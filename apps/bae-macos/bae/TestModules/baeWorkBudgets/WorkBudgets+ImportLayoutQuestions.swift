@@ -64,7 +64,8 @@ extension WorkBudgets {
         .importList(.clearFilter): 115,
         .importList(.openImportedAlbum): 0,
         .importList(.typeUnmatchedLetters): 0,
-        .importList(.typeReleaseName): 0,
+        // The list scrolls to the release named, far below the rows in view.
+        .importList(.typeReleaseName): 60,
         .importList(.clickMovedRow): 0,
         .importList(.shiftClickFromRowScrolledAway): 16,
         .importList(.revealCandidate): 115,

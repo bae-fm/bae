@@ -1974,7 +1974,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::typingLettersThatNameNoReleaseKeepsTheSelection",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
 ]
-reason = "Typing selects rows in the Mac's tables, which AppKit does itself, and no GPUI list selects by typing."
+reason = "The Mac's tables read typed letters through AppKit, and no GPUI list selects by typing."
 
 [[one_app]]
 tests = [

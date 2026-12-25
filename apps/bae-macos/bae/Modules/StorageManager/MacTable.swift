@@ -259,7 +259,7 @@ extension MacTable {
         /// All started. A later gesture or a new list cancels it.
         let selectionRead = CancellableTaskSlot()
         /// Runs the arrow presses one at a time.
-        let keyStep: KeyStep
+        let keyStep: KeyStep<ArrowPress>
 
         init(
             list: StorageList,

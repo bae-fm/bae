@@ -25,6 +25,7 @@
                 nil
             )
             public let extendBesideAnswer = Recorded<ExtendBesideAnswer?>(nil)
+            public let releaseTypedAnswer = Recorded<ReleaseTypedAnswer?>(nil)
             public let selectionSummary = Recorded<
                 (@Sendable ([Data]) throws -> BridgeSelectionSummary)?
             >(nil)
@@ -301,6 +302,28 @@
                 }
             }
 
+            public override func releaseTyped(
+                request: BridgeImportListRequest,
+                keys: [Data],
+                typed: String,
+                keepsSelected: Bool
+            ) async throws -> BridgeImportListRelease? {
+                let from = keys.map { $0.base64EncodedString() }
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(from), \(typed), \(keepsSelected)"
+                return try await line.call(
+                    "importList.releaseTyped",
+                    arguments
+                ) {
+                    try set(releaseTypedAnswer, for: "typing in the list")(
+                        request,
+                        keys,
+                        typed,
+                        keepsSelected
+                    )
+                }
+            }
+
             public override func combineSelection(
                 request: BridgeImportListRequest,
                 selected: [Data]
@@ -375,6 +398,13 @@
             /// view, and whether it moves up.
             public typealias ReleaseBesideAnswer =
                 @Sendable (BridgeImportListRequest, [Data], UInt64, Bool)
+                throws -> BridgeImportListRelease?
+
+            /// The answer for typed letters: the request, the selected
+            /// releases, the letters, and whether the first selected release
+            /// is searched too.
+            public typealias ReleaseTypedAnswer =
+                @Sendable (BridgeImportListRequest, [Data], String, Bool)
                 throws -> BridgeImportListRelease?
 
             /// The answer for what Shift with an arrow key changes: the

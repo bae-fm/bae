@@ -47,8 +47,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     private var drawnHolds: [Int: Task<Void, Never>] = [:]
     /// The covers of the rows the list's window holds.
     private let coverDecodes = ImportListCoverDecodes()
-    /// Runs the arrow presses one at a time.
-    let keyStep: KeyStep
+    /// Runs the arrow presses and typed letters one at a time.
+    let keyStep: KeyStep<ImportListKeyPress>
     /// Set while an update moves the rows and scrolls to keep the place, so
     /// the scrolling it does is not taken for the person's.
     private var updating = false
@@ -119,7 +119,9 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         tableView.delegate = self
         tableView.target = self
         tableView.doubleAction = #selector(openClickedRow(_:))
-        takeSelectionInput(of: tableView)
+        tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
+        tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
+        tableView.onArrow = { [weak self] in self?.pressKey(.arrow($0)) }
         tableView.onBackingScaleChange = { [weak self] in self?.decodeCovers() }
         placement =
             listSlot.place.map { .goingBack(to: $0, locating: nil) }
@@ -170,16 +172,6 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
                 MainActor.assumeIsolated { self?.personScrolled() }
             },
         ]
-    }
-
-    /// Take what the person presses and types to select `tableView`'s rows.
-    private func takeSelectionInput(of tableView: ImportCandidateTableView) {
-        tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
-        tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
-        tableView.onArrow = { [weak self] in self?.pressArrow($0) }
-        tableView.onKeySelection = { [weak self] in
-            self?.selectTyped(replacing: $0)
-        }
     }
 
     /// The table is going away: its holds, its wait for core and what it
@@ -358,21 +350,12 @@ extension ImportCandidateTableCoordinator {
 
     /// The entry the person sees at `row`: the one its cell draws, since the
     /// list can hold another at that position before the table draws it.
-    /// The list answers for a row the table has made no view for, such as
-    /// one typing matches off screen.
+    /// None for a row with no cell, or a placeholder drawn before the row's
+    /// page landed.
     func seenItem(at row: Int) -> BridgeImportListItem? {
-        let view = tableView?
-            .view(
-                atColumn: 0,
-                row: row,
-                makeIfNecessary: false
-            )
-        switch view {
-        case let cell as ImportListEntryCell: return cell.shownItem
-        // A placeholder, drawn before the row's page landed.
-        case .some: return nil
-        case nil: return item(at: row)
-        }
+        let cell = tableView?
+            .view(atColumn: 0, row: row, makeIfNecessary: false)
+        return (cell as? ImportListEntryCell)?.shownItem
     }
 
     func tableView(_: NSTableView, heightOfRow row: Int) -> CGFloat {
@@ -466,14 +449,6 @@ extension ImportCandidateTableCoordinator {
         let cell = make(identifier)
         cell.identifier = identifier
         return cell
-    }
-
-    func tableView(
-        _: NSTableView,
-        typeSelectStringFor _: NSTableColumn?,
-        row: Int
-    ) -> String? {
-        seenItem(at: row)?.typeSelectText
     }
 
     /// A double-click on a Done row opens the release imported from it.
@@ -596,7 +571,7 @@ extension ImportCandidateTableCoordinator {
         recordPlace()
     }
 
-    /// A scroll the person makes drops the pressed arrows' step, and counts
+    /// A scroll the person makes drops the key presses' step, and counts
     /// as the person acting.
     private func personScrolled() {
         keyStep.drop()

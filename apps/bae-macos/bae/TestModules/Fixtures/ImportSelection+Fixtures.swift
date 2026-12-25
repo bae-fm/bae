@@ -56,6 +56,7 @@ extension ImportSelectionOperations {
             allKeys: allKeys,
             releaseBeside: releaseBeside,
             extendBeside: extendBeside,
+            releaseTyped: inert.releaseTyped,
             sourceFolders: inert.sourceFolders,
             combine: combine,
             separate: separate,

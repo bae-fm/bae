@@ -118,19 +118,4 @@ extension BridgeImportListItem {
             invalid.candidateKey
         }
     }
-
-    /// What typing a row's first letters matches: the first text the row
-    /// draws — the release's title, or the folder's name where the row names
-    /// its folder. `nil` for a group header, which typing never selects.
-    var typeSelectText: String? {
-        switch self {
-        case .groupHeader:
-            nil
-        case .candidate(_, let row, _):
-            row.reading.album.map { ImportReleaseSummary(album: $0).title }
-                ?? row.folderName
-        case .invalid(_, let invalid):
-            invalid.tags?.albumTitle ?? invalid.sourceFolderName
-        }
-    }
 }

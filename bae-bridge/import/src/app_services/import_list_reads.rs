@@ -87,6 +87,30 @@ impl ImportServices {
             .await
     }
 
+    /// The release typing `typed` selects in the list `request` shows with
+    /// `keys` selected, as [`crate::reads::shown_releases::release_typed`]
+    /// answers it.
+    pub(crate) async fn import_list_release_typed(
+        &self,
+        request: ImportListRequest,
+        keys: Vec<CandidateKey>,
+        typed: String,
+        keeps_selected: bool,
+    ) -> Result<Option<crate::types::BridgeImportListRelease>, bae_store::DbError> {
+        self.library
+            .store()
+            .read(move |sql| {
+                crate::reads::shown_releases::release_typed(
+                    &sql,
+                    &request,
+                    &keys,
+                    typed,
+                    keeps_selected,
+                )
+            })
+            .await
+    }
+
     /// What showing the list `after` in place of the list `before` comes to
     /// for the keys of `selected`: where it opens, and which of them leave the
     /// selection.

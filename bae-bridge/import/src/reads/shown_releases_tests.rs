@@ -1,6 +1,7 @@
-//! Select All, the run between two releases, and where a release sits.
+//! Select All, the run between two releases, the one typed text names, and
+//! where a release sits.
 
-use super::{keys_between, position_of, shown_keys};
+use super::{keys_between, position_of, release_typed, shown_keys};
 use crate::reads::test_support::done_with_two_uploading;
 use bae_import::import_list::tests::{ordered, view};
 use bae_import::tables::test_library::{Library, Write};
@@ -73,6 +74,42 @@ async fn extending_on_done_selects_the_run_across_its_two_parts() {
         [lib.key("B"), lib.key("D"), lib.key("A")],
         "C, B, D, A from B to A"
     );
+}
+
+/// The display path's release that typing `typed` selects with `selected`
+/// selected, if any.
+async fn typed(
+    lib: &Library,
+    list: &ImportListRequest,
+    selected: &[&str],
+    typed: &str,
+    keeps_selected: bool,
+) -> Option<CandidateKey> {
+    let keys: Vec<_> = selected.iter().map(|display_path| lib.key(display_path)).collect();
+    let (list, typed) = (list.clone(), typed.to_string());
+    lib.db
+        .read(move |sql| release_typed(&sql, &list, &keys, typed, keeps_selected))
+        .await
+        .unwrap()
+        .map(|release| release.candidate_key.into())
+}
+
+/// Typed text selects the first release whose row starts with it, searched
+/// down from below the first selected release and back to the top, ignoring
+/// case. A further letter keeps the selected release while it still matches.
+#[tokio::test]
+async fn typed_text_selects_the_next_release_whose_name_starts_with_it() {
+    let lib = Library::over(bae_app_base::SCHEMA).await;
+    lib.write(lib.scan("Alpha") + lib.scan("Beta") + lib.scan("Bravo") + lib.scan("Delta")).await;
+    let list = ImportListRequest::of(ordered(TriageTab::Pending, ImportListOrder::PathAscending));
+    let key = |display_path: &str| Some(lib.key(display_path));
+    assert_eq!(typed(&lib, &list, &[], "B", false).await, key("Beta"), "from the top");
+    assert_eq!(typed(&lib, &list, &["Beta"], "b", false).await, key("Bravo"));
+    assert_eq!(typed(&lib, &list, &["Bravo"], "b", false).await, key("Beta"), "back to the top");
+    assert_eq!(typed(&lib, &list, &["Delta", "Bravo"], "b", false).await, key("Beta"));
+    assert_eq!(typed(&lib, &list, &["Beta"], "be", true).await, key("Beta"));
+    assert_eq!(typed(&lib, &list, &["Beta"], "br", true).await, key("Bravo"));
+    assert_eq!(typed(&lib, &list, &[], "eta", false).await, None, "a name's start alone");
 }
 
 /// A release on Done sits after the releases still uploading.

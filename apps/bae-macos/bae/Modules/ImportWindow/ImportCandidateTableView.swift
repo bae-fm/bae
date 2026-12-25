@@ -60,18 +60,32 @@ final class ImportCandidateTableView: RowPickingTableView {
     /// Runs when the table goes into a window or its window's scale changes,
     /// which sets the size the rows' covers decode at.
     var onBackingScaleChange: () -> Void = {}
-    /// Runs after a key press left the table selecting other rows than the
-    /// ones it is given, as typing a row's first letters does.
-    var onKeySelection: (IndexSet) -> Void = { _ in }
+    /// Whether the key press being handled asks for the row typed letters
+    /// name, which leaves the table as it is until core answers.
+    private var takesNoRow = false
 
-    override func keyDown(with event: NSEvent) {
-        let before = selectedRowIndexes
-        super.keyDown(with: event)
-        if selectedRowIndexes != before {
-            onKeySelection(before)
-        }
+    /// Take no row from AppKit for the key press being handled.
+    func takeNoRowFromThisPress() {
+        takesNoRow = true
     }
 
+    override func keyDown(with event: NSEvent) {
+        defer { takesNoRow = false }
+        super.keyDown(with: event)
+    }
+
+    override func selectRowIndexes(
+        _ indexes: IndexSet,
+        byExtendingSelection extend: Bool
+    ) {
+        guard !takesNoRow else { return }
+        super.selectRowIndexes(indexes, byExtendingSelection: extend)
+    }
+
+    override func scrollRowToVisible(_ row: Int) {
+        guard !takesNoRow else { return }
+        super.scrollRowToVisible(row)
+    }
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         onBackingScaleChange()

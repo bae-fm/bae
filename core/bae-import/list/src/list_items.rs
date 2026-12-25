@@ -294,6 +294,18 @@ coven::fragment!(
 "#
 );
 
+// The releases whose shown title, or folder name where the row shows that,
+// starts with `typed`, ignoring case: every tab's, listed or not.
+coven::fragment!(
+    ReleasesStarting(typed: String) { release_key: sql },
+    r#"
+    SELECT placed.key AS release_key
+    FROM import_list_placement AS placed
+    WHERE placed.item <> 'group'
+      AND substr(placed.filter_title, 1, length(bae_fold_case(:typed))) = bae_fold_case(:typed)
+"#
+);
+
 // How many items of the list newest first sit before the one at a key.
 coven::read!(
     NewestFirstPosition(

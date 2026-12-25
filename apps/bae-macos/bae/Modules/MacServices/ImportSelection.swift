@@ -40,6 +40,12 @@ struct ImportSelectionOperations: Sendable {
     let extendBeside:
         @Sendable (BridgeImportListRequest, [Data], Data?, UInt64, Bool)
             async throws -> BridgeImportListExtension?
+    /// The release typed letters name in the list `request` shows with the
+    /// keys selected, searched from the first of them when the flag keeps it
+    /// and from below it otherwise.
+    let releaseTyped:
+        @Sendable (BridgeImportListRequest, [Data], String, Bool) async throws
+            -> BridgeImportListRelease?
     let sourceFolders:
         @Sendable (BridgeImportListRequest, [Data]) async throws -> [Data]
     let combine:
@@ -86,6 +92,14 @@ struct ImportSelectionOperations: Sendable {
                     upward: upward
                 )
             },
+            releaseTyped: { request, keys, typed, keepsSelected in
+                try await list.releaseTyped(
+                    request: request,
+                    keys: keys,
+                    typed: typed,
+                    keepsSelected: keepsSelected
+                )
+            },
             sourceFolders: {
                 try await list.selectionSourceFolders(
                     request: $0,
@@ -121,6 +135,7 @@ struct ImportSelectionOperations: Sendable {
         allKeys: { _ in [] },
         releaseBeside: { _, _, _, _ in nil },
         extendBeside: { _, _, _, _, _ in nil },
+        releaseTyped: { _, _, _, _ in nil },
         sourceFolders: { _, _ in [] },
         combine: { _, _ in throw StubError.notImplemented },
         separate: { _, _ in throw StubError.notImplemented },
@@ -476,6 +491,36 @@ extension ImportSelection {
         }
         catch is CancellationError {
             importSelectionLogger.debug("an arrow press was cancelled")
+            return nil
+        }
+        catch {
+            onError(error)
+            return nil
+        }
+    }
+
+    /// Select the release the typed letters `text` name, and answer with it.
+    /// A first letter searches from below the first selected release, and a
+    /// further one from that release, which stays while its name still starts
+    /// with the letters. Answers nil, with the selection as it was, when the
+    /// letters name no release, the read fails, or the press is cancelled.
+    public func selectTyped(
+        _ text: String
+    ) async -> BridgeImportListRelease? {
+        do {
+            let release = try await operations.releaseTyped(
+                try shownRequest(),
+                keys.inByteOrder,
+                text,
+                text.count > 1
+            )
+            try Task.checkCancellation()
+            guard let release else { return nil }
+            select([release.candidateKey])
+            return release
+        }
+        catch is CancellationError {
+            importSelectionLogger.debug("a typed search was cancelled")
             return nil
         }
         catch {
