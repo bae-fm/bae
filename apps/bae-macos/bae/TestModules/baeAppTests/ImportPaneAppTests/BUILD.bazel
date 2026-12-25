@@ -10,6 +10,7 @@ bae_swift_test_library(
         "ImportPaneLookupTests+LabelRows.swift",
         "ImportPaneLookupTests+LaterEdits.swift",
         "ImportPaneLookupTests+ListActions.swift",
+        "ImportPaneLookupTests+PendingAnswers.swift",
         "ImportPaneLookupTests+PendingWrites.swift",
         "ImportPaneLookupTests+StoredField.swift",
     ],
