@@ -88,7 +88,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                     )
                 })
             };
-            // Only a library with a cloud home offers an invite, so a missing location is a bug.
+            // The menu offers this invite only with a recorded location, so none here is a bug.
             let location = {
                 let (config, reporter) =
                     (self.shared.config_store().clone(), self.reporter.clone());

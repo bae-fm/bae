@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeRadius, ThemeSize},
     BridgeMembersView, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ImageCore, ImageStore, SyncStatusStore};
+use bae_gpui_bae_kit_services::{ConfigStore, ImageCore, ImageStore, SyncStatusStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     shot_elements::{self, Semantics},
@@ -44,6 +44,7 @@ pub struct PersonParts<I: ImageCore> {
     people: Entity<Option<BridgeMembersView>>,
     self_is_admin: Entity<bool>,
     sync_status: SyncStatusStore,
+    config: ConfigStore,
     images: ImageStore<I>,
     handlers: PersonMenuHandlers,
 }
@@ -54,17 +55,19 @@ impl<I: ImageCore> PersonParts<I> {
         people: Entity<Option<BridgeMembersView>>,
         self_is_admin: Entity<bool>,
         sync_status: SyncStatusStore,
+        config: ConfigStore,
         images: ImageStore<I>,
         handlers: PersonMenuHandlers,
     ) -> Self {
-        Self { people, self_is_admin, sync_status, images, handlers }
+        Self { people, self_is_admin, sync_status, config, images, handlers }
     }
 }
 
 /// The person's picture, or their initials, which opens their menu. A library with no cloud
 /// home starts the menu with its setup, and *Add device…* and *Invite someone…* then ask for one
-/// first. The button's place stays empty until core says whether the library has a cloud home,
-/// because the menu's first lines come from that.
+/// first. While a setup that has recorded no storage runs, *Invite someone…* is disabled. The
+/// button's place stays empty until core says whether the library has a cloud home, because the
+/// menu's first lines come from that.
 pub struct GpuiAvatarButton<I: ImageCore> {
     person: PersonParts<I>,
     ui: Entity<UiStore>,
@@ -134,6 +137,8 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         GpuiLibraryAvatarMenu {
             has_cloud_home,
             is_admin: *self.person.self_is_admin.read(cx),
+            // With no cloud home the line asks for one; with one it needs the recorded storage.
+            can_invite: !has_cloud_home || self.person.config.syncs(cx),
             on_set_up_cloud_home: handlers.set_up_cloud_home.clone(),
             on_add_device: needing_cloud_home(NoCloudHomeReason::AddDevice, &handlers.add_device),
             on_invite: needing_cloud_home(NoCloudHomeReason::Invite, &handlers.invite),

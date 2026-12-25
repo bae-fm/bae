@@ -4,15 +4,18 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::{GpuiAvatarButton, GpuiTitleBar, PersonMenuHandlers, PersonParts, TitleBarParts};
 use bae_gpui_bae_kit::{
-    BridgeMemberRef, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncTone,
-    RecordingBugReporter,
+    BridgeMemberRef, BridgeRecordedStorage, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
+    BridgeSyncTone, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
+    ConfigStore, ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
-use bae_gpui_fake_core::{fake_alone, sync_shown, FakeBridgeHost, FakeImages, FakeLibrary};
+use bae_gpui_fake_core::{
+    fake_alone, fake_config, sync_shown, with_storage, FakeBridgeHost, FakeImages, FakeLibrary,
+};
+use bae_gpui_fixtures::settings::sync_page::dropbox_location;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     ui_store::{MainSection, UiStore},
@@ -119,7 +122,10 @@ fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeI
     };
     let people = cx.new(|_| Some(people));
     let self_is_admin = cx.new(|_| true);
-    PersonParts::new(people, self_is_admin, sync_status, pictures.images(), handlers)
+    let location = Some(dropbox_location());
+    let seed = with_storage(BridgeRecordedStorage { location, access: None });
+    let config = ConfigStore::new(fake_config("title-bar"), seed.saving, seed.recorded_storage, cx);
+    PersonParts::new(people, self_is_admin, sync_status, config, pictures.images(), handlers)
 }
 
 struct Stage {

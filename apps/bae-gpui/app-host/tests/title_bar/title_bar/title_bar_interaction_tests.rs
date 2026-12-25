@@ -9,7 +9,8 @@ use bae_gpui::{
 };
 use bae_gpui_bae_kit::{
     strings::DesktopTimeZone, theme::ThemeSpace, BridgeMemberRef, BridgeMemberRole,
-    BridgeMembersView, BridgeSearchResults, BridgeSyncIndicator, RecordingBugReporter,
+    BridgeMembersView, BridgeRecordedStorage, BridgeSearchResults, BridgeSyncIndicator,
+    BridgeSyncStatusSnapshot, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
@@ -26,6 +27,7 @@ use bae_gpui_components::{GpuiSearchField, GpuiWindow, WindowFrame};
 use bae_gpui_fake_core::{
     fake_alone, FakeAppHandle, FakeBridgeHost, FakeImages, FakeMemberSettings, FakeSync,
 };
+use bae_gpui_fixtures::settings::sync_page::dropbox_location;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     desktop_services::DesktopServices,
@@ -45,6 +47,7 @@ use gpui::{
 
 use crate::test_strings::strings_in;
 use bae_gpui_app_host::{
+    component_window::takes_clicks,
     followed_stores::{follow_library, idle_sources, no_failure, stopped_sources, Followed},
     layer_window::LayerWindow,
     FakeApp,
@@ -196,6 +199,7 @@ impl Bar {
                 members.read(cx).people().clone(),
                 members.read(cx).self_is_admin().clone(),
                 followed.stores.sync_status.clone(),
+                followed.stores.config.clone(),
                 images,
                 handlers,
             );
@@ -263,17 +267,48 @@ impl Bar {
         self.layers.component.counted(budget, |_| library.set_members(Ok(person(role))));
     }
 
-    /// Core says whether the library has a cloud home.
+    /// Core says whether the library has a cloud home, and where a library with one is stored.
     fn cloud_home(&mut self, has_cloud_home: bool) {
+        let location = has_cloud_home.then(dropbox_location);
+        let recorded = BridgeRecordedStorage { location, access: None };
+        let view = self.layers.view.clone();
+        self.layers.component.app.cx.update(|cx| {
+            let config = view.read(cx).followed.stores.config.clone();
+            config.apply_recorded_storage_snapshot(recorded, cx);
+        });
+        self.status("Change the cloud home", |status| status.has_cloud_home = has_cloud_home);
+    }
+
+    /// Core says a setup of a cloud home runs, which has recorded no storage yet.
+    fn setup_runs(&mut self) {
+        self.status("Start a setup", |status| {
+            status.has_cloud_home = true;
+            status.setup_running = true;
+        });
+    }
+
+    /// Core pushes the sync status after `change`, in `interaction`.
+    fn status(
+        &mut self,
+        interaction: &'static str,
+        change: impl FnOnce(&mut BridgeSyncStatusSnapshot),
+    ) {
         let store = self.layers.view.clone();
         let mut snapshot = self.layers.component.app.cx.read(|cx| {
             let store = store.read(cx).followed.stores.sync_status.snapshot();
             store.read(cx).clone().expect("the status is read")
         });
-        snapshot.has_cloud_home = has_cloud_home;
+        change(&mut snapshot);
         let sync = &self.sync;
-        let budget = title_bar_push("Change the cloud home");
+        let budget = title_bar_push(interaction);
         self.layers.component.counted(budget, |_| sync.set_status(snapshot));
+    }
+
+    /// What assistive technology reads of the open menu's `line`.
+    fn menu_line(&mut self, line: &str) -> serde_json::Value {
+        self.layers.component.input.activate_accessibility();
+        self.layers.component.app.settle().unwrap();
+        self.layers.component.input.accessible_node("MenuItemRadio", line)
     }
 
     /// Core says bytes started to move.
@@ -418,6 +453,19 @@ async fn add_device_asks_the_window_to_pair_one(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn invite_asks_the_window_to_invite(_cx: &mut TestAppContext) {
     asks_the_window_for("menu-line-1", Asked::Invite).await;
+}
+
+#[gpui::test]
+async fn invite_waits_for_the_setups_storage(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    bar.setup_runs();
+    bar.role(BridgeMemberRole::Admin);
+    bar.press("avatar-button");
+    assert!(!bar.painted("Set up a cloud home…"));
+    assert!(!takes_clicks(&bar.menu_line("Invite someone…")));
+    bar.layers.component.input("Close the menu", |window| window.shortcut("escape"));
+    assert!(!bar.painted("Add device…"));
+    bar.finish();
 }
 
 #[gpui::test]
