@@ -116,6 +116,65 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A list's command waits for the text it sent, not for later text")
+    func aTitleRetypedDuringAListActionIsWrittenAfterIt() async throws {
+        let write = "import.setCandidateEditField"
+        let command = ListAction.clearMetadata
+        try await Self.openInMainWindow { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            Self.offer(command.action, in: fake)
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: write)
+                run.app.line.hold(call: Self.listActionCall)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "First Title",
+                    in: run
+                )
+                try HostedInput.keyDown(.return, in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls(write).count == 1
+                }
+                try await Self.confirm(command, in: run)
+                try await run.settled("the question to close") {
+                    run.window.attachedSheet == nil
+                }
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Second Title",
+                    in: run
+                )
+                try HostedInput.keyDown(.return, in: run.window)
+                try await run.settled()
+                #expect(run.calls(Self.listActionCall).isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.writeTitleRetypedDuringListAction),
+                    settling: "the second title to be sent",
+                    until: { run.calls(write).count == 2 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: write))
+                    try await run.settled("the command to be sent") {
+                        run.calls(Self.listActionCall).count == 1
+                    }
+                    #expect(run.calls(write).count == 1)
+                    #expect(
+                        run.app.line.handOnHeld(call: Self.listActionCall)
+                    )
+                }
+                #expect(run.app.line.handOnHeld(call: write))
+                try await run.settled()
+                #expect(
+                    try Self.field(
+                        "Album title",
+                        shows: "Second Title",
+                        in: run
+                    )
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test(
         "Import waits for a list's command confirmed just before the press",
         arguments: ListAction.allCases
@@ -177,15 +236,7 @@ extension ImportPaneLookupTests {
             try await run.withKeyFocus {
                 run.app.line.hold(call: listActionCall)
                 try beforeCommand(run)
-                try run.rightClick(row: 0, in: ImportListFixture.table(in: run))
-                try await OpenMenu.choose(command.action.rowLabel)
-                let alert = try await run.openSheet()
-                HostedInput.press(
-                    try run.button(
-                        command.action.label(count: 1),
-                        of: alert
-                    )
-                )
+                try await confirm(command, in: run)
                 try atConfirm(run)
                 try await run.settled("the command to be sent") {
                     run.window.attachedSheet == nil
@@ -194,6 +245,19 @@ extension ImportPaneLookupTests {
                 try await body(run)
             }
         }
+    }
+
+    /// Runs `command` from the menu of the folder's row and confirms it.
+    private static func confirm(
+        _ command: ListAction,
+        in run: HarnessWindow
+    ) async throws {
+        try run.rightClick(row: 0, in: ImportListFixture.table(in: run))
+        try await OpenMenu.choose(command.action.rowLabel)
+        let alert = try await run.openSheet()
+        HostedInput.press(
+            try run.button(command.action.label(count: 1), of: alert)
+        )
     }
 
     /// Lists the fixture's folder alone, on a row that offers `action`.

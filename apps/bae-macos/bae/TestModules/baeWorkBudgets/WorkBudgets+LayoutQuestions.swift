@@ -598,6 +598,7 @@ extension WorkBudgets {
         // The selection's pane becomes the folder's pane, all of it new.
         .importPane(.refuseSelectionImportOverPendingUnlink): 914,
         .importPane(.refuseListCommandOverTypedTitle): 0,
+        .importPane(.writeTitleRetypedDuringListAction): 0,
         .importPane(.combineAfterPendingUnlink): 0,
         .importPane(.separateAfterPendingUnlink): 0,
         .importPane(.separateAfterFolderLeft): 0,

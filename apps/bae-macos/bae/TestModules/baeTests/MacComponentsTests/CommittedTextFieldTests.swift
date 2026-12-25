@@ -31,10 +31,10 @@ struct CommittedTextFieldTests {
         )
 
         // Leaving the field with what it was handed is not an edit.
-        await field.commit("Album Title")?.value
+        await field.commit("Album Title")?.latest.value
         #expect(sent.isEmpty)
 
-        await field.commit("Album Title Two")?.value
+        await field.commit("Album Title Two")?.latest.value
         #expect(sent == ["Album Title Two"])
     }
 
@@ -51,7 +51,7 @@ struct CommittedTextFieldTests {
             },
         )
 
-        await field.commit("")?.value
+        await field.commit("")?.latest.value
         #expect(sent == [""])
     }
 }

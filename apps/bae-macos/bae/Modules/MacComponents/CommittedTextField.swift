@@ -13,22 +13,44 @@ import SwiftUI
 /// waits for the writes subscribers add before replacing the values.
 @MainActor
 final class EditingCommitRequest {
-    private var writes: [Task<CommitAnswer, Never>] = []
+    private var writes: [SentWrite] = []
 
-    func append(_ write: Task<CommitAnswer, Never>) {
+    func append(_ write: SentWrite) {
         writes.append(write)
     }
 
     var hasWrites: Bool { !writes.isEmpty }
 
+    /// The answer once each write, or the write of later text that replaced
+    /// it, has its own.
     func perform() async -> CommitAnswer {
+        await answer(of: writes.map(\.latest))
+    }
+
+    /// The answer once core has answered the text of each write.
+    func performTexts() async -> CommitAnswer {
+        await answer(of: writes.map(\.text))
+    }
+
+    private func answer(
+        of answers: [Task<CommitAnswer, Never>]
+    ) async -> CommitAnswer {
         var answer = CommitAnswer.stored
-        for write in writes {
-            let written = await write.value
-            if written == .notStored { answer = written }
+        for written in answers {
+            let stored = await written.value
+            if stored == .notStored { answer = .notStored }
         }
         return answer
     }
+}
+
+/// A write a field or a command sent, and its two answers.
+struct SentWrite {
+    /// Core's answer to the text sent.
+    let text: Task<CommitAnswer, Never>
+    /// That answer, or when a write of later text replaced this one before
+    /// core answered it, the later write's.
+    let latest: Task<CommitAnswer, Never>
 }
 
 /// Commits and unfocuses active fields, waiting for their writes rather than
@@ -55,7 +77,17 @@ public final class EditingCommitCommands {
         return Task { await request.perform() }
     }
 
-    /// Waits for `write`, what `sendActiveEdits` returned, and answers
+    /// `sendActiveEdits` whose wait ends once core has answered the texts sent
+    /// now, whatever the person types after. A command that keeps later writes
+    /// behind it waits for this one.
+    public func sendActiveTexts() -> Task<CommitAnswer, Never>? {
+        let request = request()
+        guard request.hasWrites else { return nil }
+        return Task { await request.performTexts() }
+    }
+
+    /// Waits for `write`, what `sendActiveEdits` or `sendActiveTexts`
+    /// returned, and answers
     /// `stored` when no field had a write to wait for. A field may have sent
     /// its write before the calling command, as when it lost the focus: that
     /// write counts for itself, so the caller does not count while it waits.
@@ -86,7 +118,9 @@ extension View {
         _ writes: @escaping @MainActor () -> [Task<CommitAnswer, Never>]
     ) -> some View {
         onReceive(commands.requests) { request in
-            for write in writes() { request.append(write) }
+            for write in writes() {
+                request.append(SentWrite(text: write, latest: write))
+            }
         }
     }
 }
@@ -97,7 +131,7 @@ extension View {
 private final class FieldWrites {
     struct Write {
         let text: String
-        let task: Task<CommitAnswer, Never>
+        let sent: SentWrite
         /// Where the write of later text puts itself when it replaces this
         /// one before core answered it.
         let replacement: Replacement
@@ -109,7 +143,7 @@ private final class FieldWrites {
 
     @MainActor
     final class Replacement {
-        var task: Task<CommitAnswer, Never>?
+        var sent: SentWrite?
     }
 
     /// The write in flight, or else the answered one.
@@ -367,11 +401,11 @@ public struct CommittedTextField: View {
     /// answer. Returns the write of `text` that core has yet to answer, if
     /// there is one. The send counts from now.
     @discardableResult
-    func commit(_ text: String) -> Task<CommitAnswer, Never>? {
+    func commit(_ text: String) -> SentWrite? {
         pause.cancel()
         var replaced: FieldWrites.Write?
         if let write = writes.latest, write.answer == nil {
-            if write.text == text { return write.task }
+            if write.text == text { return write.sent }
             replaced = write
         }
         else if text == value {
@@ -379,23 +413,30 @@ public struct CommittedTextField: View {
             return nil
         }
         let replacement = FieldWrites.Replacement()
-        let task = changeTasks.start(counting: commandCount) {
+        let answerToText = changeTasks.start(counting: commandCount) {
             let answer = await onCommit(text)
-            // A replaced write answers as the one that replaced it does.
-            if let later = replacement.task { return await later.value }
-            answered(answer)
+            if replacement.sent == nil { answered(answer) }
             return answer
         }
-        replaced?.replacement.task = task
-        replaced?.task.cancel()
+        let sent = SentWrite(
+            text: answerToText,
+            latest: Task {
+                let answer = await answerToText.value
+                // A replaced write answers as the one that replaced it does.
+                guard let later = replacement.sent else { return answer }
+                return await later.latest.value
+            }
+        )
+        replaced?.replacement.sent = sent
+        replaced?.sent.text.cancel()
         // What this write sends replaces a value stored before it, so it
         // holds none back.
         writes.latest = FieldWrites.Write(
             text: text,
-            task: task,
+            sent: sent,
             replacement: replacement
         )
-        return task
+        return sent
     }
 
     /// Takes core's answer to the latest write, and shows a stored value that

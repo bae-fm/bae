@@ -51,7 +51,9 @@ extension MacImportWindow {
         let writes = importer.draftWrites
         let refused = { writes.failures(of: [$0]) }
         let before = refusals(of: candidateKeys, by: refused)
-        let field = editingCommands.sendActiveEdits()
+        // Core's answer to the text sent now: text typed after waits behind
+        // the command's turn, so the command cannot wait for its answer.
+        let field = editingCommands.sendActiveTexts()
         endEditing()
         // A task made now runs after those of the fields' writes, made above,
         // so that the turns taken next come after theirs. Its closure names
