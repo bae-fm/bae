@@ -7,17 +7,15 @@
 
 use std::cmp::Ordering;
 
-use bae_gpui_album_grid::GpuiAlbumTile;
-use bae_gpui_bae_kit::{
-    frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeAlbumGridRect,
-    BridgeAlbumGridSpring,
-};
-use gpui::{px, TestAppContext};
+use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridSpring};
+use gpui::TestAppContext;
 
 use super::{bounds, first_column, main_window, moving_main_window, still_main_window, toggle};
 use crate::{
     grid_fixture::{Albums, GridFixture},
-    grid_motion_frame::{holds, in_both_windows, shares, PaintedPicture, FAR, WIDE},
+    grid_motion_frame::{
+        covers_keep_their_size_and_picture, holds, in_both_windows, shares, FAR, WIDE,
+    },
 };
 
 /// A scroll to the middle of the list's rows.
@@ -43,35 +41,6 @@ enum Opened {
 /// The left edge of the heading's name.
 fn heading_left(fixture: &mut GridFixture) -> f64 {
     f64::from(f32::from(bounds(fixture, "library-view-title").left()))
-}
-
-/// Each card of `frame` whose cover's middle is in view paints its album's picture among
-/// `pictures`, over the whole of the cover that the card's size leaves it.
-fn covers_keep_their_size_and_picture(
-    frame: &BridgeAlbumGridFrame,
-    pictures: &[PaintedPicture],
-) -> Vec<String> {
-    let inset = f64::from(f32::from(ThemeSpace::COMPACT));
-    let mut problems = Vec::new();
-    for (name, card) in &frame.cards {
-        let side = f64::from(f32::from(GpuiAlbumTile::cover_side(px(card.rect.width as f32))));
-        let cover = BridgeAlbumGridRect {
-            left: card.rect.left + inset,
-            top: card.rect.top + inset,
-            width: side,
-            height: side,
-        };
-        let own: Vec<_> = pictures
-            .iter()
-            .filter(|picture| *name == format!("album-card-album-{}-", picture.side))
-            .collect();
-        if frame.shows_middle(cover)
-            && !own.iter().any(|picture| picture.rect.distance(cover) <= 1.)
-        {
-            problems.push(format!("{name} paints its picture at {own:?}, not at {cover:?}"));
-        }
-    }
-    problems
 }
 
 /// The rows of `frame` whose cards are wholly in view, from the top.

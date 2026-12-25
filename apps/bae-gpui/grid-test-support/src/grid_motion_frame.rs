@@ -4,9 +4,10 @@
 
 use std::{cmp::Ordering, collections::HashMap};
 
+use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
-    frame_checks, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard, BridgeAlbumGridRect,
-    BridgeAlbumGridSpring,
+    frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeAlbumGridFrameCard,
+    BridgeAlbumGridRect, BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
 use gpui::{px, Bounds, Pixels, SpringState};
@@ -53,6 +54,35 @@ pub(crate) use in_both_windows;
 #[track_caller]
 pub(crate) fn holds(problems: Vec<String>) {
     assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+/// Each card of `frame` whose cover's middle is in view paints its album's picture among
+/// `pictures`, over the whole of the cover that the card's size leaves it.
+pub(crate) fn covers_keep_their_size_and_picture(
+    frame: &BridgeAlbumGridFrame,
+    pictures: &[PaintedPicture],
+) -> Vec<String> {
+    let inset = f64::from(f32::from(ThemeSpace::COMPACT));
+    let mut problems = Vec::new();
+    for (name, card) in &frame.cards {
+        let side = f64::from(f32::from(GpuiAlbumTile::cover_side(px(card.rect.width as f32))));
+        let cover = BridgeAlbumGridRect {
+            left: card.rect.left + inset,
+            top: card.rect.top + inset,
+            width: side,
+            height: side,
+        };
+        let own: Vec<_> = pictures
+            .iter()
+            .filter(|picture| *name == format!("album-card-album-{}-", picture.side))
+            .collect();
+        if frame.shows_middle(cover)
+            && !own.iter().any(|picture| picture.rect.distance(cover) <= 1.)
+        {
+            problems.push(format!("{name} paints its picture at {own:?}, not at {cover:?}"));
+        }
+    }
+    problems
 }
 
 /// How far along its way `spring` has gone at each of `frames` frames at 60 Hz,
