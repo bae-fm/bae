@@ -2129,7 +2129,7 @@ reason = "These check the viewport model that the Mac's grid keeps apart from it
 
 [[one_app]]
 tests = [
-    "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridPageHoldsTests.swift::holdsStartInPositionOrder",
+    "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumGridPageHoldsTests.swift::eachChangeIsOneReport",
     "apps/bae-macos/bae/TestModules/baeTests/AlbumGridTests/AlbumPlaceReadsTests.swift::noOpeningBeforeTheScreenIsMeasured",
 ]
 reason = "The Mac's grid holds its pages and orders its opening itself, and GPUI's virtual list does both in layout."

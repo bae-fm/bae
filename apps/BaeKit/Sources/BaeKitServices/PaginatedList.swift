@@ -15,9 +15,9 @@ private let logger = Logger.bae("PaginatedList")
 /// delivers its rows with the position of the first. The count of the whole
 /// list and the artist headings of the album grid are reads of their own.
 ///
-/// The rows on screen are the positions held by `holdPage(containing:)` and
-/// `withPage(containing:_:)`, and the list reports them to core each time
-/// they change.
+/// The rows on screen are the positions held by `holdPage(containing:)`,
+/// `changeHolds(taking:releasing:)` and `withPage(containing:_:)`, and the
+/// list reports them to core each time they change.
 @MainActor
 @Observable
 public class PaginatedList<Row: Identifiable & Sendable & Equatable>
@@ -205,6 +205,24 @@ where Row.ID: Sendable {
         await Task.untilCancelled()
     }
 
+    /// Hold each position of `taken` as a row on screen and end one hold of
+    /// each position of `released`, then report the rows on screen once. A
+    /// screen that builds its rows together holds them here, so that no
+    /// report names only some of them.
+    public func changeHolds(
+        taking taken: Set<Int>,
+        releasing released: Set<Int>
+    ) {
+        precondition(
+            taken.allSatisfy { $0 >= 0 },
+            "a list position is never negative"
+        )
+        for position in taken { shown[position, default: 0] += 1 }
+        if let last = taken.max() { lastHeld = last }
+        for position in released { endHold(position, from: \.shown) }
+        report()
+    }
+
     /// Read the row at `position` and keep it while `body` runs, for a
     /// reveal that scrolls to it or a read of the row. Until `body` returns,
     /// the list reports a screen of rows from `position` as the rows on
@@ -362,6 +380,14 @@ where Row.ID: Sendable {
         _ position: Int,
         from holds: ReferenceWritableKeyPath<PaginatedList, [Int: Int]>
     ) {
+        endHold(position, from: holds)
+        report()
+    }
+
+    private func endHold(
+        _ position: Int,
+        from holds: ReferenceWritableKeyPath<PaginatedList, [Int: Int]>
+    ) {
         guard let count = self[keyPath: holds][position] else {
             preconditionFailure("released a hold never taken")
         }
@@ -370,7 +396,6 @@ where Row.ID: Sendable {
         }
         else {
             self[keyPath: holds].removeValue(forKey: position)
-            report()
         }
     }
 }

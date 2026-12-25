@@ -7,13 +7,13 @@ import Testing
 @testable import ShotsHarness
 @testable import baeTestSupport
 
-/// The rows on screen that the album grid's list reports to its view while
-/// the grid's page holds start. Core reads a window around each report.
+/// The rows on screen that the album grid's list reports to its view as the
+/// grid's page holds change. Core reads a window around each report.
 @MainActor
 @Suite("The album grid's page holds")
 struct AlbumGridPageHoldsTests {
-    @Test("holds start in position order, so no report starts further down")
-    func holdsStartInPositionOrder() async throws {
+    @Test("each change of the built positions is one report of all of them")
+    func eachChangeIsOneReport() async throws {
         let reports = Recorded([ClosedRange<UInt64>]())
         let fixed = BridgeListQueries<BridgeAlbumAppearance>
             .fixed([], answers: UnansweredCount())
@@ -39,10 +39,12 @@ struct AlbumGridPageHoldsTests {
         let holds = AlbumGridPageHolds()
 
         holds.hold(Set(100..<140), of: list)
-        try await Wait.until { reports.value.last?.upperBound == 139 }
-
-        #expect(reports.value == (100..<140).map { 100...UInt64($0) })
+        #expect(reports.value == [100...139])
+        holds.hold(Set(120..<160), of: list)
+        #expect(reports.value == [100...139, 120...159])
+        // With no row held, the rows on screen are those the view opened at.
         holds.releaseAll()
+        #expect(reports.value == [100...139, 120...159, 0...0])
         list.cancel()
     }
 }
