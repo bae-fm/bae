@@ -125,6 +125,7 @@
             try await read.next()
         }
         override func cancel() async throws { try await read.cancel() }
+        func publish(_ tracks: [BridgeTrackTableSide]?) { read.publish(tracks) }
     }
 
     final class FakeReleaseEditFilesRead: ReleaseEditFilesSubscription,

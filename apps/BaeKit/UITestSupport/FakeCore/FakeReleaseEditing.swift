@@ -10,6 +10,7 @@
         private let save: Save?
         private let fileTagsFailure: BridgeError?
         private let headReads = CallLog<FakeReleaseEditHeadRead>()
+        private let trackReads = CallLog<FakeReleaseEditTracksRead>()
 
         public typealias Save =
             @Sendable (FakeReleaseEditSnapshot, Bool) throws -> (
@@ -170,7 +171,13 @@
             -> ReleaseEditTracksSubscription
         {
             line.record("subscribeReleaseEditTracks")
-            return FakeReleaseEditTracksRead(line: line)
+            let read = FakeReleaseEditTracksRead(line: line)
+            trackReads.record(read)
+            return read
+        }
+
+        public func publishTracks(_ tracks: [BridgeTrackTableSide]?) {
+            for read in trackReads.all { read.publish(tracks) }
         }
 
         public override func subscribeReleaseEditFiles()

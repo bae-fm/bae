@@ -87,10 +87,15 @@ extension WorkBudgets {
         // The dropdown's face, its backdrop and its shadow answer again as the
         // panel shrinks to the artists left.
         .releaseEditor(.removeLibraryReleaseArtist): 267,
-        // The artist field adds the “1 new” badge beside the updated credit line.
-        .releaseEditor(.addLibraryReleaseArtist): 145,
+        // The artist field adds the “1 new” badge beside the updated credit
+        // line: 145 after three credits, and 146 after ten, whose line is
+        // longer than the field.
+        .releaseEditor(.addLibraryReleaseArtist): 146,
+        // The artist field draws the replacing person with no badge.
+        .releaseEditor(.creditSuggestedPerson): 130,
         // The Details button's error box answers as it opens the alert.
         .releaseEditor(.openArtistCatalogsFailureDetails): 8,
+        .releaseEditor(.openAlbumSearchFailureDetails): 8,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .releaseEditor(.closeLibraryReleaseEditor): 0,
@@ -123,7 +128,9 @@ extension WorkBudgets {
         // Repeats give 288 or 169: the editor's disabled and enabled states
         // lay out in one run-loop turn or two.
         .releaseEditor(.refuseSaveOverRefusedTrackTitle): 288,
+        .releaseEditor(.refuseSaveOverRefusedField): 258,
         .releaseEditor(.pickNewAlbumForRelease): 144,
+        .releaseEditor(.pickReleasesAlbumAgain): 144,
         // The picker measures the selected album's title and credit line.
         .releaseEditor(.pickExistingAlbumForRelease): 144,
         .releaseEditor(.editReleaseAlbumYear): 0,

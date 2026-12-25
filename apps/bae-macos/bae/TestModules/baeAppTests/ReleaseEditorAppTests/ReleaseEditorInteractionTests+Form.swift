@@ -126,26 +126,25 @@ extension ReleaseEditorInteractionTests {
     func picksExistingAlbum() async throws {
         let clock = ManualClock()
         let album = EditorFixture.existingAlbum
-        let result = BridgeAlbumSearchResult(
-            id: album.id,
-            title: album.title,
-            year: album.year,
-            artistLine: album.artistLine,
-            cover: album.cover
-        )
         let handle = EditorFixture.handle()
-        handle.seedAlbumSearch([album.title: [result]])
+        handle.seedAlbumSearch([
+            album.title: .success([EditorFixture.existingAlbumResult])
+        ])
         try await EditorFixture.open(
             handle: handle,
             debounceClock: clock
         ) { run in
             try await EditorFixture.openEditor(in: run)
             let editor = try #require(run.window.attachedSheet)
-            let found = try await searchForAlbum(
-                album.title,
+            _ = try await EditorFixture.searchAlbums(
+                for: album.title,
                 in: editor,
                 run: run,
                 clock: clock
+            )
+            let found = try await run.layerControl(
+                containing: album.title,
+                "the matching library album"
             )
             let over = try await run.overBudget(
                 .releaseEditor(.pickExistingAlbumForRelease)
@@ -261,6 +260,52 @@ extension ReleaseEditorInteractionTests {
             #expect(value == "New album")
             #expect(
                 run.calls("releaseEdit.withAlbum") == ["\(BridgeAlbumPick.new)"]
+            )
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("The album picker returns the release to its records' album")
+    func picksTheReleasesAlbumAgain() async throws {
+        var opening = EditorFixture.opening
+        opening.filedAlbum = .pickedNew
+        try await EditorFixture.open(
+            handle: EditorFixture.handle(opening: opening)
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            let picker = try #require(
+                try run.enabledControl(
+                    of: .popUpButton,
+                    among: AccessibilityTree.layerNodes(in: sheet),
+                    named: { $0 == "Album" }
+                )
+            )
+            try run.press(LayerControl(window: sheet, node: picker))
+            let choose = try await menuLine(
+                "Use the release’s album",
+                in: run
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.pickReleasesAlbumAgain)
+            ) {
+                #expect(choose.accessibilityPerformPress())
+            }
+            #expect(
+                try hasField(
+                    named: "Album",
+                    value: FactList.joined([
+                        EditorFixture.album.album.title,
+                        EditorFixture.kept.joined(separator: ", "),
+                    ]),
+                    in: sheet,
+                    run: run
+                )
+            )
+            #expect(
+                run.calls("releaseEdit.withAlbum")
+                    == ["\(BridgeAlbumPick.records)"]
             )
             #expect(run.calls("saveReleaseEdit").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -599,45 +644,6 @@ extension ReleaseEditorInteractionTests {
             _ = try run.textField(showing: typed, in: sheet)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    private func searchForAlbum(
-        _ title: String,
-        in editor: NSWindow,
-        run: HarnessWindow,
-        clock: ManualClock
-    ) async throws -> LayerControl {
-        let nodes = try AccessibilityTree.layerNodes(in: editor)
-        let picker = try #require(
-            run.enabledControl(
-                of: .popUpButton,
-                among: nodes,
-                named: { $0 == "Album" }
-            )
-        )
-        try run.press(LayerControl(window: editor, node: picker))
-        try await run.chooseInMenu("Choose another album…")
-        try await run.settled()
-        let panel = try #require(
-            editor.childWindows?.first { $0 is NSPanel && $0.isVisible }
-        )
-        let field = try #require(
-            try AccessibilityTree.layerNodes(in: panel)
-                .first { $0.role == "AXTextField" }
-        )
-        try run.press(LayerControl(window: panel, node: field))
-        let text = try #require(panel.firstResponder as? NSTextView)
-        text.insertText(title, replacementRange: text.selectedRange())
-        let page = BridgePagedList.searchAlbums(query: title)
-        await clock.untilSleeps(begun: 1)
-        clock.advance(by: .milliseconds(200))
-        try await run.settled("the album picker to search the library") {
-            run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
-        }
-        return try await run.layerControl(
-            containing: title,
-            "the matching library album"
-        )
     }
 
     private func commitsYear(

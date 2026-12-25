@@ -32,6 +32,26 @@ enum EditorFixture {
             FakeAlbumPage.album(number: $0, tracks: 8)
         }
     static let existingAlbum = otherPages[0].album
+    static let existingAlbumResult = BridgeAlbumSearchResult(
+        id: existingAlbum.id,
+        title: existingAlbum.title,
+        year: existingAlbum.year,
+        artistLine: existingAlbum.artistLine,
+        cover: existingAlbum.cover
+    )
+    /// A library person the artist dropdown's search finds.
+    static let libraryPerson = BridgeArtistSearchResult(
+        artist: BridgeExistingPerson(
+            personId: "library-guest-four",
+            name: "Guest Four Quartet",
+            sortName: nil,
+            musicbrainzArtistId: nil,
+            discogsArtistId: nil
+        ),
+        image: nil,
+        matchedOtherName: nil,
+        says: nil
+    )
     static let tracks = album.page.trackList.trackGroups.flatMap(\.tracks)
         .map {
             BridgeRawTrackEdit(
@@ -144,6 +164,56 @@ extension EditorFixture {
         return (field, remove)
     }
 
+    /// A person MusicBrainz lists under `name`, whom the library doesn't
+    /// hold.
+    static func catalogPerson(named name: String) -> BridgeCatalogPerson {
+        BridgeCatalogPerson(
+            found: BridgeCatalogArtistMatch(
+                recordId: "record-\(name)",
+                name: name,
+                says: .musicBrainz(
+                    disambiguation: "singer",
+                    kind: .person,
+                    country: "CA",
+                    begin: "1990",
+                    end: nil
+                )
+            ),
+            credit: BridgeArtistCredit(
+                name: name,
+                sortName: nil,
+                musicbrainzArtistId: "record-\(name)",
+                discogsArtistId: nil,
+                creditedAs: nil
+            )
+        )
+    }
+
+    /// The opening form with `artists` as the album's artist field.
+    static func opening(albumArtists artists: BridgeArtistField)
+        -> FakeReleaseEditSnapshot
+    {
+        var form = opening
+        form.albumArtists = artists
+        return form
+    }
+
+    /// `change`, which answers an edit of the album's artists with `artists`.
+    static func answeringPeople(with artists: BridgeArtistField)
+        -> FakeReleaseEditForm.Change
+    {
+        { before, edit in
+            guard case .albumPeople = edit else {
+                return try change(before, edit)
+            }
+            var after = before
+            after.albumArtists = artists
+            after.changedParts = [.albumArtists]
+            after.changed = true
+            return after
+        }
+    }
+
     /// `change`, which answers `fact` with `pressing`.
     static func answering(
         _ fact: BridgePressingFactEdit,
@@ -195,7 +265,10 @@ extension EditorFixture {
                 )
             )
             after.changedParts = [.filedAlbum]
-        case .album:
+        case .album(.records):
+            after.filedAlbum = opening.filedAlbum
+            after.changedParts = [.filedAlbum]
+        case .album(.new):
             after.filedAlbum = .pickedNew
             after.changedParts = [.filedAlbum]
         case .unlink:
@@ -270,7 +343,8 @@ extension EditorFixture {
         answer.changedParts = [.albumArtists, .tracks]
     }
 
-    private static func editedTracks(
+    /// The opening track table with `change` made to the track `id`.
+    static func editedTracks(
         of id: String,
         by change: BridgeTrackChange
     ) -> [BridgeTrackTableSide] {
@@ -416,6 +490,45 @@ extension EditorFixture {
             run.window.attachedSheet != nil
         }
         _ = try await run.layerElement("Album title")
+    }
+
+    /// Opens the album picker's search in `editor`, types `words` and returns
+    /// the picker once it has asked the library for them.
+    @MainActor
+    static func searchAlbums(
+        for words: String,
+        in editor: NSWindow,
+        run: HarnessWindow,
+        clock: ManualClock
+    ) async throws -> NSWindow {
+        let nodes = try AccessibilityTree.layerNodes(in: editor)
+        let picker = try #require(
+            run.enabledControl(
+                of: .popUpButton,
+                among: nodes,
+                named: { $0 == "Album" }
+            )
+        )
+        try run.press(LayerControl(window: editor, node: picker))
+        try await run.chooseInMenu("Choose another album…")
+        try await run.settled()
+        let panel = try #require(
+            editor.childWindows?.first { $0 is NSPanel && $0.isVisible }
+        )
+        let field = try #require(
+            try AccessibilityTree.layerNodes(in: panel)
+                .first { $0.role == "AXTextField" }
+        )
+        try run.press(LayerControl(window: panel, node: field))
+        let text = try #require(panel.firstResponder as? NSTextView)
+        text.insertText(words, replacementRange: text.selectedRange())
+        let page = BridgePagedList.searchAlbums(query: words)
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(200))
+        try await run.settled("the album picker to search the library") {
+            run.calls("subscribeListPage") == ["\(page), 0, \(UInt64.max)"]
+        }
+        return panel
     }
 
     @MainActor

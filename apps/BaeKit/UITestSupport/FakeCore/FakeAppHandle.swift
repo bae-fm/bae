@@ -39,8 +39,9 @@
         #if os(macOS)
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
             private let albumSearch = Recorded<
-                [String: [BridgeAlbumSearchResult]]
+                [String: Result<[BridgeAlbumSearchResult], BridgeError>]
             >([:])
+            private let albumSearchReads = CallLog<FakeAlbumSearchRead>()
         #endif
         private let libraryId: String
         private let removed: @Sendable () -> Void
@@ -438,9 +439,30 @@
             }
 
             public func seedAlbumSearch(
-                _ answers: [String: [BridgeAlbumSearchResult]]
+                _ answers: [String: Result<
+                    [BridgeAlbumSearchResult], BridgeError
+                >]
             ) {
                 albumSearch.change { $0 = answers }
+            }
+
+            /// Makes the album search for `query` answer `answer`, which its
+            /// open reads then owe.
+            public func publishAlbumSearch(
+                _ answer: Result<[BridgeAlbumSearchResult], BridgeError>,
+                for query: String
+            ) {
+                albumSearch.change { $0[query] = answer }
+                for read in albumSearchReads.all where read.query == query {
+                    read.owe(Self.albumSearchRows(answer))
+                }
+            }
+
+            private static func albumSearchRows(
+                _ answer: Result<[BridgeAlbumSearchResult], BridgeError>
+            ) -> Result<BridgeListRows, any Error> {
+                answer.map { BridgeListRows.searchAlbums(rows: $0) }
+                    .mapError { $0 }
             }
 
             private func albumSearchRead(
@@ -449,24 +471,31 @@
                 limit: UInt64
             ) -> FakeAlbumSearchRead {
                 line.record("subscribeListPage", "\(list), \(offset), \(limit)")
-                let result = Result<BridgeListRows, any Error> {
-                    switch list {
-                    case .searchAlbums(let query):
-                        guard offset == 0, limit == .max,
-                            let rows = albumSearch.value[query]
-                        else {
-                            throw line.fail(
-                                "The fake has no album page for \(query) at \(offset) with limit \(limit)."
-                            )
-                        }
-                        return .searchAlbums(rows: rows)
-                    }
+                let query: String
+                switch list {
+                case .searchAlbums(let searched): query = searched
                 }
-                return FakeAlbumSearchRead(
+                let result: Result<BridgeListRows, any Error>
+                if offset == 0, limit == .max,
+                    let answer = albumSearch.value[query]
+                {
+                    result = Self.albumSearchRows(answer)
+                }
+                else {
+                    result = .failure(
+                        line.fail(
+                            "The fake has no album page for \(query) at \(offset) with limit \(limit)."
+                        )
+                    )
+                }
+                let read = FakeAlbumSearchRead(
                     line: line,
+                    query: query,
                     arguments: .of("\(list), \(offset), \(limit)"),
                     result: result
                 )
+                albumSearchReads.record(read)
+                return read
             }
 
             private func requiredReleaseEditing() -> FakeReleaseEditing {

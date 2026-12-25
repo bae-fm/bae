@@ -306,6 +306,15 @@
             }
         }
 
+        /// Ends the hold on calls named `name`: the line owes their answers
+        /// again, in its own order.
+        public func release(call name: String) {
+            locking {
+                held.remove(name)
+                recount()
+            }
+        }
+
         /// Hands on the answer of the first held call named `name` that arrived,
         /// and returns whether there was one.
         @discardableResult

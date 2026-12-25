@@ -6,10 +6,15 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case openLibraryReleaseEditor
     /// Remove drops a credit from the artist field and its open dropdown.
     case removeLibraryReleaseArtist
-    /// Add credits a typed name in the artist dropdown.
+    /// A row of the artist dropdown credits a person: a found one, or the
+    /// typed name.
     case addLibraryReleaseArtist
+    /// A suggested person's row credits them in place of a new one.
+    case creditSuggestedPerson
     /// Details in the artist dropdown opens why the catalogs' read failed.
     case openArtistCatalogsFailureDetails
+    /// Details in the album picker opens why its search failed.
+    case openAlbumSearchFailureDetails
     /// Close dismisses the editor and leaves the release as it was.
     case closeLibraryReleaseEditor
     /// Return commits the typed album title to the form.
@@ -24,6 +29,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case acceptDropReleaseTrackData
     /// Cancel withdraws the warning and leaves the edited form open.
     case cancelDropReleaseTrackData
+    /// Save sends nothing when core refuses a field's text.
+    case refuseSaveOverRefusedField
     /// Save refuses a cleared form with an empty album title.
     case refuseToSaveClearedRelease
     /// Save, then Close, then core refuses the save.
@@ -45,6 +52,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case pickNewAlbumForRelease
     /// Choosing a search result files the release under the library album.
     case pickExistingAlbumForRelease
+    /// The album pop-up files the release under its records' album again.
+    case pickReleasesAlbumAgain
     /// Return commits the album's year.
     case editReleaseAlbumYear
     /// Return commits the pressing's year.
@@ -149,6 +158,10 @@ extension WorkBudgets {
         removeLibraryReleaseArtistExceptions,
         addLibraryReleaseArtistExceptions,
         openArtistCatalogsFailureDetailsExceptions,
+        openAlbumSearchFailureDetailsExceptions,
+        creditSuggestedPersonExceptions,
+        refuseSaveOverRefusedFieldExceptions,
+        pickReleasesAlbumAgainExceptions,
         addReleaseTrackArtistExceptions,
         searchCatalogExceptions,
         identifyReleaseAutomaticallyExceptions,
@@ -515,6 +528,67 @@ extension WorkBudgets {
             )
         ]
     )
+    static let openAlbumSearchFailureDetailsExceptions = exceptions(
+        of: .releaseEditor(.openAlbumSearchFailureDetails),
+        [
+            (
+                "the Details button redraws for its pressed state and release",
+                [
+                    "MacBorderlessButtonStyle.Face": [.body: 2]
+                ]
+            )
+        ]
+    )
+
+    static let creditSuggestedPersonExceptions = exceptions(
+        of: .releaseEditor(.creditSuggestedPerson),
+        [
+            (
+                "The dropdown closes as the replacing person reaches the field and the changed form enables Cancel.",
+                [
+                    "CardHeader": [.body: 2],
+                    "MacAlbumArtistField": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let refuseSaveOverRefusedFieldExceptions = exceptions(
+        of: .releaseEditor(.refuseSaveOverRefusedField),
+        [
+            (
+                "Save takes the focus from the title and disables the editor while it sends the title, and the editor enables again with the refusal in the error row.",
+                [
+                    "CommittedTextField": [.body: 21],
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 10],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 5],
+                    "SaveRowControls": [.body: 5],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            )
+        ]
+    )
+
+    static let pickReleasesAlbumAgainExceptions = exceptions(
+        of: .releaseEditor(.pickReleasesAlbumAgain),
+        [
+            (
+                "The editor disables its controls while the form changes and updates the album pop-up when the filed-album read answers. Each field and the committed field inside it run as the editor disables and enables.",
+                [
+                    "CommittedTextField": [.body: 20],
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 11],
+                    "MacInlineField": [.body: 20],
+                    "ReleaseEditControls": [.body: 7],
+                    "SaveRowControls": [.body: 7],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            )
+        ]
+    )
+
     static let removeLibraryReleaseArtistExceptions = exceptions(
         of: .releaseEditor(.removeLibraryReleaseArtist),
         [

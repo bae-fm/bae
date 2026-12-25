@@ -1,5 +1,7 @@
 import BaeKit
 import BaeKitStore
+import BaeKitViews
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -11,7 +13,9 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeReleaseEditorTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 @Suite("Release editor")
 struct ReleaseEditorTests {
@@ -88,7 +92,7 @@ struct ReleaseEditorTests {
             "Focused title",
             in: session,
             of: release
-        ) {
+        ) { _, _ in
             await withCheckedContinuation { continuation in
                 session.save(presence: ScreenPresence(), uiStore: UiStore()) {
                     _ in continuation.resume()
@@ -489,22 +493,27 @@ extension ReleaseEditorTests {
     private actor CoreSession {
         private(set) var titles: [String] = []
         let session: PreviewReleaseEditSession
-        private let arrived = Recorded(false)
-        nonisolated var firstChangeArrived: Bool { arrived.value }
-        private var heldFirstChange: CheckedContinuation<Void, Never>?
+        private let arrivals = Recorded(0)
+        /// How many changes have reached the form, held ones included.
+        nonisolated var arrivedChanges: Int { arrivals.value }
+        /// How many of the changes still to come the form holds.
+        private var toHold: Int
+        private var held: [CheckedContinuation<Void, Never>] = []
 
-        init(release: PreviewReleaseEdit) {
+        init(release: PreviewReleaseEdit, holding: Int = 1) {
             session = PreviewReleaseEditSession(release: release)
+            toHold = holding
         }
 
         /// Take a title as the form does: blank is not savable. Returns the
         /// form's values.
         func setTitle(_ title: String) async -> BridgeRawReleaseEdit {
-            // The first change is held until the test lets it go, so a later
-            // one would land first if the editor didn't wait for it.
-            if !firstChangeArrived {
-                arrived.change { $0 = true }
-                await withCheckedContinuation { heldFirstChange = $0 }
+            arrivals.change { $0 += 1 }
+            // A held change waits until the test lets it go, so a later one
+            // would land first if the editor didn't wait for it.
+            if toHold > 0 {
+                toHold -= 1
+                await withCheckedContinuation { held.append($0) }
             }
             titles.append(title)
             return await session.change {
@@ -513,10 +522,9 @@ extension ReleaseEditorTests {
             }
         }
 
-        /// Let the first change take effect.
-        func releaseFirstChange() {
-            heldFirstChange?.resume()
-            heldFirstChange = nil
+        /// Let the change held longest take effect.
+        func releaseHeldChange() {
+            held.removeFirst().resume()
         }
     }
 
@@ -538,11 +546,11 @@ extension ReleaseEditorTests {
         let writer = session.fieldWriter
         let first = Task { @MainActor in await writer.setField(.albumTitle, "")
         }
-        try await Wait.until { core.firstChangeArrived }
+        try await Wait.until { core.arrivedChanges == 1 }
         let second = Task { @MainActor in
             await writer.setField(.albumTitle, "Album Title")
         }
-        await core.releaseFirstChange()
+        await core.releaseHeldChange()
         #expect(
             await first.value == .stored
         )
@@ -615,17 +623,12 @@ extension ReleaseEditorTests {
         )
     }
 
-    /// Mounts the editor's header over `session`, types `title` into the album
-    /// title field, which keeps the focus, and runs `body`.
-    @MainActor
-    private func withTypedTitle(
-        _ title: String,
-        in session: ReleaseMetadataEditSession,
-        of release: PreviewReleaseEdit,
-        _ body: () async throws -> Void
-    ) async throws {
-        let size = NSSize(width: 900, height: 500)
-        try await AppHostedWindow.with(
+    /// The editor's header, which shows the session's values as they change.
+    private struct SessionHeader: View {
+        let session: ReleaseMetadataEditSession
+        let release: PreviewReleaseEdit
+
+        var body: some View {
             ReleaseMetadataHeader(
                 values: session.values,
                 pressingOffers: release.draft.facts.pressingOffers,
@@ -637,7 +640,38 @@ extension ReleaseEditorTests {
                 audioFacts: { EmptyView() },
                 albumRow: { EmptyView() }
             )
-            .frame(width: size.width, height: size.height),
+        }
+    }
+
+    /// Types `text` as the whole text of `field`, as its field editor reports
+    /// it.
+    @MainActor
+    private static func type(_ text: String, in field: NSTextField) {
+        field.stringValue = text
+        field.delegate?.controlTextDidChange?(
+            Notification(
+                name: NSControl.textDidChangeNotification,
+                object: field
+            )
+        )
+    }
+
+    /// Mounts the editor's header over `session`, types `title` into the album
+    /// title field, which keeps the focus, and runs `body` with the window and
+    /// that field. The field's typing pause is measured on `clock`.
+    @MainActor
+    private func withTypedTitle(
+        _ title: String,
+        in session: ReleaseMetadataEditSession,
+        of release: PreviewReleaseEdit,
+        clock: ManualClock = ManualClock(),
+        _ body: (NSWindow, NSTextField) async throws -> Void
+    ) async throws {
+        let size = NSSize(width: 900, height: 500)
+        try await AppHostedWindow.with(
+            SessionHeader(session: session, release: release)
+                .environment(\.debounceClock, DebounceClock(clock))
+                .frame(width: size.width, height: size.height),
             in: .mainWindow,
             size: size
         ) { window, host in
@@ -649,19 +683,13 @@ extension ReleaseEditorTests {
                     .first { $0.stringValue == session.values.albumTitle }
             )
             #expect(HostedInput.focus(titleField, in: window))
-            titleField.stringValue = title
-            titleField.delegate?.controlTextDidChange?(
-                Notification(
-                    name: NSControl.textDidChangeNotification,
-                    object: titleField
-                )
-            )
+            Self.type(title, in: titleField)
             // The field's focus state follows the responder change a turn
             // later; a command must see the field as focused, as a person's
             // would.
             try await SnapshotTestSupport.settle(host)
 
-            try await body()
+            try await body(window, titleField)
         }
     }
 
@@ -692,6 +720,8 @@ extension ReleaseEditorTests {
         let uiStore = UiStore()
         let refused = try #require(DisplayError(Self.refusal)).line
         try await withTypedTitle("Refused title", in: session, of: release) {
+            _,
+            _ in
             session.save(presence: ScreenPresence(), uiStore: uiStore) { _ in
                 Issue.record("The save ran without the typed title")
             }
@@ -705,6 +735,197 @@ extension ReleaseEditorTests {
                 uiStore.alert.errors.map(\.error.line)
                     == ["Save failed: \(refused)"]
             )
+        }
+    }
+}
+
+extension ReleaseEditorTests {
+    @MainActor
+    @Test("A commit of the focused field sends its text once")
+    func aCommitOfTheFocusedFieldSendsItsTextOnce() async throws {
+        let release = PreviewData.releaseEdit(trackCount: 1)
+        let core = CoreSession(release: release, holding: 0)
+        let session = editor(
+            over: release,
+            core: core.session,
+            library: PreviewReleaseLibrary(release: release),
+            setTitle: { await core.setTitle($0) }
+        )
+        let clock = ManualClock()
+        try await withTypedTitle(
+            "Focused title",
+            in: session,
+            of: release,
+            clock: clock
+        ) { window, field in
+            await clock.untilSleeps(begun: 1)
+            #expect(core.arrivedChanges == 0)
+
+            #expect(
+                await session.editingCommands.commitActiveEdits() == .stored
+            )
+            clock.advance(by: .milliseconds(400))
+            try await SnapshotTestSupport.settle(
+                try #require(window.contentView)
+            )
+
+            #expect(await core.titles == ["Focused title"])
+            #expect(field.stringValue == "Focused title")
+        }
+    }
+
+    @MainActor
+    @Test("An older answer leaves the newer text in its field")
+    func anOlderAnswerLeavesTheNewerTextInItsField() async throws {
+        let release = PreviewData.releaseEdit(trackCount: 1)
+        let core = CoreSession(release: release, holding: 2)
+        let session = editor(
+            over: release,
+            core: core.session,
+            library: PreviewReleaseLibrary(release: release),
+            setTitle: { await core.setTitle($0) }
+        )
+        let clock = ManualClock()
+        try await withTypedTitle(
+            "Open",
+            in: session,
+            of: release,
+            clock: clock
+        ) { window, field in
+            let content = try #require(window.contentView)
+            await clock.untilSleeps(begun: 1)
+            clock.advance(by: .milliseconds(400))
+            try await Wait.until { core.arrivedChanges == 1 }
+            Self.type("Open Water", in: field)
+            try await SnapshotTestSupport.settle(content)
+            // Leaving the field for the year sends the later text.
+            let year = try #require(
+                SnapshotTestSupport.descendants(of: content)
+                    .compactMap { $0 as? NSTextField }
+                    .first { $0.stringValue == session.values.albumYear }
+            )
+            #expect(HostedInput.focus(year, in: window))
+            try await SnapshotTestSupport.settle(content)
+
+            await core.releaseHeldChange()
+            try await Wait.until { core.arrivedChanges == 2 }
+            try await Wait.until { session.values.albumTitle == "Open" }
+            try await SnapshotTestSupport.settle(content)
+            #expect(field.stringValue == "Open Water")
+
+            await core.releaseHeldChange()
+            try await Wait.until { session.values.albumTitle == "Open Water" }
+            try await SnapshotTestSupport.settle(content)
+            #expect(field.stringValue == "Open Water")
+            #expect(await core.titles == ["Open", "Open Water"])
+        }
+    }
+}
+
+extension ReleaseEditorTests {
+    @MainActor
+    @Test("Save sends nothing when core refuses the text of a field")
+    func aRefusedFieldTextStopsTheSave() async throws {
+        let refusal = Self.refusal
+        let handle = EditorFixture.handle(change: { before, edit in
+            var after = try EditorFixture.change(before, edit)
+            if case .field(.albumTitle, _) = edit {
+                after.readFailure = refusal
+            }
+            return after
+        })
+        let typed = "Refused Title"
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            // A year that core takes changes the form, which turns Save on.
+            try EditorFixture.type(
+                "1999",
+                into: try run.textField(showing: "1983", in: sheet),
+                in: run
+            )
+            // A field's focus follows the responder a turn later, and one
+            // that has not taken it sends nothing as it loses it.
+            try await run.settled()
+            try EditorFixture.type(
+                typed,
+                into: try run.textField(
+                    showing: EditorFixture.album.album.title,
+                    in: sheet
+                ),
+                in: run
+            )
+            try await run.settled("the form to take the year") {
+                run.calls("releaseEdit.withField") == ["albumYear, 1999"]
+            }
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save button"
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.refuseSaveOverRefusedField)
+            ) {
+                try run.press(save)
+            }
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(run.window.attachedSheet === sheet)
+            let line = try #require(DisplayError(refusal)).line
+            #expect(
+                try run.layerWords(in: sheet).contains { $0.contains(line) }
+            )
+            _ = try run.textField(showing: typed, in: sheet)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @MainActor
+    @Test("A new answer for the tracks leaves the card and its typed text")
+    func anAnswerForTheTracksLeavesTheCardAsItWas() async throws {
+        var editing: FakeReleaseEditing?
+        let handle = EditorFixture.handle(prepare: { _, _, area in
+            editing = area
+        })
+        let title = EditorFixture.album.album.title
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            try run.press(try run.textField(showing: title, in: sheet))
+            let field = try #require(sheet.firstResponder as? NSTextView)
+            field.moveToEndOfDocument(nil)
+            try HostedInput.type(" Live", in: sheet)
+            try await run.settled()
+
+            let tracks = EditorFixture.editedTracks(
+                of: EditorFixture.tracks[0].id,
+                by: .title(title: "Renamed Track")
+            )
+            try await run.counting(
+                "The tracks answer",
+                counter: run.viewWork
+            ) {
+                try #require(editing).publishTracks(tracks)
+                try await run.settled()
+            }
+            let ran = run.viewWork.bodyRuns
+            #expect(!ran.isEmpty)
+            for view in [
+                "CardHeader", "ReleaseMetadataHeader", "MacReleaseIdentity",
+                "AlbumField", "AlbumArtistLine", "MacReleaseFields",
+            ] {
+                #expect(ran[view] == nil, "\(view): \(ran)")
+            }
+
+            // The title has the keys still.
+            try HostedInput.type(" Set", in: sheet)
+            try await run.settled()
+            _ = try run.textField(showing: "\(title) Live Set", in: sheet)
+            _ = try run.textField(showing: "Renamed Track", in: sheet)
         }
     }
 }
