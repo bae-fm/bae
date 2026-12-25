@@ -2,8 +2,8 @@
 
 use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound,
-    BridgeSheetGroup, BridgeSheetLines, BridgeSheetSideChoice, BridgeTrackSide, BridgeTrackSource,
-    BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeSheetGroup, BridgeSheetLines, BridgeSheetSideChoice, BridgeTrackAudition,
+    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_form_fields::FieldChrome;
@@ -28,6 +28,14 @@ const ROW: &str = "bae_gpui_release_editing::import_track_row::GpuiImportTrackRo
 
 fn bounds(window: &mut TableWindow, id: &'static str) -> Bounds<Pixels> {
     window.input.visual.debug_bounds(id).unwrap_or_else(|| panic!("{id} shows"))
+}
+
+/// What the table's record says once the first row's audio plays: the row's whole target.
+fn previewed() -> String {
+    let BridgeTrackAudition::Preview { audition } = track_row(1).audition else {
+        panic!("the row previews its audio");
+    };
+    format!("preview {:?}", audition.target)
 }
 
 /// Where the table's columns start: its first heading's left edge.
@@ -83,7 +91,7 @@ async fn playable_source_leads_the_row(width: Pixels) {
     let button = bounds(&mut window, "track-audition-track-1");
     assert!((button.left() - table).abs() < px(1.), "{button:?} {table:?}");
     click_at(&mut window, point(table + px(5.), button.center().y));
-    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+    assert_eq!(played(&mut window), [previewed()]);
     window.finish();
 }
 
@@ -105,7 +113,7 @@ async fn preview_state_keeps_row_geometry_stable(_cx: &mut TestAppContext) {
 
     assert_eq!(ids.map(|id| bounds(&mut window, id)), stopped);
     click_at(&mut window, stopped[0].center());
-    assert_eq!(played(&mut window), ["preview track-1.flac", "stop"]);
+    assert_eq!(played(&mut window), [previewed(), "stop".into()]);
     window.finish();
 }
 
@@ -117,7 +125,7 @@ async fn a_table_that_takes_no_change_plays_no_double_click(_cx: &mut TestAppCon
     let button = bounds(&mut window, "track-audition-track-1");
     let file = point(button.right() + px(20.), button.center().y);
     double_click(&mut window, file);
-    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+    assert_eq!(played(&mut window), [previewed()]);
 
     window.update("Turn the table off", |host, window, cx| {
         host.part.update(cx, |stage, cx| {
@@ -125,7 +133,7 @@ async fn a_table_that_takes_no_change_plays_no_double_click(_cx: &mut TestAppCon
         })
     });
     double_click(&mut window, file);
-    assert_eq!(played(&mut window), ["preview track-1.flac"]);
+    assert_eq!(played(&mut window), [previewed()]);
     window.finish();
 }
 

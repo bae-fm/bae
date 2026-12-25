@@ -154,7 +154,7 @@ pub(super) async fn open_table(
             },
             audition: AuditionActions {
                 preview: Rc::new(move |target, _| {
-                    previews.borrow_mut().push(format!("preview {}", target.name))
+                    previews.borrow_mut().push(format!("preview {target:?}"))
                 }),
                 stop_preview: Rc::new(move |_| stops.borrow_mut().push("stop".into())),
             },
