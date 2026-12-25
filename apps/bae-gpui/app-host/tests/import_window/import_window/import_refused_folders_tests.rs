@@ -221,16 +221,18 @@ async fn refuses_another_folders_field_under_a_row_action(action: BridgeCandidat
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_refused_field_stops_another_folders_command(_cx: &mut TestAppContext) {
-    refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Skip).await;
-}
+mod a_refused_field_stops_another_folders_command {
+    use super::*;
 
-#[gpui::test]
-async fn a_rows_import_does_nothing_when_core_refuses_another_folders_field(
-    _cx: &mut TestAppContext,
-) {
-    refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Import).await;
+    #[gpui::test]
+    async fn skip(_cx: &mut TestAppContext) {
+        refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Skip).await;
+    }
+
+    #[gpui::test]
+    async fn import(_cx: &mut TestAppContext) {
+        refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Import).await;
+    }
 }
 
 #[gpui::test]

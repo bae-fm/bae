@@ -99,6 +99,8 @@ reason = "NSWorkspace shows a folder in Finder and gives no answer, and the file
 tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs::glides_at_120_hz",
     "apps/bae-gpui/app-host/tests/catalog/catalog/gpui_import_progress_tests.rs::glides_at_60_hz",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_step_of_the_progress_glides_at_120_hz",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_step_of_the_progress_renders_its_leaf_alone",
 ]
 reason = "Core Animation draws the frames of the Mac's glide, and the GPUI app draws each frame of a glide itself."
 
@@ -166,6 +168,7 @@ reason = "GPUI tells a field that it lost the focus at the next draw, and AppKit
 [[one_app]]
 tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/release_editor_interaction_tests.rs::a_screen_reader_opens_and_closes_the_album_artist_picker",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_screen_reader_opens_and_closes_the_source_folders",
 ]
 reason = "Screen readers on Windows and Linux ask a control to expand and collapse, and VoiceOver presses it."
 
@@ -240,6 +243,36 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportSelectionInteractionTests+Arrows.swift::aShiftArrowKeepsASelectedReleaseThatLeftTheList",
 ]
 reason = "On Windows and Linux a Shift range replaces the range before it, the releases that left the list included."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::another_preference_renders_no_card",
+]
+reason = "SwiftUI observes the Mac's preferences as one value, so a changed preference runs each view that reads one. The GPUI card watches the destination alone."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_cancelled_drag_takes_in_nothing",
+]
+reason = "SwiftUI calls the Mac's drop handler at a drop alone, and the GPUI app tells a drop from a drag that leaves the window itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_library_that_closes_during_a_drop_shows_nothing",
+]
+reason = "GPUI drops a closed section's state while core still owes it an answer, and a Mac task keeps the state it uses until it ends."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_section_that_closes_takes_its_lightbox_along",
+]
+reason = "The GPUI import section opens its own lightbox and closes it with itself, and the Mac's window shows its store's one lightbox over each section."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_seek_let_go_beside_the_sheet_keeps_the_preview",
+]
+reason = "The Mac's seek bar takes the pointer's events until the release, and GPUI gives the release to the view under the pointer."
 
 [[one_app]]
 tests = [
@@ -1302,6 +1335,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LabelRows.swift::anImportRunsAfterRemovingTheTypedLabel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::an_import_runs_after_removing_the_typed_label",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::import_waits_for_a_removal",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportPaneAppTests/ImportPaneLookupTests+LaterEdits.swift::aSecondRemovalKeepsTheFirst",
 ]
 gpui = [
@@ -1392,8 +1435,9 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/desktop_subscriptions_tests.rs::a_new_candidate_shows_once_all_reads_returned",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_second_selection_whose_answers_arrive_in_parts_shows_no_row_of_both",
 ]
-reason = "One GPUI test checks what several Mac tests check."
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
@@ -1416,6 +1460,16 @@ gpui = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_group_tests.rs::expands_all_groups",
 ]
 reason = "Two GPUI tests check what one Mac test checks."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ImportListSplitResizeTests.swift::dragAsksForNothing",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_split_resize_tests.rs::drag_asks_for_nothing",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs::a_resize_of_the_split_sends_no_read",
+]
+reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 mac = [
@@ -2101,6 +2155,19 @@ reason = "Two GPUI tests check what one Mac test checks."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportFolderEntryTests.swift::aFileIsRefused",
+    "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportFolderEntryTests.swift::everyDroppedFolderIsTakenIn",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::a_file_is_refused",
+    "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_folder_entry_tests.rs::every_dropped_folder_is_taken_in",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_dropped_file_sends_no_call",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::takes_in_each_folder_of_a_drop_and_refuses_a_file",
+]
+reason = "The two apps split these cases into tests differently."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportListSelectionRequestTests.swift::commandClickToggles",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportSelectionTests.swift::adjustKeepsTheOtherKeys",
     "apps/bae-macos/bae/TestModules/baeTests/MacServicesTests/ImportSelectionTests.swift::replacingGesturesLetGoOfHiddenKeys",
@@ -2375,6 +2442,35 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/import_store_counts_tests.rs::the_counts_and_percents_follow_core",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_are_answered_after_a_cancelled_listing",
     "apps/bae-gpui/app-host/tests/import_stores/import_stores/open_requests_tests.rs::incoming_folders_use_current_library",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_a_row_passes_its_offer",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_the_destinations_menu_sends_no_import",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_running_action_takes_no_press_and_cancels",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::the_rows_have_names_in_order_and_take_focus",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::a_new_selection_closes_the_folders_lightbox",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_before_an_action_replaces_metadata",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::asks_for_a_folder_until_one_is_selected",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::invites_a_library_that_watches_no_folder_to_add_one",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::keeps_the_editor_of_a_release_that_moves_to_another_album",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::keeps_the_folders_as_separate_releases",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::looks_into_a_folder_that_failed_the_scan",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::reads_and_tabs_through_the_list_and_then_the_pane",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::retries_the_read_of_an_imported_release",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_a_folder_of_a_combined_release",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_pane_for_several_folders",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_release_an_import_made",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs::shows_the_step_of_an_import_that_runs",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_beside_the_sheet_stops_the_preview_once",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_on_the_seek_bar_seeks_the_preview",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::a_press_on_the_sheet_keeps_the_preview",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::close_stops_the_preview_once",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::escape_stops_the_preview_once",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::the_button_pauses_a_playing_preview_and_plays_a_paused_one",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs::the_sheet_has_named_controls_and_keeps_the_keys",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::a_clear_refused_for_the_other_folder_leaves_the_import",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_field",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs::an_import_waits_for_a_clear_run_over_two_folders",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cancelled_clear_counts_as_no_refusal",
+    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::an_import_of_the_other_folder_sends_nothing_behind_a_stopped_clear",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_picture_closes_the_lightbox",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_click_beside_the_thumbnails_closes_the_lightbox_once",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_failed_tile_shows_why_and_retry_fits_the_picture",
@@ -2796,80 +2892,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/theme_tests.rs"
 tests = [
     "each_mode_and_tone_resolves_its_background",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs"
-tests = [
-    "a_press_on_a_row_passes_its_offer",
-    "a_press_on_the_destinations_menu_sends_no_import",
-    "a_running_action_takes_no_press_and_cancels",
-    "a_step_of_the_progress_glides_at_120_hz",
-    "a_step_of_the_progress_renders_its_leaf_alone",
-    "another_preference_renders_no_card",
-    "the_rows_have_names_in_order_and_take_focus",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_window_tests.rs"
-tests = [
-    "a_cancelled_drag_takes_in_nothing",
-    "a_dropped_file_sends_no_call",
-    "a_library_that_closes_during_a_drop_shows_nothing",
-    "a_new_selection_closes_the_folders_lightbox",
-    "a_screen_reader_opens_and_closes_the_source_folders",
-    "a_second_selection_whose_answers_arrive_in_parts_shows_no_row_of_both",
-    "a_section_that_closes_takes_its_lightbox_along",
-    "asks_before_an_action_replaces_metadata",
-    "asks_for_a_folder_until_one_is_selected",
-    "invites_a_library_that_watches_no_folder_to_add_one",
-    "keeps_the_editor_of_a_release_that_moves_to_another_album",
-    "keeps_the_folders_as_separate_releases",
-    "looks_into_a_folder_that_failed_the_scan",
-    "reads_and_tabs_through_the_list_and_then_the_pane",
-    "retries_the_read_of_an_imported_release",
-    "separates_no_folder_while_the_next_selection_is_read",
-    "shows_a_folder_of_a_combined_release",
-    "shows_the_pane_for_several_folders",
-    "shows_the_release_an_import_made",
-    "shows_the_step_of_an_import_that_runs",
-    "takes_in_each_folder_of_a_drop_and_refuses_a_file",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_preview_overlay_tests.rs"
-tests = [
-    "a_press_beside_the_sheet_stops_the_preview_once",
-    "a_press_on_the_seek_bar_seeks_the_preview",
-    "a_press_on_the_sheet_keeps_the_preview",
-    "a_seek_let_go_beside_the_sheet_keeps_the_preview",
-    "close_stops_the_preview_once",
-    "escape_stops_the_preview_once",
-    "the_button_pauses_a_playing_preview_and_plays_a_paused_one",
-    "the_sheet_has_named_controls_and_keeps_the_keys",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/import_list_action_wait_tests.rs"
-tests = [
-    "a_clear_refused_for_the_other_folder_leaves_the_import",
-    "a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_field",
-    "an_import_waits_for_a_clear_run_over_two_folders",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/import_pane_lookup_tests.rs"
-tests = [
-    "a_resize_of_the_split_sends_no_read",
-    "import_waits_for_a_removal",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs"
-tests = [
-    "a_cancelled_clear_counts_as_no_refusal",
-    "a_rows_import_does_nothing_when_core_refuses_another_folders_field",
-    "an_import_of_the_other_folder_sends_nothing_behind_a_stopped_clear",
 ]
 
 [[uncompared]]

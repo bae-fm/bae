@@ -293,36 +293,40 @@ async fn keeps_the_folders_as_separate_releases(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn separates_no_folder_while_the_next_selection_is_read(_cx: &mut TestAppContext) {
-    let mut stage = SectionStage::open().await;
-    stage.select(&[FIRST]);
-    stage.answer(combined_draft());
+mod separate_does_nothing_once_another_folder_is_picked {
+    use super::*;
 
-    // The folder before stays shown until the next one's reads answer.
-    stage.select(&[SECOND]);
-    assert!(stage.paints("Combined folders"));
-    stage.click("Keep as separate releases", "import-combined-separate", 0);
-    assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
-    stage.finish();
-}
+    #[gpui::test]
+    async fn while_the_picked_folder_is_read(_cx: &mut TestAppContext) {
+        let mut stage = SectionStage::open().await;
+        stage.select(&[FIRST]);
+        stage.answer(combined_draft());
 
-#[gpui::test]
-async fn separate_does_nothing_once_another_folder_is_picked(_cx: &mut TestAppContext) {
-    let mut stage = SectionStage::open().await;
-    stage.select(&[FIRST]);
-    stage.answer(combined_draft());
+        // The folder before stays shown until the next one's reads answer.
+        stage.select(&[SECOND]);
+        assert!(stage.paints("Combined folders"));
+        stage.click("Keep as separate releases", "import-combined-separate", 0);
+        assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
+        stage.finish();
+    }
 
-    // The press lands while core still owes its answer for the pick, so the pane shows the
-    // first folder with its button on.
-    stage.counted(import_pane_separate_unpicked(), |stage| {
-        stage.pick(&[SECOND]);
-        stage.window.click("import-combined-separate");
-    });
-    assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
-    assert!(stage.paints("Combined folders"));
-    assert!(!stage.shows("bulk-card"), "the press selects nothing");
-    stage.finish();
+    #[gpui::test]
+    async fn before_core_answers_the_pick(_cx: &mut TestAppContext) {
+        let mut stage = SectionStage::open().await;
+        stage.select(&[FIRST]);
+        stage.answer(combined_draft());
+
+        // The press lands while core still owes its answer for the pick, so the pane shows the
+        // first folder with its button on.
+        stage.counted(import_pane_separate_unpicked(), |stage| {
+            stage.pick(&[SECOND]);
+            stage.window.click("import-combined-separate");
+        });
+        assert_eq!(stage.calls("separate_selection"), Vec::<String>::new());
+        assert!(stage.paints("Combined folders"));
+        assert!(!stage.shows("bulk-card"), "the press selects nothing");
+        stage.finish();
+    }
 }
 
 /// The folder at [`FIRST`] imported as the release, which the library files under `album`.
