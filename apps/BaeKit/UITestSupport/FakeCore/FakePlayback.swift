@@ -16,14 +16,11 @@
         public let playbackValues: FakePlaybackValues
         public let timeline: FakePlaybackTimeline
         private let line: OwedAnswers
-        /// The tracks the queue plays from, after the one playing.
-        public var upcoming: [BridgeQueueEntry] = []
         /// Why core refuses each reorder, once a test sets it.
         public var reorderRefusal: (any Error)?
         /// What a write of the volume throws, when a test sets it.
         public let volumeWriteFailure = Recorded<BridgeError?>(nil)
-        private let upcomingViews = CallLog<FakeUpcomingView>()
-        private let upcomingCounts = CallLog<FakeUpcomingCount>()
+        private let upcomingList: FakeUpcomingList
         private let casting: FakeCastPlayback
         private let playAnswer: BridgePlaybackValues?
         /// What a command on picked tracks throws, when a test sets it.
@@ -41,6 +38,7 @@
             self.playAnswer = playAnswer
             queueStatus = FakeQueueStatus(line: line)
             upNext = FakeUpNext(line: line)
+            upcomingList = FakeUpcomingList(line: line)
             preview = FakePreview(line: line)
             mediaControl = FakeMediaControl(line: line)
             playbackValues = FakePlaybackValues(line: line)
@@ -221,18 +219,13 @@
             first: UInt64,
             last: UInt64
         ) -> UpcomingViewSubscription {
-            line.record(
-                "subscribeUpcomingView",
-                "\(shuffled), \(first), \(last)"
-            )
-            return upcomingView(shuffled: shuffled)
+            upcomingList.view(shuffled: shuffled, first: first, last: last)
         }
 
         public override func subscribeUpcomingCount(shuffled: Bool)
             -> UpcomingCountSubscription
         {
-            line.record("subscribeUpcomingCount", "\(shuffled)")
-            return upcomingCount(shuffled: shuffled)
+            upcomingList.count(shuffled: shuffled)
         }
 
         public override func skipToEntry(entryId: String) async throws {
@@ -421,48 +414,29 @@
         /// The codes the person entered for the receivers' requests, in order.
         public var airPlayCodesEntered: [String] { casting.codesEntered.all }
 
+        /// The tracks the queue plays from, after the one playing.
+        public var upcoming: [BridgeQueueEntry] {
+            get { upcomingList.rows }
+            set { upcomingList.rows = newValue }
+        }
+
         /// The view and count subscriptions can answer in either order.
         public func oweUpcomingCount(_ count: Int) {
-            for read in upcomingCounts.all {
-                read.owe(count: UInt64(count))
-            }
+            upcomingList.oweCount(count)
         }
 
         public func oweUpcomingRows(_ rows: [BridgeQueueEntry]) {
-            upcoming = rows
-            for read in upcomingViews.all { read.owe(rows: rows) }
+            upcomingList.oweRows(rows)
         }
 
         public func oweUpcoming(_ rows: [BridgeQueueEntry]) {
-            let countChanged = upcoming.count != rows.count
-            oweUpcomingRows(rows)
-            if countChanged { oweUpcomingCount(rows.count) }
+            upcomingList.owe(rows)
         }
 
         /// The next pull of each view of the upcoming tracks answers that its
         /// read failed with `error`.
         public func failUpcomingRows(_ error: any Error) {
-            for read in upcomingViews.all { read.owe(failure: error) }
-        }
-
-        private func upcomingView(shuffled: Bool) -> FakeUpcomingView {
-            let read = FakeUpcomingView(
-                line: line,
-                arguments: .of("\(shuffled)"),
-                rows: upcoming
-            )
-            upcomingViews.record(read)
-            return read
-        }
-
-        private func upcomingCount(shuffled: Bool) -> FakeUpcomingCount {
-            let read = FakeUpcomingCount(
-                line: line,
-                arguments: .of("\(shuffled)"),
-                count: UInt64(upcoming.count)
-            )
-            upcomingCounts.record(read)
-            return read
+            upcomingList.failRows(error)
         }
 
         /// Answers a reorder, which core refuses once a test sets why.
