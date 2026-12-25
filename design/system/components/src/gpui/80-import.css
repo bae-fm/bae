@@ -2,9 +2,6 @@
 .bae-g.bae-m-itable-track .bae-m-isrc-noplay { width: calc(var(--icon-chip) * var(--icon-gpui-scale)); }
 
 .bae-g.bae-m-idraft, .bae-g.bae-m-reditor, .bae-g.bae-m-itable-track, .bae-g.bae-m-icue, .bae-g.bae-m-ifile, .bae-g.bae-m-irow { --font-mono: var(--font-gpui); }
-/* A file's line that takes no click dims its words. The hairline above the line parts it from the line before, and the app draws it at full strength. */
-.bae-g.bae-m-ifile:disabled { opacity: 1; }
-.bae-g.bae-m-ifile:disabled > * { opacity: var(--opacity-off); }
 .bae-g.bae-m-iqueued, .bae-g.bae-m-ifl { font-family: var(--font-sans); }
 
 /* An add button's words set its baseline, so the name of a row that has only the button stands level with them. */
