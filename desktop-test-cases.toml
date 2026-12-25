@@ -4662,18 +4662,6 @@ tests = [
 ]
 
 [[uncompared]]
-file = "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs"
-tests = [
-    "edit_opens_the_sheet",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/delete_tests.rs"
-tests = [
-    "leaving_the_page_closes_its_delete_question",
-]
-
-[[uncompared]]
 file = "apps/bae-gpui/app-host/tests/settings/settings.rs"
 tests = [
     "caption_controls_reachable",

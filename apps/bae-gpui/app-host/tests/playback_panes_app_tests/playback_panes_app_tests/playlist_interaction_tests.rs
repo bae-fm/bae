@@ -580,48 +580,54 @@ async fn shuffle_plays_the_playlist_shuffled(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn edit_opens_the_sheet(_cx: &mut TestAppContext) {
-    let mut stage = Stage::page(OWN).await;
-    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
-    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
-    let request = SheetRequest::EditPlaylist {
-        playlist_id: "playlist-1".into(),
-        name: "Playlist Name 1".into(),
-        sharing: BridgeSharing::Private,
-    };
-    assert_eq!(stage.sheets(), [request]);
-    assert!(stage.shows("sheet"), "{:?}", stage.words());
-    stage.finish();
-}
+mod saving_renames_the_playlist {
+    use super::*;
 
-#[gpui::test]
-async fn saving_renames_the_playlist(_cx: &mut TestAppContext) {
-    let mut stage = Stage::page(OWN).await;
-    stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
-    stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
-    stage.type_words("Renamed");
-    stage.window.input.activate_accessibility();
-    stage.settle();
-    stage.window.counted(WorkBudget::discrete("Everyone"), |window| {
-        window.screen_reader_click("RadioButton", "Everyone")
-    });
-    let reads = stage.reads.clone();
-    stage.window.app.host.line.change_on_next_write("edit", move || {
-        let mut renamed = card(1, BridgeSharing::Household);
-        renamed.name = "Renamed".into();
-        reads.answer_head("playlist-1", Some(page(renamed, true).head));
-    });
-    stage.confirm(
-        playlist_command("Save")
-            .allow_draws(4, "GPUI draws the press, the release, the new head and core's answer"),
-    );
-    assert_eq!(stage.calls("edit"), ["playlist-1, Renamed, Household"]);
-    assert!(!stage.shows("sheet"), "{:?}", stage.words());
-    let words = stage.words();
-    assert!(words.iter().any(|words| words == "Renamed"), "{words:?}");
-    assert!(!words.iter().any(|words| words == "Playlist Name 1"), "{words:?}");
-    stage.finish();
+    #[gpui::test]
+    async fn edit_opens_the_sheet(_cx: &mut TestAppContext) {
+        let mut stage = Stage::page(OWN).await;
+        stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+        stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+        let request = SheetRequest::EditPlaylist {
+            playlist_id: "playlist-1".into(),
+            name: "Playlist Name 1".into(),
+            sharing: BridgeSharing::Private,
+        };
+        assert_eq!(stage.sheets(), [request]);
+        assert!(stage.shows("sheet"), "{:?}", stage.words());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn save_writes_the_name_and_who_sees_it(_cx: &mut TestAppContext) {
+        let mut stage = Stage::page(OWN).await;
+        stage.click(WorkBudget::discrete("Playlist options"), "playlist-options");
+        stage.click(playlist_edit("Edit playlist…"), "menu-line-1");
+        stage.type_words("Renamed");
+        stage.window.input.activate_accessibility();
+        stage.settle();
+        stage.window.counted(WorkBudget::discrete("Everyone"), |window| {
+            window.screen_reader_click("RadioButton", "Everyone")
+        });
+        let reads = stage.reads.clone();
+        stage.window.app.host.line.change_on_next_write("edit", move || {
+            let mut renamed = card(1, BridgeSharing::Household);
+            renamed.name = "Renamed".into();
+            reads.answer_head("playlist-1", Some(page(renamed, true).head));
+        });
+        stage.confirm(
+            playlist_command("Save").allow_draws(
+                4,
+                "GPUI draws the press, the release, the new head and core's answer",
+            ),
+        );
+        assert_eq!(stage.calls("edit"), ["playlist-1, Renamed, Household"]);
+        assert!(!stage.shows("sheet"), "{:?}", stage.words());
+        let words = stage.words();
+        assert!(words.iter().any(|words| words == "Renamed"), "{words:?}");
+        assert!(!words.iter().any(|words| words == "Playlist Name 1"), "{words:?}");
+        stage.finish();
+    }
 }
 
 #[gpui::test]

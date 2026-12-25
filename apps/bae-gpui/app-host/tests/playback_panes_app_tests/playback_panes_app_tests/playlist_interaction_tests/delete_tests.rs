@@ -135,29 +135,33 @@ async fn a_playlist_that_leaves_closes_its_editor(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_playlist_that_leaves_closes_its_delete_question(_cx: &mut TestAppContext) {
-    let mut stage = asking_to_delete().await;
-    assert!(stage.shows("alert"), "{:?}", stage.words());
-    stage.reads.answer_head("playlist-1", None);
-    stage.settle();
-    assert!(!stage.shows("alert"), "{:?}", stage.words());
-    assert!(stage.shows(THEIRS), "{:?}", stage.words());
-    assert!(stage.calls("delete").is_empty());
-    stage.finish();
-}
+mod a_playlist_that_leaves_closes_its_delete_question {
+    use super::*;
 
-#[gpui::test]
-async fn leaving_the_page_closes_its_delete_question(_cx: &mut TestAppContext) {
-    let mut stage = asking_to_delete().await;
-    assert!(stage.shows("alert"), "{:?}", stage.words());
-    let ui = stage.ui.clone();
-    stage.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.close_playlist(cx)));
-    stage.settle();
-    assert!(!stage.shows("alert"), "{:?}", stage.words());
-    assert!(stage.shows(THEIRS), "{:?}", stage.words());
-    assert!(stage.calls("delete").is_empty());
-    stage.finish();
+    #[gpui::test]
+    async fn when_its_read_ends(_cx: &mut TestAppContext) {
+        let mut stage = asking_to_delete().await;
+        assert!(stage.shows("alert"), "{:?}", stage.words());
+        stage.reads.answer_head("playlist-1", None);
+        stage.settle();
+        assert!(!stage.shows("alert"), "{:?}", stage.words());
+        assert!(stage.shows(THEIRS), "{:?}", stage.words());
+        assert!(stage.calls("delete").is_empty());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn when_its_page_closes(_cx: &mut TestAppContext) {
+        let mut stage = asking_to_delete().await;
+        assert!(stage.shows("alert"), "{:?}", stage.words());
+        let ui = stage.ui.clone();
+        stage.window.app.cx.update(|cx| ui.update(cx, |ui, cx| ui.close_playlist(cx)));
+        stage.settle();
+        assert!(!stage.shows("alert"), "{:?}", stage.words());
+        assert!(stage.shows(THEIRS), "{:?}", stage.words());
+        assert!(stage.calls("delete").is_empty());
+        stage.finish();
+    }
 }
 
 #[gpui::test]
