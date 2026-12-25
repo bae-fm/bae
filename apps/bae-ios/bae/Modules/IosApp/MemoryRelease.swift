@@ -78,9 +78,11 @@ final class MemoryRelease: NSObject {
             logger.debug("A memory release was cancelled")
         }
         catch {
-            let detail = String(reflecting: error)
-            logger.error("Releasing the library's memory failed: \(detail)")
-            bugReports.report(operation: "AppHandle.releaseMemory", detail: detail)
+            logger.reportBug(
+                operation: "AppHandle.releaseMemory",
+                detail: String(reflecting: error),
+                to: bugReports
+            )
         }
     }
 }
