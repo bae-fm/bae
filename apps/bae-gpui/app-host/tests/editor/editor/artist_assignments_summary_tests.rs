@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_release_editing::ArtistAssignmentsSummary;
 
-use super::people_fixtures::{person, typed};
 use crate::test_strings::strings_in;
+use bae_gpui_app_host::credit_fixtures::{person, typed};
 
 fn library(credited: BridgeCredited) -> BridgeStandingCredit {
     let standing = BridgePersonStanding::Library { image: None };

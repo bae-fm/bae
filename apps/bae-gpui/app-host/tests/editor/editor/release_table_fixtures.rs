@@ -20,11 +20,9 @@ use gpui::{
     Render, ScrollHandle, StatefulInteractiveElement, Styled, Window,
 };
 
-use super::{
-    host::{opening, EditorHost, PartSetup},
-    people_fixtures::field_of,
-};
+use super::host::{opening, EditorHost, PartSetup};
 use crate::component_window::ComponentWindow;
+use bae_gpui_app_host::credit_fixtures::field_of;
 pub(super) use bae_gpui_app_host::folder_fixtures::{one_side, preview, track_row};
 
 pub(super) type Table = GpuiImportTable<FakePeople, FakeImages>;

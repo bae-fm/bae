@@ -2,12 +2,12 @@
 
 use std::{rc::Rc, sync::Arc};
 
-pub(super) use bae_gpui_app_host::editor_fixtures::Galleries;
+pub(super) use bae_gpui_app_host::editor_fixtures::{saved, Galleries};
 use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
     bridge_validation_reason_key, bridge_words::LocalizedFailure, theme::GpuiWindowTheme,
     BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeMessage, BridgePictureFit,
-    BridgeReleaseEditHead, BridgeTrackTableSide, BridgeValidationReason,
+    BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -23,7 +23,7 @@ use gpui::{
     Render, Styled, Task, Window,
 };
 
-use super::{host::opening, release_editor_interaction_tests_pressing::field_values};
+use super::release_editor_interaction_tests_pressing::field_values;
 use crate::{component_window::ComponentWindow, pictures::png, test_strings::english, FakeApp};
 
 pub(super) use release_gallery::RELEASE;
@@ -35,14 +35,6 @@ pub(super) const CANCEL: &str = "release-editor-identify-cancel";
 /// The buttons of the question before a save deletes track data.
 pub(super) const ALERT_SAVE: &str = "alert-answer-0";
 pub(super) const ALERT_CANCEL: &str = "alert-answer-1";
-
-/// A saved release's opening form over `sides`.
-pub(super) fn saved(sides: Vec<BridgeTrackTableSide>) -> FakeReleaseEditSnapshot {
-    let mut form = opening();
-    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
-    form.tracks = Some(sides);
-    form
-}
 
 /// The line that states why a form can't be saved.
 pub(super) fn reason_line(reason: BridgeValidationReason) -> String {

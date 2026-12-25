@@ -4,7 +4,6 @@
 use std::{collections::VecDeque, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_credits_after,
     strings::Strings,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCredited, BridgePressingOffers, BridgeRawReleaseEdit,
@@ -24,13 +23,14 @@ use gpui::{
     ParentElement, Render, Styled, Window,
 };
 
-use super::people_fixtures::field_of;
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::strings_in,
     FakeApp,
 };
-pub(super) use bae_gpui_app_host::editor_fixtures::{opening, people_services};
+pub(super) use bae_gpui_app_host::editor_fixtures::{
+    change_album_people, opening, people_services,
+};
 
 /// The album's credits, as `form`'s artist field lists them.
 pub(super) fn album_credits_of(form: &FakeReleaseEditForm) -> Vec<BridgeCredited> {
@@ -57,16 +57,6 @@ pub(super) struct PartSetup {
     /// What answers each picture that `images` asks for.
     pub(super) fake_images: Arc<FakeImages>,
     pub(super) unanswered: UnansweredCount,
-}
-
-/// The change that the album's people pickers send, which the form makes as core does.
-pub(super) fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
-    let ReleaseFormChange::AlbumPeople(edit) = change else {
-        panic!("the picker sends an edit of the album's people, not {change:?}");
-    };
-    let fields = form.album_artists.iter().flat_map(|field| &field.credits);
-    let people = fields.map(|credit| credit.credited.clone()).collect();
-    form.album_artists = field_of(&bridge_credits_after(people, edit.clone()));
 }
 
 impl PartSetup {

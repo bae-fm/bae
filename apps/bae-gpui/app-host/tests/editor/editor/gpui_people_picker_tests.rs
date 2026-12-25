@@ -11,11 +11,11 @@ use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Focusable, TestAppContext};
 
-use super::{
-    host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost},
-    people_fixtures::{catalogs_answer, catalogs_find, field_of, library_finds, picked},
-};
+use super::host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost};
 use crate::{component_window::ComponentWindow, test_strings::strings_in};
+use bae_gpui_app_host::credit_fixtures::{
+    catalogs_answer, catalogs_find, field_of, library_finds, picked,
+};
 
 type Picker = GpuiPeoplePicker<FakePeople, FakeImages>;
 

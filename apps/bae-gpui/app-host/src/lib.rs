@@ -19,6 +19,9 @@ pub mod browse;
 pub mod component_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod credit_fixtures;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod devices_window;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]

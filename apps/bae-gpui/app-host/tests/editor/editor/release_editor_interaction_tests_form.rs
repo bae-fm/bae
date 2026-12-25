@@ -14,10 +14,10 @@ use gpui::{px, TestAppContext};
 
 use super::{
     album_fixtures::{open, untitled, AlbumFixture, FOUND_TITLE, RECORDS_TITLE},
-    people_fixtures::{catalogs_find, library_finds, typed},
     release_editor_interaction_tests_pressing::{commits_text, sent_field, types_and_commits},
     release_table_fixtures::{one_side, open_header, open_table, track_row, TableWindow},
 };
+use bae_gpui_app_host::credit_fixtures::{catalogs_find, library_finds, typed};
 
 fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str) {
     let calls = fixture.window.app.host.line.calls().into_iter();

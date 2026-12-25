@@ -21,7 +21,6 @@ use gpui::{px, size, Modifiers, Pixels, Point, TestAppContext};
 use super::{
     album_fixtures::untitled,
     host::change_album_people,
-    people_fixtures::{catalogs_find, field_of, library_finds, picked, typed},
     release_editor_interaction_tests_pressing::{menu_line, stepper_up},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
@@ -30,6 +29,7 @@ use super::{
     },
     sheet_caption_part::{container, offer, one_line_sheet},
 };
+use bae_gpui_app_host::credit_fixtures::{catalogs_find, field_of, library_finds, picked, typed};
 
 pub(super) const SEARCH: &str = "release-editor-identify-search";
 pub(super) const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";

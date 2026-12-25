@@ -3,14 +3,19 @@
 
 use std::{rc::Rc, sync::Arc};
 
+use crate::credit_fixtures::field_of;
+
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow, BridgeDiscogsDetail, BridgeError,
-    BridgeLabelRow, BridgeListPlace, BridgeListRows, BridgeMediaCount, BridgeMedium,
-    BridgePressingFacts, BridgePressingOffers, BridgeRawBarcodeEdit, BridgeRawLabelEdit,
-    BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, RecordingBugReporter,
+    bridge_credits_after, strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow,
+    BridgeDiscogsDetail, BridgeError, BridgeLabelRow, BridgeListPlace, BridgeListRows,
+    BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers,
+    BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
+    BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeTrackTableSide, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{album_search_rows, ImageStore, ImportAnswer, PersonReads};
+use bae_gpui_bae_kit_services::{
+    album_search_rows, ImageStore, ImportAnswer, PersonReads, ReleaseFormChange,
+};
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_components::EditingCommitCommands;
@@ -74,6 +79,24 @@ pub fn opening() -> FakeReleaseEditSnapshot {
         discogs_details: vec![BridgeDiscogsDetail::Lp, BridgeDiscogsDetail::Remastered],
     };
     FakeReleaseEditSnapshot::new(values, offers)
+}
+
+/// A saved release's opening form over `sides`.
+pub fn saved(sides: Vec<BridgeTrackTableSide>) -> FakeReleaseEditSnapshot {
+    let mut form = opening();
+    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
+    form.tracks = Some(sides);
+    form
+}
+
+/// The change that the album's people pickers send, which the form makes as core does.
+pub fn change_album_people(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
+    let ReleaseFormChange::AlbumPeople(edit) = change else {
+        panic!("the picker sends an edit of the album's people, not {change:?}");
+    };
+    let fields = form.album_artists.iter().flat_map(|field| &field.credits);
+    let people = fields.map(|credit| credit.credited.clone()).collect();
+    form.album_artists = field_of(&bridge_credits_after(people, edit.clone()));
 }
 
 /// What a people picker reads with, over `fixtures`.

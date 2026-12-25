@@ -17,11 +17,13 @@ use gpui::{point, Background, TestAppContext};
 
 use super::{
     host::{album_credits_of, change_album_people, opening, EditorHost},
-    people_fixtures::{catalogs_find, field_of, library_finds, picked, suggesting, typed},
     release_editor_interaction_tests_pressing::{sent_field, types_and_commits},
     release_table_fixtures::{assert_focus_order, assert_named_in_order, open_header},
 };
 use crate::component_window::{dark_theme, ComponentWindow};
+use bae_gpui_app_host::credit_fixtures::{
+    catalogs_find, field_of, library_finds, picked, suggesting, typed,
+};
 
 type Field = GpuiAlbumArtistField<FakePeople, FakeImages>;
 

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakePeopleFixtures;
 
-pub(super) fn person(name: &str) -> BridgeExistingPerson {
+pub fn person(name: &str) -> BridgeExistingPerson {
     BridgeExistingPerson {
         person_id: name.to_lowercase().replace(' ', "-"),
         name: name.into(),
@@ -20,13 +20,13 @@ pub(super) fn person(name: &str) -> BridgeExistingPerson {
 }
 
 /// A library person credited by their own name.
-pub(super) fn picked(name: &str) -> BridgeCredited {
+pub fn picked(name: &str) -> BridgeCredited {
     let artist = BridgePersonAssignment::Picked { artist: person(name), credit_name: None };
     BridgeCredited { artist, join: None }
 }
 
 /// A name credited as a new person.
-pub(super) fn typed(name: &str) -> BridgeCredited {
+pub fn typed(name: &str) -> BridgeCredited {
     let artist = BridgePersonAssignment::Credit { credit: credit_of(name) };
     BridgeCredited { artist, join: None }
 }
@@ -43,7 +43,7 @@ fn credit_of(name: &str) -> BridgeArtistCredit {
 
 /// The field of `credits`: a picked person is in the library and a named one is new, with no
 /// library person suggested for them.
-pub(super) fn field_of(credits: &[BridgeCredited]) -> Option<BridgeArtistField> {
+pub fn field_of(credits: &[BridgeCredited]) -> Option<BridgeArtistField> {
     let credits: Vec<_> = credits
         .iter()
         .map(|credited| {
@@ -74,7 +74,7 @@ pub(super) fn field_of(credits: &[BridgeCredited]) -> Option<BridgeArtistField> 
 }
 
 /// The field of one new person typed as `name`, for whom the library suggests `suggested`.
-pub(super) fn suggesting(name: &str, suggested: &str) -> BridgeArtistField {
+pub fn suggesting(name: &str, suggested: &str) -> BridgeArtistField {
     let suggestion = BridgeSuggestedPerson { artist: person(suggested), image: None };
     let standing = BridgePersonStanding::New { suggested: Some(vec![suggestion]) };
     let credits = vec![BridgeStandingCredit { credited: typed(name), standing }];
@@ -82,7 +82,7 @@ pub(super) fn suggesting(name: &str, suggested: &str) -> BridgeArtistField {
 }
 
 /// The library's search for `text` finds the people named `names`.
-pub(super) fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names: &[&str]) {
+pub fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names: &[&str]) {
     let key = format!("{:?}", BridgePeopleList::ArtistSearch { text: text.into() });
     let rows: Vec<_> = names
         .iter()
@@ -100,7 +100,7 @@ pub(super) fn library_finds(fixtures: &mut FakePeopleFixtures, text: &str, names
 
 /// What the catalogs answer for `name`: MusicBrainz's people named `names`, and the catalogs
 /// bae could not reach.
-pub(super) fn catalogs_find(
+pub fn catalogs_find(
     fixtures: &mut FakePeopleFixtures,
     name: &str,
     names: &[&str],
@@ -112,7 +112,7 @@ pub(super) fn catalogs_find(
 
 /// The catalogs' answer of MusicBrainz's people named `names`, and the catalogs bae could not
 /// reach.
-pub(super) fn catalogs_answer(
+pub fn catalogs_answer(
     names: &[&str],
     unreachable: Option<Vec<BridgeLookupCatalog>>,
 ) -> BridgeCatalogPeopleState {
