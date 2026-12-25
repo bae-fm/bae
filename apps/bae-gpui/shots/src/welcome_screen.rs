@@ -8,7 +8,7 @@ use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRe
 
 use super::{shot, Draw};
 
-pub(super) const SCENES: [Scene<Draw>; 35] = [
+pub(super) const SCENES: [Scene<Draw>; 36] = [
     shot("gpui.welcome.libraries", libraries),
     shot("gpui.welcome.libraries.none", none),
     shot("gpui.welcome.libraries.unreadable", unreadable),
@@ -43,6 +43,7 @@ pub(super) const SCENES: [Scene<Draw>; 35] = [
     shot("gpui.welcome.reset.unfinished-failed", reset_unfinished_failed),
     shot("gpui.welcome.reset.unfinished-sign-in-refused", reset_unfinished_sign_in_refused),
     shot("gpui.welcome.opening.resetting", resetting),
+    shot("gpui.welcome.opening.signing-in", signing_in),
     shot("gpui.welcome.opening.failed", open_failed),
 ];
 
@@ -328,6 +329,20 @@ fn resetting(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<Cap
         hands.press_holding("Reset", "confirm_reset")?;
         hands.host.bootstrap.step(fixture::downloading(50));
         hands.settle_holding("confirm_reset")
+    })
+}
+
+fn signing_in(r: &ShotRenderer, name: &str, board: BoardSize) -> gpui::Result<CapturedShot> {
+    let host = fixture::resettable();
+    host.line.hold("confirm_reset_signed_in");
+    // Dropbox refuses the reset's saved sign-in, and the sign-in again answers once the picture
+    // is taken.
+    host.bootstrap.answer(Err(fixture::signed_out()));
+    host.bootstrap.answer(Err(fixture::cancelled()));
+    after(r, name, board, host, |hands| {
+        ask_to_reset(hands)?;
+        hands.press("Reset")?;
+        hands.press_holding("Sign in again…", "confirm_reset_signed_in")
     })
 }
 

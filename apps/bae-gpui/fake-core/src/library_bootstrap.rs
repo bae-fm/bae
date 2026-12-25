@@ -4,8 +4,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeBootstrapState, BridgeBootstrapStep, BridgeCancellation, BridgeCodeInfo, BridgeError,
-    BridgeErrorCategory, BridgeFastValue, BridgeInviteInfo,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
+    BridgeCloudProvider, BridgeCodeInfo, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeInviteInfo,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, JoinControl, JoinLibrary, LibraryBootstrapHost, ResetLibrary, RestoreLibrary,
@@ -252,8 +253,20 @@ impl LibraryBootstrapHost for FakeBridgeHost {
     async fn reset(
         self: Arc<Self>,
         request: ResetLibrary,
-        _setup: Arc<FakeLibrarySetup>,
+        setup: Arc<FakeLibrarySetup>,
+        cancellation: Arc<BridgeCancellation>,
     ) -> Outcome {
+        let (cancelled, _guard) = cancellation.watched();
+        // A reset that signs in first says so before it answers.
+        if matches!(
+            request,
+            ResetLibrary::ConfirmSignedIn { .. } | ResetLibrary::ResumeSignedIn { .. }
+        ) {
+            setup.deliver_state(BridgeBootstrapState {
+                status: BridgeBootstrapStatus::SigningIn { provider: BridgeCloudProvider::Dropbox },
+                cancellable: true,
+            });
+        }
         let (op, id) = match request {
             ResetLibrary::Confirm { library_id, device_name } => {
                 ("confirm_reset", self.prepare_device_reset(library_id, &device_name))
@@ -264,7 +277,12 @@ impl LibraryBootstrapHost for FakeBridgeHost {
             ResetLibrary::Resume { library_id } => ("resume_replacement", library_id),
             ResetLibrary::ResumeSignedIn { library_id } => ("finish_reset_signed_in", library_id),
         };
-        self.bootstrap.run(&self.line, op, &id).await
+        let outcome = self.bootstrap.run(&self.line, op, &id).await;
+        // A cancelled sign-in ends as cancelled, whatever answer it was owed.
+        if *cancelled.borrow() {
+            return Err(BridgeError::Cancelled);
+        }
+        outcome
     }
 
     #[cfg(all(feature = "dev-reset", unix))]

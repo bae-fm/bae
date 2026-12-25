@@ -40,6 +40,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
         self,
         reset: ResetLibrary,
         offered: ResetPrompt,
+        shown_before: Option<LoadError>,
         root: WeakEntity<RootView<H>>,
         wanted: Weak<()>,
         cx: &mut AsyncApp,
@@ -50,7 +51,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RunningReset<H> {
             log_failure("Reset the library from the cloud", error);
         }
         if wanted.strong_count() != 0 {
-            drop(root.update(cx, |root, cx| root.reset_finished(reset, offered, answer, cx)));
+            drop(root.update(cx, |root, cx| {
+                root.reset_finished(reset, offered, shown_before, answer, cx)
+            }));
         }
     }
 }
@@ -132,7 +135,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         match by {
             BridgeReplacedBy::Reset => {
                 let reset = ResetLibrary::Resume { library_id };
-                self.perform(LibraryRequest::Reset(reset, ResetPrompt::Unfinished), None, cx)
+                let request = LibraryRequest::Reset(reset, ResetPrompt::Unfinished, None);
+                self.perform(request, None, cx)
             }
             BridgeReplacedBy::Restore => {
                 self.set_load_error(None, cx);
@@ -173,7 +177,9 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             }
             (ResetChoice::Reset, ResetPrompt::Unfinished) => ResetLibrary::Resume { library_id },
         };
-        self.request(LibraryRequest::Reset(reset, prompt), cx);
+        // Read before the request clears it.
+        let shown_before = self.lifecycle.load_error.read(cx).clone();
+        self.request(LibraryRequest::Reset(reset, prompt, shown_before), cx);
     }
 
     /// The name of this computer, which a confirmed reset sends.
@@ -220,11 +226,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         RunningReset { _bootstrap: bootstrap, _finished: finished, answer }
     }
 
-    /// Opens what `reset` made, or returns to the screen that `offered` it, with why it failed.
+    /// Opens what `reset` made, or returns to the screen that `offered` it: with why it failed,
+    /// or, when its sign-in was cancelled, with `shown_before`.
     fn reset_finished(
         &mut self,
         reset: ResetLibrary,
         offered: ResetPrompt,
+        shown_before: Option<LoadError>,
         answer: ResetAnswer<H>,
         cx: &mut Context<Self>,
     ) {
@@ -247,7 +255,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             Err(error) => error,
         };
         let library_id = reset.library_id().to_owned();
-        self.set_load_error(LoadError::reset(library_id.clone(), error), cx);
+        // A cancellation makes no `LoadError`, so the screen shows what it did before.
+        self.set_load_error(LoadError::reset(library_id.clone(), error).or(shown_before), cx);
         let screen = match offered {
             ResetPrompt::Offered(cause) => AppScreen::ResetRequired { library_id, cause },
             ResetPrompt::Unfinished => AppScreen::ResetUnfinished { library_id },

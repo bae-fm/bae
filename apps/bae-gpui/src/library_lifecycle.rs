@@ -101,8 +101,9 @@ pub(super) enum LibraryRequest {
     Discover,
     Open(String),
     /// Reset this computer's copy of a library, or finish a reset that stopped partway. A reset
-    /// that fails returns to the screen that offered it.
-    Reset(ResetLibrary, ResetPrompt),
+    /// that fails returns to the screen that offered it, and one whose sign-in is cancelled
+    /// returns there with the failure the screen showed, the third field.
+    Reset(ResetLibrary, ResetPrompt, Option<LoadError>),
     /// Close the open library and show this in its place.
     Close(AfterClose),
     /// Run the dev reset of the profile file at this path.
@@ -714,7 +715,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 }
                 None
             }
-            LibraryRequest::Reset(ref reset, _) if open_id != Some(reset.library_id()) => None,
+            LibraryRequest::Reset(ref reset, ..) if open_id != Some(reset.library_id()) => None,
             _ => self.lifecycle.service.take(),
         };
         if previous.is_some() {
@@ -749,7 +750,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let closing = closing.or(running);
         // A reset of the open library starts once that library has closed.
         let resetting = match &request {
-            LibraryRequest::Reset(reset, _) if closing.is_none() => {
+            LibraryRequest::Reset(reset, ..) if closing.is_none() => {
                 Some(self.start_reset(&services, reset.clone(), cx))
             }
             _ => None,
@@ -789,7 +790,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             let id = match request {
                 LibraryRequest::Open(id) => Some(id),
                 LibraryRequest::Discover => Self::discover(&weak, &services, &wanted, cx).await,
-                LibraryRequest::Reset(reset, offered) => {
+                LibraryRequest::Reset(reset, offered, shown_before) => {
                     let running = match resetting {
                         Some(running) => running,
                         None => {
@@ -802,7 +803,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                             running
                         }
                     };
-                    running.finish(reset, offered, weak, wanted, cx).await;
+                    running.finish(reset, offered, shown_before, weak, wanted, cx).await;
                     return;
                 }
                 LibraryRequest::Close(after) => {

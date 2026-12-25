@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeError, BridgeErrorCategory, BridgeLibraryState, BridgeOpenError,
-    BridgeReplacedBy,
+    BridgeBootstrapState, BridgeBootstrapStatus, BridgeCloudProvider, BridgeError,
+    BridgeErrorCategory, BridgeLibraryState, BridgeOpenError, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -37,8 +37,9 @@ fn has(app: &mut FakeApp, id: &'static str) -> bool {
 fn press(app: &mut FakeApp, id: &'static str) {
     app.interaction(
         WorkBudget::discrete("Press a reset control").allow_draws(
-            13,
-            "The reset and the open show their steps, then each of the library's first answers",
+            14,
+            "The sign-in, the reset and the open show their steps, then each of the library's \
+             first answers",
         ),
         |window| window.click(id),
     );
@@ -84,6 +85,55 @@ fn finish_from_menu(app: &mut FakeApp, title: &'static str) {
             .allow_draws(8, "The reset shows its steps before it says why it failed"),
         |window| choose_line(window, title),
     );
+}
+
+fn signed_out_of_dropbox() -> BridgeError {
+    diagnostic(BridgeErrorCategory::SignedOut { provider: BridgeCloudProvider::Dropbox })
+}
+
+/// A reset from the reset screen that Dropbox refused the saved sign-in of.
+async fn refused_reset() -> FakeApp {
+    let mut app = welcome(resettable()).await;
+    press(&mut app, "reset-library");
+    press(&mut app, "reset-from-cloud");
+    app.host.bootstrap.answer(Err(signed_out_of_dropbox()));
+    press(&mut app, "alert-answer-0");
+    app
+}
+
+/// Run the app as far as it goes while the fixture holds a call, handing on the other answers.
+fn run_holding(app: &mut FakeApp) {
+    app.cx.run_until_parked();
+    while app.host.line.hand_on_next() {
+        app.cx.run_until_parked();
+    }
+}
+
+/// Press Sign in again…, whose `call` the test holds: the resetting screen says that it signs
+/// in, with Cancel. The call's answer, once handed on, opens `library_id`.
+fn sign_in_held(app: &mut FakeApp, call: &str, library_id: &str) {
+    app.host.line.hold(call);
+    answer_with_library(&app.host, library_id);
+    app.window.click("reset-sign-in");
+    run_holding(app);
+    assert!(shows(app, "Signing in to Dropbox in your browser…"));
+    assert!(has(app, "reset-sign-in-cancel"));
+}
+
+/// Sign in again, then cancel while the sign-in of `call` waits, which the fake then ends as
+/// cancelled: the screen the reset started from shows what it did before.
+fn cancel_sign_in(app: &mut FakeApp, call: &str, library_id: &str) {
+    let budget = WorkBudget::discrete("Give up a reset's sign-in").allow_draws(
+        14,
+        "The resetting screen shows the sign-in, then the screen it started from comes back",
+    );
+    app.counted(budget, |app| {
+        sign_in_held(app, call, library_id);
+        app.window.click("reset-sign-in-cancel");
+        app.host.line.release(call);
+    });
+    assert!(shows(app, "Signed out of Dropbox"));
+    assert!(has(app, "reset-sign-in"));
 }
 
 #[gpui::test]
@@ -146,6 +196,48 @@ async fn a_confirmed_reset_refused_its_sign_in_signs_in_and_resets(_cx: &mut Tes
     press(&mut app, "reset-sign-in");
     assert_eq!(calls(&app, "confirm_reset_signed_in"), 1);
     assert_eq!(calls(&app, "confirm_reset"), 1);
+    assert!(!has(&mut app, "reset-sign-in"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_gives_up_a_reset_s_sign_in_and_shows_its_failure_again(_cx: &mut TestAppContext) {
+    let mut app = refused_reset().await;
+    cancel_sign_in(&mut app, "confirm_reset_signed_in", "library-1");
+    assert!(shows(&mut app, "Could not reset from cloud"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn cancel_gives_up_the_sign_in_of_an_unfinished_reset(_cx: &mut TestAppContext) {
+    let host = stopped(BridgeReplacedBy::Reset);
+    host.bootstrap.answer(Err(signed_out_of_dropbox()));
+    let mut app = welcome(host).await;
+    finish_from_menu(&mut app, "Finish reset from cloud");
+    cancel_sign_in(&mut app, "finish_reset_signed_in", "library-2");
+    assert!(shows(&mut app, "Finish reset from cloud?"));
+    app.finish();
+}
+
+#[gpui::test]
+async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
+    let mut app = refused_reset().await;
+    let budget = WorkBudget::discrete("Reset after the sign-in").allow_draws(
+        17,
+        "The sign-in, the reset's finishing step and the open each show, then each of the \
+         library's first answers",
+    );
+    app.counted(budget, |app| {
+        sign_in_held(app, "confirm_reset_signed_in", "library-1");
+        app.host.bootstrap.state(BridgeBootstrapState {
+            status: BridgeBootstrapStatus::Committing,
+            cancellable: false,
+        });
+        run_holding(app);
+        assert!(shows(app, "Finishing…"));
+        assert!(!has(app, "reset-sign-in-cancel"));
+        app.host.line.release("confirm_reset_signed_in");
+    });
     assert!(!has(&mut app, "reset-sign-in"));
     app.finish();
 }

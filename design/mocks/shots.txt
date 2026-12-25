@@ -496,6 +496,7 @@ gpui.welcome.opening.library-locked
 gpui.welcome.opening.listener-failed
 gpui.welcome.opening.resetting
 gpui.welcome.opening.setup-failed
+gpui.welcome.opening.signing-in
 gpui.welcome.opening.start-failed
 gpui.welcome.opening.start-failed-details
 gpui.welcome.opening.steps

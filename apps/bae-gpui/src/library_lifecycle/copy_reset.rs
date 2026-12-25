@@ -93,7 +93,8 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let cause = ResetCause::Sync(BridgeSyncResetCause::Replaced);
         // The person asked for no reset, so this is no new request: why their last switch failed
         // stays for Activity to show once the library opens again.
-        self.perform(LibraryRequest::Reset(reset, ResetPrompt::Offered(cause)), None, cx);
+        let request = LibraryRequest::Reset(reset, ResetPrompt::Offered(cause), None);
+        self.perform(request, None, cx);
     }
 
     /// The reset of `library_id` has finished.

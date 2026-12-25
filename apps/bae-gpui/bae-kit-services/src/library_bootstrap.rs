@@ -16,8 +16,8 @@ use crate::{
 
 enum Control<C> {
     Join(Arc<C>),
-    Restore(Arc<BridgeCancellation>),
-    Reset,
+    /// A restore or a reset.
+    Call(Arc<BridgeCancellation>),
 }
 
 struct Running<H: LibraryBootstrapHost> {
@@ -84,18 +84,14 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
     }
 
     pub fn cancellable(&self) -> bool {
-        self.running.as_ref().is_some_and(|running| {
-            !matches!(running.control, Control::Reset)
-                && running.state.as_ref().is_some_and(|state| state.cancellable)
-        })
+        self.state().is_some_and(|state| state.cancellable)
     }
 
     pub fn cancel(&self) {
         let Some(running) = self.running.as_ref().filter(|_| self.cancellable()) else { return };
         match &running.control {
             Control::Join(control) => control.cancel(),
-            Control::Restore(control) => control.cancel(),
-            Control::Reset => {}
+            Control::Call(control) => control.cancel(),
         }
     }
 
@@ -148,10 +144,12 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
             BootstrapRun::Restore(request) => {
                 let control = BridgeCancellation::new();
                 let command = host.restore(request, setup.clone(), control.clone());
-                (Control::Restore(control), Box::pin(command))
+                (Control::Call(control), Box::pin(command))
             }
             BootstrapRun::Reset(request) => {
-                (Control::Reset, Box::pin(host.reset(request, setup.clone())))
+                let control = BridgeCancellation::new();
+                let command = host.reset(request, setup.clone(), control.clone());
+                (Control::Call(control), Box::pin(command))
             }
         };
         let mut states = ScreenSubscription::default();

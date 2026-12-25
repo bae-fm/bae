@@ -8626,6 +8626,14 @@
    "x": 1540,
    "y": 6960
   },
+  "gpui.welcome.opening.signing-in.dc.html": {
+   "h": 600,
+   "page": "gpui-welcome",
+   "title": "Windows and Linux: resetting, signing in",
+   "w": 690,
+   "x": 7140,
+   "y": 6960
+  },
   "gpui.welcome.reset.failed.dc.html": {
    "h": 600,
    "page": "gpui-welcome",
@@ -14366,6 +14374,7 @@
   "gpui.welcome.reset.open-failed.dc.html",
   "gpui.welcome.reset.confirm.dc.html",
   "gpui.welcome.opening.resetting.dc.html",
+  "gpui.welcome.opening.signing-in.dc.html",
   "gpui.welcome.reset.failed.dc.html",
   "gpui.welcome.reset.sign-in-refused.dc.html",
   "gpui.welcome.reset.unfinished.dc.html",

@@ -161,7 +161,11 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
         if matches!(self.waiting, Waiting::Resetting) && bootstrap.state().is_none() {
             return spinner(text!(strings, Localizable, "Resetting from cloud…").into_owned());
         }
-        match status {
+        // A restore or a join draws its Cancel on its own screen; a reset's screen is these
+        // steps alone.
+        let cancel = (matches!(self.waiting, Waiting::Resetting) && bootstrap.cancellable())
+            .then(|| text!(strings, Localizable, "Cancel").into_owned());
+        let content = match status {
             None | Some(BridgeBootstrapStatus::WaitingForApproval { .. }) => {
                 div().into_any_element()
             }
@@ -201,6 +205,24 @@ impl<H: LibraryBootstrapHost> Render for GpuiWelcomeBootstrapStatus<H> {
                     .children(rows)
                     .into_any_element()
             }
-        }
+        };
+        let Some(label) = cancel else { return content };
+        let focus = kept_focus("reset-sign-in-cancel", window, cx);
+        let bootstrap = self.bootstrap.clone();
+        let cancel = GpuiButton::default().element(
+            Control::new("reset-sign-in-cancel", label, &focus),
+            theme,
+            ButtonAction::Press,
+            move |_, cx| bootstrap.read(cx).cancel(),
+            cx,
+        );
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(ThemeSpace::SECTION)
+            .child(content)
+            .child(cancel)
+            .into_any_element()
     }
 }

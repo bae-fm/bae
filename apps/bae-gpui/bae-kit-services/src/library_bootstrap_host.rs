@@ -139,10 +139,13 @@ pub trait LibraryBootstrapHost: LibrarySetup<Setup: BootstrapFollowing> {
         setup: Arc<Self::Setup>,
         cancellation: Arc<BridgeCancellation>,
     ) -> impl Future<Output = SetupAnswer<Self>> + Send;
+    /// `cancellation` stops the sign-in of a request that signs in again: a reset under way
+    /// goes on.
     fn reset(
         self: Arc<Self>,
         request: ResetLibrary,
         setup: Arc<Self::Setup>,
+        cancellation: Arc<BridgeCancellation>,
     ) -> impl Future<Output = SetupAnswer<Self>> + Send;
 
     /// Removes bae's state from this computer and makes one library from the profile file at
@@ -254,6 +257,7 @@ impl LibraryBootstrapHost for BridgeHost {
         self: Arc<Self>,
         request: ResetLibrary,
         setup: Arc<Self::Setup>,
+        cancellation: Arc<BridgeCancellation>,
     ) -> SetupAnswer<Self> {
         live_outcome(match request {
             ResetLibrary::Confirm { library_id, device_name } => {
@@ -261,20 +265,15 @@ impl LibraryBootstrapHost for BridgeHost {
             }
             ResetLibrary::ConfirmSignedIn { library_id, device_name } => {
                 self.prepare_device_reset(library_id, device_name)?
-                    .confirm_signed_in(setup, BridgeCancellation::new())
+                    .confirm_signed_in(setup, cancellation)
                     .await?
             }
             ResetLibrary::Resume { library_id } => {
-                self.resume_replacement(
-                    library_id,
-                    BridgeReplacedBy::Reset,
-                    setup,
-                    BridgeCancellation::new(),
-                )
-                .await?
+                self.resume_replacement(library_id, BridgeReplacedBy::Reset, setup, cancellation)
+                    .await?
             }
             ResetLibrary::ResumeSignedIn { library_id } => {
-                self.finish_reset_signed_in(library_id, setup, BridgeCancellation::new()).await?
+                self.finish_reset_signed_in(library_id, setup, cancellation).await?
             }
         })
     }
