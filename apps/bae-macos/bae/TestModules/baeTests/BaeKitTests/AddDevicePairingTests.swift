@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
+import Observation
 import SwiftUI
 import Testing
 
@@ -134,6 +135,56 @@ struct AddDevicePairingTests {
 
         try await Wait.until { ended.all == [adding.id] }
         #expect(!pairing.isOpen)
+    }
+
+    @Test("a close while the code is made counts until the pairing is ended")
+    func closingWhileStartingCountsUntilTheEndIsMade() async throws {
+        let line = OwedAnswers()
+        let pairing = AddDevicePairing()
+        let store = MembershipStore(
+            handle: PairingHandle(),
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        let ended = CallLog<String>()
+        let adding = Self.adding
+        // Core hands back the pairing only once the start is cancelled.
+        let (never, _) = AsyncStream.makeStream(of: Void.self)
+        let sync = Sync(
+            addDevice: AddDeviceCalls(
+                start: {
+                    for await _ in never {}
+                    return adding
+                },
+                end: { ended.record($0) }
+            )
+        )
+        pairing.open(sync: sync, store: store, counting: line.unanswered)
+        let endedAtNone = CallLog<[String]>()
+        Self.record(ended, eachTimeNoneRuns: line.unanswered, in: endedAtNone)
+        pairing.close()
+
+        try await Wait.until { !endedAtNone.all.isEmpty }
+        // Nothing counts for the first time once the end call is made.
+        #expect(endedAtNone.all == [[adding.id]])
+    }
+
+    /// Record in `log` what `ended` has each time a change of `count` leaves
+    /// no command running, which a wait that reads the count later can miss.
+    private static func record(
+        _ ended: CallLog<String>,
+        eachTimeNoneRuns count: UnansweredCount,
+        in log: CallLog<[String]>
+    ) {
+        withObservationTracking {
+            _ = count.commandsRunning
+        } onChange: {
+            // The count tells of a change on the main thread, once it is made.
+            MainActor.assumeIsolated {
+                if count.commandsRunning == 0 { log.record(ended.all) }
+                record(ended, eachTimeNoneRuns: count, in: log)
+            }
+        }
     }
 
     @Test("the start and the end of a pairing count from the press")

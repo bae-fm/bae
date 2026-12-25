@@ -140,8 +140,8 @@ public final class UnansweredCommand: Sendable {
     /// Runs `command` on the main actor in a new task, counts it in
     /// `unanswered` from now until it ends, and then runs `rest` in that task,
     /// uncounted, with how the command ended: for a command that a longer
-    /// task goes on after, such as the start of a pairing that the task then
-    /// follows. A cancel of the task reaches the command.
+    /// task goes on after, such as the read of a track's suggested name, which
+    /// a save panel follows. A cancel of the task reaches the command.
     @discardableResult
     public static func task<Value: Sendable>(
         counting unanswered: UnansweredCount?,
