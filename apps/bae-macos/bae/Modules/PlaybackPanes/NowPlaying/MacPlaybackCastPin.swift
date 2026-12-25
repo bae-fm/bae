@@ -121,21 +121,17 @@ private struct MacPlaybackCastCodeEntry: View {
         }
         else {
             FieldColumn {
-                MacTextField("Password", off: sheet.pairing) {
-                    VStack(alignment: .leading, spacing: ThemeSpace.inline) {
-                        BoxedField(
-                            text: $code,
-                            secret: true,
-                            invalid: fieldLine != nil,
-                            focusesWhenOn: true
-                        )
-                        if let fieldLine {
-                            Text(verbatim: fieldLine)
-                                .themeText(.detail)
-                                .foregroundStyle(Theme.danger)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                MacTextField(
+                    "Password",
+                    error: fieldLine,
+                    off: sheet.pairing
+                ) {
+                    BoxedField(
+                        text: $code,
+                        secret: true,
+                        invalid: fieldLine != nil,
+                        focusesWhenOn: true
+                    )
                 }
             }
         }
