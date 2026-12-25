@@ -1,6 +1,7 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure,
     path_bytes,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeError, BridgeErrorCategory,
@@ -93,6 +94,7 @@ fn a_folder_goes_to_import_at_once(cx: &mut TestAppContext) {
     test.take(&folder, cx);
     assert_eq!(test.section(cx), MainSection::Importing);
     test.settle(cx);
+    assert_eq!(test.section(cx), MainSection::Importing);
     assert_eq!(test.added(), [arguments(&folder)]);
     assert_eq!(test.error(cx), None);
 }
@@ -113,13 +115,15 @@ fn failure_is_reported(cx: &mut TestAppContext) {
 fn an_overlap_shows_both_folders(cx: &mut TestAppContext) {
     let test = Test::new(cx);
     let detail = "watched folders cannot overlap: /Music/Album conflicts with /Music";
-    *test.importer.add_failure.lock().unwrap() =
-        Some(BridgeError::diagnostic(BridgeErrorCategory::WatchedFolderOverlap, detail));
+    let overlap = BridgeError::diagnostic(BridgeErrorCategory::WatchedFolderOverlap, detail);
+    let words = overlap.display_error(&crate::test_strings::english()).unwrap().line;
+    *test.importer.add_failure.lock().unwrap() = Some(overlap);
     let folder = test.folder("Album");
     test.take(&folder, cx);
     test.settle(cx);
     let (line, shown) = test.error(cx).expect("the overlap is shown");
     assert!(line.starts_with("Could not add folder: "), "{line}");
+    assert!(line.contains(&words), "{line}");
     assert_eq!(shown.as_deref(), Some(detail));
 }
 

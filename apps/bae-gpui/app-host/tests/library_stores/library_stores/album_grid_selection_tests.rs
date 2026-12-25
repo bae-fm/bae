@@ -87,9 +87,12 @@ fn prune_removes_only_missing(cx: &mut TestAppContext) {
     selection.update(cx, |selection, cx| {
         selection.set(card("album-1", "artist-1"), true, cx);
         selection.set(card("album-2", "artist-1"), true, cx);
-        selection.remove_missing(&["album-2".into(), "album-3".into()], cx);
-        assert!(selection.ids().contains("album-1"));
-        assert_eq!(selection.ids().len(), 1);
+        selection.set(card("album-3", "artist-1"), true, cx);
+        selection.remove_missing(&["album-2".into()], cx);
+        assert!(selection.ids().iter().eq(["album-1", "album-3"]));
+        assert_eq!(selection.anchor(), Some(&card("album-3", "artist-1")));
+        selection.remove_missing(&["album-3".into()], cx);
+        assert!(selection.ids().iter().eq(["album-1"]));
         assert_eq!(selection.anchor(), None);
     });
 }
@@ -102,9 +105,13 @@ fn membership_commands_are_idempotent(cx: &mut TestAppContext) {
         selection.set(card("album-1", "artist-2"), true, cx);
         assert_eq!(selection.ids().len(), 1);
         assert_eq!(selection.anchor(), Some(&card("album-1", "artist-2")));
+        selection.set(card("album-2", "artist-1"), true, cx);
+        assert!(selection.ids().iter().eq(["album-1", "album-2"]));
+        assert_eq!(selection.anchor(), Some(&card("album-2", "artist-1")));
         selection.set(card("album-1", "artist-2"), false, cx);
         selection.set(card("album-1", "artist-2"), false, cx);
-        assert!(selection.ids().is_empty());
+        assert!(selection.ids().iter().eq(["album-2"]));
+        assert_eq!(selection.anchor(), Some(&card("album-1", "artist-2")));
     });
 }
 

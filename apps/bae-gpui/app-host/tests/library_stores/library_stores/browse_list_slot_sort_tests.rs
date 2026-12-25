@@ -1,13 +1,20 @@
 use std::fs;
 
 use bae_gpui_bae_kit::{
+    BridgeAlbumAppearance, BridgeAlbumsListRows,
     BridgeSortDirection::{Ascending, Descending},
     BridgeSortField::{self, Artist, DateAdded, Title, Year},
 };
+use bae_gpui_bae_kit_services::AlbumGrouping;
+use bae_gpui_bae_kit_store::UnansweredCount;
+use bae_gpui_fake_core::{FakeAlbumBrowse, OwedAnswers};
 use bae_gpui_services::{
+    browse_list_slot::BrowseListSlot,
+    sort_criterion_choices::SortCriterionChoices,
     sort_criterion_representable::{SortCriteria, SortCriterionField},
     user_defaults_codable::BrowseSortPreferences,
 };
+use gpui::TestAppContext;
 
 #[expect(
     clippy::disallowed_methods,
@@ -34,14 +41,41 @@ fn nothing_saved() {
     assert_eq!(sort.terms(), &[(DateAdded, Descending)]);
 }
 
-#[test]
-fn criteria_persist() {
+#[gpui::test]
+fn criteria_persist(cx: &mut TestAppContext) {
     let edition = edition();
     let preferences = BrowseSortPreferences::new(edition.path());
-    let mut sort = preferences.read::<BridgeSortField>().unwrap();
-    sort.replace(DateAdded, Artist).unwrap();
-    sort.add(Year);
-    preferences.write(&sort).unwrap();
+    let sort = preferences.read::<BridgeSortField>().unwrap();
+    let browse = FakeAlbumBrowse::new(
+        OwedAnswers::default(),
+        |_| BridgeAlbumsListRows::Albums { rows: Vec::new() },
+        Vec::new(),
+    );
+    let (slot, _list) = cx.update(|cx| {
+        BrowseListSlot::new(
+            preferences,
+            sort,
+            move |sort| browse.album_list(sort, AlbumGrouping { by_artist: false }),
+            |row: &BridgeAlbumAppearance| row.album.id.clone(),
+            UnansweredCount::default(),
+            |error| panic!("{error}"),
+            cx,
+        )
+    });
+    slot.update(cx, |slot, cx| {
+        slot.edit_sort(|sort| sort.replace(DateAdded, Artist), |error, _| panic!("{error}"), cx)
+            .unwrap();
+        slot.edit_sort(
+            |sort| {
+                sort.add(Year);
+                Ok(())
+            },
+            |error, _| panic!("{error}"),
+            cx,
+        )
+        .unwrap();
+    });
+    cx.run_until_parked();
     let reopened = BrowseSortPreferences::new(edition.path()).read::<BridgeSortField>().unwrap();
     assert_eq!(reopened.terms(), &[(Artist, Descending), (Year, Ascending)]);
 }
@@ -82,17 +116,23 @@ fn repeated_saved_field_sorts_by_default() {
 
 #[test]
 fn edits_keep_criteria_valid() {
+    let offered =
+        |sort: &SortCriteria<BridgeSortField>| SortCriterionChoices::new(sort).available_fields;
     let mut sort = SortCriteria::<BridgeSortField>::default();
+    assert_eq!(offered(&sort), [Title, Artist, Year]);
     sort.remove(DateAdded);
     assert_eq!(sort.terms(), &[(DateAdded, Descending)]);
     sort.add(Artist);
     sort.add(Artist);
+    assert_eq!(offered(&sort), [Title, Year]);
     sort.replace(DateAdded, Artist).unwrap();
     sort.replace(DateAdded, DateAdded).unwrap();
     assert!(sort.replace(Title, Year).is_err());
     assert_eq!(sort.terms(), &[(DateAdded, Descending), (Artist, Ascending)]);
     sort.set_direction(Artist, Descending).unwrap();
     sort.replace(Artist, Title).unwrap();
+    assert_eq!(offered(&sort), [Artist, Year]);
     sort.remove(DateAdded);
     assert_eq!(sort.terms(), &[(Title, Descending)]);
+    assert_eq!(offered(&sort), [Artist, Year, DateAdded]);
 }

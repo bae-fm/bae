@@ -154,9 +154,17 @@ fn a_new_candidate_shows_once_all_reads_returned(cx: &mut TestAppContext) {
     test.assert_shown(Some(first), cx);
     assert_eq!(test.count.value(), 1);
 
-    test.reads.left_out.answer(second.to_vec(), None);
+    test.reads.left_out.answer(
+        second.to_vec(),
+        Some(BridgeLeftOutAudio { file_count: 1, files: vec!["New.flac".into()] }),
+    );
     test.settle(cx);
     test.assert_shown(Some(second), cx);
+    test.pane.read_with(cx, |pane, cx| {
+        let shown = pane.shown(cx).unwrap();
+        assert_eq!(shown.head.read(cx).as_ref().unwrap().candidate.candidate_key, second);
+        assert_eq!(shown.left_out.read(cx).as_ref().unwrap().files, ["New.flac"]);
+    });
     test.assert_requests(&[first, second]);
     check_work(&test.work);
 }
@@ -190,6 +198,23 @@ fn a_later_value_of_one_read_changes_only_its_part(cx: &mut TestAppContext) {
         assert!(shown.left_out.read(cx).is_none());
     });
     assert_eq!(changes.get(), 0);
+
+    let image_changes = std::rc::Rc::new(std::cell::Cell::new(0));
+    let _image_watch = cx.update(|cx| {
+        let image_changes = image_changes.clone();
+        cx.observe(&images, move |_, _| image_changes.set(image_changes.get() + 1))
+    });
+    let mut skipped = crate::selection_observation::head(key);
+    skipped.candidate.skipped = true;
+    test.reads.head.answer(key.to_vec(), Some(skipped));
+    test.settle(cx);
+    test.pane.read_with(cx, |pane, cx| {
+        let shown = pane.shown(cx).unwrap();
+        assert!(shown.head.read(cx).as_ref().unwrap().candidate.skipped);
+        assert_eq!(shown.images, images);
+        assert!(shown.images.read(cx).as_ref().unwrap().images.is_empty());
+    });
+    assert_eq!(image_changes.get(), 0);
     check_work(&test.work);
 }
 
@@ -345,8 +370,13 @@ fn the_same_selection_again_keeps_the_pane(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.select(Some(key), cx);
+    cx.run_until_parked();
     test.assert_shown(Some(key), cx);
     test.assert_requests(&[key]);
+    let calls = test.line.calls();
+    for part in PARTS {
+        assert!(calls.iter().all(|call| call.name != format!("{part}.cancel")), "{part}");
+    }
     check_work(&test.work);
 }
 

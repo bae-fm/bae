@@ -54,6 +54,12 @@ impl FakeBridgeHost {
         }
     }
 
+    /// The library `id`, among those the host started with and those a test's creation made.
+    pub(super) fn library(&self, id: &str) -> Option<Arc<FakeLibrary>> {
+        let created = self.creations.created();
+        self.libraries.iter().chain(&created).find(|fixture| fixture.library.id == id).cloned()
+    }
+
     /// Fails each later read of the libraries.
     pub fn lose_discovery(&self, error: BridgeError) {
         self.lost_discovery.set(error).expect("the libraries are lost once");
@@ -181,10 +187,7 @@ impl LibraryHost for FakeBridgeHost {
     ) -> Result<Arc<FakeAppHandle>, BridgeOpenError> {
         let request =
             RecordedCall::new("open_library", &format!("{library_id}, {restore_playback}"));
-        let created = self.creations.created();
-        let Some(library) =
-            self.libraries.iter().chain(&created).find(|fixture| fixture.library.id == library_id)
-        else {
+        let Some(library) = self.library(&library_id) else {
             self.line.unexpected(request);
         };
         opening.0.publish(
@@ -588,13 +591,7 @@ impl FakeAppHandle {
         closing: &FakeClosing,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
         let library = &self.settings.library;
-        closing.0.publish(
-            library
-                .closing_steps
-                .iter()
-                .cloned()
-                .map(|progress| BridgeFastValue::ClosingStep { progress }),
-        );
+        closing.write_steps(&library.closing_steps);
         let result = self
             .settings
             .line
@@ -786,14 +783,7 @@ impl LibrarySessionHandle for FakeAppHandle {
         let request = RecordedCall::new("close_library", &closing.is_some().to_string());
         self.settings.line.record(&request)?;
         if let Some(closing) = closing {
-            closing.0.publish(
-                self.settings
-                    .library
-                    .closing_steps
-                    .iter()
-                    .cloned()
-                    .map(|progress| BridgeFastValue::ClosingStep { progress }),
-            );
+            closing.write_steps(&self.settings.library.closing_steps);
             if !self.settings.library.closing_steps.is_empty() {
                 closing.0.clear();
             }

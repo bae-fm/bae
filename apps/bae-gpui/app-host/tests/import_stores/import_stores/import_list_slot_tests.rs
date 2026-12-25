@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeInvalidCandidate, BridgeInvalidReason, BridgeNarrowedCount, BridgePendingFilter,
     BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts,
 };
+use bae_gpui_bae_kit_services::ImportListHandle;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_fake_core::{FakeImportList, FakeImportListFixtures, FakeImportListPage, OwedAnswers};
@@ -66,6 +67,59 @@ pub(super) fn fixtures() -> FakeImportListFixtures {
     fixtures
 }
 
+/// The errors the slot reports.
+type Reports = Rc<RefCell<Vec<BridgeError>>>;
+
+struct Slot {
+    slot: Entity<ImportListSlot>,
+    rows: Entity<ImportRows>,
+    selection: Entity<ImportSelection>,
+    ui: Entity<UiStore>,
+}
+
+/// An import list slot over `handle`, in the order that `preferences` hold.
+fn open_slot(
+    handle: &Rc<ImportListHandle>,
+    preferences: &BrowseSortPreferences,
+    count: &UnansweredCount,
+    reports: &Reports,
+    cx: &mut TestAppContext,
+) -> Slot {
+    let reported = reports.clone();
+    let alert = cx.new(AppErrorAlert::new);
+    let ui = cx.new(|cx| UiStore::new(alert, cx));
+    let strings = cx.new(|_| crate::test_strings::english());
+    let selection = cx.new(|_| {
+        ImportSelection::new(
+            handle.clone(),
+            count.clone(),
+            Rc::new(|_, _| {}),
+            strings,
+            Rc::new(|error, _| panic!("{error:?}")),
+            |error| {
+                panic!("{error}");
+            },
+            |detail| panic!("{detail}"),
+        )
+    });
+    let store = cx.new(|_| ImportStore::default());
+    let (slot, rows) = cx.update(|cx| {
+        ImportListSlot::new(
+            handle.clone(),
+            store,
+            ui.clone(),
+            selection.clone(),
+            preferences.clone(),
+            preferences.import_order().unwrap(),
+            count.clone(),
+            Rc::new(move |error, _| reported.borrow_mut().push(error)),
+            |error| panic!("{error}"),
+            cx,
+        )
+    });
+    Slot { slot, rows, selection, ui }
+}
+
 pub(super) struct Test {
     pub(super) line: OwedAnswers,
     pub(super) count: UnansweredCount,
@@ -76,7 +130,9 @@ pub(super) struct Test {
     selection: Entity<ImportSelection>,
     ui: Entity<UiStore>,
     preferences: BrowseSortPreferences,
+    handle: Rc<ImportListHandle>,
     scrolls: Rc<RefCell<Vec<ImportListScroll>>>,
+    reports: Reports,
     _directory: tempfile::TempDir,
 }
 
@@ -91,39 +147,11 @@ impl Test {
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));
         let handle = Rc::new(FakeImportList::new(line.clone(), fixtures).handle());
-        let alert = cx.new(AppErrorAlert::new);
-        let ui = cx.new(|cx| UiStore::new(alert, cx));
-        let strings = cx.new(|_| crate::test_strings::english());
-        let selection = cx.new(|_| {
-            ImportSelection::new(
-                handle.clone(),
-                count.clone(),
-                Rc::new(|_, _| {}),
-                strings,
-                Rc::new(|error, _| panic!("{error:?}")),
-                |error| {
-                    panic!("{error}");
-                },
-                |detail| panic!("{detail}"),
-            )
-        });
         let directory = tempfile::tempdir().unwrap();
         let preferences = BrowseSortPreferences::new(directory.path());
-        let store = cx.new(|_| ImportStore::default());
-        let (slot, rows) = cx.update(|cx| {
-            ImportListSlot::new(
-                handle,
-                store,
-                ui.clone(),
-                selection.clone(),
-                preferences.clone(),
-                preferences.import_order().unwrap(),
-                count.clone(),
-                Rc::new(|_, _| {}),
-                |error| panic!("{error}"),
-                cx,
-            )
-        });
+        let reports = Reports::default();
+        let Slot { slot, rows, selection, ui } =
+            open_slot(&handle, &preferences, &count, &reports, cx);
         let scrolls: Rc<RefCell<Vec<ImportListScroll>>> = Rc::default();
         let heard = scrolls.clone();
         cx.update(|cx| {
@@ -142,7 +170,9 @@ impl Test {
             selection,
             ui,
             preferences,
+            handle,
             scrolls,
+            reports,
             _directory: directory,
         }
     }
@@ -179,12 +209,15 @@ fn a_failed_first_window_is_surfaced(cx: &mut TestAppContext) {
     let error = BridgeError::internal("The list read failed");
     fixtures.pages.set(request(), vec![Err(error.clone())]);
     let test = Test::new(fixtures, cx);
+    test.slot.read_with(cx, |slot, _| assert!(slot.failure().is_none()));
+    assert!(test.reports.borrow().is_empty());
     test.show(cx);
     test.settle(cx);
     test.slot.read_with(cx, |slot, _| {
         assert!(slot.request().is_none());
         assert_eq!(slot.failure(), Some(&error));
     });
+    assert_eq!(*test.reports.borrow(), [error]);
     check_work(&test.work);
 }
 
@@ -199,6 +232,8 @@ fn a_cancelled_read_is_not_a_failure(cx: &mut TestAppContext) {
         assert!(slot.request().is_none());
         assert!(slot.failure().is_none());
     });
+    assert!(test.reports.borrow().is_empty());
+    test.slot.update(cx, |slot, cx| assert!(slot.reveal_first_identifying(cx).is_err()));
     check_work(&test.work);
 }
 
@@ -254,6 +289,11 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
     test.settle(cx);
     test.assert_request(&next, cx);
     assert_eq!(test.scrolls.borrow().last(), Some(&opened(42)));
+    test.slot.read_with(cx, |slot, _| assert_eq!(slot.place().position, 42));
+    test.rows.read_with(cx, |rows, _| {
+        assert!(rows.row(42).is_some());
+        assert!(rows.row(0).is_none());
+    });
     test.slot.update(cx, |slot, cx| {
         assert_eq!(
             slot.narrowed_count(&filters, cx),
@@ -269,26 +309,48 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn sort_preference_reconfigures_and_persists(cx: &mut TestAppContext) {
-    let mut next = request();
-    next.view.order = BridgeImportListOrder::OldestFirst;
+    let orders = [
+        BridgeImportListOrder::OldestFirst,
+        BridgeImportListOrder::PathDescending,
+        BridgeImportListOrder::PathAscending,
+        BridgeImportListOrder::NewestFirst,
+    ];
+    let ordered = |order| {
+        let mut ordered = request();
+        ordered.view.order = order;
+        ordered
+    };
     let mut fixtures = fixtures();
-    fixtures.pages.set(next.clone(), vec![Ok(page())]);
-    fixtures.change.set(
-        (request(), next.clone(), Vec::new()),
-        vec![Ok(BridgeImportListViewChange {
-            opening: BridgeImportListOpening::InPlace,
-            left: Vec::new(),
-        })],
-    );
+    let mut previous = request();
+    for order in orders {
+        let next = ordered(order);
+        fixtures.pages.set(next.clone(), vec![Ok(page())]);
+        fixtures.change.set(
+            (previous, next.clone(), Vec::new()),
+            vec![opening(BridgeImportListOpening::InPlace)],
+        );
+        previous = next;
+    }
     let test = Test::new(fixtures, cx);
+    assert_eq!(test.slot.read_with(cx, |slot, _| slot.order()), BridgeImportListOrder::NewestFirst);
     test.show(cx);
     test.settle(cx);
     test.scrolls.borrow_mut().clear();
-    test.slot.update(cx, |slot, cx| slot.set_order(BridgeImportListOrder::OldestFirst, cx));
-    test.settle(cx);
-    test.assert_request(&next, cx);
-    assert_eq!(test.preferences.import_order().unwrap(), BridgeImportListOrder::OldestFirst);
-    assert_eq!(*test.scrolls.borrow(), []);
+    // One slot takes each order in turn, so each change starts from the order before it.
+    for order in orders {
+        test.slot.update(cx, |slot, cx| slot.set_order(order, cx));
+        test.settle(cx);
+        test.assert_request(&ordered(order), cx);
+        assert_eq!(test.preferences.import_order().unwrap(), order);
+        assert_eq!(*test.scrolls.borrow(), []);
+
+        let reopened =
+            open_slot(&test.handle, &test.preferences, &test.count, &test.reports, cx).slot;
+        assert_eq!(reopened.read_with(cx, |slot, _| slot.order()), order);
+        reopened.update(cx, ImportListSlot::show);
+        test.settle(cx);
+        reopened.read_with(cx, |slot, _| assert_eq!(slot.request(), Some(&ordered(order))));
+    }
     check_work(&test.work);
 }
 
@@ -650,14 +712,27 @@ fn a_chosen_entry_narrows_the_view(cx: &mut TestAppContext) {
 fn counts_pending_view_change(cx: &mut TestAppContext) {
     let mut next = request();
     next.view.pending_filter = BridgePendingFilter::NeedsYou;
+    let mut narrowed = page();
+    narrowed.rows.remove(0);
+    narrowed.count.rows = 79;
+    narrowed.count.tabs.pending = 79;
     let mut fixtures = fixtures();
-    fixtures.pages.set(next.clone(), vec![Ok(page())]);
+    fixtures.pages.set(next.clone(), vec![Ok(narrowed)]);
     fixtures
         .change
         .set((request(), next.clone(), Vec::new()), vec![opening(BridgeImportListOpening::Top)]);
     let test = Test::new(fixtures, cx);
     test.show(cx);
     test.settle(cx);
+    let first_row_and_count = |cx: &TestAppContext| {
+        test.rows.read_with(cx, |rows, _| {
+            let Some(BridgeImportListItem::Invalid { stable_key, .. }) = rows.row(0) else {
+                panic!("the first row is in the window")
+            };
+            (stable_key.clone(), rows.count().unwrap().rows)
+        })
+    };
+    assert_eq!(first_row_and_count(cx), ("folder-0".to_owned(), 80));
 
     let pending = next.view.pending_filter;
     test.slot.update(cx, |slot, cx| slot.set_pending_filter(pending, cx));
@@ -667,10 +742,12 @@ fn counts_pending_view_change(cx: &mut TestAppContext) {
         if !published {
             assert!(test.count.value() > 0);
             test.assert_request(&request(), cx);
+            assert_eq!(first_row_and_count(cx), ("folder-0".to_owned(), 80));
         }
     }
     test.settle(cx);
     test.assert_request(&next, cx);
+    assert_eq!(first_row_and_count(cx), ("folder-1".to_owned(), 79));
     check_work(&test.work);
 }
 

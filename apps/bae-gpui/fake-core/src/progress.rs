@@ -27,6 +27,14 @@ impl LibraryClosing for FakeClosing {
     }
 }
 
+impl FakeClosing {
+    /// Writes the steps that a close or a removal runs.
+    pub(super) fn write_steps(&self, steps: &[BridgeClosingProgress]) {
+        let steps = steps.iter().cloned();
+        self.0.publish(steps.map(|progress| BridgeFastValue::ClosingStep { progress }));
+    }
+}
+
 pub(super) struct Progress {
     line: OwedAnswers,
     latest: Mutex<Weak<FakeSteps>>,

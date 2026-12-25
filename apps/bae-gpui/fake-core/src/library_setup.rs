@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_store::PulledValues;
 
 use crate::{
     progress::Progress, FakeAppHandle, FakeBridgeHost, FakeClosing, FakeLibrary, FakeOpening,
-    FakePreparedLibrary, FakeSteps, OwedAnswers, PullQueue,
+    FakePreparedLibrary, FakeSteps, OwedAnswers, PullQueue, RecordedCall,
 };
 
 pub(super) fn local_standing() -> BridgeLibraryStanding {
@@ -174,9 +174,16 @@ impl LibraryRemovalHost for FakeBridgeHost {
     async fn remove_unopenable_library(
         self: Arc<Self>,
         id: String,
-        _closing: Arc<FakeClosing>,
+        closing: Arc<FakeClosing>,
     ) -> Result<BridgeLibraryRemoval, BridgeError> {
-        self.line.call("remove_unopenable_library", &id, || self.removals.remove(&id)).await
+        let Some(library) = self.library(&id) else {
+            self.line.unexpected(RecordedCall::new("remove_unopenable_library", &id));
+        };
+        closing.write_steps(&library.closing_steps);
+        let result =
+            self.line.call("remove_unopenable_library", &id, || self.removals.remove(&id)).await;
+        closing.0.clear();
+        result
     }
 
     async fn finish_deletion(

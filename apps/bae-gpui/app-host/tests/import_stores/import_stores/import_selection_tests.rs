@@ -113,6 +113,11 @@ impl Test {
         assert!(self.line.snapshot().pending_calls.iter().any(|call| call.name == command));
     }
 
+    fn assert_not_waiting(&self, command: &str, cx: &TestAppContext) {
+        cx.run_until_parked();
+        assert!(self.line.snapshot().pending_calls.iter().all(|call| call.name != command));
+    }
+
     fn check(&self) {
         assert!(self.errors.borrow().is_empty());
         check_work(&self.work);
@@ -372,6 +377,7 @@ fn click_cancels_select_all(cx: &mut TestAppContext) {
     test.assert_waiting("keys", cx);
 
     test.select(&[CLICKED], cx);
+    test.assert_not_waiting("keys", cx);
     test.line.release("keys");
     test.settle(cx);
     test.assert_keys(&[CLICKED], cx);
@@ -389,6 +395,7 @@ fn click_cancels_range(cx: &mut TestAppContext) {
     test.assert_waiting("keys_between", cx);
 
     test.select(&[CLICKED], cx);
+    test.assert_not_waiting("keys_between", cx);
     test.line.release("keys_between");
     test.settle(cx);
     test.assert_keys(&[CLICKED], cx);

@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeLibrary, BridgeLibraryRemoval, BridgeLibraryState, BridgeReplacedBy,
-    BridgeStorageLocation, BridgeUnfinishedRemoval, RecordingBugReporter,
+    BridgeClosingProgress, BridgeClosingStep, BridgeError, BridgeLibrary, BridgeLibraryRemoval,
+    BridgeLibraryState, BridgeReplacedBy, BridgeSetupStep, BridgeStorageLocation,
+    BridgeUnfinishedRemoval, RecordingBugReporter, SetupLine,
 };
 use bae_gpui_bae_kit_services::{HostWiring, LibraryRemovalProgress, LibraryRemovals, RemovalLoss};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -14,6 +15,13 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
 
 use crate::test_strings::english;
+
+fn deleting_files() -> BridgeClosingProgress {
+    BridgeClosingProgress {
+        step: BridgeClosingStep::DeletingFiles,
+        key: "core.library.closing_step.deleting_files".into(),
+    }
+}
 
 struct RemovalTest {
     host: Arc<FakeBridgeHost>,
@@ -27,6 +35,7 @@ impl RemovalTest {
     fn new(cx: &mut TestAppContext, state: BridgeLibraryState) -> Self {
         let mut library = FakeLibrary::new("library-1");
         library.library.state = state;
+        library.closing_steps = vec![deleting_files()];
         let host = Arc::new(FakeBridgeHost::with_library(library));
         let unanswered = UnansweredCount::default();
         let (settling, work) = cx
@@ -84,7 +93,8 @@ fn failed_count_asks_again(cx: &mut TestAppContext) {
     test.settle(cx);
     test.model.read_with(cx, |model, _| {
         assert!(model.confirmation().is_none());
-        assert!(model.failure().is_some());
+        assert_eq!(model.failure().unwrap().library.id, "library-1");
+        assert!(model.leftover().is_none());
     });
     test.model.update(cx, |model, cx| model.retry(cx));
     test.settle(cx);
@@ -133,6 +143,7 @@ fn an_earlier_read_keeps_the_newer_progress(cx: &mut TestAppContext) {
 fn failed_removal_keeps_what_was_confirmed(cx: &mut TestAppContext) {
     let test = RemovalTest::new(cx, BridgeLibraryState::NameUnreadable);
     test.host.removals.answer_removal(Err(BridgeError::config("Removal failed")));
+    test.host.removals.answer_removal(Err(BridgeError::config("Removal failed again")));
     test.ask(cx);
     test.model.update(cx, |model, cx| model.confirm(cx));
     test.settle(cx);
@@ -155,6 +166,9 @@ fn failed_removal_keeps_what_was_confirmed(cx: &mut TestAppContext) {
             RecordedCall::new("remove_unopenable_library", "library-1"),
         ]
     );
+    test.model.read_with(cx, |model, _| assert!(model.failure().is_some()));
+
+    test.model.update(cx, |model, cx| model.dismiss(cx));
     test.model.read_with(cx, |model, _| assert!(model.failure().is_none()));
 }
 
@@ -203,6 +217,7 @@ fn unopenable_is_uncounted(cx: &mut TestAppContext) {
         test.model.update(cx, |model, cx| model.ask(library(state), cx));
         test.model.read_with(cx, |model, _| {
             assert_eq!(model.confirmation().unwrap().loss, RemovalLoss::Uncounted);
+            assert!(model.failure().is_none());
         });
     }
     test.settle(cx);
@@ -282,17 +297,23 @@ fn uncounted_removal_writes_its_steps(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.confirm(cx));
     test.settling.wait(cx, |_| 0).unwrap();
     test.model.read_with(cx, |model, _| {
-        let Some(LibraryRemovalProgress::Removing { library, opening, .. }) = model.progress()
+        let Some(LibraryRemovalProgress::Removing { library, opening, closing }) = model.progress()
         else {
             panic!("The removal is running");
         };
         assert_eq!(library.id, "library-1");
         assert!(opening.is_none());
+        let (step, _following) = closing.steps().follow(|_, _| {});
+        assert_eq!(step, Some(deleting_files()));
     });
     assert!(test.host.line.calls().iter().any(|call| call.name == "feed_closing_steps"));
     test.host.line.release("remove_unopenable_library");
     test.settle(cx);
-    test.model.read_with(cx, |model, _| assert!(model.progress().is_none()));
+    test.model.read_with(cx, |model, _| {
+        assert!(model.progress().is_none());
+        assert!(model.failure().is_none());
+        assert!(model.leftover().is_none());
+    });
 }
 
 #[gpui::test]
@@ -363,9 +384,25 @@ fn retry_finishes_an_earlier_removal(cx: &mut TestAppContext) {
     test.model.update(cx, |model, cx| model.finish_files(cx));
     test.settle(cx);
     test.model.read_with(cx, |model, _| assert!(model.leftover().unwrap().files_remain));
+    test.host.line.hold("finish_removals");
     test.model.update(cx, |model, cx| model.finish_files(cx));
+    test.settling.wait(cx, |_| 0).unwrap();
+    test.model.read_with(cx, |model, _| {
+        let Some(LibraryRemovalProgress::FinishingFiles(steps)) = model.progress() else {
+            panic!("The files are being finished");
+        };
+        let (step, _following) = steps.steps().follow(|_, _| {});
+        let Some(SetupLine::Step(step)) = step else {
+            panic!("The finishing writes its step");
+        };
+        assert_eq!(step.step, BridgeSetupStep::FinishingRemovals);
+    });
+    test.host.line.release("finish_removals");
     test.settle(cx);
-    test.model.read_with(cx, |model, _| assert!(model.leftover().is_none()));
+    test.model.read_with(cx, |model, _| {
+        assert!(model.progress().is_none());
+        assert!(model.leftover().is_none());
+    });
     assert_eq!(
         test.calls(),
         [RecordedCall::new("finish_removals", ""), RecordedCall::new("finish_removals", "")]
