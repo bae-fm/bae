@@ -35,6 +35,9 @@ struct SettingsWindowRoot: View {
                     )
                     .onAppear { appService.reportScreen(.settings) }
                 )
+                // The pages are one library's, so another library builds
+                // them anew.
+                .id(ObjectIdentifier(appService))
             }
             else {
                 MacContentUnavailable(

@@ -6563,7 +6563,7 @@ the sheet is open keeps the typed name and shows why in the sheet. The sheet clo
 another library opens in its place. On the Mac, Windows and Linux, the Settings
 and Storage Manager windows show that no library is open as soon as a library
 starts to close, so a change that fails during the close shows in the app's
-alert. On the Mac,
+alert. When another library opens, both windows show that library. On the Mac,
 Windows and Linux, a change
 on the *People and devices* page that fails after the person left the page shows
 in an alert titled for the change: *Role change failed*, *Removal failed* (a

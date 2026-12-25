@@ -23,6 +23,9 @@ struct StorageManagerWindowRoot: View {
                             appDelegate.showSettingsWindow(nil)
                         }
                     )
+                    // The list, its selection and its actions are one
+                    // library's, so another library builds them anew.
+                    .id(ObjectIdentifier(appService))
             }
             else {
                 MacStorageWindowNoLibrary()
