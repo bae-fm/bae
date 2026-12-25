@@ -253,6 +253,26 @@ async fn the_levels_leave_a_zoom_past_their_limit(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_zoomed_picture_keeps_its_zoom_and_place_when_its_new_size_arrives(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    stage.answer_wider("front", picture(128, 128));
+    let middle = stage.bounds("lightbox-picture").center();
+    stage.double_click(middle);
+    stage.drag(middle, middle + point(px(-40.), px(-30.)));
+
+    let (waiting, asked) = stage.widen(|window| window.visual.debug_bounds("lightbox-drawn"));
+
+    assert_eq!(asked, 1);
+    let waiting = waiting.expect("the picture stays");
+    assert_eq!(waiting.size.width, px(3000.), "a picture pixel for each of the screen's");
+    assert_eq!(stage.bounds("lightbox-drawn"), waiting);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn another_picture_is_fitted(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front", "back"]).await;
     stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));

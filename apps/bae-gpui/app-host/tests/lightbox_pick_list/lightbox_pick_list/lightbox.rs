@@ -19,7 +19,7 @@ use bae_gpui_services::lightbox_place::{LightboxItem, LightboxNeighbors, Lightbo
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, Bounds, Context, Corners, Decorations, Entity, FocusHandle, IntoElement,
+    div, point, px, size, Bounds, Context, Corners, Decorations, Entity, FocusHandle, IntoElement,
     Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, PinchEvent, Pixels, Point,
     Render, ScrollDelta, ScrollEvent, Styled, TestAppContext, Tiling, TouchPhase, Window, WindowId,
 };
@@ -39,6 +39,8 @@ mod zoom;
 const STAGE: f32 = 800.;
 /// The strip asks for each picture at twice its height.
 const THUMBNAIL: f32 = 112.;
+/// The width of a window that grew, its stage's longer side.
+const WIDER: f32 = 1200.;
 
 struct Fixture {
     root: FocusHandle,
@@ -235,6 +237,35 @@ impl Stage {
             BridgePictureFit::Contain,
             answer.map(Some),
         );
+    }
+
+    /// Widen the window, with the answer for the wider copy of the first picture held while
+    /// `waiting` reads what the window shows. Gives that and the copies the library was asked
+    /// for at the new size.
+    fn widen<T>(
+        &mut self,
+        waiting: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow) -> T,
+    ) -> (T, usize) {
+        let line = self.layer.component.app.host.line.clone();
+        let mut shown = None;
+        let why = "the new size, and the wider copy's arrival";
+        self.input("Widen the window", 3, why, |window| {
+            line.hold("fetch_library_image_bytes");
+            window.resize(size(px(WIDER), px(900.)));
+            window.visual.run_until_parked();
+            shown = Some(waiting(window));
+            line.release("fetch_library_image_bytes");
+        });
+        let slot = format!("pixels: {}", ImageStore::<FakeImages>::pixel_width(WIDER, 1.));
+        let asked = self.layer.component.app.host.line.calls().into_iter();
+        let asked = asked.filter(|call| call.arguments.contains(&slot)).count();
+        (shown.expect("the input runs"), asked)
+    }
+
+    /// What the library answers for the first picture in the widened window.
+    fn answer_wider(&self, id: &str, bytes: Vec<u8>) {
+        let pixels = ImageStore::<FakeImages>::pixel_width(WIDER, 1.);
+        self.fake.answer_image(&cover(id, "1"), pixels, BridgePictureFit::Contain, Ok(Some(bytes)));
     }
 
     fn settle(&self) {
@@ -505,6 +536,28 @@ async fn a_click_beside_the_thumbnails_closes_the_lightbox_once(_cx: &mut TestAp
     let mut stage = Stage::open(PAIR).await;
     stage.click_at("Click beside the thumbnails", point(px(20.), px(560.)));
     assert_eq!(stage.told().1, 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_larger_window_keeps_the_picture_until_its_new_size_arrives(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    // A copy of another shape, so that the picture's place tells which copy is drawn.
+    stage.answer_wider("front", picture(128, 64));
+
+    let (waiting, asked) = stage.widen(|window| {
+        let drawn = window.visual.debug_bounds("lightbox-drawn");
+        (drawn.expect("the picture stays"), window.painted_texts())
+    });
+
+    assert_eq!(asked, 1);
+    let (drawn, texts) = waiting;
+    assert_eq!(drawn.size.width, drawn.size.height, "the first copy, in the larger stage");
+    assert!(drawn.size.width > px(600.), "{drawn:?}");
+    assert!(!texts.iter().any(|(text, _)| text == "Loading the image…"), "{texts:?}");
+    let arrived = stage.bounds("lightbox-drawn");
+    assert_eq!(arrived.size.width, arrived.size.height * 2.);
+    assert_eq!(stage.bounds("lightbox-picture"), arrived);
     stage.finish();
 }
 

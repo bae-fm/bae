@@ -48,7 +48,7 @@ impl gpui::Global for FailingPicturePaint {}
 /// The shown picture as the library answers for it.
 pub(super) struct ShownPicture<H> {
     source: ImageContent,
-    /// Asked once the picture's view knows its size.
+    /// Asked once the picture's view knows its size, and again for each other size of it.
     load: Option<PictureLoad<H>>,
     /// None while the picture is fitted.
     zoom: Option<Zoom>,
@@ -84,21 +84,22 @@ impl<H: ImageCore> ShownPicture<H> {
         self.source == *source
     }
 
-    /// Ask for the picture drawn `side` points wide, if nothing has yet.
+    /// Ask for the picture drawn `side` points wide at `scale`, unless that is what was asked
+    /// last. Until the library answers, the copy of the size before stays. A picture that
+    /// shows why it failed is asked again only by its Retry.
     fn ask(&mut self, images: &ImageStore<H>, side: Pixels, scale: f32, cx: &mut Context<Self>) {
-        if self.load.is_some() {
+        let fit = BridgePictureFit::Contain;
+        let asked = |load: &PictureLoad<H>| load.asks_for(images, &self.source, side, fit, scale);
+        if self.failure(cx).is_some() || self.load.as_ref().is_some_and(asked) {
             return;
         }
-        self.load = Some(PictureLoad::ask(
-            images,
-            self.source.clone(),
-            side,
-            BridgePictureFit::Contain,
-            scale,
-            ImageTurn::Focused,
-            cx,
-            Self::answered,
-        ));
+        let earlier = self.load.take();
+        let source = self.source.clone();
+        let turn = ImageTurn::Focused;
+        let receive = Self::answered;
+        let load =
+            PictureLoad::ask_after(earlier, images, source, side, fit, scale, turn, cx, receive);
+        self.load = Some(load);
     }
 
     fn answered(&mut self, answer: ImageResult, cx: &mut Context<Self>) {
@@ -316,7 +317,7 @@ impl<H: ImageCore> PictureView<H> {
     }
 
     /// The picture's box in the stage at `stage`, laid out, once there is a picture to draw.
-    /// Asks for the picture if nothing has yet.
+    /// Asks for the picture at the stage's size and the window's scale.
     fn element(
         &self,
         stage: Bounds<Pixels>,
