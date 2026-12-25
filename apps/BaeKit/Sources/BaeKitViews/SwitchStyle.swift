@@ -6,7 +6,9 @@ import SwiftUI
 /// filled with the chosen accent's swatch colour while on, and a white knob
 /// that slides to the end that is on. The system's switch draws in the
 /// system's accent or green, at its own size, whichever accent the person
-/// chose, so bae draws its own. VoiceOver reads the system switch.
+/// chose, so bae draws its own. The keyboard takes it as a button: while the
+/// system's setting puts buttons in Tab's order, Tab reaches it, Space turns
+/// it and it wears the accent's focus ring. VoiceOver reads the system switch.
 public struct SwitchStyle: ToggleStyle {
     /// A platform's switch: its track's size, the knob's inset in it, the
     /// knob's shadow as the board's `box-shadow` gives it, and how far a
@@ -49,34 +51,45 @@ public struct SwitchStyle: ToggleStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         let knob = metrics.height - metrics.inset * 2
-        return Capsule()
-            .fill(
-                configuration.isOn
-                    ? AnyShapeStyle(accent.fillColor)
-                    : AnyShapeStyle(Theme.tile)
-            )
-            .overlay(
-                alignment: configuration.isOn ? .trailing : .leading
-            ) {
-                ShadowedFace(
-                    cornerRadius: knob / 2,
-                    blur: metrics.shadowBlur,
-                    offset: metrics.shadowOffset,
-                    fill: AnyShapeStyle(Theme.onFill)
+        return Button {
+            configuration.isOn = !configuration.isOn
+        } label: {
+            Capsule()
+                .fill(
+                    configuration.isOn
+                        ? AnyShapeStyle(accent.fillColor)
+                        : AnyShapeStyle(Theme.tile)
                 )
-                .frame(width: knob, height: knob)
-                .padding(metrics.inset)
-            }
-            .frame(width: metrics.width, height: metrics.height)
-            .compositingGroup()
-            .opacity(isEnabled ? 1 : metrics.disabledOpacity)
-            .contentShape(Capsule())
-            .onTapGesture {
-                guard isEnabled else { return }
-                configuration.isOn = !configuration.isOn
-            }
-            .accessibilityRepresentation {
-                Toggle(configuration).toggleStyle(.switch)
-            }
+                .overlay(
+                    alignment: configuration.isOn ? .trailing : .leading
+                ) {
+                    ShadowedFace(
+                        cornerRadius: knob / 2,
+                        blur: metrics.shadowBlur,
+                        offset: metrics.shadowOffset,
+                        fill: AnyShapeStyle(Theme.onFill)
+                    )
+                    .frame(width: knob, height: knob)
+                    .padding(metrics.inset)
+                }
+                .frame(width: metrics.width, height: metrics.height)
+                .compositingGroup()
+                .opacity(isEnabled ? 1 : metrics.disabledOpacity)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(
+            TrackLook().accentFocus(cornerRadius: metrics.height / 2)
+        )
+        .accessibilityRepresentation {
+            Toggle(configuration).toggleStyle(.switch)
+        }
+    }
+
+    /// The track as it is drawn: a press changes nothing, and the track dims
+    /// itself while the switch can't change.
+    private struct TrackLook: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+        }
     }
 }

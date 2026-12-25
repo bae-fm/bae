@@ -403,6 +403,8 @@ its file picker is open.
 
 In windows with controls, Tab and Shift-Tab move forward and back through
 visible, enabled controls in visual order. The focused control shows a ring.
+On the Mac, buttons, checkboxes and switches join Tab's order while macOS's
+Keyboard navigation setting is on, as a Mac app's controls do.
 A radio group puts its selected enabled option in the Tab order. If the group
 has no selected enabled option, its first enabled option takes that place.
 Arrow keys move and select within the group, skipping disabled options and
