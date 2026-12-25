@@ -6498,11 +6498,12 @@ code. Creating a library first asks for the person's name on its own step,
 the name is blank). The File menu offers **Scan Code…** and **Enter Code…**
 too. The code decides what happens in either case.
 Once the app lists libraries, **Add library…** follows the list and offers
-the three actions. On a Mac, the list stays in place when the person comes back
-to the first screen from a code step, from an open or a reset that failed, or
-from a reset that they cancelled. bae reads the libraries again each time and
-then shows what changed. The Mac centers the welcome content when it fits and
-lets the person scroll when it exceeds the window's height.
+the three actions. On a Mac, the list of libraries and the saved codes below it
+stay in place when the person comes back to the first screen from a code step,
+from an open or a reset that failed, or from a reset that they cancelled. bae
+reads both again each time and then shows what changed. The Mac centers the
+welcome content when it fits and lets the person scroll when it exceeds the
+window's height.
 On a Mac, **Enter Code…** opens a sheet over the first screen, titled
 **Enter code**, with one field for a restore code or an invite, **Cancel**, and
 **Continue**, off until the field holds something; **Scan Code…** opens the
@@ -6817,12 +6818,12 @@ becomes an ordinary one; a device whose keys another device replaced has no
 current code to save, and leaves the entry for her to delete
 ([coven §13.1](https://github.com/bae-fm/coven/blob/main/spec/coven.md#131-a-persons-new-device-the-restore-code)).
 
-The list is read from coven each time the first screen shows, and bae keeps
-no copy of it. A list that can't be read says so in place of the list, rather
-than looking like a device with no saved codes. An Android phone without
-Google Play services has no Block Store and keeps no saved codes, so its first
-screen lists none. baeium keeps no saved codes on any Android phone, since it
-needs nothing proprietary (§1.2), and its first screen lists none either.
+The list is read from coven each time the first screen shows, and bae writes
+no copy of it to the device. A list that can't be read says so in place of the
+list, rather than looking like a device with no saved codes. An Android phone
+without Google Play services has no Block Store and keeps no saved codes, so its
+first screen lists none. baeium keeps no saved codes on any Android phone, since
+it needs nothing proprietary (§1.2), and its first screen lists none either.
 
 **The S3 key.** On S3 a restore code doesn't reach the S3 storage alone: the device
 also needs Carol's S3 access key. No restore code holds it, whether typed or
