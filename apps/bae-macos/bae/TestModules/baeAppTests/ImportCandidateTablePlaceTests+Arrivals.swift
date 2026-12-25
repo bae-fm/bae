@@ -209,20 +209,33 @@ extension ImportCandidateTablePlaceTests {
     @MainActor
     @Test("a page read that fails is reported")
     func aPageReadThatFailsIsReported() async throws {
-        try await Self.withPlacedList(releases: 200) { list, _, window in
-            let request = try #require(list.slot.current?.request)
+        try await ImportListHosting.withApp(releases: 200) { list in
+            try await list.hosting(
+                MacImportWindow(endEditing: {}),
+                size: CGSize(width: 900, height: 600)
+            ) { window, _ in
+                try await list.settled(in: window)
+                let request = try #require(list.slot.current?.request)
 
-            list.app.handle.fakeImport.list.publish(
-                failure: BridgeError.Diagnostic(
-                    category: .database,
-                    detail: "locked"
-                ),
-                for: request
-            )
-            try await list.settled(in: window)
+                list.app.handle.fakeImport.list.publish(
+                    failure: BridgeError.Diagnostic(
+                        category: .database,
+                        detail: "locked"
+                    ),
+                    for: request
+                )
+                try await list.settled(in: window)
 
-            let failure = try #require(list.slot.loadFailure)
-            #expect(list.stores.uiStore.lastError?.line == failure.line)
+                let failure = try #require(list.slot.loadFailure)
+                #expect(list.stores.uiStore.lastError?.line == failure.line)
+                let words =
+                    try AccessibilityTree.read(
+                        of: window,
+                        subject: "the import screen"
+                    )
+                    .nodes.compactMap(\.textWords)
+                #expect(words.contains("The import list could not be read"))
+            }
         }
     }
 
