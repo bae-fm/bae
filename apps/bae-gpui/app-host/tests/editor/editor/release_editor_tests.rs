@@ -5,7 +5,7 @@ use std::{
     rc::Rc,
 };
 
-use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_app_test_support::{click, HarnessWindow, WindowStep};
 use bae_gpui_bae_kit::{
     bridge_labels_after, bridge_words::LocalizedFailure, strings::LocalePreferences, text,
     BridgeCandidateEditField, BridgeError, BridgeErrorCategory, BridgeLabelChange,
@@ -20,13 +20,13 @@ use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, Keystroke, TestAppContext};
+use gpui::{px, size, Modifiers, MouseButton, TestAppContext};
 
 use crate::{component_window::takes_clicks, test_strings::strings_in};
 
 use super::{
     album_fixtures::untitled,
-    release_editor_interaction_tests_pressing::{field_values, pick, tap},
+    release_editor_interaction_tests_pressing::{field_values, pick},
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{change_track, one_side, open_table, track_row},
     saved_release_stage::{
@@ -272,13 +272,10 @@ async fn a_refused_field_text_stops_the_save(_cx: &mut TestAppContext) {
 }
 
 /// Type `name` over the focused label name and press Return, without waiting for core.
-fn name_label(input: &mut HarnessWindow, name: &str) {
+fn name_label(input: &mut HarnessWindow, name: &'static str) {
     input.visual.update(|window, cx| {
-        let os = cx.platform_info().os;
-        let typed = name.chars().map(String::from);
-        for key in ["ctrl-a".into()].into_iter().chain(typed).chain(["enter".into()]) {
-            let keystroke = Keystroke::parse_with_os(&key, os).expect("a keystroke");
-            window.dispatch_keystroke(keystroke, cx);
+        for step in [WindowStep::Key("ctrl-a"), WindowStep::Type(name), WindowStep::Key("enter")] {
+            step.perform(window, cx);
         }
     });
 }
@@ -301,7 +298,9 @@ async fn saving_after_a_replaced_list(_cx: &mut TestAppContext) {
         for name in ["Label X", "Label Y"] {
             name_label(input, name);
         }
-        input.visual.update(|window, cx| tap(save, window, cx));
+        input
+            .visual
+            .update(|window, cx| click(save, MouseButton::Left, Modifiers::none(), 1, window, cx));
     });
 
     let replaced = BridgeLabelChange::Name { id: "label-Label A".into(), name: "Label Y".into() };
@@ -339,7 +338,7 @@ async fn a_refused_list_stays_shown(_cx: &mut TestAppContext) {
     editor.window.counted(budget, |input| {
         input.visual.update(|window, cx| {
             for position in [add, add, save] {
-                tap(position, window, cx);
+                click(position, MouseButton::Left, Modifiers::none(), 1, window, cx);
             }
         })
     });
