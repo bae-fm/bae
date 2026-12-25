@@ -2,6 +2,8 @@
 
 macOS's own alert, NSAlert presented as a sheet on its window, as macOS 27 draws it: centred over the window, which macOS dims as it dims the window behind any sheet, with the app icon at the top, the bold title and the message in the body type, and the system's buttons. bae draws no alert of its own. A board places the alert inside its window. The message keeps its line breaks, so an error alert puts its fault a blank line under its first line.
 
+A message taller than fifteen and a half lines scrolls in NSAlert's accessory view, and the title, the causes, the checkbox and the buttons stay in place. The half line shows that the text goes on. NSAlert scrolls no message itself, so the app draws this one, in `on-glass`. An alert with such a message takes NSAlert's wide layout: 520 points wide, the icon at the top left, the words and the causes in a column beside it, and the buttons at the bottom right, each as wide as its label needs.
+
 A title and message that each fit on one line centre the icon and words, as macOS centres a short alert; a title or message that wraps, `details` or `suppress` sets them on the left.
 
 Two buttons sit side by side at equal width with the default on the right; three or more stack, and so do two when a label is wider than its half of the row, the default on top. List the default first and Cancel last; each button is `size="alert"`. The default is `kind="primary"`, in the accent, or `destructive` when it removes something, in macOS's red over a wash of it: Return does not press a destructive default. Escape presses Cancel.

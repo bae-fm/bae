@@ -54,6 +54,16 @@
 .bae-m-alert-title { font-size: var(--type-strong-size); font-weight: var(--bae-m-alert-title-weight); line-height: var(--type-strong-line-height); text-wrap: pretty; }
 /* The message keeps its line breaks, as NSAlert's informative text does: an error's fault sits a blank line under core's line. */
 .bae-m-alert-message { font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); white-space: pre-line; text-wrap: pretty; }
+/* NSAlert's message scrolls past fifteen and a half lines, where the half line shows that the text goes on. The Windows and Linux alert has these classes too, under its own scrim. */
+.bae-m-scrim-sheet > .bae-m-alert .bae-m-alert-message { max-height: calc(15.5 * var(--type-body-line-height)); overflow: hidden; }
+/* NSAlert lays such a tall alert out wide: the icon at the top left in its own column, the words and the views under them beside it, and the buttons at the bottom right, each as wide as its label needs. */
+.bae-m-alert-wide { width: 520px; padding: calc(var(--space-section) + var(--space-edge) + var(--space-inline)) var(--space-edge) var(--space-edge) 94px; }
+.bae-m-alert-wide .bae-m-alert-icon { position: absolute; top: calc(var(--space-edge) + var(--space-inline) - var(--space-hairline)); left: calc(var(--space-edge) + var(--space-inline) - var(--space-hairline)); margin: 0; }
+.bae-m-alert-wide .bae-m-alert-text { gap: var(--space-edge); margin: 0 var(--space-inline) 0 0; }
+.bae-m-alert-wide .bae-m-alert-extra { margin: var(--space-edge) var(--space-inline) 0 0; }
+.bae-m-alert-wide .bae-m-alert-buttons { justify-content: flex-end; margin-top: calc(var(--space-edge) + var(--space-inline)); }
+.bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) > :not(.sc-host-x), .bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) > .sc-host-x > * { flex: none; }
+.bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) .bae-m-btn.bae-m-btn-alert { width: auto; padding: 0 calc(var(--space-section) + var(--space-row)); }
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
 .bae-m-alert-spinner { display: flex; }

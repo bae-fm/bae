@@ -1,7 +1,7 @@
   // ---- macOS ----
   // The Mac app's components are also the Windows and Linux app's (Gpui…, in gpui/): that app is a port of the Mac app, and draws each component as the Mac app does except where Windows and Linux differ. Each desktop file makes its components once for each platform (desktopControls, desktopLibrary and the rest), and each draws the platform's own components as P.<Name>.
-  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows, and `alertIconSize`, that icon's size in points; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `qrCodes`, the QR symbols the app's encoder makes (MAC_QR or GPUI_QR); `movesWordDown`, whether the system's text moves a word down to a short last word (MacWrappedText); `everyHeadingIsAButton`, whether a table heading that sorts nothing is still a button, as AppKit's header cells are; `middleCutStart`, the share of the room beside the ellipsis that a file name cut in the middle gives its start, where GPUI's text divides the room rather than the characters.
-  var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', alertIconSize: 52, sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true, movesWordDown: true, everyHeadingIsAButton: true };
+  // What sets the platforms apart: `glyphs`, the Glyph set (SF Symbols on macOS, Material Symbols on Windows and Linux, since Apple licenses SF Symbols for its own platforms only); `appIcon`, the platform whose icon the alert shows, and `alertIconSize`, that icon's size in points; `sheetClass`, the system or in-window sheet style; `face`, the class on each component's root that sets its text face (none on macOS, whose styles draw SF); `windowControls`, the traffic lights at the window's top left (`lights`) or the app's own window buttons at the title bar's right (`buttons`); `passwordAutoFill`, whether the system offers saved passwords under an empty field; `qrCodes`, the QR symbols the app's encoder makes (MAC_QR or GPUI_QR); `movesWordDown`, whether the system's text moves a word down to a short last word (MacWrappedText); `everyHeadingIsAButton`, whether a table heading that sorts nothing is still a button, as AppKit's header cells are; `widensTallAlert`, whether an alert with a message too tall to show whole takes a wider layout with the icon beside the words, as NSAlert's does; `middleCutStart`, the share of the room beside the ellipsis that a file name cut in the middle gives its start, where GPUI's text divides the room rather than the characters.
+  var MAC = { glyphs: 'mac', localDevice: 'This Mac', revealFolder: 'Reveal in Finder', addedPicture: 'From this Mac', appIcon: 'macos', alertIconSize: 52, sheetClass: 'bae-m-scrim-sheet', face: null, windowControls: 'lights', passwordAutoFill: true, movesWordDown: true, everyHeadingIsAButton: true, widensTallAlert: true };
   Object.assign(MAC, {
     deviceName: 'this Mac',
     cameraDenied: 'Camera access is off. Enable it in System Settings, or paste the code below.',
@@ -300,7 +300,7 @@
     // NSAlert on the Mac and an in-window alert on Windows and Linux. Both centre the panel and put the default action first in a stack or last in a row.
     // A sheet below an alert supplies the dimming itself. The Storage Manager can also present an undimmed alert.
     function Alert(props) {
-      var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false);
+      var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false), wideState = React.useState(false);
       var extras = !!(props.details || props.suppress);
       var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
       // Measured again in the page's own fonts, from the side-by-side pair; the state says so even to an alert whose pair never stacked, for its centring.
@@ -308,10 +308,16 @@
       useFontsReady(function () {
         fontsReady[1](true);
         stackState[1](false);
+        wideState[1](false);
       });
-      // Measured once laid out: a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
+      // Measured once laid out: a message cut off at its tallest widens the Mac's alert, a side-by-side button whose words overflow it stacks the pair, and a title and message of one line each centre the alert.
       React.useLayoutEffect(function () {
-        var el = row.current;
+        var el = row.current, message = text.current && text.current.querySelector('.bae-m-alert-message');
+        // The wide alert gives its buttons the room their labels need, so they are measured once it is wide.
+        if (P.widensTallAlert && !wideState[0] && message && message.scrollHeight > message.clientHeight + 0.5) {
+          wideState[1](true);
+          return;
+        }
         // A label wider than its button's room inside the insets stacks the buttons. A button's scrollWidth leaves out most of an overflow that it centres, so the label itself is measured.
         if (el && !stackState[0] && Array.prototype.some.call(el.querySelectorAll('button'), function (b) {
           var label = document.createRange(), style = getComputedStyle(b);
@@ -324,7 +330,7 @@
       });
       var paragraphs = /\n\s*\n/.test(props.message || '');
       return h('div', { className: cx('bae-m-scrim bae-m-scrim-centred', P.sheetClass, (props.overSheet || props.undimmed) && 'bae-m-scrim-nested') },
-        h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs') },
+        h('div', { role: 'alertdialog', 'aria-label': 'alert', className: cx('bae-m-face-sheet bae-m-alert', centredState[0] && 'bae-m-alert-centred', paragraphs && 'bae-m-alert-paragraphs', wideState[0] && 'bae-m-alert-wide') },
           // AppKit names the alert and its icon "alert". The 66-point image contains the icon's artwork and its shadow: AppKit draws the artwork's tile 52 points wide.
           h('div', { role: 'img', 'aria-label': 'alert', className: 'bae-m-alert-icon' }, h('div', { 'aria-hidden': true }, h(AppIcon, { platform: P.appIcon, size: P.alertIconSize, shadow: true }))),
           h('div', { ref: text, className: 'bae-m-alert-text' },

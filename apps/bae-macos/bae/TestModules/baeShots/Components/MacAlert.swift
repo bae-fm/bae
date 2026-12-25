@@ -79,6 +79,21 @@ extension ShotScene {
             )
         },
         ShotScene(
+            id: "mac.component.alert.long-message",
+            // The alert is taller than the other rows', and in a window that
+            // is little taller than the alert its glass shows the capture's
+            // backdrop.
+            size: CGSize(width: windowSize.width, height: 800),
+            frame: .window(title: "bae", titleBar: .hidden)
+        ) {
+            alertStage(
+                title,
+                message: Array(repeating: message, count: 20)
+                    .joined(separator: "\n"),
+                removeOrCancel
+            )
+        },
+        ShotScene(
             id: "mac.component.alert.suppression",
             size: windowSize,
             frame: .window(title: "bae", titleBar: .hidden)

@@ -8,17 +8,19 @@
   var B = window.Bae, h = React.createElement;
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   // The alert centred as a sheet over a window as tall as the Storage Manager's board. In a window that is little taller than the alert, macOS's glass also blurs what lies past the window's edges.
-  function over(alert) { return h(B.MacWindow, { height: 660 }, alert); }
+  function over(alert, height) { return h(B.MacWindow, { height: height || 660 }, alert); }
   // Every row asks the same question; only the centred row's words are short, as its state needs.
   var title = 'Remove Home music from this Mac?', message = 'The library will remain in the cloud and on your other devices.';
   function remove(words) { return h(B.MacButton, { kind: 'primary', size: 'alert' }, words || 'Remove'); }
   function cancel() { return h(B.MacButton, { size: 'alert' }, 'Cancel'); }
+  var longMessage = Array(20).fill(message).join('\n');
   ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
     W('Two buttons', over(h(B.MacAlert, { title: title, message: message }, remove(), cancel()))),
     W('Destructive', over(h(B.MacAlert, { title: title, message: message }, h(B.MacButton, { destructive: true, size: 'alert' }, 'Remove'), cancel()))),
     W('Centred', over(h(B.MacAlert, { title: 'Remove Home music?', message: 'It stays in the cloud.' }, remove(), cancel()))),
     W('Stacked', over(h(B.MacAlert, { title: title, message: message }, remove(), h(B.MacButton, { size: 'alert' }, 'Delete'), cancel()))),
     W('Label too wide', over(h(B.MacAlert, { title: title, message: message }, remove('Remove from this Mac only'), cancel()))),
+    W('Long message', over(h(B.MacAlert, { title: title, message: longMessage }, remove(), cancel()), 800)),
     W('Suppression', over(h(B.MacAlert, { title: title, message: message, suppress: 'Do not show this again' }, remove(), cancel()))),
     W('Details', over(h(B.MacAlert, { title: title, message: message, details: 'SqliteFailure(DatabaseBusy)\ndatabase is locked' }, remove(), cancel()))),
     W('Over a sheet', h(B.MacWindow, { height: 360 }, h(B.MacSheet, { overlay: true, dimmed: true, width: 600, height: 280 }), h(B.MacAlert, { title: title, message: message, overSheet: true }, remove(), cancel()))),
