@@ -94,7 +94,6 @@ public final class StorageManagerStore {
         sort: BridgeStorageSort,
         search: String
     ) {
-        list?.cancel()
         generation += 1
         let currentGeneration = generation
         shown = ShownList(sort: sort, filter: filter, search: search)
@@ -109,12 +108,27 @@ public final class StorageManagerStore {
             onError: onError
         )
         rebuildTask.replace { [weak self] in
-            newList.replace(self?.list)
-            await newList.loadInitial()
+            // A list that replaces one with rows on screen keeps them until
+            // its own reads answer, and reports a failed read. A first list,
+            // or one that replaces a failed one, shows the failure in its
+            // place.
+            let shown = self?.list
+            newList.replace(shown)
+            if let shown, shown.initialLoadError == nil {
+                await newList.loadReplacement()
+            }
+            else {
+                await newList.loadInitial()
+            }
             guard !Task.isCancelled,
                 self?.generation == currentGeneration
-            else { return }
+            else {
+                newList.cancel()
+                return
+            }
+            let old = self?.list
             self?.list = newList
+            old?.cancel()
         }
     }
 
