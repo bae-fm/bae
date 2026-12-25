@@ -5,7 +5,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection};
 use bae_gpui_album_grid::{
-    GpuiAlbumGrid, GpuiHeadingBesidePane, GpuiLibraryHeading, GpuiLibraryViewTitle,
+    AlbumGridScrolled, GpuiAlbumGrid, GpuiHeadingBesidePane, GpuiLibraryHeading,
+    GpuiLibraryViewTitle,
 };
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_services::ImageCore;
@@ -48,7 +49,7 @@ impl Render for Panel {
     }
 }
 
-/// The library's heading above the grid.
+/// The library's heading above the grid, which collapses as the grid scrolls.
 pub(crate) struct LibrarySection<I: ImageCore> {
     grid: Entity<GpuiAlbumGrid<I>>,
     side_pane: Rc<SidePaneMotion>,
@@ -109,12 +110,16 @@ impl<I: ImageCore> MainWindowParts<I> {
         let playback_bar = panel("playback-bar", Some(BAR_HEIGHT));
         let side_pane_panel = panel("side-pane", None);
         let other_section = panel("other-section", None);
-        let library = cx.new(|cx| LibrarySection {
-            grid,
-            side_pane,
-            collapse: Rc::default(),
-            title: cx.focus_handle(),
-            theme,
+        let library = cx.new(|cx| {
+            let collapse = Rc::<RefCell<HeaderCollapse>>::default();
+            let scrolled = collapse.clone();
+            cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, cx| {
+                if scrolled.borrow_mut().update(event.0).is_some() {
+                    cx.notify();
+                }
+            })
+            .detach();
+            LibrarySection { grid, side_pane, collapse, title: cx.focus_handle(), theme }
         });
         Self {
             side_pane_open: false,

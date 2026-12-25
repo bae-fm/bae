@@ -15,6 +15,8 @@ const DETAIL_GAP: f32 = 16.;
 async fn panel_stays_at_the_top_of_its_row_as_it_opens_and_closes(_cx: &mut TestAppContext) {
     const CARD: &str = "album-card-album-1-";
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
+    // More tracks than the view has room for, so the panel is taller than what shows of the grid.
+    fixture.list_tracks(16);
     fixture.allow_motion();
     let top = fixture.bounds(CARD).expect("the card is in view").bottom() + px(DETAIL_GAP);
     fixture.click_to_first_draw(CARD);
@@ -23,6 +25,8 @@ async fn panel_stays_at_the_top_of_its_row_as_it_opens_and_closes(_cx: &mut Test
     assert!((panel.origin.y - top).abs() <= px(1.), "the panel is at {}", panel.origin.y);
     let frames = fixture.motion();
     let open = frames.last().expect("the spring has frames");
+    let height = open.detail.expect("the panel is open").height;
+    assert!(height > open.view_height, "{height} fits in the view of {}", open.view_height);
     holds(frame_checks::detail_stays(&frames, &opening, open));
     fixture.click_to_first_draw(CARD);
     let first = fixture.shown();

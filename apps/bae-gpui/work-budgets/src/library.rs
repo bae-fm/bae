@@ -49,3 +49,13 @@ pub fn scroll_under_collapsed_heading() -> WorkBudget {
             "the collapsed heading stays as it is",
         )
 }
+
+/// A press that closes the album detail on a grid scrolled past the Library's heading, which the
+/// close opens again, at 60 Hz.
+pub fn spring_closing_under_heading_budget() -> WorkBudget {
+    WorkBudget::discrete("Close a scrolled detail under the Library's heading").allow_draws(
+        48,
+        "the press, a draw on each frame of the spring, and the heading's own draw after each \
+         frame on which it moves, which a test's window makes at once",
+    )
+}

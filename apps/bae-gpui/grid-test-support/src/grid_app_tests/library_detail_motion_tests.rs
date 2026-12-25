@@ -81,6 +81,7 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         holds(frame_checks::held_card_stays(&frames, opened, &before, after));
         let shares = shares(BridgeAlbumGridSpring::Grid, frames.len());
         holds(frame_checks::cards_follow_path(&frames, &before, after, &shares));
+        holds(frame_checks::rows_follow_detail(&frames));
         // In the last row of the view the detail opens below the view, and the
         // grid draws none of it.
         if detail_in_view(after) {
@@ -107,10 +108,11 @@ async fn opens_switches_and_closes(size: (f32, f32), place: Place, row: Row) {
         assert!(after.detail.is_none() && after.closing.is_none());
         holds(frame_checks::cards_in_own_rows(&frames));
         holds(frame_checks::held_card_stays(&frames, beside, &before, after));
+        holds(frame_checks::rows_follow_detail(&frames));
         // In the last row at the end of the list the detail stands below the
         // view, and closes unseen.
         if detail_in_view(&before) {
-            holds(frame_checks::detail_moves_its_height(&frames, f64::from(DETAIL_HEIGHT)));
+            holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
         }
     });
     fixture.finish();

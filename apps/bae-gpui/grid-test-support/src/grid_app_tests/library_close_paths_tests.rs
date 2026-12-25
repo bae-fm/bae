@@ -23,6 +23,7 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
         assert_eq!(fixture.open_album(), None);
         let frames = fixture.motion();
         holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
+        holds(frame_checks::rows_follow_detail(&frames));
         assert_eq!(frames.last().expect("the spring has frames").closing, None);
     });
     // The button had the focus, which went back to the card: Space opens it.

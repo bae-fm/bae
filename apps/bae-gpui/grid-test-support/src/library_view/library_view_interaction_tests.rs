@@ -225,3 +225,19 @@ async fn a_screen_reader_reads_the_heading_then_the_view(cx: &mut TestAppContext
     assert_eq!(checkbox["aria"]["toggled"], "True", "the second stop of Tab is Group by artist");
     stage.close();
 }
+
+/// Opening another album of the same row while one is open points the album's page at it.
+#[gpui::test]
+async fn another_album_of_the_same_row_is_the_one_read(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    assert_eq!(stage.middle("album-card-album-40-").y, stage.middle("album-card-album-39-").y);
+    stage.click_opening("album-card-album-40-");
+    stage.answer_album_page(40);
+
+    stage.click_opening("album-card-album-39-");
+    stage.answer_album_page(39);
+
+    let asked = stage.calls("subscribe_album_head.set_id");
+    assert_eq!(asked.last().map(String::as_str), Some(r#""album-39""#), "{asked:?}");
+    stage.close();
+}

@@ -2,13 +2,28 @@
 //! new one opens under the clicked card, on one spring.
 
 use bae_gpui_bae_kit::frame_checks;
-use gpui::{px, Pixels, TestAppContext};
+use gpui::{px, Bounds, Pixels, TestAppContext};
 
 use crate::{
     grid_fixture::{height_of, opening_budget, spring_opening_budget, Albums, GridFixture},
     grid_motion_frame::holds,
     test_detail::DETAIL_HEIGHT,
 };
+
+/// Fail unless the opening detail, at `detail` in each of `frames`, stands as far under the
+/// clicked card, at `card`, as in the last of them.
+#[track_caller]
+fn stays_as_far_under(frames: &[Vec<Option<Bounds<Pixels>>>], card: usize, detail: usize) {
+    let distance = |frame: &Vec<Option<Bounds<Pixels>>>| {
+        let card = frame[card].expect("the clicked card is in view");
+        frame[detail].expect("the detail opens").origin.y - card.bottom()
+    };
+    let rest = distance(frames.last().expect("the spring has frames"));
+    for (number, frame) in frames.iter().enumerate() {
+        let under = distance(frame);
+        assert!((under - rest).abs() <= px(1.), "frame {number}: {under} under, not {rest}");
+    }
+}
 
 #[gpui::test]
 async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) {
@@ -22,6 +37,9 @@ async fn another_album_of_the_same_row_takes_the_slot(_cx: &mut TestAppContext) 
         let frames = fixture.motion();
         let after = frames.last().expect("the spring has frames");
         holds(frame_checks::detail_stays(&frames, &before, after));
+        // The clicked card and the one that had the detail open keep their places.
+        holds(frame_checks::held_card_stays(&frames, "album-card-album-2-", &before, after));
+        holds(frame_checks::held_card_stays(&frames, "album-card-album-1-", &before, after));
     });
     fixture.finish();
 }
@@ -38,8 +56,7 @@ async fn another_row_closes_the_old_detail_while_the_new_one_opens(_cx: &mut Tes
     fixture.within(budget, |fixture| {
         fixture.click_to_first_draw("album-card-album-1-");
         let controls = ["album-card-album-1-", "album-detail", "album-detail-closing"];
-        let heights =
-            |frame: &[Option<gpui::Bounds<Pixels>>]| (height_of(frame[1]), height_of(frame[2]));
+        let heights = |frame: &[Option<Bounds<Pixels>>]| (height_of(frame[1]), height_of(frame[2]));
         let first = fixture.covered(&controls);
         assert_eq!(heights(&first), (Pixels::ZERO, px(DETAIL_HEIGHT)));
         let frames = fixture.motion_frames(&controls);
@@ -53,6 +70,7 @@ async fn another_row_closes_the_old_detail_while_the_new_one_opens(_cx: &mut Tes
             on_the_way += usize::from(opened > Pixels::ZERO && closed > Pixels::ZERO);
         }
         assert!(on_the_way > 3, "{on_the_way} frames show both on their way");
+        stays_as_far_under(&frames, 0, 1);
         let last = frames.last().expect("the spring has frames");
         assert_eq!(
             (last[1].map(|bounds| bounds.size.height), last[2]),
@@ -77,9 +95,11 @@ async fn old_detail_above_the_view_closes_there_and_only_the_opening_shows(
     let before = fixture.bounds(clicked).expect("album 19 is in view");
     fixture.within(spring_opening_budget("Press a card far below the open one"), |fixture| {
         fixture.click_to_first_draw(clicked);
-        for frame in fixture.motion_frames(&[clicked, "album-detail-closing"]) {
-            assert_eq!(frame, [Some(before), None]);
+        let frames = fixture.motion_frames(&[clicked, "album-detail", "album-detail-closing"]);
+        for frame in &frames {
+            assert_eq!((frame[0], frame[2]), (Some(before), None));
         }
+        stays_as_far_under(&frames, 0, 1);
     });
     assert!(fixture.bounds("album-detail").is_some());
     fixture.finish();
