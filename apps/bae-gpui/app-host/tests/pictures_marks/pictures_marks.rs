@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     shot_elements::Role as ShotRole,
     view_work_counter::ViewWorkCounter,
-    Logo, LogoPose,
+    Logo, LogoPieces, LogoPose,
 };
 use bae_gpui_components::Artwork;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeImages, OwedAnswers};
@@ -23,8 +23,9 @@ use bae_gpui_services::desktop_motion::DesktopMotion;
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Pixels, Render, Role,
-    Styled, TestAppContext, Window, WindowAppearance, WindowHandle,
+    div, point, px, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement, Pixels,
+    Point, Render, Role, Styled, TestAppContext, VisualTestContext, Window, WindowAppearance,
+    WindowHandle,
 };
 
 use crate::{
@@ -393,20 +394,51 @@ fn the_word_is_behind() {
     assert_eq!(sheep.radians, word.radians);
 }
 
-#[test]
-fn rise_moves_up() {
+/// Where a 120 point logo at the window's corner paints its pieces `time` seconds into its
+/// motion, and the window's scale.
+fn logo_pieces(window: &mut VisualTestContext, time: f64) -> (LogoPieces, f32) {
+    let side = px(120.);
+    let bounds = Bounds::new(point(px(0.), px(0.)), Logo::size(side));
+    window
+        .update(|window, _| (Logo::pieces(bounds, side, Some(time), window), window.scale_factor()))
+}
+
+/// Where the word's transformation puts `from`, in device pixels.
+fn moved(pieces: &LogoPieces, from: Point<Pixels>, scale: f32) -> Point<Pixels> {
+    pieces.word_transformation.apply(from.map(|side| side * scale))
+}
+
+#[gpui::test]
+fn rise_moves_up(cx: &mut TestAppContext) {
     for (height, lift, delay) in PIECES {
         let pose = LogoPose::at(Some(delay + 3.), px(height), lift, delay);
         assert!((f32::from(pose.rise) + height * lift).abs() < 0.001);
     }
+    let window = cx.add_empty_window();
+    // Each piece has its full rise 3 seconds after its delay.
+    let (pieces, _) = logo_pieces(window, 3.);
+    assert!(pieces.sheep.center().y < pieces.sheep_rest.center().y);
+    let (pieces, scale) = logo_pieces(window, 5.);
+    let middle = pieces.word.center();
+    assert!(moved(&pieces, middle, scale).y < middle.y * scale);
 }
 
-#[test]
-fn tilt_turns_about_the_middle() {
+#[gpui::test]
+fn tilt_turns_about_the_middle(cx: &mut TestAppContext) {
     let left = LogoPose::at(Some(2.), px(29.), 0.15, 2.);
     let right = LogoPose::at(Some(5.65), px(29.), 0.15, 2.);
     assert!((left.radians.to_degrees() + 2.).abs() < 0.001);
     assert!((right.radians.to_degrees() - 2.).abs() < 0.001);
+
+    let (pieces, scale) = logo_pieces(cx.add_empty_window(), 5.65);
+    let word = pieces.word;
+    let middle = word.center();
+    let turned = moved(&pieces, middle, scale);
+    assert!(f32::from(turned.x - middle.x * scale).abs() < 0.001);
+    assert!(f32::from(turned.y - (middle.y + right.rise) * scale).abs() < 0.001);
+    let left_edge = moved(&pieces, point(word.left(), middle.y), scale);
+    let right_edge = moved(&pieces, point(word.right(), middle.y), scale);
+    assert!(right_edge.y > left_edge.y, "{right_edge:?} is not below {left_edge:?}");
 }
 
 struct LogoFixture {

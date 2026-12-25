@@ -92,7 +92,7 @@ pub use item::GpuiItem;
 pub use kept_measure::KeptMeasure;
 pub use key_step::{key_read, ArrowPress, KeyStep};
 pub use list_splice::{resize_run, splice_changed};
-pub use logo::Logo;
+pub use logo::{Logo, LogoPieces};
 pub use logo_motion::LogoPose;
 pub use measured_height::MeasuredHeight;
 pub use measured_leaf::leaf;

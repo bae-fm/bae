@@ -20,6 +20,18 @@ pub struct Logo {
     pub theme: GpuiTheme,
 }
 
+/// Where a logo paints its sheep and its word at one moment.
+pub struct LogoPieces {
+    /// The sheep's box while it holds still.
+    pub sheep_rest: Bounds<Pixels>,
+    /// The sheep's box, as far up as it has risen.
+    pub sheep: Bounds<Pixels>,
+    /// The box of the word's drawing before `word_transformation`.
+    pub word: Bounds<Pixels>,
+    /// Raises and tilts the word's drawing, in device pixels.
+    pub word_transformation: TransformationMatrix,
+}
+
 struct LogoEpoch(Instant);
 
 impl Global for LogoEpoch {}
@@ -92,6 +104,36 @@ impl Logo {
         size(side, side * SHEEP_ASPECT + gap + word_height)
     }
 
+    /// The pieces of a logo `side` wide with its box at `bounds`, `elapsed` seconds into its
+    /// motion, or at rest with no time.
+    pub fn pieces(
+        bounds: Bounds<Pixels>,
+        side: Pixels,
+        elapsed: Option<f64>,
+        window: &Window,
+    ) -> LogoPieces {
+        let sheep_height = side * SHEEP_ASPECT;
+        let word_width = Self::word_width(side);
+        let gap = px((f32::from(side) * 0.06).round());
+        let word_height = Self::size(side).height - sheep_height - gap;
+        let sheep_rest = Bounds::new(bounds.origin, size(side, sheep_height));
+        let rise = LogoPose::rise_at(elapsed, sheep_height, 0.04, 0.);
+        let word = fitted_word(
+            Bounds::new(
+                bounds.origin + point((side - word_width) / 2., sheep_height + gap),
+                size(word_width, word_height),
+            ),
+            window,
+        );
+        let pose = LogoPose::at(elapsed, word_height, 0.15, 2.);
+        LogoPieces {
+            sheep_rest,
+            sheep: Bounds::new(sheep_rest.origin + point(px(0.), rise), sheep_rest.size),
+            word,
+            word_transformation: centre_transform(word, pose, window.scale_factor()),
+        }
+    }
+
     /// The logo in a box of its own, which the view that holds it draws.
     pub fn element(self, id: ElementId, cx: &App) -> AnyElement {
         let box_size = Self::size(self.side);
@@ -107,21 +149,20 @@ impl Logo {
     /// the next frame, which draws the current view again.
     pub fn paint(self, id: ElementId, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
         let Logo { side, bob, glow, theme } = self;
-        let sheep_height = side * SHEEP_ASPECT;
-        let word_width = Self::word_width(side);
-        let gap = px((f32::from(side) * 0.06).round());
-        let word_height = Self::size(side).height - sheep_height - gap;
+        let animate = bob && !cx.reduce_motion();
+        let epoch = animate.then(|| {
+            if !cx.has_global::<LogoEpoch>() {
+                cx.set_global(LogoEpoch(cx.background_executor().now()));
+            }
+            cx.global::<LogoEpoch>().0
+        });
+        let elapsed = epoch.map(|epoch| (cx.background_executor().now() - epoch).as_secs_f64());
+        let pieces = Self::pieces(bounds, side, elapsed, window);
         let scale = window.scale_factor();
         let device_pixels =
             |side: Pixels| DevicePixels::from((f32::from(side) * scale).round() as i32);
         let glow_side = side * GLOW_WIDTH;
-        let word = fitted_word(
-            Bounds::new(
-                bounds.origin + point((side - word_width) / 2., sheep_height + gap),
-                size(word_width, word_height),
-            ),
-            window,
-        );
+        let word = pieces.word;
         let key = LogoRasterKey {
             sheep: device_pixels(side),
             word: word.size,
@@ -136,6 +177,7 @@ impl Logo {
         let image = cache.read(cx).sheep.clone();
         let word_mask = cache.read(cx).word.clone();
         if let Some(glow_image) = cache.read(cx).glow.clone() {
+            let sheep_height = pieces.sheep_rest.size.height;
             let origin = bounds.origin
                 + point((side - glow_side) / 2., sheep_height * GLOW_CENTRE - glow_side / 2.);
             let glow_bounds = Bounds::new(origin, size(glow_side, glow_side));
@@ -143,36 +185,25 @@ impl Logo {
                 .paint_image(glow_bounds, glow_bounds, Corners::default(), glow_image, 0, false)
                 .expect("the bundled logo's glow paints");
         }
-        let animate = bob && !cx.reduce_motion();
-        let epoch = animate.then(|| {
-            if !cx.has_global::<LogoEpoch>() {
-                cx.set_global(LogoEpoch(cx.background_executor().now()));
-            }
-            cx.global::<LogoEpoch>().0
-        });
         let word_color = if glow {
             theme.color(GpuiThemeColor::LOGO_WORD)
         } else {
             theme.color(GpuiThemeColor::TEXT_PRIMARY)
         };
-        let sheep = Bounds::new(bounds.origin, size(side, sheep_height));
         let clip = window.content_mask().bounds;
-        let sheep_visible = !sheep.intersect(&clip).is_empty();
+        let sheep_visible = !pieces.sheep_rest.intersect(&clip).is_empty();
         let word_visible = !word.intersect(&clip).is_empty();
         if animate && (sheep_visible || word_visible) {
             window.request_animation_frame();
         }
-        let elapsed = epoch.map(|epoch| (cx.background_executor().now() - epoch).as_secs_f64());
         if sheep_visible {
-            let rise = LogoPose::rise_at(elapsed, sheep_height, 0.04, 0.);
-            let bounds = Bounds::new(sheep.origin + point(px(0.), rise), sheep.size);
+            let sheep = pieces.sheep;
             window
-                .paint_image(bounds, bounds, Corners::default(), image, 0, false)
+                .paint_image(sheep, sheep, Corners::default(), image, 0, false)
                 .expect("the bundled logo paints");
         }
         if word_visible {
-            let pose = LogoPose::at(elapsed, word_height, 0.15, 2.);
-            let transformation = centre_transform(word, pose, scale);
+            let transformation = pieces.word_transformation;
             if glow {
                 let edge = TransformationMatrix::unit()
                     .translate(point(px(1.), px(1.)).scale(scale))
