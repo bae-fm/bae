@@ -124,6 +124,31 @@ public final class KeyedSerialCommands<Key: Hashable> {
         }
         for turn in turns { await turn.value }
     }
+
+    /// A task that ends once the commands of `keys` asked for before it starts
+    /// have ended, and answers the keys of which one of those failed after
+    /// this call. A failure of a command asked for later is not among them.
+    public func newFailures(
+        of keys: Set<Key>,
+        counting unanswered: UnansweredCount?
+    ) -> Task<Set<Key>, Never> where Key: Sendable {
+        let before = keys.map { ($0, failures(of: [$0])) }
+        return Task { @MainActor in
+            let turns = before.compactMap { key, failed in
+                self.commands[key]
+                    .map { commands in
+                        commands.turn(counting: unanswered) {
+                            commands.failures == failed ? nil : key
+                        }
+                    }
+            }
+            var failedSince: Set<Key> = []
+            for turn in turns {
+                if let key = await turn.value { failedSince.insert(key) }
+            }
+            return failedSince
+        }
+    }
 }
 
 /// Commands sent one at a time, in the order the person asked for them. A

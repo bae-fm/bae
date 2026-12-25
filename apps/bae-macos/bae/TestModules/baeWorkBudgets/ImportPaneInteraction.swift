@@ -282,4 +282,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of one folder's title, which stopped a selection's
     /// command that the other folder's *Import* waited behind.
     case refuseImportOverStoppedSelectionTitle
+    /// Core's answer to a title, after which a *Clear metadata* pressed before
+    /// core refused a dropped cover is sent.
+    case writeClearBeforeRefusedCover
+    /// The same for the *Clear metadata* of the folder's row.
+    case writeListClearBeforeRefusedCover
 }

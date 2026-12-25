@@ -9,6 +9,7 @@ bae_swift_test_library(
         "ImportPaneFolderTests.swift",
         "ImportPaneLookupTests.swift",
         "ImportPaneLookupTests+Cover.swift",
+        "ImportPaneLookupTests+DroppedCovers.swift",
         "ImportPaneLookupTests+LabelRows.swift",
         "ImportPaneLookupTests+LaterEdits.swift",
         "ImportPaneLookupTests+LeftFolders.swift",

@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import Foundation
+import os.log
+
+private let importerLogger = Logger.bae("Importer")
 
 /// Import-flow operations: watched-folder management, scan, identify,
 /// candidate search, signal dismissal, file-tag shot, and commit.
@@ -467,7 +470,6 @@ extension Importer {
         _ write:
             @escaping @MainActor () async throws -> BridgePaneOutcome
     ) async throws -> BridgePaneOutcome? {
-        let refusedCovers = coverWrites.failures(of: [candidateKey])
         let covers = coversAnswered(for: [candidateKey])
         let stored = await endEditing(candidateKey)
         let writes = draftWrites[candidateKey]
@@ -481,12 +483,18 @@ extension Importer {
                 counting: unanswered,
                 refusal: BridgePaneOutcome?.some(.failed)
             ) { () -> BridgePaneOutcome? in
-                guard await stored.value == .stored else { return nil }
-                await covers.value
-                guard
-                    self.coverWrites.failures(of: [candidateKey])
-                        == refusedCovers
-                else { return nil }
+                guard await stored.value == .stored else {
+                    importerLogger.warning(
+                        "core refused the text or an earlier write of \(bridgeCandidateKeyText(candidateKey: candidateKey)), so the write after it is not sent"
+                    )
+                    return nil
+                }
+                guard await covers.value.isEmpty else {
+                    importerLogger.warning(
+                        "core refused an earlier cover of \(bridgeCandidateKeyText(candidateKey: candidateKey)), so the write after it is not sent"
+                    )
+                    return nil
+                }
                 try Task.checkCancellation()
                 // In a task of its own: a cancel would drop the call to core
                 // while core goes on with the write.
@@ -501,17 +509,14 @@ extension Importer {
     }
 
     /// A task that ends once core has answered the covers of `candidateKeys`
-    /// asked for before this call. What replaces a folder's draft replaces its
-    /// cover too, so it reaches core after them.
+    /// asked for before this call, and answers the folders of which core
+    /// refused one of those after this call. What replaces a folder's draft
+    /// replaces its cover too, so it reaches core after them.
     @MainActor
     public func coversAnswered(
         for candidateKeys: Set<Data>
-    ) -> Task<Void, Never> {
-        let writes = coverWrites
-        let unanswered = unanswered
-        return Task { @MainActor in
-            await writes.ended(of: candidateKeys, counting: unanswered)
-        }
+    ) -> Task<Set<Data>, Never> {
+        coverWrites.newFailures(of: candidateKeys, counting: unanswered)
     }
 
     /// How many changes to the drafts and covers of `candidateKeys` core has
