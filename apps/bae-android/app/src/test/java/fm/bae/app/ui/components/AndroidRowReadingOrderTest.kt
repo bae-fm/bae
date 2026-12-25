@@ -15,8 +15,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(BaeRobolectricTestRunner::class)
+// In legacy graphics, Compose lists no node below the root for TalkBack, so the order read is the order of composition.
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class)
 class AndroidRowReadingOrderTest {
     @get:Rule
