@@ -134,18 +134,6 @@ extension WorkBudgets {
             ]
         ),
         exceptions(
-            of: .peoplePage(.approveDevice),
-            [
-                (
-                    "Add and Decline turn off while the approval runs, and then the sheet says that it adds the device",
-                    [
-                        "MacSettingsAddDevice": [.body: 2],
-                        "MacSettingsAddDeviceContent": [.body: 2],
-                    ]
-                )
-            ]
-        ),
-        exceptions(
             of: .peoplePage(.openAddDevice),
             [
                 (

@@ -117,7 +117,7 @@ extension ShotScene {
                         MacSettingsAddDeviceContent(
                             phase: .started(.init(addingDevice)),
                             face: .code,
-                            busy: false,
+                            busy: { false },
                             error: nil,
                             onApprove: {},
                             onDecline: {},
@@ -142,7 +142,7 @@ extension ShotScene {
                                 deviceName: "Tablet",
                                 confirmation: "412 778"
                             ),
-                            busy: false,
+                            busy: { false },
                             error: nil,
                             onApprove: {},
                             onDecline: {},
@@ -165,7 +165,7 @@ extension ShotScene {
                         MacSettingsAddDeviceContent(
                             phase: .started(.init(addingDevice)),
                             face: .added(name: "Tablet"),
-                            busy: false,
+                            busy: { false },
                             error: nil,
                             onApprove: {},
                             onDecline: {},
@@ -187,7 +187,7 @@ extension ShotScene {
                         MacSettingsAddDeviceContent(
                             phase: .started(.init(addingDevice)),
                             face: .expired,
-                            busy: false,
+                            busy: { false },
                             error: nil,
                             onApprove: {},
                             onDecline: {},

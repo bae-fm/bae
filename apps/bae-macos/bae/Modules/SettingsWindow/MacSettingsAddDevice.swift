@@ -37,9 +37,7 @@ public struct MacSettingsAddDevice: View {
         MacSettingsAddDeviceContent(
             phase: pairing.phase,
             face: pairing.face,
-            // Read only while Add and Decline show, so a decision that ends
-            // after the request has gone runs nothing again.
-            busy: pairing.face.isRequest && pairing.isDeciding,
+            busy: { pairing.isDeciding },
             error: pairing.decisionError,
             onApprove: {
                 pairing.decide(
@@ -75,7 +73,8 @@ struct MacSettingsAddDeviceContent: View {
 
     let phase: AddDevicePairing.Phase
     let face: AddDeviceFace
-    let busy: Bool
+    /// Whether a decision on the request runs, which Decline and Add read.
+    let busy: () -> Bool
     let error: DisplayError?
     let onApprove: () -> Void
     let onDecline: () -> Void
@@ -96,13 +95,11 @@ struct MacSettingsAddDeviceContent: View {
                         }
                     }
                 } footer: {
-                    MacSheetFooter {
-                        MacButton("Decline", action: onDecline)
-                            .disabled(busy)
-                        MacButton("Add", kind: .primary, action: onApprove)
-                            .keyboardShortcut(.defaultAction)
-                            .disabled(busy)
-                    }
+                    MacSettingsAddDeviceAnswers(
+                        busy: busy,
+                        onApprove: onApprove,
+                        onDecline: onDecline
+                    )
                 }
             }
             else {
@@ -156,5 +153,28 @@ struct MacSettingsAddDeviceContent: View {
                 MacNotice(error: error, look: .quiet)
             }
         }
+    }
+}
+
+/// Decline and Add under a new device's request, both off while a decision
+/// runs.
+private struct MacSettingsAddDeviceAnswers: View {
+    @CountsBody(MacSettingsAddDeviceAnswers.self)
+    private var countsBody
+
+    let busy: () -> Bool
+    let onApprove: () -> Void
+    let onDecline: () -> Void
+
+    var body: some View {
+        let off = busy()
+        MacSheetFooter {
+            MacButton("Decline", action: onDecline)
+                .disabled(off)
+            MacButton("Add", kind: .primary, action: onApprove)
+                .keyboardShortcut(.defaultAction)
+                .disabled(off)
+        }
+        .countsLayout(countsBody)
     }
 }
