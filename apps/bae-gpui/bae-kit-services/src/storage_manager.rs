@@ -197,6 +197,16 @@ enum IdsRead {
     },
 }
 
+/// Core's answer about the selected releases, or the lack of one.
+enum SelectionAnswer {
+    /// Core has not answered for the list's request and the selection. `sole` is the one
+    /// release the list held of these releases before the list's request changed.
+    Unanswered {
+        sole: Option<String>,
+    },
+    Answered(BridgeStorageSelection),
+}
+
 pub struct StorageManagerStore {
     reads: StorageManagerReads,
     unanswered: UnansweredCount,
@@ -209,7 +219,7 @@ pub struct StorageManagerStore {
     selected: BTreeSet<String>,
     picked: Option<Picked>,
     selection_identity: Rc<()>,
-    answer: Option<BridgeStorageSelection>,
+    answer: SelectionAnswer,
     selection_read: ScreenSubscription,
     selection_query: Option<StorageSelectionQuery>,
     ids_read: Option<IdsRead>,
@@ -233,7 +243,7 @@ impl StorageManagerStore {
             selected: BTreeSet::new(),
             picked: None,
             selection_identity: Rc::new(()),
-            answer: None,
+            answer: SelectionAnswer::Unanswered { sole: None },
             selection_read: ScreenSubscription::default(),
             selection_query: None,
             ids_read: None,
@@ -242,7 +252,10 @@ impl StorageManagerStore {
     }
 
     pub fn update(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
+        // The same releases stay selected, so the inspector stays on its release.
+        let sole = self.sole_release().map(str::to_owned);
         self.invalidate_selection();
+        self.answer = SelectionAnswer::Unanswered { sole };
         self.open_queues(cx);
         let queries = (self.reads.list)(request.clone());
         if let Some(list) = &self.list {
@@ -549,15 +562,26 @@ impl StorageManagerStore {
 
     /// Whether core has answered about the selection as it is now.
     pub fn selection_answered(&self) -> bool {
-        self.answer.is_some()
+        matches!(self.answer, SelectionAnswer::Answered(_))
     }
 
     pub fn held_selection(&self) -> Option<&BridgeHeldStorageSelection> {
-        self.answer.as_ref()?.held.as_ref()
+        match &self.answer {
+            SelectionAnswer::Answered(answer) => answer.held.as_ref(),
+            SelectionAnswer::Unanswered { .. } => None,
+        }
     }
 
+    /// The one selected release the list holds. After a new sort or search it is the last
+    /// answer's until core answers for the new list, while [`Self::held_selection`] has none
+    /// for an action to run over.
     pub fn sole_release(&self) -> Option<&str> {
-        Some(self.held_selection()?.sole.as_ref()?.release_id.as_str())
+        match &self.answer {
+            SelectionAnswer::Answered(answer) => {
+                Some(answer.held.as_ref()?.sole.as_ref()?.release_id.as_str())
+            }
+            SelectionAnswer::Unanswered { sole } => sole.as_deref(),
+        }
     }
 
     pub fn begin_action(&self, action: BridgeReleaseStorageAction) -> Option<PendingStorageAction> {
@@ -645,7 +669,7 @@ impl StorageManagerStore {
     fn invalidate_selection(&mut self) {
         self.ids_read = None;
         self.confirming = None;
-        self.answer = None;
+        self.answer = SelectionAnswer::Unanswered { sole: None };
         self.selection_identity = Rc::new(());
     }
 
@@ -670,7 +694,7 @@ impl StorageManagerStore {
                 Ok(()) => self.selection_read.expect_answer(&self.unanswered),
                 Err(error) => {
                     drop(self.selection_read.stop());
-                    self.answer = None;
+                    self.answer = SelectionAnswer::Unanswered { sole: None };
                     self.confirming = None;
                     (self.on_error)(error);
                 }
@@ -684,7 +708,10 @@ impl StorageManagerStore {
                 if answer.asked.len() == self.selected.len()
                     && answer.asked.iter().all(|id| self.selected.contains(id)) =>
             {
-                let changed = self.answer.as_ref() != Some(&answer);
+                let changed = !matches!(
+                    &self.answer,
+                    SelectionAnswer::Answered(last) if *last == answer
+                );
                 if let Some((pending, apply)) = self.confirming.take() {
                     if let Some(held) = answer.held.as_ref().filter(|held| {
                         pending.action.is_none_or(|action| held.actions.contains(&action))
@@ -699,13 +726,13 @@ impl StorageManagerStore {
                         }
                     }
                 }
-                self.answer = Some(answer);
+                self.answer = SelectionAnswer::Answered(answer);
                 return if changed { Delivery::Changed } else { Delivery::Unchanged };
             }
             Ok(_) => return Delivery::Stale,
             Err(error) => {
                 self.confirming = None;
-                self.answer = None;
+                self.answer = SelectionAnswer::Unanswered { sole: None };
                 (self.on_error)(error);
             }
         }

@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{theme::ThemeSpace, BridgeStorageFilter, BridgeStorageRow};
+use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_fake_core::Answers;
 use bae_gpui_storage_manager::GpuiStorageWindow;
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
@@ -9,7 +11,10 @@ use gpui::{
     ScrollDelta, ScrollEvent, TestAppContext,
 };
 
-use super::window_stage::{answered, id, rows, ListedRows, WindowStage};
+use super::{
+    inspector_window::details,
+    window_stage::{answered, id, rows, ListedRows, WindowStage},
+};
 
 /// Click the row of `album` with `modifiers`, handing on the selection's answer of
 /// `selected`, within a budget of `answers` separate visible answers.
@@ -26,9 +31,14 @@ fn click(
 /// The window with its inspector open.
 async fn inspecting() -> WindowStage {
     let mut stage = WindowStage::open().await;
+    show_inspector(&mut stage);
+    stage
+}
+
+/// Open the inspector of `stage`, which then reads each sole release selected.
+fn show_inspector(stage: &mut WindowStage) {
     stage.window.input("Show the inspector", |input| input.click("storage-inspector"));
     stage.inspecting = true;
-    stage
 }
 
 #[gpui::test]
@@ -477,6 +487,89 @@ async fn another_sort_drops_the_arrow_on_its_way(_cx: &mut TestAppContext) {
 
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
     stage.finish();
+}
+
+#[gpui::test]
+async fn another_sort_keeps_the_inspector_on_its_release_and_file(_cx: &mut TestAppContext) {
+    let mut stage = inspecting().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
+    pick_the_file_of_album_two(&mut stage);
+    let heading = stage.point_of("Artist");
+
+    ask_keeping_the_inspector(&mut stage, "Sort by the artist", |input| {
+        input.visual.simulate_click(heading, Modifiers::none())
+    });
+
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_search_keeps_the_inspector_on_a_release_it_still_lists(_cx: &mut TestAppContext) {
+    let answers: Answers = Arc::new(|request| match request.search.as_str() {
+        "2" => rows()[1..2].to_vec(),
+        _ => rows(),
+    });
+    let mut stage = WindowStage::answering(Some(answers)).await;
+    show_inspector(&mut stage);
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
+    pick_the_file_of_album_two(&mut stage);
+    stage.window.input("Put the caret in the Filter field", |input| input.click("storage-search"));
+
+    ask_keeping_the_inspector(&mut stage, "Type a digit", |input| input.type_text("2"));
+
+    assert_eq!(stage.shown_titles(), ["Album 02"]);
+    stage.finish();
+}
+
+/// Click the one file the inspector lists for Album 02 and hand on the file's details.
+fn pick_the_file_of_album_two(stage: &mut WindowStage) {
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Select a file")
+        .allow_draws(4, "GPUI draws the selection and then the file's details");
+    stage.window.counted(budget, |input| {
+        input.click("file:rel-row-2");
+        storage
+            .file_read()
+            .owe(Ok(KeyedDetailDelivery { id: Some(id(2)), value: Some(details(&id(2))) }));
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
+}
+
+/// Send `input`, which asks for another list that has Album 02, the selected release. The
+/// inspector keeps that release and its picked file while core owes the selection's answer and
+/// once it answers, and opens the release's read no second time.
+fn ask_keeping_the_inspector(
+    stage: &mut WindowStage,
+    label: &'static str,
+    input: impl FnOnce(&mut HarnessWindow),
+) {
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let opened = stage.calls("subscribe_storage_inspector.set_request");
+    let budget = WorkBudget::discrete(label)
+        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
+    stage.window.counted(budget, |window| {
+        input(window);
+        window.visual.run_until_parked();
+        while line.hand_on_next() {
+            window.visual.run_until_parked();
+        }
+        assert_shows_the_picked_file(window);
+        storage.selection_read().owe(Ok(answered(&[2])));
+    });
+    assert_shows_the_picked_file(&mut stage.window.input);
+    assert_eq!(stage.calls("subscribe_storage_inspector.set_request"), opened);
+}
+
+/// The inspector shows a release and a picked file's details.
+fn assert_shows_the_picked_file(window: &mut HarnessWindow) {
+    let painted = window.painted_words();
+    assert!(!painted.iter().any(|words| words == "Select a release"), "{painted:?}");
+    assert!(window.visual.debug_bounds("storage-file-close").is_some(), "{painted:?}");
 }
 
 /// The press comes before the window draws the release that arrived on top, so it lands on the
