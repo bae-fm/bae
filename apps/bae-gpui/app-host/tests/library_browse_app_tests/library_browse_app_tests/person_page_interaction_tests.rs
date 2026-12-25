@@ -82,11 +82,7 @@ fn a_persons_options_and_the_lists_count_are_on_the_right_in_english(cx: &mut Te
 fn see_all_shows_the_whole_list(cx: &mut TestAppContext) {
     let mut stage = albums_stage(cx);
     let lists = stage.calls("subscribe_people_list_view").len();
-    let see_all = stage.control(Role::Link, "See all");
-    stage.work.take();
-    stage.click_at(see_all, cx);
-    let budget = person_see_all("person-see-all");
-    budget.check(&stage.work.take()).unwrap();
+    stage.click_within(Role::Link, "See all", person_see_all("person-see-all"), cx);
     let words = stage.words();
     for word in ["Albums", "Person Name", "Album Title 4"] {
         assert!(words.iter().any(|painted| painted == word), "{word} is not in {words:?}");
