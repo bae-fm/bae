@@ -4,6 +4,16 @@ import BaeKit
     import AppKit
     import SwiftUI
 
+    /// Where each choice of a group is, which layout writes and the group's
+    /// radio buttons read when assistive technology asks. A view that keeps
+    /// it in `@State` does not run its body again for a write.
+    @MainActor
+    public final class ChoiceFrames<Choice: Hashable> {
+        public var byChoice: [Choice: CGRect] = [:]
+
+        public init() {}
+    }
+
     /// A control's radio group for assistive technology: one radio button for
     /// each choice, in the choice's frame, and the group itself, which reads
     /// `groupLabel` when it has one. It takes no clicks, so the control under

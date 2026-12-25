@@ -107,10 +107,9 @@ extension WorkBudgets {
         of: .leaving(.leaveImportPaneWhileSavingKey),
         [
             (
-                "The click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are, which places the radio buttons that assistive technology reads.",
+                "The click on Appearance opens that pane, whose Detail picker runs again once its sketches report where they are, which places the radio buttons that assistive technology reads.",
                 [
-                    "MacAccentPicker": [.body: 2],
-                    "MacPictureChoice": [.body: 2],
+                    "MacPictureChoice": [.body: 2]
                 ]
             )
         ]
@@ -120,10 +119,9 @@ extension WorkBudgets {
         of: .leaving(.leaveAutomationPaneWhileSaving),
         [
             (
-                "The click on Appearance opens that pane, whose accent and Detail pickers run again once their swatches and sketches report where they are, which places the radio buttons that assistive technology reads.",
+                "The click on Appearance opens that pane, whose Detail picker runs again once its sketches report where they are, which places the radio buttons that assistive technology reads.",
                 [
-                    "MacAccentPicker": [.body: 2],
-                    "MacPictureChoice": [.body: 2],
+                    "MacPictureChoice": [.body: 2]
                 ]
             )
         ]

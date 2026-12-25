@@ -43,14 +43,8 @@ public struct MacSegmentedControl: View {
     /// does, with the options at its start.
     var fillsWidth = false
 
-    /// The segment frames go from layout to the AppKit accessibility group.
-    @MainActor
-    private final class SegmentFrames {
-        var byID: [AnyHashable: CGRect] = [:]
-    }
-
     @State
-    private var frames = SegmentFrames()
+    private var frames = ChoiceFrames<AnyHashable>()
 
     private var keyboard = ChoiceKeyboard<AnyHashable>()
 
@@ -133,7 +127,7 @@ public struct MacSegmentedControl: View {
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.space))
                 } action: {
-                    frames.byID[id] = $0
+                    frames.byChoice[id] = $0
                 }
             }
         }
@@ -144,7 +138,7 @@ public struct MacSegmentedControl: View {
         .overlay {
             MacRadioGroupAccessibility(
                 labels: segments.map(\.label),
-                frameAt: { frames.byID[ids[$0]] },
+                frameAt: { frames.byChoice[ids[$0]] },
                 isSelected: segments.map(\.isSelected),
                 isEnabled: !off,
                 select: { segments[$0].choose() }

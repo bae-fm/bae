@@ -126,6 +126,32 @@ struct ChoiceArrowKeysTests {
         }
     }
 
+    /// A choice of a name of another width moves the discs.
+    @Test
+    func theAccentsRadioButtonsStayOnTheirDiscs() async throws {
+        let choices = Choices(ChoiceKind.accents.values)
+        try await withChoices(
+            .accents,
+            choices,
+            counter: ViewWorkCounter()
+        ) { window, host in
+            let before = try frames(of: kAXRadioButtonRole, in: window)
+            try await tab(in: window, host)
+            try await press(.rightArrow, in: window, host)
+            try choices.answer()
+            try await SnapshotTestSupport.settle(host)
+
+            let group = try #require(
+                try frames(of: kAXRadioGroupRole, in: window).first
+            )
+            let discs = try frames(of: kAXRadioButtonRole, in: window)
+            #expect(discs != before)
+            // The last disc ends the picker, to within the pixel grid.
+            let last = try #require(discs.last)
+            #expect(abs(last.maxX - group.maxX) < 1)
+        }
+    }
+
     /// The colour at `point` of `host`, from its top left, in `bitmap`.
     private func colour(
         _ bitmap: NSBitmapImageRep,
@@ -229,7 +255,7 @@ private enum ChoiceKind: CaseIterable {
                 "MacRadioMark": 2,
             ]
         case .pictures: ["MacPictureChoice": 2, "MacRadioMark": 2]
-        case .accents: ["MacAccentPicker": 3]
+        case .accents: ["MacAccentPicker": 2]
         }
     }
 }

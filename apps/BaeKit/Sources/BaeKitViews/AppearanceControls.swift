@@ -80,52 +80,49 @@ public struct AppearanceControls: View {
     }
 }
 
-/// The end of the Accent row: the chosen accent's name in secondary text, then
-/// a disc of each colour, the chosen one ringed.
-public struct MacAccentPicker: View {
-    @CountsBody(MacAccentPicker.self)
-    private var countsBody
+#if os(macOS)
+    /// The end of the Accent row: the chosen accent's name in secondary text, then
+    /// a disc of each colour, the chosen one ringed.
+    public struct MacAccentPicker: View {
+        @CountsBody(MacAccentPicker.self)
+        private var countsBody
 
-    let selected: AccentChoice
-    let onSelect: (AccentChoice) -> Void
+        let selected: AccentChoice
+        let onSelect: (AccentChoice) -> Void
 
-    /// Where each disc is, in the picker's own space, for the radio buttons
-    /// that assistive technology reads.
-    @State
-    private var frames: [AccentChoice: CGRect] = [:]
+        /// Where each disc is, in the picker's own space, for the radio buttons
+        /// that assistive technology reads.
+        @State
+        private var frames = ChoiceFrames<AccentChoice>()
 
-    #if os(macOS)
         private var keyboard = ChoiceKeyboard<AccentChoice>()
-    #endif
 
-    public init(
-        selected: AccentChoice,
-        onSelect: @escaping (AccentChoice) -> Void
-    ) {
-        self.selected = selected
-        self.onSelect = onSelect
-    }
+        public init(
+            selected: AccentChoice,
+            onSelect: @escaping (AccentChoice) -> Void
+        ) {
+            self.selected = selected
+            self.onSelect = onSelect
+        }
 
-    public var body: some View {
-        HStack(spacing: ThemeSpace.related + ThemeSpace.compact) {
-            Text(verbatim: selected.title)
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-            HStack(spacing: ThemeSpace.related) {
-                ForEach(
-                    Array(AccentChoice.allCases.enumerated()),
-                    id: \.element
-                ) { place, accent in
-                    swatch(place, accent)
+        public var body: some View {
+            HStack(spacing: ThemeSpace.related + ThemeSpace.compact) {
+                Text(verbatim: selected.title)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                HStack(spacing: ThemeSpace.related) {
+                    ForEach(
+                        Array(AccentChoice.allCases.enumerated()),
+                        id: \.element
+                    ) { place, accent in
+                        swatch(place, accent)
+                    }
                 }
             }
-        }
-        .coordinateSpace(.named(Self.space))
-        #if os(macOS)
-            // Assistive technology reads the swatches as the radio group
-            // they are, one radio button for each accent, each where its
-            // disc is.
+            .coordinateSpace(.named(Self.space))
+            // Assistive technology reads the swatches as the radio group they
+            // are, one radio button for each accent, each where its disc is.
             .accessibilityHidden(true)
             .overlay {
                 MacRadioGroupAccessibility(
@@ -135,47 +132,49 @@ public struct MacAccentPicker: View {
                         bundle: .baeKit
                     ),
                     labels: AccentChoice.allCases.map(\.title),
-                    frames: AccentChoice.allCases.map { frames[$0] },
-                    selectedIndex: selectedIndex,
+                    frameAt: { [frames] in
+                        frames.byChoice[AccentChoice.allCases[$0]]
+                    },
+                    isSelected: AccentChoice.allCases.map { $0 == selected },
                     select: { onSelect(AccentChoice.allCases[$0]) }
                 )
             }
-        #endif
-        .countsLayout(countsBody)
-    }
-
-    /// One accent's disc, ringed while it is the chosen one.
-    private func swatch(_ place: Int, _ accent: AccentChoice) -> some View {
-        let chosen = selected == accent
-        return Button {
-            onSelect(accent)
-        } label: {
-            Circle()
-                .fill(accent.colors.fill)
-                .frame(width: Self.swatchSize, height: Self.swatchSize)
-                .onGeometryChange(for: CGRect.self) {
-                    $0.frame(in: .named(Self.space))
-                } action: {
-                    frames[accent] = $0
-                }
-                .overlay {
-                    if chosen {
-                        // A gap of the surface, then the ring.
-                        Circle()
-                            .stroke(
-                                Theme.textPrimary,
-                                lineWidth: Self.ringWidth
-                            )
-                            .frame(
-                                width: Self.swatchSize + 2 * Self.ringOffset,
-                                height: Self.swatchSize + 2 * Self.ringOffset
-                            )
-                    }
-                }
-                // The press target runs past the disc, up to its neighbours.
-                .contentShape(Circle().inset(by: -ThemeSpace.compact / 2))
+            .countsLayout(countsBody)
         }
-        #if os(macOS)
+
+        /// One accent's disc, ringed while it is the chosen one.
+        private func swatch(_ place: Int, _ accent: AccentChoice) -> some View {
+            let chosen = selected == accent
+            return Button {
+                onSelect(accent)
+            } label: {
+                Circle()
+                    .fill(accent.colors.fill)
+                    .frame(width: Self.swatchSize, height: Self.swatchSize)
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .named(Self.space))
+                    } action: {
+                        frames.byChoice[accent] = $0
+                    }
+                    .overlay {
+                        if chosen {
+                            // A gap of the surface, then the ring.
+                            Circle()
+                                .stroke(
+                                    Theme.textPrimary,
+                                    lineWidth: Self.ringWidth
+                                )
+                                .frame(
+                                    width: Self.swatchSize + 2
+                                        * Self.ringOffset,
+                                    height: Self.swatchSize + 2
+                                        * Self.ringOffset
+                                )
+                        }
+                    }
+                    // The press target runs past the disc, up to its neighbours.
+                    .contentShape(Circle().inset(by: -ThemeSpace.compact / 2))
+            }
             .buttonStyle(PlainButtonLook())
             .focusable(false)
             .choiceKeys(
@@ -186,33 +185,20 @@ public struct MacAccentPicker: View {
                 cornerRadius: .infinity,
                 choose: { onSelect(AccentChoice.allCases[$0]) }
             )
-        #else
-            .buttonStyle(.accentPlain)
-        #endif
-        .accessibilityLabel(accent.title)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-        .help(accent.title)
-    }
-
-    #if os(macOS)
-        /// The chosen accent's place among the swatches.
-        private var selectedIndex: Int {
-            guard let index = AccentChoice.allCases.firstIndex(of: selected)
-            else {
-                preconditionFailure("every accent is one of the swatches")
-            }
-            return index
+            .accessibilityLabel(accent.title)
+            .accessibilityAddTraits(chosen ? .isSelected : [])
+            .help(accent.title)
         }
-    #endif
 
-    private nonisolated static let space = "accent-picker"
+        private nonisolated static let space = "accent-picker"
 
-    private static let swatchSize: CGFloat = 18
-    private static let ringWidth: CGFloat = 1.5
-    /// From a disc's edge to the middle of its ring: the 2 pt gap and half the
-    /// ring's own width.
-    private static let ringOffset: CGFloat = 2 + ringWidth / 2
-}
+        private static let swatchSize: CGFloat = 18
+        private static let ringWidth: CGFloat = 1.5
+        /// From a disc's edge to the middle of its ring: the 2 pt gap and half the
+        /// ring's own width.
+        private static let ringOffset: CGFloat = 2 + ringWidth / 2
+    }
+#endif
 
 extension AppearanceMode {
     /// The words Settings names this choice by.

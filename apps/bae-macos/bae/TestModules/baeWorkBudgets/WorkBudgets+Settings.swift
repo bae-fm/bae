@@ -20,7 +20,6 @@ extension WorkBudgets {
         openRenameLibraryExceptions,
         addSettingsSaveFormatExceptions,
         changeAlbumDetailExceptions,
-        changeSettingsAccentExceptions,
         changeSettingsMcpPortExceptions,
         changeSettingsSaveBitDepthExceptions,
         changeSettingsSaveBitrateExceptions,

@@ -5,10 +5,9 @@ extension WorkBudgets {
         of: .openAppearanceSettings,
         [
             (
-                "The accent and Detail controls redraw after their swatches and sketches report the positions of their radio buttons.",
+                "The Detail control redraws after its sketches report the positions of its radio buttons.",
                 [
-                    "MacAccentPicker": [.body: 2],
-                    "MacPictureChoice": [.body: 2],
+                    "MacPictureChoice": [.body: 2]
                 ]
             )
         ]
