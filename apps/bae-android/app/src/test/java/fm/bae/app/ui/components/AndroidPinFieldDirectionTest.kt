@@ -29,6 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Wider than the boxes. */
 private val FIELD_WIDTH = 320.dp
+private const val SETTLE_MILLIS = 1_000L
 
 /** A number reads from left to right in Arabic and Hebrew too. */
 @RunWith(BaeRobolectricTestRunner::class)
@@ -42,6 +43,7 @@ class AndroidPinFieldDirectionTest {
     @Test
     fun aPinReadsLeftToRightInARightToLeftLayout() {
         var rightToLeft by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TestTheme {
                 if (rightToLeft) {
@@ -66,5 +68,10 @@ class AndroidPinFieldDirectionTest {
         assertTrue(mirrored.sameAs(expected))
     }
 
-    private fun picture(): Bitmap = compose.runOnIdle { compose.activity.findViewById<View>(android.R.id.content).drawToBitmap() }
+    private fun picture(): Bitmap {
+        // The wait hands a change of direction to the recomposer, and the clock's step draws it.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(SETTLE_MILLIS)
+        return compose.runOnIdle { compose.activity.findViewById<View>(android.R.id.content).drawToBitmap() }
+    }
 }
