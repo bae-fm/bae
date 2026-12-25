@@ -151,17 +151,10 @@ final class AnswerWaits {
     #endif
 }
 
-/// The writes one request asked for, and the wait for their answers, which
-/// `EditingCommitCommands.answer(of:)` ends.
+/// The writes one request asked for, whose answers
+/// `EditingCommitCommands.answer(of:)` waits for.
 public struct SentEdits {
     fileprivate let answers: [WriteAnswer]
-    fileprivate let all: Task<CommitAnswer, Never>
-
-    @MainActor
-    fileprivate init(waitingFor answers: [WriteAnswer]) {
-        self.answers = answers
-        all = Task { await WriteAnswer.all(answers) }
-    }
 }
 
 /// Commits and unfocuses active fields, waiting for their writes rather than
@@ -174,9 +167,7 @@ public final class EditingCommitCommands {
     fileprivate let requests = PassthroughSubject<EditingCommitRequest, Never>()
 
     public func commitActiveEdits() async -> CommitAnswer {
-        let answers = request().latestAnswers
-        Self.waitAsCommand(for: answers)
-        return await WriteAnswer.all(answers)
+        await Self.answer(of: SentEdits(answers: request().latestAnswers))
     }
 
     /// Ask for the writes of the active field edits, without waiting for
@@ -187,7 +178,7 @@ public final class EditingCommitCommands {
     public func sendActiveEdits() -> SentEdits? {
         let request = request()
         guard request.hasWrites else { return nil }
-        return SentEdits(waitingFor: request.latestAnswers)
+        return SentEdits(answers: request.latestAnswers)
     }
 
     /// `sendActiveEdits` whose wait ends once core has answered the texts sent
@@ -196,7 +187,7 @@ public final class EditingCommitCommands {
     public func sendActiveTexts() -> SentEdits? {
         let request = request()
         guard request.hasWrites else { return nil }
-        return SentEdits(waitingFor: request.textAnswers)
+        return SentEdits(answers: request.textAnswers)
     }
 
     /// Waits for `edits`, what `sendActiveEdits` or `sendActiveTexts`
@@ -207,17 +198,11 @@ public final class EditingCommitCommands {
     /// A field may have sent its write before the command, as when it lost the
     /// focus, or later text may have replaced the command's write. While the
     /// command waits for such a write it does not count, and it counts again
-    /// from core's answer on, before this returns. `commitActiveEdits` counts
-    /// its command the same way.
+    /// from core's answer on, before this returns.
     public static func answer(of edits: SentEdits?) async -> CommitAnswer {
         guard let edits else { return .stored }
-        waitAsCommand(for: edits.answers)
-        return await edits.all.value
-    }
-
-    /// The command that runs now waits for `answers` from now on.
-    private static func waitAsCommand(for answers: [WriteAnswer]) {
-        for answer in answers { answer.waits.addCurrentCommand() }
+        for answer in edits.answers { answer.waits.addCurrentCommand() }
+        return await WriteAnswer.all(edits.answers)
     }
 
     private func request() -> EditingCommitRequest {
