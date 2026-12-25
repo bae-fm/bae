@@ -268,8 +268,6 @@ extension HostedScreen {
     struct LiftedRow {
         let list: UICollectionView
         let start: IndexPath
-        /// The row's place among the list's track rows as the drag lifted it.
-        let from: Int
     }
 
     /// UIKit exposes no touch for a long press. Ask the list's drag delegate
@@ -286,13 +284,12 @@ extension HostedScreen {
             throw NothingToDrive(description: "The list refused to lift \(row.label).")
         }
         _ = drag.collectionView(list, itemsForBeginning: DragSession(), at: start)
-        let from = try trackPlace(of: start, lifted: start, in: list)
-        return LiftedRow(list: list, start: start, from: from)
+        return LiftedRow(list: list, start: start)
     }
 
-    /// Sends the list's move handler the slot that `lifted` had as the drag
-    /// lifted it, and the layout's destination at `destination`. This
-    /// exercises SwiftUI's move handling without simulating a finger.
+    /// Moves the item where `lifted` started to the layout's destination at
+    /// `destination` with the list's interactive movement. This exercises
+    /// SwiftUI's move handling without simulating a finger.
     func dropRow(_ lifted: LiftedRow, on destination: HostedElement) throws {
         let list = lifted.list
         let target = centre(of: destination, in: list)
@@ -304,43 +301,18 @@ extension HostedScreen {
             withPosition: target
         )
         guard drop == end, lifted.start.section == drop.section,
-            let move = try longPress(of: destination).move
+            list.beginInteractiveMovementForItem(at: lifted.start)
         else {
             throw NothingToDrive(
                 description: "The list cannot move a row to \(destination.label)."
             )
         }
-        let to = try trackPlace(of: drop, lifted: lifted.start, in: list)
-        guard to >= 0 else {
-            throw NothingToDrive(description: "A move needs two track rows.")
-        }
-        move(IndexSet(integer: lifted.from), to > lifted.from ? to + 1 : to)
+        list.updateInteractiveMovementTargetPosition(target)
+        list.endInteractiveMovement()
     }
 
     private func centre(of item: HostedElement, in list: UICollectionView) -> CGPoint {
         list.convert(CGPoint(x: item.frame.midX, y: item.frame.midY), from: nil)
-    }
-
-    /// The place of `item` among the track rows of the section that `lifted`
-    /// is in. A playlist's scrolling header occupies a cell before its tracks.
-    /// SwiftUI numbers the tracks from zero and inserts before an index.
-    private func trackPlace(
-        of item: IndexPath,
-        lifted: IndexPath,
-        in list: UICollectionView
-    ) throws -> Int {
-        let section = list.indexPathsForVisibleItems.filter { $0.section == lifted.section }
-            .sorted()
-        guard section.first?.item == 0,
-            let first = section.first(where: {
-                $0 == lifted || list.dataSource?.collectionView?(list, canMoveItemAt: $0) == true
-            })
-        else {
-            throw NothingToDrive(
-                description: "The move needs the start of the track list on screen."
-            )
-        }
-        return item.item - first.item
     }
 
     /// Returns at the next idle of the main run loop, once it has run
