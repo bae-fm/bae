@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeStorageFilter, BridgeStorageRow};
+use bae_gpui_bae_kit::{theme::ThemeSpace, BridgeStorageFilter, BridgeStorageRow};
 use bae_gpui_fake_core::Answers;
+use bae_gpui_storage_manager::GpuiStorageWindow;
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
 use gpui::{
     Bounds, InputEvent, KeyDownEvent, Keystroke, Modifiers, MouseButton, MouseDownEvent, Pixels,
@@ -718,6 +719,21 @@ async fn the_menu_key_scrolls_to_the_picked_row_and_opens_its_menu(_cx: &mut Tes
     assert_eq!(stage.selected_rows(), [0]);
     assert_menu_under(&mut stage, row);
     assert_eq!(selected(&stage), format!("[{:?}]", id(0)));
+    close_menu(stage);
+}
+
+#[gpui::test]
+async fn the_menu_key_opens_the_menu_at_the_right_from_right_to_left(_cx: &mut TestAppContext) {
+    let mut stage = WindowStage::opening_in("he", None, None, &[]).await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
+
+    menu_key(&mut stage);
+
+    // The menu starts at the row's leading edge, its right one, past the window's inset around
+    // the table and the menu's own inset in the row.
+    let face = stage.window.input.visual.debug_bounds("menu-face-0").expect("the menu is open");
+    let inset = ThemeSpace::RELATED + ThemeSpace::LINE + ThemeSpace::EDGE;
+    assert_eq!(face.right(), GpuiStorageWindow::content_size().width - inset);
     close_menu(stage);
 }
 

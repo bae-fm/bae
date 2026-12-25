@@ -42,7 +42,7 @@ use gpui::{
 use super::inspector_window::{file, inspector};
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    test_strings::english,
+    test_strings::strings_in,
 };
 use bae_gpui_work_budgets::WorkBudget;
 
@@ -187,11 +187,21 @@ impl WindowStage {
 
     /// The window over a store that an earlier window left the releases `selected` in, whose
     /// first count read fails with `failure`.
+    pub(super) async fn opening(
+        answers: Option<Answers>,
+        failure: Option<BridgeError>,
+        selected: &[usize],
+    ) -> Self {
+        Self::opening_in("en-US", answers, failure, selected).await
+    }
+
+    /// [`Self::opening`] with the app's strings in `language`.
     #[expect(
         clippy::disallowed_methods,
         reason = "the test uses a temporary device preferences directory"
     )]
-    pub(super) async fn opening(
+    pub(super) async fn opening_in(
+        language: &'static str,
         answers: Option<Answers>,
         failure: Option<BridgeError>,
         selected: &[usize],
@@ -201,7 +211,7 @@ impl WindowStage {
             move |window, cx| {
                 focus::bind_keys(cx);
                 let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-                let strings = english().into_entity(cx);
+                let strings = strings_in(language).into_entity(cx);
                 let alert = cx.new(AppErrorAlert::new);
                 let id = window.window_handle().window_id();
                 alert.update(cx, |alert, cx| alert.place_pending(id, cx));
@@ -264,7 +274,7 @@ impl WindowStage {
             .update(|cx| {
                 view.update(cx, |view, window, cx| {
                     let ui = cx.new(|cx| UiStore::new(alerted.clone(), cx));
-                    let strings = english().into_entity(cx);
+                    let strings = strings_in(language).into_entity(cx);
                     let shown_in = window.window_handle().window_id();
                     let failed = storage_list_failed(&ui, &strings, &alerted, shown_in, cx);
                     let manager = cx.new(|_| {

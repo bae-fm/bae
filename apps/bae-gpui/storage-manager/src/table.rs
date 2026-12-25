@@ -500,11 +500,15 @@ impl<H: ImageCore> GpuiTable<H> {
         let top = ROW_HEIGHT * position as f32;
         let offset = base.offset().y.max(-top).min(view.size.height - top - ROW_HEIGHT);
         base.set_offset(point(base.offset().x, offset));
-        let at = view.origin + point(ThemeSpace::EDGE, top + ROW_HEIGHT + offset);
+        // The menu opens under the row, inset from each of its ends.
+        let row = Bounds::new(
+            view.origin + point(ThemeSpace::EDGE, top + offset),
+            size(view.size.width - ThemeSpace::EDGE * 2., ROW_HEIGHT),
+        );
         self.manager.update(cx, |manager, cx| manager.select_unless_selected(release.clone(), cx));
         let offer = self.selection_offer(cx);
         // A menu opened from the keyboard starts on its first line.
-        self.show_menu(release, offer, at, Some(0), window, cx);
+        self.show_menu(release, offer, MenuPlacement::Below(row), Some(0), window, cx);
     }
 
     /// The menu of the `drawn` row: on the selection when the row is in it, else on the row
@@ -534,16 +538,16 @@ impl<H: ImageCore> GpuiTable<H> {
                 offer
             }
         };
-        self.show_menu(id, offer, at, None, window, cx);
+        self.show_menu(id, offer, MenuPlacement::At(at), None, window, cx);
     }
 
-    /// Show the menu of the row of `clicked` with what `offer` gives, at `at`, on the line
+    /// Show the menu of the row of `clicked` with what `offer` gives, at `placement`, on the line
     /// `highlighted`.
     fn show_menu(
         &mut self,
         clicked: String,
         offer: MenuOffer,
-        at: Point<Pixels>,
+        placement: MenuPlacement,
         highlighted: Option<usize>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -551,12 +555,7 @@ impl<H: ImageCore> GpuiTable<H> {
         window.focus(&self.focus, cx);
         let waits = matches!(offer, MenuOffer::Reading);
         let entries = self.menu_lines(clicked.clone(), offer, cx);
-        let request = MenuRequest {
-            entries,
-            kind: MenuKind::Menu,
-            placement: MenuPlacement::At(at),
-            highlighted,
-        };
+        let request = MenuRequest { entries, kind: MenuKind::Menu, placement, highlighted };
         let menu = self.stack.update(cx, |stack, cx| stack.open_menu(request, window, cx));
         self.waiting_menu = menu.filter(|_| waits).map(|menu| (menu, clicked));
     }

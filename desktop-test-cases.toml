@@ -810,6 +810,12 @@ reason = "The Menu key and Shift+F10 open a row's menu on Windows and Linux, and
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_opens_the_menu_at_the_right_from_right_to_left",
+]
+reason = "Windows and Linux open a row's menu with the Menu key, and the Mac has no Menu key."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::a_language_change_keeps_what_the_filter_field_shows",
 ]
 reason = "A Mac app takes its language as it starts, and the Windows and Linux app draws its words again when the device's language changes."
