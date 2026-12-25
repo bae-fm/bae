@@ -111,7 +111,7 @@ struct AlbumPageReadingTests {
                     _ = try await run.click(card: shown)
                     try await run.settled("\(left)'s reads to end")
                     for read in reads {
-                        #expect(app.line.handOn(read: read))
+                        try await run.handOn(read: read)
                     }
                     let id = try run.albumId(of: shown)
                     try await run.settled("\(shown)'s page to open") {
@@ -130,7 +130,7 @@ struct AlbumPageReadingTests {
 
                 _ = try await run.click(card: left)
                 try await run.settled("\(left)'s reads to be made again")
-                for read in reads { #expect(app.line.handOn(read: read)) }
+                for read in reads { try await run.handOn(read: read) }
                 let id = try run.albumId(of: left)
                 try await run.settled("\(left)'s page to open") {
                     run.showsDetail(of: id)
