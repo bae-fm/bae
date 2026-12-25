@@ -57,7 +57,7 @@
   // A Mac glyph (`set: 'mac'`) is the SF Symbol `name` (SF) at `size`, an icon role or a number of points, in `weight` where the app draws it in a weight the table names after a colon, or the weight its own entry is traced in. It takes the room of the frame SwiftUI lays the image out in at that size (SF's `frames`), the symbol where SwiftUI draws it in that frame, and its own box is the symbol's ink, as VoiceOver and the shots measure an image.
   // `frame` ([width, height] in points, null for the symbol's own), or `square` (the size both ways): the frame the app sets around the symbol, which is then its room, the symbol's own frame centred in it with its corner on a device pixel, as SwiftUI places it. `text`: the symbol sits in a run of text, as Text(Image) sets it, and takes its ink's room alone.
   // `laid`: another platform's entry for this symbol and size, in SF's `frames` form, in place of the Mac's (iosGlyph).
-  // `point: 'forward'` or `point: 'backward'` turns the `down` chevron to point that way (chevron.forward, chevron.backward). `button`: the glyph is a plain button by that name, whose box is the glyph's room, the symbol's frame at its size or the frame the caller sets, as a control's box is its layout box; `className` then styles the button. `label`: the glyph's name for a screen reader, as an image; without one, a screen reader skips it. `turn`: the degrees the glyph turns about its frame's centre, as SwiftUI's rotationEffect turns an image, with its room and box left as they are. Any other set draws the Material symbol (MSymbol).
+  // `point: 'forward'` or `point: 'backward'` turns the `down` chevron to point that way (chevron.forward, chevron.backward). `button`: the glyph is a plain button by that name, whose box is the glyph's room, the symbol's frame at its size or the frame the caller sets, as a control's box is its layout box; `className` then styles the button, and `off` turns it off. `label`: the glyph's name for a screen reader, as an image; without one, a screen reader skips it. `turn`: the degrees the glyph turns about its frame's centre, as SwiftUI's rotationEffect turns an image, with its room and box left as they are. Any other set draws the Material symbol (MSymbol).
   // A Windows and Linux glyph (`set: 'gpui'`) is the Material Symbol that GPUI_SYMBOL names for the Mac glyph `name` (gpuiGlyph).
   function Glyph(props) {
     var turned = props.point === 'forward' || props.point === 'backward';
@@ -113,7 +113,7 @@
     var paint = props.text ? null : { position: 'absolute', left: edge(drawn[0], room[0]) - at.left, top: edge(drawn[1], room[1]) - at.top, width: onLayoutGrid((drawn[2] - drawn[0]) * k), height: onLayoutGrid((drawn[3] - drawn[1]) * k), overflow: 'visible' };
     var svg = function (attrs) { return h('svg', Object.assign({ viewBox: view, fill: 'currentColor', 'aria-hidden': true }, attrs), path); };
     var named = props.label ? { role: 'img', 'aria-label': props.label } : { 'aria-hidden': true };
-    if (props.button) return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-glyph-button', props.className), 'aria-label': props.button, title: props.button, style: Object.assign({ margin: margin }, size) },
+    if (props.button) return h('button', { type: 'button', disabled: props.off || null, className: cx('bae-plainbtn', 'bae-glyph-button', props.className), 'aria-label': props.button, title: props.button, style: Object.assign({ margin: margin }, size) },
       svg({ style: Object.assign({}, paint || size, turn) }));
     if (props.text) return h('svg', Object.assign({ viewBox: view, className: cx('bae-glyph', props.className), fill: 'currentColor', style: Object.assign({ margin: margin }, size, turn) }, named), path);
     return h('span', Object.assign({ className: cx('bae-glyph', props.className), style: Object.assign({ margin: margin }, size) }, named), svg({ style: Object.assign({}, paint, turn) }));
@@ -129,7 +129,7 @@
     warning: 'error', info: 'info', checkcircle: 'check_circle', minimize: 'remove', maximize: 'crop_square', restore: 'content_copy' };
   // The glyphs drawn in a circle, which take icon-gpui-circle-scale.
   var GPUI_CIRCLED = { warning: true, info: true, checkcircle: true, globe: true, xcircle: true, removefill: true, clock: true };
-  // A Windows and Linux glyph: the Material Symbol for the Mac glyph `name` (`point` turns `down` as on the Mac), in a square box icon-gpui-scale times the Mac glyph's `size` (an icon role or a number of points), or icon-gpui-circle-scale times it for a glyph in a circle, so it looks as large as the Mac's. `button`, `label`, `turn` and `className` work as on the Mac. `weight`, `frame`, `square` and `text` say how SwiftUI lays an SF Symbol out; the app lays each symbol out in its own box, so they change nothing here.
+  // A Windows and Linux glyph: the Material Symbol for the Mac glyph `name` (`point` turns `down` as on the Mac), in a square box icon-gpui-scale times the Mac glyph's `size` (an icon role or a number of points), or icon-gpui-circle-scale times it for a glyph in a circle, so it looks as large as the Mac's. `button`, `off`, `label`, `turn` and `className` work as on the Mac. `weight`, `frame`, `square` and `text` say how SwiftUI lays an SF Symbol out; the app lays each symbol out in its own box, so they change nothing here.
   function gpuiGlyph(props) {
     var mac = props.point != null ? props.point : props.name;
     var name = GPUI_SYMBOL[mac];
@@ -140,7 +140,7 @@
     var turn = props.turn == null ? null : { transform: 'rotate(' + props.turn + 'deg)' };
     var named = props.label ? { role: 'img', 'aria-label': props.label } : { 'aria-hidden': true };
     var svg = function (attrs) { return h('svg', Object.assign({ viewBox: drawing.viewBox, fill: 'currentColor', style: Object.assign({ width: side, height: side, flex: 'none' }, turn) }, attrs), symbolPaths(drawing)); };
-    if (props.button) return h('button', { type: 'button', className: cx('bae-plainbtn', 'bae-glyph-button', props.className), 'aria-label': props.button, title: props.button }, svg({ className: 'bae-glyph', 'aria-hidden': true }));
+    if (props.button) return h('button', { type: 'button', disabled: props.off || null, className: cx('bae-plainbtn', 'bae-glyph-button', props.className), 'aria-label': props.button, title: props.button }, svg({ className: 'bae-glyph', 'aria-hidden': true }));
     return svg(Object.assign({ className: cx('bae-glyph', props.className) }, named));
   }
   function thousandths(v) { return Math.round(v * 1000) / 1000; }

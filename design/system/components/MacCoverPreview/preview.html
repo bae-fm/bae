@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Album page" height=1500 -->
+<!-- @dsCard section="macOS" group="Album page" height=1875 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacCoverPreview</title></head>
@@ -13,6 +13,7 @@
     N('First', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 6 }))),
     N('Booklet spread', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours booklet', source: 'Your files', ratio: 2, position: 1, count: 6 }))),
     N('Saved cover', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 6, saved: true }))),
+    N('Lone picture', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { name: 'front.jpg', image: 'Low Tide Hours', source: 'Your files', position: 1, count: 1, saved: true }))),
     N('No picture', h('div', { style: { width: 400, padding: 'var(--space-section)', background: 'var(--well)', boxSizing: 'border-box' } }, h(B.MacCoverPreview, { empty: true })))));
 </script>
 </body>

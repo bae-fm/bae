@@ -17,12 +17,13 @@ use crate::{
     scenes::{component, preview, ComponentDraw},
 };
 
-pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
-    component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, w, cx)),
+pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
+    component("gpui.component.cover-preview.first", |w, cx| draw(ALBUM, false, 6, w, cx)),
     component("gpui.component.cover-preview.booklet-spread", |w, cx| {
-        draw("Low Tide Hours booklet", false, w, cx)
+        draw("Low Tide Hours booklet", false, 6, w, cx)
     }),
-    component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, w, cx)),
+    component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, 6, w, cx)),
+    component("gpui.component.cover-preview.lone-picture", |w, cx| draw(ALBUM, true, 1, w, cx)),
     component("gpui.component.cover-preview.no-picture", |_, cx| {
         let look = BaeShotLook::COMPONENT;
         let focus = cx.focus_handle();
@@ -30,7 +31,15 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 4] = [
     }),
 ];
 
-fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -> AnyElement {
+/// The preview of the first of `total` pictures, which has steps to its neighbours unless it is
+/// alone.
+fn draw(
+    picture: &'static str,
+    saved: bool,
+    total: u32,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
     let theme = look.theme();
     let strings = look.strings();
@@ -63,8 +72,8 @@ fn draw(picture: &'static str, saved: bool, window: &mut Window, cx: &mut App) -
         name: "front.jpg".into(),
         source: "Your files".into(),
         position: 0,
-        total: 6,
-        steps: Some(CoverSteps { previous: press.clone(), next: press.clone() }),
+        total,
+        steps: (total > 1).then(|| CoverSteps { previous: press.clone(), next: press.clone() }),
         use_cover: (!saved).then(|| press.clone()),
         view: press,
         theme,

@@ -4032,7 +4032,9 @@ picture is embedded in the release's audio files. For a catalog's picture, the
 error is the catalog's failure. On the Mac, Windows
 and Linux, Return saves the picture as *Use as cover* does, the left and right
 arrows show the pictures before and after the one in the preview, and browsing
-saves no cover. The arrows do nothing while a save runs. On Windows and Linux a
+saves no cover. The arrows do nothing while a save runs. The preview's
+*Previous image* and *Next image* buttons are off when the gallery has one
+picture. On Windows and Linux a
 press on a tile gives it the keyboard, which follows the arrows from tile to
 tile, each tile coming into view below the heading, and stays with the tile as it
 scrolls out of view, as the rows are regrouped and through a save that fails.
