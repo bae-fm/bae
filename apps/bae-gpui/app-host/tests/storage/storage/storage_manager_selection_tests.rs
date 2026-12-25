@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{theme::ThemeSpace, BridgeStorageFilter, BridgeStorageRow};
-use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_fake_core::Answers;
 use bae_gpui_storage_manager::GpuiStorageWindow;
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
@@ -12,7 +11,7 @@ use gpui::{
 };
 
 use super::{
-    inspector_window::details,
+    inspector_window::select_file,
     window_stage::{answered, id, rows, ListedRows, WindowStage},
 };
 
@@ -523,20 +522,8 @@ async fn a_search_keeps_the_inspector_on_a_release_it_still_lists(_cx: &mut Test
 
 /// Click the one file the inspector lists for Album 02 and hand on the file's details.
 fn pick_the_file_of_album_two(stage: &mut WindowStage) {
-    let storage = stage.storage.clone();
-    let line = stage.window.app.host.line.clone();
-    let budget = WorkBudget::discrete("Select a file")
-        .allow_draws(4, "GPUI draws the selection and then the file's details");
-    stage.window.counted(budget, |input| {
-        input.click("file:rel-row-2");
-        storage
-            .file_read()
-            .owe(Ok(KeyedDetailDelivery { id: Some(id(2)), value: Some(details(&id(2))) }));
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
-    });
+    let click = |input: &mut HarnessWindow| input.click("file:rel-row-2");
+    select_file(&mut stage.window, &stage.storage, "Select a file", click, &id(2));
 }
 
 /// Send `input`, which asks for another list that has Album 02, the selected release. The
@@ -547,19 +534,15 @@ fn ask_keeping_the_inspector(
     label: &'static str,
     input: impl FnOnce(&mut HarnessWindow),
 ) {
-    let storage = stage.storage.clone();
     let line = stage.window.app.host.line.clone();
     let opened = stage.calls("subscribe_storage_inspector.set_request");
-    let budget = WorkBudget::discrete(label)
-        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
-    stage.window.counted(budget, |window| {
+    stage.ask_answering(label, &[2], |window| {
         input(window);
         window.visual.run_until_parked();
         while line.hand_on_next() {
             window.visual.run_until_parked();
         }
         assert_shows_the_picked_file(window);
-        storage.selection_read().owe(Ok(answered(&[2])));
     });
     assert_shows_the_picked_file(&mut stage.window.input);
     assert_eq!(stage.calls("subscribe_storage_inspector.set_request"), opened);

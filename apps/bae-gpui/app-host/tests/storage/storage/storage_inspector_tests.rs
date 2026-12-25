@@ -12,8 +12,8 @@ use bae_gpui_work_budgets::{WorkBudget, GLIDE_AT_60_HZ_DRAWS};
 use gpui::TestAppContext;
 
 use super::inspector_window::{
-    details, export, file, inspector, move_failed, pin, push_share, sending, upload, InspectorTest,
-    RELEASE,
+    details, export, file, inspector, move_failed, pin, push_share, select_file, sending, upload,
+    InspectorTest, RELEASE,
 };
 
 /// A waiting file's help tag says why it waits, which its row's name leaves out. A stopped
@@ -115,25 +115,14 @@ async fn a_pushed_share_renders_that_ring_alone(_cx: &mut TestAppContext) {
     test.finish();
 }
 
-/// Do `act`, which selects the file `id`, and hand on that file's details.
+/// [`select_file`] in the window of `test`.
 fn select(
     test: &mut InspectorTest,
     label: &'static str,
     act: impl FnOnce(&mut HarnessWindow),
     id: &str,
 ) {
-    let (line, storage) = (test.view.app.host.line.clone(), test.storage.clone());
-    let answer = Ok(KeyedDetailDelivery { id: Some(id.into()), value: Some(details(id)) });
-    let budget = WorkBudget::discrete(label)
-        .allow_draws(4, "GPUI draws the selection and then the file's details");
-    test.view.counted(budget, |input| {
-        act(input);
-        storage.file_read().owe(answer);
-        input.visual.run_until_parked();
-        while line.hand_on_next() {
-            input.visual.run_until_parked();
-        }
-    });
+    select_file(&mut test.view, &test.storage, label, act, id);
 }
 
 /// The names of the file rows the window shows picked. The read activates the window's

@@ -3,6 +3,7 @@
 
 use std::{collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeFile, BridgeFileKind,
@@ -308,6 +309,29 @@ pub(super) fn sending(id: &str) -> BridgeStorageInspectorFile {
         }),
         ..file(id)
     }
+}
+
+/// Do `act`, which selects the file `id` in the inspector of `view`, and hand on that file's
+/// details.
+pub(super) fn select_file<View: Render>(
+    view: &mut ComponentWindow<View>,
+    storage: &FakeStorage,
+    label: &'static str,
+    act: impl FnOnce(&mut HarnessWindow),
+    id: &str,
+) {
+    let line = view.app.host.line.clone();
+    let answer = Ok(KeyedDetailDelivery { id: Some(id.into()), value: Some(details(id)) });
+    let budget = WorkBudget::discrete(label)
+        .allow_draws(4, "GPUI draws the selection and then the file's details");
+    view.counted(budget, |input| {
+        act(input);
+        storage.file_read().owe(answer);
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+    });
 }
 
 /// The details the file read answers for the file `id`.

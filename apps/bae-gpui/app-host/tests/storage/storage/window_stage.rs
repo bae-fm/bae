@@ -509,6 +509,16 @@ impl WindowStage {
         label: &'static str,
         input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
     ) {
+        self.ask_answering(label, &[], input);
+    }
+
+    /// [`Self::ask`], where core's answer of the selection has the releases `selected`.
+    pub(super) fn ask_answering(
+        &mut self,
+        label: &'static str,
+        selected: &[usize],
+        input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
+    ) {
         let storage = self.storage.clone();
         let budget = WorkBudget::discrete(label).allow_draws(
             5,
@@ -517,7 +527,7 @@ impl WindowStage {
         self.window.counted(budget, |window| {
             input(window);
             window.visual.run_until_parked();
-            storage.selection_read().owe(Ok(answered(&[])));
+            storage.selection_read().owe(Ok(answered(selected)));
         });
     }
 
