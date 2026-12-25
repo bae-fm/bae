@@ -1180,7 +1180,8 @@ command, the side pane, or the open album leaving the list, runs on the same
 spring. When the open album leaves the list, for any reason (deleted on this
 Mac or another device, merged, or filtered out), the detail closes on that
 spring and nothing stays selected: the grid reacts to the album leaving its
-rows, not to what removed it.
+rows, not to what removed it. When no album is left in the list, the view's
+*No albums* takes the grid's place at once, and no detail is left to close.
 
 On a Mac, a closing detail's buttons are turned off while it closes, so they
 take no click and no keyboard focus, and they look as they did.

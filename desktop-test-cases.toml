@@ -1583,6 +1583,12 @@ reason = "The Mac's album grid takes the keyboard in its scroll view and its car
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_leaves_the_list_tests.rs::the_last_albums_detail_closes_on_the_spring",
+]
+reason = "The Mac's library screen puts No albums in the grid's place as the last album leaves, so no detail is left to close. The GPUI test drives the grid without its library screen."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_read_that_answers_after_it_failed_shows_the_page_again",
 ]
 reason = "A read of the Mac's album page that fails after the page showed leaves the page on screen, so the Mac has no page to bring back, and Windows and Linux put the error in the page's place."
@@ -4995,7 +5001,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::albums_arriving_at_the_end_leave_the_rows_where_they_are",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::closing_an_album_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::the_open_album_leaving_keeps_the_way_back",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_leaves_the_list_tests.rs::the_last_albums_detail_closes_on_the_spring",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/placeholder_tests.rs::unread_places_show_placeholders",
     "apps/bae-gpui/grid-test-support/src/album_grid_tests/album_card_element_tests.rs::a_card_that_cannot_play_here_describes_why",
     "apps/bae-gpui/grid-test-support/src/library_view/library_mode_scroll_tests.rs::the_views_name_says_its_menu_closed",
