@@ -17,11 +17,11 @@ pub(super) fn element(editor: &TextEditor, cells: usize, window: &Window, cx: &A
     let error = editor.invalid();
     let danger = theme.color(GpuiThemeColor::DANGER);
     let next = value.len().min(cells - 1);
-    // A number reads from left to right in each language, and in a right-to-left translation the
-    // boxes stay together at the right edge.
-    let row = div().flex().layout_direction(LayoutDirection::LeftToRight).gap(ThemeSpace::RELATED);
+    // A number reads from left to right in each language.
+    let row = div().flex().layout_direction(LayoutDirection::LeftToRight);
+    // In a right-to-left translation the boxes stay together at the right edge.
     let row = row.when(editor.direction(cx).is_rtl(), Styled::justify_end);
-    row.children((0..cells).map(|index| {
+    row.gap(ThemeSpace::RELATED).children((0..cells).map(|index| {
         let marked = editor.is_focused(window) && index == next && !error;
         let face = if marked { theme.surfaces().field_hover } else { theme.surfaces().field };
         let cell = GpuiThemeTextStyle::FIGURE
