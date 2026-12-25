@@ -40,12 +40,16 @@ async fn reads_each_field(refused: bool) {
     form.finish();
 }
 
-#[gpui::test]
-async fn reads_each_field_with_its_label(_cx: &mut TestAppContext) {
-    reads_each_field(false).await;
-}
+mod reads_each_field_with_its_label_and_error {
+    use super::*;
 
-#[gpui::test]
-async fn reads_each_field_with_its_label_and_error(_cx: &mut TestAppContext) {
-    reads_each_field(true).await;
+    #[gpui::test]
+    async fn with_no_error(_cx: &mut TestAppContext) {
+        reads_each_field(false).await;
+    }
+
+    #[gpui::test]
+    async fn with_an_error(_cx: &mut TestAppContext) {
+        reads_each_field(true).await;
+    }
 }

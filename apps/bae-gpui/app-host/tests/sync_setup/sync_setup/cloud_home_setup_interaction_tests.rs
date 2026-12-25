@@ -326,17 +326,35 @@ async fn cancel_during_a_setup_brings_the_form_back(_cx: &mut TestAppContext) {
     setup.finish();
 }
 
-#[gpui::test]
-async fn done_closes_the_sheet(_cx: &mut TestAppContext) {
-    let mut setup = Setup::open().await;
-    setup.fill_s3();
-    setup.click("s3-set-up");
+mod done_closes_the_sheet {
+    use super::*;
 
-    let calls = setup.press(budgets::person_press("done_closes_the_sheet"), "sync-setup-done");
+    #[gpui::test]
+    async fn on_the_sync_page(_cx: &mut TestAppContext) {
+        let mut setup = Setup::open().await;
+        setup.fill_s3();
+        setup.click("s3-set-up");
 
-    assert_eq!(calls, []);
-    assert!(!setup.sheet_open());
-    setup.finish();
+        let calls = setup.press(budgets::person_press("done_closes_the_sheet"), "sync-setup-done");
+
+        assert_eq!(calls, []);
+        assert!(!setup.sheet_open());
+        setup.finish();
+    }
+
+    #[gpui::test]
+    async fn for_the_caller_of_one_provider(_cx: &mut TestAppContext) {
+        let done = Rc::new(Cell::new(0));
+        let mut window = open_s3_alone(no_print(), done.clone()).await;
+        set_up_s3(&mut window);
+
+        window.input("Press Done", 3, "the press, the release and the closed sheet", |window| {
+            window.click("sync-setup-done")
+        });
+
+        assert_eq!(done.get(), 1);
+        window.close();
+    }
 }
 
 #[gpui::test]
@@ -611,20 +629,6 @@ async fn one_provider_opens_on_its_screen_and_cancel_closes(_cx: &mut TestAppCon
         window.click("s3-cancel")
     });
     assert!(window.component.input.visual.debug_bounds("sheet").is_none());
-    window.close();
-}
-
-#[gpui::test]
-async fn done_tells_the_caller(_cx: &mut TestAppContext) {
-    let done = Rc::new(Cell::new(0));
-    let mut window = open_s3_alone(no_print(), done.clone()).await;
-    set_up_s3(&mut window);
-
-    window.input("Press Done", 3, "the press, the release and the closed sheet", |window| {
-        window.click("sync-setup-done")
-    });
-
-    assert_eq!(done.get(), 1);
     window.close();
 }
 

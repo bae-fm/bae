@@ -1246,6 +1246,46 @@ reason = "The Mac's folder panel contains the menu of formats, and the Windows a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_120_hz",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_60_hz",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_folder_refused_after_cancel_leaves_the_keys_with_the_providers",
+]
+reason = "Core Animation plays the fade between the Mac's setup screens, and the Windows and Linux app draws each frame of it, with the screen that leaves still in the window until the fade ends."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_print_that_fails_says_so_in_the_alert",
+]
+reason = "The Windows and Linux app sends the restore code to a print service that can be missing, and the Mac hands it to macOS's print panel and reads no answer."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::escape_after_opening_a_folder_goes_back",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::escape_on_a_providers_screen_goes_back_and_then_closes",
+]
+reason = "On Windows and Linux, Escape goes back one screen in the cloud home setup as Cancel does, and the Mac's setup gives Cancel no key."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_long_folder_name_keeps_to_one_line",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_long_list_scrolls_inside_the_picker",
+]
+reason = "On Windows and Linux a folder's name keeps to one line and a long list scrolls inside the picker, and the Mac's picker limits no name to one line and scrolls as a whole in its sheet."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_replaced_retry_shows_no_failure",
+]
+reason = "On Windows and Linux a second press of Retry now replaces the first press's call, and the Mac's button runs each press's call to its end."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::leaving_the_sync_page_drops_the_restore_code",
+]
+reason = "On Windows and Linux the Sync page makes the restore code and drops it as it closes, and the Mac's Library pane makes the code and keeps it while its pages open and close."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_field_keeps_a_text_being_composed",
     "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_field_takes_the_focus_with_a_request",
     "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_new_value_is_one_edit_that_undo_takes_back",
@@ -3564,6 +3604,16 @@ reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
 gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_on_a_providers_screen_goes_back",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::cancel_hands_back_to_the_caller",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/CloudHomeSetupInteractionTests.swift::cancelOnAProvidersScreenGoesBack",
+]
+reason = "One Mac test presses Cancel in the setup sheet, and the GPUI app also checks Cancel on the S3 form alone."
+
+[[pair]]
+gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/appearance_settings_tab_tests.rs::refused_detail_restores_the_stored_choice",
     "apps/bae-gpui/app-host/tests/settings/settings/settings_window_error_tests.rs::an_error_reported_to_the_settings_window_opens_its_alert",
 ]
@@ -3601,6 +3651,18 @@ mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::replaceKeyOpensTheKeySheet",
 ]
 reason = "One Mac test presses the button on the Sync page, and the GPUI app also checks the button in the cloud home's box alone."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/storage_setup_run_tests.rs::steps_while_running",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_again_connects_the_recorded_storage",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::sign_in_runs_through_its_setup",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::signInRunsThroughItsSetup",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageReconnectionTests.swift::stepsWhileRunning",
+]
+reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 gpui = [
@@ -3900,6 +3962,16 @@ gpui = [
 reason = "GPUI checks in several tests what one Mac test checks."
 
 [[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/restore_code_reveal_tests.rs::closed_while_generating_stays_closed",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_code_asked_for_before_the_person_left_shows_no_view_later",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/RestoreCodeRevealTests.swift::closedWhileGeneratingStaysClosed",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
 mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/RestoreCodeRevealTests.swift::showAndHide",
 ]
@@ -3909,6 +3981,56 @@ gpui = [
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/restore_code_reveal_tests.rs::show_and_hide",
 ]
 reason = "The Mac checks Show and Hide in one test, and GPUI also checks each on the drawn code."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_key_replacement_tests.rs::cancel_stops_the_check",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::cancel_ends_the_key_check",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/S3KeyReplacementTests.swift::cancelStopsTheCheck",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_key_replacement_tests.rs::refused_key_shows_the_fields",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_refused_key_keeps_its_fields",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/S3KeyReplacementTests.swift::refusedKeyShowsTheFields",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::places_by_reason",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::a_refused_location_is_said_under_its_field",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/S3SetupFieldsTests.swift::placesByReason",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/s3_setup_fields_tests.rs::words_refused_keys",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::a_refused_key_is_said_over_the_form",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/S3SetupFieldsTests.swift::wordsRefusedKeys",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/storage_setup_run_tests.rs::failure_shows",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_failed_sign_in_says_why",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageReconnectionTests.swift::failureShows",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
 
 [[pair]]
 mac = [
@@ -4051,6 +4173,37 @@ gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/album_detail_write_tests.rs::replaced_refusal_reports_error",
 ]
 reason = "The GPUI app has a test of the library's writes alone and one of the choice in Settings, and the Mac's test checks a refused write through the choice."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_folder_browser_tests.rs::made_folder_is_chosen",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_new_folder_is_made_and_chosen",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/StorageFolderBrowserTests.swift::madeFolderIsChosen",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_folder_browser_tests.rs::not_empty_folder_is_named",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_folder_that_holds_files_is_said",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/StorageFolderBrowserTests.swift::notEmptyFolderIsNamed",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_folder_browser_tests.rs::taken_name_is_said",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_taken_folder_name_says_so",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_taken_name_is_said_and_keeps_the_field",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/SettingsWindowTests/StorageFolderBrowserTests.swift::takenNameIsSaid",
+]
+reason = "The Mac checks this on the state behind the screen, and the GPUI app also checks the words that the screen shows."
 
 [[pair]]
 mac = [
@@ -4850,6 +5003,34 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_or_search_keeps_the_picked_release",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::select_all_leaves_none_picked_once_core_answers",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/unpin_ask_tests.rs::alert_has_its_names_and_starts_on_unpin",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_restore_code_that_answers_after_done_shows_on_the_sync_page",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_sign_in_that_answers_after_the_sheet_closed_changes_no_view",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::cancel_during_a_setup_brings_the_form_back",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::escape_on_the_restore_code_does_nothing",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::look_again_reads_the_folders_again",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::one_provider_opens_on_its_screen_and_cancel_closes",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::set_up_on_a_chosen_folder_connects_it",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::sign_in_after_a_refused_sign_in_signs_in_again",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_accessibility_tests.rs::reads_the_message_of_an_empty_list",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_failed_first_read_shows_only_the_failure",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_failed_read_keeps_the_earlier_folders",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_late_answer_for_a_folder_left_changes_no_row",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::a_press_chooses_a_folder_and_its_chevron_opens_it",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::escape_leaves_the_name_field",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs::two_folders_with_one_name_are_two_rows",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_library_avatar_menu_no_cloud_home_tests.rs::cancel_closes_the_question",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_library_avatar_menu_no_cloud_home_tests.rs::set_up_a_cloud_home_opens_the_setup",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::a_refusal_keeps_the_typed_values",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::enter_in_a_field_sets_up",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs::set_up_waits_for_the_required_values",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_fix_that_closes_the_library_takes_the_page_with_it",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_second_of_the_countdown_renders_one_leaf",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::a_sign_in_that_fails_after_its_fix_leaves_says_why",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::back_from_the_restore_screen_opens_the_library_again",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::cancel_closes_the_key_sheet",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::dismiss_removes_the_undone_setup_notice",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::reset_from_cloud_closes_the_library_before_it_resets",
+    "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs::the_page_follows_a_running_setup_to_its_storage",
     "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_disabled_field_ignores_requests",
     "apps/bae-gpui/app-host/tests/text/field_edits.rs::a_new_value_follows_the_fields_kind",
     "apps/bae-gpui/app-host/tests/text/fields_start_at_the_right.rs::a_hebrew_value_starts_at_the_right",
@@ -4984,91 +5165,4 @@ tests = [
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs"
-tests = [
-    "a_change_of_step_fades_at_120_hz",
-    "a_change_of_step_fades_at_60_hz",
-    "a_folder_refused_after_cancel_leaves_the_keys_with_the_providers",
-    "a_print_that_fails_says_so_in_the_alert",
-    "a_restore_code_that_answers_after_done_shows_on_the_sync_page",
-    "a_sign_in_that_answers_after_the_sheet_closed_changes_no_view",
-    "a_taken_folder_name_says_so",
-    "cancel_during_a_setup_brings_the_form_back",
-    "done_tells_the_caller",
-    "escape_after_opening_a_folder_goes_back",
-    "escape_on_a_providers_screen_goes_back_and_then_closes",
-    "escape_on_the_restore_code_does_nothing",
-    "look_again_reads_the_folders_again",
-    "one_provider_opens_on_its_screen_and_cancel_closes",
-    "set_up_on_a_chosen_folder_connects_it",
-    "sign_in_after_a_refused_sign_in_signs_in_again",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_accessibility_tests.rs"
-tests = [
-    "reads_the_message_of_an_empty_list",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_folder_picker_interaction_tests.rs"
-tests = [
-    "a_failed_first_read_shows_only_the_failure",
-    "a_failed_read_keeps_the_earlier_folders",
-    "a_folder_that_holds_files_is_said",
-    "a_late_answer_for_a_folder_left_changes_no_row",
-    "a_long_folder_name_keeps_to_one_line",
-    "a_long_list_scrolls_inside_the_picker",
-    "a_new_folder_is_made_and_chosen",
-    "a_press_chooses_a_folder_and_its_chevron_opens_it",
-    "a_taken_name_is_said_and_keeps_the_field",
-    "escape_leaves_the_name_field",
-    "two_folders_with_one_name_are_two_rows",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_library_avatar_menu_no_cloud_home_tests.rs"
-tests = [
-    "cancel_closes_the_question",
-    "set_up_a_cloud_home_opens_the_setup",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_accessibility_tests.rs"
-tests = [
-    "reads_each_field_with_its_label",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/gpui_s3_form_interaction_tests.rs"
-tests = [
-    "a_refusal_keeps_the_typed_values",
-    "a_refused_key_is_said_over_the_form",
-    "a_refused_location_is_said_under_its_field",
-    "cancel_hands_back_to_the_caller",
-    "enter_in_a_field_sets_up",
-    "set_up_waits_for_the_required_values",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/sync_page_interaction_tests.rs"
-tests = [
-    "a_code_asked_for_before_the_person_left_shows_no_view_later",
-    "a_failed_sign_in_says_why",
-    "a_fix_that_closes_the_library_takes_the_page_with_it",
-    "a_refused_key_keeps_its_fields",
-    "a_replaced_retry_shows_no_failure",
-    "a_second_of_the_countdown_renders_one_leaf",
-    "a_sign_in_that_fails_after_its_fix_leaves_says_why",
-    "back_from_the_restore_screen_opens_the_library_again",
-    "cancel_closes_the_key_sheet",
-    "cancel_ends_the_key_check",
-    "dismiss_removes_the_undone_setup_notice",
-    "leaving_the_sync_page_drops_the_restore_code",
-    "reset_from_cloud_closes_the_library_before_it_resets",
-    "sign_in_again_connects_the_recorded_storage",
-    "the_page_follows_a_running_setup_to_its_storage",
 ]
