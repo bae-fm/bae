@@ -11,10 +11,7 @@ private let logger = Logger.bae("BrowseListSlot")
 /// when asked, and stops reading when the slot replaces it.
 @MainActor
 public protocol WarmList: AnyObject {
-    var initialLoadError: DisplayError? { get }
-    func replace(_ old: Self?)
-    func loadInitial() async
-    func loadReplacement() async
+    func load(replacing old: Self?) async
     func cancel()
 }
 
@@ -188,13 +185,7 @@ public final class BrowseListSlot<
     private func reload() async {
         let criteria = sortCriteria
         let newList = makeList(criteria)
-        newList.replace(list)
-        if let list, list.initialLoadError == nil {
-            await newList.loadReplacement()
-        }
-        else {
-            await newList.loadInitial()
-        }
+        await newList.load(replacing: list)
         guard !Task.isCancelled else {
             newList.cancel()
             return

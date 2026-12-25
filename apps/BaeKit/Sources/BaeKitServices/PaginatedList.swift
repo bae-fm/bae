@@ -537,6 +537,21 @@ extension PaginatedList {
         await replacementWaiting.wait(unless: canReplace)
     }
 
+    /// Open the list to take the place of `old`, the list on screen, reading
+    /// the rows `old` shows. After an `old` whose first read succeeded, this
+    /// returns as `loadReplacement` does, so a failed read leaves `old` on
+    /// screen. With no `old`, or after one whose first read failed, it returns
+    /// as `loadInitial` does, so a failed read shows in the list's place.
+    public func load(replacing old: PaginatedList<Row>?) async {
+        replace(old)
+        if let old, old.initialLoadError == nil {
+            await loadReplacement()
+        }
+        else {
+            await loadInitial()
+        }
+    }
+
     private func start(_ read: FirstRead) {
         cancelled = false
         firstRead = read

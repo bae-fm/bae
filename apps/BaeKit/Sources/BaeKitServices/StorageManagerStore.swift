@@ -108,18 +108,7 @@ public final class StorageManagerStore {
             onError: onError
         )
         rebuildTask.replace { [weak self] in
-            // A list that replaces one with rows on screen keeps them until
-            // its own reads answer, and reports a failed read. A first list,
-            // or one that replaces a failed one, shows the failure in its
-            // place.
-            let shown = self?.list
-            newList.replace(shown)
-            if let shown, shown.initialLoadError == nil {
-                await newList.loadReplacement()
-            }
-            else {
-                await newList.loadInitial()
-            }
+            await newList.load(replacing: self?.list)
             guard !Task.isCancelled,
                 self?.generation == currentGeneration
             else {
