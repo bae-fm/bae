@@ -144,6 +144,7 @@ bae_swift_test_library(
         "WorkBudgets+PreviousTrack.swift",
         "WorkBudgets+RateAlbum.swift",
         "WorkBudgets+RateTrack.swift",
+        "WorkBudgets+ReadComposerSortOverArtists.swift",
         "WorkBudgets+ReadInvite.swift",
         "WorkBudgets+ReadPairingCode.swift",
         "WorkBudgets+RefuseAlbumDetail.swift",

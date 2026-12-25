@@ -259,6 +259,9 @@ enum Interaction: Hashable, Sendable {
     case changeArtistSortField
     /// A click on a sort criterion's direction button reverses the composers.
     case reverseComposerSort
+    /// The composers' list under a new sort arrives after the person moved to
+    /// the artists, whose list draws nothing again.
+    case readComposerSortOverArtists
     /// A click on *Group by artist* groups the album grid.
     case groupAlbumsByArtist
     /// A click on *Group by artist* shows the flat grid again.
@@ -271,6 +274,9 @@ enum Interaction: Hashable, Sendable {
     case openArtistFromGridHeading
     /// A click on the pinned strip opens its artist.
     case openArtistFromPinnedStrip
+    /// A click on an open detail where it covers the pinned strip opens
+    /// nothing.
+    case clickDetailOverPinnedStrip
     /// A cmd-click on a card picks its album.
     case pickAlbumCard
     /// A cmd-click on a picked card unpicks its album.

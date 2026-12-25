@@ -2,10 +2,14 @@ import CoreGraphics
 import Foundation
 import Testing
 
+@testable import AlbumGrid
 @testable import MacComponents
+@testable import MacServices
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The person scrolls the grid grouped by artist, in a window of the running
 /// app, read from the app's own recording of its grid (`MotionRecording`).
@@ -78,6 +82,74 @@ struct PinnedHeadingTests {
             #expect(found.isEmpty, "\(found.prefix(6))")
             #expect(change.samples.contains { $0.pinned != nil })
         }
+    }
+
+    @Test("An open detail at the top covers it, and it takes no click")
+    func anOpenDetailCoversTheStrip() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            try await run.groupByArtist()
+            let card = try #require(run.recording.cardRows().first?.first)
+            try await run.clickAndSettle(card: card.title, then: .open)
+            // Until the detail's top stands at the line the strip stands at.
+            let opened = try #require(run.recording.passes().last)
+            let top = try Self.detail(in: opened).minY
+            try await run.scroll(
+                by: (top - opened.visible.minY - Self.ring).rounded(.up)
+            )
+            try await run.recording.samplesCatchUp()
+
+            let pass = try #require(run.recording.passes().last)
+            let strip = try #require(pass.pinned)
+            let point = CGPoint(x: strip.midX, y: strip.midY)
+            let detail = try Self.detail(in: pass)
+            #expect(detail.minY <= strip.minY + 0.5)
+            #expect(detail.contains(point), "\(detail) leaves \(strip) bare")
+            let sample = try #require(run.recording.samples().last)
+            let overlaps = Self.overlaps([sample])
+            let stacking = GridMotionChecks.stacking([sample])
+            #expect(overlaps.isEmpty && stacking.isEmpty, "\(stacking)")
+
+            try await run.checkBudget(.clickDetailOverPinnedStrip) {
+                try run.click(at: point)
+            }
+
+            #expect(run.target.uiStore.libraryPages.isEmpty)
+            #expect(run.calls("personHead.setId").isEmpty)
+        }
+    }
+
+    @Test("In a window wider than the grid's column it keeps to that column")
+    func stripKeepsToTheGridsColumn() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            try await run.groupByArtist()
+
+            let over = try await run.overBudget(
+                .scrollGroupedAlbumGrid,
+                settling: "the strip to show",
+                until: { run.recording.passes().last?.pinned != nil }
+            ) {
+                try await run.scroll(by: 300)
+            }
+
+            let pass = try #require(run.recording.passes().last)
+            let strip = try #require(pass.pinned)
+            let column = LibraryContentContainer.maxWidth
+            try #require(pass.visible.width > column)
+            #expect(abs(strip.width - column) <= 0.5, "\(strip)")
+            #expect(
+                abs(strip.midX - pass.visible.midX) <= 0.5,
+                "\(strip) in \(pass.visible)"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The frame of the open album's detail in `facts`.
+    private static func detail(in facts: some GridFacts) throws -> CGRect {
+        try #require(
+            facts.slots.first { $0.key.hasPrefix("detail") }?.value,
+            "no detail is drawn"
+        )
     }
 
     /// How far to scroll from `pass` so that the next heading comes to the

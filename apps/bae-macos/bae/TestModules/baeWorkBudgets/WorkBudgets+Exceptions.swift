@@ -106,6 +106,7 @@ extension WorkBudgets {
         openSearchTrackExceptions,
         openSearchWorkExceptions,
         removeAlbumSortCriterionExceptions,
+        readComposerSortOverArtistsExceptions,
         openPlaylistExceptions,
         artistsFromViewMenuExceptions,
         backToPlaylistsExceptions,

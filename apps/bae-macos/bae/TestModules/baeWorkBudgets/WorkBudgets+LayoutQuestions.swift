@@ -562,6 +562,7 @@ extension WorkBudgets {
         .reverseArtistSort: 94,
         .changeArtistSortField: 351,
         .reverseComposerSort: 60,
+        .readComposerSortOverArtists: 0,
         // A scrolled grid's heading is collapsed, so more artist headings
         // and cards are on screen than at the top, and the click asks 113.
         .groupAlbumsByArtist: 113,
@@ -575,6 +576,7 @@ extension WorkBudgets {
         .openArtistFromGridHeading: 1399,
         // As for a grid heading.
         .openArtistFromPinnedStrip: 1399,
+        .clickDetailOverPinnedStrip: 0,
         // In the Library alone, a pick changes only the tints of AppKit's
         // cards, which asks SwiftUI no layout question.
         .pickAlbumCard: 0,
