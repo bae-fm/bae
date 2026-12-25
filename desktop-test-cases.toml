@@ -1630,6 +1630,16 @@ reason = "The GPUI app has a test of a listed row's menu alone and one of it in 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::midnightChangesTodayOnce",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/panes/panes/history_pane_interaction_tests.rs::midnight_changes_today_once",
+    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_next_day_starts_at_local_midnight",
+]
+reason = "macOS tells the Mac app when the calendar day changes, and the GPUI app works out the next local midnight to wake at, which a second GPUI test checks."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/HistoryPaneAppTests/HistoryPaneInteractionTests.swift::playInTheMenuPlaysTheTrack",
 ]
 gpui = [
@@ -3081,7 +3091,6 @@ tests = [
     "apps/bae-gpui/bae-kit-services/src/list_answers_tests.rs::a_list_takes_its_own_rows_without_a_report",
     "apps/bae-gpui/bae-kit/src/bridge_words/credit_line_text_tests.rs::reordered_join_moves_each_name_with_its_page",
     "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_format_clock_and_retry",
-    "apps/bae-gpui/bae-kit/src/bridge_words/desktop_dates_tests.rs::desktop_dates_next_day_starts_at_local_midnight",
     "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_omits_missing_subtitle",
     "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::catalog_says_uses_the_readers_comma",
     "apps/bae-gpui/bae-kit/src/bridge_words/fact_list_tests.rs::invalid_country_reports_a_bug",
@@ -3585,7 +3594,6 @@ tests = [
     "a_play_above_moves_no_row_on_the_screen",
     "a_play_above_the_first_row_of_the_list_shows_at_the_top",
     "a_quick_second_choice_drops_the_first_ones_answer",
-    "midnight_changes_today_once",
     "picked_plays_act_in_the_history_of_the_shown_person",
     "the_page_reads_the_rows_near_the_view",
 ]

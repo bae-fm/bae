@@ -321,7 +321,8 @@ extension WorkBudgets {
         .closeQueuePane: 0,
         // The window returns to the layout it had before the pane opened.
         .closeSidePane: 0,
-        .selectHistoryTab: 179,
+        // 6 of them go to the day reader around History's plays.
+        .selectHistoryTab: 185,
         .selectPlaylistsTab: 120,
         // 8 of them go to the equatable wrapper of the page's header.
         .openPlaylist: 306,
@@ -790,6 +791,8 @@ extension WorkBudgets {
         // Repeats count up to 520; the window's own part varies by 12.
         .openHistory: 520,
         .showHistoryOfPerson: 211,
+        // The two day headings' words change, so SwiftUI measures them again.
+        .changeDayInHistory: 10,
         .openAlbumFromHistoryByDoubleClick: 0,
         .openAlbumFromHistoryMenu: 65,
         .playFromHistoryMenu: 256,

@@ -436,6 +436,8 @@ enum Interaction: Hashable, Sendable {
     case openHistory
     /// A person's name in the History pane's choice shows that person's plays.
     case showHistoryOfPerson
+    /// The calendar day changes while the History pane shows.
+    case changeDayInHistory
     /// A double click on a play's row in History opens the track's album at the track.
     case openAlbumFromHistoryByDoubleClick
     /// Go to album in a History play's menu opens the track's album.

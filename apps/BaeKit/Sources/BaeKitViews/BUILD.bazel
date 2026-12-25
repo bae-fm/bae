@@ -11,6 +11,7 @@ baekit_swift_library(
         "AppearanceControls.swift",
         "AttributedString+RestoreCodeGroups.swift",
         "BootstrapStatusView.swift",
+        "CalendarDayReader.swift",
         "CastTranscodeFormatPicker.swift",
         "CloudProviderConnectedSection.swift",
         "CountdownTimeline.swift",

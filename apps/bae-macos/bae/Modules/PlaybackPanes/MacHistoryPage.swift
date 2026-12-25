@@ -73,13 +73,16 @@ struct MacHistoryPage: View {
                 HistoryEmpty(menu: menu, choose: choose)
             }
             else {
-                HistoryPlays(
-                    store: store,
-                    epoch: shown.epoch,
-                    positionCount: positionCount,
-                    tracks: .history(member: shown.person),
-                    menu: menu.inlineMenu(action: false, choose: choose)
-                )
+                CalendarDayReader { now in
+                    HistoryPlays(
+                        store: store,
+                        epoch: shown.epoch,
+                        positionCount: positionCount,
+                        now: now,
+                        tracks: .history(member: shown.person),
+                        menu: menu.inlineMenu(action: false, choose: choose)
+                    )
+                }
             }
         }
         else {
@@ -147,6 +150,8 @@ private struct HistoryPlays: View {
     let store: HistoryStore
     let epoch: LoadEpoch
     let positionCount: Int
+    /// The moment every day heading words Today and Yesterday against.
+    let now: Date
     /// The list the plays' tracks are picked in: History under its filter.
     let tracks: BridgeTrackList
     /// The choice of whose plays, which ends the first day's heading.
@@ -157,13 +162,8 @@ private struct HistoryPlays: View {
 
     @State
     private var fit = ListScreenFit()
-    @Environment(\.clockNow)
-    private var clockNow
 
     var body: some View {
-        // Read once, so every day heading words Today and Yesterday against
-        // the same moment.
-        let now = CurrentMoment.resolve(clockNow)
         let sizeWindow: (CGFloat, CGFloat) -> Void = { height, rowHeight in
             store.fit(height: height, rowHeight: rowHeight, for: epoch)
         }
@@ -171,7 +171,7 @@ private struct HistoryPlays: View {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 ForEach(0..<positionCount, id: \.self) { index in
                     let rowID = RowLoadID(epoch: epoch, index: index)
-                    row(at: index, now: now)
+                    row(at: index)
                         .readTaskOnAppearance(id: rowID) {
                             await store.hold(rowID)
                         }
@@ -194,7 +194,7 @@ private struct HistoryPlays: View {
     }
 
     @ViewBuilder
-    private func row(at index: Int, now: Date) -> some View {
+    private func row(at index: Int) -> some View {
         if let play = store.row(at: index) {
             VStack(alignment: .leading, spacing: 0) {
                 if play.opensDay {
