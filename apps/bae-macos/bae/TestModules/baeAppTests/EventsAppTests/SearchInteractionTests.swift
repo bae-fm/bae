@@ -299,7 +299,10 @@ extension SearchInteractionTests {
                     clock: clock
                 )
                 try turnWheelOutsideTheResults(run)
-                #expect(!run.target.uiStore.showSearchPopover)
+                try await run.settled("the card to hide") {
+                    !run.target.uiStore.showSearchPopover
+                }
+                #expect(try !listsFarAlbumResult(run))
                 #expect(run.isEditingText)
 
                 let over = try await run.overBudget(
@@ -315,6 +318,7 @@ extension SearchInteractionTests {
                         == callsForQuery(query)
                         + [.init("librarySearch.setQuery", query + typed)]
                 )
+                try expectFarAlbumResults(run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -351,6 +355,7 @@ extension SearchInteractionTests {
                     run.target.uiStore.searchResults?.query == query + typed
                 }
                 #expect(!run.target.uiStore.showSearchPopover)
+                #expect(try !listsFarAlbumResult(run))
 
                 let over = try await run.overBudget(
                     .focusSearchWithResults,
@@ -363,6 +368,12 @@ extension SearchInteractionTests {
                     try run.key(.slash)
                 }
 
+                #expect(
+                    searchCalls(line)
+                        == callsForQuery(query)
+                        + [.init("librarySearch.setQuery", query + typed)]
+                )
+                try expectFarAlbumResults(run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -427,6 +438,21 @@ extension SearchInteractionTests {
         on run: GridWindow
     ) -> AccessibilityTree.Node? {
         buttons.first { run.isRow($0, titled: title) }
+    }
+
+    /// Whether the window lists `SearchFixture.farAlbum`, which only the card
+    /// shows here: the album's place in the grid is below the window.
+    fileprivate func listsFarAlbumResult(_ run: GridWindow) throws -> Bool {
+        let buttons = try run.elements(of: .button)
+        return result(SearchFixture.farAlbum, in: buttons, on: run) != nil
+    }
+
+    /// Checks that the card shows the answer for "Album 00", which has its
+    /// album and, unlike the answer for "Album 0", no track.
+    fileprivate func expectFarAlbumResults(_ run: GridWindow) throws {
+        #expect(try listsFarAlbumResult(run))
+        #expect(try run.lists("Albums"))
+        #expect(try !run.lists("Tracks"))
     }
 
     fileprivate func showResults(
