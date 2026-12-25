@@ -54,7 +54,7 @@ fn each_state_reaches_the_screen(cx: &mut TestAppContext) {
         assert!(!model.cancellable());
         model.cancel();
     });
-    assert_eq!(host.line.calls().iter().filter(|call| call.name == "cancel_join").count(), 1);
+    assert_eq!(host.line.call_count("cancel_join"), 1);
 
     let prepared = Arc::new(host.prepared(Arc::new(FakeLibrary::new("library-1"))));
     let warning = BridgeError::config("First load stopped");

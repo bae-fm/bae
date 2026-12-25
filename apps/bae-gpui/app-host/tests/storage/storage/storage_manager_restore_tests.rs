@@ -27,7 +27,7 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
     let line = test.view.app.host.line.clone();
     line.hold("retry_outbox");
     test.view.input("Retry the upload", |window| window.click("restore-file-retry"));
-    assert_eq!(line.calls().iter().filter(|call| call.name == "retry_outbox").count(), 1);
+    assert_eq!(line.call_count("retry_outbox"), 1);
     // The inspector behind the sheet has a Cancel of its own, which stops the upload.
     let sheet = test.view.input.visual.debug_bounds("sheet").expect("the sheet is open");
     assert!(!enabled_within(&mut test.view.input, "Cancel", sheet));

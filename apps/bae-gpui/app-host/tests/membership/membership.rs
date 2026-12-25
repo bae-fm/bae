@@ -69,8 +69,7 @@ impl Page {
 
     /// The arguments of each call named `name` that the fake core has taken.
     fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        self.app.host.line.arguments(name)
     }
 
     fn texts(&mut self) -> Vec<String> {

@@ -1,6 +1,6 @@
 //! The import list's tabs, order and filter text.
 
-use bae_gpui_app_host::{import_fixtures::request, list_parts, FakeApp};
+use bae_gpui_app_host::{import_fixtures::request, FakeApp};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeTriageTab};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -37,7 +37,7 @@ async fn opens_import(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
     app.settle().unwrap();
     assert_eq!(found(&mut app.window), [false; 3]);
-    let counts = list_parts::calls(&app, "subscribe_list_count");
+    let counts = app.host.line.arguments("subscribe_list_count");
     let opened = format!("{:?}", request());
     assert_eq!(counts.iter().filter(|count| **count == opened).count(), 1, "{counts:?}");
     app.interaction(import_list_open(), |window| window.click("section-tab-importing"));
@@ -45,8 +45,8 @@ async fn opens_import(_cx: &mut TestAppContext) {
     app.window.activate_accessibility();
     app.settle().unwrap();
     assert!(names(&mut app.window, "Tab").contains(&"Found, 3".to_owned()));
-    assert_eq!(list_parts::calls(&app, "subscribe_list_count"), counts);
-    assert_eq!(list_parts::calls(&app, "view_change"), Vec::<String>::new());
+    assert_eq!(app.host.line.arguments("subscribe_list_count"), counts);
+    assert_eq!(app.host.line.arguments("view_change"), Vec::<String>::new());
     app.finish();
 }
 

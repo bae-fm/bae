@@ -20,10 +20,6 @@ async fn beside(
     (app, window)
 }
 
-fn calls(app: &FakeApp, name: &str) -> usize {
-    app.host.line.calls().iter().filter(|call| call.name == name).count()
-}
-
 #[gpui::test]
 async fn quit_bae_saves_playback_once_and_closes_settings(_cx: &mut TestAppContext) {
     let (mut app, _settings) = beside(FakeLibrary::new("quit"), RootView::show_settings).await;
@@ -31,8 +27,8 @@ async fn quit_bae_saves_playback_once_and_closes_settings(_cx: &mut TestAppConte
     app.counted(budgets::quit(), |app| app.window.shortcut("ctrl-q"));
 
     assert!(app.cx.windows().is_empty());
-    assert_eq!(calls(&app, "save_playback"), 1);
-    assert_eq!(calls(&app, "close_library"), 1);
+    assert_eq!(app.host.line.call_count("save_playback"), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }
 
@@ -47,8 +43,8 @@ async fn closing_the_main_window_closes_the_storage_manager(_cx: &mut TestAppCon
     });
 
     assert!(app.cx.windows().is_empty());
-    assert_eq!(calls(&app, "save_playback"), 1);
-    assert_eq!(calls(&app, "close_library"), 1);
+    assert_eq!(app.host.line.call_count("save_playback"), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }
 
@@ -60,7 +56,7 @@ async fn closing_settings_leaves_bae_running(_cx: &mut TestAppContext) {
 
     assert_eq!(app.cx.windows().len(), 1);
     app.assert_library_shows();
-    assert_eq!(calls(&app, "close_library"), 0);
+    assert_eq!(app.host.line.call_count("close_library"), 0);
     app.finish();
 }
 
@@ -82,6 +78,6 @@ async fn a_quit_whose_close_fails_keeps_bae_open_until_the_next_one(_cx: &mut Te
     app.counted(budgets::quit(), |app| app.window.shortcut("ctrl-q"));
 
     assert!(app.cx.windows().is_empty());
-    assert_eq!(calls(&app, "close_library"), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }

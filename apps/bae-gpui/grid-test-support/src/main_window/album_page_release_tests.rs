@@ -10,7 +10,7 @@ use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_work_budgets::{open_artist_from_album, open_artist_from_details, WorkBudget};
 use gpui::TestAppContext;
 
-use super::app_stage::{answer_album_page, called, open, open_first_album, paints};
+use super::app_stage::{answer_album_page, open, open_first_album, paints};
 use crate::album_page::stage::{detailed, page};
 
 /// The first album's page, as core's reads answer it.
@@ -47,7 +47,7 @@ fn open_the_artist(app: &mut FakeApp, budget: WorkBudget, name: &'static str) {
     assert!(app.window.visual.debug_bounds("sheet").is_none());
     assert!(app.window.visual.debug_bounds("library-back").is_some(), "no Back");
     assert!(paints(app, "Mara Quill"));
-    assert_eq!(called(app, "subscribe_person_head.set_id"), [r#""artist""#]);
+    assert_eq!(app.host.line.arguments("subscribe_person_head.set_id"), [r#""artist""#]);
 }
 
 #[gpui::test]

@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 use gpui::{Pixels, Point};
 
-use super::app_stage::{self, at, called, click, redraw, times_painted};
+use super::app_stage::{self, at, click, redraw, times_painted};
 use crate::{
     album_page::stage::{page, tracks},
     grid_fixture::credits,
@@ -166,7 +166,7 @@ fn search(app: &mut FakeApp, query: &str, results: BridgeSearchResults) {
 
 /// The queries the app asked core for.
 fn searches(app: &FakeApp) -> Vec<String> {
-    called(app, "subscribe_library_search.set_query")
+    app.host.line.arguments("subscribe_library_search.set_query")
 }
 
 /// Whether the window draws the control `id`.

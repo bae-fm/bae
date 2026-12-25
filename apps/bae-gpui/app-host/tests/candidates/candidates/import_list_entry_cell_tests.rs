@@ -30,9 +30,7 @@ fn covered(cover: &str) -> BridgeTriageRow {
 async fn redraw_keeps_the_cover_load(_cx: &mut TestAppContext) {
     let mut rows = ImportRows::open().await;
     rows.app.host.line.hold(FETCH);
-    let fetches = |rows: &ImportRows| {
-        rows.app.host.line.calls().iter().filter(|call| call.name == FETCH).count()
-    };
+    let fetches = |rows: &ImportRows| rows.app.host.line.call_count(FETCH);
     let pending = |rows: &ImportRows| rows.app.host.line.snapshot().pending_calls.len();
     let view = rows.row(covered("cover-1"));
     assert_eq!(fetches(&rows), 1);

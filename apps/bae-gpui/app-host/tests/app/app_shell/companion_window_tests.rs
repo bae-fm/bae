@@ -146,12 +146,12 @@ async fn both_windows_say_no_library_as_it_starts_to_close(_cx: &mut TestAppCont
 
     close_library(&mut app);
 
-    assert!(app.host.line.calls().iter().all(|call| call.name != "close_library"));
+    assert!(app.host.line.call_count("close_library") == 0);
     assert!(says(&mut settings, NO_LIBRARY));
     assert!(says(&mut storage, NO_LIBRARY));
     app.host.line.release("subscribe_members_view.cancel");
     app.settle().unwrap();
-    assert!(app.host.line.calls().iter().any(|call| call.name == "close_library"));
+    assert!(app.host.line.call_count("close_library") > 0);
     app.finish();
 }
 

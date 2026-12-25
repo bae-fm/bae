@@ -323,8 +323,7 @@ impl CoverSheet {
     }
 
     fn arguments_of(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls().into_iter();
-        calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.app.host.line.arguments(name)
     }
 
     /// The names of the calls that went to core.
@@ -340,8 +339,7 @@ impl CoverSheet {
 
     /// The image reads of the release's files, in the order they started.
     pub(super) fn image_reads(&self) -> Vec<RecordedCall> {
-        let calls = self.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == "fetch_release_image_bytes").collect()
+        self.app.host.line.calls_of("fetch_release_image_bytes")
     }
 
     pub(super) fn shows(&mut self, words: &str) -> bool {

@@ -131,10 +131,7 @@ fn typing_again_moves_the_search_once(cx: &mut TestAppContext) {
     page.answer("first", 3, true);
     page.wait(cx);
     assert_eq!(page.shown(cx), Some(("first".into(), true)));
-    assert_eq!(
-        page.line.calls().iter().filter(|call| call.name == "subscribe_library_search").count(),
-        1
-    );
+    assert_eq!(page.line.call_count("subscribe_library_search"), 1);
 }
 
 #[gpui::test]
@@ -183,7 +180,6 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
     page.store.update(cx, |store, cx| drop(store.dismiss_playlist(cx)));
     page.wait(cx);
 
-    let calls = page.line.calls();
     for name in [
         "subscribe_playlists",
         "subscribe_playlist_add_targets",
@@ -193,7 +189,7 @@ fn playlists_are_read_once_and_the_page_moves_one_read(cx: &mut TestAppContext) 
         "subscribe_playlist_head",
         "subscribe_playlist_entries",
     ] {
-        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
+        assert_eq!(page.line.call_count(name), 1, "{name}");
     }
     for name in ["subscribe_playlist_head", "subscribe_playlist_entries"] {
         let asked = page.line.arguments(&format!("{name}.set_id"));
@@ -232,7 +228,7 @@ async fn desktop_session_locale_precedes_library_reads(_cx: &mut TestAppContext)
     let configured = calls.iter().position(|call| *call == language).unwrap();
     let opened = calls.iter().position(|call| call.name == "subscribe_members_view").unwrap();
     assert!(configured < opened);
-    assert_eq!(calls.iter().filter(|call| call.name == "set_sort_language").count(), 1);
+    assert_eq!(app.host.line.call_count("set_sort_language"), 1);
     app.finish();
 }
 

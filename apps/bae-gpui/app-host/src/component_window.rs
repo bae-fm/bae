@@ -232,8 +232,7 @@ impl<View: Render> ComponentWindow<View> {
 
     /// The arguments of each call `name` that the view's core received.
     pub fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.app.host.line.arguments(name)
     }
 
     /// The error that `alert` shows in this window.

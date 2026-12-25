@@ -89,7 +89,7 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
     }
     cx.run_until_parked();
     assert_eq!(fake.picture_turn(&embedded, 112, BridgePictureFit::Cover), ImageTurn::Focused);
-    assert_eq!(line.calls().iter().filter(|call| call.name == "picture").count(), 1);
+    assert_eq!(line.call_count("picture"), 1);
     assert_eq!(store.unanswered_images(), 1);
 
     first.update(cx, |leaf, _| leaf.load.cancel());
@@ -110,7 +110,7 @@ async fn concurrent_requests_share_load(cx: &mut TestAppContext) {
 
     let both = cover("both", "v1");
     fake.answer_image(&both, 112, BridgePictureFit::Cover, Ok(Some(png())));
-    let reads = || line.calls().iter().filter(|c| c.name == "fetch_library_image_bytes").count();
+    let reads = || line.call_count("fetch_library_image_bytes");
     let before = reads();
     line.hold("fetch_library_image_bytes");
     for leaf in [&first, &second] {

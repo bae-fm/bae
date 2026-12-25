@@ -79,14 +79,9 @@ impl Test {
     }
 
     pub fn assert_requests(&self, keys: &[&[u8]]) {
-        let calls = self.line.calls();
         for part in PARTS {
-            assert_eq!(calls.iter().filter(|call| call.name == part).count(), 1, "{part}");
-            let requests = calls
-                .iter()
-                .filter(|call| call.name == format!("{part}.set_id"))
-                .map(|call| call.arguments.clone())
-                .collect::<Vec<_>>();
+            assert_eq!(self.line.call_count(part), 1, "{part}");
+            let requests = self.line.arguments(&format!("{part}.set_id"));
             assert_eq!(requests, keys.iter().map(|key| format!("{key:?}")).collect::<Vec<_>>());
         }
     }

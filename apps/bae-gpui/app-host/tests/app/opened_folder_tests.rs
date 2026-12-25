@@ -3,7 +3,6 @@
 //! No work budgets: the launch arrives from another process, and no input draws.
 
 use bae_gpui::instance::OpenRequest;
-use bae_gpui_app_host::list_parts::calls;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeOpenError};
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -48,7 +47,7 @@ async fn opening_app(library: FakeLibrary) -> FakeApp {
     while app.host.line.hand_on_next() {
         app.cx.run_until_parked();
     }
-    assert_eq!(calls(&app, "open_library").len(), 1, "the library is opening");
+    assert_eq!(app.host.line.call_count("open_library"), 1, "the library is opening");
     app
 }
 
@@ -66,7 +65,7 @@ fn assert_no_library_reported(app: &mut FakeApp) {
     for expected in ["No library open", "Open a library, then add the folder again."] {
         assert!(words.iter().any(|said| said == expected), "{expected}: {words:?}");
     }
-    assert!(calls(app, "add_watched_folder").is_empty());
+    assert!(app.host.line.arguments("add_watched_folder").is_empty());
     notice.click("launch-close");
     assert_eq!(app.cx.windows().len(), 1, "Close closes the notice");
 }
@@ -77,7 +76,7 @@ fn start_closing_the_library(app: &mut FakeApp) {
         window.dispatch_keystroke(Keystroke::parse("ctrl-shift-w").expect("a keystroke"), cx)
     });
     assert!(chosen.expect("the test window is open"), "the window takes the shortcut");
-    assert!(calls(app, "close_library").is_empty(), "the close has yet to end");
+    assert!(app.host.line.arguments("close_library").is_empty(), "the close has yet to end");
 }
 
 #[gpui::test]
@@ -86,14 +85,14 @@ async fn a_folder_waits_for_the_opening_library(_cx: &mut TestAppContext) {
     let folder = LaunchFolder::new();
     folder.open(&mut app);
     app.cx.run_until_parked();
-    assert!(calls(&app, "add_watched_folder").is_empty());
+    assert!(app.host.line.arguments("add_watched_folder").is_empty());
     assert_eq!(app.cx.windows().len(), 1);
 
     app.host.line.release("open_library");
     app.settle().unwrap();
 
     app.assert_library_shows();
-    assert_eq!(calls(&app, "add_watched_folder"), [folder.watched()]);
+    assert_eq!(app.host.line.arguments("add_watched_folder"), [folder.watched()]);
     assert_eq!(app.cx.windows().len(), 1, "no notice opens");
     app.finish();
 }
@@ -133,7 +132,7 @@ async fn a_folder_of_a_closing_library_is_reported(_cx: &mut TestAppContext) {
     LaunchFolder::new().open(&mut app);
     app.settle().unwrap();
 
-    assert_eq!(calls(&app, "close_library").len(), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     assert_no_library_reported(&mut app);
     app.finish();
 }

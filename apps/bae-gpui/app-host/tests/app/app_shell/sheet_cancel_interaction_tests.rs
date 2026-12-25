@@ -45,10 +45,6 @@ fn end_side_a(app: &mut FakeApp) {
     app.settle().unwrap();
 }
 
-fn calls(app: &FakeApp, name: &str) -> usize {
-    app.host.line.calls().iter().filter(|call| call.name == name).count()
-}
-
 #[gpui::test]
 async fn rename_library_stays_closed(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
@@ -64,7 +60,7 @@ async fn rename_library_stays_closed(_cx: &mut TestAppContext) {
 
     app.interaction(budgets::companion_key("Move the keys on"), |window| window.shortcut("tab"));
     assert!(!sheet_is_up(&mut app));
-    assert_eq!(calls(&app, "rename_library"), 0);
+    assert_eq!(app.host.line.call_count("rename_library"), 0);
     app.finish();
 }
 
@@ -75,13 +71,13 @@ async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
     rename_library(&mut app);
     app.window.type_text("Renamed");
     app.settle().unwrap();
-    let reads = calls(&app, "list_libraries");
+    let reads = app.host.line.call_count("list_libraries");
 
     let budget = WorkBudget::discrete("Save the library's new name");
     app.interaction(budget, |window| window.shortcut("enter"));
 
-    assert_eq!(calls(&app, "rename_library"), 1);
-    assert_eq!(calls(&app, "list_libraries"), reads + 1);
+    assert_eq!(app.host.line.call_count("rename_library"), 1);
+    assert_eq!(app.host.line.call_count("list_libraries"), reads + 1);
     assert_open_library_lists(&mut app, "Renamed");
     app.finish();
 }
@@ -91,13 +87,13 @@ async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
 async fn a_name_that_a_sync_applies_reads_the_libraries_again(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().expect("the library opens");
-    let reads = calls(&app, "list_libraries");
+    let reads = app.host.line.call_count("list_libraries");
 
     let settings = app.host.opened_library().settings();
     settings.personal.publish_library_name(Ok("Synced".into()));
     app.settle().unwrap();
 
-    assert_eq!(calls(&app, "list_libraries"), reads + 1);
+    assert_eq!(app.host.line.call_count("list_libraries"), reads + 1);
     assert_open_library_lists(&mut app, "Synced");
     app.finish();
 }
@@ -131,7 +127,7 @@ async fn renaming_goes_on_after_the_library_closes(_cx: &mut TestAppContext) {
     app.host.line.hold("rename_library");
     app.window.click("library-rename-commit");
     app.cx.run_until_parked();
-    assert_eq!(calls(&app, "rename_library"), 1);
+    assert_eq!(app.host.line.call_count("rename_library"), 1);
     // The button is painted before its label.
     let painted = app.window.painted_semantics();
     let cancel = painted.iter().find(|(semantics, _)| semantics.label.as_deref() == Some("Cancel"));
@@ -166,7 +162,7 @@ async fn rename_library_closes_with_a_replaced_library(_cx: &mut TestAppContext)
     app.counted(budget, |app| app.switch_library("library-2"));
 
     assert!(!sheet_is_up(&mut app), "the replaced library's Rename library stayed up");
-    assert_eq!(calls(&app, "close_library"), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }
 
@@ -192,7 +188,7 @@ async fn the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it(_cx: &m
         window.click("side-pause-play")
     });
     assert!(!card_is_up(&mut app));
-    assert_eq!(calls(&app, "resume"), 1);
+    assert_eq!(app.host.line.call_count("resume"), 1);
     app.finish();
 }
 

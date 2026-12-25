@@ -10,7 +10,7 @@ use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::{play_track_in_editor, playing_track_changes};
 use gpui::TestAppContext;
 
-use super::app_stage::{called, current_track, open, open_release_editor, paints};
+use super::app_stage::{current_track, open, open_release_editor, paints};
 
 /// A release of one track that the library plays, which its editor opens on.
 fn one_library_track(library: &mut FakeLibrary) {
@@ -30,7 +30,7 @@ async fn plays_track_in_editor(_cx: &mut TestAppContext) {
     app.interaction(play_track_in_editor(), |window| window.click("track-audition-track-1"));
 
     let played = format!("{RELEASE}, Some(\"track-1\"), false");
-    assert_eq!(called(&app, "play_release"), [played]);
+    assert_eq!(app.host.line.arguments("play_release"), [played]);
     let library = app.host.libraries[0].clone();
     app.counted(playing_track_changes(), |_| {
         let track = current_track("track-1", "Played Track");
@@ -38,6 +38,6 @@ async fn plays_track_in_editor(_cx: &mut TestAppContext) {
     });
     assert!(paints(&mut app, "Played Track"));
     assert!(app.window.visual.debug_bounds("release-edit-close").is_some());
-    assert!(called(&app, "release_edit.change").is_empty());
+    assert!(app.host.line.arguments("release_edit.change").is_empty());
     app.finish();
 }

@@ -64,12 +64,7 @@ impl Test {
     }
 
     fn added(&self) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == "add_watched_folder")
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments("add_watched_folder")
     }
 
     fn section(&self, cx: &TestAppContext) -> MainSection {

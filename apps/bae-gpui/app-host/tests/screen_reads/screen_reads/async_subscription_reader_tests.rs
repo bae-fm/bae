@@ -34,5 +34,5 @@ fn cancels_a_source_that_opens_after_the_owner_disappears(cx: &mut TestAppContex
     finish.try_send(PulledValues::map(source, std::convert::identity)).unwrap();
     settling.wait(cx, |_| count.value()).unwrap();
     assert!(line.snapshot().open_reads.is_empty());
-    assert!(line.calls().iter().any(|call| call.name == "late open.cancel"));
+    assert!(line.call_count("late open.cancel") > 0);
 }

@@ -45,6 +45,6 @@ fn a_target_keeps_one_pending_heart_until_the_write_returns(cx: &mut TestAppCont
     settling.wait(cx, |_| 0).unwrap();
     pending.read_with(cx, |pending, _| assert_eq!(pending.choice(&target), None));
     assert_eq!(*reported.borrow(), [failure]);
-    assert_eq!(line.calls().iter().filter(|call| call.name == "set_hearted").count(), 1);
+    assert_eq!(line.call_count("set_hearted"), 1);
     assert_eq!(count.value(), 0);
 }

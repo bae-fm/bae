@@ -381,13 +381,7 @@ impl PersonStage {
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        self.browse
-            .line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == name)
-            .map(|call| call.arguments)
-            .collect()
+        self.browse.line.arguments(name)
     }
 
     /// The middle of the one control of `role` that paints `name`.

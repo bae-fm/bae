@@ -176,9 +176,8 @@ fn clear_metadata_dispatches_command(cx: &mut TestAppContext) {
     test.clear(cx);
 
     test.assert_sent(&["end_editing", "clear_candidate_metadata"], cx);
-    let calls = test.pane.line.calls();
-    let cleared = calls.iter().find(|call| call.name == "clear_candidate_metadata").unwrap();
-    assert_eq!(cleared.arguments, format!("{KEY:?}"));
+    let cleared = test.pane.line.arguments("clear_candidate_metadata");
+    assert_eq!(cleared[0], format!("{KEY:?}"));
     test.assert_no_errors();
 }
 

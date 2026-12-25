@@ -12,7 +12,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::{px, size, Pixels, TestAppContext};
 
-use super::app_stage::{at, called, cards, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
+use super::app_stage::{at, cards, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
 
 /// Clicks `tab`, which shows its section.
 fn show(app: &mut FakeApp, tab: &'static str) {
@@ -62,7 +62,7 @@ async fn done_on_add_device_ends_the_pairing(_cx: &mut TestAppContext) {
         window.click("add-device-done");
     });
 
-    assert_eq!(called(&app, "end_add_device"), ["1"]);
+    assert_eq!(app.host.line.arguments("end_add_device"), ["1"]);
     assert!(!paints(&mut app, instruction));
     app.finish();
 }
@@ -137,7 +137,7 @@ async fn full_width_library_widens_the_albums(_cx: &mut TestAppContext) {
     let capped = at(&mut app, FIRST_ALBUM).x;
     let row_end = first_row_end(&mut app);
     choose(&mut app, "View", "Full-width library", full_width_from_view_menu());
-    assert_eq!(called(&app, "set_library_full_width"), ["true"]);
+    assert_eq!(app.host.line.arguments("set_library_full_width"), ["true"]);
     assert!(at(&mut app, FIRST_ALBUM).x < capped);
     assert!(first_row_end(&mut app) > row_end);
     app.finish();
@@ -157,6 +157,6 @@ async fn artists_in_the_view_menu_shows_them(_cx: &mut TestAppContext) {
 async fn shuffle_library_plays_shuffled(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     choose(&mut app, "Playback", "Shuffle library", shuffle_from_playback_menu());
-    assert_eq!(called(&app, "play_library_shuffled").len(), 1);
+    assert_eq!(app.host.line.call_count("play_library_shuffled"), 1);
     app.finish();
 }

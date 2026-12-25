@@ -306,7 +306,7 @@ fn uncounted_removal_writes_its_steps(cx: &mut TestAppContext) {
         let (step, _following) = closing.steps().follow(|_, _| {});
         assert_eq!(step, Some(deleting_files()));
     });
-    assert!(test.host.line.calls().iter().any(|call| call.name == "feed_closing_steps"));
+    assert!(test.host.line.call_count("feed_closing_steps") > 0);
     test.host.line.release("remove_unopenable_library");
     test.settle(cx);
     test.model.read_with(cx, |model, _| {

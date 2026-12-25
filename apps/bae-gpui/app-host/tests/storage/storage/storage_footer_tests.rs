@@ -94,8 +94,7 @@ impl Footer {
 
     /// The calls the library heard by the name `name`, as their arguments.
     fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        self.host.line.arguments(name)
     }
 
     /// Hand the footer the queues' next answer.

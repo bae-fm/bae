@@ -53,10 +53,7 @@ fn discards_old_release_answers_and_retries_the_current_request(cx: &mut TestApp
     reader.read_with(cx, |reader, _| assert_eq!(reader.state().answer(), None));
     assert_eq!(gone.get(), 1, "the reads answered that there is no such album");
 
-    assert_eq!(
-        line.calls().iter().filter(|call| call.name == "subscribe_album_release").count(),
-        1
-    );
+    assert_eq!(line.call_count("subscribe_album_release"), 1);
 
     reads.answer_release_failure(BridgeError::internal("The release read failed"));
     settling.wait(cx, |_| count.value()).unwrap();

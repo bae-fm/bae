@@ -85,7 +85,7 @@ fn switching_works_drops_the_old_page(cx: &mut TestAppContext) {
     let calls = page.line.calls();
     for read in ["head", "parts", "releases", "tracks", "sections"] {
         let open = format!("subscribe_work_{read}");
-        assert_eq!(calls.iter().filter(|call| call.name == open).count(), 1);
+        assert_eq!(page.line.call_count(&open), 1);
         let retarget = RecordedCall::new(&format!("{open}.set_id"), "work-2");
         assert_eq!(calls.iter().filter(|call| **call == retarget).count(), 1);
     }

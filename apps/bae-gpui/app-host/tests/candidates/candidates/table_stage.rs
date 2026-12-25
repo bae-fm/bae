@@ -282,7 +282,7 @@ impl TableStage {
 
     /// The arguments of each call of the fake's `name` so far.
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        list_parts::calls(&self.app, name)
+        self.app.host.line.arguments(name)
     }
 
     /// What the rows' handlers heard since the last call.

@@ -238,21 +238,15 @@ fn the_reads_follow_the_single_selection(cx: &mut TestAppContext) {
         selection.update(cx, |selection, cx| selection.select_only([key.clone()].into(), cx));
         deliver(cx, &test.line);
     }
-    let requests = |part: &str| {
-        let name = format!("{part}.set_id");
-        let calls = test.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
-    };
     for part in PARTS {
-        let requests: Vec<String> = requests(part);
+        let requests = test.line.arguments(&format!("{part}.set_id"));
         assert_eq!(requests, [format!("{first:?}"), format!("{second:?}")], "{part}");
     }
 
     selection.update(cx, |selection, cx| selection.select_only(Default::default(), cx));
     test.settle(cx);
-    let calls = test.line.calls();
     for part in PARTS {
-        assert_eq!(calls.iter().filter(|call| call.name == format!("{part}.cancel")).count(), 1);
+        assert_eq!(test.line.call_count(&format!("{part}.cancel")), 1);
     }
     test.stop(cx);
 }
@@ -278,8 +272,7 @@ fn start_runs_each_read_once_and_stop_ends_each_one(cx: &mut TestAppContext) {
     ];
     let test = Subscribed::start(FakeLibrary::new("library-1"), cx);
     for name in READS {
-        let calls = test.line.calls();
-        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
+        assert_eq!(test.line.call_count(name), 1, "{name}");
     }
     test.import_store.read_with(cx, |store, _| {
         assert_eq!(store.summary().map(|summary| summary.has_watched_folders), Some(false));
@@ -377,9 +370,8 @@ fn the_same_selection_again_keeps_the_pane(cx: &mut TestAppContext) {
     cx.run_until_parked();
     test.assert_shown(Some(key), cx);
     test.assert_requests(&[key]);
-    let calls = test.line.calls();
     for part in PARTS {
-        assert!(calls.iter().all(|call| call.name != format!("{part}.cancel")), "{part}");
+        assert_eq!(test.line.call_count(&format!("{part}.cancel")), 0, "{part}");
     }
     check_work(&test.work);
 }

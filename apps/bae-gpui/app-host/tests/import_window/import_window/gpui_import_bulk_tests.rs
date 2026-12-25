@@ -115,10 +115,10 @@ fn a_running_action_takes_no_press_and_cancels(cx: &mut TestAppContext) {
     // Core has not answered the action, so *Cancel* alone ended it.
     assert!(!bulk.selection.read_with(cx, |selection, _| selection.is_running()));
     assert!(bulk.window.visual.debug_bounds("bulk-cancel").is_none());
-    let cancelled = bulk.line.calls();
     assert!(
-        cancelled.iter().any(|call| call.name == "selection_action_progress.cancel"),
-        "{cancelled:?}"
+        bulk.line.call_count("selection_action_progress.cancel") > 0,
+        "{:?}",
+        bulk.line.calls()
     );
     bulk.finish_action(cx);
     bulk.close(cx);

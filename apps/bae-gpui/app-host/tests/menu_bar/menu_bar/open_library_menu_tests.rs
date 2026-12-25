@@ -88,9 +88,7 @@ async fn open_library_keeps_the_list_when_reading_it_again_fails(_cx: &mut TestA
     let mut menu = open_menu_bar(&mut app, handlers(&Handled::default())).await;
     menu.input.visual.deactivate_window();
     app.settle().unwrap();
-    let reads = |app: &FakeApp| {
-        app.host.line.calls().iter().filter(|call| call.name == "list_libraries").count()
-    };
+    let reads = |app: &FakeApp| app.host.line.call_count("list_libraries");
     let before = reads(&app);
 
     app.host.lose_discovery(BridgeError::diagnostic(BridgeErrorCategory::Database, "no list"));

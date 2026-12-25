@@ -160,9 +160,8 @@ async fn launched_with_an_unread_restore_choice() -> FakeApp {
 #[gpui::test]
 async fn an_unread_restore_choice_shows_why_until_chosen_again(_cx: &mut TestAppContext) {
     let mut app = launched_with_an_unread_restore_choice().await;
-    let calls = app.host.line.calls();
-    let opened = calls.iter().find(|call| call.name == "open_library").expect("an open");
-    assert_eq!(opened.arguments, "library-1, false");
+    let opened = app.host.line.arguments("open_library");
+    assert_eq!(opened.first().expect("an open"), "library-1, false");
     app.window.screen_reader_click("Button", "OK");
     app.settle().expect("the alert closes");
 
@@ -202,8 +201,7 @@ async fn a_library_opens_with_the_saved_restore_choice(_cx: &mut TestAppContext)
     .await;
     app.settle().expect("the library opens");
 
-    let calls = app.host.line.calls();
-    let opened: Vec<_> = calls.iter().filter(|call| call.name == "open_library").collect();
+    let opened = app.host.line.calls_of("open_library");
     assert_eq!(opened.len(), 1, "{opened:?}");
     assert_eq!(opened[0].arguments, "library-1, true");
     app.finish();

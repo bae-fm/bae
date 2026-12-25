@@ -315,8 +315,7 @@ impl Stage {
     }
 
     fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.window.app.host.line.arguments(name)
     }
 
     pub(super) fn shows(&mut self, id: &'static str) -> bool {

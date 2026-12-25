@@ -186,7 +186,7 @@ async fn interaction_harness_waits_for_the_apps_pictures(_cx: &mut TestAppContex
     let app = FakeApp::open(FakeBridgeHost::with_library(library_with_picture())).await;
     app.settle().unwrap();
     // The main window shows the person's picture, which a worker thread decodes.
-    assert!(app.host.line.calls().iter().any(|call| call.name == "avatar"));
+    assert!(app.host.line.call_count("avatar") > 0);
     assert_eq!(app.cx.read(|cx| app.root.read(cx).unwrap().unanswered_images()), 0);
     app.finish();
 }

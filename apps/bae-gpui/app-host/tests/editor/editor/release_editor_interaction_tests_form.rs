@@ -21,11 +21,7 @@ use crate::component_window::takes_clicks;
 use bae_gpui_app_host::credit_fixtures::{catalogs_find, library_finds, typed};
 
 fn assert_picked(fixture: &mut AlbumFixture, pick: BridgeAlbumPick, shown: &str) {
-    let calls = fixture.window.app.host.line.calls().into_iter();
-    let changes: Vec<_> = calls
-        .filter(|call| call.name == "release_edit.change")
-        .map(|call| call.arguments)
-        .collect();
+    let changes = fixture.window.app.host.line.arguments("release_edit.change");
     assert_eq!(changes, [format!("{:?}", ReleaseFormChange::Album(pick))]);
     let painted = fixture.window.input.painted_words();
     assert!(painted.iter().any(|painted| painted == shown), "{painted:?}");

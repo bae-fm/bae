@@ -22,10 +22,6 @@ async fn welcome(host: FakeBridgeHost) -> FakeApp {
     app
 }
 
-fn calls(app: &FakeApp, name: &str) -> usize {
-    app.host.line.calls().iter().filter(|call| call.name == name).count()
-}
-
 fn shows(app: &mut FakeApp, text: &str) -> bool {
     app.window.painted_texts().iter().any(|(painted, _)| painted == text)
 }
@@ -144,13 +140,13 @@ async fn a_failed_open_offers_reset_from_cloud(_cx: &mut TestAppContext) {
     press(&mut app, "reset-library");
     assert!(shows(&mut app, "Could not open"));
     assert!(shows(&mut app, "Something is wrong with this library’s data."));
-    assert_eq!(calls(&app, "confirm_reset"), 0);
+    assert_eq!(app.host.line.call_count("confirm_reset"), 0);
     press(&mut app, "reset-from-cloud");
     assert!(shows(&mut app, "You will lose edits on this computer that have not synced."));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "alert-answer-0");
-    assert_eq!(calls(&app, "prepare_device_reset"), 1);
-    assert_eq!(calls(&app, "confirm_reset"), 1);
+    assert_eq!(app.host.line.call_count("prepare_device_reset"), 1);
+    assert_eq!(app.host.line.call_count("confirm_reset"), 1);
     assert!(!has(&mut app, "reset-from-cloud"));
     app.finish();
 }
@@ -161,7 +157,7 @@ async fn cancel_leaves_the_reset_screen(_cx: &mut TestAppContext) {
     press(&mut app, "reset-library");
     press(&mut app, "reset-cancel");
     assert!(has(&mut app, "open-library-library-1"));
-    assert_eq!(calls(&app, "confirm_reset"), 0);
+    assert_eq!(app.host.line.call_count("confirm_reset"), 0);
     app.finish();
 }
 
@@ -175,7 +171,7 @@ async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Could not reset from cloud"));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "reset-retry");
-    assert_eq!(calls(&app, "confirm_reset"), 2);
+    assert_eq!(app.host.line.call_count("confirm_reset"), 2);
     assert!(!has(&mut app, "reset-retry"));
     app.finish();
 }
@@ -197,7 +193,7 @@ async fn signing_in_again_on_the_reset_screen_resets(_cx: &mut TestAppContext) {
     let signed_in = app.host.line.arguments("confirm_reset_signed_in");
     assert_eq!(signed_in.len(), 1, "{signed_in:?}");
     assert!(signed_in[0].starts_with("library-1"), "{signed_in:?}");
-    assert_eq!(calls(&app, "confirm_reset"), 1);
+    assert_eq!(app.host.line.call_count("confirm_reset"), 1);
     assert!(!has(&mut app, "reset-sign-in"));
     assert!(shows(&mut app, "No albums"));
     app.finish();
@@ -242,7 +238,7 @@ async fn a_reset_under_way_offers_no_cancel(_cx: &mut TestAppContext) {
         app.host.line.release("confirm_reset_signed_in");
     });
     assert!(!has(&mut app, "reset-sign-in"));
-    assert_eq!(calls(&app, "open"), 1);
+    assert_eq!(app.host.line.call_count("open"), 1);
     app.finish();
 }
 
@@ -255,7 +251,7 @@ async fn a_stopped_reset_finishes_from_the_menu(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Finish reset from cloud?"));
     answer_with_library(&app.host, "library-2");
     press(&mut app, "reset-finish");
-    assert_eq!(calls(&app, "resume_replacement"), 2);
+    assert_eq!(app.host.line.call_count("resume_replacement"), 2);
     assert!(!has(&mut app, "reset-finish"));
     app.finish();
 }
@@ -271,7 +267,7 @@ async fn a_refused_sign_in_offers_to_sign_in_again(_cx: &mut TestAppContext) {
     assert!(shows(&mut app, "Sign in again…"));
     answer_with_library(&app.host, "library-2");
     press(&mut app, "reset-sign-in");
-    assert_eq!(calls(&app, "finish_reset_signed_in"), 1);
+    assert_eq!(app.host.line.call_count("finish_reset_signed_in"), 1);
     assert!(!has(&mut app, "reset-sign-in"));
     app.finish();
 }
@@ -289,7 +285,7 @@ async fn an_open_of_a_stopped_reset_finishes_it(_cx: &mut TestAppContext) {
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     assert!(shows(&mut app, "Finish reset from cloud?"));
-    assert_eq!(calls(&app, "resume_replacement"), 1);
+    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
     press(&mut app, "reset-close");
     assert!(has(&mut app, "open-library-library-1"));
     app.finish();
@@ -301,7 +297,7 @@ async fn a_stopped_restore_finishes_from_the_menu(_cx: &mut TestAppContext) {
     host.bootstrap.answer(Err(diagnostic(BridgeErrorCategory::Network)));
     let mut app = welcome(host).await;
     finish_from_menu(&mut app, "Finish restoring");
-    assert_eq!(calls(&app, "resume_replacement"), 1);
+    assert_eq!(app.host.line.call_count("resume_replacement"), 1);
     assert!(shows(&mut app, "Finish restoring this library"));
     assert!(has(&mut app, "welcome-code-scan"));
     press(&mut app, "welcome-code-cancel");

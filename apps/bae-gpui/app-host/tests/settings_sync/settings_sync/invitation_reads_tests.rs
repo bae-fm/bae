@@ -49,8 +49,7 @@ fn invite_screen_releases_its_read_and_sync_hold(cx: &mut TestAppContext) {
     drop(hold);
     settling.wait(cx, |_| count.value()).unwrap();
 
-    let calls = line.calls();
-    assert_eq!(calls.iter().filter(|call| call.name == "release_invite_screen_sync").count(), 1);
-    assert!(calls.contains(&RecordedCall::new("subscribe_invite.cancel", "\"invite-1\"")));
+    assert_eq!(line.call_count("release_invite_screen_sync"), 1);
+    assert!(line.calls().contains(&RecordedCall::new("subscribe_invite.cancel", "\"invite-1\"")));
     assert!(line.snapshot().open_reads.is_empty());
 }

@@ -90,12 +90,6 @@ fn words(window: &mut ComponentWindow<EditorHost<Field>>) -> Vec<String> {
     window.input.painted_words()
 }
 
-/// The arguments of each change the form took, and whether it was saved.
-fn calls(window: &ComponentWindow<EditorHost<Field>>, name: &str) -> Vec<String> {
-    let calls = window.app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
-}
-
 pub(super) fn sent(edit: BridgeCreditsEdit) -> String {
     format!("{:?}", ReleaseFormChange::AlbumPeople(edit))
 }
@@ -159,7 +153,7 @@ async fn removes_release_artist(_cx: &mut TestAppContext) {
     }
     assert!(words.iter().any(|word| word == "Guest One and Guest Two"), "{words:?}");
     let removal = BridgeCreditsEdit::Remove { credit: place(&credits(), 2) };
-    assert_eq!(calls(&window, "release_edit.change"), [sent(removal)]);
+    assert_eq!(window.app.host.line.arguments("release_edit.change"), [sent(removal)]);
     // The search field has the keys again.
     window.input.type_text("a");
     assert!(self::words(&mut window).iter().any(|word| word == "Add “a” as a new person"));
@@ -181,7 +175,7 @@ async fn adds_release_artist(_cx: &mut TestAppContext) {
     assert!(words.iter().any(|word| word == line), "{words:?}");
     assert!(words.iter().any(|word| word == "1 new"), "{words:?}");
     let added = BridgeCreditsEdit::Add { credit: typed(ADDED) };
-    assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
+    assert_eq!(window.app.host.line.arguments("release_edit.change"), [sent(added)]);
     window.finish();
 }
 
@@ -198,7 +192,7 @@ fn assert_fourth_artist(window: &mut ComponentWindow<EditorHost<Field>>, added: 
     let line = "Guest One, Guest Two, Guest Three, and Guest Four";
     assert!(words.iter().any(|word| word == line), "{words:?}");
     let added = BridgeCreditsEdit::Add { credit: added };
-    assert_eq!(calls(window, "release_edit.change"), [sent(added)]);
+    assert_eq!(window.app.host.line.arguments("release_edit.change"), [sent(added)]);
 }
 
 #[gpui::test]
@@ -253,7 +247,7 @@ async fn credits_a_suggested_person_in_place_of_a_new_one(_cx: &mut TestAppConte
     };
     let credit = place(&[typed("Mara Quil")], 0);
     let replacement = BridgeCreditsEdit::Replace { credit, artist };
-    assert_eq!(calls(&window, "release_edit.change"), [sent(replacement)]);
+    assert_eq!(window.app.host.line.arguments("release_edit.change"), [sent(replacement)]);
     window.finish();
 }
 
@@ -279,7 +273,7 @@ async fn a_long_picker_keeps_its_add_row(_cx: &mut TestAppContext) {
     window.app.settle().unwrap();
 
     let added = BridgeCreditsEdit::Add { credit: typed(ADDED) };
-    assert_eq!(calls(&window, "release_edit.change"), [sent(added)]);
+    assert_eq!(window.app.host.line.arguments("release_edit.change"), [sent(added)]);
     window.finish();
 }
 

@@ -6,7 +6,7 @@ use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::close_document_in_main_window;
 use gpui::TestAppContext;
 
-use super::app_stage::{called, open, open_release_editor};
+use super::app_stage::{open, open_release_editor};
 
 /// A release of one document, which its editor opens on.
 fn one_document(library: &mut FakeLibrary) {
@@ -36,6 +36,6 @@ async fn a_closed_document_gives_the_keys_back(_cx: &mut TestAppContext) {
     app.window.press_space();
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("document-done").is_some());
-    assert_eq!(called(&app, "read_document").len(), 2);
+    assert_eq!(app.host.line.call_count("read_document"), 2);
     app.finish();
 }

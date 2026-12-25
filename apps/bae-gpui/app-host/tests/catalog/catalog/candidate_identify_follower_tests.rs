@@ -125,7 +125,7 @@ impl Pane {
     }
 
     fn calls(&self, name: &str) -> Vec<RecordedCall> {
-        self.line.calls().into_iter().filter(|call| call.name == name).collect()
+        self.line.calls_of(name)
     }
 }
 

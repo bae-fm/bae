@@ -183,9 +183,3 @@ pub fn scroll(window: &mut HarnessWindow, app: &mut FakeApp, at: Point<Pixels>, 
     }
     app.settle().unwrap();
 }
-
-/// The arguments of each call of the fake's `name` so far.
-pub fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls();
-    calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
-}

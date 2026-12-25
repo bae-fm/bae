@@ -216,8 +216,7 @@ async fn a_folder_file_plays_and_its_documents_and_pictures_open(_cx: &mut TestA
     let mut stage = Stage::showing_a_folder().await;
 
     stage.window.input("Play the file", |input| input.click("release-file-loose.flac-audition"));
-    let calls = stage.window.app.host.line.calls();
-    let played: Vec<_> = calls.iter().filter(|call| call.name == "preview_play").collect();
+    let played = stage.window.app.host.line.calls_of("preview_play");
     assert_eq!(played.len(), 1);
     assert!(played[0].arguments.contains("name: \"loose.flac\""), "{}", played[0].arguments);
 

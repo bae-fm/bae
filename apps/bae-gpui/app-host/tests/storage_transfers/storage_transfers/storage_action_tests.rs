@@ -241,7 +241,7 @@ async fn accepted_prompt_acts_on_the_releases_the_list_still_has(_cx: &mut TestA
     actions.stage.input("Confirm the move", |window| {
         window.click("alert-answer-0");
         // Core reads the selection again before the move, and one release has left the list.
-        assert!(line.calls().iter().all(|call| call.name != "upload_releases"));
+        assert!(line.call_count("upload_releases") == 0);
         selected.answer_holding(&["rel-2"]);
     });
     assert_eq!(

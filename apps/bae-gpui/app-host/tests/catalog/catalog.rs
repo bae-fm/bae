@@ -223,8 +223,7 @@ impl Stage {
 
     /// The picks core was asked for, as the fake records them.
     fn picks(&self) -> Vec<RecordedCall> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == SELECT).collect()
+        self.window.app.host.line.calls_of(SELECT)
     }
 
     fn times_painted(&mut self, words: &str) -> usize {

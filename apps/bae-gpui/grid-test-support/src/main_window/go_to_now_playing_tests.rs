@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeAlbumDetailRequest, BridgeRevealedTrackPlace};
 use bae_gpui_work_budgets::go_to_now_playing_shortcut;
 use gpui::{point, px, TestAppContext};
 
-use super::app_stage::{answer_album_page, called, open, paints, paused_on, FIRST_ALBUM};
+use super::app_stage::{answer_album_page, open, paints, paused_on, FIRST_ALBUM};
 use crate::album_page::stage::{page, tracks};
 
 #[gpui::test]
@@ -31,7 +31,10 @@ async fn go_to_now_playing_scrolls_to_the_tracks_row_far_down(_cx: &mut TestAppC
         app.window.shortcut("ctrl-l");
         answer_album_page(app, &request, &shown);
     });
-    assert_eq!(called(&app, "subscribe_album_track_list.set_id"), [format!("{request:?}")]);
+    assert_eq!(
+        app.host.line.arguments("subscribe_album_track_list.set_id"),
+        [format!("{request:?}")]
+    );
 
     let row = app.window.visual.debug_bounds("album-track-track-1-1-38");
     let row = row.expect("the revealed track's row is drawn");

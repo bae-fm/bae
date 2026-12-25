@@ -517,7 +517,7 @@ impl SectionStage {
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        list_parts::calls(&self.app, name)
+        self.app.host.line.arguments(name)
     }
 
     /// The line of the error the window's alert shows, if it shows one.

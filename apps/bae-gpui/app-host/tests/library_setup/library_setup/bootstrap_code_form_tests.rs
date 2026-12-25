@@ -114,12 +114,7 @@ impl CodeTest {
     }
 
     fn arguments(&self, call: &str) -> Vec<String> {
-        self.host
-            .line
-            .calls()
-            .into_iter()
-            .filter_map(|entry| (entry.name == call).then_some(entry.arguments))
-            .collect()
+        self.host.line.arguments(call)
     }
 }
 

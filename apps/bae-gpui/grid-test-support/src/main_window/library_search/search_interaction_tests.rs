@@ -15,7 +15,7 @@ use super::{
     search, searches, shows_open_album, track, type_and_answer, work, Found, ARTIST, COMPOSER,
 };
 use crate::main_window::app_stage::{
-    called, card, cards, choose, paints, redraw, times_painted, FIRST_ALBUM, PAGE_WINDOW_SIZE,
+    card, cards, choose, paints, redraw, times_painted, FIRST_ALBUM, PAGE_WINDOW_SIZE,
 };
 
 /// Whether the search field has the keys.
@@ -99,7 +99,10 @@ async fn picked_album_opens_in_the_grid(_cx: &mut TestAppContext) {
     pick_album(&mut app, "search-album-album-40", 40);
     assert!(shows_open_album(&mut app, "Album 40"));
     assert!(in_top_row(&mut app, 40));
-    assert_eq!(called(&app, "subscribe_album_head.set_id"), [format!("{:?}", "album-40")]);
+    assert_eq!(
+        app.host.line.arguments("subscribe_album_head.set_id"),
+        [format!("{:?}", "album-40")]
+    );
     expect_dismissed_search(&mut app, "Album 40", "search-album-album-40");
     // The page draws the tracks it has room for, and this window ends above them.
     app.window.resize(PAGE_WINDOW_SIZE);
@@ -117,7 +120,10 @@ async fn picked_album_opens_from_import(_cx: &mut TestAppContext) {
     app.window.activate_accessibility();
     redraw(&mut app);
     assert_eq!(app.window.accessible_node("Tab", "Library")["aria"]["selected"], true);
-    assert_eq!(called(&app, "subscribe_album_head.set_id"), [format!("{:?}", "album-2")]);
+    assert_eq!(
+        app.host.line.arguments("subscribe_album_head.set_id"),
+        [format!("{:?}", "album-2")]
+    );
     assert!(shows_open_album(&mut app, "Album 2"));
     assert!(paints(&mut app, FIRST_ALBUM), "the grid stays at its top");
     expect_dismissed_search(&mut app, "Album 2", "search-album-album-2");
@@ -142,7 +148,7 @@ async fn picked_track_is_scrolled_into_view(_cx: &mut TestAppContext) {
         chosen_release_id: Some("release-40".into()),
         track_id: Some("track-40-1-50".into()),
     };
-    let asked = called(&app, "subscribe_album_track_list.set_id");
+    let asked = app.host.line.arguments("subscribe_album_track_list.set_id");
     assert!(asked.contains(&format!("{request:?}")), "{asked:?}");
     expect_dismissed_search(&mut app, query, "search-track-track-40-1-50");
     app.finish();
@@ -165,7 +171,7 @@ async fn picked_result_opens_its_page(
     assert!(paints(&mut app, name));
     assert!(draws(&mut app, "library-back"));
     for read in reads {
-        assert_eq!(called(&app, &format!("{read}.set_id")), [id], "{read}");
+        assert_eq!(app.host.line.arguments(&format!("{read}.set_id")), [id], "{read}");
     }
     expect_dismissed_search(&mut app, name, row);
     app.finish();

@@ -514,8 +514,7 @@ impl PageStage {
 
     /// The arguments of each call named `name` that core received.
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.grid.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.grid.line.arguments(name)
     }
 
     /// The title of the error that the app's alert shows in this window.

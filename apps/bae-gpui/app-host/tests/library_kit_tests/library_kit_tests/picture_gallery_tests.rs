@@ -193,8 +193,7 @@ impl Gallery {
     }
 
     fn called(&self, name: &str) -> Vec<RecordedCall> {
-        let calls = self.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).collect()
+        self.app.host.line.calls_of(name)
     }
 
     fn shown_error(&mut self) -> Option<String> {

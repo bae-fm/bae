@@ -125,8 +125,7 @@ impl Settings {
 
     /// The names of the writes the fake core has taken, in order.
     fn writes(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        self.app.host.line.arguments(name)
     }
 
     fn texts(&mut self) -> Vec<String> {

@@ -444,8 +444,7 @@ impl LibraryStage {
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.browse.line.calls();
-        calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.browse.line.arguments(name)
     }
 
     /// The lists whose count, and the lists whose view, the window has asked to read, each in

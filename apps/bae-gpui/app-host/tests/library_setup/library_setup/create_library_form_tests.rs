@@ -52,10 +52,9 @@ fn create_sends_the_trimmed_name(cx: &mut TestAppContext) {
     settling.wait(cx, |_| 0).unwrap();
     assert_eq!(created.borrow().len(), 1);
     assert_eq!(unanswered.value(), 0);
-    let calls = host.line.calls();
     assert_eq!(
-        calls.iter().filter(|call| call.name == "create_library").collect::<Vec<_>>(),
-        [&RecordedCall::new("create_library", "Robin, Test computer")]
+        host.line.calls_of("create_library"),
+        [RecordedCall::new("create_library", "Robin, Test computer")]
     );
     WorkBudget::discrete("Create with a trimmed name")
         .allow_draws(0, "The model opens no window")

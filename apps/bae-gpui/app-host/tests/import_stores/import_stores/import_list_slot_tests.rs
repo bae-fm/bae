@@ -294,9 +294,8 @@ fn a_view_change_opens_at_its_opening(cx: &mut TestAppContext) {
         );
         assert!(slot.narrowed_count(&ImportFilters::default(), cx).is_none());
     });
-    assert!(test.line.calls().iter().any(|call| {
-        call.name == "subscribe_list_view" && call.arguments.ends_with(", 42, 42")
-    }));
+    let asked = test.line.arguments("subscribe_list_view");
+    assert!(asked.iter().any(|arguments| arguments.ends_with(", 42, 42")));
     check_work(&test.work);
 }
 
@@ -527,7 +526,7 @@ fn reveal_first_identifying_with_nothing_identifying(cx: &mut TestAppContext) {
     test.settle(cx);
 
     test.assert_request(&request(), cx);
-    assert!(!test.line.calls().iter().any(|call| call.name == "reveal_candidate"));
+    assert!(test.line.call_count("reveal_candidate") == 0);
     check_work(&test.work);
 }
 
@@ -674,10 +673,9 @@ fn another_order_opens_nothing(cx: &mut TestAppContext) {
 
     test.assert_request(&next, cx);
     assert_eq!(*test.scrolls.borrow(), []);
-    assert!(test.line.calls().iter().any(|call| {
-        call.name == "subscribe_list_view"
-            && call.arguments.starts_with(&format!("{next:?}"))
-            && call.arguments.ends_with(", 30, 39")
+    let asked = test.line.arguments("subscribe_list_view");
+    assert!(asked.iter().any(|arguments| {
+        arguments.starts_with(&format!("{next:?}")) && arguments.ends_with(", 30, 39")
     }));
     check_work(&test.work);
 }

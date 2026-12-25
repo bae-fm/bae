@@ -28,10 +28,8 @@ async fn cover_picks_keep_their_order(_cx: &mut TestAppContext) {
             )
         })
     };
-    let asked = |line: &bae_gpui_fake_core::OwedAnswers| -> Vec<String> {
-        let calls = line.calls().into_iter().filter(|call| call.name == "change_cover");
-        calls.map(|call| call.arguments).collect()
-    };
+    let asked =
+        |line: &bae_gpui_fake_core::OwedAnswers| -> Vec<String> { line.arguments("change_cover") };
 
     line.hold("change_cover");
     let saves: Vec<_> = ["first", "second", "third"]

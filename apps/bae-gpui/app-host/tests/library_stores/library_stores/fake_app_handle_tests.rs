@@ -130,13 +130,7 @@ fn refused_album_head_writes_arrive_in_order_and_reach_their_callers(cx: &mut Te
     fixture.config_edit = Err(refusal.clone());
     let handle = host.prepared(Arc::new(fixture)).open(false).unwrap();
     let library = Library::new(handle, Arc::new(RecordingBugReporter::default()));
-    let writes = || {
-        line.calls()
-            .into_iter()
-            .filter(|call| call.name == "set_album_head_detail")
-            .map(|call| call.arguments)
-            .collect::<Vec<_>>()
-    };
+    let writes = || line.arguments("set_album_head_detail");
 
     let executor = cx.foreground_executor().clone();
     let first =

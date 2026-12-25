@@ -4,7 +4,7 @@ use bae_gpui_app_host::FakeApp;
 use bae_gpui_work_budgets::{album_page_sheet, cancel_sheet_in_main_window};
 use gpui::TestAppContext;
 
-use super::app_stage::{at, called, click, open, open_first_album, paints, right_click};
+use super::app_stage::{at, click, open, open_first_album, paints, right_click};
 use crate::album_page::stage::page;
 
 /// The main window on the first album's page, with a track's menu on *New playlist…*.
@@ -45,6 +45,6 @@ async fn cancelling_the_new_playlist(_cx: &mut TestAppContext) {
     app.window.shortcut("ctrl-f");
     app.settle().unwrap();
     assert!(!paints(&mut app, "Who sees it"));
-    assert!(called(&app, "create_of_picked").is_empty());
+    assert!(app.host.line.arguments("create_of_picked").is_empty());
     app.finish();
 }

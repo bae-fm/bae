@@ -334,11 +334,8 @@ impl QueueFixture {
 
     /// Whether each upcoming list the store opened reads shuffled, in order.
     fn orders(&self) -> Vec<bool> {
-        let calls = self.line.calls().into_iter();
-        calls
-            .filter(|call| call.name == "upcoming_queries")
-            .map(|call| call.arguments.parse().unwrap())
-            .collect()
+        let queries = self.line.arguments("upcoming_queries").into_iter();
+        queries.map(|shuffled| shuffled.parse().unwrap()).collect()
     }
 
     fn list_id(&self, cx: &TestAppContext) -> Option<EntityId> {

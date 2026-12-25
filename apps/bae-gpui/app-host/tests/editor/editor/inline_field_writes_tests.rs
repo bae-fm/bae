@@ -118,8 +118,7 @@ async fn open() -> ComponentWindow<EditorHost<TwoFields>> {
 
 /// The changes the fake form has taken, in order.
 fn changes(fixture: &ComponentWindow<EditorHost<TwoFields>>) -> Vec<String> {
-    let calls = fixture.app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == "release_edit.change").map(|call| call.arguments).collect()
+    fixture.app.host.line.arguments("release_edit.change")
 }
 
 fn sent(field: BridgeCandidateEditField, value: &str) -> String {

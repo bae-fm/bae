@@ -166,8 +166,7 @@ fn label(node: &Value) -> String {
 
 /// The changes the fake form has taken, in order.
 pub(super) fn changes(fixture: &ComponentWindow<EditorHost<Caption>>) -> Vec<String> {
-    let calls = fixture.app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == "release_edit.change").map(|call| call.arguments).collect()
+    fixture.app.host.line.arguments("release_edit.change")
 }
 
 /// A budget for an input that opens a menu or picks from one.

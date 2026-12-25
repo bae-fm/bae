@@ -87,23 +87,17 @@ fn the_reads_follow_the_selection(cx: &mut TestAppContext) {
     let second = b"folder-b";
     test.select(Some(first), cx);
     test.select(Some(second), cx);
-    let calls = test.line.calls();
     for part in PARTS {
-        assert_eq!(calls.iter().filter(|call| call.name == part).count(), 1);
-        let requests = calls
-            .iter()
-            .filter(|call| call.name == format!("{part}.set_id"))
-            .map(|call| call.arguments.clone())
-            .collect::<Vec<_>>();
+        assert_eq!(test.line.call_count(part), 1);
+        let requests = test.line.arguments(&format!("{part}.set_id"));
         assert_eq!(requests, [format!("{first:?}"), format!("{second:?}")]);
     }
 
     test.select(None, cx);
     test.settle(cx);
     test.assert_shown(None, cx);
-    let calls = test.line.calls();
     for part in PARTS {
-        assert_eq!(calls.iter().filter(|call| call.name == format!("{part}.cancel")).count(), 1);
+        assert_eq!(test.line.call_count(&format!("{part}.cancel")), 1);
     }
     check_work(&test.work);
 }

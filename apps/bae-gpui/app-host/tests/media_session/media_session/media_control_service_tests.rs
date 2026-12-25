@@ -430,10 +430,7 @@ fn artwork_comes_from_the_image_store(cx: &mut TestAppContext) {
     fixture.settle(cx);
     let reused = published.borrow().last().unwrap().artwork.clone().unwrap();
     assert!(Arc::ptr_eq(&reused, &picture));
-    assert_eq!(
-        fixture.line.calls().iter().filter(|call| call.name == "fetch_library_image_bytes").count(),
-        1,
-    );
+    assert_eq!(fixture.line.call_count("fetch_library_image_bytes"), 1,);
 }
 
 #[gpui::test]

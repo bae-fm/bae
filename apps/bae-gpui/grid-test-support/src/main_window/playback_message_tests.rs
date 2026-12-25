@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_work_budgets::{answer_playback_alert, pair_again_refused, show_playback_failure};
 use gpui::TestAppContext;
 
-use super::app_stage::{at, called, click, open, says};
+use super::app_stage::{at, click, open, says};
 
 fn receiver() -> BridgeCastReceiver {
     BridgeCastReceiver {
@@ -41,8 +41,8 @@ async fn pair_again_casts_to_the_receiver_that_forgot_this_computer(_cx: &mut Te
     assert!(says(&mut app, "Could not play on the receiver"));
     let pair = at(&mut app, "Pair again…");
     app.interaction(answer_playback_alert(), |window| click(window, pair));
-    assert_eq!(called(&app, "cast_to"), ["kitchen"]);
-    assert_eq!(called(&app, "dismiss_failure").len(), 1);
+    assert_eq!(app.host.line.arguments("cast_to"), ["kitchen"]);
+    assert_eq!(app.host.line.call_count("dismiss_failure"), 1);
     app.finish();
 }
 
@@ -81,7 +81,7 @@ async fn a_diagnostic_playback_failure_shows_its_categorys_line_and_causes(
     let ok = at(&mut app, "OK");
     app.interaction(answer_playback_alert(), |window| click(window, ok));
     assert!(!says(&mut app, "Something went wrong."));
-    assert_eq!(called(&app, "dismiss_failure").len(), 1);
+    assert_eq!(app.host.line.call_count("dismiss_failure"), 1);
     app.finish();
 }
 
@@ -101,6 +101,6 @@ async fn playback_failure_follows_the_values(_cx: &mut TestAppContext) {
     // Core sends values with no failure after a dismissal, which close the alert.
     publish(&mut app, None);
     assert!(!says(&mut app, MISSING));
-    assert!(called(&app, "dismiss_failure").is_empty());
+    assert!(app.host.line.arguments("dismiss_failure").is_empty());
     app.finish();
 }

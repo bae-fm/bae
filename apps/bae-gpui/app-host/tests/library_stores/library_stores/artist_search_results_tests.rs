@@ -90,12 +90,7 @@ impl Search {
     }
 
     fn opened(&self) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == "subscribe_people_list_view")
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments("subscribe_people_list_view")
     }
 }
 

@@ -264,11 +264,7 @@ impl Bar {
     }
 
     fn searches(&self) -> Vec<String> {
-        let calls = self.host.line.calls().into_iter();
-        calls
-            .filter(|call| call.name == "subscribe_library_search.set_query")
-            .map(|call| call.arguments)
-            .collect()
+        self.host.line.arguments("subscribe_library_search.set_query")
     }
 
     fn type_letter(&mut self, letter: &'static str) {

@@ -146,7 +146,7 @@ impl TilesTest {
     }
 
     fn image_reads(&self) -> usize {
-        self.app.host.line.calls().iter().filter(|call| call.name == CALL).count()
+        self.app.host.line.call_count(CALL)
     }
 
     fn opened(&self) -> Vec<String> {

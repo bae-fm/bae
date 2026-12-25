@@ -75,12 +75,7 @@ impl StoreTest {
     }
 
     fn calls(&self, name: &str) -> Vec<String> {
-        self.line
-            .calls()
-            .iter()
-            .filter(|call| call.name == name)
-            .map(|call| call.arguments.clone())
-            .collect()
+        self.line.arguments(name)
     }
 
     fn entries(&self, cx: &mut TestAppContext) -> Vec<BridgeInviteEntry> {

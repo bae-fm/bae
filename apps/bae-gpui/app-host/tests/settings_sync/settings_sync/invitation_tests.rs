@@ -259,8 +259,7 @@ impl Sheets {
     }
 
     fn calls(&self, name: &str) -> Vec<String> {
-        let calls = self.app.host.line.calls();
-        calls.iter().filter(|call| call.name == name).map(|call| call.arguments.clone()).collect()
+        self.app.host.line.arguments(name)
     }
 
     /// The words the window paints, with plain spaces where a line keeps its

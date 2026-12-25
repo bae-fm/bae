@@ -410,12 +410,7 @@ impl PeopleWindow {
 
     /// The arguments of each call of `name` so far.
     pub fn calls(&self, name: &str) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == name)
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments(name)
     }
 
     /// The first and last positions of each report of the rows in view.

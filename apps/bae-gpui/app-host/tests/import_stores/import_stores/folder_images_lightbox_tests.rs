@@ -97,12 +97,7 @@ impl Test {
     }
 
     fn requested(&self) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == "folder_images.set_request")
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments("folder_images.set_request")
     }
 }
 

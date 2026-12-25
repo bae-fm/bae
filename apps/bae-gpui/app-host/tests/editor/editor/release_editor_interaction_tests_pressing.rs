@@ -100,8 +100,7 @@ async fn open() -> Fields {
 }
 
 fn changes(fields: &Fields) -> Vec<String> {
-    let calls = fields.app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == "release_edit.change").map(|call| call.arguments).collect()
+    fields.app.host.line.arguments("release_edit.change")
 }
 
 pub(super) fn sent_field(field: BridgeCandidateEditField, value: &str) -> String {

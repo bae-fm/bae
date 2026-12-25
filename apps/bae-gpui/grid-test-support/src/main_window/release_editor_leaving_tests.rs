@@ -16,8 +16,8 @@ use gpui::TestAppContext;
 use release_gallery::{file, gallery, request, RELEASE};
 
 use super::app_stage::{
-    called, open, open_release_editor, open_release_editor_waiting, press, run_while_held, says,
-    settle, Wait,
+    open, open_release_editor, open_release_editor_waiting, press, run_while_held, says, settle,
+    Wait,
 };
 
 fn key(id: &str) -> BridgeCoverKey {
@@ -84,7 +84,7 @@ async fn changing_the_cover_goes_on_after_close(_cx: &mut TestAppContext) {
     // and hands on each answer itself.
     app.window.click("cover-use");
     app.window.visual.run_until_parked();
-    assert_eq!(called(&app, "change_cover").len(), 1);
+    assert_eq!(app.host.line.call_count("change_cover"), 1);
     app.take_work();
 
     remove_album(&mut app);
@@ -109,7 +109,7 @@ async fn cover_picks_keep_their_order(_cx: &mut TestAppContext) {
     let line = app.host.line.clone();
     line.hold("change_cover");
     press(&mut app, "cover-use", run_while_held);
-    assert_eq!(called(&app, "change_cover").len(), 1);
+    assert_eq!(app.host.line.call_count("change_cover"), 1);
     remove_album(&mut app);
     open_release_editor_waiting(&mut app, run_while_held);
     choose_back_picture(&mut app, run_while_held);
@@ -121,12 +121,12 @@ async fn cover_picks_keep_their_order(_cx: &mut TestAppContext) {
     // The second pick waits for the first, though the first's editor is gone, so its sheet
     // stays up.
     assert!(app.window.visual.debug_bounds("cover-done").is_some());
-    assert_eq!(called(&app, "change_cover").len(), 1);
+    assert_eq!(app.host.line.call_count("change_cover"), 1);
 
     line.release("change_cover");
     run_while_held(&mut app);
     app.settle().unwrap();
     assert!(app.window.visual.debug_bounds("cover-done").is_none());
-    assert_eq!(called(&app, "change_cover").len(), 2);
+    assert_eq!(app.host.line.call_count("change_cover"), 2);
     app.finish();
 }

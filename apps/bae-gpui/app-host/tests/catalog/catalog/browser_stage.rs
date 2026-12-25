@@ -263,8 +263,7 @@ impl BrowserStage {
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<RecordedCall> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).collect()
+        self.window.app.host.line.calls_of(name)
     }
 
     /// The picks core was asked for.

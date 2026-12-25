@@ -178,9 +178,8 @@ fn cancel_running_action(cx: &mut TestAppContext) {
     test.line.release("run_selection_action");
     test.settle(cx);
     assert!(!test.selection.read_with(cx, |selection, _| selection.is_running()));
-    let calls = test.line.calls();
-    assert_eq!(calls.iter().filter(|call| call.name == "run_selection_action").count(), 1);
-    assert!(calls.iter().any(|call| call.name == "selection_action_progress.cancel"));
+    assert_eq!(test.line.call_count("run_selection_action"), 1);
+    assert!(test.line.call_count("selection_action_progress.cancel") > 0);
     test.check();
 }
 

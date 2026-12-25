@@ -260,9 +260,7 @@ impl Saving {
 
     /// Each track that core was asked to save.
     pub(crate) fn saves(&self) -> Vec<String> {
-        let calls = self.stage.app.host.line.calls();
-        let saves = calls.into_iter().filter(|call| call.name == "save_track");
-        saves.map(|call| call.arguments).collect()
+        self.stage.app.host.line.arguments("save_track")
     }
 
     /// The arguments of the save of `track` to `path` in the format `preset`.

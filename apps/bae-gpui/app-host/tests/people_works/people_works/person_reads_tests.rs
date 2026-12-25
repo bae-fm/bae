@@ -80,16 +80,10 @@ fn language_and_width_replace_independent_reads(cx: &mut TestAppContext) {
     settling.wait(cx, |_| count.value()).unwrap();
     page.update(cx, |page, cx| page.show(&people, 4, "en", &count, cx));
     settling.wait(cx, |_| count.value()).unwrap();
-    assert_eq!(
-        line.calls().iter().filter(|call| call.name == "subscribe_person_shown_text").count(),
-        1
-    );
+    assert_eq!(line.call_count("subscribe_person_shown_text"), 1);
     page.update(cx, |page, cx| page.show(&people, 4, "sv", &count, cx));
     settling.wait(cx, |_| count.value()).unwrap();
-    assert_eq!(
-        line.calls().iter().filter(|call| call.name == "subscribe_person_sections").count(),
-        2
-    );
+    assert_eq!(line.call_count("subscribe_person_sections"), 2);
     page.read_with(cx, |page, cx| {
         assert_eq!(page.sections.shown().read(cx).as_ref().unwrap().key.1, 4);
         assert_eq!(page.text.shown().read(cx).as_ref().unwrap().key.1, "sv");

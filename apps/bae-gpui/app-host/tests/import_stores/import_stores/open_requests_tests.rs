@@ -19,7 +19,7 @@ fn launch(directory: &Path) -> OpenRequest {
 }
 
 fn added(app: &FakeApp) -> usize {
-    app.host.line.calls().iter().filter(|call| call.name == "add_watched_folder").count()
+    app.host.line.call_count("add_watched_folder")
 }
 
 #[gpui::test]

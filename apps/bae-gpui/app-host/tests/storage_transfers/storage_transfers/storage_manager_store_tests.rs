@@ -75,7 +75,7 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
         1
     );
     assert_eq!(line.calls().iter().filter(|call| call.name.ends_with("_queue")).count(), 3);
-    assert!(!line.calls().iter().any(|call| call.name == "upload_releases"));
+    assert!(line.call_count("upload_releases") == 0);
 
     WorkBudget::discrete("Change the storage filter with a prompt open")
         .allow_draws(0, "The model opens no window")
@@ -166,12 +166,7 @@ impl ManagerTest {
     }
 
     fn calls(&self, name: &str) -> Vec<String> {
-        self.line
-            .calls()
-            .into_iter()
-            .filter(|call| call.name == name)
-            .map(|call| call.arguments)
-            .collect()
+        self.line.arguments(name)
     }
 }
 

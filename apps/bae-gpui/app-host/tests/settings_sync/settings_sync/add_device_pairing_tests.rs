@@ -267,8 +267,8 @@ fn add_answers_its_own_request(cx: &mut TestAppContext) {
     test.wait(cx);
     test.model.update(cx, |model, cx| model.decide(true, cx));
     test.wait(cx);
-    let approved = test.line.calls().into_iter().filter(|call| call.name == "approve_add_device");
-    assert_eq!(approved.collect::<Vec<_>>(), [RecordedCall::new("approve_add_device", "Tablet")]);
+    let approved = test.line.calls_of("approve_add_device");
+    assert_eq!(approved, [RecordedCall::new("approve_add_device", "Tablet")]);
     test.model.read_with(cx, |model, _| {
         assert_eq!(model.face(), &AddDeviceFace::Adding("Tablet".into()));
     });

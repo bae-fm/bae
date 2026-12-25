@@ -70,8 +70,7 @@ impl Fixture {
 
     /// The arguments of each call of `name`.
     fn called(&self, name: &str) -> Vec<String> {
-        let calls = self.window.app.host.line.calls().into_iter();
-        calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.window.app.host.line.arguments(name)
     }
 
     /// How many rows load. Such a row paints no words: a screen reader reads it as a button

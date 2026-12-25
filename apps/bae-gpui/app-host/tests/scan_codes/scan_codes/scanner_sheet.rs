@@ -217,7 +217,7 @@ impl Scanner {
     }
 
     fn decodes(&self) -> usize {
-        self.host.line.calls().iter().filter(|call| call.name == "decode_code_info").count()
+        self.host.line.call_count("decode_code_info")
     }
 
     /// The accepted code started its restore once, and the scanner is gone.

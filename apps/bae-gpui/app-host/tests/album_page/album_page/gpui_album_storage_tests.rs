@@ -108,7 +108,7 @@ async fn a_new_sort_sends_one_request_and_keeps_the_rows(_cx: &mut TestAppContex
     sheet.actions.stage.counted(budget, |window| {
         window.click("release-files-size");
         window.visual.run_until_parked();
-        let asked: Vec<_> = line.calls().into_iter().filter(|call| call.name == SORT).collect();
+        let asked = line.calls_of(SORT);
         assert_eq!(asked.len(), 2, "one request for the first sort, one for the new: {asked:?}");
         let row = |window: &mut bae_gpui_app_test_support::HarnessWindow, id| {
             window.visual.debug_bounds(id).expect("the row stays until the answer").origin.y

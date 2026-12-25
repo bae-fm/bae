@@ -4,7 +4,7 @@ use bae_gpui_app_host::{now_playing_window::line_of_track, FakeApp};
 use bae_gpui_work_budgets::{playback_position_changes, playing_track_changes, press_previous};
 use gpui::TestAppContext;
 
-use super::app_stage::{at, called, click, open, paints, paused_on, says};
+use super::app_stage::{at, click, open, paints, paused_on, says};
 
 /// Presses *Previous* in the bar.
 fn previous(app: &mut FakeApp) {
@@ -24,7 +24,7 @@ async fn opens_paused_and_previous_steps_back(_cx: &mut TestAppContext) {
     assert!(paints(&mut app, "0:05"));
 
     previous(&mut app);
-    assert_eq!(called(&app, "previous_track").len(), 1);
+    assert_eq!(app.host.line.call_count("previous_track"), 1);
     app.counted(playback_position_changes(), |_| {
         library.publish_timeline(line_of_track(current, 0, 0));
     });
@@ -38,6 +38,6 @@ async fn opens_paused_and_previous_steps_back(_cx: &mut TestAppContext) {
         library.publish_timeline(line_of_track(before, 0, 0));
     });
     assert!(paints(&mut app, "Opening Track"));
-    assert_eq!(called(&app, "previous_track").len(), 2);
+    assert_eq!(app.host.line.call_count("previous_track"), 2);
     app.finish();
 }

@@ -21,8 +21,8 @@ use crate::FakeApp;
 const CONFIRMATION: &str = "412 778";
 
 fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls();
-    calls.iter().filter(|call| call.name == name).map(|call| format!("{call:?}")).collect()
+    let calls = app.host.line.calls_of(name);
+    calls.iter().map(|call| format!("{call:?}")).collect()
 }
 
 fn shows(app: &mut FakeApp, text: &str) -> bool {

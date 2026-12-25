@@ -337,8 +337,7 @@ impl FolderStage {
     }
 
     pub(super) fn calls(&self, name: &str) -> Vec<RecordedCall> {
-        let calls = self.window.app.host.line.calls();
-        calls.into_iter().filter(|call| call.name == name).collect()
+        self.window.app.host.line.calls_of(name)
     }
 
     /// Leave the folder, which ends its reads, and close the window.

@@ -183,10 +183,9 @@ async fn pressed(
     let mut test = InspectorTest::open(inspector(vec![transfer], vec![file("track")])).await;
     let line = test.view.app.host.line.clone();
     test.view.input("Press a transfer's button", |window| window.click(id));
-    let calls = line.calls();
-    let sent: Vec<_> = calls.iter().filter(|call| call.name == command).collect();
-    assert_eq!(sent.len(), 1, "{calls:?}");
-    assert_eq!(sent[0].arguments, RELEASE);
+    let sent = line.arguments(command);
+    assert_eq!(sent.len(), 1, "{:?}", line.calls());
+    assert_eq!(sent[0], RELEASE);
     test
 }
 

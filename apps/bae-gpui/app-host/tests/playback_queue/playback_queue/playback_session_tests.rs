@@ -24,7 +24,7 @@ async fn each_playback_read_opens_once_and_ends_before_library_close(_cx: &mut T
     let zone = calls.iter().position(|call| call.name == "set_local_time_zone").unwrap();
     let reads = line.snapshot().open_reads;
     for name in subscriptions {
-        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}");
+        assert_eq!(line.call_count(name), 1, "{name}");
         assert!(calls[zone + 1..].iter().any(|call| call.name == name), "{name}");
         assert!(reads.iter().any(|read| read.subscription.name == name), "{name}");
     }

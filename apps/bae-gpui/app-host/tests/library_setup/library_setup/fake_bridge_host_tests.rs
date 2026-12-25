@@ -30,9 +30,8 @@ fn a_bootstrap_runs_on_fake_setups(cx: &mut TestAppContext) {
     });
     settling.wait(cx, |_| 0).unwrap();
 
-    let calls = host.line.calls();
     for name in ["setup", "feed_setup_steps", "subscribe_states", "restore_from_code"] {
-        assert_eq!(calls.iter().filter(|call| call.name == name).count(), 1, "{name}: {calls:?}");
+        assert_eq!(host.line.call_count(name), 1, "{name}: {:?}", host.line.calls());
     }
     model.update(cx, |model, _| {
         assert!(matches!(

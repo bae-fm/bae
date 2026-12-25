@@ -87,12 +87,6 @@ pub(super) async fn open_beside(
     app
 }
 
-/// The arguments of each call of `name` that the app made.
-pub(super) fn called(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
-}
-
 /// How a test waits for the app to take what it asked for.
 pub(super) type Wait = fn(&mut FakeApp);
 

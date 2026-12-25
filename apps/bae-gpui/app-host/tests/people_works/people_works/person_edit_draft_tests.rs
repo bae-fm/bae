@@ -108,5 +108,5 @@ async fn save_submits_once_and_preserves_the_failed_draft(cx: &mut TestAppContex
     assert_eq!(people.edits().len(), 1);
     assert_eq!(people.edits()[0].added_names, ["Mara Q."]);
     assert_eq!(draft.added_names, ["Mara Q."]);
-    assert_eq!(line.calls().iter().filter(|call| call.name == "edit_person").count(), 1);
+    assert_eq!(line.call_count("edit_person"), 1);
 }

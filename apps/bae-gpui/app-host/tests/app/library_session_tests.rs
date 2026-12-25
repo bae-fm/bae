@@ -170,8 +170,7 @@ async fn library_session_quits_at_the_second_close_after_a_failed_one(_cx: &mut 
     assert_eq!(*changes.borrow(), [QuitChange::Started, QuitChange::Cancelled]);
 
     assert!(app.window.visual.simulate_close(), "no library is left to close");
-    let calls = app.host.line.calls();
-    assert_eq!(calls.iter().filter(|call| call.name == "close_library").count(), 1);
+    assert_eq!(app.host.line.call_count("close_library"), 1);
     app.finish();
 }
 
@@ -196,8 +195,7 @@ async fn library_session_opens_a_launchs_folder_after_a_cancelled_quit(_cx: &mut
         .expect("the test window is open");
     app.settle().unwrap();
 
-    let calls = app.host.line.calls();
-    assert_eq!(calls.iter().filter(|call| call.name == "add_watched_folder").count(), 1);
+    assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
     // This close fails as the first did, and leaves no library for the last one.
     assert!(!app.window.visual.simulate_close(), "the library closes before the window");
     app.settle().unwrap();
@@ -248,8 +246,7 @@ async fn library_session_stays_open_when_a_switch_replaces_a_saving_quit(_cx: &m
 
     assert_eq!(app.cx.windows().len(), 1, "the switch cancelled the quit");
     app.assert_library_shows();
-    let calls = app.host.line.calls();
-    assert!(!calls.iter().any(|call| call.name == "close_library"));
+    assert_eq!(app.host.line.call_count("close_library"), 0);
     app.finish();
 }
 
@@ -386,7 +383,7 @@ async fn library_session_quits_after_a_switch_finds_a_reset_that_succeeds(
 
 /// How many times the app has asked core to open a library by its id.
 fn opens_by_id(app: &FakeApp) -> usize {
-    session_calls(app).iter().filter(|call| call.name == "open_library").count()
+    app.host.line.call_count("open_library")
 }
 
 #[gpui::test]
@@ -452,8 +449,7 @@ async fn library_session_retries_a_locked_open_by_id(_cx: &mut TestAppContext) {
     assert!(app.window.visual.debug_bounds("library-locked-title").is_some());
     assert!(app.window.visual.debug_bounds("retry-library").is_some());
     assert!(app.window.visual.debug_bounds("library-details").is_none());
-    let calls = app.host.line.calls();
-    let opens: Vec<_> = calls.iter().filter(|call| call.name == "open_library").collect();
+    let opens = app.host.line.calls_of("open_library");
     assert_eq!(opens.len(), 2);
     assert_eq!(opens[0], opens[1]);
     app.finish();
@@ -517,10 +513,7 @@ async fn library_session_rechecks_the_discogs_key_of_each_library_it_opens(
     host.libraries.push(Arc::new(refused));
     let mut app = FakeApp::open(host).await;
     app.settle().unwrap();
-    let checks = |app: &FakeApp| {
-        let calls = app.host.line.calls();
-        calls.iter().filter(|call| call.name == "revalidate_discogs_token").count()
-    };
+    let checks = |app: &FakeApp| app.host.line.call_count("revalidate_discogs_token");
     assert_eq!(checks(&app), 1);
 
     // The second library's check fails, and no alert shows the failure.

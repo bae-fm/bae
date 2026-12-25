@@ -9,7 +9,7 @@ use bae_gpui_work_budgets::{
 };
 use gpui::{point, px, ExternalPaths, FileDropEvent, TestAppContext};
 
-use super::app_stage::{called, open, paints, FIRST_ALBUM};
+use super::app_stage::{open, paints, FIRST_ALBUM};
 
 /// A folder that a person drags from another program.
 #[expect(clippy::disallowed_methods, reason = "what a person drags lies outside the library")]
@@ -36,7 +36,7 @@ async fn a_folder_dropped_on_the_library_goes_to_import_once(_cx: &mut TestAppCo
     let mut app = open(|_| {}).await;
     let (_directory, folder) = dragged();
     drop_folder(&mut app, folder, folder_drop_on_library());
-    assert_eq!(called(&app, "add_watched_folder").len(), 1);
+    assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
     assert!(!paints(&mut app, FIRST_ALBUM));
     app.finish();
 }
@@ -47,6 +47,6 @@ async fn a_folder_dropped_on_import_reaches_one_part(_cx: &mut TestAppContext) {
     app.interaction(show_section(), |window| window.click("section-tab-importing"));
     let (_directory, folder) = dragged();
     drop_folder(&mut app, folder, folder_drop_on_import());
-    assert_eq!(called(&app, "add_watched_folder").len(), 1);
+    assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
     app.finish();
 }

@@ -17,7 +17,7 @@ use super::{
     album, answer_album_page, draws, field_text, focus_field, open, pause_typing, search, searches,
     shows_open_album, track, type_and_answer, Found,
 };
-use crate::main_window::app_stage::{at, called, click, paints, redraw, FIRST_ALBUM};
+use crate::main_window::app_stage::{at, click, paints, redraw, FIRST_ALBUM};
 
 const QUERY: &str = "Album 40";
 const ROW: &str = "search-album-album-40";
@@ -258,7 +258,7 @@ async fn ctrl_and_shift_pick_tracks_that_the_menu_acts_on(_cx: &mut TestAppConte
     assert!(paints(&mut app, "Play 3 tracks"));
     let queue = at(&mut app, "Add to queue");
     app.counted(add_search_picks_to_queue(), |app| click(&mut app.window, queue));
-    let added = called(&app, "add_picked_to_queue");
+    let added = app.host.line.arguments("add_picked_to_queue");
     let list = BridgeTrackList::Search { query: QUERY.into() };
     assert_eq!(added, [format!("{list:?}, {picked:?}")]);
     assert_eq!(searches(&app), [QUERY]);

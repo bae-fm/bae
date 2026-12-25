@@ -230,10 +230,20 @@ impl OwedAnswers {
         self.state.lock().unwrap().log.clone()
     }
 
+    /// Each call of `name` so far.
+    pub fn calls_of(&self, name: &str) -> Vec<RecordedCall> {
+        let calls = self.calls().into_iter();
+        calls.filter(|call| call.name == name).collect()
+    }
+
     /// The arguments of each call of `name` so far.
     pub fn arguments(&self, name: &str) -> Vec<String> {
-        let calls = self.calls().into_iter();
-        calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+        self.calls_of(name).into_iter().map(|call| call.arguments).collect()
+    }
+
+    /// How many calls of `name` there are so far.
+    pub fn call_count(&self, name: &str) -> usize {
+        self.calls_of(name).len()
     }
 
     pub fn snapshot(&self) -> FakeSettling {
