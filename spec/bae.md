@@ -4512,7 +4512,8 @@ only tracks with none of these shows no alert.
 **Images.** Before the tracks, a folder's *Images* section lists the JPEG,
 PNG, GIF and WebP images the scan could read. A library release's *Images*
 section lists the images bae can show among the release's files, in the
-release's file order. On desktops, clicking an image in a Found or imported
+release's file order. A folder or release with no such image has no *Images*
+section. On desktops, clicking an image in a Found or imported
 folder's pane opens the folder's lightbox at that image, and selecting another
 row closes it. The lightbox shows the image the person last
 moved to while the folder holds it, otherwise the folder's first image, and its
