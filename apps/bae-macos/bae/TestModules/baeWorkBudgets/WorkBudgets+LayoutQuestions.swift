@@ -72,6 +72,17 @@ extension WorkBudgets {
         .lightbox(.zoomToUnreadableScreen): 0,
         .lightbox(.zoomAndDragBeforeSize): 0,
         .lightbox(.pinchBeforeSize): 0,
+        .coverSheet(.pressTwoTiles): 0,
+        .coverSheet(.saveWithReturn): 10,
+        .coverSheet(.browseWithArrow): 0,
+        .coverSheet(.closeDuringLookup): 0,
+        .coverSheet(.goRoundWithArrow): 0,
+        .coverSheet(.clickStepThatIsOff): 0,
+        .coverSheet(.pressSpaceWithoutPictures): 0,
+        .coverSheet(.openLightboxWithSpace): 13,
+        .coverSheet(.closeEmptiedLightbox): 0,
+        .coverSheet(.closeReturnedLightbox): 0,
+        .coverSheet(.doubleClickTileThatIsOff): 0,
         .releaseEditor(.openLibraryReleaseEditor): 1913,
         // The dropdown's face, its backdrop and its shadow answer again as the
         // panel shrinks to the artists left.

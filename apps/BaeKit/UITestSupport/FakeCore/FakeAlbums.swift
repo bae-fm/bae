@@ -20,6 +20,7 @@
         let currentTrack = Recorded<FakeCurrentTrack?>(nil)
         private let storage = Recorded<[String: BridgeReleaseStorageBand]>([:])
         private let headReads = CallLog<FakeAlbumHeadRead>()
+        private let galleryReads = CallLog<FakeReleaseGalleryRead>()
         /// What the album page's read of a release fails with, when a test
         /// sets it.
         public let releaseFailure = Recorded<BridgeError?>(nil)
@@ -185,7 +186,15 @@
             guard let gallery else {
                 preconditionFailure("the test gave no release gallery")
             }
-            return FakeReleaseGalleryRead(line: line, answer: gallery)
+            let read = FakeReleaseGalleryRead(line: line, answer: gallery)
+            galleryReads.record(read)
+            return read
+        }
+
+        /// The release's pictures changed: each read of them answers its
+        /// request again.
+        public func galleryChanged() {
+            for read in galleryReads.all { read.changed() }
         }
 
         func changedRating(
@@ -871,6 +880,7 @@
         private let values: PullQueue<BridgeReleaseGallerySnapshot>
         private let answer:
             @Sendable (BridgeReleaseGalleryRequest) -> BridgeReleaseGallery
+        private let requested = Recorded<BridgeReleaseGalleryRequest?>(nil)
 
         init(
             line: OwedAnswers,
@@ -911,6 +921,15 @@
             )
             line.record("releaseGallery.setRelease", "\(request)")
             values.reads("\(request)")
+            requested.change { $0 = request }
+            owe(request)
+        }
+
+        func changed() {
+            if let request = requested.value { owe(request) }
+        }
+
+        private func owe(_ request: BridgeReleaseGalleryRequest) {
             values.owe(
                 BridgeReleaseGallerySnapshot(
                     request: request,

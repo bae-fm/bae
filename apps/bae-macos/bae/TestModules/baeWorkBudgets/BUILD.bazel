@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeWorkBudgets",
     srcs = [
+        "CoverSheetInteraction.swift",
         "LeavingInteraction.swift",
         "LightboxInteraction.swift",
         "RestoreCodeInteraction.swift",
@@ -59,6 +60,7 @@ bae_swift_test_library(
         "WorkBudgets+ConfirmDisableSettingsCast.swift",
         "WorkBudgets+ConfirmDisableSettingsDiscogs.swift",
         "WorkBudgets+CopySettingsSubsonicAddress.swift",
+        "WorkBudgets+CoverSheet.swift",
         "WorkBudgets+CreatePlaylist.swift",
         "WorkBudgets+CreateWelcomeLibrary.swift",
         "WorkBudgets+DeleteAlbum.swift",

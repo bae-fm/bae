@@ -80,6 +80,9 @@
 
             private let pictureBytes: Data?
             private let releaseCoverRefresh = Recorded<String?>(nil)
+            /// How a lookup of a release's catalog pictures fails, when the
+            /// test says it does.
+            public let releaseCoverRefreshFailure = Recorded<BridgeError?>(nil)
 
             public init(line: OwedAnswers, pictureBytes: Data?) {
                 self.line = line
@@ -98,6 +101,9 @@
                 async throws
             {
                 try await line.write("refreshReleaseCovers", releaseId) {
+                    if let failure = releaseCoverRefreshFailure.value {
+                        throw failure
+                    }
                     guard releaseCoverRefresh.value == releaseId else {
                         throw line.fail(
                             "The test supplied no cover refresh answer for \(releaseId)."

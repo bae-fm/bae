@@ -18,6 +18,7 @@ extension WorkBudgets {
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
         + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions
+        + coverSheetExceptions
         + noticeExceptions + castPickerExceptions)
         .flatMap { $0 }
 

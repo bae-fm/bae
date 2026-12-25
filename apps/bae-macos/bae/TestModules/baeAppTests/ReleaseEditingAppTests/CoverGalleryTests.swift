@@ -6,11 +6,13 @@ import SwiftUI
 import Testing
 
 @testable import MacComponents
+@testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGalleryTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The Change cover sheet's list of pictures (spec §3.7).
 @MainActor
@@ -74,6 +76,165 @@ struct CoverGalleryTests {
             #expect(abs(kept.node.y - top.node.y) < 1)
         }
     }
+
+    @Test(
+        "A second press on a tile drops the answer to the first, and Return saves the second",
+        AppHost.foreground
+    )
+    func aQuickChangeEndsTheEarlierRead() async throws {
+        try await HostedCoverSheet.open([
+            HostedCoverSheet.file("front.png", isCover: true),
+            HostedCoverSheet.file("back.png"),
+            HostedCoverSheet.file("booklet.png"),
+        ]) { sheet in
+            let answers = sheet.answers
+            try await sheet.component.interact(
+                .coverSheet(.pressTwoTiles),
+                callNames: [
+                    "releaseGallery.setRelease", "releaseGallery.setRelease",
+                    "fetchReleaseImageBytes",
+                ]
+            ) {
+                try sheet.click(tile: "back.png")
+                try await Wait.until { sheet.galleryRequests == 2 }
+                try sheet.click(tile: "booklet.png")
+                try await Wait.until { sheet.galleryRequests == 3 }
+                // The first press's answer arrives after the second press.
+                answers.handOnNext()
+                try await Wait.until { answers.onTheirWay == 0 }
+                try await SnapshotTestSupport.settle(sheet.host)
+                #expect(try sheet.shows("1 of 3"))
+            }
+            #expect(try sheet.shows("3 of 3"))
+
+            try await sheet.component.interact(
+                .coverSheet(.saveWithReturn),
+                calls: [
+                    RecordedCall(
+                        "changeCover",
+                        "\(HostedCoverSheet.releaseId), \(BridgeCoverSelection.releaseImage(fileId: "booklet.png"))"
+                    )
+                ]
+            ) {
+                try HostedInput.keyEquivalent(.return, in: sheet.host)
+            }
+        }
+    }
+
+    @Test(
+        "The arrow keys show the pictures before and after, and save no cover",
+        AppHost.foreground
+    )
+    func arrowsBrowseWithoutSaving() async throws {
+        try await HostedCoverSheet.open([
+            HostedCoverSheet.file("front.png", isCover: true),
+            HostedCoverSheet.file("back.png"),
+        ]) { sheet in
+            try await sheet.component.interact(
+                .coverSheet(.browseWithArrow),
+                callNames: [
+                    "releaseGallery.setRelease", "fetchReleaseImageBytes",
+                ]
+            ) {
+                try HostedInput.keyDown(.rightArrow, in: sheet.window)
+            }
+            #expect(try sheet.shows("2 of 2"))
+
+            try await sheet.component.interact(
+                .coverSheet(.browseWithArrow),
+                callNames: ["releaseGallery.setRelease"]
+            ) {
+                try HostedInput.keyDown(.leftArrow, in: sheet.window)
+            }
+            #expect(try sheet.shows("1 of 2"))
+            #expect(sheet.saves == 0)
+        }
+    }
+
+    @Test(
+        "A sheet closed while it looks up the catalogs drops the lookup and shows no alert",
+        AppHost.foreground
+    )
+    func closingDuringARefreshChangesNothingLater() async throws {
+        try await HostedCoverSheet.open(
+            [HostedCoverSheet.file("front.png", isCover: true)],
+            holding: ["refreshReleaseCovers"]
+        ) { sheet in
+            sheet.core.seedReleaseCoverRefreshFailure(
+                .Diagnostic(category: .network, detail: "offline")
+            )
+            try await sheet.component.interact(
+                .coverSheet(.closeDuringLookup),
+                callNames: []
+            ) {
+                try sheet.component.click("Done")
+            }
+            #expect(try !sheet.shows("Change cover"))
+
+            #expect(sheet.answers.handOnHeld(call: "refreshReleaseCovers"))
+            try await sheet.component.settle()
+            #expect(try !sheet.shows("Change cover"))
+            #expect(sheet.uiStore.lastError == nil)
+            #expect(sheet.saves == 0)
+        }
+    }
+
+    @Test(
+        "The left arrow on the first picture shows the last one",
+        AppHost.foreground
+    )
+    func theArrowsGoRoundALongGallery() async throws {
+        try await HostedCoverSheet.open(Self.scans) { sheet in
+            try await sheet.component.interact(
+                .coverSheet(.goRoundWithArrow),
+                callNames: [
+                    "releaseGallery.setRelease", "fetchReleaseImageBytes",
+                ]
+            ) {
+                try HostedInput.keyDown(.leftArrow, in: sheet.window)
+            }
+            #expect(try sheet.shows("40 of 40"))
+
+            try await sheet.component.interact(
+                .coverSheet(.goRoundWithArrow),
+                callNames: [
+                    "releaseGallery.setRelease", "fetchReleaseImageBytes",
+                ]
+            ) {
+                try HostedInput.keyDown(.leftArrow, in: sheet.window)
+            }
+            #expect(try sheet.shows("39 of 40"))
+        }
+    }
+
+    @Test(
+        "With one picture Previous image and Next image are off",
+        AppHost.foreground
+    )
+    func theStepsAreOffWithOnePicture() async throws {
+        try await HostedCoverSheet.open([
+            HostedCoverSheet.file("front.png", isCover: true)
+        ]) { sheet in
+            for label in ["Previous image", "Next image"] {
+                #expect(try sheet.component.element(label).enabled == false)
+                try await sheet.component.interact(
+                    .coverSheet(.clickStepThatIsOff),
+                    callNames: []
+                ) {
+                    try sheet.component.click(label)
+                }
+            }
+        }
+    }
+
+    /// Forty image files of the release, the first its saved cover.
+    private static let scans = (0..<40)
+        .map { place in
+            HostedCoverSheet.file(
+                String(format: "scan-%02d.png", place),
+                isCover: place == 0
+            )
+        }
 
     private static func name(_ place: Int) -> String {
         "scan-\(place).png"

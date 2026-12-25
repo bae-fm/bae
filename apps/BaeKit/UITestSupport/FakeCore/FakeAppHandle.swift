@@ -431,6 +431,12 @@
                 fakeImport.seedReleaseCoverRefresh(releaseId: releaseId)
             }
 
+            /// Each lookup of a release's catalog pictures from now on throws
+            /// `error`.
+            public func seedReleaseCoverRefreshFailure(_ error: BridgeError) {
+                fakeImport.releaseCoverRefreshFailure.change { $0 = error }
+            }
+
             public func seedAlbumSearch(
                 _ answers: [String: [BridgeAlbumSearchResult]]
             ) {
