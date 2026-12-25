@@ -36,8 +36,12 @@ def _gpui_kind(package, name):
     if package in _GPUI_SHOTS_PACKAGES:
         return "shots-harness"
 
+    # The app's smoke tests run the real core on a library on disk.
+    if package == "apps/bae-gpui/grid-test-support" and name == "test_smoke":
+        return "smoke"
+
     # The tests of these targets run screens in the app: app-host's test_<area>
-    # targets, and most of grid-test-support's tests.
+    # targets, and most of grid-test-support's own tests.
     if package == "apps/bae-gpui/grid-test-support" or (package == "apps/bae-gpui/app-host" and name.startswith("test_")):
         return "interaction"
     return "unit"

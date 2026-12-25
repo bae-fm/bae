@@ -1811,6 +1811,7 @@ dependencies = [
 name = "bae-gpui-grid-test-support"
 version = "0.0.0-dev"
 dependencies = [
+ "async-channel",
  "bae-gpui",
  "bae-gpui-album-grid",
  "bae-gpui-album-page",

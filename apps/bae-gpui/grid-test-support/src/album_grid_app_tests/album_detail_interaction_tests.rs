@@ -2,7 +2,8 @@ use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
 use gpui::{px, size, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{album, opening_budget, press_budget, Albums, First, GridFixture, WIDTH},
+    grid_fixture::{album, opening_budget, press_budget, Albums, First, GridFixture},
+    grid_window::WIDTH,
     test_detail::DETAIL_HEIGHT,
 };
 

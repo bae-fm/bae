@@ -200,6 +200,7 @@ RUST_TARGETS = {
     },
     "apps/bae-gpui/grid-test-support": {
         "apps/bae-gpui/grid-test-support/src/lib.rs": False,
+        "apps/bae-gpui/grid-test-support/tests/smoke/main.rs": True,
     },
     "apps/bae-gpui/import-confirmation": {
         "apps/bae-gpui/import-confirmation/src/lib.rs": False,

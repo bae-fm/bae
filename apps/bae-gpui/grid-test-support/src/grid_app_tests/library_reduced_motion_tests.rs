@@ -3,9 +3,8 @@
 use gpui::{px, TestAppContext};
 
 use crate::{
-    grid_fixture::{
-        columns_budget, height_of, opening_budget, press_budget, Albums, GridFixture, WIDTH,
-    },
+    grid_fixture::{columns_budget, height_of, opening_budget, press_budget, Albums, GridFixture},
+    grid_window::WIDTH,
     test_detail::DETAIL_HEIGHT,
 };
 

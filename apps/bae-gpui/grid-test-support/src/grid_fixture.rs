@@ -36,7 +36,7 @@ use gpui::{px, size, App, Entity, MouseButton, Pixels, WindowHandle};
 use tempfile::TempDir;
 
 use crate::{
-    grid_window::{open_grid, GridHost, GridReads, GridWindowParts, OpeningGrid},
+    grid_window::{open_grid, GridHost, GridReads, GridWindowParts, OpeningGrid, HEIGHT, WIDTH},
     main_window_parts::MainWindowParts,
     test_detail::{TestDetail, TestDetails, DETAIL_HEIGHT},
 };
@@ -207,10 +207,6 @@ pub(crate) fn shaped_cards(work: &HashMap<gpui::WindowId, WindowWork>) -> usize 
         .filter_map(|work| work.element_work.get(&("album grid", ElementWork::Shaping)))
         .sum()
 }
-
-/// The view the tests draw the grid in.
-pub(crate) const WIDTH: f32 = 800.;
-pub(crate) const HEIGHT: f32 = 600.;
 
 /// The work limit of one press on the grid or a menu of it.
 pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {

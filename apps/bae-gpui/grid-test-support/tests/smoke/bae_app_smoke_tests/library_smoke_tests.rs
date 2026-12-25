@@ -1,5 +1,4 @@
-//! The grid and the album page over the real core and a library of six albums, which count no
-//! work.
+//! The grid, the album page and playback over the real core and a library of six albums.
 
 use std::{
     cell::{Cell, OnceCell},
@@ -11,7 +10,7 @@ use std::{
 use bae_gpui_album_grid::AlbumGridHost;
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_album_tracks::TrackSaveAs;
-use bae_gpui_app_host::test_strings::english;
+use bae_gpui_app_host::{settings_directory, test_strings::english};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     AppHandle, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec, BridgeSavePreset, BridgeTransfers,
@@ -25,6 +24,9 @@ use bae_gpui_bae_kit_store::{LatestStream, UnansweredCount};
 use bae_gpui_bae_kit_views::focus;
 use bae_gpui_fake_core::{fake_config, FakePictureText};
 use bae_gpui_fixtures::RealLibraryFixture;
+use bae_gpui_grid_test_support::grid_window::{
+    open_grid, GridReads, GridWindowParts, OpeningGrid, HEIGHT, WIDTH,
+};
 use bae_gpui_library_kit::{Commands, ListedTrackActions};
 use bae_gpui_services::{
     desktop_services::DesktopServices,
@@ -35,10 +37,7 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{OutputFolderFile, StorageActionRunner};
 use gpui::{px, size, App, AppContext, EmptyView, Entity, Modifiers, TestAppContext};
 
-use crate::{
-    grid_fixture::{HEIGHT, WIDTH},
-    grid_window::{open_grid, GridReads, GridWindowParts, OpeningGrid},
-};
+use super::{close_window, open_app, report_step, settled_words};
 
 /// The real library of six albums, open.
 struct OpenLibrary {
@@ -323,4 +322,67 @@ async fn a_rating_shows_on_the_page(cx: &mut TestAppContext) {
     cx.run_until_parked();
     drop(slot);
     library.close();
+}
+
+#[gpui::test]
+async fn play_starts_the_playing_track(cx: &mut TestAppContext) {
+    cx.executor().allow_parking();
+    report_step("Prepare the fixture");
+    let fixture = RealLibraryFixture::six_albums().await.expect("prepare the real library");
+    // What plays arrives from core's playback thread, and changes an entity of the playback
+    // store alone, so the test waits on that entity.
+    let (changed, playback_changes) = async_channel::unbounded();
+    let _playback = cx.update(|cx| {
+        cx.observe_new::<PlaybackStore>(move |store, _, cx| {
+            let changed = changed.clone();
+            cx.observe(store.now_playing(), move |_, _, _| {
+                changed.try_send(()).expect("the test receives playback's changes");
+            })
+            .detach();
+            cx.observe(store.failure(), |_, failure, cx| {
+                if let Some(failure) = failure.read(cx) {
+                    panic!("playback failed: {failure:?}");
+                }
+            })
+            .detach();
+        })
+    });
+    report_step("Open the window");
+    let settings = settings_directory();
+    let window = open_app(cx, fixture.host.clone(), settings.path())
+        .await
+        .unwrap_or_else(|error| panic!("{error}\n{}", fixture.log_tail()));
+    let root = window.entity(cx).unwrap();
+    let mut library = HarnessWindow::new(window.into(), cx);
+    let words = settled_words(&root, &mut library, || fixture.log_tail(), cx).await;
+    let card = library
+        .painted_texts()
+        .into_iter()
+        .find(|(said, _)| said == "Album 05")
+        .unwrap_or_else(|| panic!("{words:?}\n{}", fixture.log_tail()));
+
+    report_step("Play the album from its page");
+    library.visual.simulate_click(card.1.center(), Modifiers::none());
+    library.visual.run_until_parked();
+    let page_read = root
+        .read_with(cx, |root, _| root.smoke_first_reads_settled())
+        .expect("the library is open");
+    page_read.await;
+    library.visual.run_until_parked();
+    library.click("album-header-play");
+    report_step("Wait for the playing track in the bar");
+    loop {
+        library.visual.run_until_parked();
+        // A view drawn again from its cache records no words.
+        library.visual.update(|window, _| window.refresh());
+        library.visual.run_until_parked();
+        let painted: Vec<_> =
+            library.painted_elements().into_iter().map(|(_, said, _)| said).collect();
+        if painted.iter().any(|said| said == "Now playing, Track 1 by Artist") {
+            break;
+        }
+        playback_changes.recv().await.expect("the playback store is open");
+    }
+
+    close_window(cx, window).await;
 }

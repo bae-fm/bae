@@ -34,27 +34,37 @@ use gpui::{
     Styled, Task, WindowAppearance, WindowHandle,
 };
 
+#[cfg(test)]
 use crate::main_window_parts::MainWindowParts;
 
+/// The view the tests draw the grid in.
+pub const WIDTH: f32 = 800.;
+pub const HEIGHT: f32 = 600.;
+
 /// A window with the grid and the stack that shows its menus.
-pub(crate) struct GridHost<I: ImageCore> {
+pub struct GridHost<I: ImageCore> {
     root: FocusHandle,
     pub(crate) grid: Entity<GpuiAlbumGrid<I>>,
     stack: Entity<Presentations>,
     /// Opens the app's errors on the stack.
     _error_alert: Entity<ErrorAlert>,
+    #[cfg(test)]
     pub(crate) theme: Entity<GpuiWindowTheme>,
+    #[cfg(test)]
     layout: Rc<MainWindowLayoutState>,
-    /// The other parts of the main window, around the grid once a test stands it in the
-    /// main window's layout.
+    /// The other parts of the main window, around the grid once a test of this crate stands it
+    /// in the main window's layout.
+    #[cfg(test)]
     pub(crate) parts: Option<MainWindowParts<I>>,
 }
 
 impl<I: ImageCore> Render for GridHost<I> {
     fn render(&mut self, window: &mut gpui::Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
+        let shown = self.grid.clone().into_any_element();
+        #[cfg(test)]
         let shown = match &self.parts {
-            None => self.grid.clone().into_any_element(),
+            None => shown,
             Some(parts) => {
                 parts.layout(self.layout.clone(), self.theme.read(cx).theme()).into_any_element()
             }
@@ -65,39 +75,39 @@ impl<I: ImageCore> Render for GridHost<I> {
 }
 
 /// What a grid reads its albums and covers from.
-pub(crate) struct GridReads<L: LibrarySessionHandle, I: ImageCore> {
-    pub(crate) library: Rc<Library<L>>,
-    pub(crate) images: ImageStore<I>,
+pub struct GridReads<L: LibrarySessionHandle, I: ImageCore> {
+    pub library: Rc<Library<L>>,
+    pub images: ImageStore<I>,
     /// Counts the reads and commands that core has not answered.
-    pub(crate) unanswered: UnansweredCount,
+    pub unanswered: UnansweredCount,
     /// Whether the albums' list is read grouped by artist.
-    pub(crate) grouped: Rc<Cell<bool>>,
+    pub grouped: Rc<Cell<bool>>,
 }
 
 /// A grid whose window is opening, and what it is made over.
-pub(crate) struct OpeningGrid<I: ImageCore> {
-    pub(crate) ui: Entity<UiStore>,
-    pub(crate) slot: Entity<AlbumGridListSlot>,
+pub struct OpeningGrid<I: ImageCore> {
+    pub ui: Entity<UiStore>,
+    pub slot: Entity<AlbumGridListSlot>,
     /// The side pane beside the grid.
-    pub(crate) side_pane: Rc<SidePaneMotion>,
+    pub side_pane: Rc<SidePaneMotion>,
     /// The offsets the grid has scrolled to, in order.
-    pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
-    pub(crate) window: Task<gpui::Result<WindowHandle<GridHost<I>>>>,
+    pub offsets: Rc<RefCell<Vec<Pixels>>>,
+    pub window: Task<gpui::Result<WindowHandle<GridHost<I>>>>,
 }
 
 /// What a grid's window gives the grid's callbacks.
-pub(crate) struct GridWindowParts {
-    pub(crate) ui: Entity<UiStore>,
+pub struct GridWindowParts {
+    pub ui: Entity<UiStore>,
     /// The alert that shows the errors of `ui`.
-    pub(crate) alert: Entity<AppErrorAlert>,
-    pub(crate) stack: Entity<Presentations>,
-    pub(crate) theme: Entity<GpuiWindowTheme>,
-    pub(crate) strings: Entity<Strings>,
+    pub alert: Entity<AppErrorAlert>,
+    pub stack: Entity<Presentations>,
+    pub theme: Entity<GpuiWindowTheme>,
+    pub strings: Entity<Strings>,
 }
 
 /// Open a window with the grid over `reads`, which keeps its sort preferences
 /// in `preferences`. `host` gives the grid's callbacks.
-pub(crate) fn open_grid<L, I>(
+pub fn open_grid<L, I>(
     reads: GridReads<L, I>,
     preferences: &Path,
     host: impl FnOnce(GridWindowParts) -> AlbumGridHost + 'static,
@@ -143,7 +153,9 @@ where
     let offsets = Rc::new(RefCell::new(Vec::new()));
     let window = {
         let (ui, slot, scrolled) = (ui.clone(), slot.clone(), offsets.clone());
-        let (layout, side_pane) = (layout.clone(), side_pane.clone());
+        let side_pane = side_pane.clone();
+        #[cfg(test)]
+        let layout = layout.clone();
         cx.open_window(Default::default(), move |window, cx| {
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
@@ -174,8 +186,11 @@ where
                     grid,
                     stack,
                     _error_alert: error_alert,
+                    #[cfg(test)]
                     theme,
+                    #[cfg(test)]
                     layout,
+                    #[cfg(test)]
                     parts: None,
                 }
             })

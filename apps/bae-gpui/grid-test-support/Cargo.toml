@@ -6,6 +6,9 @@ edition = "2021"
 license = "LicenseRef-UNLICENSED"
 publish = false
 
+[features]
+test-utils = []
+
 [dependencies]
 bae-gpui = { workspace = true }
 bae-gpui-album-grid = { workspace = true }
@@ -33,6 +36,7 @@ bae-gpui-work-budgets = { workspace = true }
 gpui = { workspace = true }
 
 [dev-dependencies]
+async-channel = { workspace = true }
 bae-gpui-album-grid = { workspace = true, features = ["test-utils"] }
 bae-gpui-fixtures = { workspace = true, features = ["test-utils"] }
 tempfile = { workspace = true }

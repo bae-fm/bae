@@ -7,8 +7,6 @@ mod album_grid_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod album_page;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod bae_app_smoke_tests;
-#[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_app_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_fixture;
@@ -18,8 +16,8 @@ mod grid_input_app_tests;
 mod grid_motion_frame;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grid_pictures_app_tests;
-#[cfg(all(test, debug_assertions, target_os = "linux"))]
-mod grid_window;
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod grid_window;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]
 mod grouped_grid_app_tests;
 #[cfg(all(test, debug_assertions, target_os = "linux"))]

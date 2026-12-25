@@ -11332,7 +11332,11 @@ none.
 The album grid has its own real-library smoke test. The test opens a library of
 six albums that have no covers, with an in-memory keyring and motion off, waits
 until no read is unanswered, and checks that no cover is loading and that the
-grid shows the newest albums' titles. The test counts no work.
+grid shows the newest albums' titles. The test counts no work. Another test
+opens the same library, rates an album four stars from its page, and checks
+that the page shows the four stars. These five GPUI smoke tests are one test
+target, `test_smoke` of `bae-gpui-grid-test-support`, which CI counts as smoke
+tests.
 The launch test starts the app in a child process on the Linux display
 supplied by its runner. It selects X11 when the runner sets `DISPLAY` and
 Wayland when the runner sets `WAYLAND_DISPLAY`. Each launch has a private

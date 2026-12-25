@@ -1,8 +1,9 @@
 use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR, WIDTH},
+    grid_fixture::{scroll_budget, shaped_cards, Albums, GridFixture, NEAR},
     grid_motion_frame::{holds, shares},
+    grid_window::WIDTH,
 };
 use bae_gpui_bae_kit::{frame_checks, BridgeAlbumGridSpring};
 use bae_gpui_work_budgets::WorkBudget;
