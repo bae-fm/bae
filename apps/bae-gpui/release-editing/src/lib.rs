@@ -100,7 +100,7 @@ pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
     CandidateActions, FindOnlineHost, FindOnlineWindow, GpuiFindOnline, GpuiFindOnlineContainer,
-    ShownFindOnline,
+    ShownFindOnline, FIND_ONLINE_HEIGHT,
 };
 pub use gpui_import_folder::{GpuiImportFolder, ImportFolderHost, ImportFolderParts};
 pub use gpui_import_folder_imported::{GpuiImportFolderImported, ImportFolderImportedParts};

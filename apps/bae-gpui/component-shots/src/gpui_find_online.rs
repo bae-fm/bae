@@ -18,7 +18,7 @@ use bae_gpui_fake_core::FakeImages;
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
     CandidateActions, CandidateIdentifyRead, CandidateSearchRead, FindOnlineHost, FindOnlineWindow,
-    GpuiFindOnline, GpuiReleaseCard, ShownFindOnline,
+    GpuiFindOnline, GpuiReleaseCard, ShownFindOnline, FIND_ONLINE_HEIGHT,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -572,28 +572,20 @@ pub(super) fn release_search(window: &mut Window, cx: &mut App) -> AnyView {
             .unanswerable()
     };
     let view = pane("release-editor-search", build, window, cx);
-    let surface = BaeShotLook::COMPONENT.theme().surfaces().surface;
     AnyView::from(
-        window
-            .use_keyed_state("release-editor-search-card", cx, |_, _| SearchCard { view, surface }),
+        window.use_keyed_state("release-editor-search-pane", cx, |_, _| SearchPane { view }),
     )
 }
 
-/// The pane in the card an editor shows it in.
-struct SearchCard {
+/// The pane at the height the app gives it in an editor.
+struct SearchPane {
     view: Entity<GpuiFindOnline<FakeImages>>,
-    surface: gpui::Rgba,
 }
 
-impl Render for SearchCard {
+impl Render for SearchPane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        div()
-            .w_full()
-            .overflow_hidden()
-            .rounded(ThemeRadius::CARD)
-            .bg(self.surface)
-            .child(self.view.clone())
+        div().w_full().h(FIND_ONLINE_HEIGHT).child(self.view.clone())
     }
 }
 

@@ -26,7 +26,7 @@ use gpui::{
 
 mod gpui_find_online_container;
 
-pub use gpui_find_online_container::GpuiFindOnlineContainer;
+pub use gpui_find_online_container::{GpuiFindOnlineContainer, FIND_ONLINE_HEIGHT};
 
 use crate::{
     find_online_automatic_section::{AutomaticActions, FindOnlineAutomaticSection},

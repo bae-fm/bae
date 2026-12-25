@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    theme::{GpuiWindowTheme, ThemeSpace},
+    theme::{GpuiWindowTheme, ThemeRadius, ThemeSpace},
     BridgeArtistField, BridgeCoverImageSource, BridgeDraftAlbum, BridgeMappingFileRow,
     BridgePressingOffers, BridgeRawReleaseEdit, BridgeSourceAudioSummary, BridgeTrackTableSide,
 };
@@ -245,7 +245,14 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseEditor<S, H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
         let top = match &self.search {
-            Some(search) => search.clone().into_any_element(),
+            // Find online takes the card's place, on a card of its own.
+            Some(search) => div()
+                .w_full()
+                .overflow_hidden()
+                .rounded(ThemeRadius::CARD)
+                .bg(theme.surfaces().surface)
+                .child(search.clone())
+                .into_any_element(),
             None => self.card(cx),
         };
         let pictured = self.images.clone().filter(|images| !images.is_empty());

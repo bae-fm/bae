@@ -1,6 +1,7 @@
 //! Applying metadata to a found folder while one of its fields has the focus.
 
-use bae_gpui_bae_kit::BridgeMetadataPresentation;
+use bae_gpui_bae_kit::{theme::ThemeRadius, BridgeMetadataPresentation};
+use bae_gpui_release_editing::FIND_ONLINE_HEIGHT;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -47,6 +48,25 @@ async fn applying_file_metadata_replaces_the_focused_field(_cx: &mut TestAppCont
         ["set_candidate_edit_field", "read_candidate_file_tags"]
     );
     answer_applied(&mut stage);
+    stage.finish();
+}
+
+/// Find online takes the release card's place in the editor, on a card as that one is.
+#[gpui::test]
+async fn find_online_has_a_card_of_its_own(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.open_find_online("Search", "release-editor-identify-search");
+
+    let carded = stage.window.input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        let (height, corner) = (FIND_ONLINE_HEIGHT.scale(scale), ThemeRadius::CARD.scale(scale));
+        let quads = window.painted_quads();
+        quads
+            .iter()
+            .any(|quad| quad.bounds.size.height == height && quad.corner_radii.top_left == corner)
+    });
+
+    assert!(carded, "Find online stands on no card");
     stage.finish();
 }
 
