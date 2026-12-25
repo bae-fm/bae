@@ -72,22 +72,24 @@ enum ImportListHosting {
         return nil
     }
 
-    /// Runs the test with a fresh import list that answers with pages of rows.
+    /// Releases whose titles are `name` and a number from 000.
+    nonisolated static func releases(_ name: String, _ count: Int)
+        -> [BridgeImportListItem]
+    {
+        (0..<count)
+            .map { index in
+                let title = String(format: "%@ %03d", name, index)
+                return row(title, album: title)
+            }
+    }
+
+    /// Runs the test with a fresh import list of `count` releases, which
+    /// answers with pages of rows.
     static func withApp<Value>(
+        releases count: Int = fixtureCandidateCount,
         _ body: (AppImportList) async throws -> Value
     ) async throws -> Value {
-        let titles = (0..<fixtureCandidateCount)
-            .map {
-                String(format: "Release %03d", $0)
-            }
-        let key = Data(titles[0].utf8)
-        let rows = Recorded(titles.map { title in row(title, album: title) })
-        let reads = MappingFixtures.reads(
-            mapping: nil,
-            candidateKey: key,
-            folderName: titles[0]
-        )
-        let candidate = FakeImportCandidates.Candidate(reads)
+        let rows = Recorded(releases("Release", count))
         let handle = FakeAppHandle(albumRows: [])
         let importing = handle.fakeImport
         importing.list.fixture.change {
@@ -108,13 +110,23 @@ enum ImportListHosting {
                 )
             }
         }
-        importing.candidates.deliver(candidate, for: key)
+        if case .candidate(_, let first, _)? = rows.value.first {
+            let reads = MappingFixtures.reads(
+                mapping: nil,
+                candidateKey: first.candidateKey,
+                folderName: first.folderName
+            )
+            importing.candidates.deliver(
+                FakeImportCandidates.Candidate(reads),
+                for: first.candidateKey
+            )
+        }
         return try await GridHost.alone {
             try await FakeApp.with(handle: handle) { app in
                 let stores = try await AppStores.read(fake: app.line) {
                     AppHost.installed($0, in: .mainWindow, over: app.service)
                 }
-                try #require(stores.importList.list?.idAt(0) != nil)
+                try #require(stores.importList.list?.positionCount == count)
                 return try await body(
                     AppImportList(app: app, stores: stores, rows: rows)
                 )
@@ -247,19 +259,24 @@ struct AppImportList {
             importing.candidates.candidates.value[row.candidateKey]
         )
         var summary = try #require(candidate.summary)
-        let request = try #require(slot.current?.request)
         summary.metadataDraft.albumTitle = title
         candidate.summary = summary
         importing.candidates.deliver(candidate, for: row.candidateKey)
-        let updated = rows.change { items in
-            items[position] = ImportListHosting.row(
-                row.folderName,
-                album: title
-            )
-            return items
-        }
-        importing.list.publish(
-            ImportListHosting.answer(updated, for: request),
+        var updated = rows.value
+        updated[position] = ImportListHosting.row(
+            row.folderName,
+            album: title
+        )
+        try deliver(updated)
+    }
+
+    /// Replaces the list's rows, and publishes them to the reads of the list
+    /// on screen.
+    func deliver(_ items: [BridgeImportListItem]) throws {
+        let request = try #require(slot.current?.request)
+        rows.change { $0 = items }
+        app.handle.fakeImport.list.publish(
+            ImportListHosting.answer(items, for: request),
             for: request
         )
     }

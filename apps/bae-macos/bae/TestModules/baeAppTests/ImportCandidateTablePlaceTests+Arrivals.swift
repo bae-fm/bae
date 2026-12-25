@@ -1,0 +1,310 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import FakeCore
+import Foundation
+import Testing
+
+@testable import ImportWindow
+@testable import MacServices
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeImportTestSupport
+@testable import baeTestSupport
+
+/// The row on top and a revealed row while core's answers are on their way,
+/// each handed on by the test.
+extension ImportCandidateTablePlaceTests {
+    // MARK: Rows that arrive
+
+    /// More releases arrive above the row on top than the list's window holds,
+    /// so that row leaves the window until core says where it is.
+    @MainActor
+    @Test("a delivery past the window keeps the row on top")
+    func aDeliveryPastTheWindowKeepsTheRowOnTop() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.scroll(table, toRow: 3)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 3, in: table)
+
+            try list.deliver(
+                ImportListHosting.releases("New", 500) + list.rows.value
+            )
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 503)
+            #expect(list.slot.list?.idAt(503) == "Release 003")
+            #expect(Self.offset(of: 503, in: table) == offset)
+        }
+    }
+
+    @MainActor
+    @Test("the first rows of an empty list show from its top")
+    func theFirstRowsOfAnEmptyListShowFromItsTop() async throws {
+        try await ImportListHosting.withApp(releases: 0) { list in
+            try await list.hosting(
+                ImportListHosting.list(
+                    store: list.stores.importStore,
+                    slot: list.slot,
+                    uiStore: list.stores.uiStore
+                )
+                .frame(width: Self.size.width, height: Self.size.height),
+                size: Self.size
+            ) { window, host in
+                try await list.settled(in: window)
+
+                try list.deliver(ImportListHosting.releases("Release", 80))
+                try await list.settled(in: window)
+
+                let table = try ImportListHosting.table(in: host)
+                #expect(Self.topRow(of: table) == 0)
+                #expect(Self.offset(of: 0, in: table) == 0)
+                #expect(list.slot.place?.position == 0)
+            }
+        }
+    }
+
+    /// The row takes a row's room and draws nothing until its page arrives.
+    @MainActor
+    @Test("a row that has not arrived shows its place")
+    func aRowThatHasNotArrivedShowsItsPlace() async throws {
+        try await Self.withPlacedList(releases: 200) { list, table, window in
+            list.app.line.hold(read: Self.rowsRead)
+
+            Self.scroll(table, toRow: 150)
+            try await list.settled(in: window)
+
+            let placeholder = try #require(
+                table.view(atColumn: 0, row: 150, makeIfNecessary: false)
+            )
+            #expect(placeholder.subviews.isEmpty)
+            #expect(
+                table.rect(ofRow: 150).height
+                    == ImportCandidateTableLayout.rowHeight
+            )
+            #expect(Self.topRow(of: table) == 150)
+
+            try await Self.handOnRows(list, window)
+
+            let cell = try #require(
+                table.view(atColumn: 0, row: 150, makeIfNecessary: false)
+                    as? ImportListEntryCell
+            )
+            #expect(cell.shownItem == list.rows.value[150])
+            #expect(Self.topRow(of: table) == 150)
+        }
+    }
+
+    @MainActor
+    @Test("a delivery to 100,000 folders draws the rows on screen alone")
+    func aDeliveryTo100000FoldersRendersTheRowsOnScreenAlone() async throws {
+        try await Self.withPlacedList(releases: 100_000) {
+            list,
+            table,
+            window in
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let coordinator = try Self.coordinator(of: table)
+            let drawn = coordinator.cellsShown
+
+            try list.deliver(
+                ImportListHosting.releases("New", 1) + list.rows.value
+            )
+            try await list.settled(in: window)
+
+            // The rows the table draws take their new entries as the rows
+            // arrive, and again in their kept place.
+            let onScreen = table.rows(in: table.preparedContentRect).length
+            #expect(coordinator.cellsShown - drawn <= 2 * onScreen)
+            #expect(Self.topRow(of: table) == 31)
+            #expect(list.slot.place?.position == 31)
+        }
+    }
+
+    @MainActor
+    @Test("a page read that fails is reported")
+    func aPageReadThatFailsIsReported() async throws {
+        try await Self.withPlacedList(releases: 200) { list, _, window in
+            let request = try #require(list.slot.current?.request)
+
+            list.app.handle.fakeImport.list.publish(
+                failure: BridgeError.Diagnostic(
+                    category: .database,
+                    detail: "locked"
+                ),
+                for: request
+            )
+            try await list.settled(in: window)
+
+            let failure = try #require(list.slot.loadFailure)
+            #expect(list.stores.uiStore.lastError?.line == failure.line)
+        }
+    }
+
+    // MARK: Another order
+
+    @MainActor
+    @Test("another order keeps the row on top")
+    func anotherOrderKeepsTheRowOnTop() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.answerOrders(list)
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+
+            list.slot.setSortOrder(.oldestFirst)
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 49)
+            #expect(list.slot.list?.idAt(49) == "Release 030")
+            #expect(Self.offset(of: 49, in: table) == offset)
+        }
+    }
+
+    @MainActor
+    @Test("a scroll while another order is read stays")
+    func aScrollWhileAnotherOrderIsReadStays() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.answerOrders(list)
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            list.app.line.hold(read: Self.rowsRead)
+            list.slot.setSortOrder(.oldestFirst)
+            try await Self.handOnUnheld(list, window)
+            #expect(list.slot.current?.request.view.order == .newestFirst)
+
+            try await Self.wheel(table, by: table.rect(ofRow: 30).height)
+            #expect(Self.topRow(of: table) == 31)
+            let offset = Self.offset(of: 31, in: table)
+            try await Self.handOnRows(list, window)
+
+            #expect(Self.topRow(of: table) == 48)
+            #expect(list.slot.list?.idAt(48) == "Release 031")
+            #expect(Self.offset(of: 48, in: table) == offset)
+        }
+    }
+
+    // MARK: Reveals
+
+    @MainActor
+    @Test("a reveal puts its row in the middle")
+    func aRevealPutsItsRowInTheMiddle() async throws {
+        try await Self.withPlacedList { list, table, window in
+            list.stores.uiStore.navigateToImportCandidate(
+                Data("Release 061".utf8)
+            )
+            try await list.settled(in: window)
+
+            let clipView = try #require(table.enclosingScrollView?.contentView)
+            #expect(
+                abs(table.rect(ofRow: 61).midY - clipView.bounds.midY) < 0.5
+            )
+        }
+    }
+}
+
+// MARK: - Fixtures
+
+extension ImportCandidateTablePlaceTests {
+    /// The name of the fake's read of the list's rows.
+    private static let rowsRead = "ImportListViewSubscription"
+
+    /// The app's import list of `count` releases, hosted and settled.
+    @MainActor
+    private static func withPlacedList(
+        releases count: Int = 80,
+        _ body: (AppImportList, ImportCandidateTableView, NSWindow) async throws
+            -> Void
+    ) async throws {
+        try await ImportListHosting.withApp(releases: count) { list in
+            try await list.hosting(size: size) { table in
+                let window = try #require(table.window)
+                try await list.settled(in: window)
+                try await body(list, table, window)
+            }
+        }
+    }
+
+    /// Hand on each answer but those the test holds, one at a time. The app
+    /// need not settle: a change of the list's view waits for the rows.
+    @MainActor
+    private static func handOnUnheld(
+        _ list: AppImportList,
+        _ window: NSWindow
+    ) async throws {
+        _ = try await FakeSettling.drawnAtEachAnswer(
+            line: list.app.line,
+            taken: {
+                try await Wait.untilTaken(window: window, fake: list.app.line)
+            },
+            drawn: {}
+        )
+    }
+
+    /// Hand on each answer, the rows the test holds among them.
+    @MainActor
+    private static func handOnRows(
+        _ list: AppImportList,
+        _ window: NSWindow
+    ) async throws {
+        repeat {
+            try await handOnUnheld(list, window)
+        } while list.app.line.handOn(read: rowsRead)
+        try await list.settled(in: window)
+    }
+
+    /// Have the list show its releases the other way round under the oldest
+    /// first order, which keeps the row on top where it is.
+    @MainActor
+    private static func answerOrders(_ list: AppImportList) {
+        let rows = list.rows
+        list.app.handle.fakeImport.list.fixture.change {
+            $0 = .init(
+                summary: .init(hasWatchedFolders: true, hasGroups: false),
+                entries: [],
+                pages: true,
+                list: { request in
+                    let items = rows.value
+                    return ImportListHosting.answer(
+                        request.view.order == .oldestFirst
+                            ? items.reversed() : items,
+                        for: request
+                    )
+                },
+                change: { _, _, _ in .init(opening: .inPlace, left: []) }
+            )
+        }
+    }
+
+    /// Where the row at `row` starts below the table's top edge.
+    @MainActor
+    private static func offset(of row: Int, in table: NSTableView) -> CGFloat? {
+        table.enclosingScrollView.map {
+            table.rect(ofRow: row).minY - $0.contentView.bounds.minY
+        }
+    }
+
+    /// Turn the mouse wheel over the list to scroll `distance` further down
+    /// it, and wait until the table has moved there.
+    @MainActor
+    private static func wheel(_ table: NSTableView, by distance: CGFloat)
+        async throws
+    {
+        let scrollView = try #require(table.enclosingScrollView)
+        let window = try #require(table.window)
+        let box = scrollView.convert(scrollView.bounds, to: nil)
+        let before = scrollView.contentView.bounds.minY
+        try HostedInput.sendScroll(
+            CGSize(width: 0, height: distance),
+            at: CGPoint(x: box.midX, y: box.midY),
+            in: window
+        )
+        try await Wait.until(
+            "the wheel to move the table \(distance) from \(before), now at \(scrollView.contentView.bounds.minY)",
+            notices: [.scroll(of: table)]
+        ) {
+            scrollView.contentView.bounds.minY == before + distance
+        }
+    }
+}

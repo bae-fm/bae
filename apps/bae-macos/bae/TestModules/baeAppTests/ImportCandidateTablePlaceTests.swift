@@ -422,7 +422,7 @@ extension ImportCandidateTablePlaceTests {
 // MARK: - Fixtures
 
 extension ImportCandidateTablePlaceTests {
-    private static let size = NSSize(width: 460, height: 600)
+    static let size = NSSize(width: 460, height: 600)
 
     /// A slot over `source` whose source has delivered its first window.
     @MainActor
@@ -445,7 +445,7 @@ extension ImportCandidateTablePlaceTests {
 
     /// Put `row` at the top of the table, as a person's scroll does.
     @MainActor
-    private static func scroll(_ table: NSTableView, toRow row: Int) {
+    static func scroll(_ table: NSTableView, toRow row: Int) {
         guard let scrollView = table.enclosingScrollView else {
             Issue.record("the table is not in a scroll view")
             return
@@ -484,7 +484,7 @@ extension ImportCandidateTablePlaceTests {
 
     /// The row under the table's top edge.
     @MainActor
-    private static func topRow(of table: NSTableView) -> Int? {
+    static func topRow(of table: NSTableView) -> Int? {
         guard let clipView = table.enclosingScrollView?.contentView else {
             return nil
         }
@@ -500,7 +500,7 @@ extension ImportCandidateTablePlaceTests {
     }
 
     @MainActor
-    private static func coordinator(
+    static func coordinator(
         of table: NSTableView
     ) throws -> ImportCandidateTableCoordinator {
         try #require(table.delegate as? ImportCandidateTableCoordinator)

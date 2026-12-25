@@ -399,6 +399,17 @@
                 }
             }
 
+            /// Owes a failed read of the rows to each view of `request`.
+            public func publish(
+                failure error: any Error,
+                for request: BridgeImportListRequest
+            ) {
+                for (readRequest, read) in rowReads.all
+                where readRequest == request {
+                    read.values.owe(failure: error)
+                }
+            }
+
             private func answer(_ request: BridgeImportListRequest) throws
                 -> Answer
             {
