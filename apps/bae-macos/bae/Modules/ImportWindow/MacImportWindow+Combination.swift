@@ -17,7 +17,7 @@ extension MacImportWindow {
             do {
                 let paths = try await importer.candidateSourceFolders(key)
                 try Task.checkCancellation()
-                for path in paths { SystemActions.revealInFinder(folder: path) }
+                for path in paths { filePanels.reveal(folder: path) }
             }
             catch is CancellationError {}
             catch { uiStore.showError(error) }

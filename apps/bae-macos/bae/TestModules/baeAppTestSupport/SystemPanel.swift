@@ -3,7 +3,8 @@ import MacComponents
 
 @testable import ShotsHarness
 
-/// The app's open and save panels, which a test answers at once. A real panel
+/// The app's open and save panels, which a test answers at once, and the
+/// folders it shows in Finder, which a test reads. A real panel
 /// is drawn out of process and its key and main changes reach the window at
 /// different times on each run, so no test shows one: the window a test opens
 /// gets a presenter that reads each panel and answers it.
@@ -41,6 +42,12 @@ enum SystemPanel {
         var staysOpen = false
         /// The panel that stays open.
         private(set) var open: OpenPanel?
+        /// The folders the window asked Finder to show, in order.
+        private(set) var revealed: [Data] = []
+
+        func reveal(folder: Data) {
+            revealed.append(folder)
+        }
 
         func runModal(_ panel: NSSavePanel) -> NSApplication.ModalResponse {
             shown = Shown(panel)

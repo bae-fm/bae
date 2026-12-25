@@ -94,6 +94,8 @@ struct MacImportSidebarContainer: View {
     /// Cancel every import that has not begun writing its release.
     let onCancelAllImports: () -> Void
 
+    @Environment(\.filePanels)
+    private var filePanels
     @Environment(\.commandCount)
     private var commandCount
     @Environment(UiStore.self)
@@ -199,7 +201,7 @@ extension MacImportSidebarContainer {
             },
             onCombineFolder: onCombineFolder,
             onSeparate: onSeparate,
-            onRevealFolder: { SystemActions.revealInFinder(folder: $0) },
+            onRevealFolder: { filePanels.reveal(folder: $0) },
             onShowInLibrary: onShowInLibrary,
             onPerform: onPerform,
             menuOffers: menuOffers(for:)

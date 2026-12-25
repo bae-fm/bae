@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// How the app shows a file panel and gets the person's answer. The app shows
-/// every open and save panel through the window's `filePanels`, so that a test
-/// can answer each one at once: macOS draws a real panel out of process, and
-/// the window's key and main changes that its arrival and its close cause
-/// land at different times on each run.
+/// How the app shows a file panel and gets the person's answer, and how it
+/// shows a folder in Finder. The app shows every open and save panel through
+/// the window's `filePanels`, so that a test can answer each one at once:
+/// macOS draws a real panel out of process, and the window's key and main
+/// changes that its arrival and its close cause land at different times on
+/// each run. A test's presenter records a folder shown in Finder, so that no
+/// Finder window opens.
 @MainActor
 public protocol FilePanelPresenter {
     /// Shows `panel` modally and returns how the person closed it.
@@ -14,6 +16,10 @@ public protocol FilePanelPresenter {
     /// Shows `panel` without blocking the app, and returns how the person
     /// closed it.
     func begin(_ panel: NSSavePanel) async -> NSApplication.ModalResponse
+
+    /// Reveals in Finder, selected, the folder whose path is `folder`, coven's
+    /// bytes for it.
+    func reveal(folder: Data)
 }
 
 extension EnvironmentValues {
@@ -37,5 +43,9 @@ public struct SystemFilePanels: FilePanelPresenter {
         await withCheckedContinuation { continuation in
             panel.begin { continuation.resume(returning: $0) }
         }
+    }
+
+    public func reveal(folder: Data) {
+        SystemActions.revealInFinder(folder: folder)
     }
 }
