@@ -41,6 +41,8 @@ enum ImportListInteraction: Hashable {
     case clearRowMetadata
     /// A row's *Reveal in Finder*.
     case revealRow
+    /// Two rows' *Skip*, asked for at once.
+    case skipTwoRows
     /// A row's *Reveal in Finder* and *Import*, then the Library tab before
     /// core answers either.
     case leaveImportWhileRevealingAndImporting
@@ -234,6 +236,7 @@ extension WorkBudgets {
     )
 
     static let clearImportRowExceptions = rowPaneExceptions(.clearRowMetadata)
+    static let skipTwoImportRowsExceptions = rowPaneExceptions(.skipTwoRows)
 
     /// The body runs of an action of a row that no one had selected, which
     /// selects it.

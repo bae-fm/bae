@@ -673,6 +673,8 @@ extension WorkBudgets {
         // The alert closes, and the pane of the row lays out from nothing.
         .importList(.clearRowMetadata): 562,
         .importList(.revealRow): 0,
+        // The pane of the row lays out from nothing.
+        .importList(.skipTwoRows): 562,
         // The menus lay out, and then the Library replaces Import.
         .importList(.leaveImportWhileRevealingAndImporting): 312,
         .importList(.skipRowOverRefusedTitle): 0,

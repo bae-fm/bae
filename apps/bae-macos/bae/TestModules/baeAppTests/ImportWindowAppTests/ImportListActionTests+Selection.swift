@@ -6,6 +6,7 @@ import Foundation
 import Testing
 
 @testable import Fixtures
+@testable import ImportWindow
 @testable import MacServices
 @testable import bae
 @testable import baeAppHost
@@ -260,6 +261,49 @@ extension ImportListActionTests {
                 #expect(table.selectedRowIndexes.isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+
+    /// The person cannot choose from two menus in one turn, so the test asks
+    /// for each row's action as its menu's item does.
+    @Test("Of two rows' actions asked for at once, the first alone runs")
+    func twoRowsAskedForAtOnceKeepOneRun() async throws {
+        try await Self.openRows(offering: .skip) { run in
+            let table = try ImportListFixture.table(in: run)
+            let coordinator = try #require(
+                table.delegate as? ImportCandidateTableCoordinator
+            )
+            let offers = try Self.rows(offering: .skip)
+                .map { item in
+                    guard case .candidate(_, let row, _) = item else {
+                        throw Self.unexpectedAction
+                    }
+                    return try #require(
+                        coordinator.actions.menuOffers(row).offers.first
+                    )
+                }
+            let request = try #require(
+                run.handle.fakeImport.list.countRequests.all.last
+            )
+            let over = try await run.overBudget(
+                .importList(.skipTwoRows),
+                settling: "one action to run",
+                until: {
+                    !run.calls("importList.runSelectionAction").isEmpty
+                }
+            ) {
+                for offer in offers {
+                    coordinator.actions.onPerform(offer)
+                }
+            }
+            let encoded = [Self.keys[0].base64EncodedString()]
+            #expect(
+                run.calls("importList.runSelectionAction") == [
+                    "\(request), \(BridgeCandidateAction.skip), \(encoded)"
+                ]
+            )
+            #expect(table.selectedRowIndexes == [0])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

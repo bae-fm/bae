@@ -27,14 +27,16 @@ extension MacImportWindow {
         }
         // One run over the selection at a time; the pane shows it running.
         guard !importSelection.isRunning else { return }
+        // The row is selected and its run starts at the press, so what is
+        // asked for next finds the run under way.
+        if let key = offer.rowKey { listSlot.selectOnly(key) }
         let taskKey = ImportTaskKey.selectionAction
         candidateMutationTasks[taskKey]?.cancel()
+        candidateMutationTasks[taskKey] = nil
         switch offer.action {
         case .resetToFileMetadata, .clearMetadata:
-            // These write the draft of each folder, so the run starts at the
-            // press, and each folder records the change from it.
-            candidateMutationTasks[taskKey] = nil
-            if let key = offer.rowKey { listSlot.selectOnly(key) }
+            // These write the draft of each folder, and each folder records
+            // the change from the press.
             let ended = importer.draftWrites.press(over: importSelection.keys)
             importSelection.start(offer.action, uiStore: uiStore) {
                 keys,
@@ -43,7 +45,10 @@ extension MacImportWindow {
                 await changeDrafts(of: keys, with: run)
             }
         case .combine:
-            startSelectionTask(of: offer) {
+            candidateMutationTasks[taskKey] = UnansweredCommand.task(
+                counting: importer.unanswered
+            ) {
+                defer { candidateMutationTasks[taskKey] = nil }
                 let selected = importSelection.keys
                 guard await commitAndEndEditing(over: selected) == .stored
                 else { return }
@@ -55,44 +60,24 @@ extension MacImportWindow {
                 .run()
             }
         case .revealFolder:
-            startSelectionTask(of: offer) { revealSelectionSources() }
+            revealSelectionSources()
         case .import:
-            startSelectionTask(of: offer) {
-                importSelection.start(offer.action, uiStore: uiStore) {
-                    keys,
-                    run in
-                    guard await commitAndEndEditing(toImport: keys) == .stored
-                    else { return }
-                    _ = await run()
-                }
+            importSelection.start(offer.action, uiStore: uiStore) {
+                keys,
+                run in
+                guard await commitAndEndEditing(toImport: keys) == .stored
+                else { return }
+                _ = await run()
             }
         case .identify, .cancelIdentification, .cancelImport,
             .retryIdentification, .separate, .skip, .restore:
-            startSelectionTask(of: offer) {
-                importSelection.start(offer.action, uiStore: uiStore) {
-                    keys,
-                    run in
-                    guard await commitAndEndEditing(over: keys) == .stored
-                    else { return }
-                    _ = await run()
-                }
+            importSelection.start(offer.action, uiStore: uiStore) {
+                keys,
+                run in
+                guard await commitAndEndEditing(over: keys) == .stored
+                else { return }
+                _ = await run()
             }
-        }
-    }
-
-    /// Run `action`, what `offer` does, in the selection action's task, once
-    /// the row it names is the selection.
-    private func startSelectionTask(
-        of offer: ImportCandidateActionOffer,
-        _ action: @escaping @MainActor () async -> Void
-    ) {
-        let taskKey = ImportTaskKey.selectionAction
-        candidateMutationTasks[taskKey] = UnansweredCommand.task(
-            counting: importer.unanswered
-        ) {
-            defer { candidateMutationTasks[taskKey] = nil }
-            if let key = offer.rowKey { listSlot.selectOnly(key) }
-            await action()
         }
     }
 

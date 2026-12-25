@@ -4440,7 +4440,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/editor/editor/saved_release_sheet_tests.rs::a_sheets_menus_describe_what_their_values_leave_out",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::a_cropped_picture_is_asked_for_once_with_its_fit",
     "apps/bae-gpui/app-host/tests/image_loading/image_loading/image_store_tests.rs::decodes_upright_bgra",
-    "apps/bae-gpui/app-host/tests/import_commands/import_commands/import_candidate_commands_tests.rs::two_rows_asked_for_at_once_keep_one_run",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_a_row_passes_its_offer",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_press_on_the_destinations_menu_sends_no_import",
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::a_running_action_takes_no_press_and_cancels",
