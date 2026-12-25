@@ -10,10 +10,12 @@ struct SerialCommandsTests {
         let commands = SerialCommands()
         let (released, release) = AsyncStream.makeStream(of: Void.self)
         commands.enqueue(counting: nil) { for await _ in released {} }
-        let first = Task { await commands.allEnded(counting: nil) }
-        let second = Task { await commands.allEnded(counting: nil) }
+        let first = Task { @MainActor in await commands.allEnded(counting: nil)
+        }
+        let second = Task { @MainActor in await commands.allEnded(counting: nil)
+        }
         // Both waits have taken their turn behind the command.
-        await Task {}.value
+        await Task { @MainActor in }.value
         release.finish()
         await first.value
         await second.value
@@ -26,9 +28,9 @@ struct SerialCommandsTests {
         let (first, endFirst) = AsyncStream.makeStream(of: Void.self)
         let (second, endSecond) = AsyncStream.makeStream(of: Void.self)
         commands.enqueue(counting: nil) { for await _ in first {} }
-        let wait = Task { await commands.allEnded(counting: nil) }
+        let wait = Task { @MainActor in await commands.allEnded(counting: nil) }
         // The wait has taken its turn behind the first command.
-        await Task {}.value
+        await Task { @MainActor in }.value
         commands.enqueue(counting: nil) { for await _ in second {} }
         wait.cancel()
         endFirst.finish()

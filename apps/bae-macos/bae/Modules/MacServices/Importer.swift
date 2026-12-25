@@ -471,8 +471,9 @@ extension Importer {
         let unanswered = unanswered
         // Asked in a task of its own, which runs after those of the fields'
         // writes and of `stored`, made above, so that its turn comes after
-        // theirs.
-        let turn = Task {
+        // theirs. Its closure names the main actor: otherwise Swift promises
+        // no order for the starts of two tasks.
+        let turn = Task { @MainActor in
             try await writes.perform(
                 counting: unanswered,
                 refusal: BridgePaneOutcome?.some(.failed)
@@ -506,8 +507,10 @@ extension Importer {
     public func changesAnswered(for candidateKeys: Set<Data>) async {
         repeat {
             // A task made now runs after those made before it, in which the
-            // person's commands take their turns.
-            await Task {}.value
+            // person's commands take their turns. Its closure names the main
+            // actor: otherwise Swift promises no order for the starts of two
+            // tasks.
+            await Task { @MainActor in }.value
             await draftWrites.allEnded(
                 of: candidateKeys,
                 counting: unanswered

@@ -26,8 +26,10 @@ extension MacImportWindow {
         let field = editingCommands.sendActiveEdits()
         endEditing()
         // In a task of its own, which runs after those of the fields' writes,
-        // made above, so that their turns are taken.
-        await Task {
+        // made above, so that their turns are taken. Its closure names the
+        // main actor: otherwise Swift promises no order for the starts of two
+        // tasks.
+        await Task { @MainActor in
             await writes.ended(of: candidateKeys, counting: unanswered)
         }
         .value
@@ -54,8 +56,10 @@ extension MacImportWindow {
         let field = editingCommands.sendActiveEdits()
         endEditing()
         // A task made now runs after those of the fields' writes, made above,
-        // so that the turns taken next come after theirs.
-        await Task {}.value
+        // so that the turns taken next come after theirs. Its closure names
+        // the main actor: otherwise Swift promises no order for the starts of
+        // two tasks.
+        await Task { @MainActor in }.value
         await writes.perform(
             over: candidateKeys,
             as: command,
@@ -106,7 +110,14 @@ extension MacImportWindow {
         let unanswered = importer.unanswered
         let field = editingCommands.sendActiveEdits()
         endEditing()
-        await Task { await writes.ended(counting: unanswered) }.value
+        // In a task of its own, which runs after those of the fields' writes,
+        // made above, so that their turns are taken. Its closure names the
+        // main actor: otherwise Swift promises no order for the starts of two
+        // tasks.
+        await Task { @MainActor in
+            await writes.ended(counting: unanswered)
+        }
+        .value
         return await EditingCommitCommands.answer(of: field)
     }
 
