@@ -158,6 +158,28 @@ enum ImportListFixture {
         )
     }()
 
+    /// The list while bae watches no folder, which shows the empty state.
+    static let unwatched = FakeImportList.Fixture(
+        summary: .init(hasWatchedFolders: false, hasGroups: false),
+        entries: [],
+        list: { _ in
+            .init(
+                rows: [],
+                count: .init(
+                    rows: 0,
+                    narrowed: nil,
+                    tabs: .init(pending: 0, done: 0, skipped: 0)
+                )
+            )
+        },
+        change: { _, _, _ in .init(opening: .top, left: []) }
+    )
+
+    /// Takes away the folder `handle` watches.
+    static func unwatch(_ fake: FakeImport) {
+        fake.folders.change { $0.statuses = [] }
+    }
+
     nonisolated static func key(for title: String) -> Data {
         Data("\(path)/\(title)".utf8)
     }

@@ -21,5 +21,6 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/Modules/MacServices",
         "//apps/bae-macos/bae/Modules/ReleaseEditing",
         "//apps/bae-macos/bae/TestModules/Fixtures",
+        "//apps/bae-macos/bae/TestModules/baeTestSupport",
     ],
 )

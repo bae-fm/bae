@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -67,6 +68,9 @@ struct ImportListControls: View {
                             listSlot.setAllGroupsExpanded(expanded)
                         },
                         onRefreshFolder: onRefreshFolder,
+                        onRevealFolder: {
+                            SystemActions.revealInFinder(folder: $0)
+                        },
                         onRemoveFolder: onRemoveFolder
                     )
                 )

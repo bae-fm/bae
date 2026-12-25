@@ -1,25 +1,31 @@
+import AppKit
 import BaeKit
 import BaeKitViews
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import ImportWindow
 @testable import MacServices
+@testable import baeTestSupport
 
-/// The candidate list's menu: the filter's counts move in the lines of the
-/// menu on screen, and what else changes waits for the next opening.
+/// The candidate list's menu: its lines and what choosing each does, the
+/// filter's counts moving in the lines of the menu on screen while what else
+/// changes waits for the next opening, and the mark on its button.
 @MainActor
 @Suite("Candidate list menu")
 struct CandidateListMenuTests {
     private func state(
         entries: [BridgePendingFilterEntry]?,
-        scanStatus: BridgeFolderScanStatus = .complete(onNetworkVolume: false)
+        scanStatus: BridgeFolderScanStatus = .complete(onNetworkVolume: false),
+        refreshingFolders: Set<Data> = [],
+        hasGroups: Bool = false
     ) -> CandidateListMenuState {
         CandidateListMenuState(
             folders: [
                 BridgeWatchedFolderScanStatus(
                     folder: BridgeWatchedFolder(
-                        path: Data("/Imports".utf8),
+                        path: Self.imports,
                         pathText: "/Imports",
                         name: "Imports"
                     ),
@@ -32,8 +38,8 @@ struct CandidateListMenuTests {
                 case .notScanned, .scanning, .complete: false
                 }
             }(),
-            refreshingFolders: [],
-            hasGroups: false,
+            refreshingFolders: refreshingFolders,
+            hasGroups: hasGroups,
             sortOrder: .newestFirst,
             pendingFilter: .all,
             pendingFilterEntries: entries,
@@ -41,15 +47,44 @@ struct CandidateListMenuTests {
         )
     }
 
-    private var actions: CandidateListMenuActions {
+    private static let imports = Data("/Imports".utf8)
+
+    private func actions(
+        onAddFolder: @escaping () -> Void = {},
+        onSetAllGroupsExpanded: @escaping (Bool) -> Void = { _ in },
+        onRevealFolder: @escaping (Data) -> Void = { _ in }
+    ) -> CandidateListMenuActions {
         CandidateListMenuActions(
             onSetSortOrder: { _ in },
             onSetPendingFilter: { _ in },
-            onAddFolder: {},
-            onSetAllGroupsExpanded: { _ in },
+            onAddFolder: onAddFolder,
+            onSetAllGroupsExpanded: onSetAllGroupsExpanded,
             onRefreshFolder: { _ in },
+            onRevealFolder: onRevealFolder,
             onRemoveFolder: { _ in }
         )
+    }
+
+    /// The item titled `title` among `lines`.
+    private func item(titled title: String, in lines: [MacMenuEntry])
+        -> MacMenuItem?
+    {
+        for case .item(let item) in lines where item.title == title {
+            return item
+        }
+        return nil
+    }
+
+    /// The lines of the folder Imports' submenu, and its accessory.
+    private func importsSubmenu(of controller: CandidateListMenuController)
+        -> (lines: [MacMenuEntry], accessory: MacMenuAccessory?)?
+    {
+        for case .submenu("Imports", let lines, let accessory)
+            in controller.entries
+        {
+            return (lines, accessory)
+        }
+        return nil
     }
 
     private func entries(inProgress: UInt32) -> [BridgePendingFilterEntry] {
@@ -96,7 +131,7 @@ struct CandidateListMenuTests {
                 pendingFilterEntries: [],
                 pendingFilterApplies: true
             ),
-            actions: actions
+            actions: actions()
         )
         let titles = controller.entries.compactMap { entry -> String? in
             if case .header(let title) = entry { return title }
@@ -117,7 +152,7 @@ struct CandidateListMenuTests {
         let idle = entries(inProgress: 0)
         let controller = CandidateListMenuController(
             state: state(entries: idle),
-            actions: actions
+            actions: actions()
         )
         let inProgress = try #require(item(idle[1], in: controller.entries))
         #expect(inProgress.isDisabled)
@@ -137,7 +172,7 @@ struct CandidateListMenuTests {
     func filterSectionShowsReadingUntilCoreSendsTheEntries() throws {
         let controller = CandidateListMenuController(
             state: state(entries: nil),
-            actions: actions
+            actions: actions()
         )
         var titles: [String] {
             controller.entries.compactMap { entry -> String? in
@@ -168,16 +203,9 @@ struct CandidateListMenuTests {
     func aScanStateReachesTheFoldersLine() throws {
         let controller = CandidateListMenuController(
             state: state(entries: entries(inProgress: 0)),
-            actions: actions
+            actions: actions()
         )
-        func accessory() -> MacMenuAccessory? {
-            for case .submenu("Imports", _, let accessory) in controller.entries
-            {
-                return accessory
-            }
-            return nil
-        }
-        #expect(accessory() == nil)
+        #expect(try #require(importsSubmenu(of: controller)).accessory == nil)
 
         controller.show(
             state(
@@ -189,6 +217,209 @@ struct CandidateListMenuTests {
             )
         )
 
-        #expect(accessory()?.help == "The volume could not be reached.")
+        #expect(
+            importsSubmenu(of: controller)?.accessory?.help
+                == "The volume could not be reached."
+        )
+    }
+
+    @Test("a network folder's line says it is scanning and how it is watched")
+    func aScanningNetworkFoldersLineSaysBoth() throws {
+        let controller = CandidateListMenuController(
+            state: state(
+                entries: [],
+                scanStatus: .scanning(onNetworkVolume: true)
+            ),
+            actions: actions()
+        )
+
+        #expect(
+            importsSubmenu(of: controller)?.accessory?.spokenText
+                == "Scanning folders\nNetwork folder. Changes made on other "
+                + "computers are checked every 15 minutes."
+        )
+    }
+
+    @Test("a folder being refreshed says so and cannot be refreshed again")
+    func aFolderBeingRefreshedCannotBeRefreshedAgain() throws {
+        let controller = CandidateListMenuController(
+            state: state(entries: [], refreshingFolders: [Self.imports]),
+            actions: actions()
+        )
+
+        let lines = try #require(importsSubmenu(of: controller)).lines
+        #expect(
+            try #require(item(titled: "Refreshing\u{2026}", in: lines))
+                .isDisabled
+        )
+        #expect(item(titled: "Refresh", in: lines) == nil)
+    }
+}
+
+/// What choosing the menu's lines does.
+extension CandidateListMenuTests {
+    @Test("Add a folder asks for one")
+    func addAFolderAsksForOne() throws {
+        var asked = 0
+        let controller = CandidateListMenuController(
+            state: state(entries: []),
+            actions: actions(onAddFolder: { asked += 1 })
+        )
+
+        try #require(
+            item(titled: "Add a folder\u{2026}", in: controller.entries)
+        )
+        .action()
+
+        #expect(asked == 1)
+    }
+
+    @Test("Expand all and Collapse all need folder groups")
+    func expandAllAndCollapseAllNeedGroups() throws {
+        var asked: [Bool] = []
+        let controller = CandidateListMenuController(
+            state: state(entries: []),
+            actions: actions(onSetAllGroupsExpanded: { asked.append($0) })
+        )
+        for title in ["Expand all", "Collapse all"] {
+            #expect(
+                try #require(item(titled: title, in: controller.entries))
+                    .isDisabled
+            )
+        }
+
+        controller.show(state(entries: [], hasGroups: true))
+
+        let collapse = try #require(
+            item(titled: "Collapse all", in: controller.entries)
+        )
+        #expect(!collapse.isDisabled)
+        collapse.action()
+        #expect(asked == [false])
+    }
+
+    @Test("Reveal in Finder reveals the folder")
+    func showInFileManagerRevealsTheFolder() throws {
+        var revealed: [Data] = []
+        let controller = CandidateListMenuController(
+            state: state(entries: []),
+            actions: actions(onRevealFolder: { revealed.append($0) })
+        )
+
+        let lines = try #require(importsSubmenu(of: controller)).lines
+        try #require(item(titled: "Reveal in Finder", in: lines)).action()
+
+        #expect(revealed == [Self.imports])
+    }
+}
+
+/// The mark on the menu's button.
+extension CandidateListMenuTests {
+    @Test("a filter that hides rows marks the button")
+    func aFilterThatHidesRowsMarksTheButton() throws {
+        let plain = try drawing()
+        let dot = try mark(try drawing(filter: .inProgress), over: plain)
+
+        // Six points across, five in from the button's top and right edges.
+        let side = ImportFilterBarLayout.controlHitSize
+        #expect(dot == CGRect(x: side - 11, y: 5, width: 6, height: 6))
+    }
+
+    @Test("in Hebrew the filter's dot is at the button's left corner")
+    func theFiltersDotIsAtTheLeftCornerInHebrew() throws {
+        try expectMirrored(filter: .inProgress)
+    }
+
+    @Test("in Hebrew a failed scan's badge is at the button's left corner")
+    func theScanProblemsBadgeIsAtTheLeftCornerInHebrew() throws {
+        try expectMirrored(hasScanProblem: true)
+    }
+
+    /// Checks that the mark of `filter` and `hasScanProblem`, which English
+    /// puts on the right half of the button, is where Hebrew mirrors it.
+    private func expectMirrored(
+        filter: BridgePendingFilter = .all,
+        hasScanProblem: Bool = false
+    ) throws {
+        let english = try mark(
+            try drawing(filter: filter, hasScanProblem: hasScanProblem),
+            over: try drawing()
+        )
+        let hebrew = try mark(
+            try drawing(
+                filter: filter,
+                hasScanProblem: hasScanProblem,
+                direction: .rightToLeft
+            ),
+            over: try drawing(direction: .rightToLeft)
+        )
+
+        let side = ImportFilterBarLayout.controlHitSize
+        #expect(english.midX > side / 2)
+        // The badge lands up to a point from the exact mirror. An offset that
+        // did not mirror would put it 6 points away.
+        #expect(
+            abs(hebrew.minX - (side - english.maxX)) <= 1
+                && abs(hebrew.width - english.width) <= 1,
+            "the mark is at \(hebrew) in Hebrew and \(english) in English"
+        )
+    }
+
+    /// The room around the button in its drawing, where a mark that pokes
+    /// out of the button shows too.
+    private static let margin: CGFloat = 8
+
+    /// What the menu's button draws.
+    private func drawing(
+        filter: BridgePendingFilter = .all,
+        hasScanProblem: Bool = false,
+        direction: LayoutDirection = .leftToRight
+    ) throws -> NSBitmapImageRep {
+        let store = ImportStore()
+        store.applyFolderScans(
+            BridgeFolderScans(
+                statuses: [],
+                hasProblem: hasScanProblem,
+                scanning: false
+            )
+        )
+        let host = NSHostingView(
+            rootView: CandidateListMenu(
+                refreshingFolders: [],
+                hasGroups: false,
+                sortOrder: .newestFirst,
+                pendingFilter: filter,
+                importStore: store,
+                pendingFilterApplies: true,
+                actions: actions()
+            )
+            .padding(Self.margin)
+            .environment(\.layoutDirection, direction)
+        )
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        return try SnapshotTestSupport.bitmap(of: host)
+    }
+
+    /// The rectangle in which `marked` differs from `plain`, in points from
+    /// the button's top left.
+    private func mark(
+        _ marked: NSBitmapImageRep,
+        over plain: NSBitmapImageRep
+    ) throws -> CGRect {
+        try #require(marked.size == plain.size)
+        var found = CGRect.null
+        for x in 0..<marked.pixelsWide {
+            for y in 0..<marked.pixelsHigh
+            where marked.colorAt(x: x, y: y) != plain.colorAt(x: x, y: y) {
+                found = found.union(CGRect(x: x, y: y, width: 1, height: 1))
+            }
+        }
+        try #require(!found.isNull, "the button draws no mark")
+        let scale = CGFloat(marked.pixelsWide) / marked.size.width
+        return
+            found
+            .applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale))
+            .offsetBy(dx: -Self.margin, dy: -Self.margin)
     }
 }

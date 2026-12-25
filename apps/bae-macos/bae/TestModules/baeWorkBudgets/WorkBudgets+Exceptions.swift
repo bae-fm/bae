@@ -83,6 +83,8 @@ extension WorkBudgets {
         openImportExceptions,
         filterFoundImportsExceptions,
         importSearchExceptions,
+        clearImportFilterExceptions,
+        revealImportCandidateExceptions,
         expandImportGroupExceptions,
         expandImportGroupsExceptions,
         refreshImportFolderExceptions,

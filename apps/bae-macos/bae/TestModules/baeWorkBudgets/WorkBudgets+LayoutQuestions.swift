@@ -619,6 +619,12 @@ extension WorkBudgets {
         .importList(.importSelection): 190,
         .importList(.separateRow): 207,
         .importList(.leaveImportWhileCombining): 258,
+        .importList(.chooseImportFolder): 0,
+        .importList(.failFolderPicker): 0,
+        .importList(.pressFilterRow): 0,
+        .importList(.clearFilter): 115,
+        .importList(.openImportedAlbum): 0,
+        .importList(.revealCandidate): 115,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,
         // In two of three runs SwiftUI lays out the window's root once more, 8

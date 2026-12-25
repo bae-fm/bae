@@ -3014,6 +3014,15 @@ reason = "The Mac checks the line's words and what VoiceOver reads of it, and tw
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::theSidebarIsReadInOrder",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
+]
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/ModalFocusTests+Stack.swift::closingTheWindowWithdrawsItsEntries",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertEndsWithTheWindowUnderItsLayer",
 ]
@@ -4375,18 +4384,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::choices_that_do_not_fill_keep_their_width_in_a_column",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::named_choice_groups_expose_one_selected_child",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_filter_that_hides_rows_marks_the_button",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_being_refreshed_cannot_be_refreshed_again",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_network_folders_line_says_both",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::add_a_folder_asks_for_one",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::an_open_folder_stays_open_as_the_counts_move",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::expand_all_and_collapse_all_need_groups",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::show_in_file_manager_reveals_the_folder",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_empty_state_tests.rs::a_usable_discogs_takes_the_key_button_away",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::a_press_on_the_row_puts_the_caret_in_the_field",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::clearing_empties_the_field",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_filters_dot_is_at_the_left_corner_in_hebrew",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_filter_row_tests.rs::the_scan_problems_badge_is_at_the_left_corner_in_hebrew",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::a_narrowed_list_with_no_rows_says_so",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::an_unanswered_read_shows_nothing",
     "apps/bae-gpui/app-host/tests/candidates/candidates/gpui_import_list_states_tests.rs::details_shows_a_failed_reads_causes",
@@ -4416,12 +4414,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_entry_cell_tests.rs::a_step_of_one_import_renders_its_line_once_and_no_other_row",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_broken_folder_shows_and_separates",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_row_menu_tests.rs::a_rows_menu_opens_the_release_and_runs_cores_offers",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_double_press_on_a_row_that_moved_opens_the_album_the_person_saw",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_double_press_opens_an_imported_rows_album",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_folder_picker_that_fails_says_so",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::a_reveal_selects_its_folder",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::import_folder_asks_for_a_folder",
-    "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
     "apps/bae-gpui/app-host/tests/catalog/catalog/autocomplete_text_field_tests.rs::a_value_a_screen_reader_sets_is_not_completed",
     "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::a_previous_candidates_buttons_send_no_call",
     "apps/bae-gpui/app-host/tests/catalog/catalog/candidate_identify_follower_tests.rs::a_retry_keeps_what_shows_until_the_reads_answer",

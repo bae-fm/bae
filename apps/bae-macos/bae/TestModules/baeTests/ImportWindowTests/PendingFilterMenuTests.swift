@@ -61,6 +61,7 @@ struct PendingFilterMenuTests {
                 onAddFolder: {},
                 onSetAllGroupsExpanded: { _ in },
                 onRefreshFolder: { _ in },
+                onRevealFolder: { _ in },
                 onRemoveFolder: { _ in }
             )
         )

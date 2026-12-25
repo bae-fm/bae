@@ -39,6 +39,8 @@ struct CandidateListMenuActions {
     /// Fold every folder group in the queue open (`true`) or shut (`false`).
     let onSetAllGroupsExpanded: (_ expanded: Bool) -> Void
     let onRefreshFolder: (_ folder: BridgeWatchedFolderScanStatus) -> Void
+    /// Show the folder at `path` in Finder.
+    let onRevealFolder: (_ path: Data) -> Void
     /// Stop watching `path`.
     let onRemoveFolder: (_ path: Data) -> Void
 }
@@ -251,8 +253,8 @@ final class CandidateListMenuController {
             ) { [weak self] in
                 self?.actions.onRefreshFolder(folder)
             }
-            MacMenuItem("Reveal in Finder") {
-                SystemActions.revealInFinder(folder: folder.folder.path)
+            MacMenuItem("Reveal in Finder") { [weak self] in
+                self?.actions.onRevealFolder(folder.folder.path)
             }
             MacMenuItem.divider
             MacMenuItem("Remove folder") { [weak self] in
