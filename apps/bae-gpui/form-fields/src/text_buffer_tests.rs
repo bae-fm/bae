@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn marked_replacement_preserves_the_accepted_selection_until_it_commits() {
     let mut buffer = TextBuffer::new(InputKind::Text, "x😀e\u{301}z".into());
-    buffer.select(Selection { anchor: 8, head: 1 });
+    buffer.select(Selection::new(8, 1));
     buffer.mark(None, "かな", Some(0..1));
     assert_eq!(buffer.accepted().text, "x😀e\u{301}z");
     assert_eq!(buffer.visible().text, "xかなz");
@@ -13,7 +13,7 @@ fn marked_replacement_preserves_the_accepted_selection_until_it_commits() {
     buffer.mark(None, "", None);
     assert!(buffer.marked().is_none());
     assert_eq!(buffer.visible().text, "x😀e\u{301}z");
-    assert_eq!(buffer.visible().selection.head, 1);
+    assert_eq!(buffer.visible().selection.head.offset, 1);
 
     buffer.mark(None, "かな", None);
     assert!(buffer.replace(None, "仮名"));
@@ -27,7 +27,7 @@ fn a_composed_line_break_is_spaces_and_keeps_the_caret_in_place() {
     let mut buffer = TextBuffer::new(InputKind::Text, "left".into());
     buffer.mark(None, "\r\nright", Some(2..2));
     assert_eq!(buffer.visible().text, "left  right");
-    let caret = buffer.visible().selection.head;
+    let caret = buffer.visible().selection.head.offset;
     assert_eq!(&buffer.visible().text[caret..], "right");
 }
 
@@ -36,7 +36,7 @@ fn grouped_paste_keeps_the_caret_with_the_inserted_characters() {
     let mut buffer = TextBuffer::new(InputKind::GroupedCode, "ABCD 1234".into());
     assert!(buffer.replace(Some(2..5), " xyz\n"));
     assert_eq!(buffer.accepted().text, "ABxy z123 4");
-    assert_eq!(buffer.accepted().selection.head, 6);
+    assert_eq!(buffer.accepted().selection.head.offset, 6);
     assert!(buffer.undo());
     assert_eq!(buffer.accepted().text, "ABCD 1234");
 }

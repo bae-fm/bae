@@ -208,6 +208,11 @@ screens with the same layout, colours and controls, with these differences:
   editing keys before window shortcuts or playback commands. An input method
   accepts or cancels marked text before the field handles Enter or Escape.
   The field discards remaining marked text when focus leaves it.
+- In a text field, Home and End move the caret to the start and the end of the
+  line it is on, and Shift with either selects to there. In wrapped text that
+  line is one row of the paragraph. A caret that End, a click, Up or Down puts
+  where a row wraps shows at the end of the upper row. A caret among spaces
+  that hang past a row stays at the field's edge.
 - A search field sends each accepted edit to its caller. Marked text stays
   in the field until the input method accepts it. Escape goes to the caller
   after composition ends. An outside click on the search can still act on

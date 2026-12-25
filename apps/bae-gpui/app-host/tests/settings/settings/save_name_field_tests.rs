@@ -1,11 +1,11 @@
-use std::{cell::RefCell, collections::VecDeque, rc::Rc};
+use std::{cell::RefCell, collections::VecDeque, ops::Range, rc::Rc};
 
 use async_channel::{Receiver, Sender};
 use bae_gpui_app_test_support::{reader_field, reader_text, HarnessWindow};
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme, GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::{shot_elements::Role, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::SaveNameField;
-use bae_gpui_form_fields::{ChipValue, FieldPiece};
+use bae_gpui_form_fields::{ChipValue, FieldPiece, TextEditor};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, AppContext, Bounds, ClipboardItem, Context, Entity, EntityInputHandler, Focusable,
@@ -157,6 +157,32 @@ impl Bench {
         self.window.shortcut("ctrl-v");
     }
 
+    /// The selection in the field's text, counted as the system counts it.
+    fn selection(&mut self) -> Range<usize> {
+        let editor = self.editor();
+        self.window.visual.update(|window, cx| {
+            editor.update(cx, |editor, cx| {
+                let selection = editor.selected_text_range(true, window, cx);
+                selection.expect("the field has a selection").range
+            })
+        })
+    }
+
+    /// Where the field paints a caret at `at`.
+    fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
+        let editor = self.editor();
+        self.window.visual.update(|window, cx| {
+            editor.update(cx, |editor, cx| {
+                editor.selection_bounds_for_range(at..at, Bounds::default(), window, cx)[0]
+            })
+        })
+    }
+
+    fn editor(&mut self) -> Entity<TextEditor> {
+        let field = self.field.clone();
+        self.window.visual.update(|_, cx| field.read(cx).editor().clone())
+    }
+
     /// The box of the chip named `name`.
     fn chip_box(&mut self, name: &str) -> Bounds<Pixels> {
         self.window
@@ -293,6 +319,22 @@ fn an_edit_during_a_chip_drag_ends_the_drag(cx: &mut TestAppContext) {
     bench.window.visual.run_until_parked();
 
     assert_eq!(bench.last_stored(), [text(" "), chip(TITLE)]);
+}
+
+#[gpui::test]
+fn home_and_end_stay_on_the_caret_s_line_of_a_wrapped_pattern(cx: &mut TestAppContext) {
+    let words = "harbour lantern ".repeat(20);
+    let mut bench = Bench::open(cx, vec![text(&words), chip(TITLE)]);
+    bench.edit();
+    let end = bench.selection().end;
+    let last_line = bench.painted_caret(end).top();
+
+    bench.window.shortcut("home");
+    let start = bench.selection().start;
+    assert!(start > 0, "the pattern wraps, and Home stays off its first line");
+    assert_eq!(bench.painted_caret(start).top(), last_line);
+    bench.window.shortcut("shift-end");
+    assert_eq!(bench.selection(), start..end);
 }
 
 #[gpui::test]

@@ -12,7 +12,7 @@ use crate::{
     chips::ChipValue,
     editor::CARET_WIDTH,
     pin_cells,
-    text_buffer::InputKind,
+    text_buffer::{Affinity, Caret, InputKind, Selection},
     TextEditor,
 };
 
@@ -36,6 +36,7 @@ pub(super) struct EditorLayout {
     scroll_x: Pixels,
     scroll_y: Pixels,
     pin: Option<(usize, usize)>,
+    wraps: bool,
 }
 
 struct Row {
@@ -78,6 +79,14 @@ impl Row {
                 self.start + offsets[index]
             }
             RowContent::Chips(placed) => chip_lines::index_at(placed, x, self.start),
+        }
+    }
+
+    /// Where the row's words end, before the spaces that hang past a wrapping field's edge.
+    fn words_width(&self) -> Pixels {
+        match &self.content {
+            RowContent::Line(line) => line.x_for_index(line.text.trim_end().len()),
+            _ => self.width(),
         }
     }
 
@@ -250,12 +259,21 @@ impl EditorLayout {
 
         let viewport = bounds.intersect(&window.content_mask().bounds);
         let pin = editor.pin_cells().map(|cells| (cells, editor.text().len()));
-        let mut layout =
-            Self { bounds, viewport, rows, height, pitch, scroll_x: px(0.), scroll_y: px(0.), pin };
+        let mut layout = Self {
+            bounds,
+            viewport,
+            rows,
+            height,
+            pitch,
+            scroll_x: px(0.),
+            scroll_y: px(0.),
+            pin,
+            wraps: editor.wraps(),
+        };
         if editor.is_focused(window) {
             let head = editor.selection().head;
             let (index, row) = layout.row_at(head);
-            let cursor = row.x_for(head);
+            let cursor = layout.caret_x(row, head.offset);
             let max_scroll = (row.width() + CARET_WIDTH - bounds.size.width).max(px(0.));
             let previous = editor.layout.as_ref().map_or(px(0.), |layout| layout.scroll_x);
             layout.scroll_x = previous
@@ -273,28 +291,64 @@ impl EditorLayout {
         layout
     }
 
-    fn row_at(&self, offset: usize) -> (usize, &Row) {
-        let index = self.rows.partition_point(|row| row.start <= offset).saturating_sub(1);
+    /// The row that shows `caret`.
+    fn row_at(&self, caret: Caret) -> (usize, &Row) {
+        let Caret { offset, affinity } = caret;
+        let mut index = self.rows.partition_point(|row| row.start <= offset).saturating_sub(1);
+        if affinity == Affinity::Upstream && index > 0 && self.wraps_at(index - 1, offset) {
+            index -= 1;
+        }
         (index, &self.rows[index])
+    }
+
+    /// Whether the row at `row` wraps onto the next one at `offset`.
+    fn wraps_at(&self, row: usize, offset: usize) -> bool {
+        self.rows[row].end == offset
+            && self.rows.get(row + 1).is_some_and(|next| next.start == offset)
+    }
+
+    /// The caret before the byte at `offset` that the row at `row` shows.
+    fn caret_on(&self, row: usize, offset: usize) -> Caret {
+        let affinity =
+            if self.wraps_at(row, offset) { Affinity::Upstream } else { Affinity::Downstream };
+        Caret { offset, affinity }
+    }
+
+    /// The start or the end of the row that shows `caret`.
+    pub(super) fn line_end(&self, caret: Caret, end: bool) -> Caret {
+        let (index, row) = self.row_at(caret);
+        self.caret_on(index, if end { row.end } else { row.start })
+    }
+
+    /// The caret's place across `row` before the byte at `offset`. In a field that wraps, a
+    /// caret among the spaces that hang past the edge stays at the edge.
+    fn caret_x(&self, row: &Row, offset: usize) -> Pixels {
+        let x = row.x_for(offset);
+        if !self.wraps {
+            return x;
+        }
+        // A chip wider than the field passes the edge too, and the field scrolls to show it.
+        x.min((self.bounds.size.width - CARET_WIDTH).max(row.words_width()))
     }
 
     fn origin(&self, row: usize) -> Point<Pixels> {
         self.bounds.origin + point(-self.scroll_x, self.pitch * row - self.scroll_y)
     }
 
-    fn caret_origin(&self, offset: usize) -> Point<Pixels> {
-        let (index, row) = self.row_at(offset);
-        self.origin(index) + point(row.x_for(offset), px(0.))
+    fn caret_origin(&self, caret: Caret) -> Point<Pixels> {
+        let (index, row) = self.row_at(caret);
+        self.origin(index) + point(self.caret_x(row, caret.offset), px(0.))
     }
 
-    pub(super) fn index_at(&self, position: Point<Pixels>) -> usize {
+    /// The caret nearest to `position`.
+    pub(super) fn caret_at(&self, position: Point<Pixels>) -> Caret {
         if let Some((_, length)) = self.pin {
-            return (((position.x - self.bounds.left()) / pin_cells::CELL_STEP).round() as usize)
-                .min(length);
+            let cell = ((position.x - self.bounds.left()) / pin_cells::CELL_STEP).round() as usize;
+            return Caret::downstream(cell.min(length));
         }
         let row = ((position.y - self.bounds.top() + self.scroll_y) / self.pitch) as usize;
         let row = row.min(self.rows.len() - 1);
-        self.rows[row].index_at(position.x - self.origin(row).x)
+        self.caret_on(row, self.rows[row].index_at(position.x - self.origin(row).x))
     }
 
     /// Where the chip under `position` starts in the text.
@@ -310,25 +364,32 @@ impl EditorLayout {
             .map(|part| part.start)
     }
 
-    pub(super) fn vertical_neighbor(&self, offset: usize, down: bool) -> usize {
-        let (index, row) = self.row_at(offset);
+    pub(super) fn vertical_neighbor(&self, caret: Caret, down: bool) -> Caret {
+        let (index, row) = self.row_at(caret);
         let next = if down { index + 1 } else { index.saturating_sub(1) };
-        self.rows.get(next).map_or(offset, |next| next.index_at(row.x_for(offset)))
+        self.rows.get(next).map_or(caret, |found| {
+            self.caret_on(next, found.index_at(self.caret_x(row, caret.offset)))
+        })
     }
 
-    pub(super) fn range_bounds(&self, range: Range<usize>) -> Vec<Bounds<Pixels>> {
+    /// The boxes of `range`, or of the caret at it while it is empty, which `selection` places.
+    pub(super) fn range_bounds(
+        &self,
+        range: Range<usize>,
+        selection: Selection,
+    ) -> Vec<Bounds<Pixels>> {
         if let Some((cells, _)) = self.pin {
             let index = range.start.min(cells - 1);
             let origin = self.bounds.origin + point(pin_cells::CELL_STEP * index, px(0.));
             return vec![Bounds::new(origin, size(pin_cells::CELL_WIDTH, pin_cells::CELL_HEIGHT))];
         }
         if range.is_empty() {
-            let mut origin = self.caret_origin(range.start);
+            let mut origin = self.caret_origin(selection.caret_before(range.start));
             origin.x = origin.x.clamp(self.viewport.left(), self.viewport.right());
             return vec![Bounds::new(origin, size(CARET_WIDTH, self.height))];
         }
-        let (first, _) = self.row_at(range.start);
-        let (last, _) = self.row_at(range.end);
+        let (first, _) = self.row_at(Caret::downstream(range.start));
+        let (last, _) = self.row_at(Caret::downstream(range.end));
         (first..=last)
             .filter_map(|index| {
                 let row = &self.rows[index];
@@ -352,14 +413,15 @@ impl EditorLayout {
             return;
         }
         let focused = editor.is_focused(window);
-        let selection = editor.selection().range();
+        let selection = editor.selection();
+        let selected = selection.range();
         let theme = editor.theme(cx);
         let text_color = editor.ink(theme);
         let accent = theme.accent();
         window.with_content_mask(Some(ContentMask { bounds: self.viewport }), |window| {
-            if focused && !selection.is_empty() {
+            if focused && !selected.is_empty() {
                 let color = theme.text_selection();
-                for bounds in self.range_bounds(selection.clone()) {
+                for bounds in self.range_bounds(selected.clone(), selection) {
                     window.paint_quad(fill(bounds, color));
                 }
             }
@@ -367,7 +429,7 @@ impl EditorLayout {
                 row.paint(self.origin(index), self.height, text_color, window, cx);
             }
             if let Some(marked) = editor.marked() {
-                for mut bounds in self.range_bounds(marked) {
+                for mut bounds in self.range_bounds(marked, selection) {
                     bounds.origin.y = bounds.bottom() - px(1.);
                     bounds.size.height = px(1.);
                     window.paint_quad(fill(bounds, accent));
@@ -376,13 +438,13 @@ impl EditorLayout {
         });
         // A dragged chip shows where it lands in place of the caret.
         let caret = match editor.drop_offset() {
-            Some(offset) => Some(offset),
+            Some(offset) => Some(Caret::downstream(offset)),
             None => {
-                (focused && selection.is_empty() && editor.shows_caret()).then_some(selection.start)
+                (focused && selected.is_empty() && editor.shows_caret()).then_some(selection.head)
             }
         };
-        if let Some(offset) = caret {
-            let origin = self.caret_origin(offset) - point(CARET_RADIUS, px(0.5));
+        if let Some(caret) = caret {
+            let origin = self.caret_origin(caret) - point(CARET_RADIUS, px(0.5));
             let bounds = Bounds::new(origin, size(CARET_RADIUS * 2., self.height));
             let mask = ContentMask { bounds: self.bounds.dilate(CARET_RADIUS) };
             window.with_content_mask(Some(mask), |window| {

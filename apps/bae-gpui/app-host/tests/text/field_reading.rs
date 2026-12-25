@@ -6,13 +6,16 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use gpui::{
     div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, Focusable, IntoElement,
-    ParentElement, Render, Styled, TestAppContext, Window,
+    Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
 use crate::component_window::{dark_theme, ComponentWindow};
 
 /// Wider than the field, which breaks it over two lines.
 const LONG_WORD: &str = "lanternlanternlanternlanternlanternlanternlanternlanternlantern";
+/// One paragraph, which the field wraps over three lines or more.
+const PARAGRAPH: &str = "Paper kites drift above the quiet harbour wall while the evening ferry \
+    counts its lamps and the gulls settle on the long breakwater until the tide turns back";
 
 struct EditorWindow {
     editor: Entity<TextEditor>,
@@ -54,9 +57,48 @@ impl Field {
         Self { base, editor }
     }
 
+    /// A field whose typed text is on lines that wrap, as in a name pattern's field, which
+    /// takes chips.
+    async fn open_wrapping(value: &str) -> Self {
+        let mut field = Self::open(InputKind::Text, value).await;
+        let editor = field.editor.clone();
+        field.base.input.visual.update(|_, cx| {
+            editor.update(cx, |editor, cx| editor.set_chips(Vec::new(), cx));
+        });
+        field.base.app.settle().unwrap();
+        field
+    }
+
     fn keys(&mut self, keys: &str) {
         self.base.input.shortcut(keys);
         self.base.app.settle().unwrap();
+    }
+
+    /// Puts the caret before the character at `at`.
+    fn place(&mut self, at: usize) {
+        let editor = self.editor.clone();
+        self.base.input.visual.update(|window, cx| {
+            editor.update(cx, |editor, cx| editor.set_selected_text_range(at..at, window, cx))
+        });
+        self.base.app.settle().unwrap();
+    }
+
+    /// Where the field paints a caret before the character at `at`.
+    fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
+        let editor = self.editor.clone();
+        self.base.input.visual.update(|window, cx| {
+            editor.update(cx, |editor, cx| {
+                editor.selection_bounds_for_range(at..at, Bounds::default(), window, cx)[0]
+            })
+        })
+    }
+
+    /// Whether a screen reader reads the caret as ending a line, not as starting one.
+    fn caret_reads_at_a_line_s_end(&mut self) -> bool {
+        let tree = self.base.input.reader_tree();
+        let field = reader_field(&tree, "Notes");
+        let caret = field.text_selection_focus().expect("the field states its caret");
+        caret.is_line_end() && !caret.is_line_start()
     }
 
     /// The text of the whole field, read as a range.
@@ -105,13 +147,7 @@ async fn a_wrapped_value_reads_by_word_and_by_line(_cx: &mut TestAppContext) {
     let paragraph = format!(
         "Paper kites drift above the quiet harbour wall, {LONG_WORD} until the tide turns back"
     );
-    let mut field = Field::open(InputKind::Text, &paragraph).await;
-    // With chips, as in a name pattern's field, typed text is on lines that wrap.
-    let editor = field.editor.clone();
-    field.base.input.visual.update(|_, cx| {
-        editor.update(cx, |editor, cx| editor.set_chips(Vec::new(), cx));
-    });
-    field.base.app.settle().unwrap();
+    let mut field = Field::open_wrapping(&paragraph).await;
     assert_eq!(field.read(), paragraph);
     assert_eq!(field.word_at(paragraph.find("quiet").unwrap() + 2), "quiet ");
     assert_eq!(field.word_at(paragraph.find("wall").unwrap()), "wall");
@@ -140,8 +176,11 @@ async fn a_wrapped_value_reads_by_word_and_by_line(_cx: &mut TestAppContext) {
     );
 
     // The caret at the start of the second line reads there, not at the end of the first. Home
-    // goes to the start of the text, and Down keeps the caret at its row's start.
-    field.keys("home down");
+    // goes to the start of the last line, and each Up keeps the caret at its row's start.
+    field.keys("home");
+    for _ in 2..lines.len() {
+        field.keys("up");
+    }
     assert_eq!(field.selection().1, lines[0].chars().count());
     let tree = field.base.input.reader_tree();
     let notes = reader_field(&tree, "Notes");
@@ -240,4 +279,72 @@ async fn a_text_being_composed_is_read(_cx: &mut TestAppContext) {
     assert_eq!(field.read(), "Paper か");
     let tree = field.base.input.reader_tree();
     assert_eq!(reader_field(&tree, "Notes").value().as_deref(), Some("Paper か"));
+}
+
+#[gpui::test]
+async fn home_and_end_stay_on_the_caret_s_line_of_a_wrapped_paragraph(_cx: &mut TestAppContext) {
+    let mut field = Field::open_wrapping(PARAGRAPH).await;
+    let lines = field.lines();
+    assert!(lines.len() >= 3, "the paragraph wraps twice: {lines:?}");
+    let start = lines[0].len();
+    let end = start + lines[1].len();
+    let middle = start + 5;
+    field.place(middle);
+    let second_line = field.painted_caret(middle).top();
+
+    field.keys("home");
+    assert_eq!(field.selection(), (start, start));
+    // The place where the text wraps ends the second line and starts the third. End leaves the
+    // caret on the second, where it stays.
+    field.keys("end end");
+    assert_eq!(field.selection(), (end, end));
+    assert_eq!(field.painted_caret(end).top(), second_line);
+    assert!(field.caret_reads_at_a_line_s_end());
+    field.keys("home");
+    assert_eq!(field.selection(), (start, start));
+
+    field.place(middle);
+    field.keys("shift-home");
+    assert_eq!(field.selection(), (middle, start));
+    field.place(middle);
+    field.keys("shift-end");
+    assert_eq!(field.selection(), (middle, end));
+}
+
+#[gpui::test]
+async fn a_caret_at_a_wrapped_line_s_end_moves_from_that_line(_cx: &mut TestAppContext) {
+    let mut field = Field::open_wrapping(PARAGRAPH).await;
+    let lines = field.lines();
+    let end = lines[0].len() + lines[1].len();
+    field.place(lines[0].len() + 5);
+    let second_line = field.painted_caret(lines[0].len() + 5).top();
+
+    field.keys("end up");
+    let (_, above) = field.selection();
+    assert!(field.painted_caret(above).top() < second_line, "Up leaves the second line");
+
+    // A click where the second line ends puts the caret there too.
+    field.keys("down end");
+    let at_end = field.painted_caret(end);
+    field.place(0);
+    field.base.input.visual.simulate_click(at_end.center(), Modifiers::none());
+    field.base.app.settle().unwrap();
+    assert_eq!(field.selection(), (end, end));
+    assert_eq!(field.painted_caret(end).top(), second_line);
+    assert!(field.caret_reads_at_a_line_s_end());
+}
+
+#[gpui::test]
+async fn end_among_spaces_past_a_wrapped_line_does_not_scroll_the_field(_cx: &mut TestAppContext) {
+    // The spaces where a line wraps hang past it, here far past the field's edge.
+    let start = format!("Paper kites{}", " ".repeat(120));
+    let mut field = Field::open_wrapping(&format!("{start}drift")).await;
+    assert_eq!(field.lines(), [start.as_str(), "drift"]);
+    field.place(0);
+    let inside = field.painted_caret(6);
+
+    field.keys("end");
+    assert_eq!(field.selection(), (start.len(), start.len()));
+    assert_eq!(field.painted_caret(start.len()).top(), inside.top());
+    assert_eq!(field.painted_caret(6), inside);
 }

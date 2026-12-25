@@ -8,7 +8,12 @@ use gpui::{
 use unicode_segmentation::UnicodeSegmentation;
 
 use super::{EditorLayout, Row, RowContent};
-use crate::{chip_lines::Placed, pin_cells, text_buffer::InputKind, GpuiToken, TextEditor};
+use crate::{
+    chip_lines::Placed,
+    pin_cells,
+    text_buffer::{Caret, InputKind},
+    GpuiToken, TextEditor,
+};
 
 /// AccessKit counts a run's characters in a `u8` where it finds word starts.
 const RUN_CHARACTERS: usize = u8::MAX as usize;
@@ -108,13 +113,19 @@ impl EditorLayout {
                 }
             }
         }
-        let place = |offset: usize| {
-            let run = offsets.partition_point(|(from, _)| *from <= offset).saturating_sub(1);
-            let character = offsets[run].1.partition_point(|at| *at < offset);
+        let place = |caret: Caret| {
+            // An upstream caret is read after the upper row's characters.
+            let (row, _) = self.row_at(caret);
+            let shown = runs.partition_point(|(of, _)| *of <= row);
+            let run = offsets[..shown]
+                .partition_point(|(from, _)| *from <= caret.offset)
+                .saturating_sub(1);
+            let character = offsets[run].1.partition_point(|at| *at < caret.offset);
             Place { run, character }
         };
         let selection = editor.selection();
-        ReadOutRuns { anchor: place(selection.anchor), focus: place(selection.head), runs }
+        let anchor = place(selection.caret_before(selection.anchor));
+        ReadOutRuns { anchor, focus: place(selection.head), runs }
     }
 
     /// What `row` reads, in order.

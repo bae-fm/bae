@@ -15,9 +15,9 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use super::{
     keys::{
-        Backspace, Copy, Cut, Delete, Down, End, Escape, ExtendDown, ExtendLeft, ExtendRight,
-        ExtendUp, Home, Left, Paste, PastePlainText, Redo, Right, SelectAll, Submit, Undo, Up,
-        EDITOR_CONTEXT,
+        Backspace, Copy, Cut, Delete, Down, End, Escape, ExtendDown, ExtendEnd, ExtendHome,
+        ExtendLeft, ExtendRight, ExtendUp, Home, Left, Paste, PastePlainText, Redo, Right,
+        SelectAll, Submit, Undo, Up, EDITOR_CONTEXT,
     },
     TextEditor,
 };
@@ -158,10 +158,16 @@ impl Render for TextEditor {
                             editor.move_cursor(true, true, window, cx)
                         }))
                         .on_action(cx.listener(|editor, _: &Home, window, cx| {
-                            editor.line_end(false, window, cx)
+                            editor.line_end(false, false, window, cx)
                         }))
                         .on_action(cx.listener(|editor, _: &End, window, cx| {
-                            editor.line_end(true, window, cx)
+                            editor.line_end(true, false, window, cx)
+                        }))
+                        .on_action(cx.listener(|editor, _: &ExtendHome, window, cx| {
+                            editor.line_end(false, true, window, cx)
+                        }))
+                        .on_action(cx.listener(|editor, _: &ExtendEnd, window, cx| {
+                            editor.line_end(true, true, window, cx)
                         }))
                         .on_action(cx.listener(|editor, _: &SelectAll, window, cx| {
                             if editor.marked().is_none() {

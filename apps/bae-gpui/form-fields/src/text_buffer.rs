@@ -11,19 +11,58 @@ pub enum InputKind {
     GroupedCode,
 }
 
+/// Which line shows a caret where a line wraps onto the next, as the two lines meet at one
+/// offset of the text.
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
+pub(super) enum Affinity {
+    /// The end of the upper line.
+    Upstream,
+    /// The start of the lower line.
+    #[default]
+    Downstream,
+}
+
+/// A place of the caret: before the byte at `offset`, on the line that `affinity` picks.
+#[derive(Clone, Copy, Default, Eq, PartialEq)]
+pub(super) struct Caret {
+    pub offset: usize,
+    pub affinity: Affinity,
+}
+
+impl Caret {
+    pub(super) fn downstream(offset: usize) -> Self {
+        Self { offset, affinity: Affinity::Downstream }
+    }
+}
+
 #[derive(Clone, Copy, Default, Eq, PartialEq)]
 pub(super) struct Selection {
     pub anchor: usize,
-    pub head: usize,
+    /// The end that moves, where the field draws its caret.
+    pub head: Caret,
 }
 
 impl Selection {
+    /// From `anchor` to `head`, downstream.
+    pub(super) fn new(anchor: usize, head: usize) -> Self {
+        Self { anchor, head: Caret::downstream(head) }
+    }
+
     pub(super) fn caret(offset: usize) -> Self {
-        Self { anchor: offset, head: offset }
+        Self::new(offset, offset)
     }
 
     pub(super) fn range(self) -> Range<usize> {
-        self.anchor.min(self.head)..self.anchor.max(self.head)
+        self.anchor.min(self.head.offset)..self.anchor.max(self.head.offset)
+    }
+
+    /// The caret before the byte at `offset`: the head where the head is there.
+    pub(super) fn caret_before(self, offset: usize) -> Caret {
+        if offset == self.head.offset {
+            self.head
+        } else {
+            Caret::downstream(offset)
+        }
     }
 }
 
@@ -116,7 +155,7 @@ impl TextBuffer {
         let Some(Preedit { draft, .. }) = self.preedit.take() else {
             return false;
         };
-        self.accept(&draft.text, draft.selection.head, Run::Typing)
+        self.accept(&draft.text, draft.selection.head.offset, Run::Typing)
     }
 
     pub(super) fn replace(&mut self, range: Option<Range<usize>>, text: &str) -> bool {
@@ -150,7 +189,7 @@ impl TextBuffer {
     pub(super) fn complete(&mut self, completion: &str, selected: Range<usize>) {
         let (text, _) = self.normalized(completion, completion.len());
         let selected = from_utf16(&text, selected);
-        let selection = Selection { anchor: selected.start, head: selected.end };
+        let selection = Selection::new(selected.start, selected.end);
         self.accepted = Draft { text, selection };
         self.preedit = None;
     }
@@ -174,8 +213,7 @@ impl TextBuffer {
         draft.text.replace_range(range, &text);
         let end = start + text.len();
         let selection = selection.map_or(text.len()..text.len(), |r| from_utf16(&text, r));
-        draft.selection =
-            Selection { anchor: start + selection.start, head: start + selection.end };
+        draft.selection = Selection::new(start + selection.start, start + selection.end);
         self.preedit = Some(Preedit { draft, marked: start..end });
     }
 

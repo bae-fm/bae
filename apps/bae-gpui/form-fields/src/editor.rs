@@ -16,7 +16,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::{
     chips::{self, ChipValue, FieldPiece},
     editor_layout::EditorLayout,
-    text_buffer::{to_utf16, InputKind, Selection, TextBuffer},
+    text_buffer::{to_utf16, Caret, InputKind, Selection, TextBuffer},
     FieldChrome,
 };
 
@@ -474,6 +474,11 @@ impl TextEditor {
         }
     }
 
+    /// Whether the field breaks its text over lines at its edge.
+    pub(super) fn wraps(&self) -> bool {
+        self.kind() == InputKind::GroupedCode || self.chips.is_some()
+    }
+
     pub(super) fn selection(&self) -> Selection {
         self.buffer.visible().selection
     }
@@ -522,7 +527,7 @@ impl TextEditor {
     }
 
     fn select_all(&mut self, window: &Window, cx: &mut Context<Self>) {
-        self.select(Selection { anchor: 0, head: self.display_text().len() }, window, cx);
+        self.select(Selection::new(0, self.display_text().len()), window, cx);
     }
 
     /// Where the caret can stop: between graphemes, at the end, and on both sides of a chip,
@@ -560,19 +565,18 @@ impl TextEditor {
         let selection = self.selection();
         let range = selection.range();
         let head = if extend || range.is_empty() {
-            self.adjacent(selection.head, right)
+            self.adjacent(selection.head.offset, right)
         } else if right {
             range.end
         } else {
             range.start
         };
         let anchor = if extend { selection.anchor } else { head };
-        self.select(Selection { anchor, head }, window, cx);
+        self.select(Selection::new(anchor, head), window, cx);
     }
 
     fn move_vertical(&mut self, down: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
-        let wraps = self.kind() == InputKind::GroupedCode || self.chips.is_some();
-        if !wraps {
+        if !self.wraps() {
             cx.propagate();
             return;
         }
@@ -584,16 +588,21 @@ impl TextEditor {
             .layout
             .as_ref()
             .map_or(selection.head, |layout| layout.vertical_neighbor(selection.head, down));
-        let anchor = if extend { selection.anchor } else { head };
+        let anchor = if extend { selection.anchor } else { head.offset };
         self.select(Selection { anchor, head }, window, cx);
     }
 
-    fn line_end(&mut self, end: bool, window: &Window, cx: &mut Context<Self>) {
+    /// Moves the caret to the start or the end of the line that shows it, or with `extend`
+    /// selects to there.
+    fn line_end(&mut self, end: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
         if self.marked().is_some() {
             return;
         }
-        let offset = if end { self.display_text().len() } else { 0 };
-        self.select(Selection::caret(offset), window, cx);
+        let selection = self.selection();
+        let layout = self.layout.as_ref().expect("a field takes keys after it has painted");
+        let head = layout.line_end(selection.head, end);
+        let anchor = if extend { selection.anchor } else { head.offset };
+        self.select(Selection { anchor, head }, window, cx);
     }
 
     fn delete(&mut self, right: bool, window: &Window, cx: &mut Context<Self>) {
@@ -603,14 +612,14 @@ impl TextEditor {
         let selection = self.selection();
         let mut range = selection.range();
         if range.is_empty() {
-            let mut offset = self.adjacent(selection.head, right);
+            let mut offset = self.adjacent(selection.head.offset, right);
             if self.kind() == InputKind::GroupedCode {
-                let separator = if right { selection.head } else { offset };
+                let separator = if right { selection.head.offset } else { offset };
                 if self.text().as_bytes().get(separator) == Some(&b' ') {
                     offset = self.adjacent(offset, right);
                 }
             }
-            range = offset.min(selection.head)..offset.max(selection.head);
+            range = offset.min(selection.head.offset)..offset.max(selection.head.offset);
         }
         if !range.is_empty() {
             let range = to_utf16(self.text(), range);
@@ -706,7 +715,7 @@ impl TextEditor {
             if let Some(at) = self.layout.as_ref().and_then(|layout| layout.chip_at(event.position))
             {
                 let end = self.adjacent(at, true);
-                self.select(Selection { anchor: at, head: end }, window, cx);
+                self.select(Selection::new(at, end), window, cx);
                 self.press = Some(Press::Chip { at, drop: None });
                 return;
             }
@@ -725,7 +734,7 @@ impl TextEditor {
         }
         match &mut self.press {
             Some(Press::Chip { drop, .. }) => {
-                let to = self.layout.as_ref().map(|layout| layout.index_at(event.position));
+                let to = self.layout.as_ref().map(|layout| layout.caret_at(event.position).offset);
                 if *drop != to {
                     *drop = to;
                     cx.notify();
@@ -778,12 +787,12 @@ impl TextEditor {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let head = self.layout.as_ref().map_or(0, |layout| layout.index_at(point));
-        let head = head.min(self.display_text().len());
-        let head =
-            self.caret_stops().into_iter().take_while(|offset| *offset <= head).last().unwrap_or(0);
-        let anchor = if extend { self.selection().anchor } else { head };
-        self.select(Selection { anchor, head }, window, cx);
+        let at = self.layout.as_ref().map_or(Caret::downstream(0), |layout| layout.caret_at(point));
+        let offset = at.offset.min(self.display_text().len());
+        let offset =
+            self.caret_stops().into_iter().take_while(|stop| *stop <= offset).last().unwrap_or(0);
+        let anchor = if extend { self.selection().anchor } else { offset };
+        self.select(Selection { anchor, head: Caret { offset, ..at } }, window, cx);
     }
 }
 

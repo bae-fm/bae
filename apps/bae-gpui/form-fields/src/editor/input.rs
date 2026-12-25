@@ -51,7 +51,7 @@ impl EntityInputHandler for TextEditor {
         let selection = self.selection();
         (self.enabled || ignore_disabled).then(|| UTF16Selection {
             range: to_utf16(self.display_text(), selection.range()),
-            reversed: selection.head < selection.anchor,
+            reversed: selection.head.offset < selection.anchor,
         })
     }
 
@@ -110,7 +110,7 @@ impl EntityInputHandler for TextEditor {
     ) -> Option<Bounds<Pixels>> {
         self.layout
             .as_ref()?
-            .range_bounds(from_utf16(self.display_text(), range))
+            .range_bounds(from_utf16(self.display_text(), range), self.selection())
             .into_iter()
             .next()
     }
@@ -123,7 +123,7 @@ impl EntityInputHandler for TextEditor {
         _: &mut Context<Self>,
     ) -> Vec<Bounds<Pixels>> {
         self.layout.as_ref().map_or_else(Vec::new, |layout| {
-            layout.range_bounds(from_utf16(self.display_text(), range))
+            layout.range_bounds(from_utf16(self.display_text(), range), self.selection())
         })
     }
 
@@ -133,7 +133,7 @@ impl EntityInputHandler for TextEditor {
         _: &mut Window,
         _: &mut Context<Self>,
     ) -> Option<usize> {
-        let byte = self.layout.as_ref()?.index_at(point);
+        let byte = self.layout.as_ref()?.caret_at(point).offset;
         self.display_text().get(..byte).map(|text| text.encode_utf16().count())
     }
 
@@ -144,6 +144,6 @@ impl EntityInputHandler for TextEditor {
         cx: &mut Context<Self>,
     ) {
         let range = from_utf16(self.display_text(), range);
-        self.select(Selection { anchor: range.start, head: range.end }, window, cx);
+        self.select(Selection::new(range.start, range.end), window, cx);
     }
 }
