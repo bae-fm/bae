@@ -1,5 +1,6 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use bae_gpui_app_host::people_fixtures::head;
 use bae_gpui_bae_kit::{BridgeKeptName, BridgePersonHead, RecordingBugReporter};
 use bae_gpui_bae_kit_services::{DetailReader, PersonReads, PersonWrites};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -7,24 +8,13 @@ use bae_gpui_fake_core::{FakePeople, FakePeopleFixtures, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use gpui::{AppContext, TestAppContext};
 
-fn head(id: &str) -> BridgePersonHead {
-    BridgePersonHead {
-        person_id: id.into(),
-        name: format!("Name of {id}"),
-        picture: None,
-        also_known_as: None,
-        linked: Vec::new(),
-        unlinked: Vec::new(),
-    }
-}
-
 #[gpui::test]
 async fn a_merge_updates_the_open_person_header(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let settling = cx.update(|cx| Settling::install(cx, line.clone()));
     let count = UnansweredCount::default();
-    let first = head("person-1");
-    let second = head("person-2");
+    let first = head("person-1", "Person 01");
+    let second = head("person-2", "Person 02");
     let mut fixtures = FakePeopleFixtures::default();
     fixtures.head.set(first.person_id.clone(), vec![Ok(Some(first.clone()))]);
     fixtures.editor.merge.set(
