@@ -165,9 +165,14 @@
         /// sample's time. A view that the window has not displayed yet is not
         /// on screen, and such a slot is not in the sample. Nil until the
         /// window has displayed the scroll view and the document, and has
-        /// committed the clock; throws for a grid that no sample can place on
-        /// screen.
+        /// committed the clock, and while Core Animation has not started a
+        /// motion's springs: until then the presentation layers run them
+        /// from their commit, and the screen shows none of it. Throws for a
+        /// grid that no sample can place on screen.
         private func sample() throws -> MotionRecorder.Sample? {
+            guard springs.allSatisfy({ $0.begin.time != nil }) else {
+                return nil
+            }
             guard let scroll = enclosingScrollView else {
                 throw MotionRecorder.Unplaced(
                     what: "the album grid is in no scroll view"

@@ -133,24 +133,41 @@ extension AlbumGridDocumentView {
         else if isNew, let running = springs.last,
             let from = running.place(of: slot)
         {
-            for move in springMoves(
-                of: built,
-                id: slot.id,
-                from: (from, 1),
-                to: (to, 1)
-            ) {
-                move.layer.addSpring(
-                    running.spring,
-                    of: move.keyPath,
-                    by: move.offset,
-                    begin: running.begin.time,
-                    key: running.key(move.keyPath)
+            join(
+                running,
+                springMoves(
+                    of: built,
+                    id: slot.id,
+                    from: (from, 1),
+                    to: (to, 1)
                 )
-            }
+            )
             return
         }
         built.view.frame = to
         built.view.alphaValue = 1
+    }
+
+    /// Adds `moves`, of a slot built while the motion `running` runs, to that
+    /// motion. A slot built before the motion's begin time is known begins
+    /// with its own commit, and with the motion once the time is known.
+    private func join(
+        _ running: AlbumGridSpringMotion,
+        _ moves: [AlbumGridLayerMove]
+    ) {
+        func add(begin: CFTimeInterval?) {
+            for move in moves {
+                move.layer.addSpring(
+                    running.spring,
+                    of: move.keyPath,
+                    by: move.offset,
+                    begin: begin,
+                    key: running.key(move.keyPath)
+                )
+            }
+        }
+        if running.begin.time == nil { add(begin: nil) }
+        running.begin.whenKnown { add(begin: $0) }
     }
 
     /// Whether the slot `id`, which the rows of this pass do not build,
@@ -182,39 +199,38 @@ extension AlbumGridDocumentView {
     }
 
     /// Adds the springs of the change this pass started, with the heading's
-    /// and the scroll view's from `edges`, as they stood before the pass,
-    /// all beginning now (the side pane's, at the commit), in one transaction whose completion ends the
-    /// motion.
+    /// and the scroll view's from `edges`, as they stood before the pass, in
+    /// one transaction whose completion ends the motion. They all begin when
+    /// Core Animation commits them, with the side pane's when its toggle
+    /// started the change, so the first frame shows each layer where the
+    /// change starts it, however long the main thread takes to commit. A
+    /// change that moves no layer runs no motion.
     func startSprings(
         _ start: AlbumGridSpringStart,
         edges: [AlbumGridLayerPlace]
     ) {
-        // The side pane's toggle begins its springs with the pane's, when
-        // Core Animation commits the window's layout of the toggle. The
-        // grid reads the time from its own layer, so that a difference from
-        // the pane's time shows.
-        let begin: SpringBegin
-        switch start.motion.spring {
-        case .grid:
-            begin = SpringBegin(at: CACurrentMediaTime())
-        case .pane:
-            begin = SpringBegin()
+        let moves =
+            start.moves
+            + edges.flatMap { $0.moves(to: AlbumGridLayerPlace($0.layer)) }
+        guard !moves.isEmpty else {
+            albumGridMotionLogger.debug(
+                "a change moves no layer, \(start.leaving.count) slots leaving at once"
+            )
+            removeLeft(start.leaving)
+            return
         }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
             spring: start.motion.spring.spring,
-            begin: begin,
+            begin: SpringBegin(),
             old: start.old,
             scrolled: start.scrolled,
             leaving: start.leaving
         )
         nextSpringId += 1
         springs.append(motion)
-        let moves =
-            start.moves
-            + edges.flatMap { $0.moves(to: AlbumGridLayerPlace($0.layer)) }
         albumGridMotionLogger.debug(
-            "motion \(motion.id) begins with \(moves.count) springs, \(motion.leaving.count) slots leaving"
+            "motion \(motion.id) starts with \(moves.count) springs, \(motion.leaving.count) slots leaving"
         )
         commitCountedTransaction {
             for move in moves {
@@ -222,26 +238,21 @@ extension AlbumGridDocumentView {
                     motion.spring,
                     of: move.keyPath,
                     by: move.offset,
-                    begin: motion.begin.time,
+                    begin: nil,
                     key: motion.key(move.keyPath)
                 )
             }
         } completion: { [weak self] in
             self?.springsEnded(motion.id)
         }
-        if case .pane = start.motion.spring, let first = moves.first {
-            let key = motion.key(first.keyPath)
-            SidePaneMotion.resolve(begin, from: first.layer, key: key) {
-                [weak self] time in
-                if time == nil {
-                    self?
-                        .reportBug(
-                            operation: "read when the grid's springs began",
-                            detail: "a moved layer has no spring \(key)"
-                        )
-                }
-            }
+        guard let layer else {
+            reportBug(
+                operation: "read when the grid's springs began",
+                detail: "the grid's document has no layer"
+            )
+            return
         }
+        motion.begin.read(in: layer)
     }
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.
@@ -273,19 +284,25 @@ extension AlbumGridDocumentView {
         else {
             albumGridMotionLogger.debug("motion \(id) ends with no begin time")
         }
-        for leaving in ended.leaving
-        where !builtIds.contains(leaving)
-            && !springs.contains(where: { $0.leaving.contains(leaving) })
-        {
-            slots[leaving]?.remove()
-            slots[leaving] = nil
-        }
-        placeShadow()
-        hoverWherePointerIs()
+        removeLeft(ended.leaving)
         #if DEBUG
             if springs.isEmpty {
                 recordPass()
             }
         #endif
+    }
+
+    /// Takes out the slots of `leaving` that the rows do not build and that
+    /// no running motion moves.
+    private func removeLeft(_ leaving: Set<AlbumGridCell.Identity>) {
+        for id in leaving
+        where !builtIds.contains(id)
+            && !springs.contains(where: { $0.leaving.contains(id) })
+        {
+            slots[id]?.remove()
+            slots[id] = nil
+        }
+        placeShadow()
+        hoverWherePointerIs()
     }
 }

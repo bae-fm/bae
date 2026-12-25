@@ -37,8 +37,10 @@ struct LibrarySidePaneSpringTests {
                 change.passes.compactMap(\.spring).first,
                 "the grid's pass started no spring"
             )
+            // Each reads its time from its own marker layer, to well under
+            // a hundredth of a millisecond.
             #expect(
-                grid.start == pane,
+                abs(grid.start - pane) < 0.000_01,
                 "the grid's springs begin at \(grid.start), the pane's at \(pane)"
             )
             #expect(

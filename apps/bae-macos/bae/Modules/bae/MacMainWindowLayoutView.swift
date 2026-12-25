@@ -254,7 +254,9 @@ final class MacMainWindowLayoutView: NSView {
         } completion: { [weak self] in
             self?.paneSpringEnded()
         }
-        if let layer { resolvePaneBegin(of: layer, key: key) }
+        #if DEBUG
+            if let layer { recordPaneBegin(in: layer) }
+        #endif
     }
 
     /// One of the pane's springs has ended; once none is left the pane is at
@@ -496,24 +498,16 @@ struct MacMainWindowLayout: NSViewRepresentable {
     }
 }
 
-extension MacMainWindowLayoutView {
-    /// Reads when the pane's spring `key` began, once Core Animation has
-    /// committed it, and tells the recorder.
-    fileprivate func resolvePaneBegin(of layer: CALayer, key: String) {
-        SidePaneMotion.resolve(motion.begin, from: layer, key: key) {
-            [weak self] time in
-            guard let time else {
-                layoutLogger.reportBug(
-                    operation: "read when the side pane's spring began",
-                    detail: "the pane's layer has no spring \(key)",
-                    to: self?.bugReporter
-                )
-                return
-            }
-            #if DEBUG
+#if DEBUG
+    extension MacMainWindowLayoutView {
+        /// Reads when the pane's spring, which `layer` has, began, and tells
+        /// the recorder.
+        fileprivate func recordPaneBegin(in layer: CALayer) {
+            motion.begin.read(in: layer)
+            motion.begin.whenKnown { [weak self] time in
                 self?.recorder?.paneBegan(at: time)
                 UiTestEvent.sidePaneMoved.emit(to: self?.recorder)
-            #endif
+            }
         }
     }
-}
+#endif

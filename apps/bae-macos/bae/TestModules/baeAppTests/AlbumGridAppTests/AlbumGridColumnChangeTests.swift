@@ -178,15 +178,18 @@ struct AlbumGridColumnChangeTests {
             // reads their speed from the two, however few frames the machine
             // draws.
             try await Wait.until("two frames to show the slide partway") {
+                // The samples come first: the wait looks again at each
+                // sample, and none tells it of the spring's begin.
+                let samples = run.recording.samples()
                 guard
-                    let spring = run.recording.passes()
+                    let start = run.recording.passes()
                         .last(where: { $0.time > began })?
-                        .spring
+                        .spring?
+                        .begin.time
                 else { return false }
-                let moving = run.recording.samples()
-                    .filter { $0.motion && $0.time >= spring.start }
+                let moving = samples.filter { $0.motion && $0.time >= start }
                 return moving.count >= 2
-                    && moving.last.map { $0.time > spring.start + 0.05 }
+                    && moving.last.map { $0.time > start + 0.05 }
                         == true
             }
             let second = CACurrentMediaTime()

@@ -143,7 +143,8 @@ public final class SlideFills {
     }
 
     /// Moves each fill that `final` places from where its layer stands to
-    /// there, on `spring` beginning at `begin`, which is unknown until Core Animation commits the springs.
+    /// there, on `spring` beginning at `begin`, which is unknown until Core
+    /// Animation has started the springs.
     public func slide(
         to final: [ObjectIdentifier: CGRect],
         spring: Spring,

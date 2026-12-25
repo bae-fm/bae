@@ -205,9 +205,9 @@
             /// The spring every animation of the motion runs on.
             public let spring: Spring
 
-            /// When the spring began, on `CACurrentMediaTime`'s clock. A
-            /// side pane's spring has a time once Core Animation has
-            /// committed it, which a test waits for before it reads this.
+            /// When the spring began, on `CACurrentMediaTime`'s clock: known
+            /// once Core Animation has started it, which a test waits for
+            /// before it reads this.
             public var start: Double {
                 guard let time = begin.time else {
                     preconditionFailure("the spring has not begun")

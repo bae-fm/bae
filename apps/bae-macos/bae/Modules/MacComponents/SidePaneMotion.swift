@@ -18,24 +18,6 @@ public enum SidePaneSpring {
     public static let spring = BridgeAlbumGridSpring.pane.spring
 }
 
-/// The time the springs of one motion begin, in the media time. A motion that
-/// Core Animation begins when it commits the springs' transaction learns the
-/// time only after the commit, so the springs are added with no time and the
-/// time is set once.
-public final class SpringBegin: @unchecked Sendable {
-    // Set once, on the main actor, and read there: the recorder's facts are
-    // Sendable, and the tests that read them run on the main actor.
-    public private(set) var time: CFTimeInterval?
-
-    public init(at time: CFTimeInterval? = nil) {
-        self.time = time
-    }
-
-    fileprivate func resolve(_ time: CFTimeInterval) {
-        self.time = time
-    }
-}
-
 /// The side pane's motion, which the window tells the views of its content
 /// area about: the window lays itself out once for where the pane ends and
 /// plays the pane's motion as Core Animation springs, and a view in the
@@ -54,8 +36,8 @@ public final class SidePaneMotion {
     /// find a toggle it has not seen.
     public private(set) var serial = 0
     /// The time the springs of the last toggle begin: unknown from the
-    /// toggle until Core Animation commits the springs, which every spring
-    /// of the toggle is added to with no begin time.
+    /// toggle until Core Animation has started the springs, which are all
+    /// added with no begin time.
     public private(set) var begin = SpringBegin()
     /// How many of the window's springs of the pane have not ended: a toggle
     /// while the pane moves adds one that runs beside the one before.
@@ -81,40 +63,6 @@ public final class SidePaneMotion {
     /// the pane.
     public func springEnded() {
         runningSprings -= 1
-    }
-
-    /// Reads the begin time of `layer`'s spring `key`, which was added to the
-    /// layer with no begin time, once Core Animation has committed it, sets
-    /// `begin` to it and calls `resolved` with it, or with nil when the layer
-    /// has no spring under `key`, which the caller reports. However long the
-    /// main thread took to lay the window out, the screen shows the springs
-    /// from this time, so the whole slide is on screen.
-    public static func resolve(
-        _ begin: SpringBegin,
-        from layer: CALayer,
-        key: String,
-        resolved: @escaping @MainActor (CFTimeInterval?) -> Void
-    ) {
-        // Core Animation commits in an observer of order 2,000,000.
-        let observer = CFRunLoopObserverCreateWithHandler(
-            nil,
-            CFRunLoopActivity.beforeWaiting.rawValue
-                | CFRunLoopActivity.exit.rawValue,
-            false,
-            2_000_001
-        ) { observer, _ in
-            CFRunLoopObserverInvalidate(observer)
-            MainActor.assumeIsolated {
-                guard let animation = layer.animation(forKey: key) else {
-                    resolved(nil)
-                    return
-                }
-                let time = layer.convertTime(animation.beginTime, to: nil)
-                begin.resolve(time)
-                resolved(time)
-            }
-        }
-        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
     }
 
     /// Whether the springs of the last toggle still run, which a view that

@@ -124,6 +124,7 @@ bae_swift_library(
         "SheetStack.swift",
         "SidePaneMotion.swift",
         "SiteMark.swift",
+        "SpringBegin.swift",
         "StableOptionalText.swift",
         "StreamBar.swift",
         "SubscriptionReader.swift",
