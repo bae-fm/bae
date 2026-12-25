@@ -286,14 +286,16 @@ async fn a_refused_dismiss_shows_why(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failed_people_read_shows_no_admin_changes(_cx: &mut TestAppContext) {
-    let library = synced_library();
-    library.set_members(Err(refusal()));
+async fn a_failed_people_read_keeps_the_admin_changes(_cx: &mut TestAppContext) {
+    let library = library_with_an_ended_change();
+    library
+        .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
     let mut settings = open_pane(library).await;
 
     let texts = settings.texts();
-    assert!(texts.contains(&"People and devices".to_string()), "{texts:?}");
-    assert!(!texts.contains(&"Changes from this computer".to_string()), "{texts:?}");
+    for shown in ["People and devices", "Retry", "Changes from this computer"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
     settings.finish();
 }
 

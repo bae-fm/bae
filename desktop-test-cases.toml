@@ -4866,7 +4866,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_discogs_info_tip_shows_its_links",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::pressing_the_musicbrainz_info_tip_shows_its_paragraphs",
-    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_people_read_shows_no_admin_changes",
+    "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_failed_people_read_keeps_the_admin_changes",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_dismiss_shows_why",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::a_refused_rename_shows_in_the_open_sheet",
     "apps/bae-gpui/app-host/tests/settings/settings/library_settings_interaction_tests.rs::cancel_does_nothing_while_the_name_saves",
