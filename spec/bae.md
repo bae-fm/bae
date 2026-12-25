@@ -6637,7 +6637,8 @@ On a Mac, **Enter Code…** opens a sheet over the first screen, titled
 scanner. The code field shows a typed or pasted code in groups of four
 characters, with a space between groups, as Settings shows a restore code.
 On Android and the desktops the cursor keeps its place among the characters as
-the groups shift. Windows and Linux group accepted input and pasted text,
+the groups shift. On the desktops, one Undo takes back a paste into the field
+with its grouping. Windows and Linux group accepted input and pasted text,
 keep the grouped text editable, and leave marked text ungrouped until the
 input method accepts it, with spaces in place of its line breaks. bae reads the
 code without the spaces. A scanned code starts at once, as an invite does, with
