@@ -504,15 +504,9 @@ extension AlbumDetailAfterWriteTests {
             }
             // Fewer, wider columns, which bring the card into view from where
             // it stands.
-            let frame = run.window.frame
-            run.window.setFrame(
-                CGRect(
-                    x: frame.minX,
-                    y: frame.minY,
-                    width: frame.width - 300,
-                    height: frame.height
-                ),
-                display: true
+            AlbumGridColumnChangeTests.resize(
+                run.window,
+                toWidth: run.window.frame.width - 300
             )
             try await run.settled("the columns to change and come to rest") {
                 run.recording.cardRows().first?.count != columns
@@ -534,18 +528,18 @@ extension AlbumDetailAfterWriteTests {
         }
     }
 
-    /// The groups of artists A, B and C, in that order down the list, with
-    /// `counts` albums each.
-    private nonisolated static func artistSections(_ counts: [Int])
+    /// The groups of the artists 1, 2 and so on, in that order down the list,
+    /// with `counts` albums each.
+    nonisolated static func artistSections(_ counts: [Int])
         -> [BridgeLibraryBrowseSection]
     {
         var first = 0
-        return zip(["A", "B", "C"], counts)
-            .map { artist, count in
+        return counts.enumerated()
+            .map { index, count in
                 defer { first += count }
                 return .fixture(
-                    "artist-\(artist.lowercased())",
-                    title: "Artist \(artist)",
+                    "artist-\(index + 1)",
+                    title: "Artist \(index + 1)",
                     firstPosition: UInt64(first),
                     albumCount: UInt64(count)
                 )

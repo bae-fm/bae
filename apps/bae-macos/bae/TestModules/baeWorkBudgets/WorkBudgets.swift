@@ -235,6 +235,9 @@ enum Interaction: Hashable, Sendable {
     case switchAlbumDetailInRow
     /// A click on a card of another row moves the detail under that row.
     case switchAlbumDetailToAnotherRow
+    /// A window resize across a column count moves the cards around an album's
+    /// detail on top.
+    case resizeWindowOverAlbumDetail
     /// A turn of the wheel scrolls past an album's detail on top, to rows the
     /// list has yet to load.
     case scrollPastAlbumDetail

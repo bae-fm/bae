@@ -567,6 +567,8 @@ extension WorkBudgets {
         .closeAlbumDetailByCard: 64,
         .switchAlbumDetailInRow: 301,
         .switchAlbumDetailToAnotherRow: 409,
+        // Narrowing lays the open detail's track rows out at the new width.
+        .resizeWindowOverAlbumDetail: 206,
         .scrollPastAlbumDetail: 0,
         .showArtists: 503,
         .showComposers: 233,

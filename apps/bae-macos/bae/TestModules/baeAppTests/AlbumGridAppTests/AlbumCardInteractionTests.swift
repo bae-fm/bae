@@ -247,7 +247,7 @@ extension AlbumCardInteractionTests {
             let id = shared.album.id
             run.target.uiStore.navigateToAlbum(id)
             try await run.settled("the shared album to open") {
-                run.showsDetail(of: id)
+                try run.showsDetail(of: id)
                     && Self.openStates(of: title, in: run) == [true, false]
             }
             try await Self.showCard(of: id, under: "artist-2", in: run)
@@ -257,7 +257,7 @@ extension AlbumCardInteractionTests {
                 .switchAlbumDetailToAnotherRow,
                 settling: "the other card to show open",
                 until: {
-                    run.showsDetail(of: id)
+                    try run.showsDetail(of: id)
                         && Self.openStates(of: title, in: run) == [false, true]
                 }
             ) {
@@ -271,7 +271,7 @@ extension AlbumCardInteractionTests {
                 .closeAlbumDetailByCard,
                 settling: "the detail to close",
                 until: {
-                    run.showsDetail(of: nil)
+                    try run.showsDetail(of: nil)
                         && Self.openStates(of: title, in: run) == [
                             false, false,
                         ]
@@ -378,7 +378,7 @@ extension AlbumCardInteractionTests {
                     run.showsDetail(of: id)
                 }
             }
-            #expect(Self.openStates(of: title, in: run) == [true, false])
+            #expect(try Self.openStates(of: title, in: run) == [true, false])
             try await Self.showCard(of: id, under: "artist-2", in: run)
             let shown = try #require(run.recording.passes().last?.detail)
             let other = try Self.cardMiddle(of: id, under: "artist-2", in: run)
@@ -390,13 +390,19 @@ extension AlbumCardInteractionTests {
                         .contains("artist-2") == true
                 }
                 #expect(run.recording.passes().last?.detail == shown)
-                #expect(Self.openStates(of: title, in: run) == [true, false])
+                #expect(
+                    try Self.openStates(of: title, in: run) == [true, false]
+                )
 
                 // The list marks the other card's row before core places it.
                 try await run.handOn(read: "AlbumsListViewSubscription")
                 try await run.settled(
                     "the detail to move under the other card",
-                    { Self.openStates(of: title, in: run) == [false, true] }
+                    {
+                        try Self.openStates(of: title, in: run) == [
+                            false, true,
+                        ]
+                    }
                 )
             }
 
@@ -415,10 +421,10 @@ extension AlbumCardInteractionTests {
         try await Self.withAlbums(Self.twoArtistsOfTwo) { run in
             let title = Self.twoArtistsOfTwo.flat[0].album.title
             _ = try await run.click(card: title, then: .open)
-            #expect(Self.openStates(of: title, in: run) == [true])
+            #expect(try Self.openStates(of: title, in: run) == [true])
 
             try await run.groupByArtist()
-            #expect(Self.openStates(of: title, in: run) == [true])
+            #expect(try Self.openStates(of: title, in: run) == [true])
 
             let closed = try await run.overBudget(
                 .closeAlbumDetailByCard,
@@ -427,7 +433,7 @@ extension AlbumCardInteractionTests {
             ) {
                 try await run.click(card: title)
             }
-            #expect(Self.openStates(of: title, in: run) == [false])
+            #expect(try Self.openStates(of: title, in: run) == [false])
             #expect(closed.isEmpty, "\(closed.joined(separator: "\n"))")
         }
     }
@@ -446,7 +452,7 @@ extension AlbumCardInteractionTests {
             try await run.settled("the detail to open") {
                 run.showsDetail(of: id)
             }
-            #expect(Self.openStates(of: title, in: run) == [true])
+            #expect(try Self.openStates(of: title, in: run) == [true])
 
             let offset = try #require(run.recording.passes().last).offset
             try await run.checkBudget(.scrollGroupedAlbumGrid) {
@@ -455,7 +461,7 @@ extension AlbumCardInteractionTests {
             let pass = try #require(run.recording.passes().last)
             let first = try Self.cardFrame(of: id, under: "artist-1", in: pass)
             #expect(pass.visible.intersects(first))
-            #expect(Self.openStates(of: title, in: run) == [false])
+            #expect(try Self.openStates(of: title, in: run) == [false])
         }
     }
 }
@@ -490,9 +496,9 @@ extension AlbumCardInteractionTests {
 
     /// The tiles of the cards of the album titled `title`, from the top.
     private static func tiles(titled title: String, in run: GridWindow)
-        -> [MacAlbumTile]
+        throws -> [MacAlbumTile]
     {
-        guard let content = run.window.contentView else { return [] }
+        let content = try #require(run.window.contentView)
         return SnapshotTestSupport.descendants(of: content)
             .compactMap { $0 as? MacAlbumTile }
             .filter { $0.props.title == title }
@@ -506,9 +512,9 @@ extension AlbumCardInteractionTests {
     /// Whether each card of the album titled `title` shows open, from the
     /// top.
     private static func openStates(of title: String, in run: GridWindow)
-        -> [Bool]
+        throws -> [Bool]
     {
-        tiles(titled: title, in: run).map(\.props.open)
+        try tiles(titled: title, in: run).map(\.props.open)
     }
 
     /// The frame `pass` gives the card of `albumId` in the group of the artist
@@ -607,17 +613,9 @@ extension AlbumCardInteractionTests {
     ) async throws {
         let flat = albums.flat.map(\.appearance)
         let grouped = albums.groups.flatMap { $0.map(\.appearance) }
-        var first: UInt64 = 0
-        let sections = albums.groups.enumerated()
-            .map { index, group in
-                defer { first += UInt64(group.count) }
-                return BridgeLibraryBrowseSection.fixture(
-                    "artist-\(index + 1)",
-                    title: "Artist \(index + 1)",
-                    firstPosition: first,
-                    albumCount: UInt64(group.count)
-                )
-            }
+        let sections = AlbumDetailAfterWriteTests.artistSections(
+            albums.groups.map(\.count)
+        )
         try await GridWindow.openFake(
             .portrait,
             hosting: .library,

@@ -81,21 +81,18 @@ struct AlbumDetailInteractionTests {
             let wide = run.window.frame.width
 
             for width in [wide - 300, wide] {
-                let frame = run.window.frame
-                run.window.setFrame(
-                    CGRect(
-                        x: frame.minX,
-                        y: frame.minY,
-                        width: width,
-                        height: frame.height
-                    ),
-                    display: true
-                )
-                try await run.settled("the columns to change and come to rest")
-                {
-                    let count = run.recording.cardRows().first?.count
-                    return run.recording.passes().last?.motion == false
-                        && (count == columns) == (width == wide)
+                try await run.checkBudget(.resizeWindowOverAlbumDetail) {
+                    AlbumGridColumnChangeTests.resize(
+                        run.window,
+                        toWidth: width
+                    )
+                    try await run.settled(
+                        "the columns to change and come to rest"
+                    ) {
+                        let count = run.recording.cardRows().first?.count
+                        return run.recording.passes().last?.motion == false
+                            && (count == columns) == (width == wide)
+                    }
                 }
                 let now = try #require(run.recording.passes().last?.detail)
                 #expect(abs(now.minY - detail.minY) < 0.5)
