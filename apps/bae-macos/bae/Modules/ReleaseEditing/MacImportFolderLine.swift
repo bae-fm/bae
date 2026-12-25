@@ -11,6 +11,9 @@ public struct MacImportFolderLine: View, @MainActor Equatable {
     @CountsBody(MacImportFolderLine.self)
     private var countsBody
 
+    @Environment(\.filePanels)
+    private var filePanels
+
     /// The tab the queue places the folder on. `nil` for a folder the queue
     /// does not hold.
     let tab: BridgeTriageTab?
@@ -48,7 +51,7 @@ public struct MacImportFolderLine: View, @MainActor Equatable {
             }
             Button {
                 for path in folderPaths {
-                    SystemActions.revealInFinder(folder: path)
+                    filePanels.reveal(folder: path)
                 }
             } label: {
                 Image(systemName: "folder")
