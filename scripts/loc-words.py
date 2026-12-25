@@ -53,9 +53,9 @@ MENU_SOURCES = [
 ]
 
 # Names, and the words of names, that keep their capital mid-sentence:
-# products, services, companies, MusicBrainz's Disc ID, and Apple's and
-# Windows' names for their own places ("System Settings", "iCloud Keychain",
-# "Optional features"; Czech's "Klíčenka").
+# products, services, companies, MusicBrainz's Disc ID, and Apple's, Android's
+# and Windows' names for their own places ("System Settings", the phones' "in
+# Settings", "iCloud Keychain", "Optional features"; Czech's "Klíčenka").
 NAMES = {
     "Account", "AirPlay", "Amaray", "Amazon", "Android", "Apple", "Backblaze",
     "Cast", "Cloudflare", "Commons", "Disc", "Discogs", "Dropbox", "Edison", "Edisona",
@@ -65,7 +65,7 @@ NAMES = {
 }
 # These words are names only inside these phrases: alone they are ordinary
 # words.
-NAME_PHRASES = ("System Settings", "Windows Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons", "Media Feature Pack", "Optional features")
+NAME_PHRASES = ("System Settings", "Windows Settings", "iCloud Keychain", "Apple Account", "Disc ID", "Wikimedia Commons", "Vikimedya Commons", "Media Feature Pack", "Optional features", "in Settings")
 PHRASE_ONLY = {"Settings", "System", "Account", "Keychain", "Disc", "Commons", "Media", "Feature", "Pack", "Optional"}
 
 # Controls a string names by their label: a button whose label is an icon, so

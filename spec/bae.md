@@ -7441,7 +7441,8 @@ storage* where the line names the place the library is kept.
     storage.* Each has *Reconnect*.
   - Clock is wrong, for S3 only: *The storage service refuses this Mac’s
     requests because its clock is off.* / *Set the date and time automatically
-    in System Settings.*; on Android, *in Settings*. With *Reconnect*.
+    in System Settings.*; on Windows and Linux, *in the system’s settings*; on
+    Android and iOS, *in Settings*. With *Reconnect*.
   - Cloud full: *Changes, new music and covers cannot upload until there is
     space in Dropbox.*, with *Open in browser* for a Dropbox or OneDrive
     library whose folder has a label to open. *Open in browser* opens the
@@ -7466,11 +7467,12 @@ storage* where the line names the place the library is kept.
     - bae can't read its saved keys: on the Mac *bae cannot read its keys
       while the keychain is locked.* / *Unlock it to keep syncing.*; on
       Windows and Linux *The system keyring is locked.* / *Unlock it to keep
-      syncing.*; on Android *bae could not read its saved keys on this device.* / *Restart
-      bae.*
+      syncing.*; on Android and iOS *bae could not read its saved keys on this
+      device.* / *Restart bae.*
     - the provider refused a request and retrying won't clear it, told as the
       provider told it: *Dropbox refused bae’s request (Invalid request).* /
-      *If retrying does not help, restart bae.*, with *Reconnect*
+      *If retrying does not help, restart bae.*, with *Reconnect*. When the
+      provider gave no words, the line leaves out the parentheses
     - the library's database, the device's disk, decryption, an operation of
       coven's own, coven's copy of an image bae made (a cover, an artist
       image or an avatar) failing its check, or a bug in bae: *bae ran into a

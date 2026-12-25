@@ -13,9 +13,9 @@ pub enum BridgeSyncTone {
 /// arguments are the message's own; a cause that names a moment sync waits
 /// for also carries a countdown to it, the line under the message. The causes
 /// that name the device (its disk, its saved keys, its library, its network,
-/// its replacement, its restore from a new restore code, the changes it keeps)
-/// are worded by each platform in its own terms ("this Mac" and the keychain,
-/// "this device").
+/// its clock, its access, its removal, its replacement, its restore from a new
+/// restore code, the changes it keeps) are worded by each platform in its own
+/// terms ("this Mac" and the keychain, "this device").
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSyncCause {
     Message {
@@ -30,6 +30,16 @@ pub enum BridgeSyncCause {
     Offline {
         /// Changes or files wait on this device to go out.
         unsent_changes: bool,
+    },
+    /// The account is signed in to the provider and may not use the library.
+    NoAccess {
+        provider: BridgeCloudProvider,
+    },
+    /// The provider refuses requests because this device's clock is off.
+    ClockWrong,
+    /// An admin removed this device, or its person, from the library.
+    Removed {
+        removal: BridgeSyncRemoval,
     },
     /// The disk on this device is full.
     DeviceDiskFull,
@@ -57,6 +67,16 @@ pub enum BridgeSyncCause {
     /// iCloud refuses the account, so the changes this device made stay on it
     /// until the person signs in to iCloud in the system's settings.
     ICloudAccountRefused,
+}
+
+/// What an admin removed from the library.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BridgeSyncRemoval {
+    /// This device. A device whose join the library refused was never in it,
+    /// and is worded as a removed one.
+    Device,
+    /// The person, and so each of their devices.
+    Member,
 }
 
 /// Why this device needs a reset from the cloud.
@@ -195,10 +215,20 @@ impl BridgeSyncCause {
                 provider_message("core.sync.cause.provider_wait", provider)
             }
             C::UpdateBae => plain("core.sync.cause.update_bae"),
-            C::AskForAccess => plain("core.sync.cause.ask_for_access"),
-            C::CheckTheClock => plain("core.error.storage.clock_skew"),
-            C::OldCopy => plain("core.sync.cause.old_copy"),
-            C::FreeStorageSpace => plain("core.sync.cause.free_space"),
+            C::NoAccess(provider) => {
+                return Self::NoAccess { provider: BridgeCloudProvider::from_core(provider) }
+            }
+            C::ClockWrong => return Self::ClockWrong,
+            C::Removed(removal) => {
+                let removal = match removal {
+                    coven::Removal::Device | coven::Removal::NeverAdmitted => {
+                        BridgeSyncRemoval::Device
+                    }
+                    coven::Removal::Member => BridgeSyncRemoval::Member,
+                };
+                return Self::Removed { removal };
+            }
+            C::StorageFull(provider) => provider_message("core.sync.cause.storage_full", provider),
             C::FileMissingOrChanged => plain("core.sync.cause.file_changed"),
             C::DeviceDiskFull => return Self::DeviceDiskFull,
             C::DeviceReplaced => return Self::DeviceReplaced,
@@ -217,13 +247,14 @@ impl BridgeSyncCause {
                 return Self::SignedOut { provider: BridgeCloudProvider::from_core(provider) }
             }
             C::ICloudAccountRefused => return Self::ICloudAccountRefused,
-            C::ProviderError { provider, detail } => BridgeMessage {
-                key: "core.sync.cause.provider_error".to_string(),
-                args: vec![
-                    BridgeMessageArg::new("provider", provider_name(provider).into()),
-                    BridgeMessageArg::new("detail", detail),
-                ],
-            },
+            C::ProviderError { provider, detail: Some(detail) } => {
+                let mut message = provider_message("core.sync.cause.provider_error", provider);
+                message.args.push(BridgeMessageArg::new("detail", detail));
+                message
+            }
+            C::ProviderError { provider, detail: None } => {
+                provider_message("core.sync.cause.provider_error_no_detail", provider)
+            }
             C::DataDamaged => plain("core.sync.cause.data_damaged"),
             C::Pending(reason) => plain(&BridgePendingReason::from_core(reason, None).key),
             C::Failure(error) => match crate::BridgeError::from_core(error) {

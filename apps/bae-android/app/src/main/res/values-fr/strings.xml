@@ -479,11 +479,16 @@
     <string name="sync_fix_remove">Retirer de cet appareil</string>
     <string name="sync_cause_disk_full">Cet appareil n’a plus d’espace. Libérez-en et bae réessaiera.</string>
     <string name="sync_cause_device_replaced">Une autre copie de bae a remplacé cet appareil dans la bibliothèque.</string>
-    <string name="sync_cause_keys_unreadable">bae n’a pas pu lire ses clés enregistrées sur cet appareil.</string>
+    <string name="sync_cause_keys_unreadable">bae n’a pas pu lire ses clés enregistrées sur cet appareil. Redémarrez bae.</string>
     <string name="sync_cause_bae_problem">bae a rencontré un problème sur cet appareil. Si le problème persiste, redémarrez bae.</string>
     <string name="sync_cause_fresh_copy">Cet appareil a besoin d’une nouvelle copie de la bibliothèque provenant de vos autres appareils, donc rien n’arrive ni ne part. Ouvrez bae sur l’un d’eux pour qu’il puisse en enregistrer une.</string>
     <string name="sync_cause_offline">La synchronisation reprendra quand cet appareil se reconnectera.</string>
     <string name="sync_cause_offline_unsent">La synchronisation reprendra quand cet appareil se reconnectera. D’ici là, vos modifications restent ici.</string>
+    <string name="sync_cause_no_access">Cet appareil n’a plus accès à la bibliothèque dans %1$s. Demandez à la personne qui l’a partagée de vous redonner l’accès.</string>
+    <string name="sync_cause_no_access_s3">Cet appareil n’a plus accès à la bibliothèque dans le stockage S3. Demandez à la personne qui l’a partagée de vous redonner l’accès.</string>
+    <string name="sync_cause_clock_wrong">Le service de stockage refuse les requêtes de cet appareil parce que son horloge est déréglée. Activez le réglage automatique de la date et de l’heure dans Réglages.</string>
+    <string name="sync_cause_removed_device">Un administrateur a retiré cet appareil de la bibliothèque, qui ne se synchronise donc plus ici. Pour vous reconnecter, ajoutez cet appareil depuis l’un de vos autres appareils.</string>
+    <string name="sync_cause_removed_member">Un administrateur vous a retiré de la bibliothèque, donc cet appareil ne se synchronise plus. Pour vous reconnecter, demandez à un administrateur de vous ajouter à nouveau.</string>
     <string name="sync_cause_enter_new_restore_code">Saisissez le nouveau code de restauration pour restaurer la bibliothèque sur cet appareil. La restauration supprime les modifications que cet appareil n’a pas encore envoyées.</string>
     <string name="pins_at_once">Épinglages simultanés</string>
     <string name="pinning_empty">Rien à épingler</string>

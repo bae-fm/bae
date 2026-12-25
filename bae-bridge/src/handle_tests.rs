@@ -406,18 +406,57 @@ fn a_provider_failure_crosses_as_sync_failed_with_the_providers_words() {
     let Some(bae_bridge_shared::BridgeSyncCause::Message { message, .. }) = shown.cause else {
         panic!("a failure says why in a catalog message");
     };
-    assert_eq!(message.key, "core.sync.cause.provider_error");
+    assert_eq!(message.key, "core.sync.cause.provider_error_s3");
     assert_eq!(
         message.args,
-        vec![
-            bae_bridge_shared::BridgeMessageArg { name: "provider".into(), value: "S3".into() },
-            bae_bridge_shared::BridgeMessageArg {
-                name: "detail".into(),
-                value: "storage refused the pass".into()
-            },
-        ]
+        vec![bae_bridge_shared::BridgeMessageArg {
+            name: "detail".into(),
+            value: "storage refused the pass".into()
+        }]
     );
     assert_eq!(shown.last_synced, Some(std::time::UNIX_EPOCH));
+}
+
+/// A refused request that coven kept no words of crosses as the sentence
+/// without them. A device that opens already blocked has no error text until a
+/// pass of its own meets the error.
+#[test]
+fn a_provider_failure_with_no_words_crosses_without_them() {
+    let blocked = coven::LastPass::Blocked {
+        slot: coven::Slot::new(3).unwrap(),
+        reason: coven::PendingReason::Storage {
+            provider: coven::CloudProvider::Dropbox,
+            failure: coven::StorageFailure::Refused,
+            answered: true,
+        },
+        error: None,
+    };
+    let snapshot = bae_sync_status::SyncStatusSnapshot {
+        error: None,
+        coven: coven::SyncStatus {
+            state: coven::SyncState::Failed(coven::SyncCause::Pass(blocked)),
+            last_synced: None,
+        },
+        retry_effect: coven::RetryEffect::Pass,
+        storage_setup: None,
+        location: Some(dropbox_location()),
+    };
+
+    let shown = bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown());
+
+    assert_eq!(
+        shown.cause,
+        Some(bae_bridge_shared::BridgeSyncCause::Message {
+            message: bae_bridge_shared::BridgeMessage {
+                key: "core.sync.cause.provider_error_no_detail".into(),
+                args: vec![bae_bridge_shared::BridgeMessageArg {
+                    name: "provider".into(),
+                    value: "Dropbox".into()
+                }],
+            },
+            countdown: None,
+        })
+    );
 }
 
 /// The provider's wait crosses as a message that names the provider, with a

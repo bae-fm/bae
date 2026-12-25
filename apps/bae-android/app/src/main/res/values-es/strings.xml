@@ -479,11 +479,16 @@
     <string name="sync_fix_remove">Quitar de este dispositivo</string>
     <string name="sync_cause_disk_full">Este dispositivo se ha quedado sin espacio. Libera algo y bae volverá a intentarlo.</string>
     <string name="sync_cause_device_replaced">Otra copia de bae ha sustituido a este dispositivo en la biblioteca.</string>
-    <string name="sync_cause_keys_unreadable">bae no pudo leer sus claves guardadas en este dispositivo.</string>
+    <string name="sync_cause_keys_unreadable">bae no pudo leer sus claves guardadas en este dispositivo. Reinicia bae.</string>
     <string name="sync_cause_bae_problem">bae tuvo un problema en este dispositivo. Si no se resuelve, reinicia bae.</string>
     <string name="sync_cause_fresh_copy">Este dispositivo necesita una copia nueva de la biblioteca de tus otros dispositivos, así que no entra ni sale nada. Abre bae en uno de ellos para que pueda guardar una.</string>
     <string name="sync_cause_offline">La sincronización se reanudará cuando este dispositivo se vuelva a conectar.</string>
     <string name="sync_cause_offline_unsent">La sincronización se reanudará cuando este dispositivo se vuelva a conectar. Hasta entonces, tus cambios se quedan aquí.</string>
+    <string name="sync_cause_no_access">Este dispositivo ya no puede acceder a la biblioteca en %1$s. Pide a la persona que la compartió que te vuelva a dar acceso.</string>
+    <string name="sync_cause_no_access_s3">Este dispositivo ya no puede acceder a la biblioteca en el almacenamiento S3. Pide a la persona que la compartió que te vuelva a dar acceso.</string>
+    <string name="sync_cause_clock_wrong">El servicio de almacenamiento rechaza las solicitudes de este dispositivo porque su reloj está mal ajustado. Activa la fecha y hora automáticas en Ajustes.</string>
+    <string name="sync_cause_removed_device">Un administrador eliminó este dispositivo de la biblioteca, así que ya no se sincroniza. Para volver a conectarlo, añade este dispositivo desde otro de tus dispositivos.</string>
+    <string name="sync_cause_removed_member">Un administrador te eliminó de la biblioteca, así que este dispositivo ya no se sincroniza. Para volver a conectarte, pide a un administrador que te vuelva a añadir.</string>
     <string name="sync_cause_enter_new_restore_code">Introduce el nuevo código de restauración para restaurar la biblioteca en este dispositivo. La restauración descarta los cambios que este dispositivo no haya enviado.</string>
     <string name="pins_at_once">Fijaciones simultáneas</string>
     <string name="pinning_empty">Nada que fijar</string>

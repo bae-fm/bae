@@ -212,16 +212,19 @@ fn every_state_shows_its_words_color_cause_and_fix() {
             Some(F::EnterRestoreCode),
         );
     }
-    check(
-        by_pass(
-            coven::StatusFailure::Storage(coven::StorageFailure::PermissionDenied),
-            coven::SyncState::NoAccess,
-        ),
-        W::NoAccess,
-        T::Danger,
-        Some(C::AskForAccess),
-        Some(F::Reconnect),
+    let refused_access = failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::PermissionDenied),
+        coven::SyncState::NoAccess,
     );
+    for provider in [P::Dropbox, P::OneDrive, P::CloudKit, P::S3] {
+        check(
+            shown_on(provider, refused_access.clone()),
+            W::NoAccess,
+            T::Danger,
+            Some(C::NoAccess(provider)),
+            Some(F::Reconnect),
+        );
+    }
     let gone = failed_status(
         coven::StatusFailure::Storage(coven::StorageFailure::ContainerNotFound),
         coven::SyncState::FolderMissing,
@@ -242,48 +245,36 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         ),
         W::ClockWrong,
         T::Danger,
-        Some(C::CheckTheClock),
+        Some(C::ClockWrong),
         Some(F::Reconnect),
     );
-    check(
-        dropbox(removed_state()),
-        W::RemovedFromTheLibrary,
-        T::Danger,
-        Some(C::OldCopy),
-        Some(F::RemoveFromThisDevice),
-    );
+    for removal in [coven::Removal::Device, coven::Removal::Member, coven::Removal::NeverAdmitted] {
+        check(
+            dropbox(removed(removal)),
+            W::RemovedFromTheLibrary,
+            T::Danger,
+            Some(C::Removed(removal)),
+            Some(F::RemoveFromThisDevice),
+        );
+    }
     let full = failed_status(
         coven::StatusFailure::Storage(coven::StorageFailure::QuotaExceeded),
         coven::SyncState::StorageFull,
     );
-    check(
-        dropbox(full.clone()),
-        W::StorageFull,
-        T::Danger,
-        Some(C::FreeStorageSpace),
-        Some(F::OpenInBrowser(folder_label())),
-    );
-    check(
-        shown_on(P::OneDrive, full.clone()),
-        W::StorageFull,
-        T::Danger,
-        Some(C::FreeStorageSpace),
-        Some(F::OpenInBrowser(folder_label())),
-    );
-    check(
-        shown_on(P::CloudKit, full.clone()),
-        W::StorageFull,
-        T::Danger,
-        Some(C::FreeStorageSpace),
-        Some(F::OpenSystemSettings),
-    );
-    check(
-        shown_on(P::S3, full.clone()),
-        W::StorageFull,
-        T::Danger,
-        Some(C::FreeStorageSpace),
-        Some(F::RetryNow),
-    );
+    for (provider, fix) in [
+        (P::Dropbox, F::OpenInBrowser(folder_label())),
+        (P::OneDrive, F::OpenInBrowser(folder_label())),
+        (P::CloudKit, F::OpenSystemSettings),
+        (P::S3, F::RetryNow),
+    ] {
+        check(
+            shown_on(provider, full.clone()),
+            W::StorageFull,
+            T::Danger,
+            Some(C::StorageFull(provider)),
+            Some(fix),
+        );
+    }
     // Dropbox's App folder has no folder label, so no page to open.
     let app_folder = |state| {
         shown_on_location(
@@ -299,7 +290,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         app_folder(full),
         W::StorageFull,
         T::Danger,
-        Some(C::FreeStorageSpace),
+        Some(C::StorageFull(P::Dropbox)),
         Some(F::RetryNow),
     );
 }
@@ -415,7 +406,23 @@ fn sync_failed_says_why_and_offers_retry_now() {
             failure: coven::StorageFailure::Protocol,
             answered: true,
         }),
-        SyncCauseLine::ProviderError { provider: P::Dropbox, detail: String::new() }
+        SyncCauseLine::ProviderError { provider: P::Dropbox, detail: None }
+    );
+}
+
+/// A refused request that the pass reports is told with the provider's words.
+#[test]
+fn a_refused_request_is_told_with_the_providers_words() {
+    let refused = failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::Refused),
+        coven::SyncState::Failed,
+    );
+    assert_eq!(
+        shown_on(coven::CloudProvider::Dropbox, refused).cause,
+        Some(SyncCauseLine::ProviderError {
+            provider: coven::CloudProvider::Dropbox,
+            detail: Some("the pass failed".into()),
+        })
     );
 }
 

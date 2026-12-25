@@ -481,11 +481,16 @@
     <string name="sync_fix_remove">הסר ממכשיר זה</string>
     <string name="sync_cause_disk_full">במכשיר הזה נגמר המקום. פנה קצת מקום ו-bae ינסה שוב.</string>
     <string name="sync_cause_device_replaced">עותק אחר של bae החליף את המכשיר הזה בספרייה.</string>
-    <string name="sync_cause_keys_unreadable">bae לא הצליח לקרוא את המפתחות ששמר במכשיר הזה.</string>
+    <string name="sync_cause_keys_unreadable">bae לא הצליח לקרוא את המפתחות ששמר במכשיר הזה. הפעילו מחדש את bae.</string>
     <string name="sync_cause_bae_problem">bae נתקל בבעיה במכשיר הזה. אם הבעיה לא נעלמת, הפעל מחדש את bae.</string>
     <string name="sync_cause_fresh_copy">המכשיר הזה צריך עותק חדש של הספרייה מהמכשירים האחרים שלך, ולכן שום דבר לא נכנס ולא יוצא. פתחו את bae באחד מהם כדי שיוכל לשמור עותק.</string>
     <string name="sync_cause_offline">הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש.</string>
     <string name="sync_cause_offline_unsent">הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש. עד אז השינויים שלכם נשארים כאן.</string>
+    <string name="sync_cause_no_access">למכשיר הזה כבר אין גישה לספרייה ב-%1$s. בקשו ממי ששיתף אותה לתת לכם גישה שוב.</string>
+    <string name="sync_cause_no_access_s3">למכשיר הזה כבר אין גישה לספרייה באחסון S3. בקשו ממי ששיתף אותה לתת לכם גישה שוב.</string>
+    <string name="sync_cause_clock_wrong">שירות האחסון דוחה בקשות מהמכשיר הזה כי השעון שלו שגוי. הגדירו תאריך ושעה אוטומטיים בהגדרות.</string>
+    <string name="sync_cause_removed_device">מנהל הסיר את המכשיר הזה מהספרייה, ולכן הוא כבר לא מסתנכרן. כדי להתחבר מחדש, הוסיפו את המכשיר הזה מאחד המכשירים האחרים שלכם.</string>
+    <string name="sync_cause_removed_member">מנהל הסיר אתכם מהספרייה, ולכן המכשיר הזה כבר לא מסתנכרן. כדי להתחבר מחדש, בקשו ממנהל להוסיף אתכם שוב.</string>
     <string name="sync_cause_enter_new_restore_code">הזן את קוד השחזור החדש כדי לשחזר את הספרייה במכשיר הזה. השחזור מבטל את כל השינויים שהמכשיר הזה עוד לא שלח.</string>
     <string name="pins_at_once">הצמדות בו-זמניות</string>
     <string name="pinning_empty">אין מה להצמיד</string>

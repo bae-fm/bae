@@ -40,6 +40,7 @@ import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncRemoval
 import uniffi.bae_bridge_shared.BridgeSyncResetCause
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncTone
@@ -186,6 +187,29 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncCause.Offline(unsentChanges = false) to "Syncing resumes when this device reconnects.",
             BridgeSyncCause.Offline(unsentChanges = true) to
                 "Syncing resumes when this device reconnects. Your changes stay here until then.",
+        )
+    }
+
+    /** Lost access, a wrong clock, a removal and unreadable keys each say what to do, in this device's words. */
+    @Test
+    fun theFailuresThatNameThisDeviceAreWordedForIt() {
+        assertCauseLines(
+            BridgeSyncCause.NoAccess(BridgeCloudProvider.DROPBOX) to
+                "This device can no longer reach the library in Dropbox. Ask the person who shared it to give you " +
+                "access again.",
+            BridgeSyncCause.NoAccess(BridgeCloudProvider.S3) to
+                "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you " +
+                "access again.",
+            BridgeSyncCause.ClockWrong to
+                "The storage service refuses this device’s requests because its clock is off. Set the date and time " +
+                "automatically in Settings.",
+            BridgeSyncCause.Removed(BridgeSyncRemoval.DEVICE) to
+                "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device " +
+                "from one of your other devices.",
+            BridgeSyncCause.Removed(BridgeSyncRemoval.MEMBER) to
+                "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin " +
+                "to re-add you.",
+            BridgeSyncCause.DeviceKeysUnreadable to "bae could not read its saved keys on this device. Restart bae.",
         )
     }
 

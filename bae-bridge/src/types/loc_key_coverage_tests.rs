@@ -759,16 +759,20 @@ fn sync_cause_messages() -> Vec<BridgeMessage> {
         C::ProviderWait { provider: coven::CloudProvider::Dropbox, until: std::time::UNIX_EPOCH },
         C::ProviderWait { provider: coven::CloudProvider::S3, until: std::time::UNIX_EPOCH },
         C::UpdateBae,
-        C::AskForAccess,
-        C::CheckTheClock,
-        C::OldCopy,
-        C::FreeStorageSpace,
+        C::StorageFull(coven::CloudProvider::Dropbox),
+        C::StorageFull(coven::CloudProvider::S3),
         C::FileMissingOrChanged,
         C::DeviceDiskDenied,
         C::ProviderError {
             provider: coven::CloudProvider::Dropbox,
-            detail: "Internal server error".to_string(),
+            detail: Some("Internal server error".to_string()),
         },
+        C::ProviderError {
+            provider: coven::CloudProvider::S3,
+            detail: Some("Internal server error".to_string()),
+        },
+        C::ProviderError { provider: coven::CloudProvider::Dropbox, detail: None },
+        C::ProviderError { provider: coven::CloudProvider::S3, detail: None },
         C::DataDamaged,
     ]
     .into_iter()
@@ -810,6 +814,21 @@ fn device_causes_are_the_platforms_to_word() {
         assert_eq!(
             BridgeSyncCause::from_core(C::Offline { unsent_changes }),
             BridgeSyncCause::Offline { unsent_changes }
+        );
+    }
+    assert_eq!(BridgeSyncCause::from_core(C::ClockWrong), BridgeSyncCause::ClockWrong);
+    assert_eq!(
+        BridgeSyncCause::from_core(C::NoAccess(coven::CloudProvider::Dropbox)),
+        BridgeSyncCause::NoAccess { provider: bae_bridge_shared::BridgeCloudProvider::Dropbox }
+    );
+    for (removal, worded) in [
+        (coven::Removal::Device, BridgeSyncRemoval::Device),
+        (coven::Removal::NeverAdmitted, BridgeSyncRemoval::Device),
+        (coven::Removal::Member, BridgeSyncRemoval::Member),
+    ] {
+        assert_eq!(
+            BridgeSyncCause::from_core(C::Removed(removal)),
+            BridgeSyncCause::Removed { removal: worded }
         );
     }
     assert_eq!(BridgeSyncCause::from_core(C::DeviceDiskFull), BridgeSyncCause::DeviceDiskFull);

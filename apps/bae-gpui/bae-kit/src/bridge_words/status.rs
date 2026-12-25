@@ -16,7 +16,7 @@ use bae_bridge_settings::{
 use bae_bridge_shared::{
     bridge_cloud_provider_label_key, BridgeCloudProvider, BridgeCountdown, BridgeFolderLabel,
     BridgeFormerDeviceState, BridgeLibraryStanding, BridgeS3ProfileName, BridgeStandingState,
-    BridgeStorageLocation, BridgeSyncCause, BridgeSyncShown, BridgeSyncTone,
+    BridgeStorageLocation, BridgeSyncCause, BridgeSyncRemoval, BridgeSyncShown, BridgeSyncTone,
 };
 use bae_bridge_shared::{BridgeMessage, BridgeMessageArg};
 
@@ -86,6 +86,23 @@ fn signed_out_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'st
     }
 }
 
+/// Why this computer can't reach the library, and whom to ask. An S3 library
+/// names its storage and no provider.
+fn no_access_line(provider: &BridgeCloudProvider, strings: &Strings) -> Cow<'static, str> {
+    match provider {
+        BridgeCloudProvider::S3 => text!(strings, Core, "ui.gpui.sync.cause.no_access_s3"),
+        BridgeCloudProvider::Dropbox
+        | BridgeCloudProvider::OneDrive
+        | BridgeCloudProvider::CloudKit => {
+            let provider = provider.display_name(strings).into_owned();
+            strings.message(&BridgeMessage {
+                key: "ui.gpui.sync.cause.no_access".into(),
+                args: vec![BridgeMessageArg::new("provider", provider)],
+            })
+        }
+    }
+}
+
 /// When sync last finished, as the time since, and nothing before it ever did.
 pub trait LastSyncedWords {
     fn last_synced_line(&self, now: SystemTime, strings: &Strings) -> Option<String>;
@@ -107,6 +124,16 @@ impl SyncWords for BridgeSyncShown {
             }
             BridgeSyncCause::Offline { unsent_changes: true } => {
                 text!(strings, Core, "ui.gpui.sync.cause.offline_unsent")
+            }
+            BridgeSyncCause::NoAccess { provider } => no_access_line(provider, strings),
+            BridgeSyncCause::ClockWrong => {
+                text!(strings, Core, "ui.gpui.sync.cause.clock_wrong")
+            }
+            BridgeSyncCause::Removed { removal: BridgeSyncRemoval::Device } => {
+                text!(strings, Core, "ui.gpui.sync.cause.removed_computer")
+            }
+            BridgeSyncCause::Removed { removal: BridgeSyncRemoval::Member } => {
+                text!(strings, Core, "ui.gpui.sync.cause.removed_member")
             }
             BridgeSyncCause::DeviceDiskFull => {
                 text!(strings, Core, "ui.gpui.sync.cause.disk_full")

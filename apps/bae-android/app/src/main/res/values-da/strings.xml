@@ -471,11 +471,16 @@
     <string name="sync_fix_remove">Fjern fra denne enhed</string>
     <string name="sync_cause_disk_full">Denne enhed er løbet tør for plads. Frigør noget, så prøver bae igen.</string>
     <string name="sync_cause_device_replaced">En anden kopi af bae har erstattet denne enhed i biblioteket.</string>
-    <string name="sync_cause_keys_unreadable">bae kunne ikke læse sine gemte nøgler på denne enhed.</string>
+    <string name="sync_cause_keys_unreadable">bae kunne ikke læse sine gemte nøgler på denne enhed. Genstart bae.</string>
     <string name="sync_cause_bae_problem">bae stødte på et problem på denne enhed. Hvis det ikke går væk, så genstart bae.</string>
     <string name="sync_cause_fresh_copy">Denne enhed har brug for en ny kopi af biblioteket fra dine andre enheder, så intet kommer ind eller går ud. Åbn bae på en af dem, så den kan gemme en.</string>
     <string name="sync_cause_offline">Synkroniseringen fortsætter, når denne enhed får forbindelse igen.</string>
     <string name="sync_cause_offline_unsent">Synkroniseringen fortsætter, når denne enhed får forbindelse igen. Indtil da bliver dine ændringer her.</string>
+    <string name="sync_cause_no_access">Denne enhed kan ikke længere nå biblioteket i %1$s. Bed den, der delte det, om at give dig adgang igen.</string>
+    <string name="sync_cause_no_access_s3">Denne enhed kan ikke længere nå biblioteket i S3-lageret. Bed den, der delte det, om at give dig adgang igen.</string>
+    <string name="sync_cause_clock_wrong">Lagertjenesten afviser anmodninger fra denne enhed, fordi uret går forkert. Indstil dato og klokkeslæt automatisk i Indstillinger.</string>
+    <string name="sync_cause_removed_device">En administrator har fjernet denne enhed fra biblioteket, så den synkroniserer ikke længere. Tilføj denne enhed fra en af dine andre enheder for at oprette forbindelse igen.</string>
+    <string name="sync_cause_removed_member">En administrator har fjernet dig fra biblioteket, så denne enhed ikke længere synkroniserer. Bed en administrator om at tilføje dig igen for at oprette forbindelse.</string>
     <string name="sync_cause_enter_new_restore_code">Angiv den nye gendannelseskode for at gendanne biblioteket på denne enhed. Gendannelsen kasserer alle ændringer, som denne enhed ikke har sendt.</string>
     <string name="pins_at_once">Samtidige fastgørelser</string>
     <string name="pinning_empty">Intet at fastgøre</string>

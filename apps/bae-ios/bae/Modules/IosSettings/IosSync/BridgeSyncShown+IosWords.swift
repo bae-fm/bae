@@ -36,6 +36,29 @@ extension BridgeSyncCause {
                 comment:
                     "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out."
             )
+        case .noAccess(let provider):
+            provider.iosNoAccessLine
+        case .clockWrong:
+            String(
+                localized:
+                    "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings.",
+                comment:
+                    "Sync status line while the storage service refuses this iPhone's requests because its clock is off."
+            )
+        case .removed(removal: .device):
+            String(
+                localized:
+                    "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices.",
+                comment:
+                    "Sync status line after an admin removed this iPhone from the library."
+            )
+        case .removed(removal: .member):
+            String(
+                localized:
+                    "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you.",
+                comment:
+                    "Sync status line on this iPhone after an admin removed the person from the library."
+            )
         case .deviceDiskFull:
             String(
                 localized: "This device is out of space. Free some up and bae will try again.",
@@ -50,7 +73,7 @@ extension BridgeSyncCause {
             )
         case .deviceKeysUnreadable:
             String(
-                localized: "bae could not read its saved keys on this device.",
+                localized: "bae could not read its saved keys on this device. Restart bae.",
                 comment: "Sync failed: bae can't read the keys it saved on this iPhone."
             )
         case .baeProblemOnDevice:
@@ -85,6 +108,27 @@ extension BridgeSyncCause {
 }
 
 extension BridgeCloudProvider {
+    /// Why this iPhone can't reach the library, and whom to ask. An S3
+    /// library names its storage and no provider.
+    fileprivate var iosNoAccessLine: String {
+        switch self {
+        case .dropbox, .oneDrive, .cloudKit:
+            String(
+                localized:
+                    "This device can no longer reach the library in \(displayName). Ask the person who shared it to give you access again.",
+                comment:
+                    "Sync status line while the account of this iPhone may not use the library (%@ is the storage provider's name)."
+            )
+        case .s3:
+            String(
+                localized:
+                    "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again.",
+                comment:
+                    "Sync status line while this iPhone's access key may not use the S3 library."
+            )
+        }
+    }
+
     /// What to say while this iPhone is signed out of the provider. An S3
     /// library has no sign-in, so its line names none.
     fileprivate var iosSignedOutLine: String {

@@ -487,11 +487,16 @@
     <string name="sync_fix_remove">Odstrániť z tohto zariadenia</string>
     <string name="sync_cause_disk_full">Na tomto zariadení došlo miesto. Uvoľnite trochu a bae to skúsi znova.</string>
     <string name="sync_cause_device_replaced">Iná kópia bae nahradila toto zariadenie v knižnici.</string>
-    <string name="sync_cause_keys_unreadable">bae nemohol na tomto zariadení prečítať svoje uložené kľúče.</string>
+    <string name="sync_cause_keys_unreadable">bae nemohol na tomto zariadení prečítať svoje uložené kľúče. Reštartujte bae.</string>
     <string name="sync_cause_bae_problem">bae narazil na tomto zariadení na problém. Ak problém nezmizne, reštartujte bae.</string>
     <string name="sync_cause_fresh_copy">Toto zariadenie potrebuje novú kópiu knižnice z vašich ďalších zariadení, takže nič neprichádza ani neodchádza. Otvorte bae na jednom z nich, aby ju mohlo uložiť.</string>
     <string name="sync_cause_offline">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí.</string>
     <string name="sync_cause_offline_unsent">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí. Dovtedy vaše zmeny zostávajú tu.</string>
+    <string name="sync_cause_no_access">Toto zariadenie sa už nedostane ku knižnici v %1$s. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup.</string>
+    <string name="sync_cause_no_access_s3">Toto zariadenie sa už nedostane ku knižnici v úložisku S3. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup.</string>
+    <string name="sync_cause_clock_wrong">Služba úložiska odmieta požiadavky tohto zariadenia, pretože má zle nastavené hodiny. Zapnite automatické nastavenie dátumu a času v Nastaveniach.</string>
+    <string name="sync_cause_removed_device">Správca toto zariadenie odstránil z knižnice, takže sa už nesynchronizuje. Na opätovné pripojenie pridajte toto zariadenie z iného svojho zariadenia.</string>
+    <string name="sync_cause_removed_member">Správca vás odstránil z knižnice, takže toto zariadenie sa už nesynchronizuje. Na opätovné pripojenie požiadajte správcu, aby vás znova pridal.</string>
     <string name="sync_cause_enter_new_restore_code">Zadajte nový kód na obnovenie a obnovte tak knižnicu v tomto zariadení. Obnovenie zahodí všetky zmeny, ktoré toto zariadenie neodoslalo.</string>
     <string name="pins_at_once">Súbežné pripnutia</string>
     <string name="pinning_empty">Nič na pripnutie</string>

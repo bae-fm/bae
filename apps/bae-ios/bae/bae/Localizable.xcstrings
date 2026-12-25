@@ -7061,6 +7061,354 @@
         }
       }
     },
+    "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices." : {
+      "comment" : "Sync status line after an admin removed this iPhone from the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أزال أحد المشرفين هذا الجهاز من المكتبة، لذا لم يعد يتزامن. لإعادة الاتصال، أضف هذا الجهاز من أحد أجهزتك الأخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Администратор премахна това устройство от библиотеката, затова той вече не се синхронизира. За да се свържете отново, добавете това устройство от друго ваше устройство."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Správce toto zařízení odebral z knihovny, takže se už nesynchronizuje. Pro nové připojení přidejte toto zařízení z jiného svého zařízení."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administrator har fjernet denne enhed fra biblioteket, så den synkroniserer ikke længere. Tilføj denne enhed fra en af dine andre enheder for at oprette forbindelse igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Admin hat dieses Gerät aus der Bibliothek entfernt, deshalb synchronisiert es nicht mehr. Füge dieses Gerät von einem deiner anderen Geräte aus hinzu, um die Verbindung wiederherzustellen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένας διαχειριστής αφαίρεσε αυτή τη συσκευή από τη βιβλιοθήκη, οπότε δεν συγχρονίζεται πια. Για να συνδεθείτε ξανά, προσθέστε αυτή τη συσκευή από μια άλλη συσκευή σας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrador eliminó este dispositivo de la biblioteca, así que ya no se sincroniza. Para volver a conectarlo, añade este dispositivo desde otro de tus dispositivos."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ylläpitäjä poisti tämän laitteen kirjastosta, joten se ei enää synkronoidu. Yhdistä uudelleen lisäämällä tämän laitteen toiselta laitteeltasi."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrateur a retiré cet appareil de la bibliothèque, qui ne se synchronise donc plus ici. Pour vous reconnecter, ajoutez cet appareil depuis l’un de vos autres appareils."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנהל הסיר את המכשיר הזה מהספרייה, ולכן הוא כבר לא מסתנכרן. כדי להתחבר מחדש, הוסיפו את המכשיר הזה מאחד המכשירים האחרים שלכם."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator je uklonio ovaj uređaj iz biblioteke, pa se više ne sinkronizira. Za ponovno povezivanje dodajte ovaj uređaj s drugog svog uređaja."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy adminisztrátor eltávolította ezt az eszközt a könyvtárból, ezért már nem szinkronizál. Az újracsatlakozáshoz add hozzá ezt az eszközt egy másik eszközödről."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un amministratore ha rimosso questo dispositivo dalla libreria, quindi non si sincronizza più. Per riconnetterti, aggiungi questo dispositivo da un altro dei tuoi dispositivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者がこのデバイスをライブラリから削除したため、同期されなくなりました。再接続するには、ほかのデバイスからこのデバイスを追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자가 이 기기를 보관함에서 제거해 더 이상 동기화되지 않습니다. 다시 연결하려면 다른 기기에서 이 기기를 추가하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administrator har fjernet denne enheten fra biblioteket, så den synkroniserer ikke lenger. Legg til denne enheten fra en av de andre enhetene dine for å koble til igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een beheerder heeft dit apparaat uit de bibliotheek verwijderd, dus er wordt niet meer gesynchroniseerd. Voeg dit apparaat vanaf een van je andere apparaten toe om weer verbinding te maken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator usunął to urządzenie z biblioteki, więc synchronizacja się zatrzymała. Aby połączyć ponownie, dodaj to urządzenie z innego swojego urządzenia."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um administrador removeu este dispositivo da biblioteca, por isso ele não sincroniza mais. Para reconectar, adicione este dispositivo a partir de um dos seus outros dispositivos."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um administrador removeu este dispositivo da biblioteca, por isso já não sincroniza. Para voltar a ligar, adicione este dispositivo a partir de um dos seus outros dispositivos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrator a eliminat acest dispozitiv din bibliotecă, așa că nu se mai sincronizează. Pentru reconectare, adaugă acest dispozitiv de pe alt dispozitiv al tău."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Správca toto zariadenie odstránil z knižnice, takže sa už nesynchronizuje. Na opätovné pripojenie pridajte toto zariadenie z iného svojho zariadenia."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administratör har tagit bort den här enheten från biblioteket, så den synkroniserar inte längre. Lägg till den här enheten från en av dina andra enheter för att ansluta igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir yönetici bu cihazı kitaplıktan kaldırdı, bu yüzden artık eşitlenmiyor. Yeniden bağlanmak için diğer cihazlarınızdan birinden bu cihazı ekleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адміністратор вилучив цей пристрій з бібліотеки, тому він більше не синхронізується. Щоб під’єднатися знову, додайте цей пристрій з іншого свого пристрою."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员已将此设备从资料库中移除，因此它不再同步。要重新连接，请从你的其他设备添加此设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理員已將此裝置從資料庫中移除，因此它不再同步。若要重新連線，請從你的其他裝置加入此裝置。"
+          }
+        }
+      }
+    },
+    "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you." : {
+      "comment" : "Sync status line on this iPhone after an admin removed the person from the library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أزالك أحد المشرفين من المكتبة، لذا لم يعد هذا الجهاز يتزامن. لإعادة الاتصال، اطلب من أحد المشرفين إضافتك مجددًا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Администратор ви премахна от библиотеката, затова това устройство вече не се синхронизира. За да се свържете отново, помолете администратор да ви добави пак."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Správce vás odebral z knihovny, takže toto zařízení se už nesynchronizuje. Pro nové připojení požádejte správce, aby vás znovu přidal."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administrator har fjernet dig fra biblioteket, så denne enhed ikke længere synkroniserer. Bed en administrator om at tilføje dig igen for at oprette forbindelse."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Admin hat dich aus der Bibliothek entfernt, deshalb synchronisiert dieses Gerät nicht mehr. Bitte einen Admin, dich wieder hinzuzufügen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ένας διαχειριστής σάς αφαίρεσε από τη βιβλιοθήκη, οπότε αυτή η συσκευή δεν συγχρονίζεται πια. Για να συνδεθείτε ξανά, ζητήστε από έναν διαχειριστή να σας προσθέσει πάλι."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrador te eliminó de la biblioteca, así que este dispositivo ya no se sincroniza. Para volver a conectarte, pide a un administrador que te vuelva a añadir."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ylläpitäjä poisti sinut kirjastosta, joten tämä laite ei enää synkronoidu. Yhdistä uudelleen pyytämällä ylläpitäjää lisäämään sinut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrateur vous a retiré de la bibliothèque, donc cet appareil ne se synchronise plus. Pour vous reconnecter, demandez à un administrateur de vous ajouter à nouveau."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מנהל הסיר אתכם מהספרייה, ולכן המכשיר הזה כבר לא מסתנכרן. כדי להתחבר מחדש, בקשו ממנהל להוסיף אתכם שוב."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator vas je uklonio iz biblioteke, pa se ovaj uređaj više ne sinkronizira. Za ponovno povezivanje zamolite administratora da vas ponovno doda."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy adminisztrátor eltávolított a könyvtárból, ezért ez az eszköz már nem szinkronizál. Az újracsatlakozáshoz kérd meg egy adminisztrátort, hogy vegyen fel újra."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un amministratore ti ha rimosso dalla libreria, quindi questo dispositivo non si sincronizza più. Per riconnetterti, chiedi a un amministratore di aggiungerti di nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理者があなたをライブラリから削除したため、このデバイスは同期されなくなりました。再接続するには、管理者に追加し直してもらってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관리자가 나를 보관함에서 제거해 이 기기는 더 이상 동기화되지 않습니다. 다시 연결하려면 관리자에게 다시 추가해 달라고 요청하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administrator har fjernet deg fra biblioteket, så denne enheten synkroniserer ikke lenger. Be en administrator legge deg til igjen for å koble til."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een beheerder heeft je uit de bibliotheek verwijderd, dus dit apparaat synchroniseert niet meer. Vraag een beheerder je opnieuw toe te voegen om weer verbinding te maken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Administrator usunął Cię z biblioteki, więc to urządzenie już się nie synchronizuje. Aby połączyć się ponownie, poproś administratora o ponowne dodanie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um administrador removeu você da biblioteca, por isso este dispositivo não sincroniza mais. Para reconectar, peça a um administrador que adicione você novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um administrador removeu-o da biblioteca, por isso este dispositivo já não sincroniza. Para voltar a ligar, peça a um administrador que o volte a adicionar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un administrator te-a eliminat din bibliotecă, așa că acest dispozitiv nu se mai sincronizează. Pentru reconectare, roagă un administrator să te adauge din nou."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Správca vás odstránil z knižnice, takže toto zariadenie sa už nesynchronizuje. Na opätovné pripojenie požiadajte správcu, aby vás znova pridal."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En administratör har tagit bort dig från biblioteket, så den här enheten synkroniserar inte längre. Be en administratör lägga till dig igen för att ansluta."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir yönetici sizi kitaplıktan kaldırdı, bu yüzden bu cihaz artık eşitlenmiyor. Yeniden bağlanmak için bir yöneticiden sizi tekrar eklemesini isteyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адміністратор вилучив вас із бібліотеки, тому цей пристрій більше не синхронізується. Щоб під’єднатися знову, попросіть адміністратора додати вас ще раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员已将你从资料库中移除，因此此设备不再同步。要重新连接，请让管理员重新添加你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理員已將你從資料庫中移除，因此此裝置不再同步。若要重新連線，請讓管理員重新加入你。"
+          }
+        }
+      }
+    },
     "Another copy of bae replaced this device in the library." : {
       "comment" : "Sync page, after another copy of bae took this iPhone's place in the library.",
       "localizations" : {
@@ -8272,175 +8620,176 @@
         }
       }
     },
-    "bae could not read its saved keys on this device." : {
+    "bae could not read its saved keys on this device. Restart bae." : {
       "comment" : "Sync failed: bae can't read the keys it saved on this iPhone.",
+      "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تعذّر على bae قراءة مفاتيحه المحفوظة على هذا الجهاز."
+            "value" : "تعذّر على bae قراءة مفاتيحه المحفوظة على هذا الجهاز. أعد تشغيل bae."
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae не успя да прочете запазените си ключове на това устройство."
+            "value" : "bae не успя да прочете запазените си ключове на това устройство. Рестартирайте bae."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nemohl na tomto zařízení přečíst své uložené klíče."
+            "value" : "bae nemohl na tomto zařízení přečíst své uložené klíče. Restartujte bae."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae kunne ikke læse sine gemte nøgler på denne enhed."
+            "value" : "bae kunne ikke læse sine gemte nøgler på denne enhed. Genstart bae."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae konnte seine gespeicherten Schlüssel auf diesem Gerät nicht lesen."
+            "value" : "bae konnte seine gespeicherten Schlüssel auf diesem Gerät nicht lesen. Starte bae neu."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το bae δεν μπόρεσε να διαβάσει τα αποθηκευμένα κλειδιά του σε αυτή τη συσκευή."
+            "value" : "Το bae δεν μπόρεσε να διαβάσει τα αποθηκευμένα κλειδιά του σε αυτή τη συσκευή. Επανεκκινήστε το bae."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae could not read its saved keys on this device."
+            "value" : "bae could not read its saved keys on this device. Restart bae."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae no pudo leer sus claves guardadas en este dispositivo."
+            "value" : "bae no pudo leer sus claves guardadas en este dispositivo. Reinicia bae."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae ei voinut lukea tallennettuja avaimiaan tällä laitteella."
+            "value" : "bae ei voinut lukea tallennettuja avaimiaan tällä laitteella. Käynnistä bae uudelleen."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae n’a pas pu lire ses clés enregistrées sur cet appareil."
+            "value" : "bae n’a pas pu lire ses clés enregistrées sur cet appareil. Redémarrez bae."
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae לא הצליח לקרוא את המפתחות ששמר במכשיר הזה."
+            "value" : "bae לא הצליח לקרוא את המפתחות ששמר במכשיר הזה. הפעילו מחדש את bae."
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nije mogao pročitati svoje spremljene ključeve na ovom uređaju."
+            "value" : "bae nije mogao pročitati svoje spremljene ključeve na ovom uređaju. Ponovno pokrenite bae."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bae nem tudta elolvasni a mentett kulcsait ezen az eszközön."
+            "value" : "A bae nem tudta elolvasni a mentett kulcsait ezen az eszközön. Indítsd újra a bae-t."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae non è riuscito a leggere le chiavi salvate su questo dispositivo."
+            "value" : "bae non è riuscito a leggere le chiavi salvate su questo dispositivo. Riavvia bae."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae がこのデバイスに保存されたキーを読み取れませんでした。"
+            "value" : "bae がこのデバイスに保存されたキーを読み取れませんでした。baeを再起動してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae가 이 기기에 저장된 키를 읽지 못했습니다."
+            "value" : "bae가 이 기기에 저장된 키를 읽지 못했습니다. bae를 다시 시작하세요."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae kunne ikke lese de lagrede nøklene sine på denne enheten."
+            "value" : "bae kunne ikke lese de lagrede nøklene sine på denne enheten. Start bae på nytt."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae kon zijn opgeslagen sleutels op dit apparaat niet lezen."
+            "value" : "bae kon zijn opgeslagen sleutels op dit apparaat niet lezen. Start bae opnieuw."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nie mógł odczytać zapisanych kluczy na tym urządzeniu."
+            "value" : "bae nie mógł odczytać zapisanych kluczy na tym urządzeniu. Uruchom bae ponownie."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae não conseguiu ler as chaves salvas neste dispositivo."
+            "value" : "O bae não conseguiu ler as chaves salvas neste dispositivo. Reinicie o bae."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O bae não conseguiu ler as chaves guardadas neste dispositivo."
+            "value" : "O bae não conseguiu ler as chaves guardadas neste dispositivo. Reinicie o bae."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nu a putut citi cheile salvate pe acest dispozitiv."
+            "value" : "bae nu a putut citi cheile salvate pe acest dispozitiv. Repornește bae."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae nemohol na tomto zariadení prečítať svoje uložené kľúče."
+            "value" : "bae nemohol na tomto zariadení prečítať svoje uložené kľúče. Reštartujte bae."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae kunde inte läsa sina sparade nycklar på den här enheten."
+            "value" : "bae kunde inte läsa sina sparade nycklar på den här enheten. Starta om bae."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae, bu cihazda kayıtlı anahtarlarını okuyamadı."
+            "value" : "bae, bu cihazda kayıtlı anahtarlarını okuyamadı. bae’yi yeniden başlatın."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae не зміг прочитати збережені ключі на цьому пристрої."
+            "value" : "bae не зміг прочитати збережені ключі на цьому пристрої. Перезапустіть bae."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 无法读取此设备上保存的密钥。"
+            "value" : "bae 无法读取此设备上保存的密钥。请重新启动 bae。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bae 無法讀取此裝置上儲存的金鑰。"
+            "value" : "bae 無法讀取此裝置上儲存的金鑰。請重新啟動 bae。"
           }
         }
       }
@@ -52350,6 +52699,180 @@
         }
       }
     },
+    "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings." : {
+      "comment" : "Sync status line while the storage service refuses this iPhone's requests because its clock is off.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترفض خدمة التخزين الطلبات الواردة من هذا الجهاز لأن ساعته غير صحيحة. اضبط التاريخ والوقت تلقائيًا في الإعدادات."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Услугата за съхранение отхвърля заявките от това устройство, защото часовникът му е грешен. Задайте датата и часа да се настройват автоматично от Настройки."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba úložiště odmítá požadavky tohoto zařízení, protože má špatně nastavené hodiny. Zapněte automatické nastavení data a času v Nastavení."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagertjenesten afviser anmodninger fra denne enhed, fordi uret går forkert. Indstil dato og klokkeslæt automatisk i Indstillinger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Speicherdienst lehnt die Anfragen dieses Geräts ab, weil die Uhr falsch geht. Stelle Datum und Uhrzeit in den Einstellungen auf automatisch."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η υπηρεσία αποθήκευσης απορρίπτει τα αιτήματα αυτής της συσκευής επειδή το ρολόι είναι λάθος. Ρυθμίστε αυτόματα την ημερομηνία και την ώρα στις Ρυθμίσεις."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servicio de almacenamiento rechaza las solicitudes de este dispositivo porque su reloj está mal ajustado. Activa la fecha y hora automáticas en Ajustes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tallennuspalvelu hylkää tämän laitteen pyynnöt, koska sen kello on väärässä. Aseta päivämäärä ja aika automaattisesti Asetuksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service de stockage refuse les requêtes de cet appareil parce que son horloge est déréglée. Activez le réglage automatique de la date et de l’heure dans Réglages."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שירות האחסון דוחה בקשות מהמכשיר הזה כי השעון שלו שגוי. הגדירו תאריך ושעה אוטומטיים בהגדרות."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usluga pohrane odbija zahtjeve ovog uređaja jer mu sat nije točan. Uključite automatsko postavljanje datuma i vremena u Postavkama."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tárhelyszolgáltatás elutasítja ennek az eszköznek a kéréseit, mert rosszul jár az órája. Állítsd automatikusra a dátumot és az időt a Beállításokban."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il servizio di archiviazione rifiuta le richieste di questo dispositivo perché il suo orologio non è regolato. Attiva data e ora automatiche in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスの時計がずれているため、ストレージサービスがリクエストを拒否しています。設定で日付と時刻を自動的に設定してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기의 시계가 맞지 않아 스토리지 서비스가 요청을 거부합니다. 설정에서 날짜와 시간을 자동으로 설정하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagringstjenesten avviser forespørsler fra denne enheten fordi klokken går feil. Still inn dato og klokkeslett automatisk i Innstillinger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De opslagdienst weigert de verzoeken van dit apparaat omdat de klok verkeerd staat. Laat datum en tijd automatisch instellen in Instellingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usługa przechowywania odrzuca żądania tego urządzenia, ponieważ jego zegar jest źle ustawiony. Włącz automatyczne ustawianie daty i godziny w Ustawieniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço de armazenamento recusa os pedidos deste dispositivo porque o relógio está errado. Ative o ajuste automático de data e hora nos Ajustes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O serviço de armazenamento recusa os pedidos deste dispositivo porque o relógio está errado. Ative o acerto automático da data e hora nas Definições."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serviciul de stocare refuză cererile acestui dispozitiv pentru că ceasul lui este greșit. Activează setarea automată a datei și orei în Configurări."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Služba úložiska odmieta požiadavky tohto zariadenia, pretože má zle nastavené hodiny. Zapnite automatické nastavenie dátumu a času v Nastaveniach."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagringstjänsten avvisar förfrågningar från den här enheten eftersom klockan går fel. Ställ in datum och tid automatiskt i Inställningar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saati yanlış olduğu için depolama hizmeti bu cihazın isteklerini reddediyor. Ayarlar’da tarih ve saati otomatik olarak ayarlayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Служба зберігання відхиляє запити цього пристрою, бо годинник на ньому неправильний. Увімкніть автоматичне встановлення дати й часу в Параметрах."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由于此设备的时钟不准，存储服务拒绝了它的请求。请在“设置”中设置自动确定日期和时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於此裝置的時鐘不準，儲存服務拒絕了它的要求。請在「設定」中設定自動確定日期與時間。"
+          }
+        }
+      }
+    },
     "Then add this device there." : {
       "comment" : "Adding this device: the line under the code",
       "localizations" : {
@@ -53038,6 +53561,354 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此代碼已失效。請再次選擇「新增裝置」以取得新代碼。"
+          }
+        }
+      }
+    },
+    "This device can no longer reach the library in %@. Ask the person who shared it to give you access again." : {
+      "comment" : "Sync status line while the account of this iPhone may not use the library (%@ is the storage provider's name).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في %@. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Това устройство вече няма достъп до библиотеката в %@. Помолете човека, който я е споделил, да ви даде достъп отново."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zařízení se už nedostane ke knihovně v %@. Požádejte osobu, která ji sdílela, aby vám znovu udělila přístup."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enhed kan ikke længere nå biblioteket i %@. Bed den, der delte det, om at give dig adgang igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann die Bibliothek in %@ nicht mehr erreichen. Bitte die Person, die sie geteilt hat, dir wieder Zugriff zu geben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συσκευή δεν έχει πια πρόσβαση στη βιβλιοθήκη στο %@. Ζητήστε από το άτομο που τη μοιράστηκε να σας δώσει ξανά πρόσβαση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can no longer reach the library in %@. Ask the person who shared it to give you access again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo ya no puede acceder a la biblioteca en %@. Pide a la persona que la compartió que te vuelva a dar acceso."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä laite ei enää pääse kirjastoon palvelussa %@. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil n’a plus accès à la bibliothèque dans %@. Demandez à la personne qui l’a partagée de vous redonner l’accès."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למכשיר הזה כבר אין גישה לספרייה ב-%@. בקשו ממי ששיתף אותה לתת לכם גישה שוב."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj uređaj više ne može pristupiti biblioteci u %@. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek az eszköznek már nincs hozzáférése a(z) %@ könyvtárához. Kérd meg azt, aki megosztotta, hogy adjon újra hozzáférést."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo dispositivo non può più accedere alla libreria in %@. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスは %@ のライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기는 더 이상 %@의 보관함에 접근할 수 없습니다. 공유한 사람에게 접근 권한을 다시 달라고 요청하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enheten får ikke lenger tilgang til biblioteket i %@. Be den som delte det, om å gi deg tilgang igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit apparaat kan de bibliotheek in %@ niet meer bereiken. Vraag degene die haar heeft gedeeld om je opnieuw toegang te geven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To urządzenie nie ma już dostępu do biblioteki w %@. Poproś osobę, która ją udostępniła, o ponowne przyznanie dostępu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo não consegue mais acessar a biblioteca no %@. Peça à pessoa que a compartilhou que devolva o seu acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo já não consegue aceder à biblioteca no %@. Peça à pessoa que a partilhou que lhe volte a dar acesso."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest dispozitiv nu mai poate ajunge la biblioteca din %@. Roagă persoana care a partajat-o să-ți redea accesul."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zariadenie sa už nedostane ku knižnici v %@. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här enheten kan inte längre nå biblioteket i %@. Be personen som delade det att ge dig åtkomst igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazın %@ üzerindeki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цьому пристрою більше недоступна бібліотека в %@. Попросіть того, хто нею поділився, знову надати вам доступ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法再访问 %@ 中的资料库。请让分享者重新授予你访问权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置無法再存取 %@ 中的資料庫。請讓分享者重新授予你存取權限。"
+          }
+        }
+      }
+    },
+    "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again." : {
+      "comment" : "Sync status line while this iPhone's access key may not use the S3 library.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في تخزين S3. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Това устройство вече няма достъп до библиотеката в хранилището S3. Помолете човека, който я е споделил, да ви даде достъп отново."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zařízení se už nedostane ke knihovně v úložišti S3. Požádejte osobu, která ji sdílela, aby vám znovu udělila přístup."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enhed kan ikke længere nå biblioteket i S3-lageret. Bed den, der delte det, om at give dig adgang igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät kann die Bibliothek im S3-Speicher nicht mehr erreichen. Bitte die Person, die sie geteilt hat, dir wieder Zugriff zu geben."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συσκευή δεν έχει πια πρόσβαση στη βιβλιοθήκη στον αποθηκευτικό χώρο S3. Ζητήστε από το άτομο που τη μοιράστηκε να σας δώσει ξανά πρόσβαση."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo ya no puede acceder a la biblioteca en el almacenamiento S3. Pide a la persona que la compartió que te vuelva a dar acceso."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä laite ei enää pääse kirjastoon S3-tallennustilassa. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil n’a plus accès à la bibliothèque dans le stockage S3. Demandez à la personne qui l’a partagée de vous redonner l’accès."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "למכשיר הזה כבר אין גישה לספרייה באחסון S3. בקשו ממי ששיתף אותה לתת לכם גישה שוב."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj uređaj više ne može pristupiti biblioteci u S3 pohrani. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek az eszköznek már nincs hozzáférése az S3-tárhelyen lévő könyvtárhoz. Kérd meg azt, aki megosztotta, hogy adjon újra hozzáférést."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo dispositivo non può più accedere alla libreria nello spazio di archiviazione S3. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスは S3 ストレージのライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기는 더 이상 S3 스토리지의 보관함에 접근할 수 없습니다. 공유한 사람에게 접근 권한을 다시 달라고 요청하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enheten får ikke lenger tilgang til biblioteket i S3-lagringen. Be den som delte det, om å gi deg tilgang igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit apparaat kan de bibliotheek in de S3-opslag niet meer bereiken. Vraag degene die haar heeft gedeeld om je opnieuw toegang te geven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To urządzenie nie ma już dostępu do biblioteki w magazynie S3. Poproś osobę, która ją udostępniła, o ponowne przyznanie dostępu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo não consegue mais acessar a biblioteca no armazenamento S3. Peça à pessoa que a compartilhou que devolva o seu acesso."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo já não consegue aceder à biblioteca no armazenamento S3. Peça à pessoa que a partilhou que lhe volte a dar acesso."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest dispozitiv nu mai poate ajunge la biblioteca din stocarea S3. Roagă persoana care a partajat-o să-ți redea accesul."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zariadenie sa už nedostane ku knižnici v úložisku S3. Požiadajte osobu, ktorá ju zdieľala, aby vám znova udelila prístup."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här enheten kan inte längre nå biblioteket i S3-lagringen. Be personen som delade det att ge dig åtkomst igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazın S3 depolama alanındaki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цьому пристрою більше недоступна бібліотека в сховищі S3. Попросіть того, хто нею поділився, знову надати вам доступ."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备无法再访问 S3 存储中的资料库。请让分享者重新授予你访问权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置無法再存取 S3 儲存空間中的資料庫。請讓分享者重新授予你存取權限。"
           }
         }
       }

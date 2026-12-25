@@ -2,6 +2,7 @@ package fm.bae.app.ui.settings
 
 import android.content.Context
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import fm.bae.app.R
 import fm.bae.app.coreString
 import fm.bae.app.data.SyncLine
@@ -9,6 +10,7 @@ import fm.bae.app.ui.components.StatusTone
 import uniffi.bae_bridge_shared.BridgeCloudProvider
 import uniffi.bae_bridge_shared.BridgeStorageLocation
 import uniffi.bae_bridge_shared.BridgeSyncCause
+import uniffi.bae_bridge_shared.BridgeSyncRemoval
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncTone
 
@@ -33,9 +35,19 @@ internal fun syncCauseText(
         }
 
         is BridgeSyncCause.Offline -> {
-            context.getString(
-                if (cause.unsentChanges) R.string.sync_cause_offline_unsent else R.string.sync_cause_offline,
-            )
+            context.getString(offlineCauseString(cause.unsentChanges))
+        }
+
+        is BridgeSyncCause.NoAccess -> {
+            noAccessCauseText(context, cause.provider)
+        }
+
+        BridgeSyncCause.ClockWrong -> {
+            context.getString(R.string.sync_cause_clock_wrong)
+        }
+
+        is BridgeSyncCause.Removed -> {
+            context.getString(removedCauseString(cause.removal))
         }
 
         BridgeSyncCause.DeviceDiskFull -> {
@@ -68,6 +80,34 @@ internal fun syncCauseText(
         // Android offers no iCloud; its line is iCloud's sign-out.
         BridgeSyncCause.ICloudAccountRefused -> {
             signedOutCauseText(context, BridgeCloudProvider.CLOUD_KIT)
+        }
+    }
+
+/** When an offline device syncs again, and what waits on it until then. */
+@StringRes
+private fun offlineCauseString(unsentChanges: Boolean): Int =
+    if (unsentChanges) R.string.sync_cause_offline_unsent else R.string.sync_cause_offline
+
+/** Who was removed from the library, and how this device reconnects. */
+@StringRes
+private fun removedCauseString(removal: BridgeSyncRemoval): Int =
+    when (removal) {
+        BridgeSyncRemoval.DEVICE -> R.string.sync_cause_removed_device
+        BridgeSyncRemoval.MEMBER -> R.string.sync_cause_removed_member
+    }
+
+/** Why this device can't reach the library, and whom to ask. An S3 library names its storage and no provider. */
+private fun noAccessCauseText(
+    context: Context,
+    provider: BridgeCloudProvider,
+): String =
+    when (provider) {
+        BridgeCloudProvider.S3 -> {
+            context.getString(R.string.sync_cause_no_access_s3)
+        }
+
+        BridgeCloudProvider.DROPBOX, BridgeCloudProvider.ONE_DRIVE, BridgeCloudProvider.CLOUD_KIT -> {
+            context.getString(R.string.sync_cause_no_access, context.getString(cloudProviderName(provider)))
         }
     }
 

@@ -558,11 +558,16 @@
     <string name="sync_fix_remove">Remove from this device</string>
     <string name="sync_cause_disk_full">This device is out of space. Free some up and bae will try again.</string>
     <string name="sync_cause_device_replaced">Another copy of bae replaced this device in the library.</string>
-    <string name="sync_cause_keys_unreadable">bae could not read its saved keys on this device.</string>
+    <string name="sync_cause_keys_unreadable">bae could not read its saved keys on this device. Restart bae.</string>
     <string name="sync_cause_bae_problem">bae ran into a problem on this device. If it does not clear, restart bae.</string>
     <string name="sync_cause_fresh_copy">This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one.</string>
     <string name="sync_cause_offline">Syncing resumes when this device reconnects.</string>
     <string name="sync_cause_offline_unsent">Syncing resumes when this device reconnects. Your changes stay here until then.</string>
+    <string name="sync_cause_no_access">This device can no longer reach the library in %1$s. Ask the person who shared it to give you access again.</string>
+    <string name="sync_cause_no_access_s3">This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again.</string>
+    <string name="sync_cause_clock_wrong">The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings.</string>
+    <string name="sync_cause_removed_device">An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices.</string>
+    <string name="sync_cause_removed_member">An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you.</string>
     <string name="sync_cause_enter_new_restore_code">Enter the new restore code to restore the library on this device. The restore discards any changes this device has not sent.</string>
     <string name="pins_at_once">Pins at once</string>
     <string name="pinning_empty">Nothing to pin</string>

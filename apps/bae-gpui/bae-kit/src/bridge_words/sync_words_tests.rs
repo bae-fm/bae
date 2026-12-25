@@ -1,8 +1,8 @@
 use std::time::{Duration, SystemTime};
 
 use bae_bridge_shared::{
-    BridgeCloudProvider, BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncShown,
-    BridgeSyncTone,
+    BridgeCloudProvider, BridgeCountdown, BridgeSyncCause, BridgeSyncFix, BridgeSyncRemoval,
+    BridgeSyncShown, BridgeSyncTone,
 };
 
 use super::{strings, CountdownWords, LastSyncedWords, StatusTone, StatusWords, SyncWords};
@@ -110,6 +110,43 @@ fn offline_says_when_syncing_resumes_and_what_stays() {
     assert_eq!(
         computer_line(BridgeSyncCause::Offline { unsent_changes: true }),
         "Syncing resumes when this computer reconnects. Your changes stay here until then."
+    );
+}
+
+#[test]
+fn lost_access_names_the_provider_and_whom_to_ask() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::NoAccess { provider: BridgeCloudProvider::OneDrive }),
+        "This computer can no longer reach the library in OneDrive. Ask the person who shared it \
+         to give you access again."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::NoAccess { provider: BridgeCloudProvider::S3 }),
+        "This computer can no longer reach the library in S3 storage. Ask the person who shared \
+         it to give you access again."
+    );
+}
+
+#[test]
+fn a_wrong_clock_says_where_to_set_it() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::ClockWrong),
+        "The storage service refuses this computer’s requests because its clock is off. Set the \
+         date and time automatically in the system’s settings."
+    );
+}
+
+#[test]
+fn a_removal_says_who_was_removed_and_how_to_reconnect() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::Removed { removal: BridgeSyncRemoval::Device }),
+        "An admin removed this computer from the library, so it no longer syncs. To reconnect, \
+         add this computer from one of your other devices."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::Removed { removal: BridgeSyncRemoval::Member }),
+        "An admin removed you from the library, so this computer no longer syncs. To reconnect, \
+         ask an admin to re-add you."
     );
 }
 

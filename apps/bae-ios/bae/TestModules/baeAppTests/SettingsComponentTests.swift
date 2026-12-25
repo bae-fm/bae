@@ -82,6 +82,30 @@ final class SettingsComponentTests: HostedTestCase {
             return shown.iosCauseLine
         }
         XCTAssertEqual(
+            line(.noAccess(provider: .cloudKit)),
+            "This device can no longer reach the library in iCloud. Ask the person who shared it to give you access again."
+        )
+        XCTAssertEqual(
+            line(.noAccess(provider: .s3)),
+            "This device can no longer reach the library in S3 storage. Ask the person who shared it to give you access again."
+        )
+        XCTAssertEqual(
+            line(.clockWrong),
+            "The storage service refuses this device’s requests because its clock is off. Set the date and time automatically in Settings."
+        )
+        XCTAssertEqual(
+            line(.removed(removal: .device)),
+            "An admin removed this device from the library, so it no longer syncs. To reconnect, add this device from one of your other devices."
+        )
+        XCTAssertEqual(
+            line(.removed(removal: .member)),
+            "An admin removed you from the library, so this device no longer syncs. To reconnect, ask an admin to re-add you."
+        )
+        XCTAssertEqual(
+            line(.deviceKeysUnreadable),
+            "bae could not read its saved keys on this device. Restart bae."
+        )
+        XCTAssertEqual(
             line(.awaitingFreshCopy),
             "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one."
         )

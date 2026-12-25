@@ -87,6 +87,30 @@ struct SyncStatusStoreTests {
         #expect(!sync.unreadable)
     }
 
+    @Test("lost access, a wrong clock and a removal are worded for the Mac")
+    func accessClockAndRemovalAreWordedForTheMac() {
+        #expect(
+            BridgeSyncCause.noAccess(provider: .dropbox).macLine
+                == "This Mac can no longer reach the library in Dropbox. Ask the person who shared it to give you access again."
+        )
+        #expect(
+            BridgeSyncCause.noAccess(provider: .s3).macLine
+                == "This Mac can no longer reach the library in S3 storage. Ask the person who shared it to give you access again."
+        )
+        #expect(
+            BridgeSyncCause.clockWrong.macLine
+                == "The storage service refuses this Mac’s requests because its clock is off. Set the date and time automatically in System Settings."
+        )
+        #expect(
+            BridgeSyncCause.removed(removal: .device).macLine
+                == "An admin removed this Mac from the library, so it no longer syncs. To reconnect, add this Mac from one of your other devices."
+        )
+        #expect(
+            BridgeSyncCause.removed(removal: .member).macLine
+                == "An admin removed you from the library, so this Mac no longer syncs. To reconnect, ask an admin to re-add you."
+        )
+    }
+
     @Test("the causes that name the device are worded for the Mac")
     func deviceCausesAreWordedForTheMac() {
         #expect(
@@ -111,7 +135,7 @@ struct SyncStatusStoreTests {
         )
         #expect(
             BridgeSyncCause.deviceKeysUnreadable.macLine
-                == "The keychain is locked. Unlock it to keep syncing."
+                == "bae cannot read its keys while the keychain is locked. Unlock it to keep syncing."
         )
         #expect(
             BridgeSyncCause.baeProblemOnDevice.macLine

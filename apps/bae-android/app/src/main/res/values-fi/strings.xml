@@ -471,11 +471,16 @@
     <string name="sync_fix_remove">Poista tältä laitteelta</string>
     <string name="sync_cause_disk_full">Laitteen tila on loppu. Vapauta tilaa, niin bae yrittää uudelleen.</string>
     <string name="sync_cause_device_replaced">Toinen bae-kopio on korvannut tämän laitteen kirjastossa.</string>
-    <string name="sync_cause_keys_unreadable">bae ei voinut lukea tallennettuja avaimiaan tällä laitteella.</string>
+    <string name="sync_cause_keys_unreadable">bae ei voinut lukea tallennettuja avaimiaan tällä laitteella. Käynnistä bae uudelleen.</string>
     <string name="sync_cause_bae_problem">bae kohtasi ongelman tällä laitteella. Jos ongelma ei poistu, käynnistä bae uudelleen.</string>
     <string name="sync_cause_fresh_copy">Tämä laite tarvitsee uuden kopion kirjastosta muilta laitteiltasi, joten mitään ei tule sisään eikä mene ulos. Avaa bae jollakin niistä, jotta se voi tallentaa kopion.</string>
     <string name="sync_cause_offline">Synkronointi jatkuu, kun tämä laite saa taas yhteyden.</string>
     <string name="sync_cause_offline_unsent">Synkronointi jatkuu, kun tämä laite saa taas yhteyden. Muutoksesi pysyvät täällä siihen asti.</string>
+    <string name="sync_cause_no_access">Tämä laite ei enää pääse kirjastoon palvelussa %1$s. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen.</string>
+    <string name="sync_cause_no_access_s3">Tämä laite ei enää pääse kirjastoon S3-tallennustilassa. Pyydä kirjaston jakanutta antamaan sinulle pääsy uudelleen.</string>
+    <string name="sync_cause_clock_wrong">Tallennuspalvelu hylkää tämän laitteen pyynnöt, koska sen kello on väärässä. Aseta päivämäärä ja aika automaattisesti Asetuksissa.</string>
+    <string name="sync_cause_removed_device">Ylläpitäjä poisti tämän laitteen kirjastosta, joten se ei enää synkronoidu. Yhdistä uudelleen lisäämällä tämän laitteen toiselta laitteeltasi.</string>
+    <string name="sync_cause_removed_member">Ylläpitäjä poisti sinut kirjastosta, joten tämä laite ei enää synkronoidu. Yhdistä uudelleen pyytämällä ylläpitäjää lisäämään sinut.</string>
     <string name="sync_cause_enter_new_restore_code">Palauta kirjasto tähän laitteeseen syöttämällä uusi palautuskoodi. Palautus hylkää kaikki muutokset, joita tämä laite ei ole lähettänyt.</string>
     <string name="pins_at_once">Samanaikaiset kiinnitykset</string>
     <string name="pinning_empty">Ei kiinnitettävää</string>

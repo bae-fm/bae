@@ -465,11 +465,16 @@
     <string name="sync_fix_remove">從此裝置移除</string>
     <string name="sync_cause_disk_full">此裝置空間不足。釋放一些空間後，bae 會重試。</string>
     <string name="sync_cause_device_replaced">另一份 bae 在資料庫中取代了此裝置。</string>
-    <string name="sync_cause_keys_unreadable">bae 無法讀取此裝置上儲存的金鑰。</string>
+    <string name="sync_cause_keys_unreadable">bae 無法讀取此裝置上儲存的金鑰。請重新啟動 bae。</string>
     <string name="sync_cause_bae_problem">bae 在此裝置上遇到了問題。如果問題沒有消除，請重新啟動 bae。</string>
     <string name="sync_cause_fresh_copy">此裝置需要從你的其他裝置取得資料庫的新副本，因此不會接收或傳送任何內容。請在其中一台裝置上打開 bae，讓它儲存一份副本。</string>
     <string name="sync_cause_offline">此裝置重新連線後會繼續同步。</string>
     <string name="sync_cause_offline_unsent">此裝置重新連線後會繼續同步。在此之前，你的變更會保留在這裡。</string>
+    <string name="sync_cause_no_access">此裝置無法再存取 %1$s 中的資料庫。請讓分享者重新授予你存取權限。</string>
+    <string name="sync_cause_no_access_s3">此裝置無法再存取 S3 儲存空間中的資料庫。請讓分享者重新授予你存取權限。</string>
+    <string name="sync_cause_clock_wrong">由於此裝置的時鐘不準，儲存服務拒絕了它的要求。請在「設定」中設定自動確定日期與時間。</string>
+    <string name="sync_cause_removed_device">管理員已將此裝置從資料庫中移除，因此它不再同步。若要重新連線，請從你的其他裝置加入此裝置。</string>
+    <string name="sync_cause_removed_member">管理員已將你從資料庫中移除，因此此裝置不再同步。若要重新連線，請讓管理員重新加入你。</string>
     <string name="sync_cause_enter_new_restore_code">輸入新的還原碼，以還原此裝置上的資料庫。還原會捨棄此裝置尚未傳送的所有變更。</string>
     <string name="pins_at_once">同時釘選數</string>
     <string name="pinning_empty">沒有要釘選的內容</string>

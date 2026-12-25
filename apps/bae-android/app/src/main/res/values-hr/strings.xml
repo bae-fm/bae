@@ -481,11 +481,16 @@
     <string name="sync_fix_remove">Ukloni s ovog uređaja</string>
     <string name="sync_cause_disk_full">Na ovom uređaju je ponestalo prostora. Oslobodite malo i bae će pokušati ponovno.</string>
     <string name="sync_cause_device_replaced">Druga kopija bae zamijenila je ovaj uređaj u biblioteci.</string>
-    <string name="sync_cause_keys_unreadable">bae nije mogao pročitati svoje spremljene ključeve na ovom uređaju.</string>
+    <string name="sync_cause_keys_unreadable">bae nije mogao pročitati svoje spremljene ključeve na ovom uređaju. Ponovno pokrenite bae.</string>
     <string name="sync_cause_bae_problem">bae je naišao na problem na ovom uređaju. Ako se problem ne riješi, ponovno pokrenite bae.</string>
     <string name="sync_cause_fresh_copy">Ovaj uređaj treba novu kopiju biblioteke s vaših drugih uređaja, pa ništa ne dolazi i ne odlazi. Otvorite bae na jednom od njih kako bi je mogao spremiti.</string>
     <string name="sync_cause_offline">Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže.</string>
     <string name="sync_cause_offline_unsent">Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže. Do tada vaše promjene ostaju ovdje.</string>
+    <string name="sync_cause_no_access">Ovaj uređaj više ne može pristupiti biblioteci u %1$s. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup.</string>
+    <string name="sync_cause_no_access_s3">Ovaj uređaj više ne može pristupiti biblioteci u S3 pohrani. Zamolite osobu koja ju je podijelila da vam ponovno odobri pristup.</string>
+    <string name="sync_cause_clock_wrong">Usluga pohrane odbija zahtjeve ovog uređaja jer mu sat nije točan. Uključite automatsko postavljanje datuma i vremena u Postavkama.</string>
+    <string name="sync_cause_removed_device">Administrator je uklonio ovaj uređaj iz biblioteke, pa se više ne sinkronizira. Za ponovno povezivanje dodajte ovaj uređaj s drugog svog uređaja.</string>
+    <string name="sync_cause_removed_member">Administrator vas je uklonio iz biblioteke, pa se ovaj uređaj više ne sinkronizira. Za ponovno povezivanje zamolite administratora da vas ponovno doda.</string>
     <string name="sync_cause_enter_new_restore_code">Unesite novi kod za vraćanje da biste vratili fonoteku na ovaj uređaj. Vraćanje odbacuje sve izmjene koje ovaj uređaj nije poslao.</string>
     <string name="pins_at_once">Istodobna prikvačivanja</string>
     <string name="pinning_empty">Ništa za prikvačivanje</string>

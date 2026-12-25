@@ -465,11 +465,16 @@
     <string name="sync_fix_remove">このデバイスから削除</string>
     <string name="sync_cause_disk_full">このデバイスは容量不足です。空き容量を増やすと、bae が再試行します。</string>
     <string name="sync_cause_device_replaced">別の bae が、ライブラリでこのデバイスに置き換わりました。</string>
-    <string name="sync_cause_keys_unreadable">bae がこのデバイスに保存されたキーを読み取れませんでした。</string>
+    <string name="sync_cause_keys_unreadable">bae がこのデバイスに保存されたキーを読み取れませんでした。baeを再起動してください。</string>
     <string name="sync_cause_bae_problem">bae でこのデバイス上の問題が発生しました。解消しない場合は bae を再起動してください。</string>
     <string name="sync_cause_fresh_copy">このデバイスにはほかのデバイスから新しいライブラリのコピーが必要なため、何も送受信されません。そのうちの 1 台で bae を開き、コピーを保存できるようにしてください。</string>
     <string name="sync_cause_offline">このデバイスが再接続すると、同期が再開されます。</string>
     <string name="sync_cause_offline_unsent">このデバイスが再接続すると、同期が再開されます。それまで、変更内容はここに残ります。</string>
+    <string name="sync_cause_no_access">このデバイスは %1$s のライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。</string>
+    <string name="sync_cause_no_access_s3">このデバイスは S3 ストレージのライブラリにアクセスできなくなりました。共有した人に、もう一度アクセスを許可してもらってください。</string>
+    <string name="sync_cause_clock_wrong">このデバイスの時計がずれているため、ストレージサービスがリクエストを拒否しています。設定で日付と時刻を自動的に設定してください。</string>
+    <string name="sync_cause_removed_device">管理者がこのデバイスをライブラリから削除したため、同期されなくなりました。再接続するには、ほかのデバイスからこのデバイスを追加してください。</string>
+    <string name="sync_cause_removed_member">管理者があなたをライブラリから削除したため、このデバイスは同期されなくなりました。再接続するには、管理者に追加し直してもらってください。</string>
     <string name="sync_cause_enter_new_restore_code">新しい復元コードを入力すると、このデバイスのライブラリを復元できます。復元すると、このデバイスがまだ送信していない変更は破棄されます。</string>
     <string name="pins_at_once">同時ピン留め数</string>
     <string name="pinning_empty">ピン留めするものはありません</string>

@@ -6,8 +6,8 @@
 use crate::sync_status::{StorageSetupState, SyncStatusSnapshot};
 use bae_diagnostics::UiError;
 use coven::{
-    CloudProvider, LocalFailure, PendingReason, ResetReason, RetryEffect, SyncCause, SyncState,
-    SyncWait,
+    CloudProvider, LocalFailure, PendingReason, Removal, ResetReason, RetryEffect, SyncCause,
+    SyncState, SyncWait,
 };
 use std::time::SystemTime;
 
@@ -76,10 +76,14 @@ pub enum SyncCauseLine {
         until: SystemTime,
     },
     UpdateBae,
-    AskForAccess,
-    CheckTheClock,
-    OldCopy,
-    FreeStorageSpace,
+    /// The account is signed in to the provider and may not use the library.
+    NoAccess(CloudProvider),
+    /// The provider refuses requests because this device's clock is off.
+    ClockWrong,
+    /// This device is no longer in the library.
+    Removed(Removal),
+    /// The provider has no space left.
+    StorageFull(CloudProvider),
     /// This device is signed out of the provider, so the changes it made
     /// stay on it until the person signs in again from bae. An S3 library
     /// has no sign-in: its storage refuses the access key.
@@ -112,10 +116,11 @@ pub enum SyncCauseLine {
         /// this device has not read who made it, or an admin made it.
         device: Option<String>,
     },
-    /// The provider answered with an error, told as the provider told it.
+    /// The provider refused a request, told as the provider told it.
     ProviderError {
         provider: CloudProvider,
-        detail: String,
+        /// The provider's words; none when coven's record kept none.
+        detail: Option<String>,
     },
     DataDamaged,
     /// Any other pending condition, in the words of its pending record.
@@ -234,23 +239,25 @@ impl SyncStatusSnapshot {
             }
             SyncState::SignedOut { provider, cause } => self.signed_out(*provider, cause.as_ref()),
             SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
-                .because(SyncCauseLine::AskForAccess)
+                .because(self.provider().map(SyncCauseLine::NoAccess))
                 .fixed_by(SyncFix::Reconnect),
             SyncState::StorageFull(_) => SyncShown::new(W::StorageFull, T::Danger)
-                .because(SyncCauseLine::FreeStorageSpace)
+                .because(self.provider().map(SyncCauseLine::StorageFull))
                 .fixed_by(self.full_storage_fix()),
             SyncState::FolderMissing(_) => SyncShown::new(W::FolderMissing, T::Danger)
                 .because(self.provider().map(SyncCauseLine::FolderMissing))
                 .fixed_by(SyncFix::Reconnect),
             SyncState::ClockWrong(_) => SyncShown::new(W::ClockWrong, T::Danger)
-                .because(SyncCauseLine::CheckTheClock)
+                .because(SyncCauseLine::ClockWrong)
                 .fixed_by(SyncFix::Reconnect),
             SyncState::UpdateNeeded(_) => SyncShown::new(W::UpdateNeeded, T::Warning)
                 .because(SyncCauseLine::UpdateBae)
                 .fixed_by(SyncFix::CheckForUpdates),
-            SyncState::Removed { .. } => SyncShown::new(W::RemovedFromTheLibrary, T::Danger)
-                .because(SyncCauseLine::OldCopy)
-                .fixed_by(SyncFix::RemoveFromThisDevice),
+            SyncState::Removed { removal, .. } => {
+                SyncShown::new(W::RemovedFromTheLibrary, T::Danger)
+                    .because(SyncCauseLine::Removed(*removal))
+                    .fixed_by(SyncFix::RemoveFromThisDevice)
+            }
             SyncState::NeedsReset {
                 reason: ResetReason::MemberKeysReplaced { member, by },
                 ..
@@ -387,7 +394,9 @@ impl SyncStatusSnapshot {
     /// A provider failure no state names, as the provider told it.
     fn storage_cause(&self, failure: coven::StorageFailure, error: &str) -> SyncCauseLine {
         match self.provider() {
-            Some(provider) => SyncCauseLine::ProviderError { provider, detail: error.to_string() },
+            Some(provider) => {
+                SyncCauseLine::ProviderError { provider, detail: Some(error.to_string()) }
+            }
             None => SyncCauseLine::Failure(UiError::diagnostic(
                 bae_diagnostics::UiErrorCategory::Storage(failure),
                 error,
@@ -418,7 +427,7 @@ impl SyncStatusSnapshot {
             PendingReason::Storage { provider, failure: _, answered: _ } => {
                 SyncCauseLine::ProviderError {
                     provider: *provider,
-                    detail: detail.unwrap_or_default().to_string(),
+                    detail: detail.map(str::to_string),
                 }
             }
             PendingReason::Cleanup { cleanup, .. } => self.reason_cause(cleanup, detail),

@@ -471,11 +471,16 @@
     <string name="sync_fix_remove">Ta bort från den här enheten</string>
     <string name="sync_cause_disk_full">Den här enheten har slut på utrymme. Frigör lite så försöker bae igen.</string>
     <string name="sync_cause_device_replaced">En annan kopia av bae har ersatt den här enheten i biblioteket.</string>
-    <string name="sync_cause_keys_unreadable">bae kunde inte läsa sina sparade nycklar på den här enheten.</string>
+    <string name="sync_cause_keys_unreadable">bae kunde inte läsa sina sparade nycklar på den här enheten. Starta om bae.</string>
     <string name="sync_cause_bae_problem">bae stötte på ett problem på den här enheten. Om det inte går över, starta om bae.</string>
     <string name="sync_cause_fresh_copy">Den här enheten behöver en ny kopia av biblioteket från dina andra enheter, så inget kommer in eller går ut. Öppna bae på en av dem så att den kan spara en.</string>
     <string name="sync_cause_offline">Synkroniseringen fortsätter när den här enheten ansluter igen.</string>
     <string name="sync_cause_offline_unsent">Synkroniseringen fortsätter när den här enheten ansluter igen. Dina ändringar finns kvar här tills dess.</string>
+    <string name="sync_cause_no_access">Den här enheten kan inte längre nå biblioteket i %1$s. Be personen som delade det att ge dig åtkomst igen.</string>
+    <string name="sync_cause_no_access_s3">Den här enheten kan inte längre nå biblioteket i S3-lagringen. Be personen som delade det att ge dig åtkomst igen.</string>
+    <string name="sync_cause_clock_wrong">Lagringstjänsten avvisar förfrågningar från den här enheten eftersom klockan går fel. Ställ in datum och tid automatiskt i Inställningar.</string>
+    <string name="sync_cause_removed_device">En administratör har tagit bort den här enheten från biblioteket, så den synkroniserar inte längre. Lägg till den här enheten från en av dina andra enheter för att ansluta igen.</string>
+    <string name="sync_cause_removed_member">En administratör har tagit bort dig från biblioteket, så den här enheten synkroniserar inte längre. Be en administratör lägga till dig igen för att ansluta.</string>
     <string name="sync_cause_enter_new_restore_code">Ange den nya återställningskoden för att återställa biblioteket på den här enheten. Återställningen tar bort alla ändringar som den här enheten inte har skickat.</string>
     <string name="pins_at_once">Samtidiga fästningar</string>
     <string name="pinning_empty">Inget att fästa</string>

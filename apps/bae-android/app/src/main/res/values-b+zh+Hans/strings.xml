@@ -465,11 +465,16 @@
     <string name="sync_fix_remove">从此设备移除</string>
     <string name="sync_cause_disk_full">此设备空间不足。释放一些空间后，bae 会重试。</string>
     <string name="sync_cause_device_replaced">另一个 bae 副本在资料库中取代了此设备。</string>
-    <string name="sync_cause_keys_unreadable">bae 无法读取此设备上保存的密钥。</string>
+    <string name="sync_cause_keys_unreadable">bae 无法读取此设备上保存的密钥。请重新启动 bae。</string>
     <string name="sync_cause_bae_problem">bae 在此设备上遇到了问题。如果问题没有消除，请重新启动 bae。</string>
     <string name="sync_cause_fresh_copy">此设备需要从你的其他设备获取资料库的新副本，因此不会接收或发送任何内容。请在其中一台设备上打开 bae，让它保存一份副本。</string>
     <string name="sync_cause_offline">此设备重新连接后将继续同步。</string>
     <string name="sync_cause_offline_unsent">此设备重新连接后将继续同步。在此之前，你的更改会保留在这里。</string>
+    <string name="sync_cause_no_access">此设备无法再访问 %1$s 中的资料库。请让分享者重新授予你访问权限。</string>
+    <string name="sync_cause_no_access_s3">此设备无法再访问 S3 存储中的资料库。请让分享者重新授予你访问权限。</string>
+    <string name="sync_cause_clock_wrong">由于此设备的时钟不准，存储服务拒绝了它的请求。请在“设置”中设置自动确定日期和时间。</string>
+    <string name="sync_cause_removed_device">管理员已将此设备从资料库中移除，因此它不再同步。要重新连接，请从你的其他设备添加此设备。</string>
+    <string name="sync_cause_removed_member">管理员已将你从资料库中移除，因此此设备不再同步。要重新连接，请让管理员重新添加你。</string>
     <string name="sync_cause_enter_new_restore_code">输入新的恢复码，以恢复此设备上的库。恢复会丢弃此设备尚未发送的所有更改。</string>
     <string name="pins_at_once">同时固定数</string>
     <string name="pinning_empty">没有要固定的内容</string>

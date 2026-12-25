@@ -505,11 +505,16 @@
     <string name="sync_fix_remove">إزالة من هذا الجهاز</string>
     <string name="sync_cause_disk_full">نفدت المساحة على هذا الجهاز. أفرِغ بعضها وسيعيد bae المحاولة.</string>
     <string name="sync_cause_device_replaced">حلّت نسخة أخرى من bae محلّ هذا الجهاز في المكتبة.</string>
-    <string name="sync_cause_keys_unreadable">تعذّر على bae قراءة مفاتيحه المحفوظة على هذا الجهاز.</string>
+    <string name="sync_cause_keys_unreadable">تعذّر على bae قراءة مفاتيحه المحفوظة على هذا الجهاز. أعد تشغيل bae.</string>
     <string name="sync_cause_bae_problem">واجه bae مشكلة على هذا الجهاز. إذا لم تزل المشكلة، أعد تشغيل bae.</string>
     <string name="sync_cause_fresh_copy">يحتاج هذا الجهاز إلى نسخة جديدة من المكتبة من أجهزتك الأخرى، لذا لا يدخل شيء ولا يخرج. افتح bae على أحدها ليتمكن من حفظ نسخة.</string>
     <string name="sync_cause_offline">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال.</string>
     <string name="sync_cause_offline_unsent">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال. ستبقى تغييراتك هنا حتى ذلك الحين.</string>
+    <string name="sync_cause_no_access">لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في %1$s. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى.</string>
+    <string name="sync_cause_no_access_s3">لم يعد بإمكان هذا الجهاز الوصول إلى المكتبة في تخزين S3. اطلب من الشخص الذي شاركها أن يمنحك حق الوصول مرة أخرى.</string>
+    <string name="sync_cause_clock_wrong">ترفض خدمة التخزين الطلبات الواردة من هذا الجهاز لأن ساعته غير صحيحة. اضبط التاريخ والوقت تلقائيًا في الإعدادات.</string>
+    <string name="sync_cause_removed_device">أزال أحد المشرفين هذا الجهاز من المكتبة، لذا لم يعد يتزامن. لإعادة الاتصال، أضف هذا الجهاز من أحد أجهزتك الأخرى.</string>
+    <string name="sync_cause_removed_member">أزالك أحد المشرفين من المكتبة، لذا لم يعد هذا الجهاز يتزامن. لإعادة الاتصال، اطلب من أحد المشرفين إضافتك مجددًا.</string>
     <string name="sync_cause_enter_new_restore_code">أدخل رمز الاستعادة الجديد لاستعادة المكتبة على هذا الجهاز. تحذف الاستعادة أي تغييرات لم يرسلها هذا الجهاز.</string>
     <string name="pins_at_once">عمليات التثبيت المتزامنة</string>
     <string name="pinning_empty">لا شيء للتثبيت</string>

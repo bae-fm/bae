@@ -479,11 +479,16 @@
     <string name="sync_fix_remove">Rimuovi da questo dispositivo</string>
     <string name="sync_cause_disk_full">Questo dispositivo ha esaurito lo spazio. Liberane un po’ e bae riproverà.</string>
     <string name="sync_cause_device_replaced">Un’altra copia di bae ha sostituito questo dispositivo nella libreria.</string>
-    <string name="sync_cause_keys_unreadable">bae non è riuscito a leggere le chiavi salvate su questo dispositivo.</string>
+    <string name="sync_cause_keys_unreadable">bae non è riuscito a leggere le chiavi salvate su questo dispositivo. Riavvia bae.</string>
     <string name="sync_cause_bae_problem">bae ha riscontrato un problema su questo dispositivo. Se il problema non si risolve, riavvia bae.</string>
     <string name="sync_cause_fresh_copy">Questo dispositivo ha bisogno di una nuova copia della libreria dagli altri tuoi dispositivi, quindi non entra né esce nulla. Apri bae su uno di essi perché possa salvarne una.</string>
     <string name="sync_cause_offline">La sincronizzazione riprende quando questo dispositivo si riconnette.</string>
     <string name="sync_cause_offline_unsent">La sincronizzazione riprende quando questo dispositivo si riconnette. Fino ad allora le tue modifiche restano qui.</string>
+    <string name="sync_cause_no_access">Questo dispositivo non può più accedere alla libreria in %1$s. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso.</string>
+    <string name="sync_cause_no_access_s3">Questo dispositivo non può più accedere alla libreria nello spazio di archiviazione S3. Chiedi a chi l’ha condivisa di darti di nuovo l’accesso.</string>
+    <string name="sync_cause_clock_wrong">Il servizio di archiviazione rifiuta le richieste di questo dispositivo perché il suo orologio non è regolato. Attiva data e ora automatiche in Impostazioni.</string>
+    <string name="sync_cause_removed_device">Un amministratore ha rimosso questo dispositivo dalla libreria, quindi non si sincronizza più. Per riconnetterti, aggiungi questo dispositivo da un altro dei tuoi dispositivi.</string>
+    <string name="sync_cause_removed_member">Un amministratore ti ha rimosso dalla libreria, quindi questo dispositivo non si sincronizza più. Per riconnetterti, chiedi a un amministratore di aggiungerti di nuovo.</string>
     <string name="sync_cause_enter_new_restore_code">Inserisci il nuovo codice di ripristino per ripristinare la libreria su questo dispositivo. Il ripristino scarta le modifiche che questo dispositivo non ha ancora inviato.</string>
     <string name="pins_at_once">Fissaggi simultanei</string>
     <string name="pinning_empty">Niente da fissare</string>

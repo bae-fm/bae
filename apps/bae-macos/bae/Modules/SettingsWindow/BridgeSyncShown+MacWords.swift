@@ -36,6 +36,29 @@ extension BridgeSyncCause {
                 comment:
                     "Sync status line while this Mac cannot reach the storage provider and has changes waiting to go out."
             )
+        case .noAccess(let provider):
+            provider.macNoAccessLine
+        case .clockWrong:
+            String(
+                localized:
+                    "The storage service refuses this Mac’s requests because its clock is off. Set the date and time automatically in System Settings.",
+                comment:
+                    "Sync status line while the storage service refuses this Mac's requests because its clock is off."
+            )
+        case .removed(removal: .device):
+            String(
+                localized:
+                    "An admin removed this Mac from the library, so it no longer syncs. To reconnect, add this Mac from one of your other devices.",
+                comment:
+                    "Sync status line after an admin removed this Mac from the library."
+            )
+        case .removed(removal: .member):
+            String(
+                localized:
+                    "An admin removed you from the library, so this Mac no longer syncs. To reconnect, ask an admin to re-add you.",
+                comment:
+                    "Sync status line on this Mac after an admin removed the person from the library."
+            )
         case .deviceDiskFull:
             String(
                 localized:
@@ -52,7 +75,8 @@ extension BridgeSyncCause {
             )
         case .deviceKeysUnreadable:
             String(
-                localized: "The keychain is locked. Unlock it to keep syncing.",
+                localized:
+                    "bae cannot read its keys while the keychain is locked. Unlock it to keep syncing.",
                 comment:
                     "Sync failed: the keychain holding bae's saved keys can't be read while it is locked."
             )
@@ -89,6 +113,27 @@ extension BridgeSyncCause {
 }
 
 extension BridgeCloudProvider {
+    /// Why this Mac can't reach the library, and whom to ask. An S3 library
+    /// names its storage and no provider.
+    fileprivate var macNoAccessLine: String {
+        switch self {
+        case .dropbox, .oneDrive, .cloudKit:
+            String(
+                localized:
+                    "This Mac can no longer reach the library in \(displayName). Ask the person who shared it to give you access again.",
+                comment:
+                    "Sync status line while the account of this Mac may not use the library (%@ is the storage provider's name)."
+            )
+        case .s3:
+            String(
+                localized:
+                    "This Mac can no longer reach the library in S3 storage. Ask the person who shared it to give you access again.",
+                comment:
+                    "Sync status line while this Mac's access key may not use the S3 library."
+            )
+        }
+    }
+
     /// What happens to this Mac's changes while it is signed out of the
     /// provider. An S3 library has no sign-in, so its line names none.
     fileprivate var macSignedOutLine: String {

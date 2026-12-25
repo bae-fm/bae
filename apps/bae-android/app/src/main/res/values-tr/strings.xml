@@ -473,11 +473,16 @@
     <string name="sync_fix_remove">Bu cihazdan kaldır</string>
     <string name="sync_cause_disk_full">Bu cihazın yeri kalmadı. Biraz yer açın, bae yeniden deneyecek.</string>
     <string name="sync_cause_device_replaced">Başka bir bae kopyası kitaplıkta bu cihazın yerini aldı.</string>
-    <string name="sync_cause_keys_unreadable">bae, bu cihazda kayıtlı anahtarlarını okuyamadı.</string>
+    <string name="sync_cause_keys_unreadable">bae, bu cihazda kayıtlı anahtarlarını okuyamadı. bae’yi yeniden başlatın.</string>
     <string name="sync_cause_bae_problem">bae bu cihazda bir sorunla karşılaştı. Sorun geçmezse bae’yi yeniden başlatın.</string>
     <string name="sync_cause_fresh_copy">Bu cihazın diğer cihazlarınızdan kitaplığın yeni bir kopyasına ihtiyacı var, bu yüzden hiçbir şey gelmiyor ve gitmiyor. Bir kopya kaydedebilmesi için onlardan birinde bae’yi açın.</string>
     <string name="sync_cause_offline">Eşitleme, bu cihaz yeniden bağlandığında devam eder.</string>
     <string name="sync_cause_offline_unsent">Eşitleme, bu cihaz yeniden bağlandığında devam eder. O zamana kadar değişiklikleriniz burada kalır.</string>
+    <string name="sync_cause_no_access">Bu cihazın %1$s üzerindeki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin.</string>
+    <string name="sync_cause_no_access_s3">Bu cihazın S3 depolama alanındaki kitaplığa artık erişimi yok. Kitaplığı paylaşan kişiden size yeniden erişim vermesini isteyin.</string>
+    <string name="sync_cause_clock_wrong">Saati yanlış olduğu için depolama hizmeti bu cihazın isteklerini reddediyor. Ayarlar’da tarih ve saati otomatik olarak ayarlayın.</string>
+    <string name="sync_cause_removed_device">Bir yönetici bu cihazı kitaplıktan kaldırdı, bu yüzden artık eşitlenmiyor. Yeniden bağlanmak için diğer cihazlarınızdan birinden bu cihazı ekleyin.</string>
+    <string name="sync_cause_removed_member">Bir yönetici sizi kitaplıktan kaldırdı, bu yüzden bu cihaz artık eşitlenmiyor. Yeniden bağlanmak için bir yöneticiden sizi tekrar eklemesini isteyin.</string>
     <string name="sync_cause_enter_new_restore_code">Bu cihazdaki kitaplığı geri yüklemek için yeni geri yükleme kodunu girin. Geri yükleme, bu cihazın göndermediği tüm değişiklikleri atar.</string>
     <string name="pins_at_once">Eşzamanlı sabitlemeler</string>
     <string name="pinning_empty">Sabitlenecek bir şey yok</string>
