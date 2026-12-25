@@ -49,42 +49,51 @@ struct MacImportSidebarTests {
     }
 
     /// A release arrives above the clicked one between the two clicks, and
-    /// the table has not drawn it yet. The window's table draws each
-    /// delivery at once, so the case clicks a second table of the same list,
-    /// which draws what it was last told to.
+    /// the table has not drawn it yet.
     @Test("A double click on a row that moved opens the album of the row seen")
     func aDoublePressOnARowThatMovedOpensTheAlbumThePersonSaw() async throws {
-        let seen = Self.imported("Release 01", as: "album")
-        let arriving = Self.imported("Release 02", as: "other album")
+        try await Self.openSecondTable { second in
+            try HostedInput.click(row: 0, in: second.table)
+            try await second.moveTheRowDown()
+            try HostedInput.click(row: 0, in: second.table, count: 2)
+
+            #expect(second.opened.map(\.albumId) == ["album"])
+        }
+    }
+
+    /// A release arrives above a row before the click on it, and the table
+    /// has not drawn it yet.
+    @Test("A click on a row that moved selects the release seen")
+    func aPressOnARowThatMovedSelectsTheReleaseThePersonSaw() async throws {
+        try await Self.openSecondTable { second in
+            try await second.moveTheRowDown()
+            try HostedInput.click(row: 0, in: second.table)
+
+            let seen = [ImportListFixture.key(for: "Release 01")]
+            #expect(second.selectionWrites.last == seen)
+        }
+    }
+
+    /// Open the Import screen over one imported release, and a second table
+    /// of its list in a focused window. The screen's own table draws each
+    /// delivery at once, so a case that clicks a row the list has moved
+    /// clicks the second table, which draws what it was last told to.
+    private static func openSecondTable(
+        _ body: (SecondTable) async throws -> Void
+    ) async throws {
         try await ImportListFixture.open(
-            answers: ImportPaneFixture.fixture(rows: [seen]),
-            prepare: Self.answerSelections
+            answers: ImportPaneFixture.fixture(rows: [
+                imported("Release 01", as: "album")
+            ]),
+            prepare: answerSelections
         ) { run in
-            let shown = try #require(
-                ImportListFixture.table(in: run).delegate
-                    as? ImportCandidateTableCoordinator
-            )
-            var opened: [BridgeImportedRelease] = []
-            let second = SecondTable(of: shown) { opened.append($0) }
+            let second = try SecondTable(in: run)
             defer { second.close() }
-            let (table, window) = (second.table, second.window)
-            window.layoutIfNeeded()
+            second.window.layoutIfNeeded()
 
             try await run.withKeyFocus {
-                try await run.focus(window)
-                try HostedInput.click(row: 0, in: table)
-                run.handle.fakeImport.list.publish(
-                    ImportPaneFixture.answer(rows: [arriving, seen]),
-                    for: try run.importRequest()
-                )
-                try await run.settled("the arriving release to reach the list")
-                {
-                    shown.list.row(at: 0)?.triageRow?.folderName
-                        == "Release 02"
-                }
-                try HostedInput.click(row: 0, in: table, count: 2)
-
-                #expect(opened.map(\.albumId) == ["album"])
+                try await run.focus(second.window)
+                try await body(second)
             }
         }
     }
@@ -194,19 +203,24 @@ struct MacImportSidebarTests {
     }
 }
 
-/// A table of another's list in a window of its own, which draws the rows the
-/// list holds now and nothing that arrives later. A double click on a release
-/// it draws calls `open`.
+/// A table of the screen's list in a window of its own, which draws the rows
+/// the list holds now and nothing that arrives later.
 @MainActor
-private struct SecondTable {
+private final class SecondTable {
     let table = ImportCandidateTableView()
     let window: NSWindow
-    private let coordinator: ImportCandidateTableCoordinator
+    /// The releases whose albums the table asked to open.
+    private(set) var opened: [BridgeImportedRelease] = []
+    private let run: HarnessWindow
+    private let shown: ImportCandidateTableCoordinator
+    private var coordinator: ImportCandidateTableCoordinator?
 
-    init(
-        of shown: ImportCandidateTableCoordinator,
-        open: @escaping (BridgeImportedRelease) -> Void
-    ) {
+    init(in run: HarnessWindow) throws {
+        self.run = run
+        shown = try #require(
+            ImportListFixture.table(in: run).delegate
+                as? ImportCandidateTableCoordinator
+        )
         table.addTableColumn(
             NSTableColumn(identifier: NSUserInterfaceItemIdentifier("entry"))
         )
@@ -214,7 +228,16 @@ private struct SecondTable {
             frame: NSRect(x: 0, y: 0, width: 400, height: 300)
         )
         scroll.documentView = table
-        coordinator = ImportCandidateTableCoordinator(
+        window = NSWindow(
+            contentRect: scroll.frame,
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
+        window.contentView = scroll
+        let coordinator = ImportCandidateTableCoordinator(
             list: shown.list,
             importStore: shown.importStore,
             listSlot: shown.listSlot,
@@ -222,7 +245,7 @@ private struct SecondTable {
                 onSetGroupExpanded: { _, _ in },
                 onCombineFolder: { _ in },
                 onSeparate: { _ in },
-                onShowInLibrary: open,
+                onShowInLibrary: { [weak self] in self?.opened.append($0) },
                 onPerform: { _ in },
                 menuOffers: shown.actions.menuOffers
             ),
@@ -235,15 +258,6 @@ private struct SecondTable {
             in: scroll,
             reveals: Empty().eraseToAnyPublisher()
         )
-        window = NSWindow(
-            contentRect: scroll.frame,
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        window.animationBehavior = .none
-        window.contentView = scroll
         coordinator.update(
             list: shown.list,
             rows: ImportCandidateTableRows(
@@ -253,10 +267,31 @@ private struct SecondTable {
             shownSelected: [],
             revealing: false
         )
+        self.coordinator = coordinator
+    }
+
+    /// The selections written to core, in order.
+    var selectionWrites: [[Data]] {
+        run.handle.fakeImport.list.selectionWrites.all
+    }
+
+    /// Deliver a release above the one the table draws first, which this
+    /// table is not told of.
+    func moveTheRowDown() async throws {
+        let drawn = try #require(shown.list.row(at: 0))
+        run.handle.fakeImport.list.publish(
+            ImportPaneFixture.answer(rows: [
+                ImportListFixture.item("Release 02"), drawn,
+            ]),
+            for: try run.importRequest()
+        )
+        try await run.settled("the arriving release to reach the list") {
+            self.shown.list.row(at: 0)?.triageRow?.folderName == "Release 02"
+        }
     }
 
     func close() {
-        coordinator.detach()
+        coordinator?.detach()
         window.close()
     }
 }

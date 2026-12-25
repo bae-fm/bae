@@ -362,6 +362,25 @@ extension ImportCandidateTableCoordinator {
         list.row(at: row)
     }
 
+    /// The entry the person sees at `row`: the one its cell draws, since the
+    /// list can hold another at that position before the table draws it.
+    /// The list answers for a row the table has made no view for, such as
+    /// the far end of a Shift-click that scrolled away.
+    func seenItem(at row: Int) -> BridgeImportListItem? {
+        let view = tableView?
+            .view(
+                atColumn: 0,
+                row: row,
+                makeIfNecessary: false
+            )
+        switch view {
+        case let cell as ImportListEntryCell: return cell.shownItem
+        // A placeholder, drawn before the row's page landed.
+        case .some: return nil
+        case nil: return item(at: row)
+        }
+    }
+
     func tableView(_: NSTableView, heightOfRow row: Int) -> CGFloat {
         height(ofRow: row)
     }
@@ -464,18 +483,12 @@ extension ImportCandidateTableCoordinator {
         item(at: row)?.typeSelectText
     }
 
-    /// A double-click on a Done row opens the release imported from it: the
-    /// row the clicked cell draws, since the list can hold another at that
-    /// position before the table draws it.
+    /// A double-click on a Done row opens the release imported from it.
     @objc
     private func openClickedRow(_ sender: NSTableView) {
         guard sender.clickedRow >= 0,
-            let cell = sender.view(
-                atColumn: 0,
-                row: sender.clickedRow,
-                makeIfNecessary: false
-            ) as? ImportListEntryCell,
-            let release = cell.shownItem?.triageRow?.importedRelease
+            let release = seenItem(at: sender.clickedRow)?.triageRow?
+                .importedRelease
         else { return }
         actions.onShowInLibrary(release)
     }

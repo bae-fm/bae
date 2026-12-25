@@ -29,7 +29,7 @@ extension ImportCandidateTableCoordinator {
             gesture: SelectionGesture(event?.modifierFlags ?? []),
             target: event.flatMap { table?.pressedRow($0) },
             picked: listSlot.selection.picked,
-            key: { [self] in item(at: $0)?.selectionKey }
+            key: { [self] in seenItem(at: $0)?.selectionKey }
         )
         switch request.answer {
         case .unchanged:
