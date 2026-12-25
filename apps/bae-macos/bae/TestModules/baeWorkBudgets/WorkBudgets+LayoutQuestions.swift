@@ -339,6 +339,18 @@ extension WorkBudgets {
         // albums, answer them.
         .openPlaylistsFromPersonMenu: 347,
         .closeAddDeviceFromPersonMenu: 0,
+        // The person's menu closes and the invite form's sheet opens.
+        .openInviteFromPersonMenu: 446,
+        // The person's menu closes and the list of providers' sheet opens.
+        .openCloudHomeSetupFromPersonMenu: 363,
+        .askForCloudHomeFromPersonMenu: 140,
+        // The main window shows only the person's menu: Settings opens in a
+        // window of its own.
+        .openSettingsFromPersonMenu: 49,
+        .leaveSearchField: 0,
+        // The window grows to the display's size, and each part of it lays
+        // out again.
+        .zoomFromTitleBar: 2526,
         .openActivityPanel: 366,
         .toggleQueueFromViewMenu: 82,
         .fullWidthFromViewMenu: 66,

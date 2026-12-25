@@ -1272,6 +1272,16 @@ reason = "The GPUI test that closes a popover also checks how far it hangs under
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/TitleBarInteractionTests.swift::settingsAsksTheWindowForItsSettings",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs::settings_asks_the_window_for_its_settings",
+    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::settings_in_the_persons_menu_opens_the_settings_window",
+]
+reason = "The Mac checks this in the whole window, and GPUI also checks it on the title bar alone."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryWindowResizeTests.swift::resizeReachesNoSwiftUI",
 ]
 gpui = [
@@ -4610,22 +4620,10 @@ tests = [
 [[uncompared]]
 file = "apps/bae-gpui/app-host/tests/title_bar/title_bar/title_bar_interaction_tests.rs"
 tests = [
-    "a_change_of_activity_renders_the_button_alone",
-    "a_change_of_the_persons_role_leaves_the_activity_button_as_drawn",
-    "a_library_with_no_cloud_home_asks_for_one_first",
-    "a_member_made_admin_gets_invite_in_their_menu",
-    "a_screen_reader_reads_the_bar_from_the_tabs_to_close",
     "add_device_asks_the_window_to_pair_one",
-    "escape_takes_the_focus_out_of_the_field",
     "history_opens_the_side_pane",
-    "invite_asks_the_window_to_invite",
     "playlists_opens_the_side_pane",
-    "set_up_a_cloud_home_asks_the_window_for_the_setup",
-    "settings_asks_the_window_for_its_settings",
     "the_focus_action_puts_the_caret_in_the_field",
-    "the_room_beside_the_search_field_drags_the_window_in_hebrew",
-    "the_title_bar_mirrors_in_hebrew",
-    "the_title_bar_runs_from_the_left_in_english",
 ]
 
 [[uncompared]]
@@ -5058,7 +5056,6 @@ tests = [
 file = "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs"
 tests = [
     "open_storage_manager_in_activity_opens_its_window",
-    "settings_in_the_persons_menu_opens_the_settings_window",
 ]
 
 [[uncompared]]

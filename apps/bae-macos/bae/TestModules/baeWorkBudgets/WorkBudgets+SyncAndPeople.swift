@@ -102,25 +102,28 @@ extension WorkBudgets {
     private static let pageReruns =
         "the page runs again for each change it shows, and its heading, sections, rows and buttons run again with it"
 
+    /// Why the invite form's views run their body again as its sheet opens,
+    /// from People or from the person's menu.
+    private static let inviteSheetReruns:
+        [(reason: String, views: [String: [ViewWork: Int]])] = [
+            (
+                "the access key ID field draws its focus ring as the keyboard focus moves into it",
+                ["BoxedField": [.body: 3]]
+            ),
+            (
+                "the sheet's rows and fields draw again as the keyboard focus moves into the sheet",
+                [
+                    "FieldBox": [.body: 4],
+                    "FieldBoxRow": [.body: 8],
+                    "MacInviteFields": [.body: 2],
+                    "MacSegmentedControl": [.body: 4],
+                ]
+            ),
+        ]
+
     static let peoplePageExceptions: [[Exception]] = [
-        exceptions(
-            of: .peoplePage(.openInviteSheet),
-            [
-                (
-                    "the access key ID field draws its focus ring as the keyboard focus moves into it",
-                    ["BoxedField": [.body: 3]]
-                ),
-                (
-                    "the sheet's rows and fields draw again as the keyboard focus moves into the sheet",
-                    [
-                        "FieldBox": [.body: 4],
-                        "FieldBoxRow": [.body: 8],
-                        "MacInviteFields": [.body: 2],
-                        "MacSegmentedControl": [.body: 4],
-                    ]
-                ),
-            ]
-        ),
+        exceptions(of: .peoplePage(.openInviteSheet), inviteSheetReruns),
+        exceptions(of: .openInviteFromPersonMenu, inviteSheetReruns),
         exceptions(
             of: .peoplePage(.openPerson),
             [

@@ -623,6 +623,19 @@ enum Interaction: Hashable, Sendable {
     /// Done on Add a device, opened from the person's menu, closes the sheet,
     /// which ends the pairing.
     case closeAddDeviceFromPersonMenu
+    /// Invite someone… in the person's menu opens the invite.
+    case openInviteFromPersonMenu
+    /// Set up a cloud home… in the person's menu opens the setup.
+    case openCloudHomeSetupFromPersonMenu
+    /// Add device… in the person's menu of a library with no cloud home says
+    /// that the cloud home comes first.
+    case askForCloudHomeFromPersonMenu
+    /// Settings… in the person's menu opens Settings.
+    case openSettingsFromPersonMenu
+    /// Escape in the search field takes the keys out of it.
+    case leaveSearchField
+    /// A double click on an empty part of the title bar zooms the window.
+    case zoomFromTitleBar
     /// A click on the title bar's Activity button opens the Activity panel.
     case openActivityPanel
     /// Toggle Queue in the View menu opens the side pane on the queue.
