@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_services::{
 use bae_gpui_bae_kit_views::{
     view_work_counter::ViewWorkCounter, PopUpChoose, Presentations, WindowAction,
 };
-use bae_gpui_components::{EditingCommitCommands, OpenRecord, WriteQueue};
+use bae_gpui_components::{EditingCommitCommands, OpenRecord};
 use bae_gpui_import_confirmation::{
     CoverServices, CoverSheetParts, FindRelease, GpuiAlbumChangeCover, ImportBannersFocus,
     ImportConfirmationBanners, ViewInLibrary,
@@ -35,12 +35,12 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, GpuiReleaseEditor,
-    ImportCommitControls, ImportDestinationChoice, ImportImageList, ImportMappingActions,
-    ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser, LinkedRecords,
-    PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow, ReleaseEditorCommands,
-    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup, ReleaseMetadataCommand,
-    ReleaseTrackTableActions,
+    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderChanges,
+    GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice, ImportImageList,
+    ImportMappingActions, ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser,
+    LinkedRecords, PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow,
+    ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldsSetup,
+    ReleaseMetadataCommand, ReleaseTrackTableActions,
 };
 
 /// What the pane asks of its window.
@@ -121,8 +121,8 @@ struct Shown<I: Importer, S, H: ImageCore> {
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     /// The import that waits for the focused field's write. Dropping it imports nothing.
     import: Option<Task<()>>,
-    /// The folder's queue of `cover_writes`.
-    covers: WriteQueue,
+    /// The folder's entry of `folders`.
+    changes: FolderChanges,
     _reads: [Subscription; 9],
 }
 
@@ -138,11 +138,8 @@ pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: I
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
     shown: Option<Shown<I, S, H>>,
-    /// For each folder, by its candidate key, the writes of the pictures dropped on its cover,
-    /// one at a time, which the commit requests of that folder's editor wait for, also after
-    /// the person left the folder and returned. core runs a cover write to its end, so nothing
-    /// cancels one, and the person is told of a refused one whatever the pane shows by then.
-    cover_writes: HashMap<Vec<u8>, WriteQueue>,
+    /// For each folder the pane has shown, by its candidate key, the queues of its changes.
+    folders: HashMap<Vec<u8>, FolderChanges>,
     _subscriptions: [Subscription; 6],
 }
 
@@ -170,7 +167,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             parts,
             banners,
             shown: None,
-            cover_writes: HashMap::new(),
+            folders: HashMap::new(),
             _subscriptions: subscriptions,
         };
         folder.follow(window, cx);
@@ -227,7 +224,15 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe(&reads.left_out, |folder, _, cx| folder.show_actions(cx)),
             cx.observe_in(&state, window, |folder, _, window, cx| folder.show_search(window, cx)),
         ];
-        let mapping = ImportMappingFlow::actions(reads.key.clone(), &self.parts.mapping);
+        let changes = self
+            .folders
+            .entry(reads.key.clone())
+            .or_insert_with(|| {
+                ImportMappingFlow::folder_changes(reads.key.clone(), &self.parts.mapping)
+            })
+            .clone();
+        let writer = changes.writer.clone();
+        let mapping = ImportMappingFlow::actions(reads.key.clone(), writer, &self.parts.mapping);
         let tracks = Rc::new(ReleaseTrackTableActions {
             sheet_caption: mapping.sheet_caption.clone(),
             audition: mapping.audition.clone(),
@@ -244,7 +249,6 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         };
         let kept = previous.is_some();
         let actions = Actions { mapping, tracks };
-        let covers = self.cover_writes.entry(reads.key.clone()).or_default().clone();
         let shown = Shown {
             reads,
             state,
@@ -252,7 +256,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             editor: previous,
             browser,
             import,
-            covers,
+            changes,
             _reads: subscriptions,
         };
         self.shown = Some(shown);
@@ -315,7 +319,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             parts.images.clone(),
         );
         let editor = cx.new(|cx| GpuiReleaseEditor::new(setup, commands, content, window, cx));
-        editor.update(cx, |_, cx| shown.covers.follow(&parts.editing, cx));
+        editor.update(cx, |_, cx| shown.changes.covers.follow(&parts.editing, cx));
         shown.editor = Some(editor);
         self.show_editable(window, cx);
         cx.notify();
@@ -337,38 +341,31 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                 ImportMappingFlow::move_pane(search, &key, &services, cx);
             })
         };
-        let writer = shown.actions.mapping.writer.clone();
+        let writer = shown.changes.writer.clone();
         let (reset_services, reset_key) = (services.clone(), key.clone());
-        let (reset_writer, reset_covers) = (writer.clone(), shown.covers.clone());
+        let reset_changes = shown.changes.clone();
         let (unlink_services, unlink_key) = (services.clone(), key.clone());
-        let (unlink_writer, unlink_covers) = (writer.clone(), shown.covers.clone());
+        let unlink_changes = shown.changes.clone();
         ReleaseEditorCommands {
             identify_automatically: act(ImportMappingFlow::identify),
             search,
             metadata: Rc::new(move |command, window, cx| {
                 let key = reset_key.clone();
-                let (writer, covers, services) = (&reset_writer, &reset_covers, &reset_services);
+                let (changes, services) = (&reset_changes, &reset_services);
                 match command {
                     ReleaseMetadataCommand::ResetToFileMetadata => {
                         ImportMappingFlow::reset_to_file_metadata(
-                            key, writer, covers, services, window, cx,
+                            key, changes, services, window, cx,
                         )
                     }
                     ReleaseMetadataCommand::ClearMetadata => {
-                        ImportMappingFlow::clear_metadata(key, writer, covers, services, window, cx)
+                        ImportMappingFlow::clear_metadata(key, changes, services, window, cx)
                     }
                 }
             }),
             unlink: Rc::new(move |window, cx| {
                 let key = unlink_key.clone();
-                ImportMappingFlow::unlink(
-                    key,
-                    &unlink_writer,
-                    &unlink_covers,
-                    &unlink_services,
-                    window,
-                    cx,
-                );
+                ImportMappingFlow::unlink(key, &unlink_changes, &unlink_services, window, cx);
             }),
             pick_album: Rc::new(move |pick, window, cx| {
                 drop(writer.send(move |_| ReleaseFormChange::Album(pick), window, cx));
@@ -527,7 +524,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let write = move |_: &mut Window, cx: &mut App| {
             ImportMappingFlow::drop_cover(key, file_id, &services, cx)
         };
-        drop(shown.covers.push(write, window, cx));
+        drop(shown.changes.covers.push(write, window, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

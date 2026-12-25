@@ -134,7 +134,8 @@ pub use import_folder_pane::ImportFolderPlaces;
 pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{
-    ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
+    FolderChanges, ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate,
+    OpenImagesOfCandidate,
 };
 pub use import_online_metadata_browser::{FindOnlineBrowserParts, ImportOnlineMetadataBrowser};
 pub use import_progress::{follow_import, import_progress, import_progress_line};

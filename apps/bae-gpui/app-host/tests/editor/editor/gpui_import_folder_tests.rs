@@ -574,6 +574,48 @@ async fn an_import_waits_for_the_cover_of_a_folder_left_and_shown_again(_cx: &mu
     stage.finish();
 }
 
+/// Types into the album title and stores it with Return, core owing the answer to the write,
+/// then shows the second folder and the first again.
+async fn returning_to_a_folder_whose_change_is_owed() -> FolderStage {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold(FIELD);
+    type_an_album_title(&mut stage);
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    stage.select(FIRST);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage
+}
+
+fn type_an_album_title(stage: &mut FolderStage) {
+    change_the_album_title(stage);
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_change_of_a_folder_left_and_shown_again(_cx: &mut TestAppContext) {
+    let mut stage = returning_to_a_folder_whose_change_is_owed().await;
+
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_change_after_returning_to_a_folder_follows_the_one_core_owes(_cx: &mut TestAppContext) {
+    let mut stage = returning_to_a_folder_whose_change_is_owed().await;
+
+    type_an_album_title(&mut stage);
+    assert_eq!(stage.calls(FIELD).len(), 1);
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(stage.calls(FIELD).len(), 2);
+    stage.finish();
+}
+
 /// The head of the folder, whose last command in the pane failed.
 fn failed_head(opens_on: BridgeMetadataPresentation) -> BridgeImportCandidateHead {
     let mut head = Reads::draft(FIRST, "Northern Sound", opens_on).head;

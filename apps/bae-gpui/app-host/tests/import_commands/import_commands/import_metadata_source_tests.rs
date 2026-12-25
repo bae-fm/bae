@@ -1,9 +1,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeMetadataPresentation};
-use bae_gpui_components::WriteQueue;
 use bae_gpui_fake_core::{FakeImporter, FakePreviewAudio};
-use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices, ReleaseFieldWriter};
+use bae_gpui_release_editing::{FolderChanges, ImportMappingFlow, ImportMappingServices};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::{follow_picks, CandidatePicks},
@@ -17,16 +16,14 @@ use crate::test_strings::english;
 type Services = ImportMappingServices<FakeImporter, FakePreviewAudio>;
 
 /// A command of the Metadata menu.
-type Replace =
-    fn(Vec<u8>, &ReleaseFieldWriter, &WriteQueue, &Rc<Services>, &Window, &mut gpui::App);
+type Replace = fn(Vec<u8>, &FolderChanges, &Rc<Services>, &Window, &mut gpui::App);
 
 /// The mapping flow over a pane that shows the candidate.
 struct Sources {
     pane: Pane,
     importer: Arc<FakeImporter>,
     services: Rc<Services>,
-    writer: ReleaseFieldWriter,
-    covers: WriteQueue,
+    changes: FolderChanges,
     window: AnyWindowHandle,
     errors: Rc<RefCell<Vec<String>>>,
     _following: [Subscription; 2],
@@ -67,10 +64,9 @@ impl Sources {
             pane.count.clone(),
         );
         let services = Rc::new(services);
-        let writer = ImportMappingFlow::actions(KEY.to_vec(), &services).writer;
-        let covers = WriteQueue::default();
+        let changes = ImportMappingFlow::folder_changes(KEY.to_vec(), &services);
         let window = cx.add_window(|_, _| Empty).into();
-        Self { pane, importer, services, writer, covers, window, errors, _following: following }
+        Self { pane, importer, services, changes, window, errors, _following: following }
     }
 
     fn clear(&self, cx: &mut TestAppContext) {
@@ -83,8 +79,7 @@ impl Sources {
 
     fn replace(&self, command: Replace, cx: &mut TestAppContext) {
         let replaced = cx.update_window(self.window, |_, window, cx| {
-            let (writer, covers, services) = (&self.writer, &self.covers, &self.services);
-            command(KEY.to_vec(), writer, covers, services, window, cx);
+            command(KEY.to_vec(), &self.changes, &self.services, window, cx);
         });
         replaced.expect("the window is open");
     }

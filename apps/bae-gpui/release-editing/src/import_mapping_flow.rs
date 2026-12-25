@@ -130,6 +130,19 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
 /// The words around core's line in a failure.
 type Say = Box<dyn FnOnce(&Strings, &str) -> String>;
 
+/// The queues of one found folder's changes that core has not answered. The folder's editors
+/// share them, also after the person showed another folder and returned, and their commit
+/// requests wait for them.
+#[derive(Clone)]
+pub struct FolderChanges {
+    /// The changes to the draft and the commands that replace it.
+    pub writer: ReleaseFieldWriter,
+    /// The writes of the pictures dropped on the cover, one at a time: core refuses a cover write
+    /// that another one overtook. core runs one to its end, so nothing cancels one, and the
+    /// person is told of a refused one whatever the pane shows by then.
+    pub covers: WriteQueue,
+}
+
 /// What the import editor's controls do to a candidate.
 pub enum ImportMappingFlow {}
 
@@ -173,8 +186,7 @@ impl ImportMappingFlow {
     /// in one command.
     pub fn reset_to_file_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        writer: &ReleaseFieldWriter,
-        covers: &WriteQueue,
+        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
@@ -183,7 +195,7 @@ impl ImportMappingFlow {
             tracing::debug!("The pane no longer shows the candidate to reset");
             return;
         };
-        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+        Self::replace(services, changes, window, cx, move |services, before, cx| {
             let answered =
                 services.picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx));
             cx.spawn(async move |_| answered.await)
@@ -193,13 +205,12 @@ impl ImportMappingFlow {
     /// Empties the draft's metadata.
     pub fn clear_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        writer: &ReleaseFieldWriter,
-        covers: &WriteQueue,
+        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
     ) {
-        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+        Self::replace(services, changes, window, cx, move |services, before, cx| {
             let importer = services.importer.clone();
             let command = async move {
                 await_answer(before).await?;
@@ -214,13 +225,12 @@ impl ImportMappingFlow {
     /// stored, and the draft stays as it is.
     pub fn unlink<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        writer: &ReleaseFieldWriter,
-        covers: &WriteQueue,
+        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
     ) {
-        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+        Self::replace(services, changes, window, cx, move |services, before, cx| {
             Self::change(services, key, ReleaseFormChange::Unlinked, before, cx)
         });
     }
@@ -232,15 +242,14 @@ impl ImportMappingFlow {
     /// answers whether core did what it asks.
     fn replace<I: Importer, P: PreviewAudio>(
         services: &Rc<ImportMappingServices<I, P>>,
-        writer: &ReleaseFieldWriter,
-        covers: &WriteQueue,
+        changes: &FolderChanges,
         window: &Window,
         cx: &mut App,
         command: impl FnOnce(&ImportMappingServices<I, P>, Task<Stored>, &mut App) -> Task<Stored>
             + 'static,
     ) {
-        let covered = covers.drain();
-        let (services, writer) = (services.clone(), writer.clone());
+        let covered = changes.covers.drain();
+        let (services, writer) = (services.clone(), changes.writer.clone());
         let commit = services.commit.clone();
         Self::behind_field(&commit, window, cx, move |window, cx| {
             let changed = writer.drain();
@@ -301,16 +310,31 @@ impl ImportMappingFlow {
         })
     }
 
-    /// The editor's actions on the candidate at `key`.
-    pub fn actions<I: Importer, P: PreviewAudio>(
+    /// The queues for the changes to the folder of the candidate at `key`, with none in them.
+    pub fn folder_changes<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
+    ) -> FolderChanges {
+        FolderChanges { writer: Self::writer(key, services), covers: WriteQueue::default() }
+    }
+
+    /// A writer of changes to the candidate at `key`.
+    pub(crate) fn writer<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        services: &Rc<ImportMappingServices<I, P>>,
+    ) -> ReleaseFieldWriter {
+        let services = services.clone();
+        ReleaseFieldWriter::new(move |change, _, cx| {
+            Self::change(&services, key.clone(), change, Task::ready(Ok(())), cx)
+        })
+    }
+
+    /// The editor's actions on the candidate at `key`, whose changes go through `writer`.
+    pub(crate) fn actions<I: Importer, P: PreviewAudio>(
+        key: Vec<u8>,
+        writer: ReleaseFieldWriter,
+        services: &Rc<ImportMappingServices<I, P>>,
     ) -> ImportMappingActions {
-        let (writer_services, writer_key) = (services.clone(), key.clone());
-        let writer = ReleaseFieldWriter::new(move |change, _, cx| {
-            let key = writer_key.clone();
-            Self::change(&writer_services, key, change, Task::ready(Ok(())), cx)
-        });
         let (images_services, images_key) = (services.clone(), key.clone());
         let preview_services = services.clone();
         let stop_services = services.clone();
