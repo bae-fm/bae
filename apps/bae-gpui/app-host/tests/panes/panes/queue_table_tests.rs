@@ -67,7 +67,9 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
     // come. An entry's title has its place in the list.
     let before = queue.asked("upcoming.set_visible");
     let at = queue.row(1).center();
-    scroll_down(&mut queue, at, 60);
+    // Each turn goes a row down, and the view's top cuts the first row asked for,
+    // so these turns take that row past the last one asked for at the top.
+    scroll_down(&mut queue, at, before.1 + 2);
     let shown: Vec<usize> = queue
         .titles()
         .iter()
