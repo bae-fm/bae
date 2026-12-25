@@ -72,7 +72,7 @@ struct QueueTableTests {
             // again, and no heading's.
             #expect(try Self.bodies(recorder) == before)
             try await Wait.until { holds.held == [0, 1] }
-            calls.releaseWrites()
+            await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             try await Wait.until { holds.held == [0, 1, 2] }
@@ -285,7 +285,7 @@ struct QueueTableTests {
                 try Self.shownEntries(of: table, rows: 1...2) == shownBefore
             )
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 }

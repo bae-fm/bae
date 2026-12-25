@@ -16,36 +16,19 @@ import Testing
 extension QueueTableTests {
     static let size = NSSize(width: 420, height: 400)
 
-    /// Writes that wait until the test releases them.
-    @MainActor
-    final class HeldWrites {
-        private var held: [CheckedContinuation<Void, Never>] = []
-        private var released = false
-
-        func hold() async {
-            guard !released else { return }
-            await withCheckedContinuation { held.append($0) }
-        }
-
-        func release() {
-            released = true
-            for continuation in held { continuation.resume() }
-            held = []
-        }
-    }
-
     /// What a hosted table's actions did.
     @MainActor
     final class Calls {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
-        let removalWrites = HeldWrites()
-        let reorderWrites = HeldWrites()
+        /// Each holds its writes until it opens.
+        let removalWrites = FetchGate()
+        let reorderWrites = FetchGate()
 
-        func releaseWrites() {
-            removalWrites.release()
-            reorderWrites.release()
+        func releaseWrites() async {
+            await removalWrites.open()
+            await reorderWrites.open()
         }
     }
 
@@ -75,11 +58,11 @@ extension QueueTableTests {
                 onSkipTo: { _ in },
                 onRemove: {
                     calls.removals.record($0)
-                    await calls.removalWrites.hold()
+                    await calls.removalWrites.pass()
                 },
                 onReorder: { id, gap in
                     calls.reorders.record("\(id) \(gap)")
-                    await calls.reorderWrites.hold()
+                    await calls.reorderWrites.pass()
                 },
                 onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in

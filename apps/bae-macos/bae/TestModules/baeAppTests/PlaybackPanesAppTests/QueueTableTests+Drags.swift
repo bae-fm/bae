@@ -54,7 +54,7 @@ extension QueueTableTests {
             // The table moves the row on its own layer: no row's body runs
             // again.
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -92,7 +92,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[1].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -126,7 +126,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -159,7 +159,7 @@ extension QueueTableTests {
             #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -201,7 +201,7 @@ extension QueueTableTests {
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
             // The held rows stay as drawn until the write returns.
             #expect(try Self.bodies(recorder) == before)
-            calls.releaseWrites()
+            await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 5)
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
@@ -259,14 +259,14 @@ extension QueueTableTests {
             // Core's rows arrive without the entry, and the removal returns.
             lane.items = [items[1], items[0], items[3]]
             try await SnapshotTestSupport.settle(host)
-            calls.removalWrites.release()
+            await calls.removalWrites.open()
             // The move's command is the one still out.
             try await Wait.until { commands.value == 1 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
 
-            calls.reorderWrites.release()
+            await calls.reorderWrites.open()
             try await Wait.until { commands.value == 0 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
@@ -310,7 +310,7 @@ extension QueueTableTests {
                     items[1].id, items[2].id, items[0].id, items[3].id,
                 ]
             )
-            calls.releaseWrites()
+            await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
             #expect(
@@ -353,7 +353,7 @@ extension QueueTableTests {
                     items[1].id, items[0].id, items[2].id, items[3].id,
                 ]
             )
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -432,7 +432,7 @@ extension QueueTableTests {
                 try Self.shownEntries(of: table, rows: (rows - 3)...(rows - 1))
                     == [items[2].id, items[1].id, items[3].id]
             )
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
