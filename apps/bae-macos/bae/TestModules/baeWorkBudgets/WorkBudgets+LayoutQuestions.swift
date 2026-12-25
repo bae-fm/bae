@@ -6,6 +6,32 @@
 /// at the panel's size.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] = [
+        // The menu's panel answers as it opens: its face, content and shadow.
+        .notice(.openChoices): 29,
+        .notice(.pickChoice): 0,
+        // The alert's panel of causes answers as the alert opens.
+        .notice(.openDetails): 8,
+        .notice(.copyAlertDetails): 0,
+        .notice(.closeDetails): 0,
+        .notice(.retry): 0,
+        .notice(.askForDetails): 0,
+        .notice(.dismiss): 0,
+        .notice(.clickRow): 0,
+        .notice(.copyCauses): 0,
+        .notice(.copyCausesByScreenReader): 0,
+        .restoreCode(.copy): 0,
+        .restoreCode(.print): 0,
+        .restoreCode(.copyScanCode): 0,
+        .sidePause(.pressReturn): 0,
+        .sidePause(.pressEscape): 0,
+        .sidePause(.play): 0,
+        .sidePause(.close): 0,
+        .sidePause(.clickCard): 0,
+        // The card grows by the hint, which lays out the box and the buttons.
+        .sidePause(.clearKeepPausing): 41,
+        .sidePause(.clickScrim): 0,
+        // The countdown's line is laid out again at each of its two changes.
+        .sidePause(.countDown): 34,
         // The zoomed picture is an AppKit view, so moving it asks SwiftUI
         // nothing.
         .dragZoomedPicture: 0,

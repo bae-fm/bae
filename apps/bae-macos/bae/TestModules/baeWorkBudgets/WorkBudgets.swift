@@ -709,6 +709,9 @@ enum Interaction: Hashable, Sendable {
     case welcomeCode(WelcomeCodeInteraction)
     case cloudHomeSetup(CloudHomeSetupInteraction)
     case lateDelete(LateDeleteInteraction)
+    case notice(NoticeInteraction)
+    case restoreCode(RestoreCodeInteraction)
+    case sidePause(SidePauseInteraction)
 }
 
 // swiftlint:enable type_body_length

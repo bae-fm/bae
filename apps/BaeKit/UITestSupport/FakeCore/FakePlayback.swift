@@ -163,6 +163,10 @@
 
         public override func resume() { line.record(.resume) }
 
+        public override func cancelSidePauseCountdown() {
+            line.record(.cancelSidePauseCountdown)
+        }
+
         public override func nextTrack() { line.record(.nextTrack) }
 
         public override func previousTrack() { line.record(.previousTrack) }
@@ -318,6 +322,7 @@
         case previewStop
         case pause
         case resume
+        case cancelSidePauseCountdown
         case nextTrack
         case previousTrack
         case seekByRatio

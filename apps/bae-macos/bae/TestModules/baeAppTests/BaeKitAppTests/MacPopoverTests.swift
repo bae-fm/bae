@@ -93,6 +93,48 @@ struct MacPopoverTests {
         }
     }
 
+    /// The popover's panel is a window of its own, which draws in the
+    /// opening view's direction and takes no alignment from it.
+    @Test("a popover's text starts at the right under a parent that centers it")
+    func aPopoverInACenteredParentStartsItsTextAtTheRightInHebrew()
+        async throws
+    {
+        // A long line, and a short one under it that a centred text would
+        // draw with room at both its sides.
+        let text = "אבגד הוזח טיכל מנסע\nאב"
+        try await withPopover(
+            mode: .dark,
+            x: \.midX,
+            layoutDirection: .rightToLeft,
+            alignment: .center,
+            content: Text(verbatim: text).themeText(.body).padding(20)
+        ) { _, panel, _ in
+            let node = try #require(
+                try AccessibilityTree.read(of: panel, subject: "the popover")
+                    .nodes.first { $0.textWords == text }
+            )
+            let content = try #require(panel.contentView)
+            let picture = try SnapshotTestSupport.bitmap(
+                of: content,
+                in: NSRect(
+                    x: node.x - 4,
+                    y: node.y - 4,
+                    width: node.width + 8,
+                    height: node.height + 8
+                )
+            )
+            let lines = picture.inkedLines().map(\.columns)
+            try #require(lines.count == 2, "\(lines)")
+            let scale = CGFloat(picture.pixelsWide) / (node.width + 8)
+            #expect(
+                CGFloat(abs(lines[0].upperBound - lines[1].upperBound))
+                    <= 1.5 * scale,
+                "\(lines)"
+            )
+            #expect(lines[1].lowerBound > lines[0].lowerBound, "\(lines)")
+        }
+    }
+
     /// The outline's arrow points where the session measured it, a distance
     /// on the screen, which the layout direction leaves alone.
     @Test("a popover moved aside points at its control from right to left")
@@ -125,14 +167,16 @@ struct MacPopoverTests {
 
     /// Opens a popover from the whole of a window whose centre is at `x` of
     /// the screen, or as near as the window fits, and whose bottom is at `y`
-    /// of it. Gives `check` the window, the popover's panel and the count of
-    /// both windows' work. A window past the screen's edge could be on the
-    /// display beside it, where the popover has room.
+    /// of it. The window's view lays out in `layoutDirection` and aligns its
+    /// text by `alignment`. Gives `check` the window, the popover's panel and
+    /// the count of both windows' work. A window past the screen's edge could
+    /// be on the display beside it, where the popover has room.
     private func withPopover(
         mode: AppearanceMode,
         x: KeyPath<NSRect, CGFloat>,
         y: KeyPath<NSRect, CGFloat> = \.midY,
         layoutDirection: LayoutDirection = .leftToRight,
+        alignment: TextAlignment = .leading,
         content: some View = HalfAccent(),
         check: (NSWindow, NSWindow, ViewWorkCounter) throws -> Void
     ) async throws {
@@ -141,6 +185,7 @@ struct MacPopoverTests {
         let controller = HostingWindowController(
             content: PopoverOpener(presentation: presentation, content: content)
                 .environment(\.layoutDirection, layoutDirection)
+                .multilineTextAlignment(alignment)
                 .appearance(mode: mode, accent: .mint, tone: .midnight)
                 .layerEnvironment {
                     $0.environment(\.viewWorkCounter, counter)
