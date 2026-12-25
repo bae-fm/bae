@@ -9,9 +9,9 @@ import Testing
 /// Exercises the shared `LibrarySessionOpener` decision flow through its two
 /// injected seams — a fake `LibrarySessionHandle` (standing in for the global
 /// `initApp` the opener can't otherwise run in a test) and a `makeService`
-/// factory that must not run on any of these paths. The happy `.opened` path
-/// needs a real `AppService` over a live core, so it isn't unit-tested here; the
-/// keychain, supersede, and teardown decisions that precede it are.
+/// factory that must not run on any of these paths. `LibrarySessionOpeningTests`
+/// tests the `.opened` path, which makes an `AppService`; the keychain,
+/// supersede, and teardown decisions that precede it are tested here.
 @MainActor
 @Suite("LibrarySessionOpener")
 struct LibrarySessionOpenerTests {
@@ -83,8 +83,10 @@ struct LibrarySessionOpenerTests {
         }
     }
 
-    @Test("a superseding open cancels the first, which reports .superseded")
-    func supersedingOpenCancelsFirst() async {
+    @Test(
+        "a superseding open cancels the first, which closes its library and reports .superseded"
+    )
+    func librarySessionSupersedesAnOpenAndClosesItsHandle() async {
         struct OpenError: Error {}
         // The first open parks in its injected `initApp` until released, so the
         // second open reliably supersedes it before it can land.
@@ -122,14 +124,15 @@ struct LibrarySessionOpenerTests {
             return
         }
 
-        // Release the first; it resumes past its cancellation check and reports
-        // that it was superseded, never landing its handle.
+        // Release the first; it resumes past its cancellation check, closes the
+        // library it opened and reports that it was superseded.
         gate.signal()
         let firstOutcome = await first.value()
         guard case .superseded = firstOutcome else {
             Issue.record("first open should be superseded, got \(firstOutcome)")
             return
         }
+        #expect(parked.didClose)
     }
 
     @Test("a replaced open that fails is superseded")

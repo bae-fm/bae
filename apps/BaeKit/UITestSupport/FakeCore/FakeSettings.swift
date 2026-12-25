@@ -20,6 +20,8 @@
         public var deviceStorage: BridgeDeviceStorage?
         /// What a rename of the library fails with, when a test sets it.
         public let renameLibraryError = Recorded<BridgeError?>(nil)
+        /// What a choice of a cache limit fails with, when a test sets it.
+        public let cacheLimitError = Recorded<BridgeError?>(nil)
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
         private let heartSaveFailureState = Recorded<BridgeError?>(nil)
@@ -236,7 +238,9 @@
         public override func setCacheLimit(choice: BridgeCacheLimitChoice)
             async throws
         {
-            try await line.write("setCacheLimit", "\(choice)") {}
+            try await line.write("setCacheLimit", "\(choice)") {
+                if let error = cacheLimitError.value { throw error }
+            }
         }
 
         public override func deleteDataFromBeforeReset() async throws {

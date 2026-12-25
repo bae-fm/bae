@@ -4079,9 +4079,10 @@ reason = "The two apps split these cases into tests differently."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibrarySessionOpenerTests.swift::supersedingOpenCancelsFirst",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibrarySessionOpenerTests.swift::librarySessionSupersedesAnOpenAndClosesItsHandle",
 ]
 gpui = [
+    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_supersedes_an_open_and_closes_its_handle",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::superseding_open_cancels_first",
     "apps/bae-gpui/src/library_session_tests.rs::interrupted_open::library_session_closes_a_superseded_open",
 ]
@@ -4532,12 +4533,10 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_created_library_before_closing_the_open_one",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_a_launchs_folder_after_a_cancelled_quit",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_discovery_details",
-    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_opens_with_the_service_it_makes",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_rechecks_the_discogs_key_of_each_library_it_opens",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_a_locked_open_by_id",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_discovery",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_shows_a_failed_close_after_a_cancelled_seed",
-    "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_supersedes_an_open_and_closes_its_handle",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::unlock_retries_pending_library_once",
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::a_quit_whose_close_fails_keeps_bae_open_until_the_next_one",
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
@@ -4721,11 +4720,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_scroll_loads_the_pictures_near_the_view",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/async_subscription_reader_tests.rs::cancels_a_source_that_opens_after_the_owner_disappears",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/library_value_tests.rs::closing_releases_a_pending_retarget",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::an_answered_read_leaves_another_reads_failure",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_after_a_retry_leave_the_old_ones_unanswered",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::failed_sections_first_fails_the_first_read",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_a_hebrew_paragraph_opens_from_its_words",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_an_arabic_paragraph_opens_from_its_words",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_screen_reader_reads_each_word_of_an_info_tip_once",
@@ -4833,7 +4827,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_hide_the_inspector_and_turns_off",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::the_inspector_button_asks_to_show_the_inspector_and_turns_on",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_toolbar_tests.rs::typing_in_the_filter_field_asks_for_the_text_and_keeps_it",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/device_storage_store_tests.rs::a_chosen_cache_limit_shows_and_a_refused_one_reaches_the_caller",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_release_added_or_taken_out_is_the_release_picked_last",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_selection_of_several_or_none_leaves_none_picked",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::a_shift_gesture_with_none_picked_starts_at_its_own_release",

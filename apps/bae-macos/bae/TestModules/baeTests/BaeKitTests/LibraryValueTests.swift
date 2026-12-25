@@ -410,5 +410,38 @@ struct DetailReaderTests {
     }
 }
 
+extension DetailReaderTests {
+    @MainActor
+    @Test(
+        "closing while the read moves to another item leaves nothing to wait for"
+    )
+    func closingReleasesAPendingRetarget() async throws {
+        let feed = DetailFeed<BridgeRelease>()
+        let sink = DetailSink<BridgeRelease>()
+        let unanswered = UnansweredCount(includesInProcessTotal: false)
+        let reader = sink.reader {
+            let query = feed.query()
+            return DetailQuery(
+                setId: query.setId,
+                values: PulledValues(query.values, unanswered: unanswered)
+            )
+        }
+        reader.show("release-1")
+        feed.emit(id: "release-1", value: makeBridgeRelease())
+        try await Wait.until {
+            !sink.values.isEmpty && unanswered.value == 0
+        }
+
+        reader.show("release-2")
+        #expect(unanswered.value == 1)
+
+        reader.close()
+        try await Wait.until {
+            feed.isCancelled(read: 0) && unanswered.value == 0
+        }
+        #expect(feed.opened == 1)
+    }
+}
+
 /// A feed of a read whose items are named by text ids.
 typealias DetailFeed<Value: Sendable> = KeyedDetailFeed<Value, String>

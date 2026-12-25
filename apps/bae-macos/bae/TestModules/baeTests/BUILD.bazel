@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AppServiceSubscriptionTests.swift",
         "CastStoreTests.swift",
+        "LibrarySessionOpeningTests.swift",
         "LibraryShutdownCoordinatorTests.swift",
         "MacLibraryAvatarMenuTests.swift",
         "MacSectionTabsTests.swift",

@@ -12,7 +12,8 @@ import Testing
 /// core's does: it keeps a `FixedWindow` around the rows on screen, and holds
 /// the window at its first row's id, so rows inserted above it move the
 /// window's start and not its rows. A test changes the list and delivers the
-/// change to every view the list opened.
+/// change to every view the list opened. A grouped list reads artist headings
+/// too, which the test answers.
 private final class ProbeList: @unchecked Sendable {
     final class View: @unchecked Sendable {
         private let feed = Feed<ListViewDelivery<BridgeAlbum>>()
@@ -55,12 +56,17 @@ private final class ProbeList: @unchecked Sendable {
     private let lock = NSLock()
     private var albums: [BridgeAlbum]
     private var open: [View] = []
-    private let counts = Feed<LibraryListCount>()
+    /// A feed for each count read the list opened, as for each headings read:
+    /// a list that reads again cancels the read it had, which ends its feed.
+    private var counts: [Feed<LibraryListCount>] = []
+    private var headings: [Feed<[BridgeLibraryBrowseSection]>] = []
+    private let grouped: Bool
     private var countHeld = false
     private var viewsHeld = false
 
-    init(_ ids: [String]) {
+    init(_ ids: [String], grouped: Bool = false) {
         albums = ids.map { makeBridgeAlbum(id: $0) }
+        self.grouped = grouped
     }
 
     var views: [View] { lock.withLock { open } }
@@ -78,8 +84,26 @@ private final class ProbeList: @unchecked Sendable {
         for view in views where !view.stopped { place(view) }
     }
 
+    /// The count read opened last.
+    private var countRead: Feed<LibraryListCount> {
+        lock.withLock { counts[counts.count - 1] }
+    }
+
+    /// The headings read opened last.
+    private var headingsRead: Feed<[BridgeLibraryBrowseSection]> {
+        lock.withLock { headings[headings.count - 1] }
+    }
+
     /// Fail the count read with `error`.
-    func failCount(_ error: any Error) { counts.fail(error) }
+    func failCount(_ error: any Error) { countRead.fail(error) }
+
+    /// Answer the headings read with `sections`.
+    func answerSections(_ sections: [BridgeLibraryBrowseSection]) {
+        headingsRead.emit(sections)
+    }
+
+    /// Fail the headings read with `error`.
+    func failSections(_ error: any Error) { headingsRead.fail(error) }
 
     /// Fail every open view's read with `error`.
     func failViews(_ error: any Error) {
@@ -94,14 +118,15 @@ private final class ProbeList: @unchecked Sendable {
             countHeld = false
             return albums.count
         }
-        emitCount(count)
+        answerCount(count)
     }
 
-    private func emitCount(_ count: Int) {
-        counts.emit(
+    /// Answer the count read with `rows` rows, and no view.
+    func answerCount(_ rows: Int) {
+        countRead.emit(
             LibraryListCount(
-                rows: UInt64(count),
-                items: UInt64(count),
+                rows: UInt64(rows),
+                items: UInt64(rows),
                 extra: .library(.none)
             )
         )
@@ -114,7 +139,7 @@ private final class ProbeList: @unchecked Sendable {
             albums = ids.sorted().map { makeBridgeAlbum(id: $0) }
             return (open.filter { !$0.stopped }, albums.count)
         }
-        emitCount(count)
+        answerCount(count)
         for view in views { deliver(to: view) }
     }
 
@@ -155,6 +180,18 @@ private final class ProbeList: @unchecked Sendable {
         view.emit(value)
     }
 
+    /// The headings read of a grouped list; none for another.
+    private var sectionsQuery:
+        (@Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>)?
+    {
+        guard grouped else { return nil }
+        return { [self] in
+            let feed = Feed<[BridgeLibraryBrowseSection]>()
+            lock.withLock { headings.append(feed) }
+            return PulledValues(read: { try await feed.next() })
+        }
+    }
+
     var queries: BridgeListQueries<BridgeAlbum> {
         BridgeListQueries(
             view: { [self] first, last in
@@ -175,10 +212,15 @@ private final class ProbeList: @unchecked Sendable {
                 )
             },
             count: { [self] in
-                let (held, rows) = lock.withLock { (countHeld, albums.count) }
-                if !held { emitCount(rows) }
-                return PulledValues(read: { try await self.counts.next() })
-            }
+                let feed = Feed<LibraryListCount>()
+                let (held, rows) = lock.withLock {
+                    counts.append(feed)
+                    return (countHeld, albums.count)
+                }
+                if !held { answerCount(rows) }
+                return PulledValues(read: { try await feed.next() })
+            },
+            sections: sectionsQuery
         )
     }
 }
@@ -695,6 +737,101 @@ extension PaginatedListTests {
             BridgeError.Diagnostic(category: .database, detail: "locked")
         )
         try await Wait.until { list.initialLoadError != nil }
+        list.cancel()
+    }
+}
+
+extension PaginatedListTests {
+    @MainActor
+    @Test("a count that answers leaves the failure of the rows")
+    func anAnsweredReadLeavesAnotherReadsFailure() async throws {
+        let probe = ProbeList(ids(0...9))
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        await list.loadInitial()
+        try await Wait.until { list.count != nil }
+
+        let locked = BridgeError.Diagnostic(
+            category: .database,
+            detail: "locked"
+        )
+        probe.failViews(locked)
+        probe.failCount(
+            BridgeError.Diagnostic(category: .database, detail: "busy")
+        )
+        try await Wait.until { failures.reportedFailures().count == 2 }
+        probe.answerCount(11)
+        try await Wait.until { list.count?.rows == 11 }
+
+        #expect(list.readError == DisplayError(locked))
+        list.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "a list read again whose headings fail has that failure and the headings it had"
+    )
+    func failedSectionsAfterARetryLeaveTheOldOnesUnanswered() async throws {
+        let probe = ProbeList(ids(0...2), grouped: true)
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        let old = [
+            BridgeLibraryBrowseSection.fixture(
+                "artist-1",
+                title: "Artist Name",
+                firstPosition: 0,
+                albumCount: 3
+            )
+        ]
+        list.startInitialLoad()
+        probe.answerSections(old)
+        await list.waitForAnswers()
+        #expect(list.sections == old)
+
+        await list.reopen(at: 0)
+        let locked = BridgeError.Diagnostic(
+            category: .database,
+            detail: "locked"
+        )
+        probe.failSections(locked)
+        await list.waitForAnswers()
+
+        #expect(list.readError == DisplayError(locked))
+        #expect(list.sections == old)
+        #expect(list.initialLoadError == nil)
+        #expect(failures.reportedFailures().count == 1)
+        list.cancel()
+    }
+
+    @MainActor
+    @Test("headings that fail before the rows and count fail the first read")
+    func failedSectionsFirstFailsTheFirstRead() async throws {
+        let probe = ProbeList(ids(0...2), grouped: true)
+        probe.holdViews()
+        probe.holdCount()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        list.startInitialLoad()
+        let locked = BridgeError.Diagnostic(
+            category: .database,
+            detail: "locked"
+        )
+        probe.failSections(locked)
+        try await Wait.until { list.initialLoadError != nil }
+
+        probe.releaseCount()
+        probe.releaseViews()
+        try await Wait.until { list.count != nil && list.row(at: 0) != nil }
+
+        #expect(list.initialLoadError == DisplayError(locked))
         list.cancel()
     }
 }

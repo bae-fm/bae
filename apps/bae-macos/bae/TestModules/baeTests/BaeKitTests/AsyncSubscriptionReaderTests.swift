@@ -65,4 +65,40 @@ struct AsyncSubscriptionReaderTests {
 
         try await Wait.until { errors.all.count == 1 && pendingWork == nil }
     }
+
+    @Test("a subscription that opens after its reader closed ends at once")
+    func cancelsASourceThatOpensAfterTheOwnerDisappears() async throws {
+        let values = PullQueue<String>(
+            line: line,
+            arguments: .nothing,
+            registered: false,
+            owesFirstAnswer: true
+        )
+        let ended = CallLog<String>()
+        let reader = AsyncSubscriptionReader<String>()
+        reader.open(
+            counting: line.unanswered,
+            { [line] in
+                try await line.read("subscribe") {
+                    values.madeByCallsAnswer()
+                    return PulledValues(
+                        read: { try await values.next() },
+                        cancel: {
+                            values.cancel()
+                            ended.record("cancel")
+                        }
+                    )
+                }
+            },
+            onError: { Issue.record($0) }
+        )
+        try await Wait.until { line.owed == 1 }
+
+        reader.close()
+        #expect(line.handOnNext())
+        // Ending the subscription cancels it, and so does its release.
+        try await Wait.until { !ended.all.isEmpty && pendingWork == nil }
+        #expect(line.openReads.isEmpty)
+        #expect(reader.value == nil)
+    }
 }
