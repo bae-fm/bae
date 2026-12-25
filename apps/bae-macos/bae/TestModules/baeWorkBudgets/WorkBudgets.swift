@@ -363,6 +363,15 @@ enum Interaction: Hashable, Sendable {
     case hideSearchByEscape
     /// A click on the search field whose results are hidden shows them.
     case showSearchByClick
+    /// Command-click on a track the search found picks it.
+    case pickSearchTrack
+    /// Shift-click on a track the search found picks the tracks to it.
+    case extendSearchPicks
+    /// *Add to queue* in a picked search track's menu adds the picked tracks.
+    case addSearchPicksToQueue
+    /// The answer for the field's text replaces the results among which the
+    /// person picked one.
+    case answerSearchAfterPick
     /// A click on an album the search found opens it in the grid.
     case openSearchAlbum
     /// A click on an album the search found while Import shows opens it in

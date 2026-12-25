@@ -194,6 +194,109 @@ extension SearchInteractionTests {
         }
     }
 
+    @Test(
+        "Command-click and Shift-click pick tracks that the menu adds to the queue"
+    )
+    func commandAndShiftPickTracksThatTheMenuActsOn() async throws {
+        let query = Self.tracksQuery
+        let tracks = Self.foundTracks
+        try await SearchFixture.open(
+            results: [query: .fake(tracks: tracks)]
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+            }
+
+            // The picks are outside the key focus scope: in the active app,
+            // `NSEvent.modifierFlags` reports the Mac's own keyboard instead
+            // of the click's keys.
+            let first = try middle(ofResult: tracks[0].display.title, in: run)
+            let overPick = try await run.overBudget(.pickSearchTrack) {
+                try run.queuedClick(at: first, modifiers: .command)
+            }
+            let last = try middle(ofResult: tracks[2].display.title, in: run)
+            let overExtend = try await run.overBudget(.extendSearchPicks) {
+                try run.queuedClick(at: last, modifiers: .shift)
+            }
+            #expect(showsResults(for: query, in: run))
+
+            try await run.withKeyFocus {
+                let overAdd = try await run.overBudget(
+                    .addSearchPicksToQueue
+                ) {
+                    try run.rightClick(at: last)
+                    try await run.chooseInMenu("Add to queue")
+                }
+
+                let list = BridgeTrackList.search(query: query)
+                let ids = tracks.map(\.trackId)
+                #expect(
+                    line.calls.all.filter {
+                        $0.name == "trackIdsBetween"
+                            || $0.name == "addPickedToQueue"
+                    } == [
+                        .init(
+                            "trackIdsBetween",
+                            "\(list), \(ids[0]), \(ids[2])"
+                        ),
+                        .init("addPickedToQueue", "\(list), \(ids.sorted())"),
+                    ]
+                )
+                #expect(showsResults(for: query, in: run))
+                #expect(searchCalls(line) == callsForQuery(query))
+                let over = overPick + overExtend + overAdd
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Results that arrive after a pick replace the ones shown")
+    func anAnswerUpdatesTheCardWhileAResultIsPicked() async throws {
+        let (query, typed) = ("Album 0", "0")
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                try run.type(typed)
+                await clock.untilSleeps(begun: 2)
+                try await run.settled("the search to wait for the pause")
+            }
+
+            let track = try middle(ofResult: SearchFixture.farTrack, in: run)
+            try run.queuedClick(at: track, modifiers: .command)
+            try await run.settled("the field to lose the keyboard") {
+                !run.isEditingText
+            }
+            let over = try await run.overBudget(
+                .answerSearchAfterPick,
+                settling: "the results of \(query + typed) to show",
+                until: { showsResults(for: query + typed, in: run) }
+            ) {
+                clock.advance(by: .milliseconds(300))
+            }
+
+            try expectFarAlbumResults(run)
+            #expect(
+                searchCalls(line)
+                    == callsForQuery(query)
+                    + [.init("librarySearch.setQuery", query + typed)]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("OK in the alert of a failed Add to queue leaves the card open")
     func pressInAnAlertLeavesTheCard() async throws {
         let query = Self.tracksQuery

@@ -138,6 +138,7 @@ extension WorkBudgets {
         focusSearchWithResultsExceptions,
         showSearchByClickExceptions,
         typeFailingSearchExceptions,
+        answerSearchAfterPickExceptions,
         replaceSearchWithSpaceExceptions,
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,

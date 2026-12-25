@@ -32,6 +32,19 @@ extension WorkBudgets {
             )
         ]
     )
+    static let answerSearchAfterPickExceptions = exceptions(
+        of: .answerSearchAfterPick,
+        [
+            (
+                "the card draws its rows while it measures and shows the new results",
+                [
+                    "ContentSizedScrollView": [.body: 2],
+                    "MacLibraryRowButton": [.body: 2],
+                    "MacSearchCard": [.body: 2],
+                ]
+            )
+        ]
+    )
     static let replaceSearchWithSpaceExceptions = exceptions(
         of: .replaceSearchWithSpace,
         [

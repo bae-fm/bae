@@ -276,9 +276,20 @@
             let lists = pages.value.map {
                 $0.page.trackList.trackGroups.flatMap(\.tracks).map(\.id)
             }
-            guard let ids = lists.first(where: { $0.contains(targetId) }),
-                let target = ids.firstIndex(of: targetId)
+            guard let ids = lists.first(where: { $0.contains(targetId) })
             else { return [] }
+            return Self.trackIds(in: ids, from: anchorId, to: targetId)
+        }
+
+        /// The ids of a list's tracks `ids` from `anchorId` to `targetId`,
+        /// or `targetId` alone for an anchor the list lacks, and none for a
+        /// target it lacks.
+        static func trackIds(
+            in ids: [String],
+            from anchorId: String,
+            to targetId: String
+        ) -> [String] {
+            guard let target = ids.firstIndex(of: targetId) else { return [] }
             guard let anchor = ids.firstIndex(of: anchorId) else {
                 return [targetId]
             }

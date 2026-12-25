@@ -370,8 +370,8 @@
             }
         }
 
-        /// The tracks of a release's page from `anchorId` to `targetId`, as
-        /// a shift-click picks them.
+        /// The tracks of a release's page or of a search's results from
+        /// `anchorId` to `targetId`, as a shift-click picks them.
         fileprivate func trackIds(
             in list: BridgeTrackList,
             from anchorId: String,
@@ -381,12 +381,21 @@
                 "trackIdsBetween",
                 "\(list), \(anchorId), \(targetId)"
             ) {
-                guard case .release = list, let albumArea else {
-                    preconditionFailure(
-                        "The test supplied no \(list) to pick tracks in."
+                if case .release = list, let albumArea {
+                    return albumArea.trackIds(from: anchorId, to: targetId)
+                }
+                if case .search(let query) = list,
+                    let results = searchResults[query]
+                {
+                    return FakeAlbums.trackIds(
+                        in: results.tracks.map(\.track.trackId),
+                        from: anchorId,
+                        to: targetId
                     )
                 }
-                return albumArea.trackIds(from: anchorId, to: targetId)
+                preconditionFailure(
+                    "The test supplied no \(list) to pick tracks in."
+                )
             }
         }
     }
