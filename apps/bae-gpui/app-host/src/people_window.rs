@@ -3,6 +3,7 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use bae_gpui::MainWindow;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::{GpuiWindowTheme, ThemeSize},
@@ -31,9 +32,9 @@ use bae_gpui_services::{
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement,
-    IntoElement, Modifiers, ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
-    WindowHandle,
+    div, point, px, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, ParentElement, Pixels, Point, Render, Size, Styled, TestAppContext,
+    Window, WindowHandle,
 };
 use serde_json::Value;
 
@@ -42,9 +43,8 @@ use crate::{
     test_strings,
 };
 
-/// The window's size, at a scale of one.
-pub const WIDTH: f32 = 800.;
-pub const HEIGHT: f32 = 600.;
+/// The window's size, at a scale of one: the size the main window opens at.
+pub const SIZE: Size<Pixels> = MainWindow::DEFAULT_SIZE;
 /// The room above the view, which Back takes while there is somewhere to go back to.
 const HEADING: f32 = 40.;
 
@@ -246,7 +246,7 @@ impl PeopleWindow {
         cx.run_until_parked();
         let window = opening.await.unwrap();
         let mut input = HarnessWindow::new(window.into(), cx);
-        input.resize(size(px(WIDTH), px(HEIGHT)));
+        input.resize(SIZE);
         input.scale(1.);
         input.visual.update(|window, _| window.activate_window());
         let test = Self {

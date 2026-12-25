@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::BridgeArtistSummary;
 use bae_gpui_work_budgets::resize_person_list;
 use gpui::{px, size, TestAppContext};
 
-use crate::people_window::{artists, Listed, PeopleWindow, HEIGHT, WIDTH};
+use crate::people_window::{artists, Listed, PeopleWindow, SIZE};
 
 #[gpui::test]
 async fn browse_list_body(cx: &mut TestAppContext) {
@@ -18,7 +18,7 @@ async fn browse_list_body(cx: &mut TestAppContext) {
     window.counter.take();
 
     for step in 1..=STEPS {
-        window.input.resize(size(px(WIDTH), px(HEIGHT - 5. * step as f32)));
+        window.input.resize(size(SIZE.width, SIZE.height - px(5. * step as f32)));
         window.settle();
     }
 

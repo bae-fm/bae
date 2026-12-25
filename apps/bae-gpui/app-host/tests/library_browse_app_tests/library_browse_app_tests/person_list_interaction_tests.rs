@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeArtistSummary, BridgeComposerSummary};
 use bae_gpui_work_budgets::{clear_person_pick, pick_person_in_list};
 use gpui::{point, px, TestAppContext};
 
-use crate::people_window::{artists, composers, Listed, PeopleWindow, HEIGHT, WIDTH};
+use crate::people_window::{artists, composers, Listed, PeopleWindow, SIZE};
 
 fn listed() -> Listed {
     Listed { artists: artists(5), composers: composers(5), ..Default::default() }
@@ -51,8 +51,10 @@ async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
     assert_eq!(window.painted("Page of"), ["Page of artist-2"]);
     assert!(window.painted("Artists").is_empty());
     // The person's page draws its own card, so the view gives it the whole pane beside the list.
+    // The pane ends with the Library's column, which is 1240 points wide in the middle of the
+    // wider window.
     let page = window.input.visual.debug_bounds("picked-page").expect("the page is painted");
-    assert_eq!(page.bottom_right(), point(px(WIDTH), px(HEIGHT)));
+    assert_eq!(page.bottom_right(), point((SIZE.width + px(1240.)) / 2., SIZE.height));
 }
 
 #[gpui::test]

@@ -1,5 +1,6 @@
 //! A list keeps its scroll while it is out of view, and reports the rows it has in view.
 
+use bae_gpui::MainWindow;
 use bae_gpui_bae_kit::{
     theme::ThemeSpace, BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSummary,
     BridgeError, BridgeErrorCategory, BridgeSortDirection,
@@ -8,7 +9,7 @@ use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_work_budgets::{retry_person_list, scroll_person_list};
 use gpui::{px, Pixels, TestAppContext};
 
-use crate::people_window::{artists, composers, picture, Listed, PeopleWindow, HEIGHT};
+use crate::people_window::{artists, composers, picture, Listed, PeopleWindow, SIZE};
 
 const PICTURE: &str = "fetch_library_image_bytes";
 
@@ -142,9 +143,11 @@ async fn each_mode_keeps_its_own_offset(cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_report_covers_a_clipped_last_row(cx: &mut TestAppContext) {
     let mut window = PeopleWindow::open(listed(), cx).await;
+    // The least height cuts the last row off below its name.
+    window.input.resize(MainWindow::MIN_SIZE);
     window.show::<BridgeArtistSummary>();
     // The column ends the card's inset above the window's bottom.
-    let bottom = HEIGHT - 40. - f32::from(ThemeSpace::SECTION);
+    let bottom = f32::from(MainWindow::MIN_SIZE.height) - 40. - f32::from(ThemeSpace::SECTION);
     let (first, last) = *window.reports().last().expect("the list reported its rows");
     let top_of_last = f32::from(ThemeSpace::INLINE) + last as f32 * PeopleWindow::row_height();
 
@@ -162,7 +165,7 @@ async fn before_the_answer_the_list_reports_the_rows_that_cover_it(cx: &mut Test
     window.mount::<BridgeArtistSummary>();
     window.wait_for_read();
 
-    let height = HEIGHT - 40. - f32::from(ThemeSpace::SECTION);
+    let height = f32::from(SIZE.height) - 40. - f32::from(ThemeSpace::SECTION);
     let rows = (height / PeopleWindow::row_height()).ceil() as usize;
     assert_eq!(window.reports(), [(0, rows)]);
     assert!(window.painted("Artist ").is_empty());
@@ -197,7 +200,10 @@ async fn a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive(cx: &mut TestA
 async fn a_reversed_sort_does_not_follow_the_top_row(cx: &mut TestAppContext) {
     // A list a little taller than the view, so that one window has every person in either
     // order.
-    let height = HEIGHT - 40. - f32::from(ThemeSpace::SECTION) - f32::from(ThemeSpace::INLINE);
+    let height = f32::from(SIZE.height)
+        - 40.
+        - f32::from(ThemeSpace::SECTION)
+        - f32::from(ThemeSpace::INLINE);
     let count = (height / PeopleWindow::row_height()).ceil() as usize;
     let listed = Listed { artists: artists(count), ..Default::default() };
     let mut window = PeopleWindow::open(listed, cx).await;
