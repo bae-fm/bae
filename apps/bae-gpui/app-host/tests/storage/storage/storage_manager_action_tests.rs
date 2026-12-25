@@ -1,4 +1,3 @@
-use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeError, BridgeReleaseStorageAction, BridgeStorageSelection,
 };
@@ -58,15 +57,6 @@ fn pinned(releases: &[usize]) -> BridgeStorageSelection {
     selection
 }
 
-/// The names of the lines the open menu offers, from the top.
-fn menu_lines(input: &mut HarnessWindow) -> Vec<String> {
-    let nodes = input.read_in_order();
-    let lines = nodes.iter().filter(|node| {
-        node["aria"]["role"].as_str().is_some_and(|role| role.starts_with("MenuItem"))
-    });
-    lines.map(|node| node["aria"]["label"].as_str().expect("a line has a name").into()).collect()
-}
-
 #[gpui::test]
 async fn unpins_several_releases(_cx: &mut TestAppContext) {
     let mut stage = with_two_pinned().await;
@@ -113,13 +103,13 @@ async fn an_early_right_click_keeps_the_selection(_cx: &mut TestAppContext) {
         WindowStage::right_click(input, at);
         input.visual.run_until_parked();
         assert_eq!(WindowStage::drawn_selected_rows(input), [2, 4]);
-        assert_eq!(menu_lines(input), ["Inspect"]);
+        assert_eq!(input.menu_lines(), ["Inspect"]);
         input.accessible_node("ProgressIndicator", "Loading");
         storage.selection_read().owe(Ok(pinned(&[3, 5])));
     });
 
     assert_eq!(stage.selected_rows(), [2, 4]);
-    assert!(menu_lines(&mut stage.window.input).iter().any(|line| line == "Unpin"));
+    assert!(stage.window.input.menu_lines().iter().any(|line| line == "Unpin"));
     stage.choose("Ask to unpin several releases", "Unpin", 1);
     stage.window.input.accessible_node("AlertDialog", "Unpin 2 releases?");
     stage.finish();

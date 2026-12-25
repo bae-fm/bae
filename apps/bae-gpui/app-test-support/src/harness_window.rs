@@ -72,6 +72,18 @@ impl HarnessWindow {
         serde_json::from_str(&json).expect("GPUI reports valid accessibility JSON")
     }
 
+    /// The names of the lines the open menus offer, from the top. The window's accessibility
+    /// tree is active.
+    pub fn menu_lines(&mut self) -> Vec<String> {
+        let nodes = self.read_in_order();
+        let lines = nodes.iter().filter(|node| {
+            node["aria"]["role"].as_str().is_some_and(|role| role.starts_with("MenuItem"))
+        });
+        lines
+            .map(|node| node["aria"]["label"].as_str().expect("a line has a name").into())
+            .collect()
+    }
+
     /// The node with the keyboard. The window's accessibility tree is active.
     pub fn focused_node(&mut self) -> Value {
         let mut tree = self.tree();

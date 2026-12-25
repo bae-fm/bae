@@ -123,13 +123,7 @@ async fn each_draft_command_runs_only_its_own_action(_cx: &mut TestAppContext) {
     editor.press("Open the Metadata menu", METADATA);
     editor.window.input.activate_accessibility();
     editor.window.app.settle().unwrap();
-    let nodes = editor.window.input.read_in_order().into_iter();
-    let lines: Vec<String> = nodes
-        .filter(|node| {
-            node["aria"]["role"].as_str().is_some_and(|role| role.starts_with("MenuItem"))
-        })
-        .map(|node| node["aria"]["label"].as_str().expect("a line has a name").to_owned())
-        .collect();
+    let lines = editor.window.input.menu_lines();
     assert_eq!(lines, ["Reset to file metadata", "Clear metadata"]);
     editor.press("Pick the reset", "menu-line-0");
     editor.press_answering("Accept the question", "alert-answer-0", 1);
