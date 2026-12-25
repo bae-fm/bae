@@ -236,6 +236,26 @@ async fn a_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAp
     fixture.finish();
 }
 
+#[gpui::test]
+async fn a_width_change_before_a_new_order_gives_no_place_back(_cx: &mut TestAppContext) {
+    const ON_TOP: &str = "album-card-album-3-";
+    let mut fixture = GridFixture::open(Albums::flat(61)).await;
+    fixture.resize(NARROW, SHORT);
+    // The first card stays on top, and the new order lists it last.
+    fixture.scroll(40.);
+    fixture.ask_to_sort(BridgeSortDirection::Ascending);
+    // The grid starts to wait for the new order's rows, and then takes a width
+    // of the same columns.
+    fixture.resize_to_first_draw(NARROW);
+    fixture.resize_to_first_draw(NARROWER);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    let top = fixture.top_of(ON_TOP);
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(ON_TOP), top);
+    fixture.finish();
+}
+
 /// As [`left_at_end`], with the first album, whose card is far above the view,
 /// open.
 async fn left_at_end_with_an_album_open() -> (GridFixture, Left) {

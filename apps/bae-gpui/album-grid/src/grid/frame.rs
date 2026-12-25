@@ -480,7 +480,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     ) -> (Option<MeasuredDetail>, Option<Wanted>) {
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
         let resized = self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
-        self.width_unsettled |= resized;
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -501,8 +500,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .as_ref()
             .is_some_and(|(listed, _)| listed.change_from(drawn) == BridgeAlbumGridChange::Order)
         {
-            self.stopped_short_of = None;
+            self.forget_stop();
         }
+        self.width_unsettled |= resized;
         if let (true, Some(order), Some(frame)) = (resized, &order, &self.frame) {
             let rows = next.as_ref().map_or(&frame.rows, |(_, rows)| rows).clone();
             self.width_changes(order, &rows, cx);
