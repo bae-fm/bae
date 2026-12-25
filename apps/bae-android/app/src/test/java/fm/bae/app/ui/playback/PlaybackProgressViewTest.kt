@@ -54,7 +54,7 @@ class PlaybackProgressViewTest {
         val view = laidOutView()
         view.setPosition(SeekBarState(0.20, clock(20_000), clock(240_000), seekable = true))
 
-        touch(view, MotionEvent.ACTION_DOWN, 0.7)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.7)
         view.setPosition(SeekBarState(0.30, clock(30_000), clock(240_000), seekable = true))
 
         assertEquals(0.7, view.seekLine.fraction, 1e-6)
@@ -66,9 +66,9 @@ class PlaybackProgressViewTest {
         val view = attachedView()
         view.follow(line(10_000))
 
-        touch(view, MotionEvent.ACTION_DOWN, 0.3)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.3)
         assertEquals("0:30", view.leadingTextView.text.toString())
-        touch(view, MotionEvent.ACTION_MOVE, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_MOVE, 0.75)
         assertEquals("1:15", view.leadingTextView.text.toString())
 
         view.follow(line(11_000, moving = true))
@@ -76,7 +76,7 @@ class PlaybackProgressViewTest {
         assertEquals("1:15", view.leadingTextView.text.toString())
         assertEquals(0.75, view.seekLine.fraction, 1e-6)
 
-        touch(view, MotionEvent.ACTION_UP, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.75)
         assertEquals("1:15", view.leadingTextView.text.toString())
         assertEquals(0.75, view.seekLine.fraction, 1e-6)
 
@@ -91,9 +91,9 @@ class PlaybackProgressViewTest {
         val ratios = mutableListOf<Double>()
         view.onSeekRatio = { ratio -> ratios += ratio }
 
-        touch(view, MotionEvent.ACTION_DOWN, 0.5)
-        touch(view, MotionEvent.ACTION_MOVE, 0.625)
-        touch(view, MotionEvent.ACTION_UP, 0.625)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.5)
+        view.seekLine.touch(MotionEvent.ACTION_MOVE, 0.625)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.625)
 
         assertEquals(1, ratios.size)
         assertEquals(0.625, ratios.single(), 1e-6)
@@ -242,8 +242,8 @@ class PlaybackProgressViewTest {
         val ratios = mutableListOf<Double>()
         view.follow(line(10_000, moving = true), onSeekRatio = { ratios += it })
 
-        touch(view, MotionEvent.ACTION_DOWN, 0.75)
-        touch(view, MotionEvent.ACTION_UP, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.75)
 
         assertEquals(listOf(0.75), ratios.map { Math.round(it * 1000) / 1000.0 })
         assertEquals("1:15", view.leadingTextView.text.toString())
@@ -265,10 +265,10 @@ class PlaybackProgressViewTest {
     fun aSecondDropOutlastsTheFirstSeeksLine() {
         val view = attachedView()
         view.follow(line(10_000))
-        touch(view, MotionEvent.ACTION_DOWN, 0.5)
-        touch(view, MotionEvent.ACTION_UP, 0.5)
-        touch(view, MotionEvent.ACTION_DOWN, 0.75)
-        touch(view, MotionEvent.ACTION_UP, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.5)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.5)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.75)
 
         view.follow(line(50_000, seeks = 1))
         assertEquals("1:15", view.leadingTextView.text.toString())
@@ -283,8 +283,8 @@ class PlaybackProgressViewTest {
         val view = attachedView()
         view.follow(line(10_000))
 
-        touch(view, MotionEvent.ACTION_DOWN, 0.75)
-        touch(view, MotionEvent.ACTION_UP, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_DOWN, 0.75)
+        view.seekLine.touch(MotionEvent.ACTION_UP, 0.75)
         view.follow(null)
         assertEquals("", view.leadingTextView.text.toString())
 
@@ -370,20 +370,6 @@ class PlaybackProgressViewTest {
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-    }
-
-    /** A touch of [action] on the seek line, [fraction] of the way along its track. */
-    private fun touch(
-        view: PlaybackProgressView,
-        action: Int,
-        fraction: Double,
-    ) {
-        val line = view.seekLine
-        val x = line.paddingLeft + fraction * (line.width - line.paddingLeft - line.paddingRight)
-        val now = SystemClock.uptimeMillis()
-        val event = MotionEvent.obtain(now, now, action, x.toFloat(), line.height / 2f, 0)
-        line.dispatchTouchEvent(event)
-        event.recycle()
     }
 
     /** The clock of [ms]. */

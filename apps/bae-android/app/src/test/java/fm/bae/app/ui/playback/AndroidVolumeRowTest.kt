@@ -1,10 +1,8 @@
 package fm.bae.app.ui.playback
 
 import android.app.Application
-import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -85,11 +83,11 @@ class AndroidVolumeRowTest {
             }
         }
         compose.waitForIdle()
-        val line = checkNotNull(seekLineIn(root)) { "the volume row draws a seek line" }
+        val line = only<SeekLineView>(root)
 
         compose.runOnUiThread {
-            touch(line, MotionEvent.ACTION_DOWN, 0.3)
-            touch(line, MotionEvent.ACTION_UP, 0.3)
+            line.touch(MotionEvent.ACTION_DOWN, 0.3)
+            line.touch(MotionEvent.ACTION_UP, 0.3)
         }
         compose.waitForIdle()
         assertEquals(listOf(0.3f), sets.map { Math.round(it * 100) / 100f })
@@ -99,24 +97,4 @@ class AndroidVolumeRowTest {
         compose.waitForIdle()
         assertEquals("the stored level shows once the call that sets it returns", 0.7, line.fraction, 0.01)
     }
-
-    /** A touch of [action] on [line], [fraction] of the way along its track. */
-    private fun touch(
-        line: SeekLineView,
-        action: Int,
-        fraction: Double,
-    ) {
-        val x = line.paddingLeft + fraction * (line.width - line.paddingLeft - line.paddingRight)
-        val now = SystemClock.uptimeMillis()
-        val event = MotionEvent.obtain(now, now, action, x.toFloat(), line.height / 2f, 0)
-        line.dispatchTouchEvent(event)
-        event.recycle()
-    }
-
-    private fun seekLineIn(view: View): SeekLineView? =
-        when (view) {
-            is SeekLineView -> view
-            is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { seekLineIn(view.getChildAt(it)) }
-            else -> null
-        }
 }
