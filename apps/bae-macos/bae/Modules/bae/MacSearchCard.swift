@@ -14,6 +14,9 @@ struct MacSearchCard: View {
 
     private static let width: CGFloat = 440
 
+    @Environment(\.locale)
+    private var locale
+
     let results: SearchResults
     let onSelectAlbum: (String) -> Void
     let onSelectTrack: (BridgeListedTrack) -> Void
@@ -65,7 +68,7 @@ struct MacSearchCard: View {
                 MacLibraryRowButton(
                     picture: album.cover,
                     title: album.title,
-                    subtitle: albumSubtitle(album),
+                    subtitle: album.subtitle(locale: locale),
                     action: { onSelectAlbum(album.id) }
                 )
             }
@@ -145,13 +148,24 @@ struct MacSearchCard: View {
             ForEach(items, id: id) { row($0) }
         }
     }
+}
 
-    private func albumSubtitle(_ album: AlbumSearchResult) -> String {
-        if let year = album.year {
-            "\(album.artistLine.text) (\(PressingText.year(year)))"
+extension AlbumSearchResult {
+    /// The album's artists, with its year, if it has one, set off as
+    /// `locale`'s language does.
+    func subtitle(locale: Locale) -> String {
+        if let year {
+            String(
+                format: localizedCoreString(
+                    "ui.search.album_artists_year",
+                    locale: locale
+                ),
+                artistLine.text,
+                PressingText.year(year, locale: locale)
+            )
         }
         else {
-            album.artistLine.text
+            artistLine.text
         }
     }
 }
