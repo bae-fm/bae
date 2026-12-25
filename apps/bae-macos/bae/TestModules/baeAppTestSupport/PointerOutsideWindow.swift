@@ -1,15 +1,23 @@
 import AppKit
 
-/// A test's window, which answers that the pointer is outside it. After each
-/// update SwiftUI asks the window where the pointer is and hovers the view
-/// under it, with no event that `PersonInputDrop` could stop, so the pointer
-/// of the Mac that runs the tests would hover a test's views whenever it
-/// rests where the virtual display lies. A test hovers a view through the
+/// A test's window, which answers that the pointer is outside it, and takes a
+/// new size with no animation.
+///
+/// After each update SwiftUI asks the window where the pointer is and hovers
+/// the view under it, with no event that `PersonInputDrop` could stop, so the
+/// pointer of the Mac that runs the tests would hover a test's views whenever
+/// it rests where the virtual display lies. A test hovers a view through the
 /// view's own tracking, as it sends its own clicks, and sets `pointer` to the
 /// point it hovers, which the window then answers.
+///
+/// AppKit animates a zoom in as many steps as the Mac has time for, and the
+/// views lay out again at each step, so the work a test counts would follow
+/// the Mac's load.
 class PointerOutsideWindow: NSWindow {
     /// Where the window answers that the pointer is, in its coordinates.
     var pointer = NSPoint(x: -1, y: -1)
 
     override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
+
+    override func animationResizeTime(_: NSRect) -> TimeInterval { 0 }
 }

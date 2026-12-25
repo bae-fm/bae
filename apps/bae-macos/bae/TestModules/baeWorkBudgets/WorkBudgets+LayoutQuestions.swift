@@ -384,9 +384,9 @@ extension WorkBudgets {
         // window of its own.
         .openSettingsFromPersonMenu: 49,
         .leaveSearchField: 0,
-        // The window grows to the display's size, and each part of it lays
-        // out again.
-        .zoomFromTitleBar: 2526,
+        // The window takes the display's size in one step
+        // (`PointerOutsideWindow`), and each part of it lays out again.
+        .zoomFromTitleBar: 138,
         .openActivityPanel: 366,
         .toggleQueueFromViewMenu: 82,
         .fullWidthFromViewMenu: 66,
