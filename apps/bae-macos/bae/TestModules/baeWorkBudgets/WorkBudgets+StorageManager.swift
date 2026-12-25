@@ -4,6 +4,9 @@ import BaeKitViews
 enum StorageManagerInteraction: Hashable, Sendable {
     /// A click on a release's row selects it and shows it in the inspector.
     case selectRelease
+    /// A click on another release's row moves the selection and the
+    /// inspector to it.
+    case selectAnotherRelease
     /// Down moves the selection to the next release.
     case selectNextRelease
     /// A click on a file in the inspector selects it and shows its details
@@ -56,6 +59,10 @@ enum StorageManagerInteraction: Hashable, Sendable {
     /// With no library open, presses on the toolbar's off controls and
     /// typing at its off field do nothing.
     case pressOffToolbar
+    /// Clicks and a right click that come before core answers for the
+    /// selection open a row's menu, which takes its actions from core's
+    /// answer.
+    case openRowMenuWhileCoreReads
     /// Move to cloud in a row's menu asks before it moves the release.
     case askToMoveToCloud
     /// Move to cloud on the question moves the release.
@@ -137,6 +144,12 @@ extension WorkBudgets {
             turns: 4,
             reason:
                 "the window lays out as the selection changes, as core answers for it, and as the inspector opens the release and shows its files"
+        ),
+        TurnException(
+            interaction: .storageManager(.selectAnotherRelease),
+            turns: 4,
+            reason:
+                "the window lays out as the selection changes, as core answers for it, and as the inspector moves to the release and its files"
         ),
         TurnException(
             interaction: .storageManager(.selectNextRelease),
@@ -311,6 +324,30 @@ extension WorkBudgets {
                     (
                         "the inspector draws again as the file is selected and as the file's read answers",
                         ["StorageContentsInspector": [.body: 2]]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.openRowMenuWhileCoreReads),
+                [
+                    (
+                        "the two clicks change the selection twice: the window, its toolbar, the list and its table take each change",
+                        [
+                            "MacIconButton": [.body: 2],
+                            "MacSegmentedControl": [.body: 2],
+                            "MacStorageWindow": [.body: 2],
+                            "StorageListTable": [.body: 2],
+                            "StorageReleaseList": [.body: 2],
+                        ]
+                    )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.selectAnotherRelease),
+                [
+                    (
+                        "the inspector takes the clicked release, empties its pane of the last one, and builds the release's contents as its read answers",
+                        ["StorageContentsInspector": [.body: 3]]
                     )
                 ]
             ),

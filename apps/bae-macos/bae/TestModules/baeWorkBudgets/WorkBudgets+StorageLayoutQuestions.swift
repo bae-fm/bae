@@ -15,6 +15,7 @@ extension WorkBudgets {
         // that a new list runs neither the window nor its toolbar, and their
         // layouts add up to 36 questions to each Storage Manager case.
         .storageManager(.selectRelease): 164,
+        .storageManager(.selectAnotherRelease): 75,
         .storageManager(.selectNextRelease): 75,
         .storageManager(.selectFile): 63,
         .storageManager(.selectNextFile): 47,
@@ -36,6 +37,7 @@ extension WorkBudgets {
         .storageManager(.takeOutRelease): 75,
         .storageManager(.deselectReleases): 14,
         .storageManager(.selectAll): 14,
+        .storageManager(.openRowMenuWhileCoreReads): 0,
         .storageManager(.showInspector): 117,
         .storageManager(.hideInspector): 86,
         .storageManager(.pressOffToolbar): 0,

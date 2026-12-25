@@ -90,6 +90,134 @@ struct StorageManagerSelectionTests {
         }
     }
 
+    @Test("The window opens with no release selected")
+    func aWindowOpensWithNothingSelected() async throws {
+        try await StorageManagerFixture.open { run, table in
+            #expect(table.selectedRowIndexes.isEmpty)
+            #expect(Self.lastSelection(run) == "[]")
+            let asksForOne = try run.lists("Select a release")
+            #expect(asksForOne)
+        }
+    }
+
+    @Test("Command-A selects each release of the list")
+    func commandASelectsTheWholeList() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled("the first release to be selected") {
+                    table.selectedRowIndexes == [0]
+                }
+                let over = try await run.overBudget(
+                    .storageManager(.selectAll),
+                    settling: "the releases to be selected",
+                    until: { table.selectedRowIndexes == [0, 1, 2, 3] }
+                ) {
+                    try run.key(.a, modifiers: .command)
+                }
+                #expect(
+                    Self.lastSelection(run)
+                        == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A click on the selected release ends the range core is reading")
+    func aClickOnTheSelectedReleaseEndsTheRangeOnItsWay() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled("the first release to be selected") {
+                    table.selectedRowIndexes == [0]
+                }
+                run.app.line.hold(call: "storageIdsBetween")
+                try HostedInput.click(row: 2, in: table, modifiers: .shift)
+                try await run.settled()
+
+                let over = try await run.overBudget(
+                    .storageManager(.selectRelease),
+                    settling: "the first release to be selected alone",
+                    until: { table.selectedRowIndexes == [0] }
+                ) {
+                    try HostedInput.click(row: 0, in: table)
+                    // AppKit selects a clicked row of several selected ones
+                    // alone only once no second click can follow.
+                    try await Wait.until(
+                        "AppKit to select the clicked row",
+                        notices: [
+                            Wait.Notice(
+                                NSTableView.selectionDidChangeNotification,
+                                of: table
+                            )
+                        ]
+                    ) {
+                        table.selectedRowIndexes == [0]
+                    }
+                }
+                try #require(
+                    run.app.line.handOnHeld(call: "storageIdsBetween")
+                )
+                try await run.settled()
+                #expect(table.selectedRowIndexes == [0])
+                #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+                #expect(run.calls("storageIdsBetween").count == 1)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A menu takes no actions from an answer about an earlier selection")
+    func selectionAnswerForRowsNoLongerSelectedOffersNoAction() async throws {
+        try await StorageManagerFixture.open(inspectorPresented: false) {
+            run,
+            table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                let line = run.app.line
+                /// Waits for the app to ask core about `ids`, whose answer
+                /// waits in the fake.
+                func asked(_ ids: String) async throws {
+                    try await Wait.untilIdle(
+                        before: ContinuousClock.now.advanced(by: .seconds(5)),
+                        file: #filePath,
+                        line: #line
+                    ) {
+                        Self.lastSelection(run) == ids
+                    }
+                }
+                let over = try await run.overBudget(
+                    .storageManager(.openRowMenuWhileCoreReads),
+                    settling: "the menu to offer the release's actions",
+                    until: { OpenMenu.line("Move to cloud") != nil }
+                ) {
+                    // The cloud release, then the one on this Mac, whose menu
+                    // opens before core answers for either.
+                    try HostedInput.click(row: 1, in: table)
+                    try await asked("[\"rel-row-2\"]")
+                    try HostedInput.click(row: 0, in: table)
+                    try await asked("[\"rel-row-1\"]")
+                    try run.rightClick(row: 0, in: table)
+                    try #require(line.handOnNext())
+                    try await Wait.untilIdle(
+                        before: ContinuousClock.now.advanced(by: .seconds(5)),
+                        file: #filePath,
+                        line: #line
+                    ) {
+                        line.onTheirWay == 0
+                    }
+                    #expect(OpenMenu.line("Inspect") != nil)
+                    #expect(OpenMenu.line("Pin") == nil)
+                    #expect(OpenMenu.line("Move to cloud") == nil)
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     /// More releases than the table shows at once, in the list's order.
     static let longList = (1...200)
         .map { index in

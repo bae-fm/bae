@@ -44,6 +44,10 @@
         private let line: OwedAnswers
         private let fixture: FakeStorageFixture
         private let uploadQueueReads = CallLog<FakeStorageUploadQueueRead>()
+        /// The releases the library holds now.
+        private let currentRows: Recorded<[BridgeStorageRow]>
+        private let listReads = CallLog<ListRead>()
+        private let selectionReads = CallLog<FakeStorageSelectionRead>()
         /// The upload queue's value now.
         private let currentUploadQueue: Recorded<BridgeUploadQueueRun?>
         private let downloadQueueReads = CallLog<FakeStorageDownloadQueueRead>()
@@ -65,10 +69,36 @@
         init(line: OwedAnswers, fixture: FakeStorageFixture) {
             self.line = line
             self.fixture = fixture
+            currentRows = Recorded(fixture.rows)
             currentUploadQueue = Recorded(fixture.uploadQueue)
         }
 
         // MARK: The list
+
+        /// A window of the list the app opened, with what it reads.
+        private struct ListRead: Sendable {
+            let sort: BridgeStorageSort
+            let filter: BridgeStorageFilter
+            let search: String
+            let view: FakeTransfersListView
+        }
+
+        #if os(macOS)
+            /// The library's releases change to `rows`: each open read of the
+            /// list owes its new answer.
+            public func deliverRows(_ rows: [BridgeStorageRow]) {
+                currentRows.change { $0 = rows }
+                for read in listReads.all {
+                    read.view.oweRows(
+                        .storage(
+                            rows: shown(read.sort, read.filter, read.search)
+                        )
+                    )
+                }
+                changeList()
+                for read in selectionReads.all { read.listChanged() }
+            }
+        #endif
 
         func listView(
             sort: BridgeStorageSort,
@@ -77,13 +107,22 @@
             first: UInt64,
             last: UInt64
         ) -> FakeTransfersListView {
-            FakeTransfersListView(
+            let view = FakeTransfersListView(
                 line: line,
                 arguments: .of("storage \(sort) \(filter) \(search)"),
                 rows: .storage(rows: shown(sort, filter, search)),
                 first: first,
                 last: last
             )
+            listReads.record(
+                ListRead(
+                    sort: sort,
+                    filter: filter,
+                    search: search,
+                    view: view
+                )
+            )
+            return view
         }
 
         func listCount(
@@ -149,7 +188,7 @@
             _ search: String
         ) -> [BridgeStorageRow] {
             let needle = search.lowercased()
-            return fixture.rows
+            return currentRows.value
                 .filter { row in
                     Self.admits(filter, row)
                         && (needle.isEmpty
@@ -256,9 +295,11 @@
             filter: BridgeStorageFilter,
             search: String
         ) -> FakeStorageSelectionRead {
-            FakeStorageSelectionRead(line: line) { asked in
+            let read = FakeStorageSelectionRead(line: line) { asked in
                 self.answer(for: asked, filter, search)
             }
+            selectionReads.record(read)
+            return read
         }
 
         /// Core's answer for `asked`: the releases the list holds among
@@ -453,13 +494,18 @@
     }
 
     /// The releases of the selection the list holds, from now on: it answers
-    /// the empty selection at first, and each selection `setSelected` names.
+    /// each selection `setSelected` names. A read pulled before any is named
+    /// answers the empty selection first, and one named before the first pull
+    /// is the first it answers, as core's live query does.
     final class FakeStorageSelectionRead: StorageSelectionSubscription,
         @unchecked Sendable
     {
         private let line: OwedAnswers
         private let values: PullQueue<BridgeStorageSelection>
         private let answer: @Sendable ([String]) -> BridgeStorageSelection
+        /// The selection the read answers for; nil before the app named one or
+        /// pulled.
+        private let asked = Recorded<[String]?>(nil)
 
         init(
             line: OwedAnswers,
@@ -473,7 +519,6 @@
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(answer([]))
             super.init(noHandle: StorageSelectionSubscription.NoHandle())
         }
 
@@ -486,11 +531,28 @@
                 "storageSelection.setSelected",
                 String(reflecting: selected.sorted())
             )
-            values.owe(answer(selected))
+            asked.change { asked in
+                asked = selected
+                values.owe(answer(selected))
+            }
+        }
+
+        /// The list's releases changed: the read answers for the selection
+        /// it was last asked about.
+        func listChanged() {
+            asked.change { asked in
+                if let asked { values.owe(answer(asked)) }
+            }
         }
 
         override func next() async throws -> BridgeStorageSelection {
-            try await values.next()
+            asked.change { asked in
+                if asked == nil {
+                    asked = []
+                    values.owe(answer([]))
+                }
+            }
+            return try await values.next()
         }
 
         override func cancel() async throws {

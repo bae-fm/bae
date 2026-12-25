@@ -1209,6 +1209,12 @@ reason = "The Mac closes the restore sheet when another file waits, and the Wind
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_picks_the_release_its_row_drew",
+]
+reason = "A Windows and Linux row's press picks the release the row drew, and the Mac table keeps no release with a drawn row: its press reads the release the list has at that position."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::shift_f10_opens_the_picked_rows_menu",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_after_select_all_opens_the_menu_of_the_first_row_in_view",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::the_menu_key_opens_the_picked_rows_menu",
@@ -4071,6 +4077,15 @@ reason = "One GPUI test moves the selection down and then up."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::commandASelectsTheWholeList",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::control_a_selects_the_whole_list",
+]
+reason = "Command-A selects all on the Mac, and Ctrl+A on Windows and Linux."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/OpenedFolderTests.swift::folderOnTheWelcomeIsReported",
 ]
 gpui = [
@@ -4776,25 +4791,10 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::a_copied_chip_pastes_as_the_chip",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::marked_text_is_stored_once_it_is_accepted",
     "apps/bae-gpui/app-host/tests/settings/settings/save_name_field_tests.rs::the_newest_waiting_pattern_replaces_an_older_one",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_click_on_the_selected_release_ends_the_range_on_its_way",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_arrow_moves_one_release_for_each_answered_read",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_shift_arrow_extends_one_release_for_each_answered_read",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_of_a_row_drops_the_arrow_that_waits",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_press_picks_the_release_its_row_drew",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_scroll_drops_the_arrow_on_its_way",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_search_keeps_the_inspector_on_a_release_it_still_lists",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_shift_arrow_selects_the_range_its_own_read_answered",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_window_opens_with_nothing_selected",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_after_inspect_moves_from_the_inspected_release",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_arrow_with_the_picked_release_gone_picks_the_first_in_view",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::an_up_arrow_after_select_all_moves_from_the_start_of_the_selection",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_sort_drops_the_arrow_on_its_way",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_sort_keeps_the_inspector_on_its_release_and_file",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::control_a_selects_the_whole_list",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::select_all_drops_the_arrow_on_its_way",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::selection_answer_for_rows_no_longer_selected_offers_no_action",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/library_view/delete_album_interaction_tests.rs::deleting_the_open_albums_only_release_keeps_the_way_back",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",

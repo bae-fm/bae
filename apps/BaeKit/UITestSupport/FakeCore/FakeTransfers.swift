@@ -301,17 +301,18 @@
                 top: UInt64,
                 upward: Bool
             ) async throws -> BridgeStorageListRelease? {
-                try await line.call(
+                let ids = storage.ids(
+                    sort: sort,
+                    filter: filter,
+                    search: search
+                )
+                return try await line.call(
                     "storageReleaseBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(top), \(upward)"
                 ) {
                     storage.releaseBeside(
                         releaseIds,
-                        in: storage.ids(
-                            sort: sort,
-                            filter: filter,
-                            search: search
-                        ),
+                        in: ids,
                         top: top,
                         upward: upward
                     )
@@ -327,17 +328,18 @@
                 top: UInt64,
                 upward: Bool
             ) async throws -> BridgeStorageListExtension? {
-                try await line.call(
+                let ids = storage.ids(
+                    sort: sort,
+                    filter: filter,
+                    search: search
+                )
+                return try await line.call(
                     "storageExtendBeside",
                     "\(sort), \(filter), \(search), \(releaseIds), \(anchor ?? "no anchor"), \(top), \(upward)"
                 ) {
                     storage.extendBeside(
                         releaseIds,
-                        in: storage.ids(
-                            sort: sort,
-                            filter: filter,
-                            search: search
-                        ),
+                        in: ids,
                         anchor: anchor,
                         top: top,
                         upward: upward

@@ -218,4 +218,310 @@ extension StorageManagerSelectionTests {
             }
         }
     }
+
+    /// Core's answer to where an arrow key goes, which a test holds until it
+    /// hands it on.
+    private static let beside = "storageReleaseBeside"
+    /// Core's answer to each Shift arrow press, held the same way.
+    private static let extending = "storageExtendBeside"
+
+    /// A release that sorts above the fixture's four.
+    private static let rowOnTop = PreviewData.storageRow(
+        index: 9,
+        title: "Album 00",
+        artist: "Artist 09",
+        status: .onOneDevice,
+        actions: [.upload]
+    )
+
+    /// Opens the Storage manager over `rows`, clicks the row `row`, and runs
+    /// `body` with the keys going to the table and that release selected.
+    private static func picking(
+        _ row: Int,
+        of rows: [BridgeStorageRow] = StorageManagerFixture.rows,
+        _ body: (HarnessWindow, StorageTable) async throws -> Void
+    ) async throws {
+        try await StorageManagerFixture.open(rows: rows) { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: row, in: table)
+                try await run.settled("the release to be selected") {
+                    table.selectedRowIndexes == [row]
+                }
+                try await body(run, table)
+            }
+        }
+    }
+
+    @Test("A held arrow key moves one release for each answer of core")
+    func aHeldArrowMovesOneReleaseForEachAnsweredRead() async throws {
+        try await Self.picking(0) { run, table in
+            run.app.line.hold(call: Self.beside)
+            for _ in 0..<3 { try run.key(.downArrow) }
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "the second release to be selected",
+                until: { table.selectedRowIndexes == [1] }
+            ) {
+                try #require(run.app.line.handOnHeld(call: Self.beside))
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            try #require(run.app.line.handOnHeld(call: Self.beside))
+            try await run.settled("the third release to be selected") {
+                table.selectedRowIndexes == [2]
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(run.calls(Self.beside).count == 2)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A held Shift arrow extends one release for each answer of core")
+    func aHeldShiftArrowExtendsOneReleaseForEachAnsweredRead() async throws {
+        try await Self.picking(0) { run, table in
+            run.app.line.hold(call: Self.extending)
+            for _ in 0..<3 {
+                try run.key(.downArrow, modifiers: .shift)
+            }
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .storageManager(.extendSelectionByArrow),
+                settling: "the range to grow",
+                until: { table.selectedRowIndexes == [0, 1] }
+            ) {
+                try #require(run.app.line.handOnHeld(call: Self.extending))
+            }
+            try #require(run.app.line.handOnHeld(call: Self.extending))
+            try await run.settled("the range to grow again") {
+                table.selectedRowIndexes == [0, 1, 2]
+            }
+            #expect(
+                Self.lastSelection(run)
+                    == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
+            )
+            #expect(run.calls(Self.extending).count == 2)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A click on a row drops the arrow press that waits")
+    func aPressOfARowDropsTheArrowThatWaits() async throws {
+        try await Self.picking(0) { run, table in
+            run.app.line.hold(call: Self.beside)
+            try run.key(.downArrow)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .storageManager(.selectAnotherRelease),
+                settling: "the clicked release to be selected",
+                until: { table.selectedRowIndexes == [2] }
+            ) {
+                try HostedInput.click(row: 2, in: table)
+            }
+            try #require(run.app.line.handOnHeld(call: Self.beside))
+            try await run.settled()
+            #expect(table.selectedRowIndexes == [2])
+            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(run.calls(Self.beside).count == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A scroll drops the arrow press that core is reading")
+    func aScrollDropsTheArrowOnItsWay() async throws {
+        try await Self.picking(1, of: Self.longList) { run, table in
+            run.app.line.hold(call: Self.beside)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            let top = table.visibleRect.minY
+            let middle = table.convert(
+                NSPoint(x: table.visibleRect.midX, y: table.visibleRect.midY),
+                to: nil
+            )
+            try HostedInput.sendScroll(
+                CGSize(width: 0, height: 140),
+                at: middle,
+                in: run.window
+            )
+            try await run.settled("the list to scroll") {
+                table.visibleRect.minY > top
+            }
+            let scrolled = table.visibleRect.minY
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "core's answer to be taken",
+                until: { true }
+            ) {
+                try #require(run.app.line.handOnHeld(call: Self.beside))
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(table.visibleRect.minY == scrolled)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A Shift arrow selects the range core read with the release it picks")
+    func aShiftArrowSelectsTheRangeItsOwnReadAnswered() async throws {
+        try await Self.picking(0) { run, table in
+            try run.key(.downArrow, modifiers: .shift)
+            try await run.settled("the range to grow") {
+                table.selectedRowIndexes == [0, 1]
+            }
+            run.app.line.hold(call: Self.extending)
+            try run.key(.downArrow, modifiers: .shift)
+            try await run.settled()
+            // The release the press picks leaves the list before core answers.
+            var rows = StorageManagerFixture.rows
+            rows.remove(at: 2)
+            run.app.handle.fakeTransfers.storage.deliverRows(rows)
+            try await run.settled("the release to leave the list") {
+                table.numberOfRows == 3
+            }
+
+            let over = try await run.overBudget(
+                .storageManager(.extendSelectionByArrow),
+                settling: "core's answer to be taken",
+                until: { true }
+            ) {
+                try #require(run.app.line.handOnHeld(call: Self.extending))
+            }
+            #expect(
+                Self.lastSelection(run)
+                    == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
+            )
+            #expect(table.selectedRowIndexes == [0, 1])
+            #expect(run.calls(Self.extending).count == 2)
+            #expect(run.calls(Self.beside).isEmpty)
+            #expect(run.calls("storageIdsBetween").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Down after Inspect moves from the inspected release")
+    func anArrowAfterInspectMovesFromTheInspectedRelease() async throws {
+        try await Self.picking(0) { run, table in
+            try HostedInput.click(row: 2, in: table, modifiers: .command)
+            try await run.settled("the second release to join the selection") {
+                table.selectedRowIndexes == [0, 2]
+            }
+            try run.rightClick(row: 0, in: table)
+            try await run.chooseInMenu("Inspect")
+            try await run.settled("the inspected release to be selected") {
+                table.selectedRowIndexes == [0]
+            }
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "the next release to be selected",
+                until: { table.selectedRowIndexes == [1] }
+            ) {
+                try run.key(.downArrow)
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The key comes before the table draws the release that arrived above
+    /// the picked one.
+    @Test("Down moves from the picked release when a release arrives above it")
+    func anArrowMovesFromThePickedReleaseWhenARowArrivesAboveIt()
+        async throws
+    {
+        try await Self.picking(1) { run, table in
+            // Core answers the key after the table has drawn the arrival,
+            // whose work is no part of the key's.
+            run.app.line.hold(call: Self.beside)
+            run.app.handle.fakeTransfers.storage.deliverRows(
+                [Self.rowOnTop] + StorageManagerFixture.rows
+            )
+            try run.key(.downArrow)
+            try await run.settled("the release to arrive on top") {
+                table.numberOfRows == 5 && table.selectedRowIndexes == [2]
+            }
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "the third release to be selected",
+                until: { table.selectedRowIndexes == [3] }
+            ) {
+                try #require(run.app.line.handOnHeld(call: Self.beside))
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Down picks the first release in view once the picked one is gone")
+    func anArrowWithThePickedReleaseGonePicksTheFirstInView() async throws {
+        try await Self.picking(1) { run, table in
+            var rows = StorageManagerFixture.rows
+            rows.remove(at: 1)
+            run.app.handle.fakeTransfers.storage.deliverRows(rows)
+            try await run.settled("the picked release to leave the list") {
+                table.numberOfRows == 3 && table.selectedRowIndexes.isEmpty
+            }
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "the first release to be selected",
+                until: { table.selectedRowIndexes == [0] }
+            ) {
+                try run.key(.downArrow)
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Up after Select All picks the first release")
+    func anUpArrowAfterSelectAllMovesFromTheStartOfTheSelection() async throws {
+        try await Self.picking(2) { run, table in
+            try run.key(.a, modifiers: .command)
+            try await run.settled("the releases to be selected") {
+                table.selectedRowIndexes == [0, 1, 2, 3]
+            }
+
+            let over = try await run.overBudget(
+                .storageManager(.selectNextRelease),
+                settling: "the first release to be selected",
+                until: { table.selectedRowIndexes == [0] }
+            ) {
+                try run.key(.upArrow)
+            }
+            #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Select All drops the arrow press that core is reading")
+    func selectAllDropsTheArrowOnItsWay() async throws {
+        try await Self.picking(1) { run, table in
+            run.app.line.hold(call: Self.beside)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .storageManager(.selectAll),
+                settling: "the releases to be selected",
+                until: { table.selectedRowIndexes == [0, 1, 2, 3] }
+            ) {
+                try run.key(.a, modifiers: .command)
+            }
+            try #require(run.app.line.handOnHeld(call: Self.beside))
+            try await run.settled()
+            #expect(table.selectedRowIndexes == [0, 1, 2, 3])
+            #expect(
+                Self.lastSelection(run)
+                    == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
 }
