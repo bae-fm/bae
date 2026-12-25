@@ -80,3 +80,9 @@ fn credit_line_summary() {
 fn empty_field_has_no_summary() {
     assert_eq!(ArtistAssignmentsSummary::new(None, &strings_in("en-US")), None);
 }
+
+#[test]
+fn a_field_that_names_no_artist_has_no_summary() {
+    let field = BridgeArtistField { standing: BridgePeopleStanding::Library, credits: Vec::new() };
+    assert_eq!(ArtistAssignmentsSummary::new(Some(&field), &strings_in("en-US")), None);
+}
