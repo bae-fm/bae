@@ -212,7 +212,8 @@ extension QueueTableTests {
     }
 
     /// A row removed while a move waits for core leaves at once, and stays
-    /// away once its removal returns, while the move is still out.
+    /// away once its removal returns, while the move is still out. A row the
+    /// list had not read at the drop stays a placeholder beside it.
     @MainActor
     @Test("a row removed during a move stays away", AppHost.foreground)
     func aRowRemovedDuringAMoveStaysAway() async throws {
@@ -220,10 +221,16 @@ extension QueueTableTests {
         let recorder = MotionRecorder()
         let commands = UnansweredCount()
         let items = Array(PreviewData.queueEntries.prefix(4))
-        let lane = Lane(items)
+        let context = Lane(items)
+        context.unread = [3]
         try await AppHostedWindow.with(
-            LaneTable(lane: lane, calls: calls, recorder: recorder)
-                .environment(\.commandCount, commands),
+            LaneTable(
+                lane: Lane([]),
+                context: context,
+                calls: calls,
+                recorder: recorder
+            )
+            .environment(\.commandCount, commands),
             in: .stores,
             size: Self.size
         ) { _, host in
@@ -239,33 +246,41 @@ extension QueueTableTests {
             try await SnapshotTestSupport.settle(host)
             let before = try Self.bodies(recorder)
 
-            // The third entry's row, under the heading and the two moved rows.
+            // The third entry's row, between the moved rows and the unread one.
             try removeFromQueue(row: 3, of: table, in: host)
             try await Wait.until { !calls.removals.all.isEmpty }
             #expect(calls.removals.all == [items[2].id])
             try await SnapshotTestSupport.settle(host)
-            let left = [items[1].id, items[0].id, items[3].id]
+            let left = [items[1].id, items[0].id]
             #expect(table.numberOfRows == 4)
-            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
+            #expect(try Self.shownEntries(of: table, rows: 1...2) == left)
+            #expect(Self.isPlaceholder(table, row: 3))
 
-            // Core's rows arrive without the entry, and the removal returns.
-            lane.items = [items[1], items[0], items[3]]
+            // The list reads the fourth entry, then core's rows arrive without
+            // the third, and the removal returns.
+            context.unread = []
+            try await SnapshotTestSupport.settle(host)
+            context.items = [items[1], items[0], items[3]]
             try await SnapshotTestSupport.settle(host)
             await calls.removalWrites.open()
             // The move's command is the one still out.
             try await Wait.until { commands.value == 1 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
-            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
+            #expect(try Self.shownEntries(of: table, rows: 1...2) == left)
+            #expect(Self.isPlaceholder(table, row: 3))
+            // The table removes the row on its own layer: no row's body runs
+            // again, and no heading's.
+            #expect(try Self.bodies(recorder) == before)
 
             await calls.reorderWrites.open()
             try await Wait.until { commands.value == 0 }
             try await SnapshotTestSupport.settle(host)
             #expect(table.numberOfRows == 4)
-            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
-            // The table removes the row on its own layer: no row's body runs
-            // again, and no heading's.
-            #expect(try Self.bodies(recorder) == before)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3)
+                    == context.items.map(\.id)
+            )
         }
     }
 

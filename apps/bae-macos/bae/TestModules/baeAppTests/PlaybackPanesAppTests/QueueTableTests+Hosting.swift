@@ -281,6 +281,16 @@ extension QueueTableTests {
         }
     }
 
+    /// Whether `table` draws its row at `row` as an unread entry's placeholder.
+    @MainActor
+    static func isPlaceholder(_ table: NSTableView, row: Int) -> Bool {
+        let cell =
+            table.view(atColumn: 0, row: row, makeIfNecessary: false)
+            as? QueueRowCell
+        guard case .entry(_, nil)? = cell?.shown?.content else { return false }
+        return true
+    }
+
     /// A drag of a queue row that the table's drop destination reads.
     @MainActor
     static func queueDrag(payload: String, at location: NSPoint) -> FakeDrag {

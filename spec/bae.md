@@ -8349,10 +8349,11 @@ say *Could not read your library* there, with *Details*, and Android shows the
 read's error, until a later read succeeds.
 
 The queue screens keep a row dragged to a new place there until its move
-returns. On Windows and Linux the part keeps its other rows too as the drop
-left them, so the dragged row shows once: a change that playback or another
-client makes in the meantime shows when the move returns, a row the person
-removes leaves at once, and a part that empties shows no rows. While a move of
+returns. On a Mac, Windows and Linux the part keeps its other rows too as the
+drop left them, so the dragged row shows once: a change that playback or another
+client makes in the meantime shows when the move returns, and a row the person
+removes leaves at once. On Windows and Linux a part that empties shows no
+rows. While a move of
 an Up next row is out, Up next there takes no dropped tracks and shows no line
 for them, since its rows may differ from the stored ones. When the dragged row
 has left the part before the drop, the queue on a Mac, the iPhone, Windows and

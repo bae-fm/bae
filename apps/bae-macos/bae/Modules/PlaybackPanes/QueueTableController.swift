@@ -23,8 +23,9 @@ private struct DraggedEntry {
 /// A drop whose write has not returned: its lane's rows as the drop left them,
 /// without the entries removed since, which the table shows until then.
 private struct HeldMove {
-    /// The dragged entry, which the moved row shows.
-    let entry: BridgeQueueEntry
+    /// The rows' entries by id: those the lane had read at the drop, and the
+    /// dragged one.
+    let entries: [String: BridgeQueueEntry]
     var rows: [QueueTableRow]
 }
 
@@ -123,9 +124,12 @@ final class QueueTableController: NSObject {
                     .entry(lane.id, source: $0, id: lane.itemAt($0)?.id)
                 }
         }
-        return rows.filter { row in
-            !(row.entryId.map { removing.contains($0) } ?? false)
-        }
+        return rows.filter { !isRemoving($0) }
+    }
+
+    /// Whether `row` shows an entry whose removal has not returned.
+    private func isRemoving(_ row: QueueTableRow) -> Bool {
+        row.entryId.map { removing.contains($0) } ?? false
     }
 
     private func makeRows() -> (rows: [QueueTableRow], layout: QueueTableLayout)
@@ -169,7 +173,11 @@ final class QueueTableController: NSObject {
             table.reloadData()
             return
         }
-        let difference = new.difference(from: old) { $0.stands(for: $1) }
+        // A removed entry's row stands for no other, so the table removes it
+        // and not an unread row beside it.
+        let difference = new.difference(from: old) {
+            !isRemoving($0) && !isRemoving($1) && $0.stands(for: $1)
+        }
         followDraggedRow(through: difference, from: oldLayout)
         guard !difference.isEmpty else {
             refreshVisibleRows()
@@ -181,11 +189,9 @@ final class QueueTableController: NSObject {
         for case .remove(let offset, let row, _) in difference.removals
             .reversed()
         {
-            var gone = false
-            if case .entry(_, _, let id?) = row { gone = removing.contains(id) }
             table.removeRows(
                 at: [offset],
-                withAnimation: gone ? [.slideUp, .effectFade] : []
+                withAnimation: isRemoving(row) ? [.slideUp, .effectFade] : []
             )
         }
         for case .insert(let offset, _, _) in difference.insertions {
@@ -253,7 +259,7 @@ final class QueueTableController: NSObject {
                 atColumn: 0,
                 row: index,
                 makeIfNecessary: false
-            ) as? QueueRowCell, !isHeld(cell) {
+            ) as? QueueRowCell {
                 if configure(cell, row: rows[index]),
                     rows[index].hasMeasuredHeight
                 {
@@ -264,16 +270,6 @@ final class QueueTableController: NSObject {
         if !heights.isEmpty {
             table.noteHeightOfRows(withIndexesChanged: heights)
         }
-    }
-
-    /// Whether `cell` stays as it is drawn: it shows an entry of a lane whose
-    /// drop has not returned, and the lane's new order has another entry at
-    /// that row's place.
-    private func isHeld(_ cell: QueueRowCell) -> Bool {
-        guard case .entry(let lane, .some)? = cell.shown?.content else {
-            return false
-        }
-        return held[lane] != nil
     }
 
     /// Removes the entry from the rows at once, with the table's removal
@@ -399,16 +395,16 @@ extension QueueTableController {
         }
     }
 
-    /// The entry that `lane`'s row at `source` shows: the row of a held
-    /// reorder shows the entry the reorder kept, which the lane may not have
-    /// read.
+    /// The entry that `lane`'s row at `source` shows. A held reorder's rows
+    /// show the drop's entries, whatever the lane has at `source` since, and a
+    /// row the lane had not read by then stays a placeholder.
     private func item(
         of lane: QueueLane,
         at source: Int,
         id: String?
     ) -> BridgeQueueEntry? {
-        if let moved = held[lane.id]?.entry, moved.id == id {
-            return moved
+        if let move = held[lane.id] {
+            return id.flatMap { move.entries[$0] }
         }
         return lane.itemAt(source)
     }
@@ -621,6 +617,8 @@ extension QueueTableController {
     ) {
         let id = dragged.lane
         let range = lane.start..<lane.start + lane.count
+        var entries = readEntries(of: id)
+        entries[dragged.item.id] = dragged.item
         if let index = dragged.index,
             rows[lane.start + index].entryId == dragged.item.id,
             case .entry(_, let source, _) = rows[lane.start + index]
@@ -632,7 +630,7 @@ extension QueueTableController {
                 at: lane.start + to
             )
             self.dragged?.index = to
-            held[id] = HeldMove(entry: dragged.item, rows: Array(rows[range]))
+            held[id] = HeldMove(entries: entries, rows: Array(rows[range]))
             // The row moves to where it will stay: the table plays the move.
             table.moveRow(at: lane.start + index, to: lane.start + to)
             refreshVisibleRows()
@@ -647,9 +645,18 @@ extension QueueTableController {
                 .entry(id, source: at, id: dragged.item.id),
                 at: at
             )
-            held[id] = HeldMove(entry: dragged.item, rows: moved)
+            held[id] = HeldMove(entries: entries, rows: moved)
             reconcile()
         }
+    }
+
+    /// The entries the `id` lane has read, by id.
+    private func readEntries(
+        of id: BridgeQueueLane
+    ) -> [String: BridgeQueueEntry] {
+        guard let lane = lane(id) else { return [:] }
+        let read = (0..<lane.count).compactMap { lane.itemAt($0) }
+        return Dictionary(uniqueKeysWithValues: read.map { ($0.id, $0) })
     }
 
     /// The write of the drop that holds `id`'s rows returned: the lane shows
