@@ -419,7 +419,7 @@ final class AlbumGridViewport {
     /// The grid goes on to another list with the slot on top: a place that the
     /// columns stopped short of was in the list it leaves.
     func leavesList() {
-        state.keep(state.anchor ?? topSlot())
+        state.keep(held)
     }
 
     /// The grid draws another list: the anchor is on what `shows` names,
