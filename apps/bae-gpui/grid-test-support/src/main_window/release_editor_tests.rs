@@ -28,7 +28,7 @@ fn opens_on(library: &mut FakeLibrary) {
 }
 
 #[gpui::test]
-async fn closes_edit_release(_cx: &mut TestAppContext) {
+async fn closed_edit_release_shows_the_page(_cx: &mut TestAppContext) {
     let mut app = open(opens_on).await;
     open_release_editor(&mut app);
 

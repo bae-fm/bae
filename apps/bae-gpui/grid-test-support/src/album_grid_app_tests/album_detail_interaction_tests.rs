@@ -124,14 +124,18 @@ async fn detail_on_top_stays_there(past: f32) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppContext) {
-    detail_on_top_stays_there(20.).await;
-}
+mod a_detail_on_top_stays_there_as_the_columns_change {
+    use super::*;
 
-#[gpui::test]
-async fn a_detail_far_past_the_top_stays_there_as_the_columns_change(_cx: &mut TestAppContext) {
-    detail_on_top_stays_there(60.).await;
+    #[gpui::test]
+    async fn just_past_its_top(_cx: &mut TestAppContext) {
+        detail_on_top_stays_there(20.).await;
+    }
+
+    #[gpui::test]
+    async fn far_past_its_top(_cx: &mut TestAppContext) {
+        detail_on_top_stays_there(60.).await;
+    }
 }
 
 /// The grid over `albums` in a view tall enough to show a detail under the
@@ -207,41 +211,29 @@ fn assert_detail_stays(
     assert_detail_under(fixture, card);
 }
 
-/// The added album puts the last card at a position the drawn rows don't have.
-#[gpui::test]
-async fn the_last_albums_detail_stays_as_its_place_answers_first(_cx: &mut TestAppContext) {
-    const CARD: &str = "album-card-album-7-";
-    let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
-    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
-        fixture.change_place_first(with_an_album_added(7), check);
-    });
-    fixture.finish();
-}
+mod the_last_albums_detail_stays {
+    use super::*;
 
-#[gpui::test]
-async fn the_last_albums_detail_stays_as_the_rows_answer_first(_cx: &mut TestAppContext) {
-    const CARD: &str = "album-card-album-7-";
-    let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
-    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
-        fixture.change_by_steps(with_an_album_added(7), check);
-    });
-    fixture.finish();
-}
+    /// The added album puts the last card at a position the drawn rows don't have.
+    #[gpui::test]
+    async fn as_its_place_answers_first(_cx: &mut TestAppContext) {
+        const CARD: &str = "album-card-album-7-";
+        let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
+        assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+            fixture.change_place_first(with_an_album_added(7), check);
+        });
+        fixture.finish();
+    }
 
-#[gpui::test]
-async fn a_grouped_detail_stays_as_its_place_answers_first(_cx: &mut TestAppContext) {
-    const CARD: &str = "album-card-album-7-artist-2";
-    let mut fixture = open_tall(Albums::grouped(&[3, 4]), 1150.).await;
-    fixture.group_by_artist();
-    fixture.click(CARD);
-    keep_the_first_album_on_top(&mut fixture);
-    let mut added = Albums::grouped(&[3, 4]);
-    added.groups[1].1.insert(1, album(8, "artist-2"));
-    added.flat.insert(4, album(8, "artist-2"));
-    assert_detail_stays(&mut fixture, CARD, |fixture, check| {
-        fixture.change_place_first(added, check);
-    });
-    fixture.finish();
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        const CARD: &str = "album-card-album-7-";
+        let mut fixture = open_under_the_first_album(Albums::flat(7), CARD).await;
+        assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+            fixture.change_by_steps(with_an_album_added(7), check);
+        });
+        fixture.finish();
+    }
 }
 
 /// The last card of the second of two artists' one full row each.
@@ -278,6 +270,22 @@ mod an_album_added_before_the_last_groups_last_card {
     #[gpui::test]
     async fn as_the_place_answers_first(_cx: &mut TestAppContext) {
         detail_follows_the_last_grouped_card(First::Place).await;
+    }
+
+    #[gpui::test]
+    async fn in_the_cards_row_as_the_place_answers_first(_cx: &mut TestAppContext) {
+        const CARD: &str = "album-card-album-7-artist-2";
+        let mut fixture = open_tall(Albums::grouped(&[3, 4]), 1150.).await;
+        fixture.group_by_artist();
+        fixture.click(CARD);
+        keep_the_first_album_on_top(&mut fixture);
+        let mut added = Albums::grouped(&[3, 4]);
+        added.groups[1].1.insert(1, album(8, "artist-2"));
+        added.flat.insert(4, album(8, "artist-2"));
+        assert_detail_stays(&mut fixture, CARD, |fixture, check| {
+            fixture.change_place_first(added, check);
+        });
+        fixture.finish();
     }
 }
 
@@ -367,26 +375,30 @@ async fn the_open_album_leaves_the_loaded_rows(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// A detail on top whose album moves far down the list keeps its old rows
-/// around it until the rows at the album's new place have loaded.
-#[gpui::test]
-async fn a_detail_moves_with_its_rows(_cx: &mut TestAppContext) {
-    detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, false);
-}
+mod a_detail_moves_with_its_rows {
+    use super::*;
 
-/// A failed read of the list that has answered leaves the grid waiting for its
-/// reads to agree, as before the failure.
-#[gpui::test]
-async fn a_detail_moves_with_its_rows_after_a_failed_read_answers(_cx: &mut TestAppContext) {
-    let mut fixture = GridFixture::open(Albums::flat(60)).await;
-    fixture.fail_list_reads();
-    fixture.change(Albums::flat(60));
-    detail_on_top_moves_with_its_rows(fixture, false);
-}
+    /// A detail on top whose album moves far down the list keeps its old rows
+    /// around it until the rows at the album's new place have loaded.
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, false);
+    }
 
-#[gpui::test]
-async fn a_detail_on_top_moves_with_its_rows_as_the_place_answers_first(_cx: &mut TestAppContext) {
-    detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, true);
+    #[gpui::test]
+    async fn as_the_place_answers_first(_cx: &mut TestAppContext) {
+        detail_on_top_moves_with_its_rows(GridFixture::open(Albums::flat(60)).await, true);
+    }
+
+    /// A failed read of the list that has answered leaves the grid waiting for its
+    /// reads to agree, as before the failure.
+    #[gpui::test]
+    async fn after_a_failed_read_answers(_cx: &mut TestAppContext) {
+        let mut fixture = GridFixture::open(Albums::flat(60)).await;
+        fixture.fail_list_reads();
+        fixture.change(Albums::flat(60));
+        detail_on_top_moves_with_its_rows(fixture, false);
+    }
 }
 
 /// `fixture` lists 60 albums.

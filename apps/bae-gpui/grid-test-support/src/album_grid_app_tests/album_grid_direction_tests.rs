@@ -159,13 +159,6 @@ async fn heading_places(direction: TextDirection) -> [Bounds<Pixels>; 3] {
     places
 }
 
-#[gpui::test]
-async fn the_headings_controls_are_at_the_right_in_english(_cx: &mut TestAppContext) {
-    let [heading, name, controls] = heading_places(TextDirection::LeftToRight).await;
-    let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
-    assert_eq!((name.left() - heading.left(), heading.right() - controls.right()), (inset, inset));
-}
-
 mod the_headings_name_is_at_the_right {
     use super::*;
 
@@ -186,6 +179,16 @@ mod the_headings_name_is_at_the_right {
         let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
         assert_eq!(
             (heading.right() - name.right(), controls.left() - heading.left()),
+            (inset, inset)
+        );
+    }
+
+    #[gpui::test]
+    async fn its_controls_at_the_right_in_english(_cx: &mut TestAppContext) {
+        let [heading, name, controls] = heading_places(TextDirection::LeftToRight).await;
+        let inset = ThemeSpace::EDGE + ThemeSpace::COMPACT;
+        assert_eq!(
+            (name.left() - heading.left(), heading.right() - controls.right()),
             (inset, inset)
         );
     }

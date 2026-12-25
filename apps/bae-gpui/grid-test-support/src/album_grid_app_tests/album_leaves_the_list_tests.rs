@@ -115,23 +115,6 @@ async fn album_seven_on_top() -> GridFixture {
     fixture
 }
 
-/// The list's window answers a write before the artists' groups do. The grid
-/// draws at most twice and rests, with the card on top where it was.
-#[gpui::test]
-async fn a_grouped_grid_rests_until_its_groups_answer(_cx: &mut TestAppContext) {
-    let mut fixture = album_seven_on_top().await;
-    let on_top = "album-card-album-7-artist-1";
-    let before = fixture.top_of(on_top);
-    let added = sharing_album_seven(&[100, 1, 2, 3, 4, 5, 6, 7]);
-    fixture.within(WorkBudget::discrete("The list's window answers first"), |fixture| {
-        fixture.change_before_the_groups(added);
-    });
-    assert_eq!(fixture.top_of(on_top), before);
-    fixture.settle();
-    assert_eq!(fixture.top_of(on_top), before);
-    fixture.finish();
-}
-
 /// While the count's read has failed, the grid draws the window's new rows
 /// under the groups it has. Each of the shared album's two cards is still a
 /// card of its own, so the pointer over one of them draws the grid no further.
@@ -282,6 +265,23 @@ mod albums_arrive_above_the_album_on_top {
     #[gpui::test]
     async fn as_the_groups_answer_first(_cx: &mut TestAppContext) {
         eight_albums_arrive_above(First::Groups).await;
+    }
+
+    /// The list's window answers a write before the artists' groups do. The grid
+    /// draws at most twice and rests, with the card on top where it was.
+    #[gpui::test]
+    async fn resting_until_the_groups_answer(_cx: &mut TestAppContext) {
+        let mut fixture = album_seven_on_top().await;
+        let on_top = "album-card-album-7-artist-1";
+        let before = fixture.top_of(on_top);
+        let added = sharing_album_seven(&[100, 1, 2, 3, 4, 5, 6, 7]);
+        fixture.within(WorkBudget::discrete("The list's window answers first"), |fixture| {
+            fixture.change_before_the_groups(added);
+        });
+        assert_eq!(fixture.top_of(on_top), before);
+        fixture.settle();
+        assert_eq!(fixture.top_of(on_top), before);
+        fixture.finish();
     }
 }
 

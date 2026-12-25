@@ -32,32 +32,56 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_closing_details_buttons_are_turned_off(_cx: &mut TestAppContext) {
-    let mut fixture = GridFixture::open(Albums::flat(6)).await;
-    fixture.click("album-card-album-1-");
-    assert!(!fixture.screen_reader_skips("test-detail-close"));
-    fixture.allow_motion();
-    fixture.click_to_first_draw("album-card-album-1-");
-    assert!(fixture.screen_reader_skips("test-detail-close"));
-    fixture.finish();
-}
+mod a_closing_details_buttons_are_turned_off {
+    use super::*;
 
-/// A press on the close button of a detail that closes while another opens
-/// reaches nothing, so the other stays open.
-#[gpui::test]
-async fn a_closing_detail_takes_no_press(_cx: &mut TestAppContext) {
-    let mut fixture = GridFixture::open(Albums::flat(9)).await;
-    // Both rows and either detail are in view.
-    fixture.resize_height(1000.);
-    fixture.click("album-card-album-4-");
-    fixture.allow_motion();
-    fixture.click_to_first_draw("album-card-album-1-");
-    fixture.within(press_budget("Press a closing detail's button"), |fixture| {
-        fixture.click_to_first_draw("test-detail-close-album-4");
-    });
-    assert_eq!(fixture.open_album(), Some("album-1".into()));
-    fixture.finish();
+    #[gpui::test]
+    async fn for_a_screen_reader(_cx: &mut TestAppContext) {
+        let mut fixture = GridFixture::open(Albums::flat(6)).await;
+        fixture.click("album-card-album-1-");
+        assert!(!fixture.screen_reader_skips("test-detail-close"));
+        fixture.allow_motion();
+        fixture.click_to_first_draw("album-card-album-1-");
+        assert!(fixture.screen_reader_skips("test-detail-close"));
+        fixture.finish();
+    }
+
+    /// A press on the close button of a detail that closes while another opens
+    /// reaches nothing, so the other stays open.
+    #[gpui::test]
+    async fn for_a_press(_cx: &mut TestAppContext) {
+        let mut fixture = GridFixture::open(Albums::flat(9)).await;
+        // Both rows and either detail are in view.
+        fixture.resize_height(1000.);
+        fixture.click("album-card-album-4-");
+        fixture.allow_motion();
+        fixture.click_to_first_draw("album-card-album-1-");
+        fixture.within(press_budget("Press a closing detail's button"), |fixture| {
+            fixture.click_to_first_draw("test-detail-close-album-4");
+        });
+        assert_eq!(fixture.open_album(), Some("album-1".into()));
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn for_the_tab_key(_cx: &mut TestAppContext) {
+        let mut fixture = GridFixture::open(Albums::flat(6)).await;
+        fixture.click("album-card-album-1-");
+        fixture.allow_motion();
+        fixture.click_to_first_draw("album-card-album-1-");
+        // Back from the first card: past the closing detail, to the Options button
+        // of the last card.
+        fixture.within(WorkBudget::discrete("Tab past a closing detail"), GridFixture::tab_back);
+        assert!(fixture.bounds("album-detail-closing").is_some());
+        fixture.press_space();
+        fixture.click("menu-line-0");
+        let played = AlbumTargets {
+            album_ids: vec!["album-6".into()],
+            order: AlbumOrder { sort: fixture.sort(), grouping: AlbumGrouping::default() },
+        };
+        assert_eq!(fixture.commands(), [AlbumCardCommand::Play(played)]);
+        fixture.finish();
+    }
 }
 
 /// A detail that opens at the row edge where another still closes takes the
@@ -77,26 +101,6 @@ async fn the_open_detail_takes_a_press_over_a_closing_one(_cx: &mut TestAppConte
         fixture.click_to_first_draw("test-detail-close-album-2");
     });
     assert_eq!(fixture.open_album(), None);
-    fixture.finish();
-}
-
-#[gpui::test]
-async fn tab_passes_over_a_closing_detail(_cx: &mut TestAppContext) {
-    let mut fixture = GridFixture::open(Albums::flat(6)).await;
-    fixture.click("album-card-album-1-");
-    fixture.allow_motion();
-    fixture.click_to_first_draw("album-card-album-1-");
-    // Back from the first card: past the closing detail, to the Options button
-    // of the last card.
-    fixture.within(WorkBudget::discrete("Tab past a closing detail"), GridFixture::tab_back);
-    assert!(fixture.bounds("album-detail-closing").is_some());
-    fixture.press_space();
-    fixture.click("menu-line-0");
-    let played = AlbumTargets {
-        album_ids: vec!["album-6".into()],
-        order: AlbumOrder { sort: fixture.sort(), grouping: AlbumGrouping::default() },
-    };
-    assert_eq!(fixture.commands(), [AlbumCardCommand::Play(played)]);
     fixture.finish();
 }
 

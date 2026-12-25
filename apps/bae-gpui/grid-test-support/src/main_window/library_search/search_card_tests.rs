@@ -220,20 +220,24 @@ async fn expect_late_answer_to_wait(dismiss: impl FnOnce(&mut FakeApp), back: Wo
     app.finish();
 }
 
-#[gpui::test]
-async fn an_answer_after_escape_waits_for_the_field(_cx: &mut TestAppContext) {
-    let escape = |app: &mut FakeApp| {
-        app.counted(dismiss_search(), |app| app.window.shortcut("escape"));
-    };
-    expect_late_answer_to_wait(escape, focus_search_by_click()).await;
-}
+mod late_results_wait_for_the_keyboard {
+    use super::*;
 
-#[gpui::test]
-async fn late_results_wait_for_the_keyboard(_cx: &mut TestAppContext) {
-    let press = |app: &mut FakeApp| {
-        app.counted(dismiss_search_from_field(), |app| click(&mut app.window, IN_MARGIN));
-    };
-    expect_late_answer_to_wait(press, click_back_into_search()).await;
+    #[gpui::test]
+    async fn after_a_click_outside(_cx: &mut TestAppContext) {
+        let press = |app: &mut FakeApp| {
+            app.counted(dismiss_search_from_field(), |app| click(&mut app.window, IN_MARGIN));
+        };
+        expect_late_answer_to_wait(press, click_back_into_search()).await;
+    }
+
+    #[gpui::test]
+    async fn after_escape(_cx: &mut TestAppContext) {
+        let escape = |app: &mut FakeApp| {
+            app.counted(dismiss_search(), |app| app.window.shortcut("escape"));
+        };
+        expect_late_answer_to_wait(escape, focus_search_by_click()).await;
+    }
 }
 
 #[gpui::test]
@@ -374,15 +378,19 @@ async fn card_and_menu(language: &'static str) -> (Bounds<Pixels>, Bounds<Pixels
     painted
 }
 
-#[gpui::test]
-async fn the_search_card_opens_under_its_field_in_english(_cx: &mut TestAppContext) {
-    let (row, menu) = card_and_menu("en-US").await;
-    // The card ends where the field does, a gap before the menu button.
-    assert_eq!(row.right() + ThemeSpace::RELATED, menu.left() - ThemeSpace::GROUP);
-}
+mod the_search_card_opens_under_its_field {
+    use super::*;
 
-#[gpui::test]
-async fn the_search_card_opens_under_its_field_in_hebrew(_cx: &mut TestAppContext) {
-    let (row, menu) = card_and_menu("he").await;
-    assert_eq!(row.left() - ThemeSpace::RELATED, menu.right() + ThemeSpace::GROUP);
+    #[gpui::test]
+    async fn in_english(_cx: &mut TestAppContext) {
+        let (row, menu) = card_and_menu("en-US").await;
+        // The card ends where the field does, a gap before the menu button.
+        assert_eq!(row.right() + ThemeSpace::RELATED, menu.left() - ThemeSpace::GROUP);
+    }
+
+    #[gpui::test]
+    async fn in_hebrew(_cx: &mut TestAppContext) {
+        let (row, menu) = card_and_menu("he").await;
+        assert_eq!(row.left() - ThemeSpace::RELATED, menu.right() + ThemeSpace::GROUP);
+    }
 }

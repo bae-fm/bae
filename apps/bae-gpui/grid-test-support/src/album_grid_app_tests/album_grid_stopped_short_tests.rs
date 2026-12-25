@@ -91,18 +91,37 @@ async fn scroll_after_a_stop_keeps_its_place(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_moved_album_comes_back_where_it_is(_cx: &mut TestAppContext) {
-    let (mut fixture, left) = left_at_end().await;
-    let mut moved = Albums::flat(61);
-    // The first card of the second row of three.
-    let last = moved.flat.remove(60);
-    moved.flat.insert(3, last);
-    fixture.change(moved);
-    fixture.resize(WIDTH, SHORT);
-    assert_eq!(fixture.top_of(LAST), left.last_top);
-    assert!(fixture.scroll_place().0 < left.offset);
-    fixture.finish();
+mod a_moved_album_comes_back_where_it_is {
+    use super::*;
+
+    #[gpui::test]
+    async fn further_up_the_list(_cx: &mut TestAppContext) {
+        let (mut fixture, left) = left_at_end().await;
+        let mut moved = Albums::flat(61);
+        // The first card of the second row of three.
+        let last = moved.flat.remove(60);
+        moved.flat.insert(3, last);
+        fixture.change(moved);
+        fixture.resize(WIDTH, SHORT);
+        assert_eq!(fixture.top_of(LAST), left.last_top);
+        assert!(fixture.scroll_place().0 < left.offset);
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn after_the_rows_stayed_where_they_were(_cx: &mut TestAppContext) {
+        let (mut fixture, left) = left_at_end().await;
+        let top = fixture.top_of(NARROW_TOP);
+        let mut moved = Albums::flat(61);
+        // The first card of the second row of three.
+        let last = moved.flat.remove(60);
+        moved.flat.insert(3, last);
+        fixture.change(moved);
+        assert_eq!(fixture.top_of(NARROW_TOP), top);
+        fixture.resize(WIDTH, SHORT);
+        assert_eq!(fixture.top_of(LAST), left.last_top);
+        fixture.finish();
+    }
 }
 
 #[gpui::test]
@@ -125,23 +144,27 @@ fn the_album_on_top_replaced() -> Albums {
     albums
 }
 
-#[gpui::test]
-async fn the_album_on_top_leaving_keeps_the_place(_cx: &mut TestAppContext) {
-    let (mut fixture, left) = left_at_end().await;
-    fixture.change(the_album_on_top_replaced());
-    fixture.resize(WIDTH, SHORT);
-    left.assert_back(&mut fixture);
-    fixture.finish();
-}
+mod the_album_on_top_leaving_keeps_the_place {
+    use super::*;
 
-#[gpui::test]
-async fn the_album_on_top_leaving_keeps_the_place_as_the_side_pane_moves(_cx: &mut TestAppContext) {
-    let (mut fixture, left) = left_at_end().await;
-    fixture.change(the_album_on_top_replaced());
-    fixture.set_side_pane_open(true);
-    fixture.resize(WIDTH, SHORT);
-    left.assert_back(&mut fixture);
-    fixture.finish();
+    #[gpui::test]
+    async fn as_the_window_widens(_cx: &mut TestAppContext) {
+        let (mut fixture, left) = left_at_end().await;
+        fixture.change(the_album_on_top_replaced());
+        fixture.resize(WIDTH, SHORT);
+        left.assert_back(&mut fixture);
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn as_the_side_pane_moves(_cx: &mut TestAppContext) {
+        let (mut fixture, left) = left_at_end().await;
+        fixture.change(the_album_on_top_replaced());
+        fixture.set_side_pane_open(true);
+        fixture.resize(WIDTH, SHORT);
+        left.assert_back(&mut fixture);
+        fixture.finish();
+    }
 }
 
 #[gpui::test]
@@ -198,21 +221,6 @@ async fn albums_arriving_after_others_left_leave_the_rows_where_they_are(_cx: &m
     fixture.finish();
 }
 
-#[gpui::test]
-async fn an_album_that_moves_leaves_the_rows_where_they_are(_cx: &mut TestAppContext) {
-    let (mut fixture, left) = left_at_end().await;
-    let top = fixture.top_of(NARROW_TOP);
-    let mut moved = Albums::flat(61);
-    // The first card of the second row of three.
-    let last = moved.flat.remove(60);
-    moved.flat.insert(3, last);
-    fixture.change(moved);
-    assert_eq!(fixture.top_of(NARROW_TOP), top);
-    fixture.resize(WIDTH, SHORT);
-    assert_eq!(fixture.top_of(LAST), left.last_top);
-    fixture.finish();
-}
-
 /// The card of the last album of [`grouped_at_end`].
 const LAST_BY_ARTIST: &str = "album-card-album-62-artist-2";
 
@@ -236,30 +244,34 @@ fn gain_an_album_before_the_rows(fixture: &mut GridFixture) {
     fixture.change_before_the_rows(more);
 }
 
-#[gpui::test]
-async fn a_width_change_while_the_grid_waits_keeps_the_place(_cx: &mut TestAppContext) {
-    let (mut fixture, top) = grouped_at_end().await;
-    fixture.resize(NARROW, SHORT);
-    assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));
-    gain_an_album_before_the_rows(&mut fixture);
-    fixture.resize_to_first_draw(NARROWER);
-    fixture.answer_before_any_frame();
-    fixture.settle();
-    fixture.resize(WIDTH, SHORT);
-    assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
-    fixture.finish();
-}
+mod a_width_change_while_the_grid_waits_keeps_the_place {
+    use super::*;
 
-#[gpui::test]
-async fn a_first_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
-    let (mut fixture, top) = grouped_at_end().await;
-    gain_an_album_before_the_rows(&mut fixture);
-    fixture.resize_to_first_draw(NARROW);
-    fixture.answer_before_any_frame();
-    fixture.settle();
-    fixture.resize(WIDTH, SHORT);
-    assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
-    fixture.finish();
+    #[gpui::test]
+    async fn after_an_earlier_width_change(_cx: &mut TestAppContext) {
+        let (mut fixture, top) = grouped_at_end().await;
+        fixture.resize(NARROW, SHORT);
+        assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));
+        gain_an_album_before_the_rows(&mut fixture);
+        fixture.resize_to_first_draw(NARROWER);
+        fixture.answer_before_any_frame();
+        fixture.settle();
+        fixture.resize(WIDTH, SHORT);
+        assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn as_the_first_width_change(_cx: &mut TestAppContext) {
+        let (mut fixture, top) = grouped_at_end().await;
+        gain_an_album_before_the_rows(&mut fixture);
+        fixture.resize_to_first_draw(NARROW);
+        fixture.answer_before_any_frame();
+        fixture.settle();
+        fixture.resize(WIDTH, SHORT);
+        assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
+        fixture.finish();
+    }
 }
 
 #[gpui::test]

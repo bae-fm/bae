@@ -119,25 +119,29 @@ fn a_follow_after_the_last_starts_a_new_read(cx: &mut TestAppContext) {
     places.finish(cx);
 }
 
-#[gpui::test]
-fn an_ended_follow_leaves_the_latest_answer(cx: &mut TestAppContext) {
-    let places = Places::new(cx);
-    places.follow(cx, &["a"]);
-    places.answer(cx, Ok(place(3)));
-    places.follow(cx, &[]);
-    assert_eq!(places.latest(cx, "a"), None);
-    places.finish(cx);
-}
+mod an_ended_follow_leaves_the_latest_answer {
+    use super::*;
 
-#[gpui::test]
-fn a_follow_that_ends_leaves_the_others_answer(cx: &mut TestAppContext) {
-    let places = Places::new(cx);
-    places.follow(cx, &["a", "a"]);
-    places.answer(cx, Ok(place(3)));
-    places.follow(cx, &["a"]);
-    assert_eq!(places.opened.borrow().len(), 1);
-    assert_eq!(places.latest(cx, "a"), Some(Ok(Some(3))));
-    places.finish(cx);
+    #[gpui::test]
+    fn of_an_album_that_nobody_follows(cx: &mut TestAppContext) {
+        let places = Places::new(cx);
+        places.follow(cx, &["a"]);
+        places.answer(cx, Ok(place(3)));
+        places.follow(cx, &[]);
+        assert_eq!(places.latest(cx, "a"), None);
+        places.finish(cx);
+    }
+
+    #[gpui::test]
+    fn of_an_album_that_another_follows(cx: &mut TestAppContext) {
+        let places = Places::new(cx);
+        places.follow(cx, &["a", "a"]);
+        places.answer(cx, Ok(place(3)));
+        places.follow(cx, &["a"]);
+        assert_eq!(places.opened.borrow().len(), 1);
+        assert_eq!(places.latest(cx, "a"), Some(Ok(Some(3))));
+        places.finish(cx);
+    }
 }
 
 #[gpui::test]

@@ -69,7 +69,7 @@ async fn back_from_opened_page_shows_the_grid(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
+async fn picked_artist_in_the_library_shows_their_page(cx: &mut TestAppContext) {
     let people = people_with_albums("artist-2", "Artist 002");
 
     let mut stage = picked(people, LibraryBrowserMode::Artists, "Artist 002", cx).await;
@@ -81,7 +81,7 @@ async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn picked_composer_shows_their_page(cx: &mut TestAppContext) {
+async fn picked_composer_in_the_library_shows_their_page(cx: &mut TestAppContext) {
     let section = section(BridgePersonSectionKind::Works, 3, 3);
     let people = people_with("composer-1", "Composer 001", section, works(3, false));
 

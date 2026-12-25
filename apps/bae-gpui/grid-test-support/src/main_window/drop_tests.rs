@@ -31,22 +31,26 @@ fn drop_folder(app: &mut FakeApp, folder: PathBuf, budget: WorkBudget) {
     });
 }
 
-#[gpui::test]
-async fn a_folder_dropped_on_the_library_goes_to_import_once(_cx: &mut TestAppContext) {
-    let mut app = open(|_| {}).await;
-    let (_directory, folder) = dragged();
-    drop_folder(&mut app, folder, folder_drop_on_library());
-    assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
-    assert!(!paints(&mut app, FIRST_ALBUM));
-    app.finish();
-}
+mod a_folder_dropped_on_the_window_is_added_once {
+    use super::*;
 
-#[gpui::test]
-async fn a_folder_dropped_on_import_reaches_one_part(_cx: &mut TestAppContext) {
-    let mut app = open(|_| {}).await;
-    app.interaction(show_section(), |window| window.click("section-tab-importing"));
-    let (_directory, folder) = dragged();
-    drop_folder(&mut app, folder, folder_drop_on_import());
-    assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
-    app.finish();
+    #[gpui::test]
+    async fn on_the_library(_cx: &mut TestAppContext) {
+        let mut app = open(|_| {}).await;
+        let (_directory, folder) = dragged();
+        drop_folder(&mut app, folder, folder_drop_on_library());
+        assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
+        assert!(!paints(&mut app, FIRST_ALBUM));
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn on_import(_cx: &mut TestAppContext) {
+        let mut app = open(|_| {}).await;
+        app.interaction(show_section(), |window| window.click("section-tab-importing"));
+        let (_directory, folder) = dragged();
+        drop_folder(&mut app, folder, folder_drop_on_import());
+        assert_eq!(app.host.line.call_count("add_watched_folder"), 1);
+        app.finish();
+    }
 }

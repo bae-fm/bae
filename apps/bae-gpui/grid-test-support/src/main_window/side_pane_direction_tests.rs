@@ -22,17 +22,6 @@ fn pane_and_section(fixture: &mut GridFixture) -> (Bounds<Pixels>, Bounds<Pixels
     (bounds(fixture, "side-pane"), bounds(fixture, "other-section"))
 }
 
-#[gpui::test]
-async fn the_side_pane_opens_at_the_right_in_english(_cx: &mut TestAppContext) {
-    let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
-    open_beside_a_panel(&mut fixture);
-    fixture.settle();
-    let (pane, section) = pane_and_section(&mut fixture);
-    assert_eq!((pane.right(), pane.size.width), (px(WIDE.0), SIDE_PANE_WIDTH));
-    assert_eq!((section.left(), section.right()), (px(0.), pane.left()));
-    fixture.finish();
-}
-
 mod the_pane_is_at_the_left {
     use super::*;
 
@@ -62,6 +51,17 @@ mod the_pane_is_at_the_left {
         assert_no_pane(&mut fixture);
         fixture.finish();
     }
+
+    #[gpui::test]
+    async fn at_the_right_in_english(_cx: &mut TestAppContext) {
+        let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
+        open_beside_a_panel(&mut fixture);
+        fixture.settle();
+        let (pane, section) = pane_and_section(&mut fixture);
+        assert_eq!((pane.right(), pane.size.width), (px(WIDE.0), SIDE_PANE_WIDTH));
+        assert_eq!((section.left(), section.right()), (px(0.), pane.left()));
+        fixture.finish();
+    }
 }
 
 /// The window draws no pane, and the section beside it takes the whole window.
@@ -72,44 +72,48 @@ fn assert_no_pane(fixture: &mut GridFixture) {
     assert_eq!((section.left(), section.right()), (px(0.), px(WIDE.0)));
 }
 
-#[gpui::test]
-async fn import_keeps_the_right_edge_while_the_pane_slides(_cx: &mut TestAppContext) {
-    let mut fixture = main_window(WIDE, 60).await;
-    fixture.read_in("he");
-    fixture.show_parts(|parts| parts.other_section_shown = true);
-    fixture.each_motion_frame(|_| {});
-    for opening in [true, false] {
-        toggle(&mut fixture, opening);
-        let lefts = fixture.each_motion_frame(|fixture| {
-            let section = bounds(fixture, "other-section");
-            assert_eq!(section.right(), px(WIDE.0));
-            // A pane that has closed has left the window.
-            let pane_right = match fixture.bounds("side-pane") {
-                Some(pane) => pane.right(),
-                None => px(0.),
-            };
-            assert_eq!(section.left(), pane_right);
-            section.left()
-        });
-        let partway = lefts.iter().any(|left| *left > px(0.) && *left < SIDE_PANE_WIDTH);
-        assert!(partway, "no frame shows the pane partway: {lefts:?}");
-    }
-    fixture.finish();
-}
+mod import_keeps_the_right_edge_while_the_pane_slides {
+    use super::*;
 
-#[gpui::test]
-async fn the_side_pane_slides_in_from_the_left_in_hebrew(_cx: &mut TestAppContext) {
-    let mut fixture = main_window(WIDE, 60).await;
-    fixture.read_in("he");
-    open_beside_a_panel(&mut fixture);
-    // The first frames show the pane's surface alone, then its content.
-    for _ in 0..3 {
-        fixture.frame();
+    #[gpui::test]
+    async fn with_another_section(_cx: &mut TestAppContext) {
+        let mut fixture = main_window(WIDE, 60).await;
+        fixture.read_in("he");
+        fixture.show_parts(|parts| parts.other_section_shown = true);
+        fixture.each_motion_frame(|_| {});
+        for opening in [true, false] {
+            toggle(&mut fixture, opening);
+            let lefts = fixture.each_motion_frame(|fixture| {
+                let section = bounds(fixture, "other-section");
+                assert_eq!(section.right(), px(WIDE.0));
+                // A pane that has closed has left the window.
+                let pane_right = match fixture.bounds("side-pane") {
+                    Some(pane) => pane.right(),
+                    None => px(0.),
+                };
+                assert_eq!(section.left(), pane_right);
+                section.left()
+            });
+            let partway = lefts.iter().any(|left| *left > px(0.) && *left < SIDE_PANE_WIDTH);
+            assert!(partway, "no frame shows the pane partway: {lefts:?}");
+        }
+        fixture.finish();
     }
-    let (pane, section) = pane_and_section(&mut fixture);
-    assert!(pane.left() < px(0.) && pane.right() > px(0.), "{pane:?}");
-    assert_eq!((section.left(), section.right()), (pane.right(), px(WIDE.0)));
-    fixture.finish();
+
+    #[gpui::test]
+    async fn with_the_library(_cx: &mut TestAppContext) {
+        let mut fixture = main_window(WIDE, 60).await;
+        fixture.read_in("he");
+        open_beside_a_panel(&mut fixture);
+        // The first frames show the pane's surface alone, then its content.
+        for _ in 0..3 {
+            fixture.frame();
+        }
+        let (pane, section) = pane_and_section(&mut fixture);
+        assert!(pane.left() < px(0.) && pane.right() > px(0.), "{pane:?}");
+        assert_eq!((section.left(), section.right()), (pane.right(), px(WIDE.0)));
+        fixture.finish();
+    }
 }
 
 /// The first card is at the right of its row. The pane takes the left of the window and gives

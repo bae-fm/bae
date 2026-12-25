@@ -260,7 +260,7 @@ mod every_motion_draws_on_every_display_frame {
 
 /// Only the wide window has a width past the grid's widest column, which the
 /// full-width setting gives the cards.
-mod full_width {
+mod the_columns_cross_inside_the_window {
     use super::*;
 
     async fn crosses(display: Display) {
@@ -277,12 +277,12 @@ mod full_width {
     }
 
     #[gpui::test]
-    async fn the_columns_cross_inside_the_window(_cx: &mut TestAppContext) {
+    async fn at_60_hz(_cx: &mut TestAppContext) {
         crosses(SIXTY).await;
     }
 
     #[gpui::test]
-    async fn the_columns_cross_inside_the_window_at_120_hz(_cx: &mut TestAppContext) {
+    async fn at_120_hz(_cx: &mut TestAppContext) {
         crosses(ONE_HUNDRED_TWENTY).await;
     }
 }
