@@ -257,20 +257,26 @@ private final class FieldWrites {
     /// The newest stored value the field knows of: the value that last reached
     /// it, or the text core stored since. The read that hands a stored text
     /// back can arrive after core's answer.
-    var stored: String?
+    var stored: String
     /// The last text the field and the store both had: the stored value the
     /// field showed, or the text core last stored. A draft equal to it has
     /// nothing to send, also when the stored value has changed since.
-    var agreed: String?
+    var agreed: String
+
+    /// The writes of a field made over `stored`, which its draft shows.
+    init(stored: String) {
+        self.stored = stored
+        agreed = stored
+    }
 
     /// Records core's answer to the latest write, and returns a stored value
     /// that arrived while the field waited for it.
     func answered(_ answer: CommitAnswer) -> String? {
         latest?.answer = answer
-        guard answer == .stored else { return nil }
-        agreed = latest?.text
-        stored = latest?.text
-        return latest?.heldBack
+        guard answer == .stored, let write = latest else { return nil }
+        agreed = write.text
+        stored = write.text
+        return write.heldBack
     }
 }
 
@@ -374,6 +380,7 @@ public struct CommittedTextField: View {
         // The field shows the stored value from its first body run, so
         // that it does not run again to replace an empty draft as it appears.
         _draft = State(initialValue: value)
+        _writes = State(initialValue: FieldWrites(stored: value))
     }
 
     /// How long a pause counts as "done typing".
@@ -395,7 +402,7 @@ public struct CommittedTextField: View {
     @State
     private var pause = CancellableTaskSlot()
     @State
-    private var writes = FieldWrites()
+    private var writes: FieldWrites
     /// Whether AppKit's field editor is in the field; setting it false ends
     /// the editing.
     @State
@@ -536,12 +543,10 @@ public struct CommittedTextField: View {
             if write.text == text { return write.sent }
             replaced = write
         }
-        else if let stored = writes.stored,
-            text == stored || text == writes.agreed
-        {
+        else if text == writes.stored || text == writes.agreed {
             writes.latest = nil
             // A stored value that arrived while the field had the focus.
-            show(stored)
+            show(writes.stored)
             return nil
         }
         let replacement = FieldWrites.Replacement()
