@@ -5213,7 +5213,8 @@ storage — a failed download first, then uploading, then pinning: files
 coming to this device, waiting or downloading in the download queue (§4.3),
 then local, pinned, and in cloud only — or when the release was added, either way, ties going by album
 title, then when the release was added, then id. On desktop the list is a table
-with a column for each of these. The person can drag a column to resize or
+with a column for each of these. The media column shows a dash for a release
+that states no media. The person can drag a column to resize or
 reorder it, double-click its separator to fit its heading and visible rows,
 and hide or show it from the header menu. On Windows and Linux Tab reaches each
 column heading, and Space presses it as a click does.

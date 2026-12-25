@@ -300,6 +300,13 @@ extension PreviewData {
 
     // MARK: - Storage table rows
 
+    /// `media` as a release summary has it: `nil` for none.
+    public nonisolated static func releaseMediaTerms(
+        _ media: [BridgeMediaCount]
+    ) -> [BridgeFactTerm]? {
+        media.isEmpty ? nil : bridgeMediaTerms(media: media)
+    }
+
     /// A release summary, built through the wire type so `ReleaseSummary`'s
     /// real projection runs.
     @MainActor
@@ -315,8 +322,7 @@ extension PreviewData {
             from: BridgeReleaseSummary(
                 id: id,
                 albumId: albumId,
-                media: media,
-                mediaTerms: bridgeMediaTerms(media: media),
+                mediaTerms: releaseMediaTerms(media),
                 storageActions: [],
                 fileCount: fileCount,
                 totalSize: totalSize,
@@ -406,8 +412,7 @@ extension PreviewData {
             release: BridgeReleaseSummary(
                 id: releaseId,
                 albumId: albumId,
-                media: media,
-                mediaTerms: bridgeMediaTerms(media: media),
+                mediaTerms: releaseMediaTerms(media),
                 storageActions: actions,
                 fileCount: fileCount,
                 totalSize: totalSize,

@@ -265,8 +265,7 @@ pub fn fake_storage_row(
         release: BridgeReleaseSummary {
             id: release_id.into(),
             album_id: album_id.clone(),
-            media: Vec::new(),
-            media_terms: Vec::new(),
+            media_terms: None,
             storage_actions: Vec::new(),
             file_count: 9,
             total_size: 356_000_000,

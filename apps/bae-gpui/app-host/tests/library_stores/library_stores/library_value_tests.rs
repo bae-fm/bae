@@ -18,8 +18,7 @@ fn from_list_row() {
     let summary = ReleaseSummary {
         id: "release-1".into(),
         album_id: "album-1".into(),
-        media: Vec::new(),
-        media_terms: Vec::new(),
+        media_terms: None,
         storage_actions: Vec::new(),
         file_count: 0,
         total_size: 200,

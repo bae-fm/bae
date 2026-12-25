@@ -1,6 +1,6 @@
 //! A release as the Storage Manager's rows show it.
 
-use bae_bridge_shared::{BridgeImageRef, BridgeMediaCount, BridgeReleaseStorageAction};
+use bae_bridge_shared::{BridgeImageRef, BridgeReleaseStorageAction};
 
 /// Slim per-release row for list views (storage manager, release pickers). The
 /// fat sibling is `BridgeRelease`; the bridge mirrors each half as its own type
@@ -9,11 +9,11 @@ use bae_bridge_shared::{BridgeImageRef, BridgeMediaCount, BridgeReleaseStorageAc
 pub struct BridgeReleaseSummary {
     pub id: String,
     pub album_id: String,
-    /// What the release is made of, each carrier with its count.
-    pub media: Vec<BridgeMediaCount>,
-    /// The same media worded, as [`bae_bridge_shared::bridge_media_terms`] words
-    /// them, so a surface draws them with no call into the bridge.
-    pub media_terms: Vec<bae_bridge_shared::BridgeFactTerm>,
+    /// What the release is made of, each carrier with its count, worded as
+    /// [`bae_bridge_shared::bridge_media_terms`] words it, so a surface draws
+    /// it with no call into the bridge. `None` when the release states no
+    /// media.
+    pub media_terms: Option<Vec<bae_bridge_shared::BridgeFactTerm>>,
     /// Storage transitions available right now, gated by the core on whether
     /// the library syncs, and empty while an upload or a transfer of the
     /// release is under way. The Storage Manager row context menu renders

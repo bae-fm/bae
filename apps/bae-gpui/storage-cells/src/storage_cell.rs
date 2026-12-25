@@ -135,8 +135,10 @@ impl<H: ImageCore> GpuiStorageCell<H> {
         let release = &self.row.release;
         match self.column {
             StorageTableColumn::Artist => self.row.album.artist_line.text(strings).into(),
-            StorageTableColumn::Media if release.media.is_empty() => "\u{2014}".into(),
-            StorageTableColumn::Media => PressingText::line(&release.media_terms, strings).into(),
+            StorageTableColumn::Media => match &release.media_terms {
+                Some(terms) => PressingText::line(terms, strings).into(),
+                None => "\u{2014}".into(),
+            },
             StorageTableColumn::Files => strings.integer(release.file_count.into()).into(),
             StorageTableColumn::Size => ShownFileSize::new(release.total_size).text(strings).into(),
             StorageTableColumn::DateAdded => {

@@ -4,7 +4,7 @@
 use super::order::{StorageList, StorageScope};
 use super::*;
 use crate::types::BridgeStorageSortField;
-use bae_bridge_shared::BridgeSortDirection;
+use bae_bridge_shared::{bridge_media_terms, BridgeMediaCount, BridgeMedium, BridgeSortDirection};
 use bae_records::test_fixtures::aggregate_ordering::aggregate_db;
 use bae_records::test_fixtures::bulk_library;
 use bae_records::test_fixtures::credited_albums::{
@@ -16,6 +16,7 @@ use bae_records::test_fixtures::{delete_release, RELEASE_Z};
 use bae_store::test_fixtures::kept_store::KeptSeeds;
 use bae_store::test_fixtures::query_plan::{sql_of, unbound_plan, unbound_plan_steps, PlanOf};
 use bae_store::test_fixtures::temp_db;
+use bae_types::pressing::{MediaCount, Medium};
 
 type Fields = BridgeStorageSortField;
 type Direction = BridgeSortDirection;
@@ -96,6 +97,32 @@ async fn count(db: &Store, filter: BridgeStorageFilter, search: &str) -> Storage
         .await
         .expect("the query stays open")
         .unwrap()
+}
+
+#[tokio::test]
+async fn a_release_with_no_media_has_no_media_terms() {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    let records = test_records(&db);
+    write_library(&records).await;
+    let written = records.change_release_pressing_facts(RELEASE_EARLY, |facts| {
+        facts.media =
+            [Medium::Cd, Medium::Vinyl].map(|medium| MediaCount { medium, count: 1 }).to_vec();
+    });
+    assert!(written.await.unwrap());
+
+    let read = listed_rows(&db, &by_title(), BridgeStorageFilter::All, "").await;
+    let terms: Vec<_> = read
+        .rows
+        .iter()
+        .map(|(row, _key)| (row.release.id.as_str(), row.release.media_terms.clone()))
+        .collect();
+
+    let two =
+        [BridgeMedium::Cd, BridgeMedium::Vinyl].map(|medium| BridgeMediaCount { medium, count: 1 });
+    assert_eq!(
+        terms,
+        [(RELEASE_EARLY, Some(bridge_media_terms(two.to_vec()))), (RELEASE_LATE, None)]
+    );
 }
 
 #[tokio::test]

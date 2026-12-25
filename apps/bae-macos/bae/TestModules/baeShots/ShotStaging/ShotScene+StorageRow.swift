@@ -1,6 +1,7 @@
 import BaeKit
 import Foundation
 
+@testable import MacServices
 @testable import ShotsHarness
 
 extension ShotScene {
@@ -38,8 +39,7 @@ extension ShotScene {
             release: BridgeReleaseSummary(
                 id: releaseId,
                 albumId: albumId,
-                media: row.media,
-                mediaTerms: bridgeMediaTerms(media: row.media),
+                mediaTerms: PreviewData.releaseMediaTerms(row.media),
                 storageActions: [],
                 fileCount: row.files,
                 totalSize: row.megabytes * 1_000_000,

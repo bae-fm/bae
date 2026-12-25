@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, BridgeError, BridgeErrorCategory, BridgeReleaseQueueRun,
-    BridgeReleaseUploadTransfer, BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus,
-    BridgeStorageSortField, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
+    bridge_media_terms, strings::DesktopTimeZone, BridgeError, BridgeErrorCategory,
+    BridgeMediaCount, BridgeMedium, BridgeReleaseQueueRun, BridgeReleaseUploadTransfer,
+    BridgeStorageFilter, BridgeStorageRow, BridgeStorageRowStatus, BridgeStorageSortField,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadBar,
+    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
@@ -22,6 +23,23 @@ async fn open(
     answers: impl Fn(&StorageListRequest) -> Vec<BridgeStorageRow> + Send + Sync + 'static,
 ) -> WindowStage {
     WindowStage::answering(Some(Arc::new(answers))).await
+}
+
+#[gpui::test]
+async fn a_release_with_no_media_has_no_media_text(_cx: &mut TestAppContext) {
+    let mut listed = releases(&[1, 2]);
+    let cds = BridgeMediaCount { medium: BridgeMedium::Cd, count: 2 };
+    listed[0].release.media_terms = Some(bridge_media_terms(vec![cds]));
+
+    let (mut stage, _rows) = WindowStage::listing(listed).await;
+
+    let texts = stage.window.input.painted_texts();
+    let dashes: Vec<_> = texts.iter().filter(|(text, _)| text == "\u{2014}").collect();
+    assert_eq!(dashes.len(), 1, "{texts:?}");
+    let with_media = stage.bounds_of("2\u{d7}CD");
+    assert_eq!(dashes[0].1.left(), with_media.left(), "the dash is in the Media column");
+    assert!(dashes[0].1.top() > with_media.top(), "the dash is in the second release's row");
+    stage.finish();
 }
 
 #[gpui::test]

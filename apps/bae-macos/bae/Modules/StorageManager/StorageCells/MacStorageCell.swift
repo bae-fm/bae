@@ -29,11 +29,7 @@ struct MacStorageCell: View {
             case .artist:
                 Text(album.artistLine.text).lineLimit(1)
             case .media:
-                Text(
-                    release.media.isEmpty
-                        ? "\u{2014}"
-                        : release.mediaText(reportingTo: bugReports)
-                )
+                Text(release.mediaText(reportingTo: bugReports) ?? "\u{2014}")
             case .storage:
                 MacStorageChip(
                     releaseId: release.id,

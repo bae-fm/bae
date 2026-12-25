@@ -24,8 +24,7 @@ private func makeBridgeReleaseSummary(
     BridgeReleaseSummary(
         id: id,
         albumId: albumId,
-        media: media,
-        mediaTerms: bridgeMediaTerms(media: media),
+        mediaTerms: PreviewData.releaseMediaTerms(media),
         storageActions: storageActions,
         fileCount: fileCount,
         totalSize: totalSize,
@@ -98,6 +97,16 @@ struct ReleaseSummaryTests {
                     imageType: .cover
                 )
         )
+    }
+
+    @MainActor
+    @Test("a release with no media has no media text")
+    func aReleaseWithNoMediaHasNoMediaText() {
+        let summary = ReleaseSummary(
+            from: makeBridgeReleaseSummary(media: [])
+        )
+
+        #expect(summary.mediaText(reportingTo: RecordingBugReporter()) == nil)
     }
 }
 

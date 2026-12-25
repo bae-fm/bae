@@ -11,10 +11,9 @@ import Foundation
 /// `OutboxStore`.
 public struct ReleaseSummary: Identifiable, Sendable {
     public let id: String
-    /// What the release is made of, each carrier with its count.
-    public let media: [BridgeMediaCount]
-    /// The same media as core words them: "2×CD", "Vinyl".
-    public let mediaTerms: [BridgeFactTerm]
+    /// What the release is made of, as core words it: "2×CD", "Vinyl". `nil`
+    /// when the release states no media.
+    public let mediaTerms: [BridgeFactTerm]?
     public let fileCount: Int64
     public let totalSize: UInt64
     /// Reference to this release's own cover image (id + content version), or
@@ -23,11 +22,12 @@ public struct ReleaseSummary: Identifiable, Sendable {
     /// decoded image under the version.
     public let cover: BridgeImageRef?
 
-    /// The media in the current locale's words: "2×CD", "Vinyl".
+    /// The media in the current locale's words: "2×CD", "Vinyl". `nil` when
+    /// the release states no media.
     public func mediaText(
         reportingTo bugReporter: any BridgeBugReporter
-    ) -> String {
-        PressingText.line(mediaTerms, reportingTo: bugReporter)
+    ) -> String? {
+        mediaTerms.map { PressingText.line($0, reportingTo: bugReporter) }
     }
 
     /// Total release size formatted for the current locale, e.g. "350 MB".
@@ -38,7 +38,6 @@ public struct ReleaseSummary: Identifiable, Sendable {
 
     public init(from bridge: BridgeReleaseSummary) {
         id = bridge.id
-        media = bridge.media
         mediaTerms = bridge.mediaTerms
         fileCount = bridge.fileCount
         totalSize = bridge.totalSize

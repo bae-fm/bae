@@ -156,8 +156,7 @@ fn row(release: &Listed) -> BridgeStorageRow {
     let mut row = fake_storage_row(&id, release.title, release.artist, status);
     row.release.cover = Some(cover(release));
     let (medium, count) = release.medium;
-    row.release.media = vec![BridgeMediaCount { medium, count }];
-    row.release.media_terms = bridge_media_terms(row.release.media.clone());
+    row.release.media_terms = Some(bridge_media_terms(vec![BridgeMediaCount { medium, count }]));
     row.cancel_only = actions.is_empty();
     row.release.storage_actions = actions;
     row.release.file_count = release.files;
