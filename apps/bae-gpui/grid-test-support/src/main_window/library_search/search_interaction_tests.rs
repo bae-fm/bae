@@ -14,14 +14,35 @@ use super::{
     album, answer_album_page, artist, composer, draws, expect_dismissed_search, focus_field, open,
     search, searches, shows_open_album, track, type_and_answer, work, Found, ARTIST, COMPOSER,
 };
-use crate::main_window::app_stage::{called, choose, paints, FIRST_ALBUM};
+use crate::main_window::app_stage::{
+    called, card, cards, choose, paints, redraw, times_painted, FIRST_ALBUM, PAGE_WINDOW_SIZE,
+};
+
+/// Whether the search field has the keys.
+fn field_has_keys(app: &mut FakeApp) -> bool {
+    app.window.activate_accessibility();
+    redraw(app);
+    let tree = app.window.tree();
+    // No element has the keys until the person gives them to one.
+    let focused = tree["gpui_focus"].as_str();
+    focused.is_some_and(|focused| tree["nodes"][focused]["aria"]["label"] == "Search")
+}
+
+/// Whether no card the grid draws stands above the card of album `number`.
+fn in_top_row(app: &mut FakeApp, number: usize) -> bool {
+    let drawn = cards(app);
+    let picked = card(app, number).expect("the album's card is drawn");
+    drawn.iter().all(|other| picked.top() <= other.top())
+}
 
 #[gpui::test]
 async fn view_menu_search_focuses_the_field(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
+    assert!(!field_has_keys(&mut app));
     choose(&mut app, "View", "Search", focus_search_from_view_menu());
     assert!(searches(&app).is_empty());
-    // The field has the keys, so what is typed searches.
+    assert!(field_has_keys(&mut app));
+    // So what is typed searches.
     type_and_answer(&mut app, "A", "A", 1, Found::default().results());
     app.settle().unwrap();
     assert_eq!(searches(&app), ["A"]);
@@ -31,7 +52,9 @@ async fn view_menu_search_focuses_the_field(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn click_focuses_the_field(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
+    assert!(!field_has_keys(&mut app));
     focus_field(&mut app);
+    assert!(field_has_keys(&mut app));
     assert!(searches(&app).is_empty());
     type_and_answer(&mut app, "A", "A", 1, Found::default().results());
     app.settle().unwrap();
@@ -43,7 +66,9 @@ async fn click_focuses_the_field(_cx: &mut TestAppContext) {
 async fn typing_shows_the_results(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     let found = Found { albums: vec![album(40)], tracks: vec![track(40, 50)], ..Found::default() };
+    let headings = times_painted(&mut app, "Albums");
     search(&mut app, "Album 4", found.results());
+    assert_eq!(times_painted(&mut app, "Albums"), headings + 1, "the card heads its albums");
     assert!(draws(&mut app, "search-album-album-40"));
     assert!(draws(&mut app, "search-track-track-40-1-50"));
     assert!(paints(&mut app, "Tracks"));
@@ -75,7 +100,13 @@ async fn picked_album_opens_in_the_grid(_cx: &mut TestAppContext) {
     search(&mut app, "Album 40", Found { albums: vec![album(40)], ..Found::default() }.results());
     pick_album(&mut app, "search-album-album-40", 40);
     assert!(shows_open_album(&mut app, "Album 40"));
+    assert!(in_top_row(&mut app, 40));
+    assert_eq!(called(&app, "subscribe_album_head.set_id"), [format!("{:?}", "album-40")]);
     expect_dismissed_search(&mut app, "Album 40", "search-album-album-40");
+    // The page draws the tracks it has room for, and this window ends above them.
+    app.window.resize(PAGE_WINDOW_SIZE);
+    app.settle().unwrap();
+    assert!(paints(&mut app, "Album 40 Track 1-01"));
     app.finish();
 }
 
@@ -85,6 +116,10 @@ async fn picked_album_opens_from_import(_cx: &mut TestAppContext) {
     app.interaction(show_section(), |window| window.click("section-tab-importing"));
     search(&mut app, "Album 2", Found { albums: vec![album(2)], ..Found::default() }.results());
     pick_album(&mut app, "search-album-album-2", 2);
+    app.window.activate_accessibility();
+    redraw(&mut app);
+    assert_eq!(app.window.accessible_node("Tab", "Library")["aria"]["selected"], true);
+    assert_eq!(called(&app, "subscribe_album_head.set_id"), [format!("{:?}", "album-2")]);
     assert!(shows_open_album(&mut app, "Album 2"));
     assert!(paints(&mut app, FIRST_ALBUM), "the grid stays at its top");
     expect_dismissed_search(&mut app, "Album 2", "search-album-album-2");
@@ -116,14 +151,24 @@ async fn picked_track_is_scrolled_into_view(_cx: &mut TestAppContext) {
 }
 
 /// Searches for `found`, the only result, presses its row `row`, and expects the page that
-/// says `name` in place of the grid.
-async fn picked_result_opens_its_page(found: Found, row: &'static str, name: &str) {
+/// says `name` in place of the grid, whose `reads` the app points once each at the page's id,
+/// which the fake records as `id`.
+async fn picked_result_opens_its_page(
+    found: Found,
+    row: &'static str,
+    name: &str,
+    id: &str,
+    reads: &[&str],
+) {
     let mut app = open(|_| {}).await;
     search(&mut app, name, found.results());
     app.counted(open_search_page(), |app| app.window.click(row));
     assert!(!paints(&mut app, FIRST_ALBUM), "the page stands in place of the grid");
     assert!(paints(&mut app, name));
     assert!(draws(&mut app, "library-back"));
+    for read in reads {
+        assert_eq!(called(&app, &format!("{read}.set_id")), [id], "{read}");
+    }
     expect_dismissed_search(&mut app, name, row);
     app.finish();
 }
@@ -131,17 +176,29 @@ async fn picked_result_opens_its_page(found: Found, row: &'static str, name: &st
 #[gpui::test]
 async fn picked_artist_opens_their_page(_cx: &mut TestAppContext) {
     let found = Found { artists: vec![artist()], ..Found::default() };
-    picked_result_opens_its_page(found, "search-artist-guest", ARTIST).await;
+    let reads = ["subscribe_person_head"];
+    let id = format!("{:?}", "guest");
+    picked_result_opens_its_page(found, "search-artist-guest", ARTIST, &id, &reads).await;
 }
 
 #[gpui::test]
 async fn picked_composer_opens_their_page(_cx: &mut TestAppContext) {
     let found = Found { composers: vec![composer()], ..Found::default() };
-    picked_result_opens_its_page(found, "search-composer-composer", COMPOSER).await;
+    let reads = ["subscribe_person_head"];
+    let row = "search-composer-composer";
+    let id = format!("{:?}", "composer");
+    picked_result_opens_its_page(found, row, COMPOSER, &id, &reads).await;
 }
 
 #[gpui::test]
 async fn picked_work_opens_its_page(_cx: &mut TestAppContext) {
     let found = Found { works: vec![work()], ..Found::default() };
-    picked_result_opens_its_page(found, "search-work-work-0", WORK).await;
+    let reads = [
+        "subscribe_work_head",
+        "subscribe_work_parts",
+        "subscribe_work_releases",
+        "subscribe_work_tracks",
+        "subscribe_work_sections",
+    ];
+    picked_result_opens_its_page(found, "search-work-work-0", WORK, "work-0", &reads).await;
 }

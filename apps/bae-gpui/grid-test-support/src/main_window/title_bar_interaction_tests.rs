@@ -9,9 +9,9 @@ use bae_gpui_work_budgets::{
     shuffle_from_playback_menu, storage_manager_opens_from_main_window,
     toggle_queue_from_view_menu,
 };
-use gpui::{px, size, TestAppContext};
+use gpui::{px, size, Pixels, TestAppContext};
 
-use super::app_stage::{at, called, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
+use super::app_stage::{at, called, cards, choose, click, open, paints, FIRST_ALBUM, PLAYLIST};
 
 /// Clicks `tab`, which shows its section.
 fn show(app: &mut FakeApp, tab: &'static str) {
@@ -100,15 +100,25 @@ async fn toggle_queue_opens_the_queue(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// Where the last card of the grid's first row ends.
+fn first_row_end(app: &mut FakeApp) -> Pixels {
+    let cards = cards(app);
+    let top = cards.iter().map(|card| card.top()).min().expect("the grid draws cards");
+    let first_row = cards.iter().filter(|card| card.top() == top);
+    first_row.map(|card| card.right()).max().expect("the first row has cards")
+}
+
 #[gpui::test]
 async fn full_width_library_widens_the_albums(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     app.window.resize(size(px(1900.), px(900.)));
     app.settle().unwrap();
     let capped = at(&mut app, FIRST_ALBUM).x;
+    let row_end = first_row_end(&mut app);
     choose(&mut app, "View", "Full-width library", full_width_from_view_menu());
     assert_eq!(called(&app, "set_library_full_width"), ["true"]);
     assert!(at(&mut app, FIRST_ALBUM).x < capped);
+    assert!(first_row_end(&mut app) > row_end);
     app.finish();
 }
 
@@ -117,6 +127,8 @@ async fn artists_in_the_view_menu_shows_them(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     choose(&mut app, "View", "Artists", artists_from_view_menu());
     assert!(!paints(&mut app, FIRST_ALBUM));
+    // The fake library credits no artist, which is what its artists view says.
+    assert!(paints(&mut app, "No artist credits in your library"));
     app.finish();
 }
 

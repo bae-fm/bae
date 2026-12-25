@@ -18,7 +18,8 @@ async fn with_menu_open(title: &'static str) -> FakeApp {
     app
 }
 
-fn press(app: &mut FakeApp, words: &'static str) {
+/// Clicks the first words the main window paints that are `words`.
+pub(crate) fn press(app: &mut FakeApp, words: &'static str) {
     app.window.visual.update(|window, cx| WindowStep::Press(words).perform(window, cx));
 }
 

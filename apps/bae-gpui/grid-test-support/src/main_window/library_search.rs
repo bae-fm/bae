@@ -20,7 +20,7 @@ use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_fake_core::{FakeLibrary, FakePeopleFixtures};
 use gpui::{Pixels, Point};
 
-use super::app_stage::{self, at, called, click, redraw};
+use super::app_stage::{self, at, called, click, redraw, times_painted};
 use crate::{
     album_page::stage::{page, tracks},
     grid_fixture::credits,
@@ -207,10 +207,7 @@ fn answer_album_page(app: &mut FakeApp, number: usize, at_track: Option<usize>) 
 /// Whether the grid draws the album `title` with its detail open: the title stands on the
 /// album's card and in the detail beside its cover.
 fn shows_open_album(app: &mut FakeApp, title: &str) -> bool {
-    redraw(app);
-    let words = app.window.painted_words();
-    let titles = words.iter().filter(|words| *words == title).count();
-    titles == 2 && draws(app, "album-panel-cover")
+    times_painted(app, title) == 2 && draws(app, "album-panel-cover")
 }
 
 /// The text in the search field.

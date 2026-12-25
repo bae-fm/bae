@@ -46,8 +46,9 @@ async fn edit_playlist_stays_closed(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     assert!(paints(&mut app, "Edit playlist"));
 
-    let cancel = at(&mut app, "Cancel");
-    app.interaction(cancel_sheet_in_main_window(), |window| click(window, cancel));
+    app.window.type_text("x");
+    app.settle().unwrap();
+    app.interaction(cancel_sheet_in_main_window(), |window| window.shortcut("escape"));
     assert!(!paints(&mut app, "Edit playlist"));
 
     // Another field takes the keyboard, which ends the editing of the sheet's name field.

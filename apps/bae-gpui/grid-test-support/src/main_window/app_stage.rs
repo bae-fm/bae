@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{fake_current_track, FakeAlbumBrowse, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{open_main_window_menu, WorkBudget};
-use gpui::{px, size, Modifiers, MouseButton, Pixels, Point, Size};
+use gpui::{px, size, Bounds, Modifiers, MouseButton, Pixels, Point, Size};
 
 use crate::{
     album_page::stage::{owe_album_page, page},
@@ -24,7 +24,10 @@ use crate::{
 const WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(700.));
 
 /// The window's size for an album's page, whose card's row and tracks show together.
-const PAGE_WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(1400.));
+pub(super) const PAGE_WINDOW_SIZE: Size<Pixels> = size(px(1100.), px(1400.));
+
+/// How many albums the library has.
+const ALBUMS: usize = 40;
 
 /// The title of the first album the grid draws, in the order it opens in.
 pub(super) const FIRST_ALBUM: &str = "Album 1";
@@ -57,7 +60,7 @@ pub(super) async fn open_beside(
 ) -> FakeApp {
     let mut host = FakeBridgeHost::empty_device();
     let mut library = FakeLibrary::new("library-1");
-    let (rows, sections) = Albums::flat(40).listed();
+    let (rows, sections) = Albums::flat(ALBUMS).listed();
     let listed = move |list| match list {
         BridgeAlbumsList::AlbumGrid { .. } => rows(list),
         BridgeAlbumsList::Artists { .. } => BridgeAlbumsListRows::Artists { rows: Vec::new() },
@@ -115,10 +118,15 @@ fn redraw_waiting(app: &mut FakeApp, wait: Wait) {
     wait(app);
 }
 
+/// How many times the window paints `words`.
+pub(super) fn times_painted(app: &mut FakeApp, words: &str) -> usize {
+    redraw(app);
+    app.window.painted_words().iter().filter(|painted| *painted == words).count()
+}
+
 /// Whether the window paints `words`.
 pub(super) fn paints(app: &mut FakeApp, words: &str) -> bool {
-    redraw(app);
-    app.window.painted_words().iter().any(|painted| painted == words)
+    times_painted(app, words) > 0
 }
 
 /// Whether an element of the window, such as an alert's title, says `label`.
@@ -140,6 +148,19 @@ fn at_waiting(app: &mut FakeApp, label: &str, wait: Wait) -> Point<Pixels> {
     let found = painted.iter().rev().find(|(_, said, _)| said == label);
     let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
     found.unwrap_or_else(|| panic!("nothing says {label}: {said:?}")).2.center()
+}
+
+/// Where the grid draws the card of album `number`, while it draws one.
+pub(super) fn card(app: &mut FakeApp, number: usize) -> Option<Bounds<Pixels>> {
+    // A selector is a string that lives as long as the test.
+    let id = Box::leak(format!("album-card-album-{number}-").into_boxed_str());
+    app.window.visual.debug_bounds(id)
+}
+
+/// Where each card the grid draws stands.
+pub(super) fn cards(app: &mut FakeApp) -> Vec<Bounds<Pixels>> {
+    redraw(app);
+    (1..=ALBUMS).filter_map(|number| card(app, number)).collect()
 }
 
 /// Clicks at `position` as a person does.
