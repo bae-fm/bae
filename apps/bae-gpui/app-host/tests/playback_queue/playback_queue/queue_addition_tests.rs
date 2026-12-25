@@ -12,6 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{PreparedLibrary, QueueItemsAdded};
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
+use bae_gpui_library_kit::QueueActions;
 use gpui::{div, AppContext, Context, IntoElement, Render, TestAppContext, Window};
 
 /// A window that draws nothing, which the track actions send from.
@@ -23,7 +24,8 @@ impl Render for Blank {
     }
 }
 
-/// The counts published for two adds while core takes `taken` tracks of each.
+/// The counts published for an add to the queue, an add next and an insert, while core takes
+/// `taken` tracks of each.
 async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let mut fake = FakeLibrary::new("tracks");
@@ -45,11 +47,19 @@ async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
             added.borrow_mut().push(event.0.get())
         })
         .detach();
-        parts.replace(Some(fixture.actions.clone()));
+        let queue = QueueActions::new(
+            fixture.library.clone(),
+            fixture.ui.clone(),
+            fixture.strings.clone(),
+            fixture.playback_store.clone(),
+            fixture.drags.clone(),
+            fixture.unanswered.clone(),
+        );
+        parts.replace(Some((fixture.actions.clone(), queue)));
         Blank
     })
     .await;
-    let actions = made.take().expect("the window made its actions");
+    let (actions, queue) = made.take().expect("the window made its actions");
     let tracks = || ["a", "b", "c"].map(str::to_owned).to_vec();
     window.update("Add to the queue", |_, window, cx| {
         actions.add_to_queue(BridgeTrackList::Release, tracks(), window, cx)
@@ -57,16 +67,19 @@ async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
     window.update("Play the same tracks next", |_, window, cx| {
         actions.add_next(BridgeTrackList::Release, tracks(), window, cx)
     });
+    window.update("Insert the same tracks in the queue", |_, window, cx| {
+        queue.insert_tracks(tracks(), 1, window, cx)
+    });
     // The actions keep the library's playlist reads open.
-    drop(actions);
+    drop((actions, queue));
     window.finish();
     counts.take()
 }
 
-/// Two adds of the same number of tracks each show their own badge.
+/// Adds of the same number of tracks each show their own badge.
 #[gpui::test]
 async fn add_counts_reach_the_badge(_cx: &mut TestAppContext) {
-    assert_eq!(published(NonZeroU32::new(3)).await, [3, 3]);
+    assert_eq!(published(NonZeroU32::new(3)).await, [3, 3, 3]);
 }
 
 #[gpui::test]

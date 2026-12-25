@@ -54,6 +54,11 @@ async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
     for words in ["Home", "Work", "Ctrl+Shift+1", "Ctrl+Shift+2"] {
         assert!(shows(&mut menu, words), "{words}");
     }
+    // The line of the library that isn't open is not checked.
+    menu.input.activate_accessibility();
+    app.settle().unwrap();
+    let work = menu.input.accessible_node("MenuItemRadio", "Work");
+    assert_eq!(work["aria"]["toggled"], "False", "{work}");
     menu.input.shortcut("down");
     app.settle().unwrap();
     app.counted(WorkBudget::discrete("Choose a command in a menu"), |_| {
@@ -66,8 +71,6 @@ async fn open_library_follows_the_libraries(_cx: &mut TestAppContext) {
     assert!(shows(&mut menu, "Home"));
     assert!(!shows(&mut menu, "Work"));
     // The open library's line is checked.
-    menu.input.activate_accessibility();
-    app.settle().unwrap();
     let home = menu.input.accessible_node("MenuItemRadio", "Home");
     assert_eq!(home["aria"]["toggled"], "True", "{home}");
     menu.input.shortcut("escape");
