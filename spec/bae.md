@@ -4684,9 +4684,11 @@ A CUE sheet's caption holds the place pop-up of which of the release's sides
 and discs the sheet is on, each named by its heading, even on a release of one
 disc; the sheet's name, which opens it in the viewer; and the *Audio file*
 pop-up of which audio file each of the sheet's `FILE` lines plays from, a
-submenu for each line where the sheet has several. A pop-up lists, for each
-line, the file it plays from and each other audio file of the release it can
-play from, with the reason beside one it refuses: a codec bae can't carve
+submenu for each line where the sheet has several. On a desktop, a screen
+reader reads what the place pop-up sets as its description, and reads no
+description for the *Audio file* pop-up, whose value names the file. A pop-up
+lists, for each line, the file it plays from and each other audio file of the
+release it can play from, with the reason beside one it refuses: a codec bae can't carve
 tracks out of, or a file a track of the line ends, or its last track starts,
 past the end of. The rows show a pick at once, before an import or a save
 writes it: a sheet moved onto a side goes after the tracks already there

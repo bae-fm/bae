@@ -144,6 +144,9 @@ struct MacImportSheetCaption: View {
         .onHover { hoveringBound = $0 }
         .accessibilityLabel(String(localized: "Audio file"))
         .accessibilityValue(Text(verbatim: sheet.bound.descriptionText))
+        // The help tag shows a cut name, which VoiceOver reads whole as
+        // the value.
+        .accessibilityHint(Text(verbatim: ""))
     }
 
     /// A reference as its submenu names it: what the sheet asked for, and
