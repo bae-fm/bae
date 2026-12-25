@@ -1,4 +1,9 @@
-use std::{cell::Cell, path::Path, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    path::Path,
+    rc::Rc,
+    time::Duration,
+};
 
 use bae_gpui::{
     CompanionPlacement, CompanionWindow, RootView, WindowFrameAutosave, WindowPlacementError,
@@ -77,6 +82,12 @@ fn companion_options(
     })
 }
 
+async fn open_companion(app: &FakeApp, options: WindowOptions) -> WindowHandle<EmptyView> {
+    let opening = app.cx.update(|cx| cx.open_window(options, |_, cx| cx.new(|_| EmptyView)));
+    app.cx.run_until_parked();
+    opening.await.unwrap()
+}
+
 async fn moved_companion(
     app: &FakeApp,
     role: CompanionWindow,
@@ -86,9 +97,7 @@ async fn moved_companion(
     let frame = options.window_bounds.unwrap().get_bounds();
     options.window_bounds =
         Some(WindowBounds::Windowed(bounds(point(px(240.), px(160.)), frame.size)));
-    let opening = app.cx.update(|cx| cx.open_window(options, |_, cx| cx.new(|_| EmptyView)));
-    app.cx.run_until_parked();
-    let window = opening.await.unwrap();
+    let window = open_companion(app, options).await;
     let autosave = app.cx.update(|cx| {
         window
             .update(cx, |_, window, cx| {
@@ -112,7 +121,15 @@ async fn restores_moved_window(_: &mut TestAppContext) {
     let settings =
         |width, height| CompanionWindow::Settings { content_size: size(px(width), px(height)) };
     let (window, autosave) = moved_companion(&app, settings(500., 320.), directory.path()).await;
-    app.cx.update(|cx| window.update(cx, |_, window, _| window.remove_window())).unwrap();
+    let left_on = app.cx.update(|cx| {
+        window
+            .update(cx, |_, window, cx| {
+                let display = window.display(cx).unwrap().id();
+                window.remove_window();
+                display
+            })
+            .unwrap()
+    });
     drop(autosave);
     for (width, height) in [(500., 320.), (570., 380.)] {
         let (options, _) = companion_options(&app, settings(width, height), directory.path());
@@ -123,18 +140,17 @@ async fn restores_moved_window(_: &mut TestAppContext) {
                 size(px(width), px(height))
             ))),
         );
+        assert_eq!(options.display_id, Some(left_on));
     }
-    let main = root(&app);
-    let removed = app
-        .cx
-        .update(|cx| main.update(cx, |_, window, cx| window.display(cx).unwrap().id()).unwrap());
-    app.cx.simulate_display_added(gpui::DisplayId::new(20), None);
-    app.cx.simulate_display_removed(removed);
+    let added = gpui::DisplayId::new(20);
+    app.cx.simulate_display_added(added, None);
+    app.cx.simulate_display_removed(left_on);
     let (options, _) = companion_options(&app, settings(500., 320.), directory.path());
     assert_eq!(
         options.window_bounds,
         Some(WindowBounds::Windowed(bounds(point(px(710.), px(380.)), size(px(500.), px(320.))))),
     );
+    assert_eq!(options.display_id, Some(added));
     app.finish();
 }
 
@@ -147,13 +163,41 @@ async fn reports_an_unidentified_display_without_losing_the_saved_frame(_: &mut 
     let app = framed_app().await;
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("storage-window.json");
-    let (window, autosave) =
-        moved_companion(&app, CompanionWindow::StorageManager, directory.path()).await;
-    let before = std::fs::read(&path).unwrap();
-    let removed = app
+    // The test platform opens each window on the first display, and gives a display that is
+    // added again a new identity. So the window that loses its display opens first, and the
+    // place is saved on a second display, which stays.
+    let (options, placement) =
+        companion_options(&app, CompanionWindow::StorageManager, directory.path());
+    let window = open_companion(&app, options).await;
+    let first = app
         .cx
         .update(|cx| window.update(cx, |_, window, cx| window.display(cx).unwrap().id()).unwrap());
-    app.cx.simulate_display_removed(removed);
+    app.cx.simulate_display_added(gpui::DisplayId::new(20), None);
+    app.cx.simulate_display_removed(first);
+    let (saved, saved_autosave) =
+        moved_companion(&app, CompanionWindow::StorageManager, directory.path()).await;
+    app.cx.update(|cx| saved.update(cx, |_, window, _| window.remove_window())).unwrap();
+    drop(saved_autosave);
+    let before = std::fs::read(&path).unwrap();
+
+    let reports = Rc::new(RefCell::new(Vec::new()));
+    let kept = reports.clone();
+    let autosave = app.cx.update(|cx| {
+        window
+            .update(cx, |_, window, cx| {
+                placement.observe(window, cx, move |error, _, _| kept.borrow_mut().push(error))
+            })
+            .unwrap()
+    });
+    // The test platform moves no window, so the person changes its size.
+    app.cx.simulate_window_resize(window.into(), size(px(900.), px(500.)));
+    app.cx.executor().advance_clock(Duration::from_secs(1));
+    app.cx.run_until_parked();
+    assert!(
+        matches!(reports.borrow().as_slice(), [WindowPlacementError::UnidentifiedDisplay]),
+        "{:?}",
+        reports.borrow()
+    );
     app.cx.update(|cx| {
         window
             .update(cx, |_, window, cx| {
@@ -164,6 +208,12 @@ async fn reports_an_unidentified_display_without_losing_the_saved_frame(_: &mut 
             .unwrap();
     });
     assert_eq!(std::fs::read(&path).unwrap(), before);
+    // `companion_options` checks that the reopening gives no warning.
+    let (options, _) = companion_options(&app, CompanionWindow::StorageManager, directory.path());
+    assert_eq!(
+        options.window_bounds,
+        Some(WindowBounds::Windowed(bounds(point(px(240.), px(160.)), size(px(1100.), px(660.))))),
+    );
     app.finish();
 }
 
