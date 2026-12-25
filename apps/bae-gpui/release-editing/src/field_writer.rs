@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_components::{EditingCommitCommands, WriteQueue};
@@ -30,6 +30,12 @@ impl ReleaseFieldWriter {
     /// form has not answered, for as long as the view that follows lives.
     pub(crate) fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
         self.writes.follow(commands, cx);
+    }
+
+    /// Answers once the form has answered the changes sent before now that it has not answered:
+    /// whether it stored each.
+    pub(crate) fn drain(&self) -> impl Future<Output = Stored> + 'static {
+        self.writes.drain()
     }
 
     pub fn send(

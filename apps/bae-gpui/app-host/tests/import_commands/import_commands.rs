@@ -26,8 +26,15 @@ fn commit_fields(line: &OwedAnswers, stored: Result<(), FieldNotStored>) -> Comm
     let line = line.clone();
     Rc::new(move |cx| {
         let line = line.clone();
+        let (answered, answer) = async_channel::bounded::<()>(1);
+        // As a field's write does, the call goes on when the caller drops the commit's answer.
         cx.spawn(async move |_| {
             line.call("end_editing", "", || Ok(())).await.expect("the commit ends");
+            answered.close();
+        })
+        .detach();
+        cx.spawn(async move |_| {
+            assert!(answer.recv().await.is_err(), "the channel closes with nothing sent");
             stored
         })
     })

@@ -22,7 +22,7 @@ use crate::test_strings::strings_in;
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
 
-fn unreadable() -> BridgeError {
+pub(super) fn unreadable() -> BridgeError {
     BridgeError::Diagnostic {
         category: BridgeErrorCategory::Import,
         detail: "the disc would not read".into(),
@@ -136,7 +136,7 @@ fn sheet_sides() -> Vec<BridgeTrackTableSide> {
 }
 
 /// The pane over a draft whose table is `sides`.
-async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
+pub(super) async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
@@ -360,7 +360,7 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
 }
 
 /// Makes `change`, whose write `name` core owes the answer to, and then presses Import.
-fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
+pub(super) fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
     stage.window.app.host.line.hold(name);
     change(stage);
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));
@@ -369,7 +369,7 @@ fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut Folder
 }
 
 /// Core answers the write `name`, whose answer it owes.
-fn answer_owed_write(stage: &mut FolderStage, name: &str) {
+pub(super) fn answer_owed_write(stage: &mut FolderStage, name: &str) {
     let line = stage.window.app.host.line.clone();
     stage.window.app.counted(WorkBudget::discrete("Core answers the write"), |_| {
         line.release(name);
@@ -379,7 +379,7 @@ fn answer_owed_write(stage: &mut FolderStage, name: &str) {
 const FIELD: &str = "set_candidate_edit_field";
 
 /// Types into the album title, which keeps the focus.
-fn change_the_album_title(stage: &mut FolderStage) {
+pub(super) fn change_the_album_title(stage: &mut FolderStage) {
     stage.window.input("Focus the album title", |input| input.click("album-title"));
     stage.type_text("2");
 }
@@ -728,7 +728,7 @@ async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestA
 }
 
 /// Drags the folder's picture and holds it, past the distance that starts a drag.
-fn take_the_picture(stage: &mut FolderStage) {
+pub(super) fn take_the_picture(stage: &mut FolderStage) {
     take_the_tile(stage, "import-image-button-cover.jpg");
 }
 
@@ -750,7 +750,7 @@ fn take_the_tile(stage: &mut FolderStage, id: &'static str) {
 }
 
 /// Lets the picture go over the cover the window shows.
-fn drop_on_the_cover(stage: &mut FolderStage) {
+pub(super) fn drop_on_the_cover(stage: &mut FolderStage) {
     let cover =
         stage.window.input.visual.debug_bounds("release-editor-cover").expect("the cover shows");
     let dropping = WorkBudget::discrete("Drop the picture")

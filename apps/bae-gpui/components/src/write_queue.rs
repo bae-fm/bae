@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::diagnostics::warn_unsent_write;
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
@@ -72,6 +72,19 @@ impl WriteQueue {
             window,
             cx,
         )
+    }
+
+    /// Answers once core has answered the writes that have not answered now: whether it stored
+    /// each.
+    pub fn drain(&self) -> impl Future<Output = Stored> + 'static {
+        let ahead = self.unanswered();
+        async move {
+            let mut stored = Ok(());
+            for write in ahead {
+                stored = stored.and(write.await);
+            }
+            stored
+        }
     }
 
     /// The writes that have not answered, in their order.

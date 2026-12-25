@@ -6,6 +6,7 @@ mod artist_assignments_summary_tests;
 mod document_part;
 mod document_viewer_tests;
 mod gpui_album_picker_tests;
+mod gpui_import_command_wait_tests;
 mod gpui_import_folder_skipped_tests;
 mod gpui_import_folder_tests;
 mod gpui_import_identify_tests;

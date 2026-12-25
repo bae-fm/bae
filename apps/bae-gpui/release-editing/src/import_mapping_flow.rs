@@ -6,10 +6,11 @@ use std::{future::Future, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
-    text, BridgeCoverSelection, BridgeError,
+    text, BridgeCoverSelection, BridgeError, BridgePaneOutcome,
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_components::WriteQueue;
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
@@ -172,40 +173,81 @@ impl ImportMappingFlow {
     /// in one command.
     pub fn reset_to_file_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        services: &ImportMappingServices<I, P>,
+        writer: &ReleaseFieldWriter,
+        covers: &WriteQueue,
+        services: &Rc<ImportMappingServices<I, P>>,
+        window: &Window,
         cx: &mut App,
     ) {
         let Some(audio) = services.pane.read(cx).audio_of(&key, cx) else {
             tracing::debug!("The pane no longer shows the candidate to reset");
             return;
         };
-        let committed = (services.commit)(cx);
-        services.picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, committed, cx));
+        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+            let answered =
+                services.picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx));
+            cx.spawn(async move |_| answered.await)
+        });
     }
 
+    /// Empties the draft's metadata.
     pub fn clear_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        services: &ImportMappingServices<I, P>,
+        writer: &ReleaseFieldWriter,
+        covers: &WriteQueue,
+        services: &Rc<ImportMappingServices<I, P>>,
+        window: &Window,
         cx: &mut App,
     ) {
-        let committed = (services.commit)(cx);
-        let importer = services.importer.clone();
-        let command = async move {
-            await_answer(committed).await?;
-            importer.clear_candidate_metadata(key).await.map(|_| ())
-        };
-        Self::send(services, command, could_not_save, cx).detach();
+        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+            let importer = services.importer.clone();
+            let command = async move {
+                await_answer(before).await?;
+                importer.clear_candidate_metadata(key).await.map(|_| ())
+            };
+            let sent = Self::send(services, command, could_not_save, cx);
+            cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
+        });
     }
 
     /// Unlinks the candidate from its release. The pane states why core refused, from what core
     /// stored, and the draft stays as it is.
     pub fn unlink<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        services: &ImportMappingServices<I, P>,
+        writer: &ReleaseFieldWriter,
+        covers: &WriteQueue,
+        services: &Rc<ImportMappingServices<I, P>>,
+        window: &Window,
         cx: &mut App,
     ) {
-        let committed = (services.commit)(cx);
-        Self::change(services, key, ReleaseFormChange::Unlinked, committed, cx).detach();
+        Self::replace(services, writer, covers, window, cx, move |services, before, cx| {
+            Self::change(services, key, ReleaseFormChange::Unlinked, before, cx)
+        });
+    }
+
+    /// Asks core for `command`, which replaces what the folder's fields and cover show, after the
+    /// text of the field with the focus, the changes sent before it and the covers dropped before
+    /// it, and gives it a place among the changes, where commit requests and later changes wait
+    /// for it. `command` takes the task that answers whether core stored what came before, and
+    /// answers whether core did what it asks.
+    fn replace<I: Importer, P: PreviewAudio>(
+        services: &Rc<ImportMappingServices<I, P>>,
+        writer: &ReleaseFieldWriter,
+        covers: &WriteQueue,
+        window: &Window,
+        cx: &mut App,
+        command: impl FnOnce(&ImportMappingServices<I, P>, Task<Stored>, &mut App) -> Task<Stored>
+            + 'static,
+    ) {
+        let covered = covers.drain();
+        let (services, writer) = (services.clone(), writer.clone());
+        let commit = services.commit.clone();
+        Self::behind_field(&commit, window, cx, move |window, cx| {
+            let changed = writer.drain();
+            let before = cx.spawn(async move |_| changed.await.and(covered.await));
+            let answered = command(&services, before, cx);
+            drop(writer.run(move |_, _| answered, window, cx));
+        });
     }
 
     /// Makes the candidate's picture, named by its file id, its cover.
@@ -328,12 +370,25 @@ impl ImportMappingFlow {
         window: &Window,
         cx: &mut App,
     ) {
-        // Asked only to send the field's text through `writer`, ahead of the change. The answer
-        // also waits for what the person types in that field next, which goes behind the change.
-        drop(commit(cx));
         let writer = writer.clone();
+        Self::behind_field(commit, window, cx, move |window, cx| {
+            writer.send_if_stored(change, window, cx)
+        });
+    }
+
+    /// Calls `send`, which puts a change in the queue of the folder's changes, once the field
+    /// with the focus has sent its text there.
+    fn behind_field(
+        commit: &CommitFields,
+        window: &Window,
+        cx: &mut App,
+        send: impl FnOnce(&mut Window, &mut App) + 'static,
+    ) {
+        // Asked only to send the field's text. The answer also waits for what the person types in
+        // that field next, which goes behind the change.
+        drop(commit(cx));
         // The field takes the commit request before this runs.
-        window.defer(cx, move |window, cx| writer.send_if_stored(change, window, cx));
+        window.defer(cx, send);
     }
 
     /// The folders the candidate at `key` is read from, as core lists them; `None` when it
@@ -359,7 +414,7 @@ impl ImportMappingFlow {
         let importer = services.importer.clone();
         let command = async move {
             await_answer(before).await?;
-            match change {
+            let stored = match change {
                 ReleaseFormChange::Field { field, value } => {
                     importer.set_candidate_edit_field(key, field, value).await
                 }
@@ -387,13 +442,15 @@ impl ImportMappingFlow {
                         .set_sheet_binding(key, sheet_file_id, file_reference, audio_file_id)
                         .await
                 }
-                ReleaseFormChange::Unlinked => {
-                    importer.unlink_candidate_release(key).await.map(|_| ())
-                }
-            }
+                ReleaseFormChange::Unlinked => return importer.unlink_candidate_release(key).await,
+            };
+            stored.map(|()| BridgePaneOutcome::Done)
         };
         let sent = Self::send(services, command, say, cx);
-        cx.spawn(async move |_| sent.await.ok_or(FieldNotStored))
+        cx.spawn(async move |_| match sent.await {
+            Some(BridgePaneOutcome::Done) => Ok(()),
+            Some(BridgePaneOutcome::Failed) | None => Err(FieldNotStored),
+        })
     }
 
     /// Runs a command the person asked for, counted until it ends, and tells the person why it

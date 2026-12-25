@@ -339,21 +339,37 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         };
         let writer = shown.actions.mapping.writer.clone();
         let (reset_services, reset_key) = (services.clone(), key.clone());
+        let (reset_writer, reset_covers) = (writer.clone(), shown.covers.clone());
+        let (unlink_services, unlink_key) = (services.clone(), key.clone());
+        let (unlink_writer, unlink_covers) = (writer.clone(), shown.covers.clone());
         ReleaseEditorCommands {
             identify_automatically: act(ImportMappingFlow::identify),
             search,
-            metadata: Rc::new(move |command, _, cx| {
+            metadata: Rc::new(move |command, window, cx| {
                 let key = reset_key.clone();
+                let (writer, covers, services) = (&reset_writer, &reset_covers, &reset_services);
                 match command {
                     ReleaseMetadataCommand::ResetToFileMetadata => {
-                        ImportMappingFlow::reset_to_file_metadata(key, &reset_services, cx)
+                        ImportMappingFlow::reset_to_file_metadata(
+                            key, writer, covers, services, window, cx,
+                        )
                     }
                     ReleaseMetadataCommand::ClearMetadata => {
-                        ImportMappingFlow::clear_metadata(key, &reset_services, cx)
+                        ImportMappingFlow::clear_metadata(key, writer, covers, services, window, cx)
                     }
                 }
             }),
-            unlink: act(ImportMappingFlow::unlink),
+            unlink: Rc::new(move |window, cx| {
+                let key = unlink_key.clone();
+                ImportMappingFlow::unlink(
+                    key,
+                    &unlink_writer,
+                    &unlink_covers,
+                    &unlink_services,
+                    window,
+                    cx,
+                );
+            }),
             pick_album: Rc::new(move |pick, window, cx| {
                 drop(writer.send(move |_| ReleaseFormChange::Album(pick), window, cx));
             }),

@@ -1,25 +1,33 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeMetadataPresentation};
+use bae_gpui_components::WriteQueue;
 use bae_gpui_fake_core::{FakeImporter, FakePreviewAudio};
-use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices};
+use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices, ReleaseFieldWriter};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::{follow_picks, CandidatePicks},
     commit_fields::FieldNotStored,
 };
-use gpui::{AppContext, Subscription, TestAppContext};
+use gpui::{AnyWindowHandle, AppContext, Empty, Subscription, TestAppContext, Window};
 
 use super::{commands_sent, commit_fields, head, Pane, KEY};
 use crate::test_strings::english;
 
 type Services = ImportMappingServices<FakeImporter, FakePreviewAudio>;
 
+/// A command of the Metadata menu.
+type Replace =
+    fn(Vec<u8>, &ReleaseFieldWriter, &WriteQueue, &Rc<Services>, &Window, &mut gpui::App);
+
 /// The mapping flow over a pane that shows the candidate.
 struct Sources {
     pane: Pane,
     importer: Arc<FakeImporter>,
-    services: Services,
+    services: Rc<Services>,
+    writer: ReleaseFieldWriter,
+    covers: WriteQueue,
+    window: AnyWindowHandle,
     errors: Rc<RefCell<Vec<String>>>,
     _following: [Subscription; 2],
 }
@@ -58,15 +66,27 @@ impl Sources {
             strings,
             pane.count.clone(),
         );
-        Self { pane, importer, services, errors, _following: following }
+        let services = Rc::new(services);
+        let writer = ImportMappingFlow::actions(KEY.to_vec(), &services).writer;
+        let covers = WriteQueue::default();
+        let window = cx.add_window(|_, _| Empty).into();
+        Self { pane, importer, services, writer, covers, window, errors, _following: following }
     }
 
     fn clear(&self, cx: &mut TestAppContext) {
-        cx.update(|cx| ImportMappingFlow::clear_metadata(KEY.to_vec(), &self.services, cx));
+        self.replace(ImportMappingFlow::clear_metadata, cx);
     }
 
     fn reset(&self, cx: &mut TestAppContext) {
-        cx.update(|cx| ImportMappingFlow::reset_to_file_metadata(KEY.to_vec(), &self.services, cx));
+        self.replace(ImportMappingFlow::reset_to_file_metadata, cx);
+    }
+
+    fn replace(&self, command: Replace, cx: &mut TestAppContext) {
+        let replaced = cx.update_window(self.window, |_, window, cx| {
+            let (writer, covers, services) = (&self.writer, &self.covers, &self.services);
+            command(KEY.to_vec(), writer, covers, services, window, cx);
+        });
+        replaced.expect("the window is open");
     }
 
     fn move_pane(&self, pane_move: PaneMove, cx: &mut TestAppContext) {
@@ -81,20 +101,6 @@ impl Sources {
     fn assert_no_errors(&self) {
         assert_eq!(*self.errors.borrow(), Vec::<String>::new());
     }
-}
-
-#[gpui::test]
-fn clear_finishes_editing_first(cx: &mut TestAppContext) {
-    let test = Sources::new(cx);
-    test.pane.line.hold("end_editing");
-
-    test.clear(cx);
-    cx.run_until_parked();
-    assert_eq!(commands_sent(&test.pane.line), ["end_editing"]);
-    test.pane.line.release("end_editing");
-
-    test.assert_sent(&["end_editing", "clear_candidate_metadata"], cx);
-    test.assert_no_errors();
 }
 
 #[gpui::test]
@@ -160,16 +166,6 @@ fn identifying_with_a_field_that_is_not_stored_stays_on_the_draft(cx: &mut TestA
 
     test.assert_sent(&["end_editing"], cx);
     assert_eq!(test.pane.presentation(cx), BridgeMetadataPresentation::Draft);
-    test.assert_no_errors();
-}
-
-#[gpui::test]
-fn clearing_with_a_field_that_is_not_stored_sends_nothing(cx: &mut TestAppContext) {
-    let test = Sources::committing(Err(FieldNotStored), cx);
-
-    test.clear(cx);
-
-    test.assert_sent(&["end_editing"], cx);
     test.assert_no_errors();
 }
 

@@ -121,17 +121,35 @@ impl<I: Importer> CandidatePicks<I> {
         self.apply(key, audio, Some(release), steps, command, cx);
     }
 
-    /// Read the candidate's files' own tags into its draft, once `before` stores the field. The
-    /// candidate counts as applying from now on.
+    /// Read the candidate's files' own tags into its draft, once `before` stores what the read
+    /// replaces. The candidate counts as applying from now on. Answers once the read ends,
+    /// whether core stored the tags: it did not when `before` is refused, when core refuses the
+    /// read or when the pick is dropped first.
     pub fn read_file_tags(
         &mut self,
         key: Vec<u8>,
         audio: String,
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
-    ) {
-        let read = |importer: Arc<I>, key| importer.apply_candidate_file_metadata(key);
+    ) -> impl Future<Output = Result<(), FieldNotStored>> + 'static {
+        // The sender goes with the pick's command, so a dropped command closes the channel.
+        let (answered, answer) = async_channel::bounded(1);
+        let read = |importer: Arc<I>, key| async move {
+            let outcome = importer.apply_candidate_file_metadata(key).await;
+            let stored = matches!(outcome, Ok(BridgePaneOutcome::Done));
+            // The receiver waits in the queue of changes, which ends with its window.
+            if answered.try_send(stored).is_err() {
+                tracing::debug!("The window closed before core answered a reset");
+            }
+            outcome
+        };
         self.answer(key, audio, before, read, cx);
+        async move {
+            match answer.recv().await {
+                Ok(true) => Ok(()),
+                Ok(false) | Err(async_channel::RecvError) => Err(FieldNotStored),
+            }
+        }
     }
 
     /// Keep the candidate's own draft over what its lookup offered, once `before` stores the
