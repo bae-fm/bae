@@ -9202,6 +9202,11 @@ When finishing a reset fails because Dropbox or OneDrive refused the saved
 sign-in, the screen offers *Sign in again…*, and after any other failure it
 offers *Finish reset from cloud* again.
 
+A phone gives back the memory that the open library's store keeps cached: on
+iOS when the system warns of low memory and when the app goes to the
+background, and on Android each time the system asks apps to trim their memory.
+Later reads load what they need again.
+
 **Closing a library** stops the desktop's servers, then playback, saving where
 it was, then identification, import and sync, and then the library's store. A
 close the app shows reports each step as it starts: stopping the desktop's

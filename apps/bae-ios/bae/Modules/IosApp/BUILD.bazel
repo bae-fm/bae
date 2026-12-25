@@ -8,6 +8,7 @@ bae_ios_swift_library(
         "BackgroundTasks.swift",
         "BackgroundTelemetry.swift",
         "ContentView.swift",
+        "MemoryRelease.swift",
         "OAuthSignIn.swift",
         "Settled.swift",
     ],

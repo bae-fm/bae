@@ -20,6 +20,8 @@ struct FakeSession {
     /// own: a notification a test posts to the default center reaches UIKit
     /// too, which ends a test host on a Mac.
     let notifications = NotificationCenter()
+    /// The bugs the session reported.
+    let reporter: RecordingBugReporter
 
     /// The answers the fake owes and the calls it recorded.
     var line: OwedAnswers { host.line }
@@ -29,7 +31,7 @@ struct FakeSession {
         albums: @escaping @Sendable (String) -> [FakeAlbumPage]
     ) {
         host = FakeBridgeHost(libraries: libraries)
-        let reporter = RecordingBugReporter()
+        reporter = RecordingBugReporter()
         holder = AppSessionHolder(
             launch: .ready(host, .none),
             environment: [:],

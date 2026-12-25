@@ -42,6 +42,8 @@
         #endif
         private let libraryId: String
         private let removed: @Sendable () -> Void
+        /// What a memory release throws, when a test sets it.
+        public let releaseMemoryError = Recorded<BridgeError?>(nil)
         private let playlistState: FakePlaylistState?
 
         /// A core whose library list answers `albumRows`, as core sends them,
@@ -157,6 +159,10 @@
         }
 
         public override func settings() -> BridgeSettings { fakeSettings }
+
+        public override func releaseMemory() async throws {
+            try await memoryReleaseAnswer()
+        }
 
         public override func sync() -> BridgeSync { fakeSync }
 
@@ -325,6 +331,15 @@
                 )
             }
             return albumArea
+        }
+
+        /// A release waits for its turn until a test hands it on, or the app
+        /// cancels it.
+        fileprivate func memoryReleaseAnswer() async throws {
+            try await line.cancellableCall("releaseMemory", isCommand: false) {
+                [releaseMemoryError] in
+                if let error = releaseMemoryError.value { throw error }
+            }
         }
 
         /// The tracks of `choices`, which the test supplies.

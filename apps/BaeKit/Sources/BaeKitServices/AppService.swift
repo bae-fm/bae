@@ -273,6 +273,12 @@ open class AppService: @unchecked Sendable, Observable {
         try await appHandle.sync().copyReset()
     }
 
+    /// Give back the memory the open library's store keeps cached. Reads
+    /// after it load what they need again.
+    public func releaseMemory() async throws {
+        try await appHandle.releaseMemory()
+    }
+
     /// Report that a host UI screen was opened, as a typed telemetry event,
     /// through the process-lifetime telemetry sink. Infallible — telemetry must
     /// never affect navigation. This is the only host-originated event;

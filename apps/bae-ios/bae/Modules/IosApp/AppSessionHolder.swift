@@ -57,6 +57,10 @@ public final class AppSessionHolder {
     /// The wait for core to decide the open library's copy is behind.
     @ObservationIgnored
     private let copyResetWait = CancellableTaskSlot()
+    /// Gives back the open library's cached memory; nil while no library is
+    /// open.
+    @ObservationIgnored
+    private var memoryRelease: MemoryRelease?
     /// The library the welcome asks to remove once it lists it, after the
     /// open library closed for that; the welcome takes it as it shows.
     @ObservationIgnored
@@ -306,6 +310,17 @@ public final class AppSessionHolder {
         }
     }
 
+    /// The open library, or the welcome when none is open.
+    var openOrOnboarding: AppScreen {
+        current.map { .libraryOpen($0) } ?? .onboarding
+    }
+}
+
+// MARK: - Removing from the welcome
+
+/// What closes the open library to remove it, and what the welcome reads and
+/// reports of a removal.
+extension AppSessionHolder {
     /// Close the open library and show the welcome, which asks to remove
     /// it as it shows: removing the open library closes it first.
     func leaveLibrary() {
@@ -332,11 +347,6 @@ public final class AppSessionHolder {
     func takeRemovalRequest() -> String? {
         defer { removalRequest = nil }
         return removalRequest
-    }
-
-    /// The open library, or the welcome when none is open.
-    var openOrOnboarding: AppScreen {
-        current.map { .libraryOpen($0) } ?? .onboarding
     }
 }
 
@@ -481,6 +491,11 @@ extension AppSessionHolder {
             UnansweredCommand.apart {
                 service.wireUp(actions: sessionActions(for: service))
                 waitForCopyReset(service)
+                memoryRelease = MemoryRelease(
+                    release: service.releaseMemory,
+                    bugReports: bugReports,
+                    notifications: notifications
+                )
             }
             screen = .libraryOpen(service)
             for notice in shown {
@@ -494,6 +509,8 @@ extension AppSessionHolder {
     /// The library is closed whether or not closing it fails.
     func closeShowing(_ open: IosServices.AppService) async -> DisplayError? {
         copyResetWait.cancel()
+        memoryRelease?.stop()
+        memoryRelease = nil
         let steps = wiring.closingSteps()
         screen = .closing(steps, .closing)
         do {
