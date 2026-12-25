@@ -203,13 +203,6 @@ extension WorkBudgets {
                 of: .storageManager(.retryFailedList),
                 [
                     (
-                        "the list runs as the table takes the notice's place and as its count answers, which builds the table anew",
-                        [
-                            "StorageReleaseList": [.body: 2],
-                            "StorageListTable": [.body: 2],
-                        ]
-                    ),
-                    (
                         "the footer shows no summary until the count answers",
                         ["MacStorageFooter": [.body: 2]]
                     ),

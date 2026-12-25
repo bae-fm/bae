@@ -256,8 +256,9 @@ private struct StorageReleaseList: View {
                     // the pane's edges, as the board draws them.
                     .padding(.horizontal, ThemeSpace.related + ThemeSpace.line)
                     .overlay {
-                        // Both are nil until the list's count answers.
-                        if list.count?.rows == 0,
+                        // Until the list's count answers, the list is not
+                        // empty and `searching` is nil.
+                        if list.isEmpty,
                             let searching = list.searching
                         {
                             // VoiceOver reads the table's column headings,
