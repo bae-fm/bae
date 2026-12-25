@@ -156,6 +156,7 @@ public struct MacStorageWindow<Inspector: View>: View {
                     configStore: configStore,
                     uiStore: uiStore,
                     panels: filePanels,
+                    bugReporter: bugReports,
                     openSaveAsSettings: {
                         settingsNavigation.open(
                             .saveAs,

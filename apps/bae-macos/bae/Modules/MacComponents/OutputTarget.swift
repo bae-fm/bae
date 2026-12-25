@@ -37,16 +37,21 @@ public struct ReleaseSaveTarget {
 public enum OutputTarget {
     /// UserDefaults key for the last folder a release output was written to.
     /// Per-device UI convenience, not synced config — it only seeds the picker.
-    private static let lastOutputFolderKey = "lastOutputFolder"
+    static let lastOutputFolderKey = "lastOutputFolder"
 
     /// Verbatim export: a plain folder dialog, no format anywhere. Returns the
     /// chosen directory.
     @MainActor
     public static func resolveExportDir(
-        panels: any FilePanelPresenter
-    ) -> URL? {
+        panels: any FilePanelPresenter,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) throws -> URL? {
         let panel = makeFolderPanel()
-        guard let url = panels.runModal(panel) else { return nil }
+        guard
+            let url = try panels.runModal(panel, reportingTo: bugReporter)
+        else {
+            return nil
+        }
         UserDefaults.standard.set(
             url.path(percentEncoded: false),
             forKey: lastOutputFolderKey
@@ -63,8 +68,9 @@ public enum OutputTarget {
         panels: any FilePanelPresenter,
         configStore: ConfigStore,
         outputs: Outputs,
-        openFormats: @escaping @MainActor () -> Void
-    ) async -> ReleaseSaveTarget? {
+        openFormats: @escaping @MainActor () -> Void,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) async throws -> ReleaseSaveTarget? {
         let panel = makeFolderPanel()
         let picker = SaveFormatPicker(
             configStore: configStore,
@@ -75,7 +81,11 @@ public enum OutputTarget {
         )
         defer { picker.stop() }
         panel.accessoryView = MacSavePanelFormat(popup: picker.popup)
-        guard let url = await panels.begin(panel) else { return nil }
+        guard
+            let url = try await panels.begin(panel, reportingTo: bugReporter)
+        else {
+            return nil
+        }
         UserDefaults.standard.set(
             url.path(percentEncoded: false),
             forKey: lastOutputFolderKey

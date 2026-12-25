@@ -1,4 +1,5 @@
 import AppKit
+import BaeKit
 import MacComponents
 
 @testable import ShotsHarness
@@ -64,12 +65,18 @@ enum SystemPanel {
             return finderError
         }
 
-        func runModal(_ panel: NSSavePanel) -> URL? {
+        func runModal(
+            _ panel: NSSavePanel,
+            reportingTo _: any BridgeBugReporter
+        ) -> URL? {
             shown = Shown(panel)
             return chosen(in: panel, answered: answer)
         }
 
-        func begin(_ panel: NSSavePanel) async -> URL? {
+        func begin(
+            _ panel: NSSavePanel,
+            reportingTo _: any BridgeBugReporter
+        ) async -> URL? {
             shown = Shown(panel)
             guard staysOpen else {
                 return chosen(in: panel, answered: answer)

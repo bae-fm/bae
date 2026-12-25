@@ -132,6 +132,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         let commandCount = commandCount
         let saveAs = TrackSaveAs(
             panels: filePanels,
+            bugReporter: bugReports,
             export: export,
             configStore: configStore,
             outputs: outputs,

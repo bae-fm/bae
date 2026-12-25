@@ -30,6 +30,8 @@ struct MacKeptPictures: View {
     private var commandCount
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(BugReports.self)
+    private var bugReports
 
     var body: some View {
         HStack(alignment: .center, spacing: ThemeSpace.fieldInset) {
@@ -68,11 +70,16 @@ struct MacKeptPictures: View {
             MacButton("Browse sources…", action: onBrowse)
             MacButton("Add picture…") {
                 writer.addPicture(
-                    filePanels,
                     writes,
                     personId,
                     uiStore,
-                    counting: commandCount
+                    counting: commandCount,
+                    choosing: {
+                        try PictureWriter.choosePicture(
+                            filePanels,
+                            reportingTo: bugReports
+                        )
+                    }
                 )
             }
         }

@@ -31,12 +31,19 @@ private let logger = Logger.bae("FilePanels")
 @MainActor
 public protocol FilePanelPresenter {
     /// Shows `panel` modally and returns what the person chose in it, or
-    /// `nil` when they cancelled.
-    func runModal(_ panel: NSSavePanel) -> URL?
+    /// `nil` when they cancelled. A panel that closes with OK and no URL is a
+    /// bug: the presenter reports it to `bugReporter` and throws the error to
+    /// show the person.
+    func runModal(
+        _ panel: NSSavePanel,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) throws -> URL?
 
-    /// Shows `panel` without blocking the app, and returns what the person
-    /// chose in it, or `nil` when they cancelled.
-    func begin(_ panel: NSSavePanel) async -> URL?
+    /// `runModal(_:reportingTo:)` without blocking the app.
+    func begin(
+        _ panel: NSSavePanel,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) async throws -> URL?
 
     /// Reveals in Finder, selected, the folder whose path is `folder`, coven's
     /// bytes for it.
@@ -59,15 +66,29 @@ extension EnvironmentValues {
 public struct SystemFilePanels: FilePanelPresenter {
     nonisolated public init() {}
 
-    public func runModal(_ panel: NSSavePanel) -> URL? {
-        chosen(in: panel, answered: panel.runModal())
+    public func runModal(
+        _ panel: NSSavePanel,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) throws -> URL? {
+        try chosen(
+            in: panel,
+            answered: panel.runModal(),
+            reportingTo: bugReporter
+        )
     }
 
-    public func begin(_ panel: NSSavePanel) async -> URL? {
+    public func begin(
+        _ panel: NSSavePanel,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) async throws -> URL? {
         let response = await withCheckedContinuation { continuation in
             panel.begin { continuation.resume(returning: $0) }
         }
-        return chosen(in: panel, answered: response)
+        return try chosen(
+            in: panel,
+            answered: response,
+            reportingTo: bugReporter
+        )
     }
 
     public func reveal(folder: Data) {
@@ -93,12 +114,16 @@ public struct SystemFilePanels: FilePanelPresenter {
 
     private func chosen(
         in panel: NSSavePanel,
-        answered response: NSApplication.ModalResponse
-    ) -> URL? {
+        answered response: NSApplication.ModalResponse,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) throws -> URL? {
         guard response == .OK else { return nil }
         guard let url = panel.url else {
-            logger.warning("a file panel answered OK with no URL")
-            return nil
+            throw logger.reportBug(
+                operation: "Read what a file panel chose",
+                detail: "The panel answered OK with no URL",
+                to: bugReporter
+            )
         }
         return url
     }

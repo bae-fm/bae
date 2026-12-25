@@ -37,9 +37,11 @@ public final class StorageActionRunner {
     private let outputs: Outputs
     private let configStore: ConfigStore
     private let uiStore: UiStore
-    /// Opens Settings at the Save as pane, in front of a save panel.
     /// Shows each open panel.
     private let panels: any FilePanelPresenter
+    /// Takes a panel's bug.
+    private let bugReporter: any BridgeBugReporter
+    /// Opens Settings at the Save as pane, in front of a save panel.
     private let openSaveAsSettings: @MainActor () -> Void
     /// Where each action's calls count.
     private let commandCount: UnansweredCount?
@@ -60,6 +62,7 @@ public final class StorageActionRunner {
         configStore: ConfigStore,
         uiStore: UiStore,
         panels: any FilePanelPresenter,
+        bugReporter: any BridgeBugReporter,
         openSaveAsSettings: @escaping @MainActor () -> Void,
         counting commandCount: UnansweredCount?
     ) {
@@ -70,6 +73,7 @@ public final class StorageActionRunner {
         self.configStore = configStore
         self.uiStore = uiStore
         self.panels = panels
+        self.bugReporter = bugReporter
         self.openSaveAsSettings = openSaveAsSettings
         self.commandCount = commandCount
     }
@@ -79,7 +83,13 @@ public final class StorageActionRunner {
     /// output queue, which serializes the batch and reports progress via the
     /// Exporting pane.
     func export(releaseIds: [String]) {
-        guard let targetDir = OutputTarget.resolveExportDir(panels: panels)
+        guard
+            let targetDir = chosen({
+                try OutputTarget.resolveExportDir(
+                    panels: panels,
+                    reportingTo: bugReporter
+                )
+            })
         else {
             return
         }
@@ -101,16 +111,21 @@ public final class StorageActionRunner {
     /// export.
     func saveAs(releaseIds: [String]) {
         Task {
-            guard
-                let target = await OutputTarget.resolveReleaseSave(
+            let answer: ReleaseSaveTarget?
+            do {
+                answer = try await OutputTarget.resolveReleaseSave(
                     panels: panels,
                     configStore: configStore,
                     outputs: outputs,
-                    openFormats: openSaveAsSettings
+                    openFormats: openSaveAsSettings,
+                    reportingTo: bugReporter
                 )
-            else {
+            }
+            catch {
+                uiStore.showError(error)
                 return
             }
+            guard let target = answer else { return }
             // The saves count from the person's answer in the panel.
             await UnansweredCommand.run(counting: commandCount) {
                 for releaseId in releaseIds {
@@ -234,19 +249,38 @@ public final class StorageActionRunner {
     /// Prompt for the folder a local release's files move into. Returns
     /// the chosen directory, or nil when the user cancels the panel.
     public static func promptMoveToThisDeviceDestination(
-        panels: any FilePanelPresenter
-    ) -> URL? {
+        panels: any FilePanelPresenter,
+        reportingTo bugReporter: any BridgeBugReporter
+    ) throws -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Move here")
-        return panels.runModal(panel)
+        return try panels.runModal(panel, reportingTo: bugReporter)
+    }
+
+    /// What the person chose in the panel `ask` shows, or `nil` when they
+    /// cancelled, or when the panel failed, which the window's alert then
+    /// says.
+    private func chosen(_ ask: () throws -> URL?) -> URL? {
+        do {
+            return try ask()
+        }
+        catch {
+            uiStore.showError(error)
+            return nil
+        }
     }
 
     private func moveToThisDevice(releaseIds: [String]) {
         guard
-            let newPath = Self.promptMoveToThisDeviceDestination(panels: panels)
+            let newPath = chosen({
+                try Self.promptMoveToThisDeviceDestination(
+                    panels: panels,
+                    reportingTo: bugReporter
+                )
+            })
         else {
             return
         }

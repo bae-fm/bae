@@ -96,6 +96,7 @@ extension ShotScene {
                 configStore: PreviewData.configStore(),
                 uiStore: fixture.uiStore,
                 panels: SystemFilePanels(),
+                bugReporter: BugReports(CoreBugReporter()),
                 openSaveAsSettings: {},
                 counting: nil
             )

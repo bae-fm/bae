@@ -11,6 +11,8 @@ import MacServices
 @MainActor
 public struct TrackSaveAs {
     let panels: any FilePanelPresenter
+    /// Takes a panel's bug.
+    let bugReporter: any BridgeBugReporter
     let export: TrackSave
     let configStore: ConfigStore
     let outputs: Outputs
@@ -19,12 +21,14 @@ public struct TrackSaveAs {
 
     public init(
         panels: any FilePanelPresenter,
+        bugReporter: any BridgeBugReporter,
         export: TrackSave,
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void
     ) {
         self.panels = panels
+        self.bugReporter = bugReporter
         self.export = export
         self.configStore = configStore
         self.outputs = outputs
@@ -71,7 +75,12 @@ public struct TrackSaveAs {
             openFormats: openFormats
         )
         defer { panel.picker.stop() }
-        guard let url = await panels.begin(panel.savePanel) else {
+        guard
+            let url = try await panels.begin(
+                panel.savePanel,
+                reportingTo: bugReporter
+            )
+        else {
             return  // user cancelled the save panel
         }
         try await UnansweredCommand.run(counting: commandCount) {

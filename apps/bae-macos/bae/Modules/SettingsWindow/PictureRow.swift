@@ -28,6 +28,8 @@ struct PictureRow: View {
 
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(BugReports.self)
+    private var bugReports
     @Environment(Sync.self)
     private var sync
     @Environment(\.commandCount)
@@ -54,9 +56,21 @@ struct PictureRow: View {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        guard let url = filePanels.runModal(panel) else { return }
-        write {
-            try await Task.detached { try Data(contentsOf: url) }.value
+        do {
+            guard
+                let url = try filePanels.runModal(
+                    panel,
+                    reportingTo: bugReports
+                )
+            else {
+                return
+            }
+            write {
+                try await Task.detached { try Data(contentsOf: url) }.value
+            }
+        }
+        catch {
+            run { throw error }
         }
     }
 

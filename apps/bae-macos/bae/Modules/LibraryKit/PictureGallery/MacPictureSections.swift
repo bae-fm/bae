@@ -53,6 +53,8 @@ public struct MacPictureSections: View {
     private var commandCount
     @Environment(\.filePanels)
     private var filePanels
+    @Environment(BugReports.self)
+    private var bugReports
 
     /// The sheet for the person `personId`; `pick` is the picture it starts
     /// on, for a shot.
@@ -75,11 +77,16 @@ public struct MacPictureSections: View {
             MacModalHeader(title: "Pictures", large: true) {
                 MacButton("Add picture…") {
                     writer.addPicture(
-                        filePanels,
                         writes,
                         personId,
                         uiStore,
-                        counting: commandCount
+                        counting: commandCount,
+                        choosing: {
+                            try PictureWriter.choosePicture(
+                                filePanels,
+                                reportingTo: bugReports
+                            )
+                        }
                     ) {
                         added = $0
                     }
