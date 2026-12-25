@@ -178,7 +178,8 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
     /// Sends what was typed in the title of a row that leaves the table, which core refuses,
     /// so that the person hears that the text is not saved.
     pub(crate) fn leave(&self, window: &mut Window, cx: &mut App) {
-        self.title.update(cx, |title, cx| title.commit(window, cx));
+        let field = self.title.read(cx).field().clone();
+        field.update(cx, |field, cx| field.commit(window, cx));
     }
 
     /// The file or the CUE slice that supplies the track's audio, after the button that plays
