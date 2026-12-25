@@ -232,10 +232,13 @@
     // A kind of `ignored:audio` is a CUE sheet the person set to Ignored, which carves no tracks, so it sits in its place in the list as its caption, its place pop-up reading Ignored and its FILE line playing from `audio`, and the person can place it back.
     function ReleaseFiles(props) {
       return h('div', { className: 'bae-m-ifiles' }, h(P.FormHeading, null, 'Files'),
-        h('div', null, list(props.files).map(function (f) {
+        h('div', null, list(props.files).map(function (f, i) {
           var p = f.split('|'), kind = p[2] || '', damaged = kind.indexOf('damaged:') === 0;
           if (kind.indexOf('ignored:') === 0) return h(P.ImportSheetCaption, { key: p[0], disc: 'Ignored', sheet: p[0], bound: kind.slice('ignored:'.length) });
-          return h(P.ReleaseFileRow, { key: p[0], name: p[0], size: p[1], kind: damaged ? null : kind || null, damaged: damaged ? kind.slice('damaged:'.length) : null });
+          return [
+            // The line is the list's, so a row that is off dims without it. A sheet's caption draws its own.
+            i > 0 ? h('div', { key: 'line ' + p[0], className: 'bae-divider' }) : null,
+            h(P.ReleaseFileRow, { key: p[0], name: p[0], size: p[1], kind: damaged ? null : kind || null, damaged: damaged ? kind.slice('damaged:'.length) : null })];
         })));
     }
     // The mapping table: Source | Track | Title | Artist | Length, a side's eyebrow, CUE captions and rows.

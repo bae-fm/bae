@@ -3,8 +3,7 @@
 .bae-m-eyebrowtxt { font: var(--type-eyebrow-weight) var(--type-eyebrow-size)/var(--type-eyebrow-line-height) var(--font-sans); color: var(--text-secondary); }
 .bae-m-ifiles { display: flex; flex-direction: column; gap: var(--space-related); }
 .bae-m-iimages { display: flex; gap: var(--space-related); }
-.bae-m-ifile { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-line); border-top: 1px solid var(--hairline); }
-.bae-m-ifile:first-child { border-top: 0; }
+.bae-m-ifile { display: flex; align-items: center; gap: var(--space-group); padding: var(--space-related) var(--space-line); }
 .bae-m-ifile-name { flex: none; overflow: hidden; white-space: pre; }
 .bae-m-ifile-size { flex: none; margin-left: auto; font-size: var(--type-cell-size); font-weight: var(--type-cell-weight); line-height: var(--type-cell-line-height); }
 .bae-m-formhead { font: var(--type-detail-weight) var(--type-detail-size)/var(--type-detail-line-height) var(--font-sans); color: var(--text-secondary); padding-bottom: var(--space-inline); border-bottom: 1px solid var(--hairline); }
