@@ -37,6 +37,7 @@ bae_swift_library(
         "IconHoverButtonStyle.swift",
         "ImportPercentBar.swift",
         "LayerClock.swift",
+        "LayoutDirection+ParagraphStyle.swift",
         "LightboxImageLoad.swift",
         "LineCut.swift",
         "LiveTextReader.swift",

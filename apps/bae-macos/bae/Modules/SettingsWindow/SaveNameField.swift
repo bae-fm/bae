@@ -79,9 +79,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
         coordinator.setFocused = { focused = $0 }
         field.isEditable = context.environment.isEnabled
         field.isSelectable = context.environment.isEnabled
-        field.direction =
-            context.environment.layoutDirection == .rightToLeft
-            ? .rightToLeft : .leftToRight
+        field.direction = context.environment.layoutDirection
         coordinator.accent = accent
         coordinator.stored(pieces)
     }
@@ -242,7 +240,7 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
                     )
                 }
             }
-            field.setDirection(of: text)
+            field.direction.setDirection(of: text)
             return text
         }
 
@@ -335,29 +333,14 @@ final class SaveNameFieldView: NSTextView {
 
     /// The direction of the window's layout, in which the field's chips and
     /// text read and start.
-    var direction = NSWritingDirection.leftToRight {
+    var direction = LayoutDirection.leftToRight {
         didSet {
             guard direction != oldValue else { return }
-            setDirection(of: storage)
+            // A chip takes the direction too, since a paragraph takes the
+            // style of its first character.
+            direction.setDirection(of: storage)
             typingAttributes = textAttributes
         }
-    }
-
-    private var paragraphStyle: NSParagraphStyle {
-        let style = NSMutableParagraphStyle()
-        style.baseWritingDirection = direction
-        return style
-    }
-
-    /// Has `text`, the field's text or text that goes into it, read in the
-    /// field's direction. A chip takes it too, since a paragraph takes the
-    /// style of its first character.
-    func setDirection(of text: NSMutableAttributedString) {
-        text.addAttribute(
-            .paragraphStyle,
-            value: paragraphStyle,
-            range: NSRange(location: 0, length: text.length)
-        )
     }
 
     /// How typed text looks in the field.
@@ -365,7 +348,7 @@ final class SaveNameFieldView: NSTextView {
         [
             .font: ThemeText.body.nsFont,
             .foregroundColor: NSColor(Theme.textPrimary),
-            .paragraphStyle: paragraphStyle,
+            .paragraphStyle: direction.paragraphStyle,
         ]
     }
 
@@ -535,7 +518,7 @@ final class SaveNameFieldView: NSTextView {
                 .flatMap(self.chip)
         {
             replacement = NSMutableAttributedString(attachment: chip)
-            setDirection(of: replacement)
+            direction.setDirection(of: replacement)
         }
         else if let text = pasteboard.string(forType: .string) {
             replacement = NSMutableAttributedString(

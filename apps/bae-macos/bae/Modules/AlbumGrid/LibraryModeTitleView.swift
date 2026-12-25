@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import MacComponents
 import MacServices
 import SwiftUI
 
@@ -129,14 +130,7 @@ final class LibraryModeTitleWords {
         let chevron = NSTextAttachment()
         chevron.image = image
         text.append(NSAttributedString(attachment: chevron))
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.baseWritingDirection =
-            direction == .rightToLeft ? .rightToLeft : .leftToRight
-        text.addAttribute(
-            .paragraphStyle,
-            value: paragraph,
-            range: NSRange(location: 0, length: text.length)
-        )
+        direction.setDirection(of: text)
         return text
     }
 }
