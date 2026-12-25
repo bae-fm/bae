@@ -1,5 +1,6 @@
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
+use bae_gpui::{MainWindow, WelcomeWindow};
 use bae_gpui_app_host::pictures::library_with_picture;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -19,8 +20,8 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, px, size, uniform_list, AnyView, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled,
-    TestAppContext, Window, WindowAppearance,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Size,
+    StatefulInteractiveElement, Styled, TestAppContext, Window, WindowAppearance,
 };
 
 use crate::FakeApp;
@@ -458,4 +459,23 @@ fn empty_view_stays_within_the_default_budget(cx: &mut TestAppContext, container
     window.resize(size(px(1000.), px(700.)));
     window.visual.run_until_parked();
     within_budget("The window resizes");
+}
+
+#[gpui::test]
+async fn the_harness_draws_a_library_at_the_size_it_opens_at(_cx: &mut TestAppContext) {
+    draws_main_window_at(FakeBridgeHost::device_with_a_library(), MainWindow::DEFAULT_SIZE).await;
+}
+
+#[gpui::test]
+async fn the_harness_draws_a_setup_screen_at_its_fixed_size(_cx: &mut TestAppContext) {
+    draws_main_window_at(FakeBridgeHost::empty_device(), WelcomeWindow::SIZE).await;
+}
+
+async fn draws_main_window_at(host: FakeBridgeHost, size: Size<Pixels>) {
+    let mut app = FakeApp::open(host).await;
+    app.settle().expect("the screen shows");
+
+    let drawn = app.window.visual.update(|window, _| window.viewport_size());
+    assert_eq!(drawn, size);
+    app.finish();
 }

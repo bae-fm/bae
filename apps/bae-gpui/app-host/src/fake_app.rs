@@ -60,6 +60,21 @@ fn report_desktop(cx: &mut HeadlessAppContext, window: AnyWindowHandle, scale: f
     cx.simulate_window_scale_factor_change(window, scale);
 }
 
+/// Tells the window of `root` its new size each time the app has resized it, as a desktop
+/// does. The headless one does not, and the app notifies `root` once it has resized.
+fn report_resizes(cx: &mut App, root: WindowHandle<RootView<FakeBridgeHost>>) {
+    let observed = root.update(cx, |_, window, cx| {
+        let app = cx.entity();
+        let report = |_, window: &mut Window, cx: &mut App| {
+            if window.viewport_size() != window.bounds().size {
+                window.bounds_changed(cx);
+            }
+        };
+        window.observe(&app, cx, report).detach();
+    });
+    observed.expect("the main window is open");
+}
+
 /// The reads and the pictures that the app of `window` has asked for and not been
 /// answered.
 pub(crate) fn unanswered(window: WindowHandle<RootView<FakeBridgeHost>>, cx: &App) -> usize {
@@ -239,8 +254,9 @@ impl FakeApp {
         // Opening a test window queues its creation on this context's dispatcher.
         cx.run_until_parked();
         let root = opening.await.expect("the test window opened");
+        cx.update(|cx| report_resizes(cx, root));
         let mut window = HarnessWindow::new(root.into(), &cx);
-        window.set_viewport();
+        window.scale(1.);
         Self {
             cx,
             window,

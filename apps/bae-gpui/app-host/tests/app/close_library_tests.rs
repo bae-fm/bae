@@ -34,7 +34,7 @@ async fn close_library_command_returns_to_the_welcome_chooser(_cx: &mut TestAppC
         "unfinished_restores",
     ];
     assert_eq!(names, expected);
-    let size = app.window.visual.update(|window, _| window.bounds().size);
+    let size = app.window.visual.update(|window, _| window.viewport_size());
     assert_eq!(size, WelcomeWindow::SIZE);
     assert!(app.window.painted_words().iter().any(|words| words == "Your music, everywhere"));
     app.finish();

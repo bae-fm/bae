@@ -1,5 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
+use bae_gpui::MainWindow;
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference, BridgeClosingProgress, BridgeClosingStep,
     BridgeError, BridgeErrorCategory, BridgeLibraryStanding, BridgeLibraryState, BridgeOpenError,
@@ -212,6 +213,8 @@ async fn clicking_a_library_opens_its_grid(_cx: &mut TestAppContext) {
     assert!(opened[0].starts_with("library-2"), "{opened:?}");
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
     assert!(shows(&mut app, "No albums"), "{:?}", texts(&mut app));
+    let drawn = app.window.visual.update(|window, _| window.viewport_size());
+    assert_eq!(drawn, MainWindow::DEFAULT_SIZE);
     app.finish();
 }
 
