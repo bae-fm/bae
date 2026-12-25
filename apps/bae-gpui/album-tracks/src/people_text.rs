@@ -40,7 +40,7 @@ pub struct GpuiPeopleText {
 
 impl RenderOnce for GpuiPeopleText {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let (one_line, direction) = (self.one_line, self.direction);
+        let one_line = self.one_line;
         let sentence = match self.sentence.runs.as_slice() {
             // A sentence that is one name is a link, not a text with a link in it.
             [NameRun { text, page: Some(page) }] => GpuiLinkText {
@@ -53,11 +53,7 @@ impl RenderOnce for GpuiPeopleText {
             .into_any_element(),
             _ => self.linked_text(window, cx).into_any_element(),
         };
-        let line = div()
-            .min_w_0()
-            .when(one_line, |view| view.truncate())
-            .when(direction.is_rtl(), |view| view.text_right())
-            .child(sentence);
+        let line = div().min_w_0().when(one_line, |view| view.truncate()).child(sentence);
         div().flex().min_w_0().child(line)
     }
 }
