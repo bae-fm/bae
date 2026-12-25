@@ -2,7 +2,9 @@ use bae_gpui_work_budgets::{library_albums_written, WorkBudget};
 use gpui::{px, size, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{album, opening_budget, press_budget, Albums, First, GridFixture},
+    grid_fixture::{
+        album, opening_budget, press_budget, scroll_budget, Albums, First, GridFixture,
+    },
     grid_window::WIDTH,
     test_detail::DETAIL_HEIGHT,
 };
@@ -106,6 +108,23 @@ async fn a_detail_on_top_follows_its_album(_cx: &mut TestAppContext) {
     fixture.change(moved);
     assert_eq!(fixture.bounds("album-detail").map(|detail| detail.origin.y), Some(before));
     assert!(fixture.bounds("test-detail-album-1").is_some());
+    fixture.finish();
+}
+
+/// A write draws the grid again with the detail on top, and a scroll on past the detail loads
+/// the cards there.
+#[gpui::test]
+async fn the_cards_past_a_detail_on_top_load(_cx: &mut TestAppContext) {
+    let mut fixture = GridFixture::open(Albums::flat(100)).await;
+    fixture.click("album-card-album-1-");
+    let top = fixture.top_of("album-detail");
+    fixture.scroll(f32::from(top) + 20.);
+    let mut added = Albums::flat(100);
+    added.flat.insert(1, album(101, "Mara Quill"));
+    fixture.change(added);
+    // To the last row, far past the rows the list read around the detail's card.
+    fixture.within(scroll_budget(), |fixture| fixture.scroll(1_000_000.));
+    assert!(fixture.bounds("album-card-album-100-").is_some());
     fixture.finish();
 }
 
