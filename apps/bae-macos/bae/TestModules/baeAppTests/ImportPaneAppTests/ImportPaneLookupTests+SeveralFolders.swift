@@ -768,11 +768,7 @@ extension ImportPaneLookupTests {
         try await run.settled("the first write to be sent") {
             run.calls(unlink).count == 1
         }
-        try await ImportPaneFixture.showFolder(
-            row: 1,
-            key: secondKey,
-            in: run
-        )
+        try await showSecondFolder(in: run)
         try await PendingWrite.unlink.press(in: run)
         try await run.settled("the second write to be sent") {
             run.calls(unlink).count == 2
@@ -845,6 +841,16 @@ extension ImportPaneLookupTests {
         ImportPaneFixture.answer(
             rows: [ImportListFixture.item(ImportPaneFixture.title)]
         )
+    }
+
+    /// Clicks the second folder's row and returns once the pane reads that
+    /// folder.
+    static func showSecondFolder(in run: HarnessWindow) async throws {
+        try HostedInput.click(row: 1, in: ImportListFixture.table(in: run))
+        try await run.settled("the second folder's pane to show") {
+            run.calls("importCandidateLeftOut.setId").last
+                == secondKey.base64EncodedString()
+        }
     }
 
     /// The second folder. With the mapping of `candidateWithAnUnboundSheet`,

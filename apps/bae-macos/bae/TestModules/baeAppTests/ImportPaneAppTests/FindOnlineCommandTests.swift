@@ -49,7 +49,7 @@ struct FindOnlineCommandTests {
             try await run.withKeyFocus {
                 try await ImportPaneLookupTests.fillSearchForm(in: run)
                 let search = try Self.formSearchButton(in: run)
-                try await Self.selectOtherFolder(in: run)
+                try await ImportPaneLookupTests.showSecondFolder(in: run)
 
                 let over = try await run.overBudget(
                     .importPane(.pressPreviousFoldersSearch)
@@ -203,7 +203,7 @@ struct FindOnlineCommandTests {
                 }
                 #expect(run.panels.revealed == [ImportPaneFixture.key])
 
-                try await Self.selectOtherFolder(in: run)
+                try await ImportPaneLookupTests.showSecondFolder(in: run)
                 try run.press("Reveal in Finder")
                 try await run.settled()
                 #expect(

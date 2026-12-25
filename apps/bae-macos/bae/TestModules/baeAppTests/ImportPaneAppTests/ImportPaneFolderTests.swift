@@ -30,15 +30,19 @@ struct ImportPaneFolderTests {
                     guard case .setCover = command else {
                         throw ImportPaneFixture.unexpected(command)
                     }
-                    return candidate
+                    var covered = candidate
+                    covered.summary?.cover = Self.pictureSource
+                    return covered
                 }
             }
         } _: { run in
             let cover = try run.control("Change cover")
+            // The pane's gallery has read the picture already.
+            let reads = Self.pictureReads(in: run)
             let over = try await run.overBudget(
                 .importPane(.dropCover),
-                settling: "the cover to be sent",
-                until: { run.calls("import.setCandidateCover").count == 1 }
+                settling: "the cover to read the picture",
+                until: { Self.pictureReads(in: run) > reads }
             ) {
                 try FakeDrag.drop(
                     Self.picture.fileId,
@@ -85,11 +89,7 @@ struct ImportPaneFolderTests {
                 try await run.settled("the cover to be sent") {
                     run.calls(write).count == 1
                 }
-                try await ImportPaneFixture.showFolder(
-                    row: 1,
-                    key: ImportPaneLookupTests.secondKey,
-                    in: run
-                )
+                try await ImportPaneLookupTests.showSecondFolder(in: run)
                 let over = try await run.overBudget(
                     .importPane(.refuseCoverAfterLeaving),
                     settling: "the refusal to show",
@@ -127,11 +127,7 @@ struct ImportPaneFolderTests {
             ImportPaneLookupTests.addSecondFolder(to: fake)
         } _: { run in
             try await run.withKeyFocus {
-                try await ImportPaneFixture.showFolder(
-                    row: 1,
-                    key: ImportPaneLookupTests.secondKey,
-                    in: run
-                )
+                try await ImportPaneLookupTests.showSecondFolder(in: run)
                 // No pane reads the first folder, so its tracks change
                 // unseen.
                 run.app.handle.fakeImport.candidates.candidates.change {
@@ -259,7 +255,7 @@ struct ImportPaneFolderTests {
 extension ImportPaneFolderTests {
     // MARK: - Folders
 
-    private static let picture = BridgeMappingImage(
+    private nonisolated static let picture = BridgeMappingImage(
         fileId: "cover.jpg",
         name: "cover.jpg",
         file: BridgeFileVersion(
@@ -272,6 +268,18 @@ extension ImportPaneFolderTests {
     private static let twoTracks = [
         MappingFixtures.pairedRow(1), MappingFixtures.pairedRow(2),
     ]
+
+    /// The picture as a cover names it.
+    private nonisolated static var pictureSource: BridgeCoverImageSource {
+        .local(file: picture.file)
+    }
+
+    /// How many times the pane has read the picture's bytes to draw it.
+    private static func pictureReads(in run: HarnessWindow) -> Int {
+        run.calls("picture")
+            .filter { $0.hasPrefix("\(pictureSource), ") }
+            .count
+    }
 
     /// The fixture's folder with one picture.
     private static var withPicture: FakeImportCandidates.Candidate {

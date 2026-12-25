@@ -245,23 +245,8 @@ enum ImportPaneFixture {
     }
 }
 
-/// Other folders, tables and pictures for the pane, and what a test reads
-/// of it.
+/// Tables and pictures for the pane, and what a test reads of it.
 extension ImportPaneFixture {
-    /// Clicks the list's row `row` and returns once the pane reads the folder
-    /// at `key`, its row's.
-    static func showFolder(
-        row: Int,
-        key: Data,
-        in run: HarnessWindow
-    ) async throws {
-        try HostedInput.click(row: row, in: ImportListFixture.table(in: run))
-        try await run.settled("the other folder's pane to show") {
-            run.calls("importCandidateLeftOut.setId").last
-                == key.base64EncodedString()
-        }
-    }
-
     /// The fixture's folder, whose flat table is `runs` and whose pictures are
     /// `images`.
     static func candidate(

@@ -21,25 +21,25 @@ import Testing
 struct ImportPaneTrackTableTests {
     @Test("A screen reader reads a listed length with what it is")
     func aListedLengthIsDescribed() async throws {
+        let row = try Self.listed(MappingFixtures.pairedRow(1))
         try await ImportPaneFixture.open(
-            candidate: ImportPaneFixture.candidate(runs: [
-                Self.listed(MappingFixtures.pairedRow(1))
-            ])
+            candidate: ImportPaneFixture.candidate(runs: [row])
         ) { run in
             let texts = try AccessibilityTree.elements(
                 of: run.window,
                 roles: [NSAccessibility.Role.staticText.rawValue],
                 subject: "the pane"
             )
-            let listed = try #require(
-                texts.first {
-                    Self.attribute($0, kAXValueAttribute) == "3:09"
-                },
-                "the pane reads no listed length"
+            let found = try texts.first {
+                try AccessibilityTree.Reader.string($0, kAXValueAttribute)
+                    == "3:09"
+            }
+            let listed = try #require(found, "the pane reads no listed length")
+            let help = try AccessibilityTree.Reader.string(
+                listed,
+                kAXHelpAttribute
             )
-            #expect(
-                Self.attribute(listed, kAXHelpAttribute) == "Listed length"
-            )
+            #expect(help == "Listed length")
         }
     }
 
@@ -47,7 +47,7 @@ struct ImportPaneTrackTableTests {
     func aNewAnswerKeepsTheFocusTheSelectionAndTheTopRow() async throws {
         let rows = (1...30).map(MappingFixtures.pairedRow)
         var answer = rows
-        answer[11] = Self.listed(rows[11])
+        answer[11] = try Self.listed(rows[11])
         try await ImportPaneFixture.open(
             candidate: ImportPaneFixture.candidate(runs: rows)
         ) { run in
@@ -99,7 +99,7 @@ struct ImportPaneTrackTableTests {
         ) { run in
             for previewing in [true, false] {
                 var answer = rows
-                answer[1] = Self.previewing(rows[1], previewing)
+                answer[1] = try Self.previewing(rows[1], previewing)
                 let over = try await run.overBudget(
                     .importPane(.previewEdge)
                 ) {
@@ -170,8 +170,8 @@ struct ImportPaneTrackTableTests {
     /// one its audio measures.
     private static func listed(
         _ run: BridgeTrackTableRun
-    ) -> BridgeTrackTableRun {
-        changed(run) { $0.listedLength = .length(ms: 189_000) }
+    ) throws -> BridgeTrackTableRun {
+        try changed(run) { $0.listedLength = .length(ms: 189_000) }
     }
 
     /// The row of `run` whose audio the second player holds when
@@ -179,9 +179,12 @@ struct ImportPaneTrackTableTests {
     private static func previewing(
         _ run: BridgeTrackTableRun,
         _ previewing: Bool
-    ) -> BridgeTrackTableRun {
-        changed(run) { row in
-            guard var audition = row.audition.fileAudition else { return }
+    ) throws -> BridgeTrackTableRun {
+        try changed(run) { row in
+            var audition = try #require(
+                row.audition.fileAudition,
+                "the row's file plays"
+            )
             audition.previewing = previewing
             row.audition = .preview(audition: audition)
         }
@@ -189,10 +192,13 @@ struct ImportPaneTrackTableTests {
 
     private static func changed(
         _ run: BridgeTrackTableRun,
-        _ change: (inout BridgeTrackTableRow) -> Void
-    ) -> BridgeTrackTableRun {
-        guard case .track(var row) = run else { return run }
-        change(&row)
+        _ change: (inout BridgeTrackTableRow) throws -> Void
+    ) throws -> BridgeTrackTableRun {
+        let track: BridgeTrackTableRow? =
+            if case .track(let row) = run { row }
+            else { nil }
+        var row = try #require(track, "the run is a track's row")
+        try change(&row)
         return .track(row: row)
     }
 
@@ -223,17 +229,5 @@ struct ImportPaneTrackTableTests {
                 .first { $0.valueWords == title },
             "no title field shows \(title)"
         )
-    }
-
-    private static func attribute(
-        _ element: AXUIElement,
-        _ name: String
-    ) -> String? {
-        var value: CFTypeRef?
-        guard
-            AXUIElementCopyAttributeValue(element, name as CFString, &value)
-                == .success
-        else { return nil }
-        return value as? String
     }
 }

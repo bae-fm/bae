@@ -238,7 +238,49 @@ extension WorkBudgets {
         pickTrackArtistWhileTitleStoredTurns,
         refuseSelectionImportOverPendingUnlinkTurns,
         importOverTextOfARemovedLabelTurns,
+        openFolderPictureTurns,
     ]
+
+    static let dropCoverExceptions = exceptions(
+        of: .importPane(.dropCover),
+        [
+            (
+                "The cover well rings while the picture is over it, then shows the picture.",
+                ["ReleaseCoverWell": [.body: 2]]
+            )
+        ]
+    )
+
+    static let openFolderDocumentExceptions = exceptions(
+        of: .importPane(.openFolderDocument),
+        [
+            (
+                "The viewer opens in a panel over the window, then the panel takes the keyboard, and the panel's views run for each.",
+                [
+                    "DocumentViewerView": [.body: 2],
+                    "MacButton": [.body: 2],
+                    "MacModal": [.body: 2],
+                ]
+            )
+        ]
+    )
+
+    static let openFolderPictureTurns = TurnException(
+        interaction: .importPane(.openFolderPicture),
+        turns: 3,
+        reason:
+            "The lightbox opens in a panel over the window, then shows the picture as the folder's pictures and the picture's bytes answer."
+    )
+
+    static let openFolderPictureExceptions = exceptions(
+        of: .importPane(.openFolderPicture),
+        [
+            (
+                "The lightbox opens in a panel over the window, the panel takes the keyboard, and the folder's pictures answer.",
+                ["MacAlbumLightbox": [.body: 3]]
+            )
+        ]
+    )
 
     static let returnToAFolderExceptions = exceptions(
         of: .importPane(.returnToAFolder),
@@ -252,6 +294,9 @@ extension WorkBudgets {
 
     static let importPaneExceptions: [[Exception]] = [
         returnToAFolderExceptions,
+        dropCoverExceptions,
+        openFolderDocumentExceptions,
+        openFolderPictureExceptions,
         identifyImportFolderExceptions,
         searchImportFolderExceptions,
         pickImportPressingExceptions,

@@ -51,15 +51,6 @@ extension FindOnlineCommandTests {
         )
     }
 
-    /// Selects the second folder's row and returns once its pane shows.
-    static func selectOtherFolder(in run: HarnessWindow) async throws {
-        try await ImportPaneFixture.showFolder(
-            row: 1,
-            key: ImportPaneLookupTests.secondKey,
-            in: run
-        )
-    }
-
     // MARK: - Identification
 
     /// Puts the folder on the identification queue.
