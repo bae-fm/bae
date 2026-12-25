@@ -260,6 +260,18 @@ async fn assert_the_menu_opens_inside_its_window(placement: fn(Point<Pixels>) ->
 }
 
 #[gpui::test]
+async fn a_menu_in_hebrew_stays_in_its_window(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open_in("he").await;
+    let answers = stage.answers.clone();
+    let button = Bounds::new(point(px(10.), px(100.)), size(px(20.), px(24.)));
+    stage.menu(lines(3, &answers), MenuPlacement::Below(button));
+    let face = stage.bounds("menu-face-0");
+    assert!(face.size.width > button.right(), "{face:?} fits left of {button:?}'s right edge");
+    assert_eq!(face.left(), px(4.), "{face:?}");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn menu_flips_above_on_its_display(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
@@ -822,6 +834,39 @@ async fn a_long_submenu_at_a_lower_corner_stays_in_the_window(_cx: &mut TestAppC
     stage.keys("end");
     let last = stage.bounds("menu-line-39");
     assert!(child.contains(&last.center()), "{last:?} in {child:?}");
+    stage.finish();
+}
+
+/// A Hebrew window with an open menu of one submenu, which has room at both of the menu's
+/// sides.
+async fn open_a_menu_with_a_submenu_in_hebrew() -> Fixture {
+    let mut stage = Fixture::open_in("he").await;
+    let answers = stage.answers.clone();
+    let entries = vec![submenu("More", vec![answering("Inside", &answers)])];
+    stage.menu(entries, MenuPlacement::At(point(px(400.), px(100.))));
+    stage
+}
+
+#[gpui::test]
+async fn a_submenu_in_hebrew_opens_at_the_left(_cx: &mut TestAppContext) {
+    let mut stage = open_a_menu_with_a_submenu_in_hebrew().await;
+    stage.keys("down left");
+    let parent = stage.bounds("menu-face-0");
+    let child = stage.bounds("menu-face-1");
+    assert_eq!(child.right() - parent.left(), px(4.), "{child:?} beside {parent:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_left_key_opens_a_submenu_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = open_a_menu_with_a_submenu_in_hebrew().await;
+    stage.keys("down");
+    stage.input("Open the submenu with the Left arrow", |window| window.shortcut("left"));
+    assert!(stage.layers.component.input.visual.debug_bounds("menu-face-1").is_some());
+    assert!(stage.highlighted("Inside"), "the submenu's first line is highlighted");
+    stage.input("Close the submenu with the Right arrow", |window| window.shortcut("right"));
+    assert!(stage.layers.component.input.visual.debug_bounds("menu-face-1").is_none());
+    assert!(stage.layers.component.input.visual.debug_bounds("menu-face-0").is_some());
     stage.finish();
 }
 
