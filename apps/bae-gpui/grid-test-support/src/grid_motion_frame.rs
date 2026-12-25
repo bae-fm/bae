@@ -250,7 +250,11 @@ impl GridFixture {
             view_height: f64::from(f32::from(view.size.height)),
             cards,
             detail: detail.map(|bounds| in_view(view, bounds)),
-            closing: closing.map(|bounds| in_view(view, bounds)),
+            // A closing detail is in the record while it paints, as in the Mac tests' record. One
+            // of no height paints nothing, while the cards under it still pass their places.
+            closing: closing
+                .filter(|panel| panel.size.height > Pixels::ZERO)
+                .map(|bounds| in_view(view, bounds)),
             // The grid's frame checks read no library heading from a GPUI frame.
             heading: None,
         }
