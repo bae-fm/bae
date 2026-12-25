@@ -50,21 +50,15 @@ extension ReleaseEditorPressingInteractionTests {
     func closesEditorLightbox() async throws {
         try await EditorFixture.open(handle: EditorMedia.handle()) { run in
             try await EditorFixture.openEditor(in: run)
-            let image = try await run.layerControl(
-                named: EditorMedia.back.name,
-                "the image in the release editor"
-            )
-            try run.press(image)
-            try await run.settled()
-            let picker = try #require(image.window.attachedSheet)
-            let viewer = try EditorMedia.lightbox(in: picker)
+            let (picker, viewer) = try await EditorMedia.openFromImage(in: run)
+            let editor = try #require(picker.sheetParent)
             let over = try await run.overBudget(
                 .releaseEditor(.closeEditorLightbox)
             ) {
                 try HostedInput.keyDown(.escape, in: viewer)
             }
             #expect(!viewer.isVisible)
-            #expect(image.window.attachedSheet === picker)
+            #expect(editor.attachedSheet === picker)
             #expect(try run.layerWords(in: picker).contains("Change cover"))
             #expect(run.calls("changeCover").isEmpty)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -721,6 +715,18 @@ enum EditorMedia {
     static func pickerFromImage(in run: HarnessWindow) async throws
         -> NSWindow
     {
+        let (picker, viewer) = try await openFromImage(in: run)
+        try HostedInput.keyDown(.escape, in: viewer)
+        try await run.settled()
+        return picker
+    }
+
+    /// Presses the back image of the release editor, and returns the window of
+    /// the Change cover sheet that opens and that of the lightbox on it.
+    @MainActor
+    static func openFromImage(in run: HarnessWindow) async throws
+        -> (picker: NSWindow, viewer: NSWindow)
+    {
         let image = try await run.layerControl(
             named: back.name,
             "the image in the release editor"
@@ -728,9 +734,7 @@ enum EditorMedia {
         try run.press(image)
         try await run.settled()
         let picker = try #require(image.window.attachedSheet)
-        try HostedInput.keyDown(.escape, in: try lightbox(in: picker))
-        try await run.settled()
-        return picker
+        return (picker, try lightbox(in: picker))
     }
 
     /// Opens the back image of the release editor in the lightbox, and returns
@@ -740,14 +744,7 @@ enum EditorMedia {
         -> (NSWindow, ZoomScrollView)
     {
         try await EditorFixture.openEditor(in: run)
-        let image = try await run.layerControl(
-            named: back.name,
-            "the image in the release editor"
-        )
-        try run.press(image)
-        try await run.settled()
-        let picker = try #require(image.window.attachedSheet)
-        let viewer = try lightbox(in: picker)
+        let viewer = try await openFromImage(in: run).viewer
         let content = try #require(viewer.contentView)
         let zoom = try #require(
             SnapshotTestSupport.descendants(of: content)
