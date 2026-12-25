@@ -16,8 +16,8 @@ use gpui::{
 
 /// A collapsed heading over a view whose controls have no checkbox, as the artists' and
 /// composers' have none.
-struct CollapsedHeading {
-    focus: FocusHandle,
+pub(crate) struct CollapsedHeading {
+    pub(crate) focus: FocusHandle,
 }
 
 impl Render for CollapsedHeading {

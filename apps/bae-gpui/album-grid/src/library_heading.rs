@@ -205,8 +205,10 @@ impl TitledParts {
         let apart = Self::apart(collapse, shape.is_some_and(|shape| shape.holds_checkbox), cx);
         let room = shape.map(|shape| Self::lowered_room(collapse, shape, cx));
         // As tall as the row, which tells the name how much taller than its
-        // line the row is.
+        // line the row is, and as wide as the controls leave it, which keeps
+        // them at the row's end.
         let button = div()
+            .flex_grow(1.)
             .self_stretch()
             .when_some(room, |button, room| button.min_h(room))
             .flex()
@@ -215,13 +217,8 @@ impl TitledParts {
             .child(button);
         let button = MovedDown::new(button, move |row| ((row - line) / 2. - apart).max(px(0.)));
         let controls = controls.map(|GpuiHeadingControls { row, .. }| {
-            let row = div()
-                .ml_auto()
-                .self_stretch()
-                .flex()
-                .items_center()
-                .gap(ThemeSpace::RELATED)
-                .child(row);
+            let row =
+                div().self_stretch().flex().items_center().gap(ThemeSpace::RELATED).child(row);
             // As tall as the row too: a row taller than the name's line already
             // puts the controls' middle lower.
             MovedDown::new(row, move |height| {

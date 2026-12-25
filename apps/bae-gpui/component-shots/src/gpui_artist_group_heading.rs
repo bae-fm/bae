@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
 use bae_gpui_album_grid::{GpuiAlbumTile, GpuiArtistGroupHeading};
-use bae_gpui_bae_kit::{text, theme::ThemeSpace, BridgeAlbumGridMetrics};
+use bae_gpui_bae_kit::{
+    text, text_direction::TextDirection, theme::ThemeSpace, BridgeAlbumGridMetrics,
+};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
@@ -63,6 +65,7 @@ fn tile(title: &'static str, year: &'static str, window: &mut Window, cx: &mut A
         stack(window, cx),
         Rc::new(|_| Vec::new()),
         theme,
+        TextDirection::translated(&strings),
     );
     GpuiAlbumTile {
         title: title.into(),

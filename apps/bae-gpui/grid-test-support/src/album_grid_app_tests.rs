@@ -2,6 +2,7 @@ mod album_card_interaction_tests;
 mod album_card_tests;
 mod album_detail_interaction_tests;
 mod album_grid_cells_tests;
+mod album_grid_direction_tests;
 mod album_grid_resize_tests;
 mod album_grid_reveal_tests;
 mod album_grid_stopped_short_tests;

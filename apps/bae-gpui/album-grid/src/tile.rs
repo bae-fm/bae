@@ -1,7 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::theme::{
-    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -165,6 +166,7 @@ impl GpuiAlbumTile {
         stack: Entity<Presentations>,
         entries: MenuLines,
         theme: GpuiTheme,
+        direction: TextDirection,
     ) -> AnyElement {
         let margin = ThemeSpace::COMPACT * 2.;
         let menu = GpuiMoreMenu {
@@ -175,7 +177,10 @@ impl GpuiAlbumTile {
             stack,
             theme,
         };
-        div().absolute().top(margin).right(margin).child(menu).into_any_element()
+        direction
+            .inset_trailing(div().absolute().top(margin), margin)
+            .child(menu)
+            .into_any_element()
     }
 
     /// The height of a card `width` wide, with or without an artist line.

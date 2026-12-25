@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
     BridgeAlbumAppearance, BridgeAlbumGridPlacedRow, BridgeAlbumGridRow, BridgeAlbumGridRowHeights,
     BridgeAlbumGridRows, BridgeCoverImageSource, BridgeCreditLine, BridgeImageRef,
@@ -714,6 +715,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let retry: SharedString = text!(strings, Localizable, "Try loading the image again").into();
         let retry_help: SharedString =
             text!(strings, Localizable, "Could not load the image. Click to try again.").into();
+        let direction = TextDirection::translated(strings);
         let tile = GpuiAlbumTile {
             title: title.clone(),
             artist: artist.clone(),
@@ -802,6 +804,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.stores.stack.clone(),
             self.card_entries(&card.album_id, &order, true),
             theme,
+            direction,
         ));
         let view_menu = ContextMenu {
             stack: self.stores.stack.clone(),

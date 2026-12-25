@@ -1,7 +1,9 @@
 use std::rc::Rc;
 
 use bae_gpui_album_grid::GpuiAlbumTile;
-use bae_gpui_bae_kit::{text, theme::ThemeSpace, BridgeAlbumGridMetrics};
+use bae_gpui_bae_kit::{
+    text, text_direction::TextDirection, theme::ThemeSpace, BridgeAlbumGridMetrics,
+};
 use bae_gpui_bae_kit_views::control::Control;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Styled, Window};
@@ -65,6 +67,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         stack(window, cx),
         Rc::new(|_| Vec::new()),
         theme,
+        TextDirection::translated(&strings),
     );
     preview(div().pl(ThemeSpace::EDGE).pb(ThemeSpace::EDGE).child(tile.element(
         width,

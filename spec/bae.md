@@ -850,10 +850,10 @@ order, then offers the tile's *Album options* button, which opens the tile's
 menu, before moving to the next tile. VoiceOver reads the grid row by row,
 each row from the left, and reads the pinned artist strip before the cards.
 In Arabic and Hebrew, the columns of the Mac, Windows and Linux grids run from
-the right, and the scroll bar is at the left. On the Mac, a card's words then
-start at the right, its ⋯ button shows at the cover's left, VoiceOver reads each
-row from the right, and the library's heading has its name at the right and its
-controls at the left.
+the right, the scroll bar is at the left, a card's words start at the right, its
+⋯ button shows at the cover's left, and the library's heading has its name at
+the right and its controls at the left. VoiceOver on macOS, and Tab on Windows
+and Linux, then go through each row from the right.
 An open album's detail comes after the row of its card. On Windows and Linux,
 Tab moves through the grid in the same order.
 Each artist heading, the pinned strip included, is one button named by the
