@@ -52,8 +52,7 @@ fn unreadable_then(library: FakeLibrary) -> FakeBridgeHost {
 
 /// The arguments of each call of `name`.
 fn calls(app: &FakeApp, name: &str) -> Vec<String> {
-    let calls = app.host.line.calls().into_iter();
-    calls.filter(|call| call.name == name).map(|call| call.arguments).collect()
+    app.host.line.arguments(name)
 }
 
 /// What the open alert says.
@@ -601,9 +600,7 @@ async fn confirming_unopenable_removal_takes_the_library_out_of_the_list(_cx: &m
 
 #[gpui::test]
 async fn removing_the_only_library_brings_back_the_first_screens_choices(_cx: &mut TestAppContext) {
-    let mut host = FakeBridgeHost::empty_device();
-    host.libraries = vec![Arc::new(unopenable_library())];
-    let mut app = welcome(host).await;
+    let mut app = welcome(FakeBridgeHost::with_library(unopenable_library())).await;
     ask_to_remove(&mut app, "Remove…");
     app.interaction(
         WorkBudget::discrete("Remove the only library")
