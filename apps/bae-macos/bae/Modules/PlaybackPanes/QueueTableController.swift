@@ -21,11 +21,11 @@ private struct DraggedEntry {
 }
 
 /// A drop whose write has not returned: its lane's rows as the drop left them,
-/// which the table shows until then.
+/// without the entries removed since, which the table shows until then.
 private struct HeldMove {
     /// The dragged entry, which the moved row shows.
     let entry: BridgeQueueEntry
-    let rows: [QueueTableRow]
+    var rows: [QueueTableRow]
 }
 
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
@@ -293,11 +293,20 @@ final class QueueTableController: NSObject {
             [weak self] in
             do {
                 try await actions.onRemove(id)
+                self?.takeFromHeldRows(id)
             }
             catch {
                 actions.onWriteFailed(error)
             }
             self?.removeReturned(id)
+        }
+    }
+
+    /// Core removed `id`, so a held move's rows, kept from before that, lose
+    /// its row.
+    private func takeFromHeldRows(_ id: String) {
+        for lane in held.keys {
+            held[lane]?.rows.removeAll { $0.entryId == id }
         }
     }
 

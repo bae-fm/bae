@@ -4685,7 +4685,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_playing_from_row_dropped_on_up_next_adds_its_track",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_refused_move_of_a_row_above_the_screen_keeps_the_rows_on_screen",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_refused_move_puts_the_row_back",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_row_removed_during_a_move_stays_away",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_scrolled_queue_keeps_its_rows_as_playback_takes_the_first",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::a_track_queued_twice_moves_by_its_own_entry",
     "apps/bae-gpui/app-host/tests/panes/panes/queue_table_tests.rs::an_entry_dropped_past_a_lane_above_the_screen_keeps_the_rows",

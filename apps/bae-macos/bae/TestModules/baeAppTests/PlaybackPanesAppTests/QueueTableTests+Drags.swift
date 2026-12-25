@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import Testing
 
 @testable import MacComponents
@@ -206,6 +207,72 @@ extension QueueTableTests {
             #expect(try Self.shownEntries(of: table, rows: 1...4) == moved)
             // The rows show the same entries in the same places, though the
             // two moved ones now read other places of the lane.
+            #expect(try Self.bodies(recorder) == before)
+        }
+    }
+
+    /// A row removed while a move waits for core leaves at once, and stays
+    /// away once its removal returns, while the move is still out.
+    @MainActor
+    @Test("a row removed during a move stays away", AppHost.foreground)
+    func aRowRemovedDuringAMoveStaysAway() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let commands = UnansweredCount()
+        let items = Array(PreviewData.queueEntries.prefix(4))
+        let lane = Lane(items)
+        try await AppHostedWindow.with(
+            LaneTable(lane: lane, calls: calls, recorder: recorder)
+                .environment(\.commandCount, commands),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 1)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.bodies(recorder)
+
+            // The third entry's row, under the heading and the two moved rows.
+            let rect = table.rect(ofRow: 3)
+            try openContextMenu(
+                at: table.convert(NSPoint(x: 100, y: rect.midY), to: nil),
+                in: host
+            )
+            let element = try #require(
+                menuItem(titled: String(localized: "Remove from queue"))
+            )
+            #expect(element.accessibilityPerformPress())
+            try await Wait.until { !calls.removals.all.isEmpty }
+            #expect(calls.removals.all == [items[2].id])
+            try await SnapshotTestSupport.settle(host)
+            let left = [items[1].id, items[0].id, items[3].id]
+            #expect(table.numberOfRows == 4)
+            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
+
+            // Core's rows arrive without the entry, and the removal returns.
+            lane.items = [items[1], items[0], items[3]]
+            try await SnapshotTestSupport.settle(host)
+            calls.removalWrites.release()
+            // The move's command is the one still out.
+            try await Wait.until { commands.value == 1 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
+            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
+
+            calls.reorderWrites.release()
+            try await Wait.until { commands.value == 0 }
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
+            #expect(try Self.shownEntries(of: table, rows: 1...3) == left)
+            // The table removes the row on its own layer: no row's body runs
+            // again, and no heading's.
             #expect(try Self.bodies(recorder) == before)
         }
     }

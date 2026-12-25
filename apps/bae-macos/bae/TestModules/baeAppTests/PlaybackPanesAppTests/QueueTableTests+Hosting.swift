@@ -16,25 +16,36 @@ import Testing
 extension QueueTableTests {
     static let size = NSSize(width: 420, height: 400)
 
+    /// Writes that wait until the test releases them.
+    @MainActor
+    final class HeldWrites {
+        private var held: [CheckedContinuation<Void, Never>] = []
+        private var released = false
+
+        func hold() async {
+            guard !released else { return }
+            await withCheckedContinuation { held.append($0) }
+        }
+
+        func release() {
+            released = true
+            for continuation in held { continuation.resume() }
+            held = []
+        }
+    }
+
     /// What a hosted table's actions did.
     @MainActor
     final class Calls {
         let removals = CallLog<String>()
         let reorders = CallLog<String>()
         let inserts = CallLog<String>()
-        /// Holds each removal's and reorder's write until `releaseWrites()`.
-        private var held: [CheckedContinuation<Void, Never>] = []
-        private var released = false
-
-        func holdWrite() async {
-            guard !released else { return }
-            await withCheckedContinuation { held.append($0) }
-        }
+        let removalWrites = HeldWrites()
+        let reorderWrites = HeldWrites()
 
         func releaseWrites() {
-            released = true
-            for continuation in held { continuation.resume() }
-            held = []
+            removalWrites.release()
+            reorderWrites.release()
         }
     }
 
@@ -64,11 +75,11 @@ extension QueueTableTests {
                 onSkipTo: { _ in },
                 onRemove: {
                     calls.removals.record($0)
-                    await calls.holdWrite()
+                    await calls.removalWrites.hold()
                 },
                 onReorder: { id, gap in
                     calls.reorders.record("\(id) \(gap)")
-                    await calls.holdWrite()
+                    await calls.reorderWrites.hold()
                 },
                 onWriteFailed: { _ in },
                 onInsertTracks: { tracks, gap in
