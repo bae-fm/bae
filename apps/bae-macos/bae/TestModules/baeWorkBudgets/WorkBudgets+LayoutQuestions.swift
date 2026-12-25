@@ -154,7 +154,7 @@ extension WorkBudgets {
         .leaving(.switchMcpWhileRotatingToken): 26,
         .leaving(.closeSaveFormatWhileRenaming): 0,
         .leaving(.closeSaveFormatAsTheNameIsRefused): 0,
-        .leaving(.openSettingsPageWhileRenaming): 124,
+        .leaving(.openSettingsPageWhileRenaming): 131,
         .leaving(.closeInviteCodeWhileCancelling): 0,
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,

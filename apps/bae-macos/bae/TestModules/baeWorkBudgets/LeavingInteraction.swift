@@ -197,6 +197,7 @@ extension WorkBudgets {
             (
                 "Typing the name and pressing Return redraws the editor, and the Library page that opens draws its rows again as its reads answer and as the editor's sheet and the alert take and leave the window's keys.",
                 [
+                    "LibraryNameValue": [.body: 2],
                     "MacBox": [.body: 2],
                     "MacBoxRows": [.body: 7],
                     "MacButton": [.body: 5],
@@ -282,6 +283,12 @@ extension WorkBudgets {
     ]
 
     static let leavingTurnExceptions: [TurnException] = [
+        TurnException(
+            interaction: .leaving(.openSettingsPageWhileRenaming),
+            turns: 3,
+            reason:
+                "the Library page lays out as it opens, as the library's name arrives and as the rating systems arrive"
+        ),
         TurnException(
             interaction: .leaving(.switchMcpWhileRotatingToken),
             turns: 3,

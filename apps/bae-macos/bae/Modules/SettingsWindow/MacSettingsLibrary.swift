@@ -58,11 +58,11 @@ struct MacSettingsLibrary: View {
             Form {
                 MacSection {
                     MacRow("Name") {
+                        LibraryNameValue()
                         if canRename {
                             MacButton("Rename…", action: onRenameLibrary)
                         }
                     }
-                    .value(libraryName.name)
                     MacRow("Library folder") {
                         MacButton("Show in Finder") {
                             SystemActions.revealInFinder(
@@ -77,9 +77,10 @@ struct MacSettingsLibrary: View {
                 MacSection {
                     syncRow
                     if configStore.syncs {
-                        MacRow("People and devices") {}
-                            .value(peopleAndDevices)
-                            .pressing(.opens { path.append(.people) })
+                        MacRow("People and devices") {
+                            PeopleAndDevicesValue()
+                        }
+                        .pressing(.opens { path.append(.people) })
                     }
                 }
 
@@ -166,12 +167,7 @@ struct MacSettingsLibrary: View {
     private var syncRow: some View {
         if configStore.syncs || setupRunning {
             MacRow("Sync") {
-                if let shown = syncStatus.shown {
-                    ToneDotValue(
-                        text: shown.statusLine,
-                        tone: shown.statusTone
-                    )
-                }
+                SyncStateValue()
             }
             .pressing(.opens { path.append(.sync) })
         }
@@ -185,13 +181,64 @@ struct MacSettingsLibrary: View {
             .pressing(.label(showsChevron: true) { path.append(.sync) })
         }
     }
+}
 
-    /// "2 people · 3 devices", once the people have been read.
-    private var peopleAndDevices: String? {
-        guard let people = membership.people else { return nil }
-        let peopleText = String(localized: "\(Int(people.members)) people")
-        let deviceCount = String(localized: "\(Int(people.devices)) devices")
-        return FactList.joined([peopleText, deviceCount])
+/// The Name row's value. It reads the name itself, so the name's arrival
+/// draws no other row of the page again.
+private struct LibraryNameValue: View {
+    @CountsBody(LibraryNameValue.self)
+    private var countsBody
+
+    @Environment(LibraryNameStore.self)
+    private var libraryName
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let name = libraryName.name {
+            Text(verbatim: name).macRowValue()
+        }
+    }
+}
+
+/// The Sync row's value: the state of the sync, after a dot of its tone.
+private struct SyncStateValue: View {
+    @CountsBody(SyncStateValue.self)
+    private var countsBody
+
+    @Environment(SyncStatusStore.self)
+    private var syncStatus
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let shown = syncStatus.shown {
+            ToneDotValue(text: shown.statusLine, tone: shown.statusTone)
+        }
+    }
+}
+
+/// The People and devices row's value, "2 people · 3 devices", once the
+/// people have been read.
+private struct PeopleAndDevicesValue: View {
+    @CountsBody(PeopleAndDevicesValue.self)
+    private var countsBody
+
+    @Environment(MembershipStore.self)
+    private var membership
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if let people = membership.people {
+            Text(
+                verbatim: FactList.joined([
+                    String(localized: "\(Int(people.members)) people"),
+                    String(localized: "\(Int(people.devices)) devices"),
+                ])
+            )
+            .macRowValue()
+        }
     }
 }
 

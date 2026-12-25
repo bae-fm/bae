@@ -15,7 +15,8 @@ The views in BODY_ONLY count their body runs only: the layout that counts
 wraps each view of a body, and the parent of each of those views reads
 something of it that the wrapper hides, or the wrapper changes what the
 window builds, or the body is one equatable view, which counts the same
-questions itself, or one view that counts its own work. Such a body opens
+questions itself, or one view that counts its own work, or a settings row's
+value, which `MacRow` draws uncounted. Such a body opens
 with `let _ = countsBody`, which swiftlint allows only under its exception
 comment for that one line. The check reads the tracked Swift files there, or
 the files named as arguments.
@@ -60,6 +61,10 @@ ONE_FACE = (
 ONE_COUNTED_VIEW = (
     "its body is one view that counts its own work, so a counting layout "
     "around it adds a layer that only counts"
+)
+ROW_VALUE = (
+    "its body is a settings row's value, which `MacRow` draws with no counting "
+    "layout, so one here would count this row's value and no other row's"
 )
 HOSTED_ROOT = (
     "its body is the root of a hosting view, and the counting layout there "
@@ -151,6 +156,13 @@ BODY_ONLY = {
     ),
     f"{APP}SettingsWindow/MacSettingsLibrary.swift:LibraryRestoreCodeSection": (
         SECTION
+    ),
+    f"{APP}SettingsWindow/MacSettingsLibrary.swift:LibraryNameValue": ROW_VALUE,
+    f"{APP}SettingsWindow/MacSettingsLibrary.swift:PeopleAndDevicesValue": (
+        ROW_VALUE
+    ),
+    f"{APP}SettingsWindow/MacSettingsLibrary.swift:SyncStateValue": (
+        ONE_COUNTED_VIEW
     ),
     f"{APP}SettingsWindow/MacCloudHome.swift:MacCloudHome": (
         "its body is the provider's rows or the section that holds them"

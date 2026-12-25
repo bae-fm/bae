@@ -264,18 +264,12 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
             LabeledContent {
                 HStack(spacing: ThemeSpace.group) {
                     if let value = options.value {
-                        // A value stays whole. It takes one line, and the
-                        // name and note beside it give up room and wrap,
-                        // unless the value wraps.
                         Text(verbatim: value.words)
-                            .foregroundStyle(secondaryColor)
-                            .opacity(textOpacity)
-                            .multilineTextAlignment(.trailing)
-                            .lineLimit(value.wraps ? nil : 1)
-                            .fixedSize(
-                                horizontal: !value.wraps,
-                                vertical: value.wraps
+                            .macRowValue(
+                                color: secondaryColor,
+                                wraps: value.wraps
                             )
+                            .opacity(textOpacity)
                     }
                     content.layoutPriority(1)
                     if chevron {
@@ -345,6 +339,22 @@ public struct MacRow<Lead: View, Label: View, Content: View, Info: View>: View {
                     .opacity(wordsOpacity)
             }
         }
+    }
+}
+
+extension View {
+    /// The look of a `MacRow`'s value, in secondary text. The value stays
+    /// whole: it takes one line, and the name and note beside it give up room
+    /// and wrap, unless the value wraps. A view in a row's content draws the
+    /// value this way when that view reads the value itself.
+    public func macRowValue(
+        color: Color = MacSelectionText.secondary(false),
+        wraps: Bool = false
+    ) -> some View {
+        foregroundStyle(color)
+            .multilineTextAlignment(.trailing)
+            .lineLimit(wraps ? nil : 1)
+            .fixedSize(horizontal: !wraps, vertical: wraps)
     }
 }
 
