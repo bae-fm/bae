@@ -66,6 +66,11 @@
                 nil
             )
 
+            /// How core refuses *Cancel identification*, when the test says it
+            /// does.
+            public let cancelIdentificationFailure = Recorded<BridgeError?>(nil)
+
+            private let applyStepReads = CallLog<FakeCatalogApplyStepRead>()
             private let countReads = CallLog<FakeImportCounts>()
             private let counts = Recorded(
                 BridgeImportCounts(
@@ -349,7 +354,14 @@
                 apply: BridgeCatalogApply
             ) -> CatalogApplyStepSubscription {
                 line.record("import.subscribeCatalogApplyStep")
-                return FakeCatalogApplyStepRead(line: line)
+                let read = FakeCatalogApplyStepRead(line: line)
+                applyStepReads.record(read)
+                return read
+            }
+
+            /// The reads of each apply's step owe `step`.
+            public func owe(applyStep step: BridgeCatalogApplyStep?) {
+                for read in applyStepReads.all { read.owe(step) }
             }
 
             public override func selectCandidateRelease(
@@ -504,6 +516,18 @@
                 return candidates.paneOutcome.value
             }
 
+            public override func linkCandidateSharedAlbum(candidateKey: Data)
+                async throws -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .linkSharedAlbum,
+                    on: candidateKey,
+                    calling: "import.linkCandidateSharedAlbum",
+                    ""
+                )
+                return candidates.paneOutcome.value
+            }
+
             public override func startImport(candidateKey: Data) async throws
                 -> BridgePaneOutcome
             {
@@ -644,6 +668,28 @@
                 query: BridgeSearchQuery
             ) async throws {
                 try await candidateSearch.start(candidateKey, query)
+            }
+
+            public override func retryCandidateSearch(candidateKey: Data)
+                async throws
+            {
+                try await line.write(
+                    "import.retryCandidateSearch",
+                    candidateKey.base64EncodedString()
+                ) {}
+            }
+
+            public override func cancelCandidateIdentification(
+                candidateKey: Data
+            ) async throws {
+                try await line.write(
+                    "import.cancelCandidateIdentification",
+                    candidateKey.base64EncodedString()
+                ) {
+                    if let failure = cancelIdentificationFailure.value {
+                        throw failure
+                    }
+                }
             }
 
             public override func autoIdentifyRelease(releaseId: String)

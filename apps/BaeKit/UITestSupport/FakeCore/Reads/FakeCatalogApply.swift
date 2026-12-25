@@ -13,8 +13,8 @@
         }
     }
 
-    /// The network read an apply waits on: none, since the fake's applies
-    /// read nothing from a network.
+    /// The network read an apply waits on: none until a test owes one, since
+    /// the fake's applies read nothing from a network.
     final class FakeCatalogApplyStepRead: CatalogApplyStepSubscription,
         @unchecked Sendable
     {
@@ -33,6 +33,11 @@
 
         required init(unsafeFromHandle handle: UInt64) {
             preconditionFailure("a fake core read is made by init(line:)")
+        }
+
+        /// Owes the reader `step` as the apply's next one.
+        func owe(_ step: BridgeCatalogApplyStep?) {
+            values.owe(step)
         }
 
         override func next() async throws -> BridgeCatalogApplyStep? {

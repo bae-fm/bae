@@ -3,6 +3,9 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "ImportPaneAppTests",
     srcs = [
+        "FindOnlineCommandTests.swift",
+        "FindOnlineCommandTests+Answers.swift",
+        "FindOnlineCommandTests+Fixtures.swift",
         "ImportMetadataSourceTests.swift",
         "ImportPaneFailureTests.swift",
         "ImportPaneLookupTests.swift",
@@ -22,6 +25,7 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/MacComponents",
         "//apps/bae-macos/bae/Modules/MacServices",

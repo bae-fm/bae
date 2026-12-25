@@ -129,6 +129,21 @@ extension WorkBudgets {
         .importPane(.separateAfterPendingUnlink): 0,
         .importPane(.separateAfterFolderLeft): 0,
         .importPane(.skipOverOtherFoldersWrite): 0,
+        .importPane(.retryCatalogSearch): 0,
+        // The row gains the step's line, and the rows below it move.
+        .importPane(.showPickStep): 105,
+        .importPane(.revealFolder): 0,
+        // Find online closes, and the draft's editor lays out from nothing.
+        .importPane(.cancelIdentification): 549,
+        .importPane(.refuseCancelIdentification): 0,
+        // Find online closes, and the draft's editor lays out from nothing.
+        .importPane(.keepOwnDraft): 549,
+        .importPane(.refuseKeepOwnDraft): 0,
+        // Find online closes, and the draft's editor lays out from nothing.
+        .importPane(.linkSharedAlbum): 549,
+        .importPane(.pickOverPendingRetry): 0,
+        // Find online's search form lays out from nothing.
+        .importPane(.openFindOnlineSearch): 165,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,

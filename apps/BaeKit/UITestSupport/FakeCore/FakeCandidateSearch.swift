@@ -99,6 +99,20 @@
             }
         }
 
+        /// The match cards reads of `key` owe `cards`.
+        public func owe(matches cards: BridgeCandidateCards, of key: Data) {
+            for (readKey, read) in matches.all where readKey == key {
+                read.values.owe(cards)
+            }
+        }
+
+        /// The typed search's source reads of `key` owe `sources`.
+        public func owe(sources entries: BridgeSearchSources, of key: Data) {
+            for (readKey, read) in sources.all where readKey == key {
+                read.values.owe(entries)
+            }
+        }
+
         /// The run state reads of `key` owe `error`.
         public func failRuntime(of key: Data, _ error: any Error) {
             for (readKey, read) in runtimes.all where readKey == key {

@@ -178,6 +178,26 @@ enum ImportPaneInteraction: Hashable {
     /// Core's answer to *Skip* on another folder's row, while core holds a
     /// write of this one.
     case skipOverOtherFoldersWrite
+    /// *Retry* on a catalog a typed search failed on asks it again.
+    case retryCatalogSearch
+    /// A step of a pick's read, shown under its row.
+    case showPickStep
+    /// The folder button reveals the folder in Finder.
+    case revealFolder
+    /// *Cancel* on a queued folder shows its draft.
+    case cancelIdentification
+    /// *Cancel*, which core refuses and an alert says why.
+    case refuseCancelIdentification
+    /// *None of these* keeps the folder's draft and shows it.
+    case keepOwnDraft
+    /// *None of these*, which core refuses and an alert says why.
+    case refuseKeepOwnDraft
+    /// *Not sure* links the shared album and shows the draft.
+    case linkSharedAlbum
+    /// A pick of another row while core holds a failed row's retry.
+    case pickOverPendingRetry
+    /// The identify bar's *Search* opens Find online on its search form.
+    case openFindOnlineSearch
 }
 
 extension WorkBudgets {
@@ -225,6 +245,8 @@ extension WorkBudgets {
         pickTrackArtistWhileTitleStoredExceptions,
         refuseSelectionImportOverPendingUnlinkExceptions,
         refuseImportOverStoppedSelectionCommandExceptions,
+        pickOverPendingRetryExceptions,
+        openFindOnlineSearchExceptions,
     ]
 }
 
@@ -341,6 +363,30 @@ extension WorkBudgets {
                     "SplitPart": [.body: 3],
                 ]
             ),
+        ]
+    )
+
+    static let pickOverPendingRetryExceptions = exceptions(
+        of: .importPane(.pickOverPendingRetry),
+        [
+            (
+                "Each of the two rows' step line reads an apply that the newer pick changes: the failed row's retry ends, and the picked row's apply starts and its read begins.",
+                ["SubscriptionReader": [.body: 4]]
+            )
+        ]
+    )
+
+    static let openFindOnlineSearchExceptions = exceptions(
+        of: .importPane(.openFindOnlineSearch),
+        [
+            (
+                "Find online runs as it opens with nothing read, and again with the values its reads answer.",
+                [
+                    "CandidateRuntimeReader": [.body: 2],
+                    "MacFindOnline": [.body: 2],
+                    "MacFindOnlineContainer": [.body: 2],
+                ]
+            )
         ]
     )
 

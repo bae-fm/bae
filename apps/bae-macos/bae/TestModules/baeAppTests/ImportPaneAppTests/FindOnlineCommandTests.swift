@@ -1,0 +1,216 @@
+import AppKit
+import BaeKit
+import BaeKitViews
+import FakeCore
+import Foundation
+import Testing
+
+@testable import Fixtures
+@testable import MacServices
+@testable import ReleaseEditing
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeImportTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The commands and rows of Find online in a Found folder's import pane, over
+/// the fake core. Spec §3.5.
+@MainActor
+@Suite("Find online's commands in an import folder's pane")
+struct FindOnlineCommandTests {
+    nonisolated static let otherTitle = "Release 02"
+    nonisolated static let otherKey = ImportListFixture.key(
+        for: otherTitle
+    )
+
+    static let selectCall = "import.selectCandidateRelease"
+    static let cancelCall = "import.cancelCandidateIdentification"
+    static let keepCall = "import.keepCandidateDraft"
+    static let linkCall = "import.linkCandidateSharedAlbum"
+    static let retryCall = "import.retryCandidateSearch"
+
+    /// The catalog numbers of the two pressings identification found.
+    static let firstPressing = "1871-2"
+    static let secondPressing = "6006-2"
+
+    nonisolated static let cause = "the queue could not be read"
+    nonisolated static let refusal = BridgeError.Diagnostic(
+        category: .database,
+        detail: cause
+    )
+
+    /// The press lands where the first folder's *Search* was, once the pane
+    /// shows the second folder.
+    @Test("A button of the folder shown before sends no search")
+    func aPreviousCandidatesButtonsSendNoCall() async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            ImportPaneLookupTests.answerSearch(fake)
+            Self.addSecondFolder(to: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await ImportPaneLookupTests.fillSearchForm(in: run)
+                let search = try Self.formSearchButton(in: run)
+                try await Self.selectOtherFolder(in: run)
+
+                try HostedInput.click(search, in: run.window)
+                try await run.settled()
+
+                #expect(run.calls("import.startCandidateSearch").isEmpty)
+            }
+        }
+    }
+
+    @Test("Retry asks the failed catalogs once and keeps their line")
+    func aRetryKeepsWhatShowsUntilTheReadsAnswer() async throws {
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            fake.candidateSearch.answer.change {
+                $0 = { query in
+                    FakeCandidateSearch.Answer(
+                        head: BridgeTypedSearchHead(
+                            query: query,
+                            unusableBarcode: nil,
+                            status: .failed
+                        ),
+                        sources: [
+                            BridgeSourceSearchEntry(
+                                source: .discogs,
+                                state: .failed(failure: .network)
+                            )
+                        ],
+                        groups: []
+                    )
+                }
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                try await ImportPaneLookupTests.listReleases(in: run)
+                let retry = try run.control("Retry")
+
+                let over = try await run.overBudget(
+                    .importPane(.retryCatalogSearch),
+                    settling: "the failed catalogs to be asked again",
+                    until: { run.calls(Self.retryCall).count == 1 }
+                ) {
+                    try HostedInput.click(retry, in: run.window)
+                }
+                #expect(
+                    run.calls(Self.retryCall) == [ImportPaneFixture.encodedKey]
+                )
+                #expect(try run.element(named: "Retry", as: .button) != nil)
+
+                run.app.handle.fakeImport.candidateSearch.owe(
+                    sources: BridgeSearchSources(sources: []),
+                    of: ImportPaneFixture.key
+                )
+                try await run.settled()
+                #expect(try run.element(named: "Retry", as: .button) == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("A step of a pick shows under its row and changes no word")
+    func aStepArrivingChangesItsRowsCellsAlone() async throws {
+        let line = "Reading the release from Discogs…"
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.onFindOnline()
+        ) { fake in
+            Self.answerPicks(on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.showMatches(in: run)
+                run.app.line.hold(call: Self.selectCall)
+                try Self.pick(Self.firstPressing, in: run)
+                try await run.settled("the pick to be sent") {
+                    run.calls(Self.selectCall).count == 1
+                }
+                let first = try Self.rowWords(Self.firstPressing, in: run)
+                let second = try Self.rowWords(Self.secondPressing, in: run)
+                let below = try run.textFrame(Self.secondPressing).minY
+
+                let over = try await run.overBudget(
+                    .importPane(.showPickStep),
+                    settling: "the step to show",
+                    until: { try run.lists(line) }
+                ) {
+                    run.app.handle.fakeImport.owe(
+                        applyStep: .readingRelease(catalog: .discogs)
+                    )
+                }
+                #expect(try run.texts().filter { $0.text == line }.count == 1)
+                #expect(try run.textFrame(Self.secondPressing).minY > below)
+                #expect(
+                    try Self.rowWords(Self.firstPressing, in: run) == first
+                )
+                #expect(
+                    try Self.rowWords(Self.secondPressing, in: run) == second
+                )
+                #expect(run.app.line.handOnHeld(call: Self.selectCall))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Find online stands on a card in the release card's place")
+    func findOnlineHasACardOfItsOwn() async throws {
+        try await ImportPaneFixture.openInMainWindow { _ in
+        } _: { run in
+            try await run.withKeyFocus {
+                let title = try run.control("Album title", as: .textField)
+                let release = try Self.card(around: title.frame, in: run)
+
+                let over = try await run.overBudget(
+                    .importPane(.openFindOnlineSearch),
+                    settling: "Find online to open",
+                    until: {
+                        try run.element(named: "Back", as: .button) != nil
+                    }
+                ) {
+                    try run.press("Search")
+                }
+                let back = try run.control("Back")
+                let findOnline = try Self.card(around: back.frame, in: run)
+                let form = try run.control("Artist", as: .textField)
+
+                #expect(findOnline.origin == release.origin)
+                #expect(findOnline.width == release.width)
+                #expect(findOnline.contains(form.frame))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("The folder button reveals the folder its line is about")
+    func showInFileManagerSelectsTheRowsFolder() async throws {
+        try await ImportPaneFixture.openInMainWindow { fake in
+            Self.addSecondFolder(to: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .importPane(.revealFolder),
+                    settling: "the folder to be revealed",
+                    until: { run.panels.revealed.count == 1 }
+                ) {
+                    try run.press("Reveal in Finder")
+                }
+                #expect(run.panels.revealed == [ImportPaneFixture.key])
+
+                try await Self.selectOtherFolder(in: run)
+                try run.press("Reveal in Finder")
+                try await run.settled()
+                #expect(
+                    run.panels.revealed == [
+                        ImportPaneFixture.key, Self.otherKey,
+                    ]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+}
