@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::Duration};
+use std::{cell::Cell, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
@@ -52,12 +52,17 @@ fn publish(source: &FakeStream<ClosingChange>, progress: Option<(BridgeClosingSt
     )]));
 }
 
-async fn step_fixture(
-    app: &FakeApp,
-    look: ProgressLook,
-    initial: bool,
-) -> (Arc<FakeStream<ClosingChange>>, gpui::WindowHandle<StepFixture>, HarnessWindow, ViewWorkCounter)
-{
+/// A window that shows a [`StepFixture`], and what its test reads of it.
+struct StepWindow {
+    source: Arc<FakeStream<ClosingChange>>,
+    handle: gpui::WindowHandle<StepFixture>,
+    input: HarnessWindow,
+    counter: ViewWorkCounter,
+    /// How many times the line drew its idle content.
+    idle_draws: Rc<Cell<usize>>,
+}
+
+async fn step_fixture(app: &FakeApp, look: ProgressLook, initial: bool) -> StepWindow {
     let source = FakeStream::new(&app.host.line, "fixture-closing-progress");
     let (stream, feed, counter) = app.cx.update(|cx| {
         let (stream, feed) = LatestStream::feed(
@@ -72,6 +77,8 @@ async fn step_fixture(
         publish(&source, Some((BridgeClosingStep::StoppingSync, "stopping_sync")));
         app.settle().unwrap();
     }
+    let idle_draws = Rc::new(Cell::new(0));
+    let drawn = idle_draws.clone();
     let (handle, input) = mount(app, 360., 120., move |_, cx| {
         let strings = cx.new(|_| english());
         let theme = GpuiWindowTheme::fixed(theme(), cx);
@@ -80,7 +87,10 @@ async fn step_fixture(
                 strings,
                 theme,
                 look,
-                |_, _| div().debug_selector(|| "idle".into()).into_any_element(),
+                move |_, _| {
+                    drawn.set(drawn.get() + 1);
+                    div().debug_selector(|| "idle".into()).into_any_element()
+                },
                 cx,
             )
         });
@@ -88,7 +98,7 @@ async fn step_fixture(
         cx.new(|_| StepFixture { view, stream, _feed: feed })
     })
     .await;
-    (source, handle, input, counter)
+    StepWindow { source, handle, input, counter, idle_draws }
 }
 
 fn track_bounds(input: &mut HarnessWindow) -> Option<Bounds<ScaledPixels>> {
@@ -116,9 +126,11 @@ fn accent_bounds(input: &mut HarnessWindow) -> Option<Bounds<ScaledPixels>> {
 #[gpui::test]
 async fn running_step_keeps_its_height(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (source, _, mut input, counter) = step_fixture(&app, ProgressLook::Line, true).await;
+    let StepWindow { source, mut input, counter, .. } =
+        step_fixture(&app, ProgressLook::Line, true).await;
     let height = input.visual.debug_bounds("after-step").unwrap().origin.y;
     let track = track_bounds(&mut input).unwrap();
+    assert_eq!(height.as_f32(), track.bottom().as_f32(), "the line ends at its bar");
     counter.take();
     publish(&source, Some((BridgeClosingStep::StoppingImports, "stopping_imports")));
     app.settle().unwrap();
@@ -132,10 +144,15 @@ async fn running_step_keeps_its_height(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn step_without_bar(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (_, _, mut input, _) = step_fixture(&app, ProgressLook::Note, true).await;
+    let StepWindow { mut input, .. } = step_fixture(&app, ProgressLook::Note, true).await;
     assert!(input.visual.debug_bounds("idle").is_none());
     assert!(track_bounds(&mut input).is_none());
-    assert!(input.visual.debug_bounds("after-step").unwrap().origin.y > px(0.));
+    let texts = input.painted_texts();
+    let (_, name) = texts
+        .iter()
+        .find(|(words, _)| words == "Stopping sync…")
+        .unwrap_or_else(|| panic!("the line shows no step's name: {texts:?}"));
+    assert_eq!(input.visual.debug_bounds("after-step").unwrap().origin.y, name.bottom());
     input.visual.update(|window, _| window.remove_window());
     app.finish();
 }
@@ -143,7 +160,9 @@ async fn step_without_bar(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn step_running_at_first_layout(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (_, _, mut input, _) = step_fixture(&app, ProgressLook::Line, true).await;
+    let StepWindow { mut input, idle_draws, .. } =
+        step_fixture(&app, ProgressLook::Line, true).await;
+    assert_eq!(idle_draws.get(), 0, "the first layout has no idle content");
     assert!(input.visual.debug_bounds("idle").is_none());
     assert_eq!(track_bounds(&mut input).unwrap().size.width.as_f32(), 200.);
     input.activate_accessibility();
@@ -161,7 +180,8 @@ async fn step_running_at_first_layout(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn a_screen_reader_finds_the_bar_after_the_window_redraws(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (_source, handle, mut input, counter) = step_fixture(&app, ProgressLook::Line, true).await;
+    let StepWindow { source: _source, handle, mut input, counter, .. } =
+        step_fixture(&app, ProgressLook::Line, true).await;
     input.activate_accessibility();
     app.settle().unwrap();
     let before = input.accessible_node("ProgressIndicator", "Stopping sync…");
@@ -181,7 +201,8 @@ async fn a_screen_reader_finds_the_bar_after_the_window_redraws(_cx: &mut TestAp
 #[gpui::test]
 async fn step_starting_and_ending(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (source, _, mut input, counter) = step_fixture(&app, ProgressLook::Line, false).await;
+    let StepWindow { source, mut input, counter, .. } =
+        step_fixture(&app, ProgressLook::Line, false).await;
     let idle_position = input.visual.debug_bounds("after-step").unwrap().origin.y;
     assert!(input.visual.debug_bounds("idle").is_some());
     counter.take();
@@ -392,7 +413,8 @@ async fn the_first_share_and_done_show_at_once(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn changing_the_step_key_ignores_a_late_value(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let (source, handle, mut input, counter) = step_fixture(&app, ProgressLook::Line, true).await;
+    let StepWindow { source, handle, mut input, counter, .. } =
+        step_fixture(&app, ProgressLook::Line, true).await;
     let progress = BridgeClosingProgress {
         step: BridgeClosingStep::StoppingPlayback,
         key: "core.library.closing_step.stopping_playback".into(),

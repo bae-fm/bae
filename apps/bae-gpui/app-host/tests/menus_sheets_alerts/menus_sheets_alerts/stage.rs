@@ -98,12 +98,20 @@ impl Fixture {
 
     /// A window whose layers read in `language`.
     pub(super) async fn open_in(language: &'static str) -> Self {
+        Self::open_asking(language, |_, _, _| {}).await
+    }
+
+    /// [`Self::open_in`], whose view runs `ask` while the window is being built.
+    pub(super) async fn open_asking(
+        language: &'static str,
+        ask: impl FnOnce(&Stage, &mut Window, &mut Context<Stage>) + 'static,
+    ) -> Self {
         let answers = Answers::default();
         let seen = answers.clone();
         let layers = LayerWindow::open(language, move |parts, window, cx| {
             let opener = cx.focus_handle();
             window.focus(&opener, cx);
-            Stage {
+            let stage = Stage {
                 root: parts.root,
                 stack: parts.stack,
                 opener,
@@ -114,7 +122,9 @@ impl Fixture {
                 has_opener: true,
                 next_is_default: false,
                 answers: seen,
-            }
+            };
+            ask(&stage, window, cx);
+            stage
         })
         .await;
         Self { layers, answers }

@@ -1,6 +1,7 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
+    capture_warn_logs,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme},
 };
@@ -18,6 +19,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, TestAppContext, Window,
 };
 
+use super::error_order::{open_app, report, Opened, CLOUD};
 use super::stage::{lines, Answers, Fixture};
 use crate::component_window::takes_clicks;
 use crate::layer_window::LayerWindow;
@@ -28,7 +30,7 @@ fn open_alert(stage: &mut Fixture, title: &'static str) -> PresentationId {
 }
 
 fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -> PresentationId {
-    let request = alert_request(stage, title, states_failure);
+    let request = alert_request(&stage.answers, title, states_failure);
     stage
         .update(|stage, window, cx| {
             stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
@@ -36,8 +38,7 @@ fn raise_alert(stage: &mut Fixture, title: &'static str, states_failure: bool) -
         .expect("the alert opens")
 }
 
-fn alert_request(stage: &Fixture, title: &'static str, states_failure: bool) -> AlertRequest {
-    let answers = stage.answers.clone();
+fn alert_request(answers: &Answers, title: &'static str, states_failure: bool) -> AlertRequest {
     let answer = |label: &'static str, role: AlertButtonRole| {
         let answers = answers.clone();
         let name = label.to_lowercase();
@@ -67,43 +68,57 @@ fn open_sheet(
     content: impl FnOnce(&mut Window, &mut App) -> (AnyView, FocusHandle),
 ) -> PresentationId {
     let answers = stage.answers.clone();
-    stage.update(|stage, window, cx| {
-        let (content, focus) = content(window, cx);
-        let face: SheetFace = Rc::new(move |covered, window, _| {
-            let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-            GpuiSheet {
-                width: px(460.),
-                layout: SheetLayout::Fixed { height: px(700.), name: Some("Set up".into()) },
-                content: div()
-                    .debug_selector(move || {
-                        if covered { "covered-sheet" } else { "open-sheet" }.into()
-                    })
-                    .flex_1()
-                    .child(content.clone())
-                    .into_any_element(),
-                footer: None,
-                theme,
-                dimmed: covered,
-            }
-            .into_any_element()
-        });
-        let weak = stage.stack.downgrade();
-        let shown = Rc::new(std::cell::Cell::new(None::<PresentationId>));
-        let cancelled = shown.clone();
-        let cancel: WindowAction = Rc::new(move |window, cx| {
-            if let (Some(stack), Some(id)) = (weak.upgrade(), cancelled.get()) {
-                stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
-                answers.borrow_mut().push("closed the sheet".to_owned());
-            }
-        });
-        let id = stage.stack.update(cx, |stack, cx| {
-            let request =
-                SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
-            stack.open_sheet(request, window, cx)
-        });
-        shown.set(Some(id));
-        id
-    })
+    stage.update(|stage, window, cx| open_sheet_on(&stage.stack, answers, content, window, cx))
+}
+
+/// [`open_sheet`] over the window of `stack`, whose cancel answers into `answers`.
+fn open_sheet_on(
+    stack: &Entity<Presentations>,
+    answers: Answers,
+    content: impl FnOnce(&mut Window, &mut App) -> (AnyView, FocusHandle),
+    window: &mut Window,
+    cx: &mut App,
+) -> PresentationId {
+    let (content, focus) = content(window, cx);
+    let face: SheetFace = Rc::new(move |covered, window, _| {
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        GpuiSheet {
+            width: px(460.),
+            layout: SheetLayout::Fixed { height: px(700.), name: Some("Set up".into()) },
+            content: div()
+                .debug_selector(move || if covered { "covered-sheet" } else { "open-sheet" }.into())
+                .flex_1()
+                .child(content.clone())
+                .into_any_element(),
+            footer: None,
+            theme,
+            dimmed: covered,
+        }
+        .into_any_element()
+    });
+    let weak = stack.downgrade();
+    let shown = Rc::new(std::cell::Cell::new(None::<PresentationId>));
+    let cancelled = shown.clone();
+    let cancel: WindowAction = Rc::new(move |window, cx| {
+        if let (Some(stack), Some(id)) = (weak.upgrade(), cancelled.get()) {
+            stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+            answers.borrow_mut().push("closed the sheet".to_owned());
+        }
+    });
+    let id = stack.update(cx, |stack, cx| {
+        let request =
+            SheetRequest { face, focus, cancel: Some(cancel), scrim: true, independent: false };
+        stack.open_sheet(request, window, cx)
+    });
+    shown.set(Some(id));
+    id
+}
+
+/// Withdraw the alert `id`, as the code that opened it does.
+fn withdraw_alert(stage: &mut Fixture, id: PresentationId) {
+    stage.layers.component.update("Withdraw the alert", |stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(id, window, cx));
+    });
 }
 
 /// A sheet's content: a field, a button that is off and a button that a busy sheet turns off.
@@ -196,6 +211,13 @@ async fn an_alert_is_a_sheet_on_its_window(_cx: &mut TestAppContext) {
     assert_eq!(stage.answers().len(), 1, "Tab stays on the alert's buttons");
     assert_ne!(stage.answers(), ["next"]);
     assert!(!stage.is_open(id));
+
+    let answered = stage.answers();
+    let id = open_alert(&mut stage, "Remove Home music?");
+    withdraw_alert(&mut stage, id);
+    assert!(!stage.is_open(id));
+    assert!(stage.layers.component.input.visual.debug_bounds("alert").is_none());
+    assert_eq!(stage.answers(), answered, "closing presses no button");
     stage.finish();
 }
 
@@ -339,7 +361,7 @@ async fn a_closing_alert_leaves_the_keys_in_a_sheet_whose_button_is_off(_cx: &mu
     });
     let content = held.borrow().clone().expect("the sheet has its content");
     // The button with the keys turns off as the alert opens over it.
-    let request = alert_request(&stage, "Remove Home music?", false);
+    let request = alert_request(&stage.answers, "Remove Home music?", false);
     stage.update(|stage, window, cx| {
         content.update(cx, |content, cx| {
             content.busy = true;
@@ -423,33 +445,48 @@ async fn an_alert_from_a_layer_shows_on_its_panel(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn the_error_alert_shows_over_the_sheet(_cx: &mut TestAppContext) {
-    let mut stage = Fixture::open().await;
-    let sheet = open_sheet(&mut stage, sheet_content);
-    open_alert(&mut stage, "Error");
-    stage.layers.component.input.click("alert-answer-0");
-    stage.settle();
-    assert_eq!(stage.answers(), ["remove"], "the alert takes the click over the sheet");
-    assert!(stage.is_open(sheet));
-    stage.finish();
+    let (mut app, alert) = open_app().await;
+    let mut main = Opened::open(&app, &alert).await;
+    let sheet = main.window.visual.update(|window, cx| {
+        open_sheet_on(&main.stack, Answers::default(), sheet_content, window, cx)
+    });
+    app.settle().unwrap();
+    report(&mut app, &alert, main.id, CLOUD);
+    assert_eq!(main.says().as_deref(), Some(CLOUD));
+    assert!(main.window.visual.debug_bounds("covered-sheet").is_some());
+    main.answer(&mut app);
+    assert_eq!(main.says(), None);
+    assert!(main.window.visual.update(|_, cx| main.stack.read(cx).is_open(sheet)));
+    main.remove();
+    app.finish();
 }
 
 #[gpui::test]
 async fn the_caller_does_not_read_the_binding(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
-    let request = alert_request(&stage, "Error", false);
+    let request = alert_request(&stage.answers, "Error", false);
+    let mut raised = None;
     stage.layers.component.update("Raise an alert", |stage, window, cx| {
-        stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx)).unwrap();
+        raised = stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx));
     });
-    stage.input("Answer the alert", |window| window.shortcut("escape"));
+    let id = raised.expect("the alert opens");
+    assert!(stage.is_open(id));
+    withdraw_alert(&mut stage, id);
+    assert!(!stage.is_open(id));
+    assert!(stage.answers().is_empty());
     stage.finish();
 }
 
 #[gpui::test]
 async fn an_alert_asked_for_at_first_build_is_raised(_cx: &mut TestAppContext) {
-    let mut stage = Fixture::open().await;
-    // The stack takes a request from the window's first turn, before a draw.
-    let id = open_alert(&mut stage, "Error");
-    assert!(stage.is_open(id));
+    let mut stage = Fixture::open_asking("en-US", |stage, window, cx| {
+        let request = alert_request(&stage.answers, "Error", false);
+        stage
+            .stack
+            .update(cx, |stack, cx| stack.open_alert(request, window, cx))
+            .expect("the alert opens");
+    })
+    .await;
     assert!(stage.layers.component.input.visual.debug_bounds("alert").is_some());
     stage.finish();
 }
@@ -457,24 +494,42 @@ async fn an_alert_asked_for_at_first_build_is_raised(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn layer_over_view_in_no_window(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
-    let opened = stage.update(|stage, window, cx| {
-        let content = cx.new(|_| gpui::Empty);
-        let request = PopoverRequest {
-            anchor: Default::default(),
-            placement: PopoverPlacement::Trailing,
-            width: px(200.),
-            flush: false,
-            content: content.into(),
-            focus: cx.focus_handle(),
-        };
-        stage.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx))
+    let log = capture_warn_logs(|| {
+        let opened = stage.update(|stage, window, cx| {
+            let content = cx.new(|_| gpui::Empty);
+            let request = PopoverRequest {
+                anchor: Default::default(),
+                placement: PopoverPlacement::Trailing,
+                width: px(200.),
+                flush: false,
+                content: content.into(),
+                focus: cx.focus_handle(),
+            };
+            stage.stack.update(cx, |stack, cx| stack.open_popover(request, window, cx))
+        });
+        assert_eq!(opened, None);
     });
-    assert_eq!(opened, None);
+    assert!(log.contains("a popover with no control to stand beside"), "{log}");
     stage.finish();
 }
 
 #[gpui::test]
 async fn refresh_of_missing_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(1, &answers));
+    stage.keys("escape");
+    let log = capture_warn_logs(|| {
+        stage.update(|stage, _, cx| {
+            stage.stack.update(cx, |stack, _| stack.return_keys_to(id, &stage.next));
+        })
+    });
+    assert!(log.contains("which is not open"), "{log}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn withdrawing_a_closed_menu_again_changes_nothing(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
     let id = stage.menu_under_opener(lines(1, &answers));

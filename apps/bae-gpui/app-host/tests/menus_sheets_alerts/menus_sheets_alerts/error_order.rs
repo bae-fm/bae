@@ -17,7 +17,7 @@ use gpui::{
 
 use crate::{test_strings::strings_in, FakeApp};
 
-const CLOUD: &str = "Could not reach the cloud.";
+pub(super) const CLOUD: &str = "Could not reach the cloud.";
 const POSITION: &str = "Could not save the window position.";
 const FOLDER: &str = "The folder is gone.";
 const DISK: &str = "The disk is full.";
@@ -38,13 +38,15 @@ impl Render for AlertWindow {
     }
 }
 
-struct Opened {
-    id: WindowId,
-    window: HarnessWindow,
+pub(super) struct Opened {
+    pub(super) id: WindowId,
+    pub(super) window: HarnessWindow,
+    /// The window's stack, which shows the error alert.
+    pub(super) stack: Entity<Presentations>,
 }
 
 impl Opened {
-    async fn open(app: &FakeApp, alert: &Entity<AppErrorAlert>) -> Self {
+    pub(super) async fn open(app: &FakeApp, alert: &Entity<AppErrorAlert>) -> Self {
         let alert = alert.clone();
         let opening = app.cx.update(|cx| {
             cx.open_window(Default::default(), move |window, cx| {
@@ -68,10 +70,11 @@ impl Opened {
         window.set_viewport();
         window.activate_accessibility();
         app.settle().unwrap();
-        Self { id: handle.window_id(), window }
+        let stack = app.cx.read(|cx| handle.read(cx).expect("the window is open").stack.clone());
+        Self { id: handle.window_id(), window, stack }
     }
 
-    fn says(&mut self) -> Option<String> {
+    pub(super) fn says(&mut self) -> Option<String> {
         self.window.alert_message()
     }
 
@@ -82,7 +85,7 @@ impl Opened {
     }
 
     /// Press the alert's OK.
-    fn answer(&mut self, app: &mut FakeApp) {
+    pub(super) fn answer(&mut self, app: &mut FakeApp) {
         let budget = WorkBudget::discrete("Dismiss the error").allow_draws(
             4,
             "GPUI draws the press, the release and the answer, and the window of the next error",
@@ -95,18 +98,23 @@ impl Opened {
     }
 
     /// Take the window down, which [`FakeApp::finish`] needs done for a window it didn't open.
-    fn remove(mut self) {
+    pub(super) fn remove(mut self) {
         self.window.visual.update(|window, _| window.remove_window());
     }
 }
 
-async fn open_app() -> (FakeApp, Entity<AppErrorAlert>) {
+pub(super) async fn open_app() -> (FakeApp, Entity<AppErrorAlert>) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let alert = app.cx.new(AppErrorAlert::new);
     (app, alert)
 }
 
-fn report(app: &mut FakeApp, alert: &Entity<AppErrorAlert>, window: WindowId, line: &str) {
+pub(super) fn report(
+    app: &mut FakeApp,
+    alert: &Entity<AppErrorAlert>,
+    window: WindowId,
+    line: &str,
+) {
     app.counted(WorkBudget::discrete("Report an error"), |app| {
         let error = DisplayError::new(line.to_owned());
         alert.update(&mut app.cx, |alert, cx| alert.report(window, error, None, cx));
