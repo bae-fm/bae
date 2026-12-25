@@ -56,7 +56,7 @@ mod queue_messages_resolve_from_bae_kit_catalog {
 
 mod window {
     use bae_gpui_work_budgets::WorkBudget;
-    use gpui::{px, size, Modifiers, Pixels, TestAppContext};
+    use gpui::{point, px, size, Modifiers, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
     use crate::storage::window_stage::{answered, id, WindowStage};
 
@@ -80,11 +80,14 @@ mod window {
         stage.window.shows("storage-inspector-pane")
     }
 
-    /// The top of the footer's count.
-    fn footer_top(stage: &mut WindowStage) -> Pixels {
-        let painted = stage.window.input.painted_texts();
-        let footer = painted.iter().find(|(text, _)| text.starts_with("4 releases"));
-        footer.expect("the footer counts the releases").1.top()
+    /// The width the list has: up to the inspector's pane, or the whole window while the
+    /// inspector is closed.
+    fn list_width(stage: &mut WindowStage) -> Pixels {
+        let window = &mut stage.window.input.visual;
+        match window.debug_bounds("storage-inspector-pane") {
+            Some(inspector) => inspector.left(),
+            None => window.update(|window, _| window.viewport_size().width),
+        }
     }
 
     #[gpui::test]
@@ -92,11 +95,11 @@ mod window {
         let mut stage = WindowStage::open().await;
         stage.window.input.resize(size(px(700.), px(400.)));
         stage.window.app.settle().unwrap();
-        let before = footer_top(&mut stage);
+        let before = stage.footer_count(4).top();
 
         stage.click_release("Album 04", Modifiers::none(), answered(&[4]), 2);
 
-        assert_eq!(footer_top(&mut stage), before);
+        assert_eq!(stage.footer_count(4).top(), before);
         stage.finish();
     }
 
@@ -139,6 +142,21 @@ mod window {
         assert_eq!(stage.bounds_of("Artist").left(), artist.left() + spare);
         let apart = stage.bounds_of("Date added").left() - stage.bounds_of("Size").left();
         assert_eq!(apart, added.left() - size_heading.left());
+
+        // Narrower than the columns, the table scrolls sideways.
+        stage.window.input.resize(size(px(900.), px(660.)));
+        stage.window.app.settle().unwrap();
+        let files_heading = stage.bounds_of("Files");
+        let over = stage.point_of("Album 01");
+        let budget = WorkBudget::discrete("Scroll the Storage Manager's columns");
+        stage.window.counted(budget, |input| {
+            input.visual.simulate_event(ScrollEvent {
+                position: over,
+                delta: ScrollDelta::Pixels(point(px(-100.), px(0.))),
+                ..Default::default()
+            });
+        });
+        assert!(stage.bounds_of("Files").left() < files_heading.left());
         stage.finish();
     }
 
@@ -148,6 +166,7 @@ mod window {
         stage.click_release("Album 02", Modifiers::none(), answered(&[2]), 2);
         double_click(&mut stage, "Album 02", Some(2));
         assert!(inspector_is_open(&mut stage));
+        let width = list_width(&mut stage);
 
         stage.click_release(
             "Album 02",
@@ -157,6 +176,7 @@ mod window {
         );
 
         assert!(inspector_is_open(&mut stage));
+        assert_eq!(list_width(&mut stage), width);
         stage.point_of("Select a release");
         stage.finish();
     }
@@ -165,19 +185,23 @@ mod window {
     async fn double_clicking_release_toggles_inspector(_cx: &mut TestAppContext) {
         let mut stage = WindowStage::open().await;
         stage.click_release("Album 01", Modifiers::none(), answered(&[1]), 2);
+        let closed = list_width(&mut stage);
 
         double_click(&mut stage, "Album 01", Some(1));
         assert!(inspector_is_open(&mut stage));
+        assert!(list_width(&mut stage) < closed - px(100.));
 
         stage.click_release("Album 01", Modifiers::none(), answered(&[1]), 2);
         double_click(&mut stage, "Album 01", None);
         assert!(!inspector_is_open(&mut stage));
+        assert_eq!(list_width(&mut stage), closed);
         stage.finish();
     }
 
     #[gpui::test]
     async fn second_double_click_closes_inspector_before_core_answers(_cx: &mut TestAppContext) {
         let mut stage = WindowStage::open().await;
+        let closed = list_width(&mut stage);
         let at = stage.point_of("Album 01");
         let storage = stage.storage.clone();
         let budget = WorkBudget::discrete("Double-click a release twice").allow_draws(
@@ -202,6 +226,7 @@ mod window {
         });
 
         assert!(!inspector_is_open(&mut stage));
+        assert_eq!(list_width(&mut stage), closed);
         stage.finish();
     }
 

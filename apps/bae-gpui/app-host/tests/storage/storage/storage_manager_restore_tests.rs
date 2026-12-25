@@ -3,7 +3,7 @@ use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::inspector_window::{file, inspector, waiting_for, InspectorTest};
-use crate::test_strings::english;
+use crate::{component_window::enabled_within, test_strings::english};
 
 /// Closing a sheet does not stop a write the person started there, and a failure that arrives
 /// afterwards shows in an alert. The restore sheet closes by itself once its release no longer
@@ -26,6 +26,9 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
     line.hold("retry_outbox");
     test.view.input("Retry the upload", |window| window.click("restore-file-retry"));
     assert_eq!(line.calls().iter().filter(|call| call.name == "retry_outbox").count(), 1);
+    // The inspector behind the sheet has a Cancel of its own, which stops the upload.
+    let sheet = test.view.input.visual.debug_bounds("sheet").expect("the sheet is open");
+    assert!(!enabled_within(&mut test.view.input, "Cancel", sheet));
 
     // The sheet waits for the retry's answer.
     test.view.input("Press Escape during a retry", |window| window.shortcut("escape"));

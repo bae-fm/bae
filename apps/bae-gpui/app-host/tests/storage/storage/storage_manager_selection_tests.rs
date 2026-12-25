@@ -40,7 +40,7 @@ async fn clicks_release(_cx: &mut TestAppContext) {
     assert_eq!(selected.last().map(String::as_str), Some(r#"["rel-row-2"]"#));
     let inspected = stage.calls("subscribe_storage_inspector.set_request");
     assert_eq!(inspected.last().map(String::as_str), Some(r#""rel-row-2""#));
-    stage.point_of("No files");
+    stage.point_of("rel-row-2.flac");
     assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
 }
@@ -236,11 +236,15 @@ fn selected(stage: &WindowStage) -> String {
 
 #[gpui::test]
 async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
-    let mut stage = WindowStage::open().await;
-    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    let mut stage = inspecting().await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
 
     arrow(&mut stage, "down", &[3]);
     assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    let inspected = stage.calls("subscribe_storage_inspector.set_request");
+    assert_eq!(inspected.last().map(String::as_str), Some(r#""rel-row-3""#));
+    stage.point_of("rel-row-3.flac");
+    assert_eq!(stage.selected_rows(), [2]);
     arrow(&mut stage, "up", &[2]);
     assert_eq!(selected(&stage), r#"["rel-row-2"]"#);
     assert_eq!(stage.selected_rows(), [1]);
@@ -285,14 +289,22 @@ async fn an_arrow_moves_from_the_picked_release_when_a_row_arrives_above_it(
 
 #[gpui::test]
 async fn an_arrow_after_select_all_moves_from_the_end_of_the_selection(_cx: &mut TestAppContext) {
-    let mut stage = WindowStage::open().await;
-    click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
-    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+    let mut releases = hundred();
+    releases[99].album.title = "Last album".into();
+    let (mut stage, _listed) = WindowStage::listing(releases).await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
+    keys(&mut stage, "ctrl-a", &(0..100).collect::<Vec<_>>(), 2);
 
-    arrow(&mut stage, "down", &[4]);
+    arrow(&mut stage, "down", &[99]);
 
-    assert_eq!(selected(&stage), r#"["rel-row-4"]"#);
-    assert_eq!(stage.selected_rows(), [3]);
+    assert_eq!(selected(&stage), format!("[{:?}]", id(99)));
+    assert_eq!(stage.selected_rows(), [99]);
+    // The arrow scrolls the last release wholly into the table, between its headings and the
+    // footer.
+    let title = stage.bounds_of("Last album");
+    let footer = stage.footer_count(100);
+    assert!(title.top() >= stage.bounds_of("Size").bottom(), "{title:?}");
+    assert!(title.bottom() <= footer.top(), "{title:?} {footer:?}");
     stage.finish();
 }
 

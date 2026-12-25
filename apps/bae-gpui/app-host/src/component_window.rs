@@ -14,8 +14,8 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Subscription, Window, WindowAppearance, WindowHandle,
+    div, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels,
+    Render, Styled, Subscription, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::FakeApp;
@@ -31,8 +31,22 @@ pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
 /// Whether the control that the window calls `label` takes input. A plain text with the same
 /// words does not answer for the control.
 pub fn enabled(window: &mut HarnessWindow, label: &str) -> bool {
-    let control = window.painted_semantics().into_iter().find(|(semantics, _)| {
-        semantics.role != Role::Text && semantics.label.as_deref() == Some(label)
+    control_enabled(window, label, |_| true)
+}
+
+/// [`enabled`] for the control inside `area`, for a window that draws another control of the
+/// same name outside it.
+pub fn enabled_within(window: &mut HarnessWindow, label: &str, area: Bounds<Pixels>) -> bool {
+    control_enabled(window, label, |bounds| area.contains(&bounds.center()))
+}
+
+fn control_enabled(
+    window: &mut HarnessWindow,
+    label: &str,
+    here: impl Fn(Bounds<Pixels>) -> bool,
+) -> bool {
+    let control = window.painted_semantics().into_iter().find(|(semantics, bounds)| {
+        semantics.role != Role::Text && semantics.label.as_deref() == Some(label) && here(*bounds)
     });
     control.unwrap_or_else(|| panic!("the window draws no control {label}")).0.enabled
 }

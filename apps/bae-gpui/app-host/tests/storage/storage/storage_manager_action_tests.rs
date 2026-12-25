@@ -85,6 +85,7 @@ async fn unpins_several_releases(_cx: &mut TestAppContext) {
         input.visual.run_until_parked();
         storage.selection_read().owe(Ok(pinned(&[3, 5])));
     });
+    stage.assert_question_closed();
     assert_eq!(stage.calls("unpin_releases"), [r#"["rel-row-3", "rel-row-5"]"#]);
     stage.finish();
 }
@@ -110,6 +111,8 @@ async fn an_early_right_click_keeps_the_selection(_cx: &mut TestAppContext) {
 
     assert_eq!(stage.selected_rows(), [2, 4]);
     assert!(stage.window.input.menu_lines().iter().any(|line| line == "Unpin"));
+    let open = stage.window.input.read_in_order();
+    assert!(open.iter().all(|node| node["aria"]["role"] != "ProgressIndicator"), "{open:?}");
     stage.choose("Ask to unpin several releases", "Unpin", 1);
     stage.window.input.accessible_node("AlertDialog", "Unpin 2 releases?");
     stage.finish();

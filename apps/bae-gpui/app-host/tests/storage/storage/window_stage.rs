@@ -39,6 +39,7 @@ use gpui::{
     MouseUpEvent, Pixels, PlatformInput, Point, Subscription,
 };
 
+use super::inspector_window::file;
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     test_strings::english,
@@ -459,20 +460,34 @@ impl WindowStage {
         self.window.counted(budget, |input| input.visual.simulate_click(at, Modifiers::none()));
     }
 
-    /// Click the control `id` of the question the window asks.
+    /// Click the control `id` of the question the window asks, which closes the question.
     pub(super) fn answer_question(&mut self, label: &'static str, id: &'static str) {
         let budget = WorkBudget::discrete(label)
             .allow_draws(3, "GPUI draws the press, the release and the closed question");
         self.window.counted(budget, |input| input.click(id));
+        self.assert_question_closed();
     }
 
-    /// Owe the inspector's read of `release`, which has no files.
+    /// The window asks no question.
+    pub(super) fn assert_question_closed(&mut self) {
+        assert!(!self.window.shows("alert-answer-0"), "the question stays open");
+    }
+
+    /// Where the footer paints its count of `releases` releases.
+    pub(super) fn footer_count(&mut self, releases: usize) -> Bounds<Pixels> {
+        let start = format!("{releases} releases");
+        let painted = self.window.input.painted_texts();
+        let footer = painted.iter().find(|(text, _)| text.starts_with(&start));
+        footer.expect("the footer counts the releases").1
+    }
+
+    /// Owe the inspector's read of `release`, which has one file named after its id.
     pub(super) fn owe_inspector(storage: &FakeStorage, release: String) {
         let value = BridgeStorageInspector {
             transfers: Vec::new(),
             waiting_file: None,
-            has_files: false,
-            files: Vec::new(),
+            has_files: true,
+            files: vec![file(&release)],
         };
         let answer = KeyedDetailDelivery { id: Some(release), value: Some(value) };
         storage.inspector_read().owe(Ok(answer));
