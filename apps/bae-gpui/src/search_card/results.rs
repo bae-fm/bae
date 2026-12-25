@@ -3,9 +3,11 @@
 use std::{collections::HashMap, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText, text, theme::ThemeSpace, BridgeAlbumSearchResult,
-    BridgeArtistSummary, BridgeComposerSummary, BridgeImageRef, BridgeSearchResults,
-    BridgeTrackRow, BridgeWorkSummary, ImageTurn,
+    bridge_words::{BridgeText, PressingText},
+    text,
+    theme::ThemeSpace,
+    BridgeAlbumSearchResult, BridgeArtistSummary, BridgeComposerSummary, BridgeImageRef,
+    BridgeSearchResults, BridgeTrackRow, BridgeWorkSummary, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls};
 use bae_gpui_bae_kit_store::SearchResults;
@@ -159,15 +161,13 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
         let row = match item {
             Item::Heading(section) => self.heading(section, cx),
             Item::Album(album) => {
-                let line = self
-                    .parts
-                    .actions
-                    .strings()
-                    .update(cx, |strings, _| album.artist_line.text(strings).to_string());
-                let subtitle = match album.year {
-                    Some(year) => format!("{line} ({year})"),
-                    None => line,
-                };
+                let subtitle = self.parts.actions.strings().update(cx, |strings, _| {
+                    let line = album.artist_line.text(strings).to_string();
+                    match album.year {
+                        Some(year) => format!("{line} ({})", PressingText::year(year, strings)),
+                        None => line,
+                    }
+                });
                 let id = album.id.clone();
                 self.library_row(
                     format!("search-album-{}", album.id),

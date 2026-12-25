@@ -4,7 +4,7 @@ use std::{collections::HashMap, mem, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText,
+    bridge_words::{BridgeText, PressingText},
     text,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius, ThemeSpace},
@@ -605,7 +605,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let title: SharedString = album.title.clone().into();
         let artist: Option<SharedString> =
             words_key.credits.as_ref().map(|line| line.text(strings).into());
-        let year: Option<SharedString> = album.year.map(|year| year.to_string().into());
+        let year: Option<SharedString> =
+            album.year.map(|year| PressingText::year(year, strings).into());
         let translation = strings.locales().translation();
         let tile = GpuiAlbumTile {
             title: title.clone(),

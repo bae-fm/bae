@@ -40,3 +40,14 @@ async fn grouped_card_credits(_cx: &mut TestAppContext) {
     assert_eq!(headings.count(), 1, "{tree}");
     fixture.finish();
 }
+
+#[gpui::test]
+async fn a_card_writes_its_year_in_the_locales_digits(_cx: &mut TestAppContext) {
+    let albums = vec![album(1, "Mara Quill")];
+    let mut fixture = GridFixture::open(Albums { flat: albums, groups: Vec::new() }).await;
+    fixture.read_in("fa");
+    fixture.painted_box("۱۹۹۰");
+    let read = fixture.card_reads("album-card-album-1-");
+    assert!(read.iter().any(|(_, name)| name == "۱۹۹۰"), "{read:?}");
+    fixture.finish();
+}

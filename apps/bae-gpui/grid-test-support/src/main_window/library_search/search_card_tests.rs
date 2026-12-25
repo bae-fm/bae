@@ -67,6 +67,15 @@ async fn a_rated_track_is_one_button_that_says_its_rating(_cx: &mut TestAppConte
     app.finish();
 }
 
+#[gpui::test]
+async fn a_found_album_writes_its_year_in_the_locales_digits(_cx: &mut TestAppContext) {
+    let mut app = open_in("fa", |_| {}).await;
+    search(&mut app, QUERY, album_found().results());
+    let painted = app.window.painted_texts();
+    assert!(painted.iter().any(|(text, _)| text == "Mara Quill (۱۹۹۰)"), "{painted:?}");
+    app.finish();
+}
+
 mod only_a_click_outside_hides_the_results {
     use super::*;
 
