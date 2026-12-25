@@ -664,6 +664,15 @@ fn field(
     };
     cx.new(|cx| {
         let theme = setup.theme.clone();
-        GpuiInlineField::new(options, value, theme, &setup.commands, save, window, cx)
+        GpuiInlineField::new(
+            options,
+            value,
+            setup.strings.clone(),
+            theme,
+            &setup.commands,
+            save,
+            window,
+            cx,
+        )
     })
 }

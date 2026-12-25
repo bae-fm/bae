@@ -5,8 +5,8 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit::theme::GpuiWindowTheme;
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
+use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{
     BoxedField, ChipValue, EditorEvent, EditorOptions, FieldPiece, InputKind, TextEditor,
 };
@@ -46,6 +46,7 @@ impl SaveNameField {
         label: SharedString,
         values: Vec<ChipValue>,
         stored: Vec<FieldPiece>,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         save: impl Fn(Vec<FieldPiece>, &mut App) -> Task<()> + 'static,
         window: &mut Window,
@@ -57,7 +58,7 @@ impl SaveNameField {
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
-        let editor = BoxedField::chips(options, values, theme, window, cx);
+        let editor = BoxedField::chips(options, values, strings, theme, window, cx);
         editor.update(cx, |editor, cx| editor.set_pieces(&stored, window, cx));
         let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
             EditorEvent::Edited { .. } => field.submit(cx),

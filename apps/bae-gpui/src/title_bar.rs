@@ -96,7 +96,8 @@ impl<I: ImageCore> GpuiTitleBar<I> {
         let search = cx.new(|cx| {
             let theme = theme.clone();
             let kind = SearchFieldKind::Search;
-            GpuiSearchField::new(kind, options, String::new(), theme, window, cx)
+            let strings = strings.clone();
+            GpuiSearchField::new(kind, options, String::new(), theme, strings, window, cx)
         });
         let typed = projections.clone();
         let cleared = projections.clone();

@@ -122,7 +122,14 @@ impl GpuiFolderPicker {
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
-        let name = BoxedField::editor(options, String::new(), self.theme.clone(), window, cx);
+        let name = BoxedField::editor(
+            options,
+            String::new(),
+            self.strings.clone(),
+            self.theme.clone(),
+            window,
+            cx,
+        );
         name.update(cx, |editor, _| {
             editor.set_submit_handler();
             editor.set_escape_handler();

@@ -41,16 +41,27 @@ impl Placed {
     }
 }
 
-/// The places of the line `placed`, whose text `text` starts at `start`.
-pub(super) fn places(placed: &[Placed], text: &str, start: usize) -> Places {
-    let order = LetterOrder::chip_line(text, start);
-    // The line reads from left to right, so each part's letters follow those of the part
-    // before it.
+/// The places of the line `placed`, whose text `text` starts at `start` and which reads in
+/// `direction`.
+pub(super) fn places(
+    placed: &[Placed],
+    text: &str,
+    start: usize,
+    direction: TextDirection,
+) -> Places {
+    let order = LetterOrder::chip_line(text, start, direction);
+    // The parts from left to right, each of which has the next letters from left to right.
+    let mut parts = placed.iter().collect::<Vec<_>>();
+    if direction.is_rtl() {
+        parts.reverse();
+    }
     let mut letters = order.letters();
     let mut edges = Vec::with_capacity(letters.len() + 1);
     let mut right = px(0.);
-    for part in placed {
-        let count = letters.iter().take_while(|letter| letter.bytes.start < part.end).count();
+    for part in parts {
+        let own_bytes = part.start..part.end;
+        let count =
+            letters.iter().take_while(|letter| own_bytes.contains(&letter.bytes.start)).count();
         let (own, rest) = letters.split_at(count);
         match &part.content {
             Content::Chip(_) => {
@@ -95,7 +106,38 @@ pub(super) fn paint(
 pub(super) struct ChipLine {
     pub start: usize,
     pub end: usize,
+    /// From the line's left edge to its right one, without the spaces that hang past its end.
+    pub width: Pixels,
     pub placed: Vec<Placed>,
+}
+
+impl ChipLine {
+    fn starting_at(start: usize) -> Self {
+        Self { start, end: start, width: px(0.), placed: Vec::new() }
+    }
+
+    /// Measures the line, whose parts are counted from its start, and puts them where a line
+    /// that reads in `direction` has them.
+    fn lay_out(&mut self, direction: TextDirection) {
+        let Some(last) = self.placed.last() else { return };
+        self.width = last.x + last.width;
+        if !direction.is_rtl() {
+            return;
+        }
+        // The first chip keeps its margin from the right edge, so the last keeps its from the
+        // left one.
+        if last.is_chip() {
+            self.width += GpuiToken::MARGIN;
+        }
+        for part in &mut self.placed {
+            // Typed text is as wide as its line, with the spaces that hang on its left.
+            let shaped = match &part.content {
+                Content::Words(line) => line.line.width(),
+                Content::Chip(_) => part.width,
+            };
+            part.x = self.width - part.x - shaped;
+        }
+    }
 }
 
 struct Wrap<'a> {
@@ -103,6 +145,8 @@ struct Wrap<'a> {
     values: &'a [ChipValue],
     ink: Rgba,
     accent: Rgba,
+    /// The translation's direction, which each line reads in.
+    direction: TextDirection,
     width: Pixels,
     lines: Vec<ChipLine>,
     line: ChipLine,
@@ -113,12 +157,11 @@ impl Wrap<'_> {
     fn shape(&self, text: &str, color: Rgba, window: &Window) -> FieldLine {
         let size = self.editor.style.size;
         let font = self.editor.font();
-        FieldLine::shape(text, TextDirection::LeftToRight, font, size, color.into(), window)
+        FieldLine::shape(text, self.direction, font, size, color.into(), window)
     }
 
     fn break_line(&mut self, at: usize) {
-        let next = ChipLine { start: at, end: at, placed: Vec::new() };
-        let mut line = std::mem::replace(&mut self.line, next);
+        let mut line = std::mem::replace(&mut self.line, ChipLine::starting_at(at));
         line.end = at;
         self.lines.push(line);
         self.x = px(0.);
@@ -186,6 +229,7 @@ pub(super) fn wrap(
     width: Pixels,
     ink: Rgba,
     accent: Rgba,
+    direction: TextDirection,
     window: &Window,
 ) -> Vec<ChipLine> {
     let mut wrap = Wrap {
@@ -193,9 +237,10 @@ pub(super) fn wrap(
         values,
         ink,
         accent,
+        direction,
         width,
         lines: Vec::new(),
-        line: ChipLine { start: 0, end: 0, placed: Vec::new() },
+        line: ChipLine::starting_at(0),
         x: px(0.),
     };
     let mut typed_from = 0;
@@ -208,5 +253,8 @@ pub(super) fn wrap(
     wrap.text(typed_from, &source[typed_from..], window);
     wrap.line.end = source.len();
     wrap.lines.push(wrap.line);
+    for line in &mut wrap.lines {
+        line.lay_out(direction);
+    }
     wrap.lines
 }

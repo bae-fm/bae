@@ -165,7 +165,15 @@ fn search_field(window: &mut Window, cx: &mut App) -> Entity<GpuiSearchField> {
             placeholder: "Search".into(),
             input: InputKind::Text,
         };
-        GpuiSearchField::new(SearchFieldKind::Search, options, String::new(), theme, window, cx)
+        GpuiSearchField::new(
+            SearchFieldKind::Search,
+            options,
+            String::new(),
+            theme,
+            cx.new(|_| crate::test_strings::english()),
+            window,
+            cx,
+        )
     })
 }
 

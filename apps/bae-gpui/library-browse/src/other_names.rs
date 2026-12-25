@@ -78,7 +78,7 @@ impl GpuiOtherNames {
             placeholder,
             input: InputKind::Text,
         };
-        let typed = BoxedField::editor(options, typed, theme.clone(), window, cx);
+        let typed = BoxedField::editor(options, typed, strings.clone(), theme.clone(), window, cx);
         cx.subscribe(&typed, |_, _, event: &EditorEvent, cx| {
             if let EditorEvent::Edited { .. } = event {
                 cx.notify();
@@ -138,7 +138,14 @@ impl GpuiOtherNames {
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
-        let editor = BoxedField::editor(options, value, self.theme.clone(), window, cx);
+        let editor = BoxedField::editor(
+            options,
+            value,
+            self.strings.clone(),
+            self.theme.clone(),
+            window,
+            cx,
+        );
         let edited = name.clone();
         let edits = cx.subscribe(&editor, move |names, editor, event: &EditorEvent, cx| {
             let EditorEvent::Edited { .. } = event else { return };

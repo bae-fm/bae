@@ -55,10 +55,7 @@ impl<S: LibrarySync, R: MembershipReads + 'static> GpuiSettingsInvite<S, R> {
         // it before, to give it back when it closes.
         let invoker = window.focused(cx);
         let theme = parts.theme.clone();
-        let fields = parts
-            .strings
-            .clone()
-            .update(cx, |strings, cx| GpuiInviteFields::new(storage, strings, theme, window, cx));
+        let fields = GpuiInviteFields::new(storage, &parts.strings, theme, window, cx);
         let first = fields.first_editor().focus_handle(cx);
         if let Some(invoker) = invoker {
             window.focus(&invoker, cx);

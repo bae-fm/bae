@@ -136,7 +136,14 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             input: InputKind::GroupedCode,
         };
         let entered = form.read(cx).code().to_owned();
-        let code = BoxedField::editor(options, entered, context.theme.clone(), window, cx);
+        let code = BoxedField::editor(
+            options,
+            entered,
+            context.strings.clone(),
+            context.theme.clone(),
+            window,
+            cx,
+        );
         code.update(cx, |code, _| code.set_escape_handler());
         let status = cx.new(|cx| {
             GpuiWelcomeBootstrapStatus::new(
@@ -313,9 +320,8 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeAddCode<H> {
             return;
         }
         let theme = self.context.theme.clone();
-        let fields = self.context.strings.clone().update(cx, |strings, cx| {
-            GpuiS3KeyFields::new(String::new(), String::new(), strings, theme, window, cx)
-        });
+        let strings = &self.context.strings;
+        let fields = GpuiS3KeyFields::new(String::new(), String::new(), strings, theme, window, cx);
         let subscriptions = [&fields.access_key, &fields.secret_key].map(|editor| {
             editor.update(cx, |editor, _| editor.set_escape_handler());
             cx.subscribe_in(editor, window, |view, _, event, window, cx| match event {

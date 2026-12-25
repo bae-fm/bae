@@ -67,6 +67,7 @@ impl GpuiPickList {
         placeholder: SharedString,
         field_label: SharedString,
         on_add: impl Fn(&mut Window, &mut App) + 'static,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
@@ -77,7 +78,7 @@ impl GpuiPickList {
             placeholder,
             input: InputKind::Text,
         };
-        let query = BoxedField::editor(options, String::new(), theme, window, cx);
+        let query = BoxedField::editor(options, String::new(), strings, theme, window, cx);
         query.update(cx, |editor, _| editor.set_submit_handler());
         let on_add: WindowAction = Rc::new(on_add);
         let add = on_add.clone();

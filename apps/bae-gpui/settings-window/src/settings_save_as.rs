@@ -535,7 +535,7 @@ fn name_field<C: OutputCalls, P: NamePiece>(
     let stored = name_pieces::field_pieces(stored);
     let chips = name_pieces::chips::<P>(parts.strings.read(cx));
     let (parts, outputs) = (parts.clone(), outputs.clone());
-    let theme = parts.theme.clone();
+    let (strings, theme) = (parts.strings.clone(), parts.theme.clone());
     let write = move |pieces, cx: &mut App| {
         let write = save(outputs.read(cx), name_pieces::pattern_pieces(pieces));
         let mut sent = parts.command();
@@ -548,6 +548,16 @@ fn name_field<C: OutputCalls, P: NamePiece>(
         })
     };
     cx.new(|cx| {
-        SaveNameField::new(id, SharedString::default(), chips, stored, theme, write, window, cx)
+        SaveNameField::new(
+            id,
+            SharedString::default(),
+            chips,
+            stored,
+            strings,
+            theme,
+            write,
+            window,
+            cx,
+        )
     })
 }

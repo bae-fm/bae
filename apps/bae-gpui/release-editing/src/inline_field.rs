@@ -1,4 +1,7 @@
-use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
+};
 use bae_gpui_components::{CommittedTextField, EditingCommitCommands};
 use bae_gpui_form_fields::{EditorOptions, FieldChrome};
 use bae_gpui_services::commit_fields::Stored;
@@ -37,6 +40,7 @@ impl GpuiInlineField {
     pub fn new(
         options: InlineFieldOptions,
         value: String,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         commands: &EditingCommitCommands,
         save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>> + 'static,
@@ -45,7 +49,8 @@ impl GpuiInlineField {
     ) -> Self {
         let InlineFieldOptions { editor, large, quiet, fits_value, empty_mark } = options;
         let field = cx.new(|cx| {
-            let mut field = CommittedTextField::queued(editor, value, theme, save, window, cx);
+            let mut field =
+                CommittedTextField::queued(editor, value, strings, theme, save, window, cx);
             field.follow(commands, window, cx);
             field.editor().update(cx, |editor, _| {
                 editor.set_chrome(FieldChrome::Inline);

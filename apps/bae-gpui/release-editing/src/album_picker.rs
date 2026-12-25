@@ -274,7 +274,14 @@ impl GpuiAlbumSearch {
             placeholder: placeholder.into(),
             input: InputKind::Text,
         };
-        let query = BoxedField::editor(options, String::new(), services.theme.clone(), window, cx);
+        let query = BoxedField::editor(
+            options,
+            String::new(),
+            services.strings.clone(),
+            services.theme.clone(),
+            window,
+            cx,
+        );
         let observe = [
             cx.observe(&query, |search, _, cx| search.follow_text(cx)),
             cx.observe(&services.theme, |_, _, cx| cx.notify()),

@@ -1,5 +1,8 @@
-use bae_gpui_bae_kit::theme::{
-    GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity, ThemeRadius, ThemeSpace,
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    theme::{
+        GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeOpacity, ThemeRadius, ThemeSpace,
+    },
 };
 use bae_gpui_bae_kit_views::control::symbol;
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, TextEditor};
@@ -33,12 +36,13 @@ impl GpuiSearchField {
         options: EditorOptions,
         text: String,
         theme: Entity<GpuiWindowTheme>,
+        strings: Entity<Strings>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let editor_theme = theme.clone();
         let editor = cx.new(|cx| {
-            let mut editor = TextEditor::new(options, text, editor_theme, window, cx);
+            let mut editor = TextEditor::new(options, text, strings, editor_theme, window, cx);
             editor.set_escape_handler();
             editor.set_search(if kind == SearchFieldKind::Filter {
                 GpuiThemeColor::TEXT_SECONDARY

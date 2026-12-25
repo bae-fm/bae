@@ -170,6 +170,7 @@ pub(crate) async fn open_menu_bar_unsettled(
                 let bar = root.menu_bar(handlers, presentations.clone(), window, cx);
                 (bar.expect("the library host has started"), root.error_alert())
             });
+            let field_strings = strings.clone();
             let error_alert =
                 cx.new(|cx| ErrorAlert::new(alert, presentations.clone(), strings, window, cx));
             let editor = cx.new(|cx| {
@@ -181,6 +182,7 @@ pub(crate) async fn open_menu_bar_unsettled(
                         input: InputKind::Text,
                     },
                     String::new(),
+                    field_strings,
                     theme.clone(),
                     window,
                     cx,

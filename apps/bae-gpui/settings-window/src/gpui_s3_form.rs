@@ -83,15 +83,21 @@ impl GpuiS3Form {
                 placeholder: SharedString::default(),
                 input: InputKind::Text,
             };
-            BoxedField::editor(options, value.to_owned(), theme.clone(), window, cx)
+            BoxedField::editor(
+                options,
+                value.to_owned(),
+                strings.clone(),
+                theme.clone(),
+                window,
+                cx,
+            )
         };
         let endpoint = editor("s3-endpoint", endpoint_label, &fields.endpoint);
         let region = editor("s3-region", region_label, &fields.region);
         let bucket = editor("s3-bucket", bucket_label, &fields.bucket);
-        let key = strings.clone().update(cx, |strings, cx| {
-            let (access_key, secret_key) = (fields.access_key.clone(), fields.secret_key.clone());
-            GpuiS3KeyFields::unfocused(access_key, secret_key, strings, theme.clone(), window, cx)
-        });
+        let (access_key, secret_key) = (fields.access_key.clone(), fields.secret_key.clone());
+        let key =
+            GpuiS3KeyFields::unfocused(access_key, secret_key, &strings, theme.clone(), window, cx);
         let values: [(&Entity<TextEditor>, Value); 5] = [
             (&endpoint, |fields| &mut fields.endpoint),
             (&region, |fields| &mut fields.region),

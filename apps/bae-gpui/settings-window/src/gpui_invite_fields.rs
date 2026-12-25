@@ -52,31 +52,39 @@ impl GpuiInviteFields {
     /// the focus.
     pub fn new(
         storage: InviteStorage,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let mut email = |label: Cow<'static, str>| {
+        let mut email = |label: String, cx: &mut App| {
             let options = EditorOptions {
                 id: "invite-email".into(),
-                label: label.into_owned().into(),
+                label: label.into(),
                 placeholder: "".into(),
                 input: InputKind::Text,
             };
-            let editor = BoxedField::editor(options, String::new(), theme.clone(), window, cx);
+            let editor = BoxedField::editor(
+                options,
+                String::new(),
+                strings.clone(),
+                theme.clone(),
+                window,
+                cx,
+            );
             editor.focus_handle(cx).focus(window, cx);
             editor
         };
         let access = match storage {
             InviteStorage::Dropbox => {
-                InviteAccessFields::Dropbox(email(text!(strings, Localizable, "Dropbox email")))
+                let label = text!(strings.read(cx), Localizable, "Dropbox email").into_owned();
+                InviteAccessFields::Dropbox(email(label, cx))
             }
-            InviteStorage::OneDrive => InviteAccessFields::OneDrive(email(text!(
-                strings,
-                Localizable,
-                "Microsoft account email"
-            ))),
+            InviteStorage::OneDrive => {
+                let label =
+                    text!(strings.read(cx), Localizable, "Microsoft account email").into_owned();
+                InviteAccessFields::OneDrive(email(label, cx))
+            }
             InviteStorage::S3 => InviteAccessFields::S3 {
                 keys: GpuiS3KeyFields::new(
                     String::new(),

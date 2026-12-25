@@ -229,10 +229,16 @@ screens with the same layout, colours and controls, with these differences:
   and copy from the selection.
 - A field's text reads from right to left when its first letter does, as in
   Arabic and Hebrew, and from left to right otherwise, on each row where the
-  field wraps it. A field with chips reads from left to right. The caret, a
-  selection and a click follow the letters, also in a line with letters of both
-  directions, where a selection can show as several blocks. Where the two
-  directions meet, the caret is beside the letter that reads as the line does.
+  field wraps it. In the Arabic and Hebrew translations, a field's text and its
+  hint are at the field's right edge, also when the text reads from left to
+  right, and in the other translations they are at its left edge. A field with
+  chips reads in the translation's direction, so in Arabic and Hebrew its first
+  chip is at the right. The dots of a password start at the same edge as a text.
+  The boxes of a PIN are at that edge too, with the first digit in the leftmost
+  box in each language. The caret, a selection and a click follow the letters,
+  also in a line with letters of both directions, where a selection can show as
+  several blocks. Where the two directions meet, the caret is beside the letter
+  that reads as the line does.
   The Left and Right arrow keys move the caret the way they point, and with
   text selected they put it at the selection's end on that side. Home and End
   go to the line's first and last letter, and Backspace deletes the letter

@@ -1,7 +1,12 @@
 //! What a screen reader reads of a text field by range.
 
+use std::{cell::OnceCell, rc::Rc};
+
 use bae_gpui_app_test_support::{reader_field, reader_nodes, reader_text};
-use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    theme::{AccentChoice, GpuiWindowTheme},
+};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use gpui::{
@@ -9,13 +14,39 @@ use gpui::{
     IntoElement, Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use crate::component_window::{dark_theme, painted_caret, ComponentWindow};
+use crate::{
+    component_window::{dark_theme, painted_caret, ComponentWindow},
+    test_strings::strings_in,
+};
 
 /// Wider than the field, which breaks it over two lines.
 const LONG_WORD: &str = "lanternlanternlanternlanternlanternlanternlanternlanternlantern";
 /// One paragraph, which the field wraps over three lines or more.
 const PARAGRAPH: &str = "Paper kites drift above the quiet harbour wall while the evening ferry \
     counts its lamps and the gulls settle on the long breakwater until the tide turns back";
+
+#[gpui::test]
+async fn a_field_at_the_right_reads_where_it_shows(_cx: &mut TestAppContext) {
+    let mut field = Field::open_in("he", InputKind::Text, "abcd efgh").await;
+    field.base.input.scale(2.);
+    field.base.app.settle().unwrap();
+    field.keys("shift-left shift-left");
+
+    let tree = field.base.input.reader_tree();
+    let notes = reader_field(&tree, "Notes");
+    let selection = notes.text_selection().expect("a selection");
+    assert_eq!(selection.text(), "gh");
+    let read = selection.bounding_boxes();
+    let editor = field.editor.clone();
+    let painted = field.base.input.visual.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.selection_bounds_for_range(7..9, Bounds::default(), window, cx)
+        })
+    });
+    // The value ends at the field's right edge, 400 wide with 16 of padding.
+    assert!((painted[0].right() - px(384.)).abs() < px(0.01), "{painted:?}");
+    assert_boxes_match(&read, &painted);
+}
 
 /// The boxes a screen reader reads are those the field reports, at the window's scale of 2.
 fn assert_boxes_match(read: &[Rect], painted: &[Bounds<Pixels>]) {
@@ -49,20 +80,31 @@ impl Render for EditorWindow {
 pub(crate) struct Field {
     pub(crate) base: ComponentWindow<EditorWindow>,
     pub(crate) editor: Entity<TextEditor>,
+    /// The window's strings, whose language the field follows.
+    pub(crate) strings: Entity<Strings>,
 }
 
 impl Field {
     pub(crate) async fn open(input: InputKind, value: &str) -> Self {
+        Self::open_in("en-US", input, value).await
+    }
+
+    /// A field as [`Self::open`] gives it, in an app that shows `language`.
+    pub(crate) async fn open_in(language: &'static str, input: InputKind, value: &str) -> Self {
         let value = value.to_owned();
+        let shown = Rc::new(OnceCell::new());
+        let made = shown.clone();
         let mut base = ComponentWindow::open(move |window, cx| {
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
+            let strings = strings_in(language).into_entity(cx);
+            made.set(strings.clone()).expect("the window is built once");
             let options = EditorOptions {
                 id: "notes".into(),
                 label: "Notes".into(),
                 placeholder: "Write a note".into(),
                 input,
             };
-            let editor = cx.new(|cx| TextEditor::new(options, value, theme, window, cx));
+            let editor = cx.new(|cx| TextEditor::new(options, value, strings, theme, window, cx));
             editor.update(cx, |editor, _| editor.freeze_caret());
             editor.focus_handle(cx).focus(window, cx);
             EditorWindow { editor }
@@ -71,7 +113,8 @@ impl Field {
         let editor = base.app.cx.read(|cx| base.window.read(cx).unwrap().editor.clone());
         base.input.activate_accessibility();
         base.app.settle().unwrap();
-        Self { base, editor }
+        let strings = shown.get().expect("the window is built").clone();
+        Self { base, editor, strings }
     }
 
     /// A field whose typed text is on lines that wrap, as in a name pattern's field, which
@@ -94,7 +137,7 @@ impl Field {
     }
 
     /// Puts the caret before the character at `at`.
-    fn place(&mut self, at: usize) {
+    pub(crate) fn place(&mut self, at: usize) {
         let editor = self.editor.clone();
         self.base.input.visual.update(|window, cx| {
             editor.update(cx, |editor, cx| editor.set_selected_text_range(at..at, window, cx))
@@ -103,7 +146,7 @@ impl Field {
     }
 
     /// Where the field paints a caret before the character at `at`.
-    fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
+    pub(crate) fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
         painted_caret(&mut self.base.input, &self.editor, at)
     }
 

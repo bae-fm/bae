@@ -27,7 +27,7 @@ impl GpuiS3KeyFields {
     pub fn new(
         access_key: String,
         secret_key: String,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
@@ -49,27 +49,29 @@ impl GpuiS3KeyFields {
     pub fn unfocused(
         access_key: String,
         secret_key: String,
-        strings: &Strings,
+        strings: &Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
-        let mut field = |id: &'static str, label: String, input, value| {
+        let mut field = |id: &'static str, label: String, input, value, cx: &mut App| {
             let options =
                 EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
-            BoxedField::editor(options, value, theme.clone(), window, cx)
+            BoxedField::editor(options, value, strings.clone(), theme.clone(), window, cx)
         };
         let access_key = field(
             "s3-access-key-id",
-            text!(strings, Localizable, "Access key ID").into_owned(),
+            text!(strings.read(cx), Localizable, "Access key ID").into_owned(),
             InputKind::Text,
             access_key,
+            cx,
         );
         let secret_key = field(
             "s3-secret-access-key",
-            text!(strings, Localizable, "Secret access key").into_owned(),
+            text!(strings.read(cx), Localizable, "Secret access key").into_owned(),
             InputKind::Secret,
             secret_key,
+            cx,
         );
         Self { access_key, secret_key }
     }

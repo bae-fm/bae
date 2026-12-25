@@ -127,7 +127,14 @@ impl<C: OutputCalls> SavePresetEditor<C> {
             placeholder: SharedString::default(),
             input: InputKind::Text,
         };
-        let name = BoxedField::editor(options, String::new(), parts.theme.clone(), window, cx);
+        let name = BoxedField::editor(
+            options,
+            String::new(),
+            parts.strings.clone(),
+            parts.theme.clone(),
+            window,
+            cx,
+        );
         name.update(cx, |name, _| name.set_submit_handler());
         let presentations = parts.presentations.clone();
         let handle = window.window_handle();

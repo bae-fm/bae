@@ -100,18 +100,28 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
             let (parts_, calls) = (parts.clone(), calls.clone());
             let options = field_options("settings-subsonic-username", InputKind::Text);
             let theme = parts.theme.clone();
+            let strings = parts.strings.clone();
             cx.new(|cx| {
                 let save = move |text, _: &mut Window, cx: &mut App| {
                     let write = calls.clone().set_username(text);
                     send(&parts_, "Save the Subsonic username", write, cx)
                 };
-                CommittedTextField::new(options, config.username.clone(), theme, save, window, cx)
+                CommittedTextField::new(
+                    options,
+                    config.username.clone(),
+                    strings,
+                    theme,
+                    save,
+                    window,
+                    cx,
+                )
             })
         };
         let password = {
             let (parts_, calls) = (parts.clone(), calls.clone());
             let options = field_options("settings-subsonic-password", InputKind::Secret);
             let theme = parts.theme.clone();
+            let strings = parts.strings.clone();
             let pane = cx.weak_entity();
             cx.new(|cx| {
                 let save = move |text: String, window: &mut Window, cx: &mut App| {
@@ -133,8 +143,15 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                     };
                     send(&parts_, "Save the Subsonic password", write, cx)
                 };
-                let mut field =
-                    CommittedTextField::new(options, String::new(), theme, save, window, cx);
+                let mut field = CommittedTextField::new(
+                    options,
+                    String::new(),
+                    strings,
+                    theme,
+                    save,
+                    window,
+                    cx,
+                );
                 field.save_only_when_finished();
                 field.editor().update(cx, |editor, _| editor.set_empty_mark());
                 field

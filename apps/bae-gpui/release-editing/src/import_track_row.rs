@@ -336,7 +336,10 @@ fn title_field<S: PersonSources, H: ImageCore>(
         writer.send(move |_| ReleaseFormChange::Track { id, file, change }, window, cx)
     };
     let theme = setup.people.theme().clone();
-    cx.new(|cx| GpuiInlineField::new(options, value, theme, &setup.commands, save, window, cx))
+    let strings = setup.people.strings().clone();
+    cx.new(|cx| {
+        GpuiInlineField::new(options, value, strings, theme, &setup.commands, save, window, cx)
+    })
 }
 
 fn artist_field<S: PersonSources, H: ImageCore>(

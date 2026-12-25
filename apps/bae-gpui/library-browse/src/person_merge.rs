@@ -89,7 +89,14 @@ impl<S: PersonEditorReads + PersonWrites, H: ImageCore> GpuiLibraryPersonMerge<S
             placeholder: label,
             input: InputKind::Text,
         };
-        let name = BoxedField::editor(options, String::new(), pictures.theme().clone(), window, cx);
+        let name = BoxedField::editor(
+            options,
+            String::new(),
+            pictures.strings().clone(),
+            pictures.theme().clone(),
+            window,
+            cx,
+        );
         let focus = name.focus_handle(cx);
         let sheet =
             cx.new(|cx| Self::new(person_id, head, pictures, stack.clone(), name, window, cx));

@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{GpuiNotice, NoticeHeading, NoticeLook, NoticeRow};
 use bae_gpui_components::GpuiS3KeyFields;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, Focusable, ParentElement, Styled, Window};
+use gpui::{div, AnyElement, App, AppContext, Focusable, ParentElement, Styled, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -37,7 +37,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         let fields = GpuiS3KeyFields::new(
             access_key.into(),
             secret_key.into(),
-            &look.strings(),
+            &cx.new(|_| look.strings()),
             GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,

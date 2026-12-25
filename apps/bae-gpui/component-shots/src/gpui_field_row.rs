@@ -35,7 +35,9 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         input: InputKind::Text,
     };
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
-    let editor = BoxedField::editor(options, "Home music".to_owned(), window_theme, window, cx);
+    let strings = crate::gpui_presentations::strings(window, cx);
+    let editor =
+        BoxedField::editor(options, "Home music".to_owned(), strings, window_theme, window, cx);
     editor.update(cx, |editor, _| editor.freeze_caret());
     let note = matches!(state, State::Note)
         .then(|| FieldNote::Note("People in this library see this name.".into()));

@@ -107,6 +107,7 @@ impl Fixture {
                         input,
                     },
                     value,
+                    cx.new(|_| test_strings::english()),
                     window_theme,
                     move |text, _, cx| {
                         sent.borrow_mut().push(text);
@@ -625,6 +626,7 @@ impl DimmedField {
                 input,
             },
             "us-east-1".into(),
+            cx.new(|_| test_strings::english()),
             theme,
             window,
             cx,

@@ -5,7 +5,7 @@ use bae_gpui_bae_kit_services::InviteStorage;
 use bae_gpui_form_fields::TextEditor;
 use bae_gpui_settings_window::{GpuiInviteFields, InviteAccessFields};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, AnyElement, App, Entity, ParentElement, Styled, Window};
+use gpui::{div, AnyElement, App, AppContext, Entity, ParentElement, Styled, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -36,7 +36,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         };
         let mut fields = GpuiInviteFields::new(
             storage,
-            &look.strings(),
+            &cx.new(|_| look.strings()),
             GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,

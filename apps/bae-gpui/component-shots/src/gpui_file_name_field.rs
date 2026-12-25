@@ -59,7 +59,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
     };
     let values = VALUES.iter().map(|&(kind, name)| ChipValue { kind, name: name.into() }).collect();
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
-    let editor = BoxedField::chips(options, values, window_theme, window, cx);
+    let editor = BoxedField::chips(options, values, strings(window, cx), window_theme, window, cx);
     editor.update(cx, |editor, cx| {
         editor.freeze_caret();
         editor.set_pieces(&pattern, window, cx);

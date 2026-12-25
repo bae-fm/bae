@@ -2,6 +2,7 @@
 
 mod field_edits;
 mod field_reading;
+mod fields_start_at_the_right;
 mod painted_texts;
 mod right_to_left_fields;
 mod right_to_left_texts;

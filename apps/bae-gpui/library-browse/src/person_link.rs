@@ -85,7 +85,14 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             placeholder: label,
             input: InputKind::Text,
         };
-        let name = BoxedField::editor(options, person_name, services.theme().clone(), window, cx);
+        let name = BoxedField::editor(
+            options,
+            person_name,
+            services.strings().clone(),
+            services.theme().clone(),
+            window,
+            cx,
+        );
         name.update(cx, |name, _| {
             name.set_submit_handler();
             name.set_escape_handler();

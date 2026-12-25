@@ -53,8 +53,17 @@ fn draw(
         input: InputKind::Text,
     };
     let theme = GpuiWindowTheme::fixed(look.theme(), cx);
-    let field =
-        cx.new(|cx| GpuiSearchField::new(kind, options, value.to_owned(), theme, window, cx));
+    let field = cx.new(|cx| {
+        GpuiSearchField::new(
+            kind,
+            options,
+            value.to_owned(),
+            theme,
+            cx.new(|_| look.strings()),
+            window,
+            cx,
+        )
+    });
     let editor = field.read(cx).editor().clone();
     editor.update(cx, |editor, cx| {
         editor.freeze_caret();

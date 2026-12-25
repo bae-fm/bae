@@ -1,8 +1,12 @@
 use std::{borrow::Cow, ops::Range, rc::Rc, time::Duration};
 
-use bae_gpui_bae_kit::theme::{
-    AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
-    ThemeSpace,
+use bae_gpui_bae_kit::{
+    strings::Strings,
+    text_direction::TextDirection,
+    theme::{
+        AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
+        ThemeSpace,
+    },
 };
 use bae_gpui_bae_kit_views::Pasteboard;
 use gpui::prelude::*;
@@ -98,6 +102,8 @@ pub struct TextEditor {
     parent_inks: Option<ParentInks>,
     font: Option<Font>,
     _focus: Subscription,
+    /// The window's strings, whose translation says which side the text starts at.
+    strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     pub(super) style: GpuiThemeTextStyle,
     pub(super) layout: Option<EditorLayout>,
@@ -108,12 +114,14 @@ impl TextEditor {
     pub fn new(
         options: EditorOptions,
         text: String,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         bind_keys(cx);
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
+        cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         let focus = cx.focus_handle().tab_stop(true);
         let on_focus = cx.on_focus(&focus, window, Self::focused);
         let blur = cx.on_blur(&focus, window, Self::blur);
@@ -122,6 +130,7 @@ impl TextEditor {
             options,
             chips: None,
             press: None,
+            strings,
             theme,
             style: GpuiThemeTextStyle::BODY,
             focus,
@@ -276,6 +285,11 @@ impl TextEditor {
 
     pub(super) fn pin_cells(&self) -> Option<usize> {
         self.pin
+    }
+
+    /// The direction of the translation that the window shows.
+    pub(super) fn direction(&self, cx: &App) -> TextDirection {
+        TextDirection::translated(self.strings.read(cx))
     }
 
     /// The theme of the field's window.
@@ -563,7 +577,7 @@ impl TextEditor {
 
     /// The bytes and the letters of the row that shows `caret`. Until the field has drawn its
     /// newest text whole, all of the text is that row.
-    fn row_order(&self, caret: Caret) -> (Range<usize>, Cow<'_, LetterOrder>) {
+    fn row_order(&self, caret: Caret, cx: &App) -> (Range<usize>, Cow<'_, LetterOrder>) {
         let text = self.display_text();
         if let Some(layout) = &self.layout {
             if let Some((row, order)) = layout.row_order(text, caret) {
@@ -571,9 +585,9 @@ impl TextEditor {
             }
         }
         let order = if self.chips.is_some() {
-            LetterOrder::chip_line(text, 0)
+            LetterOrder::chip_line(text, 0, self.direction(cx))
         } else if self.kind() == InputKind::Secret {
-            LetterOrder::dots(text)
+            LetterOrder::dots(text, self.direction(cx))
         } else {
             LetterOrder::line(text, 0, line_direction(text))
         };
@@ -588,15 +602,15 @@ impl TextEditor {
         let selection = self.selection();
         let range = selection.range();
         let head = if extend || range.is_empty() {
-            let (_, order) = self.row_order(selection.head);
+            let (_, order) = self.row_order(selection.head, cx);
             order.beside(selection.head.offset, right).unwrap_or_else(|| {
                 // Past the row's end comes the next caret stop, and past its start the one
                 // before.
                 self.adjacent(selection.head.offset, right != order.direction().is_rtl())
             })
         } else {
-            let (row, order) = self.row_order(selection.caret_before(range.start));
-            let to_end = if self.row_order(selection.caret_before(range.end)).0 == row {
+            let (row, order) = self.row_order(selection.caret_before(range.start), cx);
+            let to_end = if self.row_order(selection.caret_before(range.end), cx).0 == row {
                 (order.edge_of(range.end) > order.edge_of(range.start)) == right
             } else {
                 right != order.direction().is_rtl()

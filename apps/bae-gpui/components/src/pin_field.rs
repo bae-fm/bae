@@ -30,8 +30,9 @@ impl GpuiPinField {
             placeholder: SharedString::default(),
             input: InputKind::Digits(count),
         };
+        let strings = strings.clone();
         let editor = cx.new(|cx| {
-            let mut editor = TextEditor::new(options, value, theme, window, cx);
+            let mut editor = TextEditor::new(options, value, strings, theme, window, cx);
             editor.set_pin_cells();
             editor
         });

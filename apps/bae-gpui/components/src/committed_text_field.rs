@@ -1,7 +1,9 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
-use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    diagnostics::debug_answered_field_gone, strings::Strings, theme::GpuiWindowTheme,
+};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
 use bae_gpui_services::{
     commit_fields::{FieldNotStored, Stored},
@@ -46,6 +48,7 @@ impl CommittedTextField {
     pub fn new(
         options: EditorOptions,
         stored: String,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         save: impl Fn(String, &mut Window, &mut App) -> Task<Stored> + 'static,
         window: &mut Window,
@@ -56,6 +59,7 @@ impl CommittedTextField {
         Self::queued(
             options,
             stored,
+            strings,
             theme,
             move |text, window, cx| {
                 let save = save.clone();
@@ -71,12 +75,13 @@ impl CommittedTextField {
     pub fn queued(
         options: EditorOptions,
         stored: String,
+        strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         save: impl Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>> + 'static,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let editor = BoxedField::editor(options, stored.clone(), theme, window, cx);
+        let editor = BoxedField::editor(options, stored.clone(), strings, theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
             EditorEvent::Edited { .. } => field.schedule(window, cx),

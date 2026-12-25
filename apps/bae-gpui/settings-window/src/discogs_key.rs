@@ -71,7 +71,14 @@ impl<S: LibrarySettings> DiscogsKey<S> {
             placeholder: text!(strings, Localizable, "Your free Discogs key").into_owned().into(),
             input: InputKind::Text,
         };
-        let field = BoxedField::editor(options, String::new(), parts.theme.clone(), window, cx);
+        let field = BoxedField::editor(
+            options,
+            String::new(),
+            parts.strings.clone(),
+            parts.theme.clone(),
+            window,
+            cx,
+        );
         let subscriptions = [
             cx.subscribe(&field, |key, field, event, cx| {
                 if matches!(event, EditorEvent::Edited { .. }) {

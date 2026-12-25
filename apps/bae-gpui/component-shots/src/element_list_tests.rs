@@ -76,7 +76,14 @@ fn secret_fields(window: &mut Window, cx: &mut App) -> AnyElement {
         let options =
             EditorOptions { id: id.into(), label: label.into(), placeholder: "".into(), input };
         let window_theme = GpuiWindowTheme::fixed(theme, cx);
-        let editor = BoxedField::editor(options, value.to_owned(), window_theme, window, cx);
+        let editor = BoxedField::editor(
+            options,
+            value.to_owned(),
+            crate::gpui_presentations::strings(window, cx),
+            window_theme,
+            window,
+            cx,
+        );
         editor.update(cx, |editor, _| editor.freeze_caret());
         editor
     };
@@ -141,7 +148,14 @@ fn code_sheet(window: &mut Window, cx: &mut App) -> AnyElement {
         input: InputKind::Text,
     };
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
-    let field = BoxedField::editor(options, String::new(), window_theme, window, cx);
+    let field = BoxedField::editor(
+        options,
+        String::new(),
+        crate::gpui_presentations::strings(window, cx),
+        window_theme,
+        window,
+        cx,
+    );
     field.update(cx, |field, _| field.freeze_caret());
     let footer = GpuiSheetFooter {
         leading: Vec::new(),

@@ -39,11 +39,29 @@ pub(super) struct EditorLayout {
     pitch: Pixels,
     scroll_x: Pixels,
     scroll_y: Pixels,
-    pin: Option<(usize, usize)>,
+    pin: Option<PinBoxes>,
     wraps: bool,
 }
 
+#[derive(Clone, Copy)]
+struct PinBoxes {
+    cells: usize,
+    /// How many of them are filled.
+    filled: usize,
+    /// The first box's left edge in the field.
+    left: Pixels,
+}
+
+impl PinBoxes {
+    /// The left edge in the field of the box at `index`.
+    fn box_left(self, index: usize) -> Pixels {
+        self.left + pin_cells::CELL_STEP * index
+    }
+}
+
 struct Row {
+    /// The row's left edge in the field, before the field scrolls.
+    left: Pixels,
     start: usize,
     end: usize,
     /// The offset after the last letter the row shows, which is before `end` in a cut value.
@@ -63,8 +81,8 @@ enum RowContent {
     Secret,
     /// The hint of an empty field.
     Placeholder(ShapedLine),
-    /// Typed text and chips in one line.
-    Chips(Vec<Placed>),
+    /// Typed text and chips in one line, which is `width` wide.
+    Chips { placed: Vec<Placed>, width: Pixels },
 }
 
 impl Row {
@@ -84,8 +102,7 @@ impl Row {
     fn width(&self) -> Pixels {
         match &self.content {
             RowContent::Placeholder(line) => line.width(),
-            // The spaces at a line's end hang past its last part.
-            RowContent::Chips(placed) => placed.last().map_or(px(0.), |part| part.x + part.width),
+            RowContent::Chips { width, .. } => *width,
             _ => *self.places.edges.last().expect("a row has an edge"),
         }
     }
@@ -111,7 +128,9 @@ impl Row {
                     window.paint_quad(fill(bounds, color).corner_radii(SECRET_DOT_SIZE * 0.5));
                 }
             }
-            RowContent::Chips(placed) => chip_lines::paint(placed, origin, height, window, cx),
+            RowContent::Chips { placed, .. } => {
+                chip_lines::paint(placed, origin, height, window, cx)
+            }
         }
     }
 }
@@ -127,15 +146,21 @@ fn chip_rows(
     let theme = editor.theme(cx);
     let source = editor.display_text();
     let ink = editor.ink(theme);
-    chip_lines::wrap(editor, values, source, width, ink, theme.accent(), window)
+    let direction = editor.direction(cx);
+    chip_lines::wrap(editor, values, source, width, ink, theme.accent(), direction, window)
         .into_iter()
-        .map(|line| Row {
-            start: line.start,
-            end: line.end,
-            shown: line.end,
-            words_end: None,
-            places: chip_lines::places(&line.placed, &source[line.start..line.end], line.start),
-            content: RowContent::Chips(line.placed),
+        .map(|line| {
+            let text = &source[line.start..line.end];
+            let places = chip_lines::places(&line.placed, text, line.start, direction);
+            Row {
+                left: px(0.),
+                start: line.start,
+                end: line.end,
+                shown: line.end,
+                words_end: None,
+                places,
+                content: RowContent::Chips { placed: line.placed, width: line.width },
+            }
         })
         .collect()
 }
@@ -151,22 +176,29 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
         let size = editor.style.size;
         FieldLine::shape(text, direction, editor.font(), size, color.into(), window)
     };
+    let translation = editor.direction(cx);
     if placeholder {
         let hint = editor.placeholder(window).to_owned();
-        let direction = line_direction(&hint);
+        // The app wrote the hint, so a right-to-left translation's reads from right to left
+        // whatever its first letter is.
+        let direction = if translation.is_rtl() { translation } else { line_direction(&hint) };
         let line = shape(&hint, direction, window);
         let order = LetterOrder::line("", 0, direction);
-        let places = Places { order, edges: vec![px(0.)] };
+        // The caret of an empty field is where the translation's text starts.
+        let caret = if translation.is_rtl() { line.line.width() } else { px(0.) };
+        let places = Places { order, edges: vec![caret] };
         let content = RowContent::Placeholder(line.line);
-        return vec![Row { start: 0, end: 0, shown: 0, words_end: None, places, content }];
+        let left = px(0.);
+        return vec![Row { left, start: 0, end: 0, shown: 0, words_end: None, places, content }];
     }
     let end = source.len();
     if editor.kind() == InputKind::Secret {
-        let order = LetterOrder::dots(source);
+        let order = LetterOrder::dots(source, translation);
         let edges = (0..=order.letters().len()).map(|dot| SECRET_DOT_STEP * dot).collect();
         let places = Places { order, edges };
         let content = RowContent::Secret;
-        return vec![Row { start: 0, end, shown: end, words_end: None, places, content }];
+        let left = px(0.);
+        return vec![Row { left, start: 0, end, shown: end, words_end: None, places, content }];
     }
     // A row that shows `text`, which starts at `start`, as `line`.
     let row = |start: usize, text: &str, direction, line: FieldLine| {
@@ -174,7 +206,8 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
         let places = Places::of_line(order, &line, start);
         let end = start + text.len();
         let words_end = (!direction.is_rtl()).then(|| start + text.trim_end().len());
-        Row { start, end, shown: end, words_end, places, content: RowContent::Line(line.line) }
+        let content = RowContent::Line(line.line);
+        Row { left: px(0.), start, end, shown: end, words_end, places, content }
     };
     let direction = line_direction(source);
     let line = shape(source, direction, window);
@@ -247,7 +280,7 @@ impl EditorLayout {
         cx: &App,
     ) -> Self {
         let height = editor.line_height();
-        let (rows, pitch) = match editor.chip_values() {
+        let (mut rows, pitch) = match editor.chip_values() {
             Some(values) => (
                 chip_rows(editor, values, bounds.size.width, window, cx),
                 height + chip_lines::LINE_GAP,
@@ -255,8 +288,24 @@ impl EditorLayout {
             None => (text_rows(editor, bounds.size.width, window, cx), height),
         };
 
+        // In a right-to-left translation each row that has room is at the field's right edge.
+        // A wider one keeps the left edge, and the field scrolls to show it.
+        let at_right = editor.direction(cx).is_rtl();
+        let wraps = editor.wraps();
+        if at_right {
+            for row in &mut rows {
+                // The spaces at the end of a wrapped row hang past the field's edge.
+                let words = if wraps { row.words_width() } else { row.width() };
+                row.left = (bounds.size.width - words).max(px(0.));
+            }
+        }
+
         let viewport = bounds.intersect(&window.content_mask().bounds);
-        let pin = editor.pin_cells().map(|cells| (cells, editor.text().len()));
+        let pin = editor.pin_cells().map(|cells| {
+            let group = pin_cells::CELL_STEP * (cells - 1) + pin_cells::CELL_WIDTH;
+            let left = if at_right { bounds.size.width - group } else { px(0.) };
+            PinBoxes { cells, filled: editor.text().len(), left }
+        });
         let mut layout = Self {
             text: editor.display_text().to_owned(),
             bounds,
@@ -267,13 +316,18 @@ impl EditorLayout {
             scroll_x: px(0.),
             scroll_y: px(0.),
             pin,
-            wraps: editor.wraps(),
+            wraps,
         };
         if editor.is_focused(window) {
             let head = editor.selection().head;
             let (index, row) = layout.row_at(head);
             let cursor = layout.caret_x(row, head.offset);
-            let max_scroll = (row.width() + CARET_WIDTH - bounds.size.width).max(px(0.));
+            // A row that the translation moved to the right has room, so nothing scrolls.
+            let max_scroll = if row.left > px(0.) {
+                px(0.)
+            } else {
+                (row.width() + CARET_WIDTH - bounds.size.width).max(px(0.))
+            };
             let previous = editor.layout.as_ref().map_or(px(0.), |layout| layout.scroll_x);
             layout.scroll_x = previous
                 .clamp((cursor + CARET_WIDTH - bounds.size.width).max(px(0.)), cursor.max(px(0.)))
@@ -324,19 +378,29 @@ impl EditorLayout {
         self.caret_on(index, if end { row.end } else { row.start })
     }
 
-    /// The caret's place across `row` before the byte at `offset`. In a field that wraps, a
-    /// caret among the spaces that hang past the edge stays at the edge.
+    /// The caret's place across `row` before the byte at `offset`, from the row's left edge. In
+    /// a field that wraps, a caret among the spaces that hang past an edge of the field stays at
+    /// that edge.
     fn caret_x(&self, row: &Row, offset: usize) -> Pixels {
         let x = row.x_for(offset);
         if !self.wraps {
             return x;
         }
-        // A chip wider than the field passes the edge too, and the field scrolls to show it.
-        x.min((self.bounds.size.width - CARET_WIDTH).max(row.words_width()))
+        let in_field = row.left + x;
+        // Spaces hang past the edge where the row's reading ends.
+        let kept = if row.places.order.direction().is_rtl() {
+            in_field.max(px(0.))
+        } else {
+            // A chip wider than the field passes the edge too, and the field scrolls to show it.
+            let edge = self.bounds.size.width - CARET_WIDTH;
+            in_field.min(edge.max(row.left + row.words_width()))
+        };
+        kept - row.left
     }
 
     fn origin(&self, row: usize) -> Point<Pixels> {
-        self.bounds.origin + point(-self.scroll_x, self.pitch * row - self.scroll_y)
+        let x = self.rows[row].left - self.scroll_x;
+        self.bounds.origin + point(x, self.pitch * row - self.scroll_y)
     }
 
     fn caret_origin(&self, caret: Caret) -> Point<Pixels> {
@@ -346,9 +410,10 @@ impl EditorLayout {
 
     /// The caret nearest to `position`.
     pub(super) fn caret_at(&self, position: Point<Pixels>) -> Caret {
-        if let Some((_, length)) = self.pin {
-            let cell = ((position.x - self.bounds.left()) / pin_cells::CELL_STEP).round() as usize;
-            return Caret::downstream(cell.min(length));
+        if let Some(pin) = self.pin {
+            let x = position.x - self.bounds.left() - pin.left;
+            let cell = (x / pin_cells::CELL_STEP).round() as usize;
+            return Caret::downstream(cell.min(pin.filled));
         }
         let row = ((position.y - self.bounds.top() + self.scroll_y) / self.pitch) as usize;
         let row = row.min(self.rows.len() - 1);
@@ -358,7 +423,7 @@ impl EditorLayout {
     /// Where the chip under `position` starts in the text.
     pub(super) fn chip_at(&self, position: Point<Pixels>) -> Option<usize> {
         let row = ((position.y - self.bounds.top() + self.scroll_y) / self.pitch) as usize;
-        let RowContent::Chips(placed) = &self.rows.get(row)?.content else {
+        let RowContent::Chips { placed, .. } = &self.rows.get(row)?.content else {
             return None;
         };
         let x = position.x - self.origin(row).x;
@@ -372,7 +437,9 @@ impl EditorLayout {
         let (index, row) = self.row_at(caret);
         let next = if down { index + 1 } else { index.saturating_sub(1) };
         self.rows.get(next).map_or(caret, |found| {
-            self.caret_on(next, found.index_at(self.caret_x(row, caret.offset)))
+            // The two rows can have different left edges.
+            let x = row.left + self.caret_x(row, caret.offset) - found.left;
+            self.caret_on(next, found.index_at(x))
         })
     }
 
@@ -382,9 +449,9 @@ impl EditorLayout {
         range: Range<usize>,
         selection: Selection,
     ) -> Vec<Bounds<Pixels>> {
-        if let Some((cells, _)) = self.pin {
-            let index = range.start.min(cells - 1);
-            let origin = self.bounds.origin + point(pin_cells::CELL_STEP * index, px(0.));
+        if let Some(pin) = self.pin {
+            let index = range.start.min(pin.cells - 1);
+            let origin = self.bounds.origin + point(pin.box_left(index), px(0.));
             return vec![Bounds::new(origin, size(pin_cells::CELL_WIDTH, pin_cells::CELL_HEIGHT))];
         }
         if range.is_empty() {

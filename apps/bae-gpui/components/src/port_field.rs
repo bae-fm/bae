@@ -25,7 +25,7 @@ impl GpuiPortField {
         cx: &mut App,
     ) -> Entity<TextEditor> {
         let options = options(id, strings.read(cx));
-        let editor = BoxedField::editor(options, value, theme, window, cx);
+        let editor = BoxedField::editor(options, value, strings.clone(), theme, window, cx);
         editor.update(cx, |editor, cx| set_up(editor, strings, cx));
         editor
     }
@@ -41,7 +41,8 @@ impl GpuiPortField {
     ) -> Entity<CommittedTextField> {
         let options = options(id, strings.read(cx));
         cx.new(|cx| {
-            let field = CommittedTextField::new(options, value, theme, save, window, cx);
+            let field =
+                CommittedTextField::new(options, value, strings.clone(), theme, save, window, cx);
             field.editor().update(cx, |editor, cx| set_up(editor, strings, cx));
             field
         })

@@ -55,6 +55,7 @@ impl GpuiImportFilterRow {
     ) -> Self {
         let words = Self::words(&strings, cx);
         let field_theme = theme.clone();
+        let field_strings = strings.clone();
         let field = cx.new(|cx| {
             let options = EditorOptions {
                 id: "import-filter".into(),
@@ -62,7 +63,15 @@ impl GpuiImportFilterRow {
                 placeholder: words,
                 input: InputKind::Text,
             };
-            GpuiSearchField::new(SearchFieldKind::Inline, options, text, field_theme, window, cx)
+            GpuiSearchField::new(
+                SearchFieldKind::Inline,
+                options,
+                text,
+                field_theme,
+                field_strings,
+                window,
+                cx,
+            )
         });
         cx.subscribe_in(&field, window, |row, _, event, window, cx| {
             if let SearchEvent::Edited(text) = event {

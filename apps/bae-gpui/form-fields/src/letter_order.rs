@@ -1,7 +1,7 @@
 //! The letters of one row of a field in the order they show, and where the caret of each offset
 //! is among them. A letter is what one step of the caret passes: a grapheme, a password's dot or
-//! a chip. The order comes from the text alone, by Unicode's bidirectional algorithm, since
-//! GPUI's laid out line states no direction.
+//! a chip. The order comes from the text and the direction of its line, by Unicode's
+//! bidirectional algorithm, since GPUI's laid out line states no direction.
 
 use std::ops::Range;
 
@@ -13,8 +13,8 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use crate::chips::chip_index;
 
-/// The direction a line of a field without chips reads in: that of its first strong letter, and
-/// from left to right when it has none.
+/// The direction the typed value of a field without chips reads in: that of its first strong
+/// letter, and from left to right when it has none.
 pub(crate) fn line_direction(line: &str) -> TextDirection {
     match get_base_direction(line) {
         Direction::Rtl => TextDirection::RightToLeft,
@@ -150,21 +150,27 @@ impl Stretch {
         Self { logical, visual: BidiInfo::reorder_visual(&shown) }
     }
 
-    /// Letters that each read from left to right in a line that does too.
-    fn level_run(bytes: impl IntoIterator<Item = Range<usize>>) -> Self {
+    /// Letters that are each at the level of a line that reads in `direction`.
+    fn level_run(bytes: impl IntoIterator<Item = Range<usize>>, direction: TextDirection) -> Self {
+        let level = line_level(direction).number();
         let logical = bytes
             .into_iter()
-            .map(|bytes| Letter { bytes, level: LTR_LEVEL.number(), visible: true })
+            .map(|bytes| Letter { bytes, level, visible: true })
             .collect::<Vec<_>>();
-        let visual = (0..logical.len()).collect();
+        let mut visual = (0..logical.len()).collect::<Vec<_>>();
+        if direction.is_rtl() {
+            visual.reverse();
+        }
         Self { logical, visual }
     }
 
-    /// Puts `next`, which follows in the text, on the right.
-    fn push(&mut self, next: Self) {
+    /// Puts `next`, which follows in the text, where a line that reads in `direction` goes on:
+    /// on the right, or on the left.
+    fn push(&mut self, next: Self, direction: TextDirection) {
         let before = self.logical.len();
         self.logical.extend(next.logical);
-        self.visual.extend(next.visual.into_iter().map(|index| before + index));
+        let at = if direction.is_rtl() { 0 } else { self.visual.len() };
+        self.visual.splice(at..at, next.visual.into_iter().map(|index| before + index));
     }
 }
 
@@ -175,30 +181,33 @@ impl LetterOrder {
         Self::place(letters, line_level(direction).number(), start, direction)
     }
 
-    /// A line of a field with chips, which reads from left to right, as the field places its
-    /// chips.
-    pub(crate) fn chip_line(text: &str, start: usize) -> Self {
-        let direction = TextDirection::LeftToRight;
-        let mut letters = Stretch::level_run([]);
+    /// A line of a field with chips, which reads in `direction`, the translation's, as the
+    /// field places its chips.
+    pub(crate) fn chip_line(text: &str, start: usize, direction: TextDirection) -> Self {
+        let mut letters = Stretch::level_run([], direction);
         let mut typed_from = 0;
         for (at, character) in text.char_indices() {
             if chip_index(character).is_none() {
                 continue;
             }
-            letters.push(Stretch::typed(&text[typed_from..at], start + typed_from, direction));
+            let typed = Stretch::typed(&text[typed_from..at], start + typed_from, direction);
+            letters.push(typed, direction);
             typed_from = at + character.len_utf8();
-            letters.push(Stretch::level_run(std::iter::once(start + at..start + typed_from)));
+            let chip = std::iter::once(start + at..start + typed_from);
+            letters.push(Stretch::level_run(chip, direction), direction);
         }
-        letters.push(Stretch::typed(&text[typed_from..], start + typed_from, direction));
+        let typed = Stretch::typed(&text[typed_from..], start + typed_from, direction);
+        letters.push(typed, direction);
         Self::place(letters, line_level(direction).number(), start, direction)
     }
 
-    /// The dots of a password.
-    pub(crate) fn dots(text: &str) -> Self {
+    /// The dots of a password, which start where a line that reads in `direction` does.
+    pub(crate) fn dots(text: &str, direction: TextDirection) -> Self {
         let letters = Stretch::level_run(
             text.grapheme_indices(true).map(|(at, grapheme)| at..at + grapheme.len()),
+            direction,
         );
-        Self::place(letters, LTR_LEVEL.number(), 0, TextDirection::LeftToRight)
+        Self::place(letters, line_level(direction).number(), 0, direction)
     }
 
     /// Puts the caret of each offset beside one of its two neighbours in the text: on the near

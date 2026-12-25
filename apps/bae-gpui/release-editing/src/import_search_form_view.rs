@@ -101,6 +101,7 @@ impl ImportSearchFormView {
                 input: InputKind::Text,
             },
             kept.barcode,
+            strings.clone(),
             theme.clone(),
             window,
             cx,

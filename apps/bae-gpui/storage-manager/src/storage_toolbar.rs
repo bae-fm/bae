@@ -228,8 +228,17 @@ fn search_field(
         input: InputKind::Text,
     };
     let theme = look.theme.clone();
+    let strings = look.strings.clone();
     let field = cx.new(|cx| {
-        GpuiSearchField::new(SearchFieldKind::Filter, options, String::new(), theme, window, cx)
+        GpuiSearchField::new(
+            SearchFieldKind::Filter,
+            options,
+            String::new(),
+            theme,
+            strings,
+            window,
+            cx,
+        )
     });
     let typed = handlers.clone();
     // The window hears the field, so that `search` runs outside the toolbar's own update and can

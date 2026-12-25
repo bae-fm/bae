@@ -47,6 +47,7 @@ fn field(
         GpuiInlineField::new(
             options,
             value,
+            cx.new(|_| crate::test_strings::english()),
             setup.theme.clone(),
             &setup.commands,
             move |value, window, cx| {

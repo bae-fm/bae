@@ -57,7 +57,8 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
         },
     };
     let window_theme = GpuiWindowTheme::fixed(theme, cx);
-    let editor = BoxedField::editor(options, value.to_owned(), window_theme, window, cx);
+    let strings = crate::gpui_presentations::strings(window, cx);
+    let editor = BoxedField::editor(options, value.to_owned(), strings, window_theme, window, cx);
     editor.update(cx, |editor, cx| {
         editor.freeze_caret();
         editor.set_invalid(matches!(state, State::Error), cx);

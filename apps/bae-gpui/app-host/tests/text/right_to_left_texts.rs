@@ -415,7 +415,7 @@ fn the_first_box_of_a_range_has_its_first_letter() {
 }
 
 /// A field without the focus in a box 100 points wide.
-struct NarrowField(Entity<TextEditor>);
+pub(crate) struct NarrowField(pub(crate) Entity<TextEditor>);
 
 impl Render for NarrowField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -434,7 +434,9 @@ fn field_letters(value: &'static str, chrome: FieldChrome) -> Vec<PaintedSprite>
             placeholder: "Enter a name".into(),
             input: InputKind::Text,
         };
-        let editor = cx.new(|cx| TextEditor::new(options, value.into(), theme, window, cx));
+        let strings = cx.new(|_| crate::test_strings::english());
+        let editor =
+            cx.new(|cx| TextEditor::new(options, value.into(), strings, theme, window, cx));
         editor.update(cx, |editor, _| editor.set_chrome(chrome));
         cx.new(|_| NarrowField(editor))
     });

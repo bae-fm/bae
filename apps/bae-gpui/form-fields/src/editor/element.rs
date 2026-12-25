@@ -79,9 +79,13 @@ impl Render for TextEditor {
             let selected = &self.display_text()[self.selection().range()];
             semantics.selection = Some(self.read_out(selected));
         }
+        // A PIN's boxes are at the right edge of a right-to-left translation's field, which is
+        // then as wide as its place.
+        let fills = self.pin.is_none() || self.direction(cx).is_rtl();
         let content = if let Some(cells) = self.pin {
             gpui::div()
                 .relative()
+                .when(fills, |view| view.w_full())
                 .child(pin_cells::element(self, cells, window, cx))
                 .child(text.absolute().inset_0().h_full())
                 .into_any_element()
@@ -102,7 +106,7 @@ impl Render for TextEditor {
         let element =
             self.chrome
                 .element(theme, self.enabled, self.is_focused(window), self.invalid)
-                .when(self.pin.is_none() && self.fits_value.is_none(), |view| view.w_full())
+                .when(fills && self.fits_value.is_none(), |view| view.w_full())
                 .min_w_0()
                 .id(self.options.id.clone())
                 .debug_selector(move || id.to_string())

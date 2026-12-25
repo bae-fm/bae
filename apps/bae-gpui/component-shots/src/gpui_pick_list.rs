@@ -13,7 +13,8 @@ use bae_gpui_components::{
 };
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
-    div, px, size, AnyElement, App, InteractiveElement, IntoElement, ParentElement, Styled, Window,
+    div, px, size, AnyElement, App, AppContext, InteractiveElement, IntoElement, ParentElement,
+    Styled, Window,
 };
 
 use crate::scenes::{board_picture, component, preview, ComponentDraw};
@@ -53,6 +54,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             "Find a thing, or type a new name".into(),
             "Thing".into(),
             |_, _| (),
+            cx.new(|_| look.strings()),
             GpuiWindowTheme::fixed(theme, cx),
             window,
             cx,

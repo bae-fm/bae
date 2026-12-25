@@ -91,7 +91,8 @@ impl Bench {
             };
             let field = cx.new(|cx| {
                 let label = "File name".into();
-                SaveNameField::new("name", label, values, pieces, theme, save, window, cx)
+                let strings = cx.new(|_| crate::test_strings::english());
+                SaveNameField::new("name", label, values, pieces, strings, theme, save, window, cx)
             });
             Root { field }
         });

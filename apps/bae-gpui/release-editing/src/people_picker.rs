@@ -139,6 +139,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
             placeholder.into(),
             label.into(),
             move |window, cx| Self::add_typed(&picker, window, cx),
+            pictures.strings().clone(),
             pictures.theme().clone(),
             window,
             cx,

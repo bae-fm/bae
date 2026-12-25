@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_components::{GpuiPickList, PickListContent};
 use gpui::{
-    div, point, px, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    div, point, px, AppContext, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
     ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
@@ -103,6 +103,7 @@ impl Fixture {
                     "Find a thing, or type a new name".into(),
                     "Thing".into(),
                     move |_, _| added.set(added.get() + 1),
+                    cx.new(|_| english()),
                     GpuiWindowTheme::fixed(theme, cx),
                     window,
                     cx,

@@ -4,7 +4,9 @@ use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
 use bae_gpui_services::serial_commands::SerialCommands;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Task, Window};
+use gpui::{
+    div, px, AnyElement, App, AppContext, IntoElement, ParentElement, Styled, Task, Window,
+};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -75,6 +77,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
         let field = GpuiInlineField::new(
             options,
             row.value.into(),
+            cx.new(|_| BaeShotLook::COMPONENT.strings()),
             theme,
             &EditingCommitCommands::new(cx),
             move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),

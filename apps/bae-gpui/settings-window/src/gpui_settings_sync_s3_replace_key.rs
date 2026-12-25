@@ -69,10 +69,15 @@ impl<S: LibrarySync> GpuiSettingsSyncS3ReplaceKey<S> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let fields = parts.strings.clone().update(cx, |strings, cx| {
-            let theme = parts.theme.clone();
-            GpuiS3KeyFields::unfocused(String::new(), String::new(), strings, theme, window, cx)
-        });
+        let theme = parts.theme.clone();
+        let fields = GpuiS3KeyFields::unfocused(
+            String::new(),
+            String::new(),
+            &parts.strings,
+            theme,
+            window,
+            cx,
+        );
         let subscriptions = [
             cx.observe(&parts.strings, |_, _, cx| cx.notify()),
             cx.observe(&parts.theme, |_, _, cx| cx.notify()),

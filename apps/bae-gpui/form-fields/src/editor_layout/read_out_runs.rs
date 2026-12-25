@@ -259,8 +259,8 @@ impl EditorLayout {
                             (after, after, row.places.order.level())
                         }
                     };
-                    if self.pin.is_some() {
-                        left = pin_cells::CELL_STEP * index;
+                    if let Some(pin) = self.pin {
+                        left = pin.box_left(index);
                         right = left + pin_cells::CELL_WIDTH;
                     }
                     let starts_word = words.binary_search(&at).is_ok();
@@ -272,7 +272,7 @@ impl EditorLayout {
             Stretch { from: start, chip_end: None, characters }
         };
         match &row.content {
-            RowContent::Chips(placed) if !placed.is_empty() => placed
+            RowContent::Chips { placed, .. } if !placed.is_empty() => placed
                 .iter()
                 .map(|part| match part.token() {
                     Some(token) => chip(part, token),

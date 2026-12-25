@@ -12,8 +12,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::GpuiS3KeyFields;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, TestAppContext,
-    Window,
+    div, px, AppContext, Context, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    TestAppContext, Window,
 };
 
 use crate::{
@@ -91,7 +91,7 @@ impl Fixture {
                 let fields = GpuiS3KeyFields::new(
                     access_key,
                     secret_key,
-                    &strings,
+                    &cx.new(|_| english()),
                     window_theme,
                     window,
                     cx,

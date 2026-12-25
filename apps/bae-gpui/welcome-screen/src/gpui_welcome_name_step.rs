@@ -32,6 +32,7 @@ pub(crate) fn name_editor(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<TextEditor> {
+    let strings_entity = strings.clone();
     let strings = strings.read(cx);
     let options = EditorOptions {
         id: id.into(),
@@ -41,7 +42,7 @@ pub(crate) fn name_editor(
             .into(),
         input: InputKind::Text,
     };
-    let name = BoxedField::editor(options, String::new(), theme, window, cx);
+    let name = BoxedField::editor(options, String::new(), strings_entity, theme, window, cx);
     name.update(cx, |name, _| name.set_escape_handler());
     window.focus(&name.focus_handle(cx), cx);
     name

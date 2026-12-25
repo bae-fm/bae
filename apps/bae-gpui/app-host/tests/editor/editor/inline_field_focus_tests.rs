@@ -57,6 +57,7 @@ pub(super) fn inline_field(
         GpuiInlineField::new(
             options,
             value.into(),
+            cx.new(|_| crate::test_strings::english()),
             theme,
             &EditingCommitCommands::new(cx),
             move |_, window, cx| writes.push(|_, _| Task::ready(Ok(())), window, cx),

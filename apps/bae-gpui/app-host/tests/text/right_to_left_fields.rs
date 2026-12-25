@@ -23,12 +23,12 @@ fn caret(field: &mut Field, offset: usize) -> Point<Pixels> {
     boxes(field, offset..offset)[0].origin
 }
 
-fn caret_x(field: &mut Field, offset: usize) -> Pixels {
+pub(crate) fn caret_x(field: &mut Field, offset: usize) -> Pixels {
     caret(field, offset).x
 }
 
 /// What the field reports as the places of `range`, in UTF-16 units.
-fn boxes(field: &mut Field, range: Range<usize>) -> Vec<Bounds<Pixels>> {
+pub(crate) fn boxes(field: &mut Field, range: Range<usize>) -> Vec<Bounds<Pixels>> {
     let editor = field.editor.clone();
     field.base.input.visual.update(|window, cx| {
         editor.update(cx, |editor, cx| {
@@ -38,7 +38,7 @@ fn boxes(field: &mut Field, range: Range<usize>) -> Vec<Bounds<Pixels>> {
 }
 
 /// The selected range, in UTF-16 units.
-fn selected(field: &mut Field) -> Range<usize> {
+pub(crate) fn selected(field: &mut Field) -> Range<usize> {
     let editor = field.editor.clone();
     field.base.input.visual.update(|window, cx| {
         editor.update(cx, |editor, cx| {
@@ -52,7 +52,7 @@ fn in_line(field: &mut Field, x: Pixels) -> Point<Pixels> {
     point(x, boxes(field, 0..0)[0].center().y)
 }
 
-fn click(field: &mut Field, x: Pixels) {
+pub(crate) fn click(field: &mut Field, x: Pixels) {
     let at = in_line(field, x);
     field.base.input("Click in the field", |window| {
         window.visual.simulate_click(at, Modifiers::none());
@@ -73,18 +73,18 @@ fn drag(field: &mut Field, from: Pixels, to: Pixels) {
 }
 
 /// Press each of `keys`, which are apart by spaces.
-fn press(field: &mut Field, keys: &str) {
+pub(crate) fn press(field: &mut Field, keys: &str) {
     for key in keys.split(' ') {
         field.base.input("Move the caret or the selection", |window| window.shortcut(key));
     }
 }
 
 /// The caret places of each offset of `text`, from left to right.
-fn places(field: &mut Field, order: &[usize]) -> Vec<Pixels> {
+pub(crate) fn places(field: &mut Field, order: &[usize]) -> Vec<Pixels> {
     order.iter().map(|&offset| caret_x(field, offset)).collect()
 }
 
-fn rises(places: &[Pixels]) -> bool {
+pub(crate) fn rises(places: &[Pixels]) -> bool {
     places.windows(2).all(|pair| pair[0] < pair[1])
 }
 

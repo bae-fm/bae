@@ -31,7 +31,7 @@ impl AutocompleteTextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let editor = BoxedField::editor(options, value.clone(), theme, window, cx);
+        let editor = BoxedField::editor(options, value.clone(), strings.clone(), theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let events = cx.subscribe_in(&editor, window, |field, _, event, window, cx| {
             if let EditorEvent::Edited { inserted } = event {

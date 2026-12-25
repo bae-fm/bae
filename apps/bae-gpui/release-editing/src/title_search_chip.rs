@@ -72,8 +72,9 @@ impl TitleSearchChip {
             };
             let words = words.to_owned();
             let theme = theme.clone();
+            let strings = strings.clone();
             cx.new(|cx| {
-                let mut editor = TextEditor::new(options, words, theme, window, cx);
+                let mut editor = TextEditor::new(options, words, strings, theme, window, cx);
                 editor.set_text_style(GpuiThemeTextStyle::DETAIL);
                 editor.set_chrome(FieldChrome::Inset);
                 editor.set_submit_handler();

@@ -329,5 +329,5 @@ fn code_editor(
         placeholder: SharedString::default(),
         input: InputKind::Secret,
     };
-    BoxedField::editor(options, String::new(), theme, window, cx)
+    BoxedField::editor(options, String::new(), strings, theme, window, cx)
 }

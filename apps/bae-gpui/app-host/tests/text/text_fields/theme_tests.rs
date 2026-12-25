@@ -37,13 +37,15 @@ fn painted(from: GpuiAppearance, to: GpuiAppearance, selected: bool) -> Painted 
         size(px(400.), px(300.)),
         |window, cx| {
             let theme = GpuiWindowTheme::observe(window, cx);
+            let strings = cx.new(|_| crate::test_strings::english());
             let options = EditorOptions {
                 id: "name".into(),
                 label: "Name".into(),
                 placeholder: "Enter a name".into(),
                 input: InputKind::Text,
             };
-            let editor = BoxedField::editor(options, "Home music".into(), theme, window, cx);
+            let editor =
+                BoxedField::editor(options, "Home music".into(), strings, theme, window, cx);
             editor.update(cx, |editor, _| editor.freeze_caret());
             editor.focus_handle(cx).focus(window, cx);
             if selected {

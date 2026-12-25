@@ -161,7 +161,18 @@ fn album_field<S: PersonSources, H: ImageCore>(
         writer.send(change, window, cx)
     };
     let theme = setup.theme.clone();
-    cx.new(|cx| GpuiInlineField::new(options, value, theme, &setup.commands, save, window, cx))
+    cx.new(|cx| {
+        GpuiInlineField::new(
+            options,
+            value,
+            setup.strings.clone(),
+            theme,
+            &setup.commands,
+            save,
+            window,
+            cx,
+        )
+    })
 }
 
 fn album_artists<S: PersonSources, H: ImageCore>(

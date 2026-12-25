@@ -87,7 +87,14 @@ pub(crate) fn open_name_sheet<W, F>(
         placeholder: SharedString::default(),
         input: InputKind::Text,
     };
-    let editor = BoxedField::editor(options, current.clone(), parts.theme.clone(), window, cx);
+    let editor = BoxedField::editor(
+        options,
+        current.clone(),
+        parts.strings.clone(),
+        parts.theme.clone(),
+        window,
+        cx,
+    );
     let sheet = cx.new(|cx: &mut Context<NameSheet<W>>| {
         cx.subscribe(&editor, |_, _, event: &EditorEvent, cx| match event {
             EditorEvent::Edited { .. } => cx.notify(),
