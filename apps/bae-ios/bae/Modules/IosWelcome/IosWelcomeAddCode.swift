@@ -205,6 +205,7 @@ public struct RestoreOverScreen: View {
                                 IosTextField(
                                     text: $form.typedCode,
                                     placeholder: Text("Restore code"),
+                                    label: Text("Restore code"),
                                     kind: .code
                                 )
                             }

@@ -6472,10 +6472,12 @@ restore or join that fails, says so on the sheet, to try again; a join
 under way, whose code bae kept, offers **Join** there to resume it. On Android the
 code screen calls a restore code's action adding this device: the button is
 **Add**, and a typed restore code waits for it. On iOS, as on a Mac, **Enter
-code** opens a sheet over the first screen with one field and **Continue**,
-and a typed code starts when the person chooses it. The button says
-**Restore** for a code that bae saved in iCloud Keychain on a Mac or iPhone
-or in Block Store on Android, and for a restore over this device's copy (§6.4).
+code** opens a sheet over the first screen with one field, which VoiceOver on
+iOS names *Restore code or invite*, and **Continue**, and a typed code starts
+when the person chooses it. The button says **Restore** for a code that bae
+saved in iCloud Keychain on a Mac or iPhone or in Block Store on Android, and
+for a restore over this device's copy (§6.4), whose field VoiceOver on iOS names
+*Restore code*.
 On a Mac the restore over this device's copy reads its code
 when the person chooses **Restore**, not as it is typed, so a half-typed code
 shows no error; **Restore** is off until the field holds something. A scanned code on Android starts at once, as an invite does, and

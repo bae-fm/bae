@@ -51,6 +51,7 @@ struct IosWelcomeAddCodeEntering: View {
                         IosTextField(
                             text: $form.typedCode,
                             placeholder: Text("Restore code or invite"),
+                            label: Text("Restore code or invite"),
                             kind: .code
                         )
                         .focused($focused)

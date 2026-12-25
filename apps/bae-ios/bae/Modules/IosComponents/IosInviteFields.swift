@@ -86,13 +86,12 @@ public struct IosInviteFields: View {
     private func emailField(_ title: Text, why: Text) -> some View {
         IosSection(title, note: why) {
             IosList {
-                IosTextField(text: $email, placeholder: Text(verbatim: ""))
+                IosTextField(text: $email, placeholder: Text(verbatim: ""), label: title)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .focused(emailFocus)
-                    .accessibilityLabel(title)
             }
         }
     }

@@ -29,7 +29,8 @@ struct IosWelcomeJoinName: View {
                     IosList {
                         IosTextField(
                             text: $name,
-                            placeholder: Text("Appears on your profile, ratings and playlists")
+                            placeholder: Text("Appears on your profile, ratings and playlists"),
+                            label: Text("Your name")
                         )
                         .focused($focused)
                         .onSubmit { if canJoin { onJoin() } }

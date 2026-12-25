@@ -18,7 +18,7 @@ public struct IosNameSheet<Failure: View>: View {
     private let title: Text
     private let action: Text
     private let placeholder: Text
-    private let label: Text?
+    private let label: Text
     private let onSave: @MainActor (String) async throws -> Void
     private let onFailure: @MainActor (DisplayError) -> Void
     private let alertLine: (String) -> String
@@ -44,7 +44,7 @@ public struct IosNameSheet<Failure: View>: View {
         action: Text,
         current: String,
         placeholder: Text,
-        label: Text? = nil,
+        label: Text,
         onSave: @escaping @MainActor (String) async throws -> Void,
         onFailure: @escaping @MainActor (DisplayError) -> Void,
         alertLine: @escaping (String) -> String,

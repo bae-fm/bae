@@ -10,12 +10,20 @@ extension ShotScene {
     static let iosTextFieldScenes: [ShotScene] = [
         component("ios.component.text-field.placeholder") {
             IosList {
-                IosTextField(text: .constant(""), placeholder: Text("Library name"))
+                IosTextField(
+                    text: .constant(""),
+                    placeholder: Text("Library name"),
+                    label: Text("Library name")
+                )
             }
         },
         component("ios.component.text-field.value") {
             IosList {
-                IosTextField(text: .constant("Home"), placeholder: Text("Library name"))
+                IosTextField(
+                    text: .constant("Home"),
+                    placeholder: Text("Library name"),
+                    label: Text("Library name")
+                )
             }
         },
         ShotScene(id: "ios.component.text-field.focused", frame: .component) {
@@ -23,7 +31,8 @@ extension ShotScene {
                 focusing: IosList {
                     IosTextField(
                         text: .constant("Home"),
-                        placeholder: Text("Library name")
+                        placeholder: Text("Library name"),
+                        label: Text("Library name")
                     )
                     .shotFocused()
                 }
@@ -63,6 +72,7 @@ extension ShotScene {
                 IosTextField(
                     text: .constant("Home"),
                     placeholder: Text("Library name"),
+                    label: Text("Library name"),
                     kind: .code
                 )
             }

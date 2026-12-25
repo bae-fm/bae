@@ -17,9 +17,7 @@ final class RestoreOverInteractionTests: HostedTestCase {
     private typealias Fixture = WelcomeFlowFixture
 
     private static let libraryId = "library-1"
-    /// The restore code's field, which shows a placeholder and gives VoiceOver
-    /// no label.
-    private static let codeField = HostedQuery.field("")
+    private static let codeField = HostedQuery.field("Restore code")
 
     /// How often the screen called each of its two ways out.
     private final class Exits {
@@ -100,6 +98,8 @@ final class RestoreOverInteractionTests: HostedTestCase {
         }
         let on = try await screen.element(.button("Restore"))
         XCTAssertTrue(on.isEnabled)
+        let filled = try await screen.element(Self.codeField)
+        XCTAssertEqual(filled.value?.filter { $0 != " " }, Fixture.restoreCode)
         XCTAssertEqual(host.line.calls.all.map(\.name), [])
     }
 

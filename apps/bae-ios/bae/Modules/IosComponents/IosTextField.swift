@@ -3,11 +3,11 @@ import BaeKitViews
 import SwiftUI
 
 /// A text field as a row of an `IosList`: its text, or its `placeholder` in
-/// tertiary text, with the caret in the accent while it has focus. `title`
-/// names the field at the row's start, as a form row does, in a column 120
-/// points wide, or `titleWidth` for a set of fields whose longest title needs
-/// more. `label` names a field with no title for VoiceOver, with nothing
-/// drawn. `kind` draws the text as dots for a secret, or a restore code or
+/// tertiary text, with the caret in the accent while it has focus. Each field
+/// has a name. `title` draws it at the row's start, as a form row does, in a
+/// column 120 points wide, or `titleWidth` for a set of fields whose longest
+/// title needs more. `label` names a field with no title for VoiceOver, with
+/// nothing drawn. `kind` draws the text as dots for a secret, or a restore code or
 /// invite monospaced over several lines, in the groups of four the bridge's
 /// `codeInGroups` gives the text.
 public struct IosTextField: View {
@@ -23,18 +23,30 @@ public struct IosTextField: View {
         case code
     }
 
-    /// The native field reads the binding. The row around it needs the
-    /// kind for alignment and the placeholder for VoiceOver.
+    /// The native field reads the binding and the placeholder. The row around
+    /// it needs the kind for alignment.
     private struct Input {
         let kind: Kind
         let text: Binding<String>
         let placeholder: Text
     }
 
+    private enum Name {
+        /// Drawn at the row's start, in a column `width` points wide, and
+        /// read by VoiceOver.
+        case title(Text, width: CGFloat)
+        /// Read by VoiceOver alone.
+        case label(Text)
+
+        var text: Text {
+            switch self {
+            case .title(let text, _), .label(let text): text
+            }
+        }
+    }
+
     private let input: Input
-    private let title: Text?
-    private let label: Text?
-    private let titleWidth: CGFloat
+    private let name: Name
 
     /// The title column's width, as a form row draws it.
     public static let titleColumn: CGFloat = 120
@@ -42,15 +54,22 @@ public struct IosTextField: View {
     public init(
         text: Binding<String>,
         placeholder: Text,
-        title: Text? = nil,
-        label: Text? = nil,
+        title: Text,
         titleWidth: CGFloat = IosTextField.titleColumn,
         kind: Kind = .plain
     ) {
         input = Input(kind: kind, text: text, placeholder: placeholder)
-        self.title = title
-        self.label = label
-        self.titleWidth = titleWidth
+        name = .title(title, width: titleWidth)
+    }
+
+    public init(
+        text: Binding<String>,
+        placeholder: Text,
+        label: Text,
+        kind: Kind = .plain
+    ) {
+        input = Input(kind: kind, text: text, placeholder: placeholder)
+        name = .label(label)
     }
 
     public var body: some View {
@@ -58,14 +77,16 @@ public struct IosTextField: View {
             alignment: input.kind == .code ? .firstTextBaseline : .center,
             spacing: ThemeSpace.group
         ) {
-            if let title {
+            if case .title(let title, let width) = name {
                 title
                     .themeText(.body)
                     .foregroundStyle(Theme.textPrimary)
-                    .frame(width: titleWidth, alignment: .leading)
+                    .frame(width: width, alignment: .leading)
                     .accessibilityHidden(true)
             }
-            labelledField
+            // A field with a prompt gives VoiceOver none of its own label.
+            field
+                .accessibilityLabel(name.text)
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.accent)
                 .multilineTextAlignment(.leading)
@@ -77,31 +98,18 @@ public struct IosTextField: View {
         .countsLayout(countsBody)
     }
 
-    /// The field named by its title or label: a field with a prompt gives
-    /// VoiceOver none of its label, and VoiceOver reads the placeholder of a
-    /// field with neither.
-    @ViewBuilder
-    private var labelledField: some View {
-        if let named = title ?? label {
-            field.accessibilityLabel(named)
-        }
-        else {
-            field
-        }
-    }
-
     @ViewBuilder
     private var field: some View {
         let prompt = input.placeholder.foregroundStyle(Theme.textTertiary)
         switch input.kind {
         case .plain:
-            TextField(text: input.text, prompt: prompt) { name }
+            TextField(text: input.text, prompt: prompt) { name.text }
                 .themeText(.body)
         case .secret:
-            SecureField(text: input.text, prompt: prompt) { name }
+            SecureField(text: input.text, prompt: prompt) { name.text }
                 .themeText(.body)
         case .code:
-            TextField(text: input.text, prompt: prompt, axis: .vertical) { name }
+            TextField(text: input.text, prompt: prompt, axis: .vertical) { name.text }
                 // A vertical field's own line is taller than its font's, so
                 // `themeText`, which spaces from the font's line, makes each
                 // line too tall.
@@ -110,11 +118,5 @@ public struct IosTextField: View {
                 .keyboardType(.asciiCapable)
                 .autocorrectionDisabled()
         }
-    }
-
-    /// What VoiceOver calls the field: its title or label, or its placeholder
-    /// when it has neither.
-    private var name: Text {
-        title ?? label ?? input.placeholder
     }
 }

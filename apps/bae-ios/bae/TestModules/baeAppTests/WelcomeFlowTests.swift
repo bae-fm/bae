@@ -38,6 +38,11 @@ final class WelcomeFlowTests: HostedTestCase {
         try await screen.checkWork(.readInvite, activating: .button("Continue"))
         _ = try await screen.element(.text("You are invited to Household"))
         _ = try await screen.element(.text("Your name"))
+        let nameField = HostedQuery.field("Your name")
+        _ = try await screen.element(nameField)
+        try await screen.type("Ines", into: nameField)
+        try await screen.untilSettled()
+        XCTAssertEqual(screen.find(nameField)?.value, "Ines")
     }
 
     @MainActor
@@ -118,8 +123,7 @@ final class WelcomeFlowTests: HostedTestCase {
         )
         try await screen.checkWork(.restoreFromCode, activating: .button("Continue"))
         _ = try await screen.element(.button("Cancel"))
-        // The code's field shows a placeholder and gives VoiceOver no label.
-        try await screen.gone(.field(""))
+        try await screen.gone(.field("Restore code or invite"))
         XCTAssertEqual(opened, 0)
         host.line.handOnHeld(call: "restoreFromCode")
         try await screen.untilSettled("the restored library to be handed to the app") {

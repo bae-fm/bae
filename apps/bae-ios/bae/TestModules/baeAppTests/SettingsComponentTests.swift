@@ -232,6 +232,7 @@ private struct FailingRenameSheet: View {
             action: Text("Save"),
             current: " Name ",
             placeholder: Text("Name"),
+            label: Text("Name"),
             onSave: { name in
                 try await answers.call("rename", name) {
                     throw Failure(errorDescription: Self.failureLine)

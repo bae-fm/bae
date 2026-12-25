@@ -45,9 +45,12 @@ final class WelcomeScreenTests: HostedTestCase {
         let (screen, line) = try await openEnterCode()
         let continueShown = try XCTUnwrap(screen.find(.button("Continue")))
         XCTAssertFalse(continueShown.isEnabled)
+        let codeField = HostedQuery.field("Restore code or invite")
+        XCTAssertNotNil(screen.find(codeField))
         try await check(.typeWelcomeCode, on: screen, line: line) {
             try await screen.type("ABCD")
         }
+        XCTAssertEqual(screen.find(codeField)?.value, "ABCD")
         XCTAssertTrue(try XCTUnwrap(screen.find(.button("Continue"))).isEnabled)
     }
 
