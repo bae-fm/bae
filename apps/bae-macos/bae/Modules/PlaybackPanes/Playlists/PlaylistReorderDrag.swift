@@ -21,6 +21,11 @@ final class PlaylistReorderDrag {
     var rowSpans: [String: PlaylistRowSpan] = [:] {
         didSet { refreshTarget() }
     }
+    /// The entries in the order the list draws them.
+    @ObservationIgnored
+    var rows: [BridgePlaylistEntryRow] = [] {
+        didSet { refreshTarget() }
+    }
     /// What places the floating copy.
     @ObservationIgnored
     let floating = FloatingRowPointer()
@@ -60,7 +65,11 @@ final class PlaylistReorderDrag {
         guard let finished = lifted else { return nil }
         lifted = nil
         guard
-            let target = finished.landing(over: rowSpans, pointerY: pointerY)
+            let target = finished.landing(
+                over: rowSpans,
+                in: rows,
+                pointerY: pointerY
+            )
         else {
             return nil
         }
@@ -71,7 +80,11 @@ final class PlaylistReorderDrag {
     /// when it changed.
     private func refreshTarget() {
         guard let current = lifted else { return }
-        let target = current.landing(over: rowSpans, pointerY: pointerY)
+        let target = current.landing(
+            over: rowSpans,
+            in: rows,
+            pointerY: pointerY
+        )
         if target != current.target { lifted?.target = target }
     }
 }
@@ -102,14 +115,18 @@ struct PlaylistEntryDrag {
 
     /// The row the dragged copy's middle is over, from the rows' `spans`,
     /// and whether the entry goes before or after it; nil while the middle
-    /// is over the dragged entry's own row or over no row.
+    /// is over no row, or where the drop would leave `rows` in their order:
+    /// over the dragged entry's own row, the lower half of the row above it
+    /// or the upper half of the row below it.
     func landing(
         over spans: [String: PlaylistRowSpan],
+        in rows: [BridgePlaylistEntryRow],
         pointerY: CGFloat
     ) -> PlaylistEntryTarget? {
         let middle = pointerY - grab + height / 2
         guard let target = PlaylistEntryTarget(at: middle, over: spans),
-            target.beside != entry.positionId
+            target.beside != entry.positionId,
+            target.order(moving: entry, in: rows) != rows.map(\.positionId)
         else {
             return nil
         }

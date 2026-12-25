@@ -4758,7 +4758,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::an_entry_dropped_outside_the_page_stays",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::another_persons_playlist_is_not_edited_or_deleted",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::another_persons_playlist_takes_no_tracks",
-    "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::dropping_an_entry_beside_its_own_place_writes_nothing",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::escape_closes_the_sheet_a_menu_opened_while_save_runs",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::escape_closes_the_sheet_while_create_runs",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::tracks_dropped_between_entries_are_added_there",

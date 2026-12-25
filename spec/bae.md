@@ -6322,11 +6322,11 @@ another entry. On Android and iOS a screen reader also offers *Move up* and *Mov
 owner's rows, each a move of one place, except *Move up* on the first entry and
 *Move down* on the last. The row stays where the person let it go until the write returns; then the
 page draws the entries as stored, so a write that fails
-puts the row back. On macOS, Windows and Linux an entry dropped on its own row
-writes nothing. On Windows and Linux, so does an entry dropped just after the
-entry before it or just before the entry after it, and until the write of a move
-or of dropped tracks returns, the page takes no other drop, drag of an entry or
-removal. On iOS, bae accepts another move after the current move finishes.
+puts the row back. On macOS, Windows and Linux an entry dropped on its own row,
+just after the entry before it or just before the entry after it marks no place
+and writes nothing. On Windows and Linux, until the write of a move or of dropped
+tracks returns, the page takes no other drop, drag of an entry or removal. On
+iOS, bae accepts another move after the current move finishes.
 
 On iOS, an album's page or a work's page whose read fails after it showed the
 page shows the failure with Retry in the page's place.

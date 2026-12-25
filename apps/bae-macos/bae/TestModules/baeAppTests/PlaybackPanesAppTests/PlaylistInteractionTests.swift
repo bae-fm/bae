@@ -444,6 +444,73 @@ extension PlaylistInteractionTests {
         }
     }
 
+    @Test(
+        "An entry dropped beside its own place marks none and writes nothing",
+        arguments: [0.75, -0.75]
+    )
+    func droppingAnEntryBesideItsOwnPlaceWritesNothing(rows: CGFloat)
+        async throws
+    {
+        try await openPage { run, line in
+            try await run.withKeyFocus {
+                let second = try run.textFrame(Self.entries[1]).center
+                let height = try run.textFrame(Self.entries[2]).midY - second.y
+                try await run.checkPlaybackInteraction(
+                    .movePlaylistEntry,
+                    on: line,
+                    perform: {
+                        // Three quarters of a row from its own row, the middle
+                        // of the dragged copy is over the near half of the
+                        // next row.
+                        try await Self.drop(
+                            run,
+                            from: second,
+                            by: rows * height
+                        )
+                    },
+                    shows: { () throws in
+                        #expect(
+                            run.calls("movePlaylistEntry") == [],
+                            "\(run.calls("movePlaylistEntry"))"
+                        )
+                        let tops = try Self.entries.map {
+                            try run.textFrame($0).minY
+                        }
+                        #expect(tops == tops.sorted(), "\(tops)")
+                    }
+                )
+            }
+        }
+    }
+
+    /// Drags the row at `start` straight down by `distance`, up when it is
+    /// negative, checks once the window has settled that no line marks a
+    /// place, and lets go.
+    private static func drop(
+        _ run: GridWindow,
+        from start: CGPoint,
+        by distance: CGFloat
+    ) async throws {
+        func send(_ type: NSEvent.EventType, moved: CGFloat) throws {
+            let point = CGPoint(x: start.x, y: start.y + moved)
+            try HostedInput.sendPointer(
+                type,
+                at: run.inWindow(point),
+                in: run.window
+            )
+        }
+        try send(.leftMouseDown, moved: 0)
+        try send(.leftMouseDragged, moved: distance / 2)
+        try send(.leftMouseDragged, moved: distance)
+        try await run.settled()
+        // A line that marked a place would have run its body.
+        #expect(
+            run.recorder.viewWork.work(of: "MacQueueInsertLine") == nil,
+            "a line marks a place, dragged by \(distance)"
+        )
+        try send(.leftMouseUp, moved: distance)
+    }
+
     @Test("Remove from playlist takes the entry off the page")
     func removingTakesTheEntryOff() async throws {
         try await openPage { run, line in
