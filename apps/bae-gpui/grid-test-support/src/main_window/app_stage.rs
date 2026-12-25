@@ -155,15 +155,20 @@ pub(super) fn says(app: &mut FakeApp, label: &str) -> bool {
 
 /// Where the topmost element that says `label` stands.
 pub(super) fn at(app: &mut FakeApp, label: &str) -> Point<Pixels> {
-    at_waiting(app, label, settle)
+    bounds_of(app, label).center()
 }
 
-fn at_waiting(app: &mut FakeApp, label: &str, wait: Wait) -> Point<Pixels> {
+/// The bounds of the topmost element that says `label`.
+pub(super) fn bounds_of(app: &mut FakeApp, label: &str) -> Bounds<Pixels> {
+    bounds_of_waiting(app, label, settle)
+}
+
+fn bounds_of_waiting(app: &mut FakeApp, label: &str, wait: Wait) -> Bounds<Pixels> {
     redraw_waiting(app, wait);
     let painted = app.window.painted_elements();
     let found = painted.iter().rev().find(|(_, said, _)| said == label);
     let said: Vec<_> = painted.iter().map(|(_, said, _)| said).collect();
-    found.unwrap_or_else(|| panic!("nothing says {label}: {said:?}")).2.center()
+    found.unwrap_or_else(|| panic!("nothing says {label}: {said:?}")).2
 }
 
 /// Where the grid draws the card of album `number`, while it draws one.
@@ -220,7 +225,7 @@ pub(super) fn open_first_album(app: &mut FakeApp, page: &AlbumDetail) {
 fn open_first_album_waiting(app: &mut FakeApp, page: &AlbumDetail, wait: Wait) {
     app.window.resize(PAGE_WINDOW_SIZE);
     wait(app);
-    let card = at_waiting(app, FIRST_ALBUM, wait);
+    let card = bounds_of_waiting(app, FIRST_ALBUM, wait).center();
     click(&mut app.window, card);
     let request = BridgeAlbumDetailRequest {
         album_id: "album-1".into(),
@@ -242,7 +247,7 @@ pub(super) fn open_release_editor_waiting(app: &mut FakeApp, wait: Wait) {
     open_first_album_waiting(app, &page(1, &[RELEASE], RELEASE), wait);
     app.window.click("album-header-options");
     wait(app);
-    let edit = at_waiting(app, "Edit…", wait);
+    let edit = bounds_of_waiting(app, "Edit…", wait).center();
     click(&mut app.window, edit);
     wait(app);
 }

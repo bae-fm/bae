@@ -20,7 +20,7 @@ use super::{
     album, answer_album_page, draws, field_bounds, field_has_keys, field_text, focus_field, middle,
     open, open_in, pause_typing, search, searches, shows_open_album, track, type_and_answer, Found,
 };
-use crate::main_window::app_stage::{at, click, paints, redraw, FIRST_ALBUM};
+use crate::main_window::app_stage::{at, bounds_of, click, paints, redraw, FIRST_ALBUM};
 
 const QUERY: &str = "Album 40";
 const ROW: &str = "search-album-album-40";
@@ -95,9 +95,7 @@ async fn a_click_on_a_heading_in_the_card_keeps_the_results(_cx: &mut TestAppCon
     let mut app = open(|_| {}).await;
     search(&mut app, QUERY, album_found().results());
     // The card paints over the window, so its heading, which is as wide as the card, comes last.
-    let painted = app.window.painted_elements();
-    let heading = painted.iter().rev().find(|(_, said, _)| said == "Albums");
-    let heading = heading.expect("the card heads its albums").2;
+    let heading = bounds_of(&mut app, "Albums");
     let heading = point(heading.left() + ThemeSpace::RELATED, heading.center().y);
     // Left of the field, where the card alone keeps a press.
     assert!(heading.x < field_bounds(&mut app).left());
