@@ -22,15 +22,20 @@ use crate::{
     },
 };
 
+const HEBREW_NAME: &str = "אבג דהו זחט";
+const HEBREW_NAME_CUT: &str = "אבג דהו…";
+
 #[test]
 fn a_long_hebrew_name_is_cut_at_its_end() {
-    const NAME: &str = "אבג דהו זחט";
-    const CUT: &str = "אבג דהו…";
-    assert_one_line_cut(NAME, just_wide_enough(CUT), CUT);
-    assert_card_title_cut(NAME, CUT);
+    assert_one_line_cut(HEBREW_NAME, just_wide_enough(HEBREW_NAME_CUT), HEBREW_NAME_CUT);
     // The leftmost glyph is as tall as an ellipsis.
-    let leftmost = &from_left(paint(CUT, None).sprites)[0];
+    let leftmost = &from_left(paint(HEBREW_NAME_CUT, None).sprites)[0];
     assert_eq!(leftmost.bounds.size.height, paint("…", None).sprites[0].bounds.size.height);
+}
+
+#[test]
+fn a_long_hebrew_card_title_is_cut_at_its_end() {
+    assert_card_title_cut(HEBREW_NAME, HEBREW_NAME_CUT);
 }
 
 #[test]
@@ -195,48 +200,88 @@ fn a_selection_across_both_directions_shows_two_blocks() {
 }
 
 #[test]
-fn the_pointer_selects_in_text_aligned_to_the_right() {
+fn the_pointer_selects_in_hebrew_text_aligned_to_the_right() {
     let column = Some((px(200.), TextAlign::Right));
     let (letters, quads, copied) = select("אבגד", column, 3, 1);
     assert_eq!(copied, "אב");
     assert_eq!(under(&quads[0], &letters), [2, 3]);
+}
+
+#[test]
+fn the_pointer_selects_in_latin_text_aligned_to_the_right() {
+    let column = Some((px(200.), TextAlign::Right));
     let (letters, quads, copied) = select("abcd", column, 0, 2);
     assert_eq!(copied, "ab");
     assert_eq!(under(&quads[0], &letters), [0, 1]);
 }
 
+/// Presses on a centered Hebrew line at `edge` points from the window's left, beside the line,
+/// drags to its third letter and returns the copied words.
+fn drag_from_beside_to_third_letter(edge: f32) -> String {
+    let column = Some((px(200.), TextAlign::Center));
+    // The third letter, ג, is the second from the left.
+    let third = middle(&painted_letters("אבגד", column)[1]);
+    drag_and_copy("אבגד", column, point(px(edge), third.y), third).1
+}
+
 #[test]
 fn a_press_past_a_hebrew_lines_left_edge_goes_to_its_end() {
-    let column = Some((px(200.), TextAlign::Center));
-    let letters = painted_letters("אבגד", column);
-    // The third letter, ג, is the second from the left.
-    let third = middle(&letters[1]);
-    let (_, from_left_of_it) = drag_and_copy("אבגד", column, point(px(5.), third.y), third);
-    assert_eq!(from_left_of_it, "גד");
-    let (_, from_right_of_it) = drag_and_copy("אבגד", column, point(px(195.), third.y), third);
-    assert_eq!(from_right_of_it, "אב");
+    assert_eq!(drag_from_beside_to_third_letter(5.), "גד");
 }
 
 #[test]
-fn a_long_name_of_both_directions_is_cut_at_its_end() {
-    const LATIN_FIRST: &str = "abc אבג…";
-    assert_one_line_cut("abc אבג דהו", just_wide_enough(LATIN_FIRST), LATIN_FIRST);
-    const HEBREW_FIRST: &str = "אבג abc…";
-    assert_one_line_cut("אבג abc דהו", just_wide_enough(HEBREW_FIRST), HEBREW_FIRST);
+fn a_press_past_a_hebrew_lines_right_edge_goes_to_its_start() {
+    assert_eq!(drag_from_beside_to_third_letter(195.), "אב");
 }
 
 #[test]
-fn a_long_arabic_name_stays_in_its_box() {
+fn a_long_name_that_starts_with_latin_is_cut_at_its_end() {
+    const CUT: &str = "abc אבג…";
+    assert_one_line_cut("abc אבג דהו", just_wide_enough(CUT), CUT);
+}
+
+#[test]
+fn a_long_name_that_starts_with_hebrew_is_cut_at_its_end() {
+    const CUT: &str = "אבג abc…";
+    assert_one_line_cut("אבג abc דהו", just_wide_enough(CUT), CUT);
+}
+
+/// Checks that a run of joined Arabic letters too long for a box `width` wide is painted inside
+/// it, with an ellipsis at its left.
+fn assert_arabic_name_stays_in(width: f32) {
     const NAME: &str = "مممممممممممممممم";
-    for width in [40., 55., 70., 85., 100.] {
-        let painted =
-            Painter::new().paint(|_, cx| cx.new(|_| OneLine { words: NAME, width: px(width) }));
-        let letters = from_left(painted.sprites);
-        let ellipsis = paint("…", None).sprites[0].bounds.size.height;
-        assert_eq!(letters[0].bounds.size.height, ellipsis, "no ellipsis at {width}");
-        let right = letters.last().expect("letters show").bounds.right().as_f32();
-        assert!(right <= width * SCALE + 1., "a letter ends at {right} in a box {width} wide");
-    }
+    let painted =
+        Painter::new().paint(|_, cx| cx.new(|_| OneLine { words: NAME, width: px(width) }));
+    let letters = from_left(painted.sprites);
+    let ellipsis = paint("…", None).sprites[0].bounds.size.height;
+    assert_eq!(letters[0].bounds.size.height, ellipsis, "no ellipsis");
+    let right = letters.last().expect("letters show").bounds.right().as_f32();
+    assert!(right <= width * SCALE + 1., "a letter ends at {right}");
+}
+
+#[test]
+fn a_long_arabic_name_stays_in_a_box_40_wide() {
+    assert_arabic_name_stays_in(40.);
+}
+
+#[test]
+fn a_long_arabic_name_stays_in_a_box_55_wide() {
+    assert_arabic_name_stays_in(55.);
+}
+
+#[test]
+fn a_long_arabic_name_stays_in_a_box_70_wide() {
+    assert_arabic_name_stays_in(70.);
+}
+
+#[test]
+fn a_long_arabic_name_stays_in_a_box_85_wide() {
+    assert_arabic_name_stays_in(85.);
+}
+
+#[test]
+fn a_long_arabic_name_stays_in_a_box_100_wide() {
+    assert_arabic_name_stays_in(100.);
 }
 
 #[test]
@@ -250,16 +295,21 @@ fn a_clamped_hebrew_paragraph_ends_with_an_ellipsis() {
     assert_eq!(clamped.sprites, paint(CUT, Some((width, TextAlign::Left))).sprites);
 }
 
+/// A text that `TextDirection::line` marks as reading from right to left, with a Latin word first.
+const MARKED: &str = "\u{2067}abc אבג דהו זחט\u{2069}";
+
 #[test]
-fn a_marked_text_reads_in_the_direction_of_its_mark() {
-    const WORDS: &str = "\u{2067}abc אבג דהו זחט\u{2069}";
+fn a_marked_text_wraps_in_the_direction_of_its_mark() {
     const LINES: &str = "\u{2067}abc אבג\u{2069}\n\u{2067}דהו זחט\u{2069}";
     let width = px(paint(LINES, None).quads[0].bounds.size.width.as_f32() / SCALE);
     let column = Some((width, TextAlign::Left));
-    assert_eq!(paint(WORDS, column).sprites, paint(LINES, column).sprites);
+    assert_eq!(paint(MARKED, column).sprites, paint(LINES, column).sprites);
+}
 
+#[test]
+fn a_marked_text_is_cut_on_the_left() {
     const CUT: &str = "\u{2067}abc אבג…\u{2069}";
-    assert_one_line_cut(WORDS, just_wide_enough(CUT), CUT);
+    assert_one_line_cut(MARKED, just_wide_enough(CUT), CUT);
     let ellipsis = paint("…", None).sprites[0].bounds.size.height;
     assert_eq!(from_left(paint(CUT, None).sprites)[0].bounds.size.height, ellipsis);
 }
@@ -339,12 +389,19 @@ fn assert_boxes_cover(text: &'static str, range: Range<usize>, width: Option<Pix
 }
 
 #[test]
-fn the_boxes_of_a_range_are_over_its_letters() {
+fn the_boxes_of_a_hebrew_word_are_over_its_letters() {
     // The middle word of a Hebrew paragraph.
     assert_boxes_cover("אבג דהו זחט", 7..13, None);
+}
+
+#[test]
+fn the_boxes_of_a_range_across_both_directions_are_over_its_letters() {
     // From the "b" up to the "ב", which are in two blocks.
     assert_boxes_cover("ab אבג cd", 1..5, None);
-    // A word on the second line.
+}
+
+#[test]
+fn the_boxes_of_a_word_on_the_second_line_are_over_its_letters() {
     let width = px(paint("אבג דהו\nזחט יכל", None).quads[0].bounds.size.width.as_f32() / SCALE);
     assert_boxes_cover("אבג דהו זחט יכל", 21..27, Some(width));
 }
@@ -384,19 +441,28 @@ fn field_letters(value: &'static str, chrome: FieldChrome) -> Vec<PaintedSprite>
     from_left(painted.sprites)
 }
 
+/// The first letter, ל, is taller than each of the others.
+const LONG_VALUE: &str = "לאבג דהו זחט יכמ נסע פצק רשת אבג דהו";
+
+/// Checks that a field in `chrome` with [`LONG_VALUE`] paints its first letter at its right edge.
+fn assert_field_shows_its_start(chrome: FieldChrome) {
+    let letters = field_letters(LONG_VALUE, chrome);
+    let rightmost = letters.last().expect("the field paints letters");
+    let first = paint("ל", None).sprites[0].bounds.size.height;
+    assert_eq!(rightmost.bounds.size.height, first, "another letter shows first");
+    let right = rightmost.bounds.right().as_f32();
+    assert!(right <= 100. * SCALE + 1., "the value ends at {right}");
+}
+
 #[test]
 fn a_long_hebrew_value_shows_its_start_without_the_focus() {
-    // The first letter, ל, is taller than each of the others.
-    const VALUE: &str = "לאבג דהו זחט יכמ נסע פצק רשת אבג דהו";
-    let first = paint("ל", None).sprites[0].bounds.size.height;
-    for chrome in [FieldChrome::Bare, FieldChrome::Inline] {
-        let letters = field_letters(VALUE, chrome);
-        let rightmost = letters.last().expect("the field paints letters");
-        assert_eq!(rightmost.bounds.size.height, first, "{chrome:?} shows another letter first");
-        let right = rightmost.bounds.right().as_f32();
-        assert!(right <= 100. * SCALE + 1., "{chrome:?} ends at {right}");
-    }
-    // The value that the field cuts ends with an ellipsis, which is on its left.
+    assert_field_shows_its_start(FieldChrome::Bare);
+}
+
+#[test]
+fn a_cut_hebrew_value_shows_its_start_and_an_ellipsis_without_the_focus() {
+    assert_field_shows_its_start(FieldChrome::Inline);
     let ellipsis = paint("…", None).sprites[0].bounds.size.height;
-    assert_eq!(field_letters(VALUE, FieldChrome::Inline)[0].bounds.size.height, ellipsis);
+    let leftmost = &field_letters(LONG_VALUE, FieldChrome::Inline)[0];
+    assert_eq!(leftmost.bounds.size.height, ellipsis);
 }
