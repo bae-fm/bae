@@ -204,6 +204,7 @@ extension AlbumGridDocumentView {
         albumGridMotionLogger.debug(
             "\(String(describing: id)) leaves on the spring from \(String(describing: from.frame)) to \(String(describing: to.frame))"
         )
+        if case .card(let card, _) = slot { card.finalWidth = to.frame.width }
         start.moves += springMoves(of: slot, id: id, from: from, to: to)
         start.leaving.insert(id)
         self.start = start

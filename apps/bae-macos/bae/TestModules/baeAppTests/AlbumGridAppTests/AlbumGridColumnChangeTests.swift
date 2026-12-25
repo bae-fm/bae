@@ -6,6 +6,7 @@ import Testing
 @testable import AlbumGrid
 @testable import MacComponents
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -54,20 +55,70 @@ struct AlbumGridColumnChangeTests {
         try await retarget(at: .end, in: size)
     }
 
+    @Test("A card that widens as it leaves draws its words at its new width")
+    func aLeavingCardsWordsTakeItsWidth() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            try await run.scroll(to: .middle)
+            let content = try #require(run.window.contentView)
+            let document = try #require(
+                content.firstDescendant(ofType: AlbumGridDocumentView.self)
+            )
+            let narrow = try #require(
+                content.firstDescendant(ofType: MacAlbumTile.self)
+            )
+            .bounds.width
+            // The cards the grid builds no more and keeps while they leave.
+            @MainActor
+            func leaving() -> [MacAlbumTile] {
+                document.slots.compactMap { id, slot in
+                    guard !document.builtIds.contains(id),
+                        case .card(let card, _) = slot
+                    else { return nil }
+                    return card
+                }
+            }
+            // The clock stands, so a card that leaves stays. The smallest
+            // window builds few enough rows that cards in view leave them.
+            try await run.holdingMotion { _ in
+                Self.resize(
+                    run.window,
+                    toWidth: MainWindow.minSize.width,
+                    height: MainWindow.minSize.height
+                )
+                try await Wait.untilIdle(
+                    before: .now.advanced(by: .seconds(5)),
+                    file: #filePath,
+                    line: #line
+                ) { !leaving().isEmpty }
+                for card in leaving() {
+                    #expect(card.bounds.width > narrow)
+                    #expect(
+                        card.title.frame.width == card.cardLayout.title.width,
+                        "\(card.props.title) is \(card.bounds.width) wide"
+                    )
+                }
+            }
+        }
+    }
+
     /// The width that crosses a column count from `size`: a wide window
     /// narrows, and the narrowest widens.
     private static func crossing(_ size: GridWindowSize) -> CGFloat {
         size.size.width > 1_000 ? size.size.width - 300 : size.size.width + 300
     }
 
-    private static func resize(_ window: NSWindow, toWidth width: CGFloat) {
+    private static func resize(
+        _ window: NSWindow,
+        toWidth width: CGFloat,
+        height: CGFloat? = nil
+    ) {
         let frame = window.frame
         window.setFrame(
             CGRect(
                 x: frame.minX,
                 y: frame.minY,
                 width: width,
-                height: frame.height
+                height: height ?? frame.height
             ),
             display: true
         )
