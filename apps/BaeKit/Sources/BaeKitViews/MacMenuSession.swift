@@ -618,6 +618,8 @@ import BaeKitConcurrency
         private func key(_ event: NSEvent) {
             guard let level = levels.last else { return }
             let model = level.model
+            // A key ends the pointer's wait to open a submenu.
+            hoverTask.cancel()
             // The arrow toward a submenu's side opens it, and the other one
             // closes it.
             let rightToLeft = layoutDirection == .rightToLeft
@@ -779,6 +781,7 @@ import BaeKitConcurrency
             guard inside else {
                 if model.highlighted == row, !isOpenSubmenu(row, of: level) {
                     model.highlighted = nil
+                    hoverTask.cancel()
                 }
                 return
             }
@@ -787,11 +790,9 @@ import BaeKitConcurrency
             hoverTask.cancel()
             if case .submenu = model.entries[row] {
                 if !isOpenSubmenu(row, of: level) {
-                    hoverTask.replace { [weak self, weak model, clock] in
+                    hoverTask.replace { [weak self, clock] in
                         try? await clock.sleep(for: .milliseconds(180))
-                        // The pointer may have left the line during the wait.
-                        guard !Task.isCancelled, model?.highlighted == row
-                        else { return }
+                        guard !Task.isCancelled else { return }
                         self?.openSubmenu(row, level: level, by: .pointer)
                     }
                 }

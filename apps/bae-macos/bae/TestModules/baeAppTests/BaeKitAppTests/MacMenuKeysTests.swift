@@ -220,6 +220,9 @@ extension MacMenuKeysTests {
         await clock.untilSleeps(begun: 2)
         try MacMenuTestWindow.moveOff("More")
         #expect(MacMenuTestWindow.highlighted().isEmpty)
+        // The keys bring the highlight back to the line the pointer left.
+        try HostedInput.dispatch(.downArrow, in: window)
+        #expect(MacMenuTestWindow.highlighted() == ["More"])
         clock.advance(by: .milliseconds(180))
         await session.hoverTask.latest?.value
         #expect(!OpenMenu.titles().contains("Inside"), "off the menu")
@@ -227,6 +230,14 @@ extension MacMenuKeysTests {
         try MacMenuTestWindow.move(to: "Other")
         try MacMenuTestWindow.move(to: "More")
         await clock.untilSleeps(begun: 3)
+        try HostedInput.dispatch(.downArrow, in: window)
+        clock.advance(by: .milliseconds(180))
+        await session.hoverTask.latest?.value
+        #expect(!OpenMenu.titles().contains("Inside"), "a key moved on")
+
+        try MacMenuTestWindow.move(to: "Other")
+        try MacMenuTestWindow.move(to: "More")
+        await clock.untilSleeps(begun: 4)
         clock.advance(by: .milliseconds(179))
         #expect(clock.sleepsWaiting == 1, "the line still waits")
         clock.advance(by: .milliseconds(1))
