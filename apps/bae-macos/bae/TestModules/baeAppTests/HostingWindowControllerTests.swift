@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitStore
 import BaeKitViews
 import SwiftUI
 import Testing
@@ -45,12 +46,14 @@ struct HostingWindowControllerTests {
 
     @Test("the window's views read the direction of its title bar")
     func viewsReadTheTitleBarsDirection() async throws {
-        var read: LayoutDirection?
+        let read = Recorded<LayoutDirection?>(nil)
         let controller = HostingWindowController(
-            content: TitleBarDirectionReader { read = $0 }
-                .modalWindows(
-                    ModalWindows(bugReporter: BugReports.recording())
-                ),
+            content: TitleBarDirectionReader { direction in
+                read.change { $0 = direction }
+            }
+            .modalWindows(
+                ModalWindows(bugReporter: BugReports.recording())
+            ),
             contentSize: CGSize(width: 200, height: 100),
             sizing: [],
             bridging: [],
@@ -60,7 +63,7 @@ struct HostingWindowControllerTests {
         defer { controller.window?.close() }
         controller.window?.contentView?.layoutSubtreeIfNeeded()
 
-        try await Wait.until { read == .rightToLeft }
+        try await Wait.until { read.value == .rightToLeft }
     }
 }
 
