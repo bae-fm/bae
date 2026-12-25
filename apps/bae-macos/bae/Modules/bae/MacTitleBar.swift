@@ -128,16 +128,7 @@ struct MacTitleBar: View {
         }
         .onChange(of: libraryProjections.search.value) { _, results in
             guard let results else { return }
-            // An answer for new text shows the card again, such as after a
-            // turn of the wheel hid it, while the field has the keyboard: a
-            // late answer must not put the card back over what a press
-            // outside it opened. An answer for the same text comes when the
-            // library changes, and leaves a hidden card hidden.
-            let answersNewText = results.query != uiStore.searchResults?.query
-            uiStore.searchResults = results
-            if answersNewText, searchFocused {
-                uiStore.showSearchPopover = true
-            }
+            uiStore.takeSearchResults(results, fieldHasKeyboard: searchFocused)
         }
         .onChange(of: libraryProjections.search.error?.line) { _, line in
             guard let line else { return }

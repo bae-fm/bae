@@ -359,6 +359,24 @@ public class UiStore: @unchecked Sendable {
         }
     }
 
+    // MARK: - Search methods
+
+    /// Stores an answer of the title bar's search. An answer for new text
+    /// shows the card again, such as after a turn of the wheel hid it, while
+    /// the field has the keyboard: a late answer must not put the card back
+    /// over what a press outside it opened. An answer for the same text comes
+    /// when the library changes, and leaves a hidden card hidden.
+    public func takeSearchResults(
+        _ results: SearchResults,
+        fieldHasKeyboard: Bool
+    ) {
+        let answersNewText = results.query != searchResults?.query
+        searchResults = results
+        if answersNewText, fieldHasKeyboard {
+            showSearchPopover = true
+        }
+    }
+
     // MARK: - Overlay methods
 
     func presentDocument(name: String, text: String) {
