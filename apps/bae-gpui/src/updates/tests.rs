@@ -942,7 +942,7 @@ fn each_system_release_page_has_its_own_tag() {
     let windows = ReleaseCopy { os: "windows", ..linux };
     assert_eq!(
         windows.release_page().as_str(),
-        "https://github.com/bae-fm/bae/releases?q=gpui-windows-v"
+        "https://github.com/bae-fm/bae/releases?q=windows-v"
     );
     assert_eq!(linux.release_page().as_str(), "https://github.com/bae-fm/bae/releases?q=linux-v");
 }

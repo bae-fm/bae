@@ -11563,12 +11563,15 @@ release on GitHub with the apps and their checksums.
 | Mac | a signed and notarized disk image for Apple silicon and one for Intel, for macOS 15 and later |
 | iPhone | a build in TestFlight, and the same app without a signature, which a person can sign with their own Apple ID |
 | Android | a signed APK for arm64, which phones have, and one for x86_64 |
-| Windows | a zip of the app's folder for x64 and one for ARM64, with no signature |
+| Windows | a signed installer and a portable zip of signed programs for x64, and the same for ARM64 |
 | Linux | an AppImage for x86-64 and one for arm64, for systems with glibc 2.41 or later, such as Debian 13, and FUSE 3 |
 
-A Linux release has a signed update feed for each edition and CPU, through which
-the AppImage updates itself. The AppImage has a desktop entry through which a
-file manager can open a folder with bae.
+A Windows or Linux release has a signed update feed for each edition and CPU,
+through which the installed app on Windows and the AppImage on Linux update
+themselves. The Windows installer installs the app for one account and adds it
+to the Start menu. Uninstalling the app keeps the person's libraries. The person
+replaces a portable Windows copy by hand. The AppImage has a desktop entry
+through which a file manager can open a folder with bae.
 
 Each release has both editions (§1.2), except the iPhone's, which has bae
 alone. An app has the code of one CPU, so that nobody downloads another CPU's.
@@ -12283,12 +12286,6 @@ with the causes, and offers *Retry* when bae could not download. Closing the
 notice leaves a check or a download running. When the notice's window does not
 open, the window that asked says *Something went wrong.* in its alert. The check
 at launch shows no notice.
-
-GitHub's release for Windows (§11.10) is a folder with no installer, no update
-feed and no update key. bae checks for no update in such a copy, and the person
-updates it by downloading a newer release. A request in such a copy opens the
-release page, as in the portable copies below, and the notice names the edition,
-the system and the CPU to download.
 
 When the person requests an update for a portable Windows copy or a Linux
 AppImage that bae cannot replace, bae opens the release page for that platform,

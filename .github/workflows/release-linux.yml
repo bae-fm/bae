@@ -81,20 +81,11 @@ jobs:
         scripts/require-secrets.sh BAE_SENTRY_DSN SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT \
           BAE_OAUTH_CONFIG BAE_DATADOG_SITE BAE_DATADOG_CLIENT_TOKEN \
           BAE_UPDATE_PRIVATE_KEY BAE_UPDATE_PUBLIC_KEY
-    # The app verifies each feed with the public key, so the private key that
-    # signs the feeds must be its other half.
     - name: Check that the update keys are a pair
       env:
         BAE_UPDATE_PRIVATE_KEY: ${{ secrets.BAE_UPDATE_PRIVATE_KEY }}
         BAE_UPDATE_PUBLIC_KEY: ${{ secrets.BAE_UPDATE_PUBLIC_KEY }}
-      run: |
-        (umask 077 && printf '%s\n' "$BAE_UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/update.pem")
-        public="$(scripts/update-public-key.sh "$RUNNER_TEMP/update.pem")"
-        rm "$RUNNER_TEMP/update.pem"
-        if [[ "$public" != "${BAE_UPDATE_PUBLIC_KEY,,}" ]]; then
-          echo "::error::BAE_UPDATE_PUBLIC_KEY is not the public half of BAE_UPDATE_PRIVATE_KEY."
-          exit 1
-        fi
+      run: scripts/check-update-keys.sh
 
   update-key:
     name: Make the run's update key
@@ -500,13 +491,7 @@ jobs:
     - name: Sign the update feeds
       env:
         BAE_UPDATE_PRIVATE_KEY: ${{ secrets.BAE_UPDATE_PRIVATE_KEY }}
-      run: |
-        (umask 077 && printf '%s\n' "$BAE_UPDATE_PRIVATE_KEY" > "$RUNNER_TEMP/update.pem")
-        for feed in dist/releases.*.json; do
-          channel=${feed#dist/releases.}
-          scripts/sign-update-feed.sh "linux-v$VERSION" "${channel%.json}" "$feed" "$RUNNER_TEMP/update.pem"
-        done
-        rm "$RUNNER_TEMP/update.pem"
+      run: scripts/sign-release-feeds.sh "linux-v$VERSION" dist
 
     - uses: ./.github/actions/release-log
       with:
