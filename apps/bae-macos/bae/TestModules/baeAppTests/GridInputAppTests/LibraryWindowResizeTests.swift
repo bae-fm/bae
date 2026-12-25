@@ -129,6 +129,16 @@ struct LibraryWindowResizeTests {
                 Array(run.calls("listView.setVisible").dropFirst(told))
                     == ["0, 14"]
             )
+            // The shorter grid draws the library's first row whole.
+            #expect(
+                run.recording.cardRows().map { $0.map(\.title) }
+                    == [
+                        [
+                            "Album 39", "Album 38", "Album 37", "Album 36",
+                            "Album 35",
+                        ]
+                    ]
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
