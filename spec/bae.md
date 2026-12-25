@@ -11713,23 +11713,20 @@ appearance, fonts, viewport and scale before counting. The harness sends
 pointer, keyboard, wheel and resize input through GPUI's test window and
 closes the test windows and their sessions at the end of each case.
 
-A GPUI real-library smoke test opens an empty fixture through the debug bridge
-with an in-memory keyring. The test waits for the window to show the empty
-library and reports the open library's core work count and
-undelivered live query count for diagnosis.
-Another starts bae on a computer with no library, creates one from the welcome
-under a typed name, waits until the new library's reads have answered, and
-checks that the person's button shows that name's initials. A third opens a
-fixture library of six albums, clicks Play on an album's page, and checks that
-the now playing bar names the album's track. That test counts no work.
-Its library plays to no sound device, so the test runs on a computer that has
-none.
+One GPUI real-library smoke test starts bae on a computer with no library, with
+an in-memory keyring, creates a library from the welcome under a typed name,
+waits until the new library's reads have answered, and checks that the person's
+button shows that name's initials. Another opens a fixture library of six
+albums, made through the debug bridge with an in-memory keyring, clicks Play on
+an album's page, and checks that the now playing bar names the album's track.
+That test counts no work. Its library plays to no sound device, so the test runs
+on a computer that has none.
 The album grid has its own real-library smoke test. The test opens a library of
 six albums that have no covers, with an in-memory keyring and motion off, waits
 until no read is unanswered, and checks that no cover is loading and that the
 grid shows the newest albums' titles. The test counts no work. Another test
 opens the same library, rates an album four stars from its page, and checks
-that the page shows the four stars. These five GPUI smoke tests are one test
+that the page shows the four stars. These four GPUI smoke tests are one test
 target, `test_smoke` of `bae-gpui-grid-test-support`, which CI counts as smoke
 tests.
 The launch test starts the app in a child process on the Linux display

@@ -2,7 +2,6 @@
 //! paints once the library has opened.
 
 mod create_library_smoke_tests;
-mod first_reads_smoke_tests;
 mod library_smoke_tests;
 
 use std::{

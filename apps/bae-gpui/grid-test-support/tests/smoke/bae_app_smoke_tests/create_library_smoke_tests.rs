@@ -60,7 +60,7 @@ async fn the_welcome_creates_a_library_and_the_app_opens_it(cx: &mut TestAppCont
     // The welcome shows until the new library opens.
     loop {
         let notified = root.next_notification(Duration::ZERO, cx);
-        if root.read_with(cx, |root, _| root.smoke_work_counts()).is_some() {
+        if root.read_with(cx, |root, _| root.smoke_first_reads_settled()).is_some() {
             break;
         }
         notified.await;

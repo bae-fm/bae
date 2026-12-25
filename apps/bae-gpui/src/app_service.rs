@@ -1,7 +1,5 @@
 use std::{cell::OnceCell, future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
-#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-use bae_gpui_bae_kit::AppHandle;
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError, restore_preference::GpuiRestorePreference, strings::Strings,
     theme::GpuiWindowTheme, BridgeCopyReset, BridgeError, BugReporter,
@@ -496,17 +494,6 @@ impl<H: DesktopServices> AppService<H> {
             }
             shared.await
         }
-    }
-}
-
-#[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-impl AppService<AppHandle> {
-    pub(super) fn work_counts(&self) -> (u64, u64) {
-        let handle = self.shared.handle();
-        (
-            bae_gpui_bae_kit::core_work_count(handle.clone()),
-            bae_gpui_bae_kit::undelivered_live_query_changes(handle.clone()),
-        )
     }
 }
 

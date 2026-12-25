@@ -2282,16 +2282,6 @@ reason = "These check how the Mac's shots render AppKit windows on a display of 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppSmokeTests/CreateLibrarySmokeTests.swift::theWelcomeCreatesALibraryAndTheAppOpensIt",
-]
-gpui = [
-    "apps/bae-gpui/grid-test-support/tests/smoke/bae_app_smoke_tests/create_library_smoke_tests.rs::the_welcome_creates_a_library_and_the_app_opens_it",
-    "apps/bae-gpui/grid-test-support/tests/smoke/bae_app_smoke_tests/first_reads_smoke_tests.rs::real_library_settles_with_its_first_reads",
-]
-reason = "The Mac's test opens an empty library, and the GPUI app also opens one that a fixture created."
-
-[[pair]]
-mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::commandClickPicksACard",
 ]
 gpui = [

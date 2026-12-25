@@ -325,11 +325,6 @@ impl RootView {
     }
 
     #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-    pub fn smoke_work_counts(&self) -> Option<(u64, u64)> {
-        self.lifecycle.service.as_ref().map(|service| service.work_counts())
-    }
-
-    #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
     pub fn smoke_first_reads_settled(
         &self,
     ) -> Option<impl std::future::Future<Output = ()> + use<>> {

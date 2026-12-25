@@ -152,7 +152,7 @@ pub use bae_bridge_shared::{
 };
 
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
-pub use bae_bridge::{core_work_count, init_app_on_fixture, undelivered_live_query_changes};
+pub use bae_bridge::init_app_on_fixture;
 
 pub use bae_bridge::BridgeListRows;
 pub use bae_bridge_albums::{
