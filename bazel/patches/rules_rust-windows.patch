@@ -1,8 +1,11 @@
 The GPUI check targets Windows GNU. The crate universe needs separate
 settings for GNU and MSVC on x86_64 because their OS and CPU match.
-The binary's build_metadata action needs its dependencies'
-metadata instead of their object code, as the library actions do. Give the
-binary metadata action its own inputs and omit the link request.
+An action that does not link reads its dependencies' metadata, as the
+library actions do: the metadata step of a program, Clippy, the typed lints
+and the macro expansion. collect_inputs gives such an action the metadata
+files, and construct_arguments names them for an action that emits metadata
+and no link. The metadata step of a program also gets its own inputs and
+omits the link request.
 
 diff --git a/rust/platform/platform.bzl b/rust/platform/platform.bzl
 --- a/rust/platform/platform.bzl
@@ -29,34 +32,25 @@ diff --git a/rust/platform/platform.bzl b/rust/platform/platform.bzl
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl
-@@ -750,7 +750,8 @@
-         experimental_use_cc_common_link = False,
-         include_linker_inputs = False,
-         include_link_flags = True,
--        links = None):
-+        links = None,
-+        metadata_only = False):
-     """Gather's the inputs and required input information for a rustc action
-
-     Args:
-@@ -774,6 +775,7 @@
+@@ -774,7 +774,7 @@
              rust binaries.
          include_linker_inputs (bool, optional): Whether to include linker inputs in transitive dependencies.
          include_link_flags (bool, optional): Whether to include flags like `-l` that instruct the linker to search for a library.
-+        metadata_only (bool, optional): Use dependency metadata for a binary check.
-         links (bool, optional): Whether the action links. An action that does not link gets neither the C toolchain's linker files and runtime libraries nor the transitive build scripts' out dirs and compile data, which only a link reads. Defaults to true unless the crate type is lib or rlib and `include_linker_inputs` is false.
+-        links (bool, optional): Whether the action links. An action that does not link gets neither the C toolchain's linker files and runtime libraries nor the transitive build scripts' out dirs and compile data, which only a link reads. Defaults to true unless the crate type is lib or rlib and `include_linker_inputs` is false.
++        links (bool, optional): Whether the action links. An action that does not link gets neither the C toolchain's linker files and runtime libraries nor the transitive build scripts' out dirs and compile data, which only a link reads. It also reads its dependencies' metadata in place of their libraries, unless `force_depend_on_objects` is true. Defaults to true unless the crate type is lib or rlib and `include_linker_inputs` is false.
 
      Returns:
-@@ -831,7 +833,7 @@
+         tuple: A tuple: A tuple of the following items:
+@@ -831,7 +831,7 @@
      linkstamp_outs = []
 
      transitive_crate_outputs = dep_info.transitive_crate_outputs
 -    if _depend_on_metadata(crate_info, force_depend_on_objects):
-+    if metadata_only or _depend_on_metadata(crate_info, force_depend_on_objects):
++    if (not links and not force_depend_on_objects) or _depend_on_metadata(crate_info, force_depend_on_objects):
          transitive_crate_outputs = dep_info.transitive_metadata_outputs
 
      nolinkstamp_compile_direct_inputs = []
-@@ -1158,7 +1160,9 @@
+@@ -1158,7 +1158,9 @@
      for build_env_file in build_env_files:
          process_wrapper_flags.add("--env-file", build_env_file)
 
@@ -67,16 +61,17 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
      if bin_link_flags:
          process_wrapper_flags.add("--bin-arg-file", bin_link_flags)
          process_wrapper_flags.add("--cargo-bin-name", getattr(attr, "cargo_bin_name", "") or ctx.label.name)
-@@ -1490,7 +1494,7 @@
+@@ -1490,7 +1492,8 @@
          if crate_info.type == "dylib" and toolchain.target_os in ["macos", "darwin"]:
              rustc_flags.add("--codegen=link-arg=-Wl,-install_name,@rpath/" + crate_info.output.basename)
 
 -    use_metadata = _depend_on_metadata(crate_info, force_depend_on_objects)
-+    use_metadata = (build_metadata and crate_info.type == "bin") or _depend_on_metadata(crate_info, force_depend_on_objects)
++    emits_metadata_without_linking = "metadata" in emit and "link" not in emit
++    use_metadata = (emits_metadata_without_linking and not force_depend_on_objects) or _depend_on_metadata(crate_info, force_depend_on_objects)
 
      # These always need to be added, even if not linking this crate.
      add_crate_link_flags(rustc_flags, dep_info, force_all_deps_direct, use_metadata)
-@@ -1667,6 +1671,16 @@
+@@ -1667,6 +1670,16 @@
      all_args = [process_wrapper_flags, rustc_path, rustc_flags]
      if rust_flags_args != None:
          all_args.append(rust_flags_args)
@@ -93,7 +88,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
 
      # Path mapping must be disabled whenever any input string carries a
      # `$(location ...)` / `$(execpath ...)` macro: location expansion
-@@ -1933,7 +1947,7 @@
+@@ -1933,7 +1946,7 @@
      profiling_dir, profiling_flags = setup_zself_profile(ctx, crate_info)
      rust_flags = rust_flags + profiling_flags
 
@@ -102,16 +97,16 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
          ctx = ctx,
          file = ctx.file,
          files = ctx.files,
-@@ -1948,6 +1962,8 @@
-         stamp = stamp,
+@@ -1949,6 +1962,8 @@
          experimental_use_cc_common_link = experimental_use_cc_common_link,
      )
-+
-+    compile_inputs, out_dir, build_env_files, build_flags_files, linkstamp_outs, ambiguous_libs = collect_inputs(**input_args)
 
++    compile_inputs, out_dir, build_env_files, build_flags_files, linkstamp_outs, ambiguous_libs = collect_inputs(**input_args)
++
      # The types of rustc outputs to emit.
      # If we build metadata, we need to keep the command line of the two invocations
-@@ -2054,6 +2070,14 @@
+     # (rlib and rmeta) as similar as possible, otherwise rustc rejects the rmeta as
+@@ -2054,6 +2069,13 @@
 
      args_metadata = None
      if build_metadata:
@@ -120,13 +115,12 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
 +            metadata_inputs, _, _, build_flags_files, _, _ = collect_inputs(
 +                links = False,
 +                include_link_flags = False,
-+                metadata_only = True,
 +                **input_args
 +            )
          args_metadata, _ = construct_arguments(
              ctx = ctx,
              attr = attr,
-@@ -2061,7 +2085,7 @@
+@@ -2061,7 +2083,7 @@
              toolchain = toolchain,
              tool_file = toolchain.rustc,
              cc_toolchain = cc_toolchain,
@@ -135,7 +129,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
              feature_configuration = feature_configuration,
              crate_info = crate_info,
              dep_info = dep_info,
-@@ -2152,7 +2176,7 @@
+@@ -2152,7 +2174,7 @@
          if args_metadata:
              ctx.actions.run(
                  executable = ctx.executable._process_wrapper,
@@ -144,7 +138,7 @@ diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
                  outputs = [build_metadata] + [x for x in [rustc_rmeta_output] if x],
                  env = env,
                  arguments = args_metadata.all,
-@@ -2306,6 +2330,8 @@
+@@ -2306,6 +2328,8 @@
      runfiles = ctx.runfiles(
          files = getattr(ctx.files, "data", []) +
                  ([] if experimental_use_coverage_metadata_files else coverage_runfiles) +
@@ -235,3 +229,14 @@ diff --git a/cargo/private/cargo_build_script.bzl b/cargo/private/cargo_build_sc
          retain_list = ctx.attr._cargo_manifest_dir_filename_suffixes_to_retain[BuildSettingInfo].value,
      )
      manifest_dir = "{}/{}/{}".format(runfiles_dir.path, workspace_name, ctx.label.package)
+diff --git a/rust/private/unpretty.bzl b/rust/private/unpretty.bzl
+--- a/rust/private/unpretty.bzl
++++ b/rust/private/unpretty.bzl
+@@ -161,6 +161,7 @@
+         dep_info,
+         build_info,
+         lint_files,
++        links = False,
+     )
+
+     output_groups = {}
