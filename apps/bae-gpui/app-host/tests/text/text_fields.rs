@@ -321,11 +321,31 @@ async fn shows_an_error_line_unchanged(_cx: &mut TestAppContext) {
     }
 }
 
-#[test]
-fn name_reads_in_its_font_and_accent() {
-    let token = GpuiToken::new("Artist");
-    assert_eq!(token.name_in(0..6), Some("Artist"));
-    assert!(GpuiThemeTextStyle::BODY.font().family.starts_with("Inter"));
+struct NamedToken(GpuiTheme);
+
+impl Render for NamedToken {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        div().child(GpuiToken::new("Artist").element(self.0, GpuiThemeTextStyle::BODY, cx))
+    }
+}
+
+#[gpui::test]
+async fn name_reads_in_its_font_and_accent(_cx: &mut TestAppContext) {
+    assert_eq!(GpuiToken::new("Artist").name_in(0..6), Some("Artist"));
+    // Not the app's standard accent, so a token that ignores its theme's accent fails.
+    let theme = dark_theme(AccentChoice::Mint);
+    let mut token = ComponentWindow::open(move |_, _| NamedToken(theme)).await;
+    let painted = token.input.painted_semantics();
+    let (said, _) = painted
+        .iter()
+        .find(|(said, _)| said.label.as_deref() == Some("Artist"))
+        .expect("the window paints the name");
+    let text = said.text.as_ref().expect("the name is a text");
+    assert_eq!(text.font(), GpuiThemeTextStyle::BODY.font());
+    assert_eq!(text.font_size, GpuiThemeTextStyle::BODY.size.into());
+    assert_eq!(text.color, theme.accent().into());
+    token.finish();
 }
 
 #[test]

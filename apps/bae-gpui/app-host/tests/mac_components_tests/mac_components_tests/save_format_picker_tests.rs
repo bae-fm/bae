@@ -109,6 +109,7 @@ async fn an_added_format_waits_for_its_row(_cx: &mut TestAppContext) {
         .detach();
     saving.stage.app.settle().unwrap();
     assert_eq!(saving.chosen(&picker).0, "c");
+    assert_eq!(painted(&mut saving), ["Car"]);
     saving.finish();
 }
 
