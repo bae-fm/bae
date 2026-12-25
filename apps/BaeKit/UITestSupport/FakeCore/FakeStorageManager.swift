@@ -5,7 +5,7 @@
 
     /// What core answers the desktop Storage Manager: the releases its list
     /// shows, what its inspector shows for each release and what its upload
-    /// queue holds. Its download and export queues hold no file.
+    /// queue holds. Its export queue holds no file.
     public struct FakeStorageFixture: Sendable {
         let rows: [BridgeStorageRow]
         /// The upload queue's value; `nil` while the queue holds no file.
@@ -46,6 +46,15 @@
         private let uploadQueueReads = CallLog<FakeStorageUploadQueueRead>()
         /// The upload queue's value now.
         private let currentUploadQueue: Recorded<BridgeUploadQueueRun?>
+        private let downloadQueueReads = CallLog<FakeStorageDownloadQueueRead>()
+        /// The download queue's value now.
+        private let currentDownloadQueue = Recorded<BridgeReleaseQueueRun?>(
+            nil
+        )
+        /// Each count read of the list, with what it counts.
+        private let countReads = CallLog<CountRead>()
+        /// What the list's count reads fail with, when a test sets it.
+        private let countFailure = Recorded<BridgeError?>(nil)
         #if os(macOS)
             private let inspectorReads = CallLog<FakeStorageInspectorRead>()
             /// The inspector values that have changed since the fixture.
@@ -81,11 +90,37 @@
             filter: BridgeStorageFilter,
             search: String
         ) -> FakeTransfersListCount {
-            FakeTransfersListCount(
+            let read = FakeTransfersListCount(
                 line: line,
                 arguments: .of("storage \(filter) \(search)"),
-                count: countValue(filter, search)
+                answer: countAnswer(filter, search)
             )
+            countReads.record(
+                CountRead(read: read, filter: filter, search: search)
+            )
+            return read
+        }
+
+        /// The list's count reads fail with `failure`, or answer the count
+        /// again where it is nil. An open read answers so only from the next
+        /// `changeList`.
+        func failListCount(_ failure: BridgeError?) {
+            countFailure.change { $0 = failure }
+        }
+
+        /// A write to the library: each count read of the list answers again.
+        func changeList() {
+            for counted in countReads.all {
+                counted.read.owe(countAnswer(counted.filter, counted.search))
+            }
+        }
+
+        private func countAnswer(
+            _ filter: BridgeStorageFilter,
+            _ search: String
+        ) -> Result<BridgeTransfersListCount, any Error> {
+            if let failure = countFailure.value { return .failure(failure) }
+            return .success(countValue(filter, search))
         }
 
         private func countValue(
@@ -258,6 +293,9 @@
             )
         }
 
+    }
+
+    extension FakeStorageManager {
         // MARK: The queues
 
         func uploadQueue() -> FakeStorageUploadQueueRead {
@@ -278,8 +316,21 @@
         #endif
 
         func downloadQueue() -> FakeStorageDownloadQueueRead {
-            FakeStorageDownloadQueueRead(line: line)
+            let read = FakeStorageDownloadQueueRead(
+                line: line,
+                value: currentDownloadQueue.value
+            )
+            downloadQueueReads.record(read)
+            return read
         }
+
+        #if os(macOS)
+            /// Core's download queue changes to `queue`.
+            func deliverDownloadQueue(_ queue: BridgeReleaseQueueRun?) {
+                currentDownloadQueue.change { $0 = queue }
+                for read in downloadQueueReads.all { read.changed(to: queue) }
+            }
+        #endif
 
         func outputQueue() -> FakeStorageOutputQueueRead {
             FakeStorageOutputQueueRead(line: line)
@@ -311,6 +362,13 @@
                 FakeStorageFileRead(line: line, files: fixture.files)
             }
         #endif
+    }
+
+    /// A count read of the list, with the filter and search text it counts.
+    private struct CountRead: Sendable {
+        let read: FakeTransfersListCount
+        let filter: BridgeStorageFilter
+        let search: String
     }
 
     extension FakeStorageManager {
@@ -480,20 +538,25 @@
     {
         private let values: PullQueue<BridgeReleaseQueueRun?>
 
-        /// Answers that the queue holds no file.
-        init(line: OwedAnswers) {
+        /// Answers `value`, the queue while it holds a file, and then each
+        /// value the queue changes to.
+        init(line: OwedAnswers, value: BridgeReleaseQueueRun?) {
             values = PullQueue(
                 line: line,
                 name: "StorageDownloadQueueSubscription",
                 arguments: .nothing,
                 owesFirstAnswer: true
             )
-            values.owe(nil)
+            values.owe(value)
             super.init(noHandle: StorageDownloadQueueSubscription.NoHandle())
         }
 
         required init(unsafeFromHandle handle: UInt64) {
-            preconditionFailure("a fake read is made by init(line:)")
+            preconditionFailure("a fake read is made by init(line:value:)")
+        }
+
+        func changed(to value: BridgeReleaseQueueRun?) {
+            values.owe(value)
         }
 
         override func next() async throws -> BridgeReleaseQueueRun? {

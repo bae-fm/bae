@@ -86,6 +86,29 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case exportReleases
     /// Edit formats… in the save panel opens Settings at Save as.
     case editSaveFormats
+    /// Cloud in the toolbar, whose read fails, opens the error alert over
+    /// the rows.
+    case showCloudReleasesThatCannotBeRead
+    /// A write whose read of the list fails opens the error alert.
+    case reportFailedListRead
+    /// Retry in the place of a list that could not be read reads it again.
+    case retryFailedList
+    /// A download starts, and the footer shows its queue.
+    case startDownload
+    /// A step of the scroll wheel over the list.
+    case scrollList
+    /// A release's upload goes on, and its chip fills.
+    case advanceUpload
+    /// A double-click on the edge after a heading fits its column.
+    case fitColumn
+    /// A choice in the headings' menu hides its column.
+    case hideColumn
+    /// The footer takes a new upload rate.
+    case showUploadRate
+    /// The footer takes the upload queue's new hold.
+    case holdUploads
+    /// Pause in the footer, which core refuses, opens the error alert.
+    case refusePause
 }
 
 extension WorkBudgets {
@@ -132,6 +155,12 @@ extension WorkBudgets {
             reason:
                 "the window lays out as the heading shows the sort, and again as the sorted list and its count answer"
         ),
+        TurnException(
+            interaction: .storageManager(.retryFailedList),
+            turns: 4,
+            reason:
+                "the window lays out as the button takes the press, as the table takes the notice's place, and again as the rows and the count answer"
+        ),
     ]
 
     static let storageManagerExceptions: [[Exception]] =
@@ -168,6 +197,26 @@ extension WorkBudgets {
                             "StorageReleaseList": [.body: 2],
                         ]
                     )
+                ]
+            ),
+            exceptions(
+                of: .storageManager(.retryFailedList),
+                [
+                    (
+                        "the list runs as the table takes the notice's place and as its count answers, which builds the table anew",
+                        [
+                            "StorageReleaseList": [.body: 2],
+                            "StorageListTable": [.body: 2],
+                        ]
+                    ),
+                    (
+                        "the footer shows no summary until the count answers",
+                        ["MacStorageFooter": [.body: 2]]
+                    ),
+                    (
+                        "each of the four rows' seven cells draws its placeholder until the list's rows answer",
+                        ["StorageListCell": [.body: 56]]
+                    ),
                 ]
             ),
             exceptions(

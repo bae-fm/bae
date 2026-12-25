@@ -52,6 +52,10 @@
             Recorded<FakeTransfersFastValueStream?>(nil)
         public let pinFileShares = Recorded<FakeTransfersFastValueStream?>(nil)
         public let movingReleases = Recorded<FakeTransfersFastValueStream?>(nil)
+        /// The streams the app last opened of each release's upload and of all
+        /// the files being sent together, which a test feeds.
+        public let outboxReleases = Recorded<FakeTransfersFastValueStream?>(nil)
+        public let outboxTotal = Recorded<FakeTransfersFastValueStream?>(nil)
         public let movingFiles = Recorded<FakeTransfersFastValueStream?>(nil)
         #if os(macOS)
             /// What saving a track fails with, when a test sets it.
@@ -189,7 +193,7 @@
                     let read = FakeTransfersListCount(
                         line: line,
                         arguments: .of("\(list)"),
-                        count: rows.countValue
+                        answer: .success(rows.countValue)
                     )
                     state.listCountReaders.append(read)
                     return read
@@ -198,7 +202,7 @@
                 return FakeTransfersListCount(
                     line: line,
                     arguments: .of("\(list)"),
-                    count: releaseRows(filter).countValue
+                    answer: .success(releaseRows(filter).countValue)
                 )
             case .storage(_, let filter, let search):
                 return storage.listCount(filter: filter, search: search)
@@ -443,6 +447,26 @@
                 storage.deliverUploadQueue(queue)
             }
 
+            /// Core's Storage download queue changes to `queue`.
+            public func deliverStorageDownloadQueue(
+                _ queue: BridgeReleaseQueueRun?
+            ) {
+                storage.deliverDownloadQueue(queue)
+            }
+
+            /// Fails the Storage list's count reads with `failure`, or has
+            /// them answer again where it is nil. An open read answers so only
+            /// from the next `changeStorageList`.
+            public func failStorageListCount(_ failure: BridgeError?) {
+                storage.failListCount(failure)
+            }
+
+            /// A write to the library: each count read of the Storage list
+            /// answers again.
+            public func changeStorageList() {
+                storage.changeList()
+            }
+
             public override func subscribeStorageFile()
                 -> StorageFileSubscription
             {
@@ -536,8 +560,8 @@
 
         public override func feedOutboxTransfers() -> BridgeOutboxFeeds {
             .streams(
-                releases: FakeTransfersFastValueStream(line: line),
-                total: FakeTransfersFastValueStream(line: line)
+                releases: stream(into: outboxReleases),
+                total: stream(into: outboxTotal)
             )
         }
     }

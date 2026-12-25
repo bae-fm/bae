@@ -90,7 +90,7 @@
         init(
             line: OwedAnswers,
             arguments: ReadArguments,
-            count: BridgeTransfersListCount
+            answer: Result<BridgeTransfersListCount, any Error>
         ) {
             values = PullQueue(
                 line: line,
@@ -98,7 +98,7 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            values.owe(count)
+            values.owe(answer)
             super.init(noHandle: TransfersListCountSubscription.NoHandle())
         }
 
@@ -107,6 +107,9 @@
         }
 
         func owe(_ count: BridgeTransfersListCount) { values.owe(count) }
+        func owe(_ answer: Result<BridgeTransfersListCount, any Error>) {
+            values.owe(answer)
+        }
         override func next() async throws -> BridgeTransfersListCount {
             try await values.next()
         }

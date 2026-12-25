@@ -1170,6 +1170,12 @@ reason = "Core Animation moves the Mac's Activity bars between values, and GPUI 
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
+]
+reason = "The Mac's footer has no line for a failed count: it shows the list's count once core answers it, a first read that fails shows in the list's place with Retry, and a later one opens the window's error alert."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_a_heading_moves_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::dragging_an_edge_resizes_its_column",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_table_names_its_headings_and_selected_row",
@@ -3891,6 +3897,15 @@ reason = "The GPUI app checks the alert over the Settings window in a test of it
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+UploadQueue.swift::footerNamesItsPartsAndPauses",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::footer_names_its_parts_and_tabs_through_the_pauses",
+]
+reason = "Whether Tab reaches a button on the Mac follows the Keyboard navigation setting of the person's system, so the Mac test reads the footer's names and presses no Tab."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+UploadQueue.swift::pausesUploads",
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerActionTests+UploadQueue.swift::resumesUploads",
 ]
@@ -4802,20 +4817,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_activity_tests.rs::uploading_line_and_bar_deliver_independently",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs::a_failed_settings_read_is_heard_and_keeps_the_last_value",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/sync_status_store_tests.rs::the_upload_pause_and_download_pause_reach_their_stores",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_failed_count_shows_in_its_place",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_new_rate_renders_one_leaf_and_a_changed_queue_one_row",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::a_refused_pause_reaches_the_handler_for_errors",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::footer_names_its_parts_and_tabs_through_the_pauses",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_footer_tests.rs::uploads_held_by_a_stopped_sync_read_paused_and_offer_pause",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::double_clicking_an_edge_fits_its_column",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_column_tests.rs::the_headings_menu_hides_a_column",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_later_read_that_fails_is_reported_and_keeps_the_rows",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_live_read_that_fails_again_is_reported_again",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::an_arrow_steps_from_where_a_sort_put_the_picked_row",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::footer_queue_row_reads_no_list",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::one_scroll_step_sends_one_range",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::pushed_progress_draws_once_and_reads_no_list",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::retries_a_list_whose_first_read_failed",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_click_on_the_selected_release_ends_the_range_on_its_way",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_arrow_moves_one_release_for_each_answered_read",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_held_shift_arrow_extends_one_release_for_each_answered_read",

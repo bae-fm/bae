@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import FakeCore
 import Foundation
+import ScratchDefaults
 import SwiftUI
 import Testing
 
@@ -106,6 +107,22 @@ enum StorageManagerFixture {
         )
     }
 
+    /// A read the database is too busy to answer, which a retry can get past.
+    static let busy = BridgeError.Diagnostic(
+        category: .databaseBusy,
+        detail: "The library file is busy."
+    )
+    /// What the app says of `busy`, in a notice and in an alert.
+    static let busyWords = "Something went wrong reading your library"
+    /// A release on this Mac whose files are being sent to the cloud.
+    static let sending = row(
+        1,
+        .uploading(step: .sending),
+        actions: [],
+        files: 2,
+        size: 30_000_000
+    )
+
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
 
@@ -123,6 +140,33 @@ enum StorageManagerFixture {
         openSettings: @escaping @MainActor (SettingsPage) -> Void = { _ in },
         _ body: (HarnessWindow, StorageTable) async throws -> Void
     ) async throws {
+        try await openWindow(
+            rows: rows,
+            uploadQueue: uploadQueue,
+            inspectorPresented: inspectorPresented,
+            files: files,
+            openSettings: openSettings
+        ) { run in
+            try await run.settled("the table to show the releases") {
+                try table(in: run).numberOfRows == rows.count
+            }
+            try await body(run, try table(in: run))
+        }
+    }
+
+    /// `open`, running `body` once the window has settled, whether or not
+    /// the list could be read: the list's count reads fail with
+    /// `listCountFailure` when the test gives one. The window keeps the
+    /// table's columns in a store of its own.
+    static func openWindow(
+        rows: [BridgeStorageRow] = rows,
+        uploadQueue: BridgeUploadQueueRun? = nil,
+        inspectorPresented: Bool = true,
+        files: [String: [BridgeFile]] = [:],
+        openSettings: @escaping @MainActor (SettingsPage) -> Void = { _ in },
+        listCountFailure: BridgeError? = nil,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
         var storage = FakeStorageFixture(
             rows: rows,
             inspectors: Dictionary(
@@ -139,6 +183,8 @@ enum StorageManagerFixture {
             albumRows: [],
             transfers: FakeTransfers.Fixture(storage: storage)
         )
+        handle.fakeTransfers.failStorageListCount(listCountFailure)
+        let columnLayout = ScratchDefaults()
         try await HarnessWindow.open(
             handle: handle,
             bridging: StorageManagerWindowFrame.bridging,
@@ -151,13 +197,9 @@ enum StorageManagerFixture {
                     inspectorPresented: inspectorPresented,
                     openSettings: openSettings
                 )
+                .defaultAppStorage(columnLayout)
             },
-            { run in
-                try await run.settled("the table to show the releases") {
-                    try table(in: run).numberOfRows == rows.count
-                }
-                try await body(run, try table(in: run))
-            }
+            body
         )
     }
 
@@ -182,40 +224,6 @@ enum StorageManagerFixture {
                 )
                 .errorAlert(uiStore, in: .storageManager)
         }
-    }
-
-    static func table(in run: HarnessWindow) throws -> StorageTable {
-        let content = try #require(run.window.contentView)
-        return try #require(content.firstDescendant(ofType: StorageTable.self))
-    }
-
-    /// The toolbar's Filter field, the window's one editable text field.
-    static func filterField(in run: HarnessWindow) throws -> NSTextField {
-        let frame = try #require(run.window.contentView?.superview)
-        return try #require(
-            SnapshotTestSupport.descendants(of: frame)
-                .compactMap { $0 as? NSTextField }
-                .first { $0.isEditable },
-            "the Storage manager's toolbar has no Filter field"
-        )
-    }
-
-    /// The album titles the table's rows show, from top to bottom.
-    static func shownTitles(in run: HarnessWindow) throws -> [String] {
-        let titles = Set(rows.map(\.album.title))
-        return try run.texts()
-            .filter { titles.contains($0.text) }
-            .sorted { $0.frame.minY < $1.frame.minY }
-            .map(\.text)
-    }
-
-    /// Clicks the heading of the column titled `title`.
-    static func clickHeading(_ title: String, of table: StorageTable) throws {
-        let index = try #require(
-            table.tableColumns.firstIndex { $0.title == title },
-            "the table has no column titled \(title)"
-        )
-        try HostedInput.click(headingOf: index, in: table)
     }
 
     private static func inspector(
@@ -269,5 +277,42 @@ enum StorageManagerFixture {
             fileCount: files,
             totalSize: size
         )
+    }
+}
+
+/// What the window shows, and the clicks on it.
+extension StorageManagerFixture {
+    static func table(in run: HarnessWindow) throws -> StorageTable {
+        let content = try #require(run.window.contentView)
+        return try #require(content.firstDescendant(ofType: StorageTable.self))
+    }
+
+    /// The toolbar's Filter field, the window's one editable text field.
+    static func filterField(in run: HarnessWindow) throws -> NSTextField {
+        let frame = try #require(run.window.contentView?.superview)
+        return try #require(
+            SnapshotTestSupport.descendants(of: frame)
+                .compactMap { $0 as? NSTextField }
+                .first { $0.isEditable },
+            "the Storage manager's toolbar has no Filter field"
+        )
+    }
+
+    /// The album titles the table's rows show, from top to bottom.
+    static func shownTitles(in run: HarnessWindow) throws -> [String] {
+        let titles = Set(rows.map(\.album.title))
+        return try run.texts()
+            .filter { titles.contains($0.text) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+            .map(\.text)
+    }
+
+    /// Clicks the heading of the column titled `title`.
+    static func clickHeading(_ title: String, of table: StorageTable) throws {
+        let index = try #require(
+            table.tableColumns.firstIndex { $0.title == title },
+            "the table has no column titled \(title)"
+        )
+        try HostedInput.click(headingOf: index, in: table)
     }
 }

@@ -6,6 +6,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeWorkBudgets
 
 @MainActor
 @Suite("Storage manager layout")
@@ -208,6 +209,81 @@ extension StorageManagerLayoutTests {
                     return nil
                 }
             #expect(titles.contains(String(localized: "Inspect")))
+        }
+    }
+}
+
+extension StorageManagerLayoutTests {
+    @Test("double-clicking the edge after a heading fits its column")
+    func doubleClickingAnEdgeFitsItsColumn() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            _ in
+            try await run.withKeyFocus {
+                let index = try #require(
+                    table.tableColumns.firstIndex { $0.title == "Artist" }
+                )
+                let column = table.tableColumns[index]
+                let before = column.width
+                let header = try #require(table.headerView)
+                let rect = header.headerRect(ofColumn: index)
+                let edge = header.convert(
+                    NSPoint(x: rect.maxX, y: rect.midY),
+                    to: nil
+                )
+                let over = try await run.overBudget(
+                    .storageManager(.fitColumn),
+                    settling: "the column to narrow",
+                    until: { column.width < before }
+                ) {
+                    try HostedInput.doubleClick(at: edge, in: run.window)
+                }
+                let artists = try run.texts()
+                    .filter { $0.text.hasPrefix("Artist 0") }
+                #expect(artists.count == 4)
+                #expect(artists.allSatisfy { $0.frame.width < column.width })
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("a choice in the headings' menu hides its column")
+    func theHeadingsMenuHidesAColumn() async throws {
+        try await withManager(size: NSSize(width: 1_440, height: 900)) {
+            run,
+            table,
+            _ in
+            try await run.withKeyFocus {
+                let column = try #require(
+                    table.tableColumns.first { $0.title == "Media" }
+                )
+                let header = try #require(table.headerView)
+                let rect = header.headerRect(
+                    ofColumn: table.column(
+                        withIdentifier: column.identifier
+                    )
+                )
+                let point = header.convert(
+                    NSPoint(x: rect.midX, y: rect.midY),
+                    to: nil
+                )
+                try run.rightClick(
+                    at: CGPoint(
+                        x: point.x,
+                        y: run.window.frame.height - point.y
+                    )
+                )
+                let over = try await run.overBudget(
+                    .storageManager(.hideColumn),
+                    settling: "the column to hide",
+                    until: { column.isHidden }
+                ) {
+                    try await run.chooseInMenu("Media")
+                }
+                #expect(try !run.lists("Media"))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
         }
     }
 }

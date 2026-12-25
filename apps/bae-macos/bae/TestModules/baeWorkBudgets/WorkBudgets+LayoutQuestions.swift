@@ -346,6 +346,29 @@ extension WorkBudgets {
         .storageManager(.showCloudReleases): 998,
         // Three repeats give 1894 each time for the four rows on screen.
         .storageManager(.sortBySize): 1894,
+        // The rows stay, and the alert is a window of its own.
+        .storageManager(.showCloudReleasesThatCannotBeRead): 0,
+        .storageManager(.reportFailedListRead): 0,
+        // The table takes the notice's place, and its four rows answer as
+        // their cells are made.
+        .storageManager(.retryFailedList): 1168,
+        // The footer lays out the download queue's part.
+        .storageManager(.startDownload): 48,
+        // The two rows the step brings into view answer as their cells are made.
+        .storageManager(.scrollList): 782,
+        // The chip's native fill takes the upload's progress.
+        .storageManager(.advanceUpload): 0,
+        // The cells of the narrowed column and of the release column, which
+        // takes its width, answer again.
+        .storageManager(.fitColumn): 32,
+        // The release column takes the hidden column's width.
+        .storageManager(.hideColumn): 56,
+        // The footer's native label takes the new rate.
+        .storageManager(.showUploadRate): 0,
+        // The footer draws the upload queue's hold in place of its rate.
+        .storageManager(.holdUploads): 33,
+        // The alert is a window of its own.
+        .storageManager(.refusePause): 0,
         // Three repeats of the case give 478, 478 and 482.
         .welcomeCode(.acknowledgeEndedInvite): 482,
         // Three repeats of the case give this count each time.

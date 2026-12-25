@@ -15,6 +15,8 @@
         public let reconnectError = Recorded<BridgeError?>(nil)
         /// What a retry of the failed uploads fails with, when a test sets it.
         public let retryOutboxError = Recorded<BridgeError?>(nil)
+        /// What a pause or resume of uploads fails with, when a test sets it.
+        public let setSyncPausedError = Recorded<BridgeError?>(nil)
         /// The notice of the copy reset core decides, none when nothing was
         /// unsent.
         public let copyResetNotice = Recorded<BridgeCopyResetNotice?>(nil)
@@ -223,6 +225,7 @@
 
         public override func setSyncPaused(paused: Bool) async throws {
             try await line.write("setSyncPaused", "\(paused)") {
+                if let error = setSyncPausedError.value { throw error }
                 uploadsPaused.value?.values.owe(paused)
             }
         }
