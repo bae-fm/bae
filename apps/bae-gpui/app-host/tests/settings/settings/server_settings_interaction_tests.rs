@@ -558,6 +558,63 @@ async fn submitting_subsonic_port_shows_the_new_port(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
+/// A library whose Subsonic server is set to port 8080.
+fn subsonic_at_8080() -> FakeLibrary {
+    let mut library = FakeLibrary::new("library-1");
+    library.config.as_mut().expect("the fake library has a config").subsonic.port = 8080;
+    library
+}
+
+#[gpui::test]
+async fn a_port_with_leading_zeros_is_the_number_it_writes(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(subsonic_at_8080()).await;
+    activate(&mut settings);
+
+    type_into(&mut settings, "settings-subsonic-port", "08080");
+    settings.window.shortcut("tab");
+    settings.app.settle().expect("the field is left");
+    assert!(settings.writes("set_subsonic_port").is_empty());
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8080");
+
+    type_into(&mut settings, "settings-subsonic-port", "08081");
+    settings.window.shortcut("tab");
+    settings.app.settle().expect("the port is saved");
+    assert_eq!(settings.writes("set_subsonic_port"), ["8081"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8081");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_pause_in_a_port_keeps_its_zeros_on_screen(_cx: &mut TestAppContext) {
+    let mut settings = open_subsonic(subsonic_at_8080()).await;
+    activate(&mut settings);
+
+    type_into(&mut settings, "settings-subsonic-port", "080");
+    settings.app.cx.executor().advance_clock(CommittedTextField::DELAY);
+    settings.app.settle().expect("the pause saves the port");
+    assert_eq!(settings.writes("set_subsonic_port"), ["80"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "080");
+
+    settings.window.shortcut("tab");
+    settings.app.settle().expect("the field is left");
+    assert_eq!(settings.writes("set_subsonic_port"), ["80"]);
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "80");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn saving_a_port_with_leading_zeros_shows_its_number(_cx: &mut TestAppContext) {
+    let mut library = serving();
+    library.config.as_mut().expect("the fake library has a config").mcp.port = 8080;
+    let mut settings = open_automation(library).await;
+
+    type_port(&mut settings, "08080");
+    settings.window.shortcut("enter");
+    settings.app.settle().expect("the save returns");
+    assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8080");
+    settings.finish();
+}
+
 #[gpui::test]
 async fn submitting_username_shows_the_new_name(_cx: &mut TestAppContext) {
     let mut settings = open_subsonic(FakeLibrary::new("library-1")).await;

@@ -181,7 +181,11 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
     /// Saves `enabled` with the typed port, or says why the port can't be saved.
     fn save_typed(&mut self, enabled: bool, window: &mut Window, cx: &mut Context<Self>) {
         match self.port.read(cx).text().parse::<u16>() {
-            Ok(port) if port > 0 => self.save(enabled, port, window, cx),
+            Ok(port) if port > 0 => {
+                // The field shows the number that the save writes.
+                self.port.update(cx, |field, cx| field.set_text(port.to_string(), window, cx));
+                self.save(enabled, port, window, cx)
+            }
             _ => {
                 let strings = self.parts.strings.read(cx);
                 let cause = text!(strings, Localizable, "Enter a port from 1 to 65535.");

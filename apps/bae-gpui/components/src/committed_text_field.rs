@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased
 use bae_gpui_bae_kit::{
     diagnostics::debug_answered_field_gone, strings::Strings, theme::GpuiWindowTheme,
 };
-use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
+use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
 use bae_gpui_services::{
     commit_fields::{FieldNotStored, Stored},
     serial_commands::SerialCommands,
@@ -26,6 +26,8 @@ struct SentWrite {
 /// The editable draft and the writes that have been sent for it.
 pub struct CommittedTextField {
     editor: Entity<TextEditor>,
+    /// Whether the field takes digits alone, so that its text writes a number.
+    digits: bool,
     stored: String,
     sent: String,
     edited: bool,
@@ -81,6 +83,7 @@ impl CommittedTextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let digits = matches!(options.input, InputKind::Digits(_));
         let editor = BoxedField::editor(options, stored.clone(), strings, theme, window, cx);
         editor.update(cx, |editor, _| editor.set_submit_handler());
         let edits = cx.subscribe_in(&editor, window, |field, _, event, window, cx| match event {
@@ -92,6 +95,7 @@ impl CommittedTextField {
         let sent = editor.read(cx).text().to_owned();
         Self {
             editor,
+            digits,
             stored,
             sent,
             edited: false,
@@ -200,7 +204,24 @@ impl CommittedTextField {
         }))
     }
 
+    /// The field's text as it is stored: the text, or for digits the number it writes, with
+    /// no zeros in front, one zero for a text of zeros, and an empty text as it is.
+    fn text_to_store(&self, cx: &App) -> String {
+        let text = self.editor.read(cx).text();
+        let significant = text.trim_start_matches('0');
+        if !self.digits {
+            text.to_owned()
+        } else if significant.is_empty() {
+            text.chars().take(1).collect()
+        } else {
+            significant.to_owned()
+        }
+    }
+
     fn on_blur(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A field that was left shows its text as it is stored.
+        let text = self.text_to_store(cx);
+        self.editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
         if std::mem::take(&mut self.suppress_blur) {
             self.stored_unshown = false;
             return;
@@ -217,7 +238,7 @@ impl CommittedTextField {
         let editor = self.editor.read(cx);
         if self.stored_unshown
             && !editor.focus_handle(cx).is_focused(window)
-            && editor.text() == self.sent
+            && self.text_to_store(cx) == self.sent
             && self.write.as_ref().is_none_or(|write| matches!(write.answer.peek(), Some(Ok(()))))
         {
             self.restore_stored(window, cx);
@@ -253,7 +274,7 @@ impl CommittedTextField {
 
     /// Whether the person typed text that no write has sent.
     fn has_unsent_text(&self, cx: &App) -> bool {
-        self.edited && self.editor.read(cx).text() != self.sent
+        self.edited && self.text_to_store(cx) != self.sent
     }
 
     /// Sends what was typed, unless a write has sent it.
@@ -270,11 +291,11 @@ impl CommittedTextField {
     /// one.
     fn shows_refused_text(&self, cx: &App) -> bool {
         let answer = self.write.as_ref().and_then(|write| write.answer.peek());
-        matches!(answer, Some(Err(FieldNotStored))) && self.editor.read(cx).text() != self.stored
+        matches!(answer, Some(Err(FieldNotStored))) && self.text_to_store(cx) != self.stored
     }
 
     fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let next = self.editor.read(cx).text().to_owned();
+        let next = self.text_to_store(cx);
         self.sent.clone_from(&next);
         // What this write sends replaces a value stored before it.
         self.stored_unshown = false;

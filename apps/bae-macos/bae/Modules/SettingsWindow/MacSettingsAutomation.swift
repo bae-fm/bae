@@ -183,6 +183,7 @@ struct AutomationSettingsContent: View {
         let save = saves
         heldEnabled = HeldToggle(value: targetEnabled, save: save)
         let automation = automation
+        portText = CommittedTextField.number(writtenBy: portText)
         let portText = portText
         let (presence, uiStore) = (presence, uiStore)
         configSave.replace(counting: commandCount) {

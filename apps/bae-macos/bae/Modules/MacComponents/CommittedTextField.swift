@@ -538,13 +538,15 @@ public struct CommittedTextField: View {
         )
     }
 
-    /// Sends `text` unless it is what is stored — a focus change over an
-    /// untouched field is not an edit — or a write of it waits for core's
-    /// answer. Returns the write of `text` that core has yet to answer, if
-    /// there is one. The send counts from now.
+    /// Sends `typed`, or for digits the number it writes, unless it is what
+    /// is stored — a focus change over an untouched field is not an edit — or
+    /// a write of it waits for core's answer. A digits field without the focus
+    /// shows that number. Returns the write of it that core has yet to answer,
+    /// if there is one. The send counts from now.
     @discardableResult
-    func commit(_ text: String) -> SentWrite? {
+    func commit(_ typed: String) -> SentWrite? {
         pause.cancel()
+        let text = sentText(for: typed)
         var replaced: FieldWrites.Write?
         if let write = writes.latest, write.state.answer == nil {
             if write.text == text { return write.sent }
@@ -610,6 +612,25 @@ public struct CommittedTextField: View {
             draft = stored
             writes.agreed = stored
         }
+    }
+}
+
+extension CommittedTextField {
+    /// `digits` with no zeros in front, one zero for a text of zeros, and an
+    /// empty text as it is.
+    public static func number(writtenBy digits: String) -> String {
+        let significant = digits.drop { $0 == "0" }
+        return significant.isEmpty
+            ? String(digits.prefix(1)) : String(significant)
+    }
+
+    /// The text that a commit of `typed` sends: for digits, the number it
+    /// writes, which a field without the focus also shows.
+    private func sentText(for typed: String) -> String {
+        guard case .digits = kind else { return typed }
+        let number = Self.number(writtenBy: typed)
+        if !focused { draft = number }
+        return number
     }
 }
 

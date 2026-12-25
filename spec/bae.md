@@ -12357,9 +12357,12 @@ stands in its way. When the row can't be read, both servers stop and Settings
 shows why, instead of showing them off.
 
 On the Mac, Windows and Linux, a port field accepts up to five ASCII digits,
-and takes a paste or typing as a PIN field does (§7.7). The field sends stored
-settings on the text field's commit schedule. A draft port field publishes
-accepted edits to the caller, which validates and submits the form.
+and takes a paste or typing as a PIN field does (§7.7). A port typed with zeros
+in front is the number it writes: a field of a stored setting shows that number
+once the person leaves it, and a draft port field once its form saves it. The
+field sends stored settings on the text field's commit schedule. A draft port
+field publishes accepted edits to the caller, which validates and submits the
+form.
 
 Desktop settings follow the section's reading order: eyebrow, heading, rows,
 then footer. A row's title and note precede its control. The reader reaches a
