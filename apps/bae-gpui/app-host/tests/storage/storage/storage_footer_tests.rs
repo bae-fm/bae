@@ -157,6 +157,10 @@ async fn a_pause_sends_one_call_and_shows_paused_in_place_of_the_rate(_cx: &mut 
 
     footer.test.input("Resume uploads", |input| input.click("pause-uploads"));
     assert_eq!(footer.calls("set_sync_paused"), ["true", "false"]);
+    footer.answer("Hand on the resumed uploads", |queues| queues.uploads = uploads(None));
+    assert!(!footer.words().contains(&"Paused".to_owned()), "{:?}", footer.words());
+    assert!(has_control(&mut footer, "Pause uploads"));
+    assert!(!has_control(&mut footer, "Resume uploads"));
     footer.test.input("Pause downloads", |input| input.click("pause-downloads"));
     assert_eq!(footer.calls("set_downloads_paused"), ["true"]);
     footer.answer("Hand on an export", |queues| queues.outputs = run(None));

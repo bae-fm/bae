@@ -181,7 +181,7 @@ async fn pushed_progress_draws_once_and_reads_no_list(_cx: &mut TestAppContext) 
 }
 
 #[gpui::test]
-async fn an_empty_list_says_it_has_no_releases(_cx: &mut TestAppContext) {
+async fn says_no_releases_in_the_cloud(_cx: &mut TestAppContext) {
     let mut stage = open(|request| match request.filter {
         BridgeStorageFilter::Remote => Vec::new(),
         _ => releases(&[1, 2]),

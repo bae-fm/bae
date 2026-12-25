@@ -171,6 +171,15 @@ async fn an_up_arrow_picks_the_file_before(_cx: &mut TestAppContext) {
 /// Press the control `id` of the inspector that shows `transfer`, which sends `command` about
 /// the release once.
 async fn press(transfer: BridgeStorageInspectorTransfer, id: &'static str, command: &str) {
+    pressed(transfer, id, command).await.finish();
+}
+
+/// [`press`] that returns the window, for a test that checks more after the press.
+async fn pressed(
+    transfer: BridgeStorageInspectorTransfer,
+    id: &'static str,
+    command: &str,
+) -> InspectorTest {
     let mut test = InspectorTest::open(inspector(vec![transfer], vec![file("track")])).await;
     let line = test.view.app.host.line.clone();
     test.view.input("Press a transfer's button", |window| window.click(id));
@@ -178,7 +187,7 @@ async fn press(transfer: BridgeStorageInspectorTransfer, id: &'static str, comma
     let sent: Vec<_> = calls.iter().filter(|call| call.name == command).collect();
     assert_eq!(sent.len(), 1, "{calls:?}");
     assert_eq!(sent[0].arguments, RELEASE);
-    test.finish();
+    test
 }
 
 #[gpui::test]
@@ -206,22 +215,32 @@ async fn cancel_removes_a_failed_export(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failed_exports_cancel_button_removes_it(_cx: &mut TestAppContext) {
+async fn failed_export_cancels_from_its_notice(_cx: &mut TestAppContext) {
     let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
-    press(failed, "storage-output-notice-cancel", "cancel_output").await;
+    let mut test = pressed(failed, "storage-output-notice-cancel", "cancel_output").await;
+    test.counted_delivery("The export is cancelled", inspector(Vec::new(), vec![file("track")]));
+    assert!(!test.view.paints("Export failed"));
+    assert!(!test.view.paints("Cancel it, then try again."));
+    test.finish();
 }
 
 #[gpui::test]
-async fn details_of_a_failed_export_show_its_error(_cx: &mut TestAppContext) {
+async fn failed_export_opens_its_error_behind_details(_cx: &mut TestAppContext) {
     let failed = export(BridgeOutputState::Failed { error: "Disk full".into() });
     let mut test = InspectorTest::open(inspector(vec![failed], vec![file("track")])).await;
+    assert!(test.view.paints("Export failed"));
+    assert!(test.view.paints("Cancel it, then try again."));
+    let words = test.view.input.painted_words();
+    assert!(!words.iter().any(|words| words.contains("Disk")), "{words:?}");
     let budget = WorkBudget::discrete("Show a failed export's details")
         .allow_draws(3, "The alert draws its bundled icon when the image decoder delivers it");
     test.view.counted(budget, |window| window.click("storage-output-notice-details"));
     assert!(test.view.input.visual.debug_bounds("alert-causes").is_some());
+    assert!(test.view.paints("Disk full"));
     test.view.input.click("alert-copy");
     let copied = test.view.input.visual.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some("Disk full"));
+    assert!(test.view.app.host.line.arguments("cancel_output").is_empty());
     test.finish();
 }
 

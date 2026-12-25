@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCopyReset, BridgeCopyResetNotice, BridgeCountLabel, BridgeError, BridgeErrorCategory,
-    BridgeOpenError,
+    BridgeCloudProvider, BridgeCopyReset, BridgeCopyResetNotice, BridgeCountLabel, BridgeError,
+    BridgeErrorCategory, BridgeOpenError,
 };
 use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
@@ -94,6 +94,38 @@ async fn the_retry_of_a_failed_reset_says_what_it_did_not_keep(_cx: &mut TestApp
 
     app.assert_library_shows();
     assert!(says(&mut app, INTRO));
+    app.finish();
+}
+
+/// The Mac shows the failed reset on its welcome screen, and this app on the reset screen.
+#[gpui::test]
+async fn signing_in_again_on_the_welcome_resets(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::device_with_a_library();
+    let provider = BridgeCloudProvider::Dropbox;
+    host.bootstrap.answer(Err(BridgeError::diagnostic(
+        BridgeErrorCategory::SignedOut { provider },
+        "Dropbox refused the saved sign-in",
+    )));
+    let library = Arc::new(host.prepared(Arc::new(FakeLibrary::new("library-1"))));
+    host.bootstrap.answer(Ok(BootstrapOutcome::Prepared { library, warning: None }));
+    let mut app = FakeApp::open(host).await;
+    app.settle().expect("the library opens");
+
+    app.counted(budgets::failed_reset_behind_copy(), |app| {
+        decide(app, Ok(BridgeCopyReset { notice: None }))
+    });
+    assert!(says(&mut app, "Could not reset from cloud"));
+    assert!(says(&mut app, "Signed out of Dropbox"));
+    assert!(app.window.visual.debug_bounds("reset-retry").is_none());
+
+    app.counted(budgets::reset_behind_copy(), |app| app.window.click("reset-sign-in"));
+
+    let signed_in = app.host.line.arguments("confirm_reset_signed_in");
+    assert_eq!(signed_in.len(), 1, "{signed_in:?}");
+    assert!(signed_in[0].starts_with("library-1"), "{signed_in:?}");
+    assert_eq!(session_calls(&app), ["close_library", "confirm_reset"]);
+    app.assert_library_shows();
+    assert!(says(&mut app, "No albums"));
     app.finish();
 }
 

@@ -252,7 +252,7 @@ async fn arrows_move_the_selection(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_arrow_after_the_picked_row_scrolls_away_moves_from_that_row(_cx: &mut TestAppContext) {
+async fn an_arrow_after_the_row_scrolls_away_moves_from_it(_cx: &mut TestAppContext) {
     let (mut stage, _listed) = WindowStage::listing(hundred()).await;
     // The list's first row, which the list also builds to measure its rows.
     click(&mut stage, "Album 01", Modifiers::none(), &[0], 2);
@@ -592,16 +592,45 @@ async fn a_shift_arrow_selects_the_range_its_own_read_answered(_cx: &mut TestApp
 }
 
 #[gpui::test]
-async fn shift_click_selects_the_range_core_answers(_cx: &mut TestAppContext) {
+async fn a_shift_click_selects_the_range(_cx: &mut TestAppContext) {
     let mut stage = WindowStage::open().await;
     click(&mut stage, "Album 01", Modifiers::none(), &[1], 2);
 
     click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[1, 3], 2);
 
-    let asked = stage.calls("storage_ids_between").pop().expect("core was asked for the range");
-    assert!(asked.ends_with(r#""rel-row-1", "rel-row-3""#), "{asked}");
+    let asked = stage.calls("storage_ids_between");
+    assert_eq!(asked.len(), 1, "{asked:?}");
+    assert!(asked[0].ends_with(r#""rel-row-1", "rel-row-3""#), "{asked:?}");
     assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-3"]"#);
     assert_eq!(stage.selected_rows(), [0, 2]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_shift_click_after_another_filter_starts_at_its_own_release(_cx: &mut TestAppContext) {
+    let answers: Answers = Arc::new(|request| match request.filter {
+        BridgeStorageFilter::Remote => rows()[1..3].to_vec(),
+        _ => rows(),
+    });
+    let mut stage = WindowStage::answering(Some(answers)).await;
+    click(&mut stage, "Album 02", Modifiers::none(), &[2], 2);
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Choose the Cloud segment with a release selected")
+        .allow_draws(5, "The press, the release, the list, its count and the selection's answer");
+    stage.window.counted(budget, |input| {
+        input.click("cloud");
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        storage.selection_read().owe(Ok(answered(&[])));
+    });
+
+    click(&mut stage, "Album 03", Modifiers { shift: true, ..Modifiers::none() }, &[3], 2);
+
+    assert_eq!(selected(&stage), r#"["rel-row-3"]"#);
+    assert_eq!(stage.selected_rows(), [1]);
     stage.finish();
 }
 

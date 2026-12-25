@@ -181,7 +181,7 @@ async fn a_failed_reset_retries_without_the_warning(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_confirmed_reset_refused_its_sign_in_signs_in_and_resets(_cx: &mut TestAppContext) {
+async fn signing_in_again_on_the_reset_screen_resets(_cx: &mut TestAppContext) {
     let mut app = welcome(resettable()).await;
     press(&mut app, "reset-library");
     press(&mut app, "reset-from-cloud");
@@ -194,9 +194,12 @@ async fn a_confirmed_reset_refused_its_sign_in_signs_in_and_resets(_cx: &mut Tes
     assert!(!has(&mut app, "reset-retry"));
     answer_with_library(&app.host, "library-1");
     press(&mut app, "reset-sign-in");
-    assert_eq!(calls(&app, "confirm_reset_signed_in"), 1);
+    let signed_in = app.host.line.arguments("confirm_reset_signed_in");
+    assert_eq!(signed_in.len(), 1, "{signed_in:?}");
+    assert!(signed_in[0].starts_with("library-1"), "{signed_in:?}");
     assert_eq!(calls(&app, "confirm_reset"), 1);
     assert!(!has(&mut app, "reset-sign-in"));
+    assert!(shows(&mut app, "No albums"));
     app.finish();
 }
 

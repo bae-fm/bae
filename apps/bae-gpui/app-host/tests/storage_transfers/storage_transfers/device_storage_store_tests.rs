@@ -2,7 +2,7 @@ use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
-    RecordingBugReporter,
+    BridgeErrorCategory, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, LibrarySessionHandle, PreparedLibrary, SectionLoad,
@@ -125,7 +125,7 @@ fn a_retry_reads_the_storage_again_after_a_failure(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_retry_after_the_read_stopped_is_reported_as_a_bug(cx: &mut TestAppContext) {
+fn retry_after_stop_is_a_shown_bug(cx: &mut TestAppContext) {
     let followed = Followed::start(cx);
     followed.store.update(cx, |store, cx| {
         drop(store.suspend(cx));
@@ -134,6 +134,12 @@ fn a_retry_after_the_read_stopped_is_reported_as_a_bug(cx: &mut TestAppContext) 
     followed.settle(cx);
     assert_eq!(followed.reporter.reports().len(), 1);
     followed.store.read_with(cx, |store, cx| {
-        assert!(matches!(store.measurement(cx), SectionLoad::Failed(_)));
+        assert!(matches!(
+            store.measurement(cx),
+            SectionLoad::Failed(BridgeError::Diagnostic {
+                category: BridgeErrorCategory::Internal,
+                ..
+            })
+        ));
     });
 }

@@ -163,15 +163,18 @@ async fn create_opens_the_new_library(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn clicking_a_library_opens_it(_cx: &mut TestAppContext) {
+async fn clicking_a_library_opens_its_grid(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(FakeLibrary::new("library-2"))).await;
     app.interaction(
         WorkBudget::discrete("Open a listed library")
             .allow_draws(11, "The open shows its steps, then each of the library's first answers"),
         |window| window.click("open-library-library-2"),
     );
-    assert_eq!(calls(&app, "open_library").len(), 1);
+    let opened = calls(&app, "open_library");
+    assert_eq!(opened.len(), 1, "{opened:?}");
+    assert!(opened[0].starts_with("library-2"), "{opened:?}");
     assert!(app.window.visual.debug_bounds("open-library-library-2").is_none());
+    assert!(shows(&mut app, "No albums"), "{:?}", texts(&mut app));
     app.finish();
 }
 
