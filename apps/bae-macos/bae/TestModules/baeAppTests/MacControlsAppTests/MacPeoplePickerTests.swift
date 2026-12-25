@@ -128,6 +128,50 @@ struct MacPeoplePickerTests {
         }
     }
 
+    @Test("at the picker's end, rows that answer before their count stay")
+    func rowsThatAnswerFirstKeepTheLastPersonOnTop() async throws {
+        let found = (0..<200).map(Self.person)
+        var people = FakePeopleState()
+        people.artistMatches = ["Person": found]
+        people.catalogPeople = [
+            "Person": .success(.answered(people: [], unreachable: nil))
+        ]
+        let line = OwedAnswers()
+        let handle = FakeAppHandle(line: line, people: people)
+        let clock = ManualClock()
+        try await SnapshotTestSupport.withHostedWindow(
+            peoplePicker(over: handle, clock: clock),
+            size: Self.size,
+            fake: line
+        ) { window, host in
+            await clock.untilSleeps(begun: 2)
+            clock.advance(by: .milliseconds(500))
+            try await Wait.untilSettled(window: window, fake: line) {
+                try top(of: "Person 0", in: window) != nil
+            }
+            let scroll = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
+            )
+            let document = try #require(scroll.documentView)
+            try await scroll.wheel(
+                to: document.frame.height - scroll.contentView.bounds.height
+            )
+            try await Wait.untilSettled(window: window, fake: line)
+            let before = try #require(try top(of: "Person 199", in: window))
+            // The rows' answer arrives, and the count's doesn't.
+            line.hold(call: "PeopleListCountSubscription")
+            handle.fakePeople.publishArtistMatches(
+                [Self.person(200)] + found,
+                for: "Person"
+            )
+            try await Wait.untilSettled(window: window, fake: line)
+            #expect(try top(of: "Person 199", in: window) == before)
+            line.release(call: "PeopleListCountSubscription")
+            try await Wait.untilSettled(window: window, fake: line)
+            #expect(try top(of: "Person 199", in: window) == before)
+        }
+    }
+
     @Test("a catalog's person who leaves above leaves the picker's rows still")
     func aCatalogsPersonWhoLeavesAboveLeavesThePickersRowsStill() async throws {
         var cataloged = (0..<200).map(Self.catalogPerson)

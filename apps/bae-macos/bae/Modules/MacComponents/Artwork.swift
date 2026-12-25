@@ -100,7 +100,7 @@ public struct Artwork: View {
     public var body: some View {
         artwork
             .contentShape(Rectangle())
-            .readTask(
+            .readTaskOnAppearance(
                 id: LoadRequest(content: content, slot: slot, attempt: attempt)
             ) {
                 await load()

@@ -281,8 +281,8 @@ private struct FoundPeopleRevision: Equatable {
     let cataloged: [String]?
 }
 
-/// The people of the library that the search found, a row for each position of
-/// its list. The rows are a view of their own, so that a delivery redraws them
+/// The people of the library that the search found, a row for each of its
+/// list's. The rows are a view of their own, so that a delivery redraws them
 /// and leaves the dropdown around them as it is.
 private struct MacFoundPeople: View {
     @CountsBody(MacFoundPeople.self)
@@ -295,20 +295,8 @@ private struct MacFoundPeople: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        // Read here, so that each delivery gives the rows their ids again.
-        let delivered = list.delivered
-        let places = ListPlace.places(
-            in: list.loadEpoch,
-            count: list.stackPositionCount
-        ) {
-            delivered?.row(at: $0)?.id
-        }
-        ForEach(places) { place in
-            row(list.row(at: place.load.index))
-                .keptRow(id: place.id)
-                .readTaskOnAppearance(id: place.load) {
-                    await list.holdPage(containing: place.load.index)
-                }
+        KeptListRows(list: list) { index in
+            row(list.row(at: index))
         }
     }
 

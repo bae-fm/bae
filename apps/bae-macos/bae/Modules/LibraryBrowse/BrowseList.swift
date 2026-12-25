@@ -55,7 +55,9 @@ where Row.ID: Sendable {
         // draws dividers, none of which the boards draw.
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                BrowseRows(list: list, fit: fit, row: row)
+                KeptListRows(list: list) { index in
+                    row(index).measuresRow(into: fit, of: list)
+                }
             }
             .collapsesLibraryHeading(keeping: kept)
         }
@@ -65,42 +67,5 @@ where Row.ID: Sendable {
         // The list sizes its window from the rows the screen fits.
         .measuresScreen(into: fit, of: list)
         .countsLayout(countsBody)
-    }
-}
-
-/// The list's rows, each identified by the item at its position, so that the
-/// list can keep an item in place as others come and go above it. Only this
-/// view reads the list's delivery for those ids.
-private struct BrowseRows<
-    Row: Identifiable & Sendable & Equatable,
-    RowContent: View
->: View
-where Row.ID: Sendable {
-    @CountsBody(BrowseRows.self)
-    private var countsBody
-
-    let list: PaginatedList<Row>
-    let fit: ListScreenFit
-    let row: (Int) -> RowContent
-
-    var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        // Read here, so that each delivery gives the rows their ids again.
-        let delivered = list.delivered
-        let places = ListPlace.places(
-            in: list.loadEpoch,
-            count: list.stackPositionCount
-        ) {
-            delivered?.row(at: $0)?.id
-        }
-        ForEach(places) { place in
-            row(place.load.index)
-                .keptRow(id: place.id)
-                .readTaskOnAppearance(id: place.load) {
-                    await list.holdPage(containing: place.load.index)
-                }
-                .measuresRow(into: fit, of: list)
-        }
     }
 }

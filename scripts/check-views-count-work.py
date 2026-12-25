@@ -127,6 +127,7 @@ BODY_ONLY = {
     f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
     f"{APP}LibraryKit/PictureGallery/MacPictureViewer.swift:"
     "MacKeepSourcePictureButton": ONE_COUNTED_VIEW,
+    f"{APP}MacComponents/KeptListRows.swift:KeptListRows": MOVING_ROWS,
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"
@@ -137,7 +138,6 @@ BODY_ONLY = {
         "its body is the block footer of the sheet's form"
     ),
     f"{APP}MacComponents/MacTextField.swift:MacTextField": GRID_ROW,
-    f"{APP}LibraryBrowse/BrowseList.swift:BrowseRows": MOVING_ROWS,
     f"{APP}LibraryBrowse/MacPersonSection.swift:MacPersonSection": SECTION,
     f"{APP}SettingsWindow/PresetBitDepthRow.swift:PresetBitDepthRow": OWN_ROW,
     f"{APP}SettingsWindow/PresetBitrateRow.swift:PresetBitrateRow": OWN_ROW,
