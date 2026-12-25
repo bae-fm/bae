@@ -90,6 +90,27 @@ async fn a_scan_state_reaches_the_folders_line(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_scanning_folders_line_says_so(_cx: &mut TestAppContext) {
+    let scanning = BridgeFolderScanStatus::Scanning { on_network_volume: false };
+    let mut stage = opened(menu_state(entries(0), scanning)).await;
+    let line = stage.node("MenuItem", "Imports");
+    assert_eq!(line["aria"]["description"], "Scanning folders");
+    stage.close();
+}
+
+#[gpui::test]
+async fn a_scanning_network_folders_line_says_both(_cx: &mut TestAppContext) {
+    let scanning = BridgeFolderScanStatus::Scanning { on_network_volume: true };
+    let mut stage = opened(menu_state(entries(0), scanning)).await;
+    let line = stage.node("MenuItem", "Imports");
+    assert_eq!(
+        line["aria"]["description"],
+        "Scanning folders\nNetwork folder. Changes made on other computers are checked every 15 minutes."
+    );
+    stage.close();
+}
+
+#[gpui::test]
 async fn a_folder_that_arrives_shows_in_an_open_menu(_cx: &mut TestAppContext) {
     let mut stage = opened(menu_state(entries(0), complete())).await;
 

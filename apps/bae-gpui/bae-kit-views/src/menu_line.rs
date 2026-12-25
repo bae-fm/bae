@@ -211,24 +211,28 @@ pub(crate) fn menu_line(
                 GpuiThemeColor::TEXT_PRIMARY
             });
             let quiet = if highlighted { color } else { secondary };
-            let (accessory, help) = match &submenu.accessory {
+            let (accessory, description, help) = match &submenu.accessory {
                 Some(MenuAccessory::Problem(help)) => {
                     let tint =
                         if highlighted { color } else { theme.color(GpuiThemeColor::DANGER) };
                     let side = GpuiThemeIcon::SMALL.circle_symbol_size();
                     let glyph = symbol("error.svg", side, tint);
-                    (Some(glyph.into_any_element()), help.clone())
+                    (Some(glyph.into_any_element()), help.clone(), help.clone())
                 }
-                Some(MenuAccessory::Scanning(help)) => {
+                Some(MenuAccessory::Scanning { words, help }) => {
                     let spinner =
                         GpuiSpinner::unnamed(look.strings, theme).sized(ACCESSORY_SPINNER);
-                    (Some(spinner.into_any_element()), help.clone())
+                    let description = match help {
+                        Some(help) => format!("{words}\n{help}").into(),
+                        None => words.clone(),
+                    };
+                    (Some(spinner.into_any_element()), Some(description), help.clone())
                 }
                 Some(MenuAccessory::Network(help)) => {
                     let glyph = symbol("lan.svg", GpuiThemeIcon::SMALL.symbol_size(), quiet);
-                    (Some(glyph.into_any_element()), help.clone())
+                    (Some(glyph.into_any_element()), help.clone(), help.clone())
                 }
-                None => (None, None),
+                None => (None, None, None),
             };
             let chevron = look.direction.forward_symbol();
             let trail = trail(look.direction)
@@ -246,9 +250,8 @@ pub(crate) fn menu_line(
                 .aria_label(submenu.title.clone())
                 .aria_expanded(open)
                 .when(highlighted, |view| view.aria_active_descendant().aria_selected(true))
-                .when_some(help, |view, help| {
-                    view.aria_description(help.clone()).tooltip(help_tip(help, theme))
-                });
+                .when_some(description, |view, description| view.aria_description(description))
+                .when_some(help, |view, help| view.tooltip(help_tip(help, theme)));
             MenuLine::Control {
                 view,
                 enabled: true,

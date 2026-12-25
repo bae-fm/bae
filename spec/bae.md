@@ -346,10 +346,12 @@ The open menu handles arrow keys, Return and Escape.
 
 On macOS, VoiceOver also reads what a control shows beyond its name, such as
 the line under a menu item's title, the file count under an embedded picture in
-*Change cover* or the size of a release's document. On a watched folder's line
-in the import list's menu it reads what the line's glyph shows: that bae is
-scanning the folder, why the scan failed or bae is not watching it, and how
-often bae checks a network folder.
+*Change cover* or the size of a release's document.
+
+On macOS, Windows and Linux, a screen reader reads with a watched folder's line
+in the import list's menu what the line's glyph shows: that bae is scanning the
+folder, why the scan failed or bae is not watching it, and how often bae checks
+a network folder.
 
 On Windows and Linux, the opening window starts with the keyboard on the
 window background. Return there presses the window's default button. Ctrl+W

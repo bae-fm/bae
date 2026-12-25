@@ -114,7 +114,11 @@ pub struct MenuSubmenu {
 #[derive(Clone)]
 pub enum MenuAccessory {
     Problem(Option<SharedString>),
-    Scanning(Option<SharedString>),
+    /// A spinner. A screen reader reads `words`, which name the work, and then `help`.
+    Scanning {
+        words: SharedString,
+        help: Option<SharedString>,
+    },
     Network(Option<SharedString>),
 }
 

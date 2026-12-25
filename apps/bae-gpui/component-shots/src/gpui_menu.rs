@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::text;
 use bae_gpui_bae_kit_views::{
     GpuiMenuInPlace, GpuiMenuItem, MenuAccessory, MenuEntry, MenuKind, MenuSubmenu,
 };
@@ -44,7 +45,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 13] = [
         menu(vec![submenu("Downloads", Some(MenuAccessory::Problem(None)))], Some(0), cx)
     }),
     component("gpui.component.menu-item.submenu-scanning", |_, cx| {
-        menu(vec![submenu("Music", Some(MenuAccessory::Scanning(None)))], None, cx)
+        let strings = BaeShotLook::COMPONENT.strings();
+        let words = text!(strings, Core, "ui.import.scan.activity").into_owned().into();
+        let scanning = MenuAccessory::Scanning { words, help: None };
+        menu(vec![submenu("Music", Some(scanning))], None, cx)
     }),
     component("gpui.component.menu-item.submenu-on-the-network", |_, cx| {
         let help = "bae checks this folder for changes every 5 minutes.";

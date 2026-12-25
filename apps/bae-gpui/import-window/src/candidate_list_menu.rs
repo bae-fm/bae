@@ -159,9 +159,10 @@ fn folder_line(
         Some(MenuAccessory::Problem(Some(lines.into())))
     };
     let accessory = match &folder.status {
-        BridgeFolderScanStatus::Scanning { on_network_volume } => {
-            Some(MenuAccessory::Scanning(network(*on_network_volume)))
-        }
+        BridgeFolderScanStatus::Scanning { on_network_volume } => Some(MenuAccessory::Scanning {
+            words: text!(strings, Core, "ui.import.scan.activity").into_owned().into(),
+            help: network(*on_network_volume),
+        }),
         BridgeFolderScanStatus::Failed { error, on_network_volume } => {
             problem(error.clone(), *on_network_volume)
         }
