@@ -279,7 +279,15 @@ impl Presentations {
                 stack.dismiss_transient(window, cx);
             }
         });
-        let bounds = cx.observe_window_bounds(window, Self::dismiss_transient);
+        // GPUI also reports the bounds as a window takes or gives up the keys, so only a
+        // window that moved or changed size closes what is open.
+        let mut place = (window.bounds(), window.viewport_size());
+        let bounds = cx.observe_window_bounds(window, move |stack, window, cx| {
+            let now = (window.bounds(), window.viewport_size());
+            if std::mem::replace(&mut place, now) != now {
+                stack.dismiss_transient(window, cx);
+            }
+        });
         // The control with the keys can stop taking them, as when it leaves the window or is a
         // field that turns off, and keys reach a window, a sheet or an alert only while something
         // in it has them.

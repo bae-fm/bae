@@ -400,6 +400,9 @@ async fn each_line_is_where_the_menu_draws_it(_cx: &mut TestAppContext) {
 async fn a_menu_stays_open_while_its_window_takes_the_keys_back(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let answers = stage.answers.clone();
+    // The menu opens over a window that has no keys, which then takes them.
+    stage.layers.component.input.visual.deactivate_window();
+    stage.settle();
     let id = stage.menu_under_opener(lines(2, &answers));
     stage.layers.component.input.visual.update(|window, _| window.activate_window());
     stage.settle();
@@ -413,6 +416,18 @@ async fn a_menu_closes_when_another_window_takes_the_keys(_cx: &mut TestAppConte
     let answers = stage.answers.clone();
     let id = stage.menu_under_opener(lines(2, &answers));
     stage.layers.component.input.visual.deactivate_window();
+    stage.settle();
+    assert!(!stage.is_open(id));
+    assert!(stage.answers().is_empty());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_menu_closes_when_its_window_changes_size(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let answers = stage.answers.clone();
+    let id = stage.menu_under_opener(lines(2, &answers));
+    stage.layers.component.input.resize(size(px(700.), px(500.)));
     stage.settle();
     assert!(!stage.is_open(id));
     assert!(stage.answers().is_empty());
