@@ -23,13 +23,13 @@ public struct CastRefusalAlertContainer: View {
         Group {
             if !screens.isCastPickerOpen, let refusal = castStart.refusal {
                 IosAlert(
-                    Text("Could not play on \(refusal.receiver)"),
-                    message: Text(verbatim: refusal.error.line),
+                    String(localized: "Could not play on \(refusal.receiver)"),
+                    message: refusal.error.line,
                     isPresented: Binding(
                         get: { true },
                         set: { if !$0 { castStart.dismissRefusal() } }
                     ),
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                    buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
                 ) {
                     if let detail = refusal.error.detail {
                         IosErrorDetails(detail)

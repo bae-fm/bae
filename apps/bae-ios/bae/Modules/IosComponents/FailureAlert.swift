@@ -30,21 +30,21 @@ public struct FailureAlert: View {
         Group {
             if error.isBug {
                 IosAlert(
-                    Text(verbatim: error.line),
-                    message: Text("Copy the details and send them with a bug report."),
+                    error.line,
+                    message: String(localized: "Copy the details and send them with a bug report."),
                     isPresented: $isPresented,
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                    buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
                 ) {
                     details
                 }
             }
             else if let retry {
                 IosAlert(
-                    Text(verbatim: error.line),
+                    error.line,
                     isPresented: $isPresented,
                     buttons: [
-                        IosAlertButton(Text("Cancel")),
-                        IosAlertButton(Text("Retry"), preferred: true, action: retry),
+                        IosAlertButton(String(localized: "Cancel")),
+                        IosAlertButton(String(localized: "Retry"), preferred: true, action: retry),
                     ]
                 ) {
                     details
@@ -52,9 +52,9 @@ public struct FailureAlert: View {
             }
             else {
                 IosAlert(
-                    Text(verbatim: error.line),
+                    error.line,
                     isPresented: $isPresented,
-                    buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                    buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
                 ) {
                     details
                 }

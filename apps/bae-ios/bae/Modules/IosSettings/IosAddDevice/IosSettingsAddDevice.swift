@@ -40,19 +40,19 @@ private struct AddDeviceSheetModifier: ViewModifier {
             .overlay {
                 if pairing.isOpen, case .request(let deviceName, let confirmation) = face {
                     IosAlert(
-                        Text("\(deviceName) wants to join"),
-                        message: Text("Add it if its screen shows this code:"),
+                        String(localized: "\(deviceName) wants to join"),
+                        message: String(localized: "Add it if its screen shows this code:"),
                         // The alert stays until the pairing's status moves on
                         // from the request.
                         isPresented: .constant(true),
                         buttons: [
-                            IosAlertButton(Text("Decline")) {
+                            IosAlertButton(String(localized: "Decline")) {
                                 pairing.decide(
                                     with: sync.addDevice.decline,
                                     counting: commandCount
                                 )
                             },
-                            IosAlertButton(Text("Add"), preferred: true) {
+                            IosAlertButton(String(localized: "Add"), preferred: true) {
                                 pairing.decide(
                                     with: sync.addDevice.approve,
                                     counting: commandCount

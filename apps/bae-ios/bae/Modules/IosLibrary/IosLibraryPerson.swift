@@ -209,12 +209,12 @@ struct OpenLinkAlert: View {
 
     var body: some View {
         IosAlert(
-            Text("Open link?"),
-            message: Text("The link goes to \(url)"),
+            String(localized: "Open link?"),
+            message: String(localized: "The link goes to \(url)"),
             isPresented: $isPresented,
             buttons: [
-                IosAlertButton(Text("Cancel")),
-                IosAlertButton(Text("Open"), preferred: true, action: onOpen),
+                IosAlertButton(String(localized: "Cancel")),
+                IosAlertButton(String(localized: "Open"), preferred: true, action: onOpen),
             ]
         )
         .countsLayout(countsBody)

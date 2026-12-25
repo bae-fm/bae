@@ -36,12 +36,12 @@ extension ShotScene {
                         }
                         .overlay {
                             IosAlert(
-                                Text("Remove library from this iPhone?"),
-                                message: Text("Its files stay in the cloud."),
+                                String(localized: "Remove library from this iPhone?"),
+                                message: String(localized: "Its files stay in the cloud."),
                                 isPresented: .constant(true),
                                 buttons: [
-                                    IosAlertButton(Text("Cancel")),
-                                    IosAlertButton(Text("Remove"), preferred: true),
+                                    IosAlertButton(String(localized: "Cancel")),
+                                    IosAlertButton(String(localized: "Remove"), preferred: true),
                                 ]
                             )
                         }

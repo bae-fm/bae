@@ -104,17 +104,17 @@ private struct IosWelcomeRemove: View {
 
     private func question(_ pending: PendingRemoval) -> some View {
         IosAlert(
-            Text("Remove \(pending.library.title) from this iPhone?"),
-            message: Text(message(pending.loss)),
+            String(localized: "Remove \(pending.library.title) from this iPhone?"),
+            message: message(pending.loss),
             isPresented: Binding(
                 get: { true },
                 set: { if !$0 { removal.answered() } }
             ),
             buttons: [
-                IosAlertButton(Text("Cancel")),
+                IosAlertButton(String(localized: "Cancel")),
                 // Removing loses nothing, since the library stays in the
                 // cloud, so it is the accent's preferred button.
-                IosAlertButton(Text("Remove"), preferred: true) {
+                IosAlertButton(String(localized: "Remove"), preferred: true) {
                     remove(pending)
                 },
             ]
@@ -131,12 +131,15 @@ private struct IosWelcomeRemove: View {
 
     /// What removing loses: nothing in the cloud, or, for a library that
     /// can't open, whatever this iPhone hadn't sent, uncounted.
-    private func message(_ loss: RemovalLoss) -> LocalizedStringKey {
+    private func message(_ loss: RemovalLoss) -> String {
         switch loss {
         case .counted:
-            "The library will remain in the cloud and on your other devices."
+            String(localized: "The library will remain in the cloud and on your other devices.")
         case .uncounted:
-            "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud, it stays there."
+            String(
+                localized:
+                    "This library cannot be opened, so any changes on this iPhone that were not sent are lost. Its copy on this iPhone is deleted; if the library is kept in the cloud, it stays there."
+            )
         }
     }
 
@@ -148,12 +151,12 @@ private struct IosWelcomeRemove: View {
         )
         if failed.error.offersRetry {
             IosAlert(
-                Text("Could not remove \(failed.library.title)"),
-                message: Text(verbatim: failed.error.line),
+                String(localized: "Could not remove \(failed.library.title)"),
+                message: failed.error.line,
                 isPresented: isPresented,
                 buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Retry"), preferred: true) {
+                    IosAlertButton(String(localized: "Cancel")),
+                    IosAlertButton(String(localized: "Retry"), preferred: true) {
                         retry(failed)
                     },
                 ]
@@ -161,10 +164,10 @@ private struct IosWelcomeRemove: View {
         }
         else {
             IosAlert(
-                Text("Could not remove \(failed.library.title)"),
-                message: Text(verbatim: failed.error.line),
+                String(localized: "Could not remove \(failed.library.title)"),
+                message: failed.error.line,
                 isPresented: isPresented,
-                buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
             )
         }
     }

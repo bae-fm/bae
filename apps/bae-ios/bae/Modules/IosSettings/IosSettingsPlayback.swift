@@ -116,14 +116,14 @@ struct IosSettingsPlayback: View {
         .overlay {
             if let stopping {
                 IosAlert(
-                    Text("Stop playing on \(stopping)?"),
+                    String(localized: "Stop playing on \(stopping)?"),
                     isPresented: Binding(
                         get: { true },
                         set: { if !$0 { self.stopping = nil } }
                     ),
                     buttons: [
-                        IosAlertButton(Text("Cancel")),
-                        IosAlertButton(Text("Turn off"), preferred: true) {
+                        IosAlertButton(String(localized: "Cancel")),
+                        IosAlertButton(String(localized: "Turn off"), preferred: true) {
                             setCastEnabled(false)
                         },
                     ]

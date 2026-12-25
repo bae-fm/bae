@@ -43,16 +43,16 @@ struct SessionAlertContainer: View {
             FailureAlert(error, retry: retry, isPresented: isPresented)
         case .added(let count):
             IosAlert(
-                Text("Added \(count) tracks to queue"),
+                String(localized: "Added \(count) tracks to queue"),
                 isPresented: isPresented,
-                buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
             )
         case .problem(let problem):
             IosAlert(
-                Text(verbatim: problem.title),
-                message: problem.advice.map { Text(verbatim: $0) },
+                problem.title,
+                message: problem.advice,
                 isPresented: isPresented,
-                buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
             ) {
                 IosErrorDetails(problem.error.detailText)
             }

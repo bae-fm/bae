@@ -17,12 +17,12 @@ struct JoinRequestAlert: View {
 
     var body: some View {
         IosAlert(
-            Text("\(name) wants to join"),
-            message: Text("Approve them if their screen shows this code:"),
+            String(localized: "\(name) wants to join"),
+            message: String(localized: "Approve them if their screen shows this code:"),
             isPresented: .constant(true),
             buttons: [
-                IosAlertButton(Text("Decline"), action: onDecline),
-                IosAlertButton(Text("Approve"), preferred: true, action: onApprove),
+                IosAlertButton(String(localized: "Decline"), action: onDecline),
+                IosAlertButton(String(localized: "Approve"), preferred: true, action: onApprove),
             ]
         ) {
             IosMatchCode(confirmation, dialog: true)

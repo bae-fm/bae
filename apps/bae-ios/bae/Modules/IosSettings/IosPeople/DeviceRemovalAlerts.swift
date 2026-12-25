@@ -23,12 +23,14 @@ struct DeviceRemovalAlerts: View {
         Group {
             if let device = removal.asked {
                 IosAlert(
-                    Text("Remove this device?"),
-                    message: Text("\(device.name) loses access to this library."),
+                    String(localized: "Remove this device?"),
+                    message: String(localized: "\(device.name) loses access to this library."),
                     isPresented: isPresented,
                     buttons: [
-                        IosAlertButton(Text("Cancel")),
-                        IosAlertButton(Text("Remove"), destructive: true) { remove(device) },
+                        IosAlertButton(String(localized: "Cancel")),
+                        IosAlertButton(String(localized: "Remove"), destructive: true) {
+                            remove(device)
+                        },
                     ]
                 )
             }
@@ -78,22 +80,23 @@ public struct DeviceCutOffAlert: View {
             switch step {
             case .provider(let device, let instruction, true):
                 IosAlert(
-                    Text("bae will remove the device"),
-                    message: Text(verbatim: instruction.text),
+                    String(localized: "bae will remove the device"),
+                    message: instruction.text,
                     isPresented: isPresented,
                     buttons: [
-                        IosAlertButton(Text("Not yet")),
-                        IosAlertButton(Text("I cut off this device"), preferred: true) {
+                        IosAlertButton(String(localized: "Not yet")),
+                        IosAlertButton(String(localized: "I cut off this device"), preferred: true)
+                        {
                             confirmCutOff(device)
                         },
                     ]
                 )
             case .provider(_, let instruction, false):
                 IosAlert(
-                    Text("bae will remove the device"),
-                    message: Text(verbatim: instruction.text),
+                    String(localized: "bae will remove the device"),
+                    message: instruction.text,
                     isPresented: isPresented,
-                    buttons: [IosAlertButton(Text("Close"), preferred: true)]
+                    buttons: [IosAlertButton(String(localized: "Close"), preferred: true)]
                 )
             case .retry(let device, let reason):
                 retryAlert(device: device, reason: reason)
@@ -106,14 +109,19 @@ public struct DeviceCutOffAlert: View {
         let running = reason == .providerRequestRunning
         return IosAlert(
             running
-                ? Text("This device is still syncing with the cloud")
-                : Text("The removal has not reached this device yet"),
+                ? String(localized: "This device is still syncing with the cloud")
+                : String(localized: "The removal has not reached this device yet"),
             message: running
-                ? Text("Wait for the sync to end.") : Text("Try again after the next sync."),
+                ? String(localized: "Wait for the sync to end.")
+                : String(localized: "Try again after the next sync."),
             isPresented: isPresented,
             buttons: [
-                IosAlertButton(running ? Text("Cancel") : Text("Not yet")),
-                IosAlertButton(Text("Retry"), preferred: true) { confirmCutOff(device) },
+                IosAlertButton(
+                    running ? String(localized: "Cancel") : String(localized: "Not yet")
+                ),
+                IosAlertButton(String(localized: "Retry"), preferred: true) {
+                    confirmCutOff(device)
+                },
             ]
         )
     }

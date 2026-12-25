@@ -24,12 +24,14 @@ struct RemovePersonAlert: View {
 
     var body: some View {
         IosAlert(
-            Text("Remove \(person.profile?.name ?? String(localized: "No name yet"))?"),
+            String(
+                localized: "Remove \(person.profile?.name ?? String(localized: "No name yet"))?"
+            ),
             message: message,
             isPresented: $isPresented,
             buttons: [
-                IosAlertButton(Text("Cancel")),
-                IosAlertButton(Text("Remove"), destructive: true) {
+                IosAlertButton(String(localized: "Cancel")),
+                IosAlertButton(String(localized: "Remove"), destructive: true) {
                     messages.perform("remove a person") {
                         try await sync.removeMember(person.membership.id)
                     }
@@ -39,11 +41,12 @@ struct RemovePersonAlert: View {
         .countsLayout(countsBody)
     }
 
-    private var message: Text {
-        let lose = Text(
-            "They lose access to this library. Their private history and playlists are deleted; what they shared with the household stays."
+    private var message: String {
+        let lose = String(
+            localized:
+                "They lose access to this library. Their private history and playlists are deleted; what they shared with the household stays."
         )
         guard let forgetLine = person.membership.access?.forgetLine else { return lose }
-        return lose + Text(verbatim: "\n\n\(forgetLine)")
+        return lose + "\n\n\(forgetLine)"
     }
 }

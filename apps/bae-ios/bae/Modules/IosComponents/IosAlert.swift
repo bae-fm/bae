@@ -6,13 +6,13 @@ import SwiftUI
 /// likely wants in the accent and the bold weight, `destructive` draws it in
 /// red, and every other button draws in the text colour.
 public struct IosAlertButton {
-    let label: Text
+    let label: String
     let isPreferred: Bool
     let isDestructive: Bool
     let action: () -> Void
 
     public init(
-        _ label: Text,
+        _ label: String,
         preferred: Bool = false,
         destructive: Bool = false,
         action: @escaping () -> Void = {}
@@ -41,8 +41,8 @@ public struct IosAlert<Content: View>: View {
     @CountsBody(IosAlert.self)
     private var countsBody
 
-    private let title: Text
-    private let message: Text?
+    private let title: String
+    private let message: String?
     @Binding
     private var isPresented: Bool
     private let buttons: [IosAlertButton]
@@ -52,8 +52,8 @@ public struct IosAlert<Content: View>: View {
     private static var width: CGFloat { 270 }
 
     public init(
-        _ title: Text,
-        message: Text? = nil,
+        _ title: String,
+        message: String? = nil,
         isPresented: Binding<Bool>,
         buttons: [IosAlertButton],
         @ViewBuilder content: () -> Content
@@ -126,19 +126,19 @@ public struct IosAlert<Content: View>: View {
             in: .rect(cornerRadius: ThemeRadius.panel)
         )
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(title)
+        .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(.isModal)
     }
 
     private var words: some View {
         VStack(spacing: ThemeSpace.line) {
             BalancedLines {
-                title
+                Text(verbatim: title)
                     .themeText(.heading)
                     .accessibilityAddTraits(.isHeader)
             }
             if let message {
-                BalancedLines { message.themeText(.detail) }
+                BalancedLines { Text(verbatim: message).themeText(.detail) }
             }
             content
         }
@@ -178,7 +178,7 @@ public struct IosAlert<Content: View>: View {
                 button.action()
                 isPresented = false
             } label: {
-                button.label
+                Text(verbatim: button.label)
                     .themeText(button.isPreferred ? .heading : .body)
                     .foregroundStyle(colour(of: button))
                     .multilineTextAlignment(.center)
@@ -193,8 +193,8 @@ public struct IosAlert<Content: View>: View {
 
 extension IosAlert where Content == EmptyView {
     public init(
-        _ title: Text,
-        message: Text? = nil,
+        _ title: String,
+        message: String? = nil,
         isPresented: Binding<Bool>,
         buttons: [IosAlertButton]
     ) {

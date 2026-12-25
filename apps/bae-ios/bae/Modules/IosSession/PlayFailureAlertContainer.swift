@@ -45,12 +45,12 @@ struct PlayFailureAlertContainer: View {
                 let error = DisplayError(failure)
                 if case .audioOutput(.airPlayPairingLost(let receiver)) = failure {
                     IosAlert(
-                        Text("Could not play on the receiver"),
-                        message: Text(verbatim: error.line),
+                        String(localized: "Could not play on the receiver"),
+                        message: error.line,
                         isPresented: isPresented,
                         buttons: [
-                            IosAlertButton(Text("Cancel")),
-                            IosAlertButton(Text("Pair again…"), preferred: true) {
+                            IosAlertButton(String(localized: "Cancel")),
+                            IosAlertButton(String(localized: "Pair again…"), preferred: true) {
                                 castStart.cast(to: receiver)
                             },
                         ]
@@ -58,9 +58,9 @@ struct PlayFailureAlertContainer: View {
                 }
                 else {
                     IosAlert(
-                        Text(verbatim: error.line),
+                        error.line,
                         isPresented: isPresented,
-                        buttons: [IosAlertButton(Text("OK"), preferred: true)]
+                        buttons: [IosAlertButton(String(localized: "OK"), preferred: true)]
                     ) {
                         if let detail = error.detail {
                             IosErrorDetails(detail)

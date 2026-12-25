@@ -49,12 +49,12 @@ final class IosAlertTests: HostedTestCase {
         .joined(separator: " ")
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
-                Text(verbatim: title),
-                message: Text(verbatim: message),
+                title,
+                message: message,
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text(verbatim: "Cancel")),
-                    IosAlertButton(Text(verbatim: "Remove"), destructive: true),
+                    IosAlertButton("Cancel"),
+                    IosAlertButton("Remove", destructive: true),
                 ]
             )
             .dynamicTypeSize(.accessibility5),
@@ -91,11 +91,11 @@ final class IosAlertTests: HostedTestCase {
     ) async throws -> (CGRect, CGRect) {
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
-                Text(verbatim: "Remove this library?"),
+                "Remove this library?",
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text(verbatim: first)),
-                    IosAlertButton(Text(verbatim: second)),
+                    IosAlertButton(first),
+                    IosAlertButton(second),
                 ]
             ),
             for: self
@@ -110,10 +110,10 @@ final class IosAlertTests: HostedTestCase {
     func testAnAlertThatFitsDoesNotScroll() async throws {
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
-                Text(verbatim: saveFailure),
-                message: Text(verbatim: "Try again."),
+                saveFailure,
+                message: "Try again.",
                 isPresented: .constant(true),
-                buttons: [IosAlertButton(Text(verbatim: "OK"), preferred: true)]
+                buttons: [IosAlertButton("OK", preferred: true)]
             ),
             for: self
         )

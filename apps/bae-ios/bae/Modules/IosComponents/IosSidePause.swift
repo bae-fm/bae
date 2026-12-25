@@ -35,12 +35,12 @@ public struct IosSidePause: View {
 
     public var body: some View {
         IosAlert(
-            Text(verbatim: title),
-            message: Text(verbatim: localizedCoreString("core.playback.pause.message")),
+            title,
+            message: localizedCoreString("core.playback.pause.message"),
             isPresented: .constant(true),
             buttons: [
-                IosAlertButton(Text("Close")) { onAnswer(false) },
-                IosAlertButton(Text("Play"), preferred: true) { onAnswer(true) },
+                IosAlertButton(String(localized: "Close")) { onAnswer(false) },
+                IosAlertButton(String(localized: "Play"), preferred: true) { onAnswer(true) },
             ]
         ) {
             if let countdown {

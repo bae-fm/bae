@@ -11,46 +11,46 @@ extension ShotScene {
     static let iosAlertScenes: [ShotScene] = [
         component("ios.component.alert.two-buttons") {
             IosAlert(
-                Text("Remove library from this iPhone?"),
-                message: Text("Its files stay in the cloud."),
+                String(localized: "Remove library from this iPhone?"),
+                message: String(localized: "Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Remove"), preferred: true),
+                    IosAlertButton(String(localized: "Cancel")),
+                    IosAlertButton(String(localized: "Remove"), preferred: true),
                 ]
             )
         },
         component("ios.component.alert.stacked") {
             IosAlert(
-                Text("Remove library from this iPhone?"),
-                message: Text("Its files stay in the cloud."),
+                String(localized: "Remove library from this iPhone?"),
+                message: String(localized: "Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Remove"), preferred: true),
-                    IosAlertButton(Text("Show storage")),
-                    IosAlertButton(Text("Cancel")),
+                    IosAlertButton(String(localized: "Remove"), preferred: true),
+                    IosAlertButton(String(localized: "Show storage")),
+                    IosAlertButton(String(localized: "Cancel")),
                 ]
             )
         },
         component("ios.component.alert.two-stacked") {
             IosAlert(
-                Text("Remove library from this iPhone?"),
-                message: Text("Its files stay in the cloud."),
+                String(localized: "Remove library from this iPhone?"),
+                message: String(localized: "Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Not yet")),
-                    IosAlertButton(Text("I cut off this device"), preferred: true),
+                    IosAlertButton(String(localized: "Not yet")),
+                    IosAlertButton(String(localized: "I cut off this device"), preferred: true),
                 ]
             )
         },
         component("ios.component.alert.content") {
             IosAlert(
-                Text("Remove library from this iPhone?"),
-                message: Text("Its files stay in the cloud."),
+                String(localized: "Remove library from this iPhone?"),
+                message: String(localized: "Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Remove"), preferred: true),
+                    IosAlertButton(String(localized: "Cancel")),
+                    IosAlertButton(String(localized: "Remove"), preferred: true),
                 ]
             ) {
                 PreviewSlot("Content")
@@ -58,12 +58,12 @@ extension ShotScene {
         },
         component("ios.component.alert.long-content") {
             IosAlert(
-                Text("Remove library from this iPhone?"),
-                message: Text("Its files stay in the cloud."),
+                String(localized: "Remove library from this iPhone?"),
+                message: String(localized: "Its files stay in the cloud."),
                 isPresented: .constant(true),
                 buttons: [
-                    IosAlertButton(Text("Cancel")),
-                    IosAlertButton(Text("Remove"), preferred: true),
+                    IosAlertButton(String(localized: "Cancel")),
+                    IosAlertButton(String(localized: "Remove"), preferred: true),
                 ]
             ) {
                 ForEach(0..<8, id: \.self) { _ in

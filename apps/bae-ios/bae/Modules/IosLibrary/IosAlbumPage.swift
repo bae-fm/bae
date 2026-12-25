@@ -239,22 +239,23 @@ private struct AlbumScreen: View {
     /// Asks before the release's files leave this iPhone.
     private func unpinAlert(_ releaseId: String) -> some View {
         IosAlert(
-            Text("Unpin this release?"),
-            message: Text(
-                "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
+            String(localized: "Unpin this release?"),
+            message: String(
+                localized:
+                    "bae will remove its files from this iPhone now. The release stays in the cloud and streams while you are online."
             ),
             isPresented: Binding(
                 get: { unpinAsked != nil },
                 set: { if !$0 { unpinAsked = nil } }
             ),
             buttons: [
-                IosAlertButton(Text("Unpin"), preferred: true) {
+                IosAlertButton(String(localized: "Unpin"), preferred: true) {
                     unpin(releaseId, after: .unpin(dontShowAgain: false))
                 },
-                IosAlertButton(Text("Unpin, do not ask again")) {
+                IosAlertButton(String(localized: "Unpin, do not ask again")) {
                     unpin(releaseId, after: .unpin(dontShowAgain: true))
                 },
-                IosAlertButton(Text("Cancel")),
+                IosAlertButton(String(localized: "Cancel")),
             ]
         )
     }

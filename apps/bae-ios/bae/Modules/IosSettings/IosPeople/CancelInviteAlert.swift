@@ -18,22 +18,26 @@ struct CancelInviteAlert: View {
 
     var body: some View {
         IosAlert(
-            Text(verbatim: localizedCoreString("core.invite.cancel_confirm.title")),
+            localizedCoreString("core.invite.cancel_confirm.title"),
             message: message,
             isPresented: $isPresented,
             buttons: [
                 IosAlertButton(
-                    Text(verbatim: localizedCoreString("core.invite.cancel_confirm.keep"))
+                    localizedCoreString("core.invite.cancel_confirm.keep")
                 ),
-                IosAlertButton(Text("Cancel invite"), preferred: true, action: onCancel),
+                IosAlertButton(
+                    String(localized: "Cancel invite"),
+                    preferred: true,
+                    action: onCancel
+                ),
             ]
         )
         .countsLayout(countsBody)
     }
 
-    private var message: Text {
-        let line = Text("\(invite.label) will not be able to use this invite.")
+    private var message: String {
+        let line = String(localized: "\(invite.label) will not be able to use this invite.")
         guard let forgetLine = invite.access.forgetLine else { return line }
-        return line + Text(verbatim: "\n\n\(forgetLine)")
+        return line + "\n\n\(forgetLine)"
     }
 }
