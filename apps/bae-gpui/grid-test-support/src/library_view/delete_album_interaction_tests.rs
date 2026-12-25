@@ -199,11 +199,6 @@ async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext
     assert!(!stage.shows("album-card-album-40-"));
 
     stage.within(columns_budget(), |stage| resize(stage, 1200., 900.));
-    eprintln!(
-        "PROBE back {:?} view {:?}",
-        stage.window.visual.debug_bounds(on_top),
-        stage.bounds("grid-view")
-    );
     assert_eq!(top_of(&mut stage, on_top), left);
     stage.close();
 }
