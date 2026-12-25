@@ -1,8 +1,8 @@
-# Start a release of the Windows app, wait for its window, save a picture of the
-# window and close the app. Fails when the app exits or shows no window within a
-# minute.
-# Usage: start-windows-app.ps1 PROGRAM PICTURE
-param([Parameter(Mandatory)][string]$Program, [Parameter(Mandatory)][string]$Picture)
+# Start the Windows app through the launcher of a portable copy or an
+# installation, wait for its window, save a picture of the window and close the
+# app. Fails when the app exits or shows no window within a minute.
+# Usage: start-windows-app.ps1 LAUNCHER PICTURE
+param([Parameter(Mandatory)][string]$Launcher, [Parameter(Mandatory)][string]$Picture)
 $ErrorActionPreference = 'Stop'
 
 $userHome = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\bae-home"
@@ -12,8 +12,21 @@ foreach ($name in 'USERPROFILE', 'HOME', 'APPDATA', 'LOCALAPPDATA') {
 # The app finds no library of the runner's own tools.
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 
-$app = Start-Process -FilePath (Resolve-Path $Program) -PassThru
+# The launcher starts the program of the same name under current\, through
+# Update.exe, and exits.
+$launcherPath = (Resolve-Path $Launcher).Path
+$name = [IO.Path]::GetFileNameWithoutExtension($launcherPath)
+$programPath = Join-Path (Split-Path $launcherPath) "current\$name.exe"
+Start-Process -FilePath $launcherPath
 $deadline = (Get-Date).AddMinutes(1)
+$app = $null
+while (!$app -and (Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 500
+    $app = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object Path -eq $programPath
+}
+if (!$app) { throw "The launcher started no $programPath in a minute." }
+# The handle keeps the exit status readable.
+$null = $app.Handle
 while (!$app.HasExited -and $app.MainWindowHandle -eq 0 -and (Get-Date) -lt $deadline) {
     Start-Sleep -Milliseconds 500
     $app.Refresh()

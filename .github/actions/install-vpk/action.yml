@@ -1,0 +1,29 @@
+name: 'Install vpk'
+description: "Put vpk on PATH: Velopack's packer, which makes the desktop apps' installers and the packages they update from"
+
+runs:
+  using: 'composite'
+  steps:
+    # From the downloaded file alone: the config names no other source. Its
+    # package has Microsoft's signtool.exe in it, so it is downloaded on
+    # GitHub's runners alone.
+    - name: Install vpk
+      shell: bash
+      env:
+        VPK_VERSION: 1.2.161
+        # The SHA-512 that NuGet publishes for that version's package.
+        VPK_SHA512: NZ9I8Fbwlz4bHPlxvWeGKx3TXCEUf4AdPHhUHidppgM3CKVt1bGAHHrdBjCjY0S1uokpl60vA889wAzO2/ixmw==
+      run: |
+        mkdir "$RUNNER_TEMP/packages"
+        NUPKG="$RUNNER_TEMP/packages/vpk.$VPK_VERSION.nupkg"
+        curl --silent --show-error --fail --location --output "$NUPKG" \
+          "https://api.nuget.org/v3-flatcontainer/vpk/$VPK_VERSION/vpk.$VPK_VERSION.nupkg"
+        if [[ "$(openssl dgst -sha512 -binary "$NUPKG" | base64 --wrap=0)" != "$VPK_SHA512" ]]; then
+          echo "::error::The downloaded vpk $VPK_VERSION differs from the package NuGet publishes."
+          exit 1
+        fi
+        printf '<configuration><packageSources><clear /><add key="downloaded" value="%s" /></packageSources></configuration>\n' \
+          "$RUNNER_TEMP/packages" > "$RUNNER_TEMP/nuget.config"
+        dotnet tool install --tool-path "$RUNNER_TEMP/tools" --configfile "$RUNNER_TEMP/nuget.config" \
+          --version "$VPK_VERSION" vpk
+        echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"

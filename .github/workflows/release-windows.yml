@@ -5,12 +5,14 @@ name: Release Windows
 # compiler settings and why each is set). A person starts it.
 #
 # Both editions, bae and baeium (S3 alone), have a build for x64 and one for
-# ARM64: a zip of the app's folder, with the program beside the libraries it
-# carries.
+# ARM64: the app's folder, with the program beside the libraries it carries. A
+# job of its own packs each folder with Velopack's vpk into Setup, a portable zip,
+# and the full package and feed through which an installed copy updates itself,
+# so that a failed packing runs again without the build.
 #
 # With `publish` off, as it is unless the person sets it, a run builds the app,
-# starts it and keeps it as the run's artifacts. It sends nothing to Sentry and
-# makes no release and no tag.
+# starts its portable copy on a runner of each CPU and keeps it as the run's
+# artifacts. It sends nothing to Sentry and makes no release and no tag.
 #
 # With `publish` on, a run also runs the Windows tests first, sends the symbols
 # to Sentry and makes the GitHub release with the zips and their checksums. The
@@ -142,7 +144,8 @@ jobs:
           "--extra_execution_platforms=$env:PLATFORM",
           '--stamp', '--workspace_status_command=bash bazel/workspace_status.sh'
         )
-        bae-bazel build @flags --output_groups=+symbols $env:TARGET
+        $icon = '//apps/bae-gpui/release:windows_icon'
+        bae-bazel build @flags --output_groups=+symbols $env:TARGET $icon
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         # cquery prints each output's path in Bazel's execution root.
         $root = bae-bazel info execution_root
@@ -151,6 +154,9 @@ jobs:
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
         $symbols = bae-bazel cquery @flags --output_groups=symbols --output=files $env:TARGET
         if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        $iconFile = bae-bazel cquery @flags --output=files $icon
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        Copy-Item "$root/$iconFile" .
         New-Item -ItemType Directory dist | Out-Null
         Copy-Item -Recurse "$root/$app" "dist/$env:PRODUCT"
         Copy-Item -Recurse "$root/$symbols" "dist/$env:PRODUCT-symbols"
@@ -183,6 +189,15 @@ jobs:
         path: ${{ env.PRODUCT }}.zip
         retention-days: 30
 
+    # The one icon of each edition and CPU, which vpk gives Setup and its
+    # launcher.
+    - uses: actions/upload-artifact@v7
+      if: matrix.edition == 'bae' && matrix.cpu == 'x64'
+      with:
+        name: windows-icon
+        path: bae.ico
+        retention-days: 30
+
     - uses: actions/upload-artifact@v7
       if: matrix.edition == 'bae' && matrix.cpu == 'x64'
       with:
@@ -197,12 +212,85 @@ jobs:
         path: ${{ env.PRODUCT }}-symbols.zip
         retention-days: 90
 
+  # vpk runs on x64 and packs both CPUs.
+  package:
+    name: Package Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
+    needs: [calculate-version, build]
+    if: ${{ !cancelled() && !failure() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [bae, baeium]
+        cpu: [x64, arm64]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PRODUCT: ${{ matrix.edition }}-windows-${{ matrix.cpu }}
+      EDITION: ${{ matrix.edition }}
+      CPU: ${{ matrix.cpu }}
+      VERSION: ${{ needs.calculate-version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ inputs.commit || github.sha }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ env.PRODUCT }}
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: windows-icon
+
+    - uses: actions/setup-python@v7
+      with:
+        python-version: '3.x'
+
+    - uses: ./.github/actions/install-vpk
+
+    - name: Pack the app
+      run: |
+        Expand-Archive "$env:PRODUCT.zip" -DestinationPath folder
+        ./scripts/pack-windows-app.ps1 -Edition $env:EDITION -Cpu $env:CPU -Version $env:VERSION `
+          -Folder "folder/$env:PRODUCT" -Icon bae.ico -Output dist
+        Get-ChildItem dist | Format-Table Length, Name
+
+    - name: Check the packages
+      run: |
+        $machine = if ($env:CPU -eq 'x64') { 'x86_64' } else { 'aarch64' }
+        $portable = (Resolve-Path "dist/$env:PRODUCT-portable.zip").Path
+        $full = (Resolve-Path dist/*-full.nupkg).Path
+        python scripts/check-bundled-libraries.py --pe-machine $machine $portable $full
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        # The full package has the app under lib/app, with Update.exe as
+        # Squirrel.exe.
+        foreach ($package in @(
+          @{ Archive = $portable; Folder = 'checked/portable'; App = 'current'; Updater = 'Update.exe' }
+          @{ Archive = $full; Folder = 'checked/full'; App = 'lib/app'; Updater = 'lib/app/Squirrel.exe' }
+        )) {
+          [IO.Compression.ZipFile]::ExtractToDirectory($package.Archive, "$PWD/$($package.Folder)")
+          foreach ($file in "$($package.App)/licenses/NOTICE.md", $package.Updater) {
+            if (!(Test-Path "$($package.Folder)/$file")) { throw "$($package.Archive) lacks $file." }
+          }
+          python scripts/check-bundled-licenses.py windows "$($package.Folder)/$($package.App)"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.PRODUCT }}-packages
+        path: dist/
+        retention-days: 30
+
   start:
     name: Start Windows (${{ matrix.edition }}, ${{ matrix.cpu }})
     # A runner that built nothing, so that no library of the build's stands in
     # for one that the app lacks.
     runs-on: ${{ matrix.cpu == 'x64' && 'windows-latest' || 'windows-11-arm' }}
-    needs: build
+    needs: package
     if: ${{ !cancelled() && !failure() }}
     strategy:
       fail-fast: false
@@ -218,13 +306,13 @@ jobs:
 
     - uses: actions/download-artifact@v8
       with:
-        name: ${{ env.PRODUCT }}
+        name: ${{ env.PRODUCT }}-packages
 
-    - name: Start the app
+    - name: Start the portable copy
       shell: pwsh
       run: |
-        Expand-Archive "$env:PRODUCT.zip" -DestinationPath .
-        ./scripts/start-windows-app.ps1 "$env:PRODUCT/${{ matrix.edition }}.exe" "$env:PRODUCT.png"
+        Expand-Archive "$env:PRODUCT-portable.zip" -DestinationPath portable
+        ./scripts/start-windows-app.ps1 "portable/${{ matrix.edition }}.exe" "$env:PRODUCT.png"
 
     - uses: actions/upload-artifact@v7
       if: ${{ !cancelled() }}
