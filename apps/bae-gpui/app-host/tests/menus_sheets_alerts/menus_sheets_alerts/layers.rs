@@ -3,7 +3,7 @@ use std::{rc::Rc, time::Duration};
 use bae_gpui_bae_kit::{
     capture_warn_logs,
     text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiWindowTheme},
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AlertAnswer, AlertButtonRole,
@@ -231,20 +231,48 @@ async fn a_button_answers_the_alert(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+/// The words of each text a screen reader reads in the window.
+fn texts_read(stage: &mut Fixture) -> Vec<String> {
+    stage
+        .layers
+        .component
+        .input
+        .read_aria()
+        .iter()
+        .filter(|aria| aria["role"] == "Label")
+        // A block of text ties its last words together with a space that does not break.
+        .filter_map(|aria| aria["value"].as_str().map(|words| words.replace('\u{a0}', " ")))
+        .collect()
+}
+
 #[gpui::test]
 async fn a_screen_reader_reads_an_alerts_title_and_message(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     stage.layers.component.input.activate_accessibility();
     open_alert(&mut stage, "Remove Home music?");
-    let read = stage.layers.component.input.read_aria();
-    let texts: Vec<String> = read
-        .iter()
-        .filter(|aria| aria["role"] == "Label")
-        // The title ties its last words together with a space that does not break.
-        .filter_map(|aria| aria["value"].as_str().map(|words| words.replace('\u{a0}', " ")))
-        .collect();
+    let texts = texts_read(&mut stage);
     let said = ["Remove Home music?", "The library stays in the cloud."];
-    assert!(texts.windows(2).any(|pair| pair == said), "{read:?}");
+    assert!(texts.windows(2).any(|pair| pair == said), "{texts:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_screen_reader_reads_a_long_message_whole(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    stage.layers.component.input.activate_accessibility();
+    let message = (1..=200)
+        .map(|line| format!("Line {line} of a long message."))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let mut request = alert_request(&stage.answers, "Error", false);
+    request.message = Some(message.clone().into());
+    stage
+        .update(|stage, window, cx| {
+            stage.stack.update(cx, |stack, cx| stack.open_alert(request, window, cx))
+        })
+        .expect("the alert opens");
+    let texts = texts_read(&mut stage);
+    assert_eq!(texts.iter().filter(|words| **words == message).count(), 1, "{texts:?}");
     stage.finish();
 }
 
@@ -563,7 +591,7 @@ async fn a_popover_closes_on_escape_and_an_outside_press(_cx: &mut TestAppContex
             })
             .expect("the popover opens");
         let face = stage.bounds("popover");
-        assert!(face.top() >= anchor.bottom(), "{face:?} under {anchor:?}");
+        assert_eq!(face.top() - anchor.bottom(), ThemeSpace::RELATED, "{face:?} under {anchor:?}");
         stage.click_at(face.center());
         assert!(stage.is_open(id), "a press inside leaves it open");
         if escape {
