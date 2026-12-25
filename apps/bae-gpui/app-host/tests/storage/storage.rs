@@ -33,7 +33,7 @@ use crate::{
 fn look(language: &str, cx: &mut App) -> StorageBarLook {
     let strings = strings_in(language);
     StorageBarLook {
-        strings: cx.new(|_| strings),
+        strings: strings.into_entity(cx),
         theme: GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx),
         report_bug: Rc::new(|bug| panic!("{bug}")),
     }

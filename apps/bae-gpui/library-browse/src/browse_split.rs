@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, IntoElement, ParentElement, Pixels, Styled,
 };
@@ -11,16 +10,14 @@ use crate::library_page::WIDEST_COLUMN;
 #[derive(Clone, Copy)]
 pub(crate) struct GpuiBrowseSplit {
     pub(crate) full_width: bool,
-    pub(crate) direction: TextDirection,
 }
 
 impl GpuiBrowseSplit {
     const LIST_WIDTH: Pixels = px(320.);
 
     pub(crate) fn element(self, list: impl IntoElement, detail: impl IntoElement) -> AnyElement {
-        let panes = self
-            .direction
-            .row(div())
+        let panes = div()
+            .flex()
             .w_full()
             .h_full()
             .when(!self.full_width, |panes| panes.max_w(WIDEST_COLUMN))

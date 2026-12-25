@@ -69,7 +69,7 @@ impl BrowserStage {
         let (commands, reads, queries, shown, made) =
             (importer.clone(), identify.clone(), candidates.clone(), errors.clone(), parts.clone());
         let window = ComponentWindow::open_in(app, move |window, cx| {
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             root.focus(window, cx);
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);

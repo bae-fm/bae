@@ -121,7 +121,7 @@ impl ImportRows {
         let made = app.cx.update(|cx| {
             ImportListRowEnvironment::new(
                 GpuiWindowTheme::fixed(stage::theme(), cx),
-                cx.new(|_| english()),
+                english().into_entity(cx),
                 images,
                 stream,
                 cx.new(|_| OutboxStore::new(false)),

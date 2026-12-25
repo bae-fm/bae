@@ -59,8 +59,8 @@ impl GpuiQueueSection<'_> {
     pub fn element(self, strings: &Strings, cx: &App) -> Div {
         let Self { title, kind, theme } = self;
         let direction = TextDirection::translated(strings);
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .w_full()
             .items_center()
             .gap(ThemeSpace::COMPACT)

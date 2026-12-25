@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::theme::GpuiWindowTheme;
 use bae_gpui_bae_kit_views::{control::Control, ButtonAction, GpuiButton};
 use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_fake_core::FakeBridgeHost;
-use gpui::{div, AppContext, IntoElement, ParentElement, TestAppContext};
+use gpui::{div, IntoElement, ParentElement, TestAppContext};
 
 use super::section_stage::SectionStage;
 
@@ -44,7 +44,7 @@ async fn document(_cx: &mut TestAppContext) {
     })
     .await;
     window.visual.update(|window, cx| {
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let theme = GpuiWindowTheme::fixed(stage::theme(), cx);
         let done = std::rc::Rc::new(|_: &mut gpui::Window, _: &mut gpui::App| {});
         GpuiDocumentViewer::present(

@@ -177,7 +177,6 @@ impl Render for CheckboxFixture {
                 .enabled(self.enabled),
             checked: self.checked,
             alert: false,
-            rtl: false,
             theme,
         }
         .on_change(
@@ -311,7 +310,6 @@ fn disabled_checkbox_dims_to_off() {
                     .enabled(enabled),
                 checked: true,
                 alert: false,
-                rtl: false,
                 theme: GpuiTheme::resolve(Default::default(), window.appearance()),
             }
             .on_change(|_, _, _| {}, cx)
@@ -340,7 +338,7 @@ fn assert_a_turned_off_pop_up_dims_once(native: bool) {
     let off = assert_a_turned_off_control_dims_once(|window, cx| {
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let window_theme = GpuiWindowTheme::fixed(theme, cx);
-        let strings = cx.new(|_| strings_in("en"));
+        let strings = strings_in("en").into_entity(cx);
         let root = cx.focus_handle();
         let stack = cx.new(|cx| Presentations::new(root, window_theme, strings, true, window, cx));
         let focus = cx.focus_handle();
@@ -478,7 +476,6 @@ impl Render for ChoicesFixture {
         let switch = GpuiSwitch {
             control: Control::new("restore", "Restore on launch", &self.switch),
             on: self.on,
-            direction: TextDirection::LeftToRight,
             theme,
         }
         .on_change(move |on, window, cx| change(&on, window, cx), cx);
@@ -707,7 +704,7 @@ impl Render for NamedGroupsFixture {
             .into(),
         }
         .element(|_, _, _| {}, window, cx);
-        let strings = cx.new(|_| strings);
+        let strings = strings.into_entity(cx);
         let swatches =
             GpuiAccentPicker::element("accent", accent, theme, &strings, |_, _, _| {}, window, cx);
         ViewWorkCounter::root(
@@ -769,7 +766,9 @@ async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext)
 #[gpui::test]
 async fn horizontal_arrows_follow_right_to_left_choices(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
-    let direction = TextDirection::translated(&strings_in("ar"));
+    let strings = strings_in("ar");
+    app.cx.update(|cx| strings.set_layout_direction(cx));
+    let direction = TextDirection::translated(&strings);
     let (counter, window, mut input) = open_choices(&app, direction).await;
     let start = input.visual.debug_bounds("one").unwrap().center();
     let next = input.visual.debug_bounds("three").unwrap().center();

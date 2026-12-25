@@ -2,7 +2,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, ShownFileSize},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeStorageKind, StorageUsage,
 };
@@ -17,7 +16,6 @@ pub struct GpuiStorageUsage<'a>(pub StorageUsage<'a>);
 
 impl GpuiStorageUsage<'_> {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
-        let direction = TextDirection::translated(strings);
         let size = |bytes| SharedString::from(ShownFileSize::new(bytes).text(strings));
         let parts = self
             .0
@@ -33,8 +31,8 @@ impl GpuiStorageUsage<'_> {
         let (figure, detail) = (GpuiThemeTextStyle::FIGURE, GpuiThemeTextStyle::DETAIL);
         let lowered = figure.baseline_below_middle(figure.size, cx)
             - detail.baseline_below_middle(detail.size, cx);
-        let total = direction
-            .row(div())
+        let total = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::INLINE)
             .child(
@@ -61,7 +59,7 @@ impl GpuiStorageUsage<'_> {
             .map(|(_, _, title, size)| format!("{title} {size}"))
             .collect::<Vec<_>>()
             .join(&text!(strings, Core, "core.label.list_separator"));
-        let segments = direction.row(div()).w_full().h(px(8.)).gap(ThemeSpace::LINE).children(
+        let segments = div().flex().w_full().h(px(8.)).gap(ThemeSpace::LINE).children(
             parts.iter().map(|&(share, color, ..)| {
                 div()
                     .flex_grow(share as f32)
@@ -77,8 +75,8 @@ impl GpuiStorageUsage<'_> {
         let keys = parts
             .into_iter()
             .map(|(_, color, title, size)| GpuiUsageKey { color, title, size }.element(theme, cx));
-        let legend = direction
-            .row(div())
+        let legend = div()
+            .flex()
             .flex_wrap()
             .gap_x(ThemeSpace::GROUP)
             .gap_y(ThemeSpace::INLINE)

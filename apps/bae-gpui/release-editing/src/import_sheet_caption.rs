@@ -95,8 +95,8 @@ impl RenderOnce for GpuiImportSheetCaption {
         let unbound = audio
             .entries(&sheet.unbound_references, bind)
             .map(|entries| audio.unbound(id("unbound"), entries, cx));
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .py(ThemeSpace::RELATED)

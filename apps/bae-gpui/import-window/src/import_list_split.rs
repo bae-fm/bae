@@ -110,8 +110,8 @@ impl Render for ImportListSplit {
                 }),
             )
             .on_drag(DraggedDivider, |_, _: Point<Pixels>, _, cx| cx.new(|_| Empty));
-        direction
-            .row(div())
+        div()
+            .flex()
             .size_full()
             .overflow_hidden()
             .on_drag_move(cx.listener(|split, event: &DragMoveEvent<DraggedDivider>, _, cx| {

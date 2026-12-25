@@ -94,7 +94,6 @@ impl GpuiDetailsCredits<'_> {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let mut tiles = Vec::new();
         for (row, credit) in credits.iter().enumerate() {
             for (position, person) in credit.people.iter().enumerate() {
@@ -108,8 +107,8 @@ impl GpuiDetailsCredits<'_> {
                     cx,
                 );
                 tiles.push(
-                    direction
-                        .row(div())
+                    div()
+                        .flex()
                         // A name longer than the row wraps inside its tile.
                         .min_w_0()
                         .items_center()
@@ -119,8 +118,8 @@ impl GpuiDetailsCredits<'_> {
                 );
             }
         }
-        direction
-            .row(div())
+        div()
+            .flex()
             .flex_wrap()
             .gap_x(ThemeSpace::SECTION)
             .gap_y(ThemeSpace::GROUP)
@@ -258,8 +257,9 @@ impl GpuiDetailsCredits<'_> {
                 .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
                 .child(shown_text(tracks.text(strings), cx))
         });
-        TextDirection::translated(strings)
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .items_center()
             .gap(ThemeSpace::PAGE)
             .py(ThemeSpace::ROW)

@@ -278,7 +278,7 @@ impl GpuiStorageWindow {
                 .border_color(theme.color(GpuiThemeColor::HAIRLINE))
                 .child(inspector)
         });
-        direction.row(div()).flex_1().min_h_0().child(list).children(inspector)
+        div().flex().flex_1().min_h_0().child(list).children(inspector)
     }
 }
 

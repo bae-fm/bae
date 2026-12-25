@@ -1,9 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection, theme::ThemeRadius, BridgeImageRef, BridgeLibraryImageType,
-    BridgeSharing,
-};
+use bae_gpui_bae_kit::{theme::ThemeRadius, BridgeImageRef, BridgeLibraryImageType, BridgeSharing};
 use bae_gpui_bae_kit_views::{control::Control, MenuEntry, MenuKind};
 use bae_gpui_components::{
     Artwork, ArtworkMask, Avatar, GpuiMoreMenu, GpuiPersonTag, MoreMenuLook, PlaylistPicture,
@@ -86,7 +83,6 @@ pub(super) fn header(
     let owner = GpuiPersonTag { name: "Ana".into(), strong: true }.element(
         Avatar::initials("A".into(), avatar),
         theme,
-        TextDirection::LeftToRight,
         cx,
     );
     let options = GpuiMoreMenu {

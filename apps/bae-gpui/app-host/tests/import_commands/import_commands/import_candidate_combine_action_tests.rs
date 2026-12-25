@@ -42,7 +42,7 @@ impl Combine {
         let fake = FakeImportList::new(line.clone(), fixtures);
         let errors: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let report = errors.clone();
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),

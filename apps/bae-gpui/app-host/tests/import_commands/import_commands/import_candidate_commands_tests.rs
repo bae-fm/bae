@@ -55,7 +55,7 @@ impl Screen {
         let count = UnansweredCount::default();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let fake = FakeImportList::new(line.clone(), fixtures);
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),

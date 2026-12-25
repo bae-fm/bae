@@ -80,7 +80,7 @@ async fn step_fixture(app: &FakeApp, look: ProgressLook, initial: bool) -> StepW
     let idle_draws = Rc::new(Cell::new(0));
     let drawn = idle_draws.clone();
     let (handle, input) = mount(app, 360., 120., move |_, cx| {
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let theme = GpuiWindowTheme::fixed(theme(), cx);
         let view = cx.new(|cx| {
             GpuiProgressContainer::new(

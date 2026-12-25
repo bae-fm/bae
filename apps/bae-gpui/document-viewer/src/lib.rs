@@ -6,7 +6,6 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -63,7 +62,6 @@ impl GpuiDocumentViewer {
     fn face(&self, covered: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let done = self.done.clone();
         let done = GpuiButton::default().element(
             Control::new(
@@ -84,8 +82,8 @@ impl GpuiDocumentViewer {
             .text_overflow(LineCut::FileName.overflow())
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .child(shown_text(self.name.clone(), cx));
-        let header = direction
-            .row(div())
+        let header = div()
+            .flex()
             .flex_none()
             .items_center()
             .justify_between()

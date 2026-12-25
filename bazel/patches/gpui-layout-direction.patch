@@ -1,0 +1,409 @@
+Give the app one layout direction and hand it to Taffy, so that rows, columns and grids start at
+the right in an app that reads from the right.
+
+Taffy already follows `Style::direction` in its flexbox, block, grid and absolute layouts, and
+GPUI left it at left to right. `App::set_layout_direction` sets it for each window. A container
+that keeps its order sets its own with `Styled::layout_direction`, which applies to its children
+and not to theirs. A sideways scroll in a right-to-left box starts at the right and reaches what
+does not fit at the left.
+
+diff --git a/src/app.rs b/src/app.rs
+--- a/src/app.rs
++++ b/src/app.rs
+@@ -54,7 +54,8 @@
+     AnyWindowHandle, AppContext, AppLifecyclePhase, Arena, ArenaBox, Asset, AssetSource,
+     BackgroundExecutor, Bounds, ClipboardItem, ClipboardReadError, CursorStyle, DispatchPhase,
+     DisplayChanges, DisplayEvent, DisplayId, EventEmitter, ExternalDragPayload, FocusHandle,
+-    FocusMap, ForegroundExecutor, Global, KeyBinding, KeyContext, Keymap, Keystroke, LayoutId,
++    FocusMap, ForegroundExecutor, Global, KeyBinding, KeyContext, Keymap, Keystroke,
++    LayoutDirection, LayoutId,
+     Menu, MenuItem, MissingGlyph, OwnedMenu, PathPromptOptions, Pixels, Platform, PlatformDisplay,
+     PlatformKeyboardLayout, PlatformKeyboardMapper, Point, PowerMode, Priority, PromptBuilder,
+     PromptButton, PromptHandle, PromptLevel, Render, RenderImage, RenderablePromptHandle,
+@@ -1053,6 +1054,7 @@
+     #[cfg(any(test, feature = "test-support", debug_assertions))]
+     pub(crate) name: Option<&'static str>,
+     pub(crate) text_rendering_mode: Rc<Cell<TextRenderingMode>>,
++    pub(crate) layout_direction: LayoutDirection,
+ 
+     pub(crate) window_update_stack: Vec<WindowUpdateEntry>,
+     pub(crate) mode: GpuiMode,
+@@ -1116,6 +1118,7 @@
+                 mode: GpuiMode::Production,
+                 actions: Rc::new(ActionRegistry::default()),
+                 pending_updates: 0,
++                layout_direction: LayoutDirection::default(),
+                 active_drag: None,
+                 platform_owned_drag: None,
+                 background_executor,
+@@ -2105,6 +2108,20 @@
+     /// Sets the text rendering mode for the application.
+     pub fn set_text_rendering_mode(&mut self, mode: TextRenderingMode) {
+         self.text_rendering_mode.set(mode);
++    }
++
++    /// Sets the side that rows, columns and grids start at in the app's windows, and draws
++    /// the windows again when it changes.
++    pub fn set_layout_direction(&mut self, direction: LayoutDirection) {
++        if self.layout_direction != direction {
++            self.layout_direction = direction;
++            self.refresh_windows();
++        }
++    }
++
++    /// The side that rows, columns and grids start at.
++    pub fn layout_direction(&self) -> LayoutDirection {
++        self.layout_direction
+     }
+ 
+     /// Returns the current text rendering mode for the application.
+diff --git a/src/elements/div.rs b/src/elements/div.rs
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -20,7 +20,8 @@
+     DispatchPhase, Display, Element, ElementId, Entity, EntityId, ExternalDragPayload,
+     ExternalDragPayloadSource, FileDropEvent, FocusHandle, Global, GlobalElementId, Hitbox,
+     HitboxBehavior, HitboxId, InspectorElementId, IsZero, KeyContext, KeyDownEvent, KeyUpEvent,
+-    KeyboardButton, KeyboardClickEvent, LayoutId, LongPressEvent, ModifiersChangedEvent,
++    KeyboardButton, KeyboardClickEvent, LayoutDirection, LayoutId, LongPressEvent,
++    ModifiersChangedEvent,
+     MouseButton, MouseClickEvent, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
+     MousePressureEvent, MouseUpEvent, OngoingScroll, Overflow, ParentElement, PinchEvent, Pixels,
+     Point, Render, ScrollEvent, SharedString, Size, Style, StyleRefinement, Styled, Task,
+@@ -2544,6 +2545,8 @@
+         window: &mut Window,
+         _cx: &mut App,
+     ) -> Point<Pixels> {
++        let layout_direction = style.layout_direction.unwrap_or(window.layout_direction);
++
+         fn round_to_two_decimals(pixels: Pixels) -> Pixels {
+             const ROUNDING_FACTOR: f32 = 100.0;
+             (pixels * ROUNDING_FACTOR).round() / ROUNDING_FACTOR
+@@ -2555,6 +2558,7 @@
+                 {
+                     let mut scroll_handle_state = scroll_handle.0.borrow_mut();
+                     scroll_handle_state.overflow = style.overflow;
++                    scroll_handle_state.layout_direction = layout_direction;
+                     // Scrolling to an item needs this frame's bounds and overflow.
+                     // What the handle remembers is from the last frame, and is
+                     // empty the first time the element is drawn.
+@@ -2592,7 +2596,12 @@
+             // were removed or the bounds became larger).
+             let mut scroll_offset = scroll_offset.borrow_mut();
+ 
+-            scroll_offset.x = scroll_offset.x.clamp(-scroll_max.x, px(0.));
++            // What does not fit is at the right of a left-to-right box and at the left of a
++            // right-to-left one, and a positive offset brings the left side into view.
++            scroll_offset.x = match layout_direction {
++                LayoutDirection::LeftToRight => scroll_offset.x.clamp(-scroll_max.x, px(0.)),
++                LayoutDirection::RightToLeft => scroll_offset.x.clamp(px(0.), scroll_max.x),
++            };
+             if scroll_to_bottom {
+                 scroll_offset.y = -scroll_max.y;
+             } else {
+@@ -3457,6 +3466,7 @@
+             let overflow = style.overflow;
+             let allow_concurrent_scroll = style.allow_concurrent_scroll;
+             let restrict_scroll_to_axis = style.restrict_scroll_to_axis;
++            let layout_direction = style.layout_direction.unwrap_or(window.layout_direction);
+             let line_height = window.line_height();
+             let hitbox = hitbox.clone();
+             let current_view = window.current_view();
+@@ -3480,7 +3490,12 @@
+                         Overflow::Scroll
+                             if !restrict_scroll_to_axis && overflow.y != Overflow::Scroll =>
+                         {
+-                            delta.y
++                            // A scroll down goes to what comes later, which is at the left in
++                            // a right-to-left box.
++                            match layout_direction {
++                                LayoutDirection::LeftToRight => delta.y,
++                                LayoutDirection::RightToLeft => -delta.y,
++                            }
+                         }
+                         _ => Pixels::ZERO,
+                     };
+@@ -4354,6 +4369,7 @@
+     child_bounds: Vec<Bounds<Pixels>>,
+     scroll_to_bottom: bool,
+     overflow: Point<Overflow>,
++    layout_direction: LayoutDirection,
+     active_item: Option<ScrollActiveItem>,
+ }
+ 
+@@ -4502,7 +4518,11 @@
+                     let child_width = bounds.size.width;
+                     let viewport_width = state.bounds.size.width;
+                     if child_width > viewport_width {
+-                        scroll_offset.x = state.bounds.left() - bounds.left();
++                        // Show the side that the child starts at.
++                        scroll_offset.x = match state.layout_direction {
++                            LayoutDirection::LeftToRight => state.bounds.left() - bounds.left(),
++                            LayoutDirection::RightToLeft => state.bounds.right() - bounds.right(),
++                        };
+                     } else if bounds.left() + scroll_offset.x < state.bounds.left() {
+                         scroll_offset.x = state.bounds.left() - bounds.left();
+                     } else if bounds.right() + scroll_offset.x > state.bounds.right() {
+diff --git a/src/style.rs b/src/style.rs
+--- a/src/style.rs
++++ b/src/style.rs
+@@ -264,6 +264,9 @@
+     pub gap: Size<DefiniteLength>,
+ 
+     // Flexbox properties
++    /// The side that this element's children start at, instead of the app's
++    /// ([`App::layout_direction`]). The children's own children take the app's.
++    pub layout_direction: Option<LayoutDirection>,
+     /// Which direction does the main axis flow in?
+     pub flex_direction: FlexDirection,
+     /// Should elements wrap, or stay in a single line?
+@@ -796,6 +799,7 @@
+             align_content: None,
+             justify_content: None,
+             // Flexbox
++            layout_direction: None,
+             flex_direction: FlexDirection::Row,
+             flex_wrap: FlexWrap::NoWrap,
+             flex_grow: 0.0,
+@@ -819,6 +823,16 @@
+             debug_below: false,
+         }
+     }
++}
++
++/// The side that rows, columns and grids start at, as CSS's `direction` sets it for one box.
++#[derive(Copy, Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize, JsonSchema)]
++pub enum LayoutDirection {
++    /// Start at the left.
++    #[default]
++    LeftToRight,
++    /// Start at the right, with what does not fit at the left.
++    RightToLeft,
+ }
+ 
+ /// The properties that can be applied to an underline.
+diff --git a/src/styled.rs b/src/styled.rs
+--- a/src/styled.rs
++++ b/src/styled.rs
+@@ -1,7 +1,8 @@
+ use crate::{
+     AbsoluteLength, AlignContent, AlignItems, AlignSelf, BorderStyle, CursorStyle, DefiniteLength,
+     Display, Fill, FlexDirection, FlexWrap, Font, FontFeatures, FontStyle, FontWeight,
+-    GridPlacement, GridTemplate, GridTemplateMinSize, Hsla, JustifyContent, Length, SharedString,
++    GridPlacement, GridTemplate, GridTemplateMinSize, Hsla, JustifyContent, LayoutDirection,
++    Length, SharedString,
+     StrikethroughStyle, StyleRefinement, TextAlign, TextOverflow, TextStyleRefinement,
+     UnderlineStyle, WhiteSpace, px, relative, rems,
+ };
+@@ -32,6 +33,13 @@
+     gpui_macros::cursor_style_methods!();
+     gpui_macros::border_style_methods!();
+     gpui_macros::box_shadow_style_methods!();
++
++    /// Sets the side that the element's children start at, for a container that keeps its
++    /// order whatever the app's [`LayoutDirection`] is.
++    fn layout_direction(mut self, direction: LayoutDirection) -> Self {
++        self.style().layout_direction = Some(direction);
++        self
++    }
+ 
+     /// Sets the display type of the element to `block`.
+     /// [Docs](https://tailwindcss.com/docs/display)
+diff --git a/src/taffy.rs b/src/taffy.rs
+--- a/src/taffy.rs
++++ b/src/taffy.rs
+@@ -1,6 +1,6 @@
+ use crate::{
+-    AbsoluteLength, App, Bounds, DefiniteLength, Edges, GridTemplate, Length, PathHash, Pixels,
+-    Point, Size, Style, Window, size,
++    AbsoluteLength, App, Bounds, DefiniteLength, Edges, GridTemplate, LayoutDirection, Length,
++    PathHash, Pixels, Point, Size, Style, Window, size,
+     util::{
+         ceil_to_device_pixel, round_stroke_to_device_pixel,
+         round_to_device_pixel,
+@@ -246,9 +246,10 @@
+         style: &Style,
+         rem_size: Pixels,
+         scale_factor: f32,
++        layout_direction: LayoutDirection,
+         children: &[LayoutId],
+     ) -> LayoutId {
+-        let id = self.acquire_node(scope, style, rem_size, scale_factor, children);
++        let id = self.acquire_node(scope, style, rem_size, scale_factor, layout_direction, children);
+         if self.contexts.remove(node_key(id)).is_some() {
+             self.taffy.mark_dirty(id).expect(EXPECT_MESSAGE);
+         }
+@@ -262,6 +263,7 @@
+         style: &Style,
+         rem_size: Pixels,
+         scale_factor: f32,
++        layout_direction: LayoutDirection,
+         key: K,
+         reuse: fn(&mut K, &mut K) -> bool,
+         measure: F,
+@@ -278,7 +280,7 @@
+             ) -> Size<Pixels>
+             + 'static,
+     {
+-        let id = self.acquire_node(scope, style, rem_size, scale_factor, &[]);
++        let id = self.acquire_node(scope, style, rem_size, scale_factor, layout_direction, &[]);
+         let key_id = node_key(id);
+         // A measure that measures the same as the node's previous one keeps the sizes
+         // Taffy cached from it; any other must invalidate them. Updating a same-type
+@@ -307,6 +309,7 @@
+         style: &Style,
+         rem_size: Pixels,
+         scale_factor: f32,
++        layout_direction: LayoutDirection,
+         children: &[LayoutId],
+     ) -> NodeId {
+         // This is safe because LayoutId is repr(transparent) to taffy::tree::NodeId.
+@@ -324,8 +327,12 @@
+                 node.frame, frame,
+                 "layout node requested twice in one frame"
+             );
+-            if node.stretched || !node.style.matches(style, rem_size, scale_factor) {
+-                node.style = LayoutStyle::new(style, rem_size, scale_factor);
++            if node.stretched
++                || !node
++                    .style
++                    .matches(style, rem_size, scale_factor, layout_direction)
++            {
++                node.style = LayoutStyle::new(style, rem_size, scale_factor, layout_direction);
+                 node.stretched = false;
+                 let taffy_style = node.style.to_taffy();
+                 if taffy.style(id).expect(EXPECT_MESSAGE) != &taffy_style {
+@@ -337,7 +344,7 @@
+             }
+             id
+         } else {
+-            let style = LayoutStyle::new(style, rem_size, scale_factor);
++            let style = LayoutStyle::new(style, rem_size, scale_factor, layout_direction);
+             let taffy_style = style.to_taffy();
+             let id = if let Some(id) = cache.free_nodes.pop() {
+                 taffy.set_style(id, taffy_style).expect(EXPECT_MESSAGE);
+@@ -792,27 +799,42 @@
+ // without also being compared to decide whether to convert again.
+ macro_rules! layout_style {
+     ($($field:ident: $field_type:ty),* $(,)?) => {
+-        /// The fields of a [`Style`] that affect layout, and what their lengths are
+-        /// resolved against.
++        /// The fields of a [`Style`] that affect layout, what their lengths are
++        /// resolved against, and the side the children start at.
+         #[derive(Clone, Debug)]
+         struct LayoutStyle {
+             rem_size: Pixels,
+             scale_factor: f32,
++            /// The style's own direction, or the window's when it has none.
++            direction: LayoutDirection,
+             $($field: $field_type,)*
+         }
+ 
+         impl LayoutStyle {
+-            fn new(style: &Style, rem_size: Pixels, scale_factor: f32) -> Self {
++            fn new(
++                style: &Style,
++                rem_size: Pixels,
++                scale_factor: f32,
++                window_direction: LayoutDirection,
++            ) -> Self {
+                 Self {
+                     rem_size,
+                     scale_factor,
++                    direction: style.layout_direction.unwrap_or(window_direction),
+                     $($field: Clone::clone(&style.$field),)*
+                 }
+             }
+ 
+-            fn matches(&self, style: &Style, rem_size: Pixels, scale_factor: f32) -> bool {
++            fn matches(
++                &self,
++                style: &Style,
++                rem_size: Pixels,
++                scale_factor: f32,
++                window_direction: LayoutDirection,
++            ) -> bool {
+                 self.rem_size == rem_size
+                     && self.scale_factor == scale_factor
++                    && self.direction == style.layout_direction.unwrap_or(window_direction)
+                     $(&& self.$field == style.$field)*
+             }
+         }
+@@ -896,6 +918,10 @@
+ 
+         taffy::style::Style {
+             display: self.display.into(),
++            direction: match self.direction {
++                LayoutDirection::LeftToRight => taffy::style::Direction::Ltr,
++                LayoutDirection::RightToLeft => taffy::style::Direction::Rtl,
++            },
+             overflow: self.overflow.into(),
+             scrollbar_width: self.scrollbar_width.to_taffy(rem_size, scale_factor),
+             position: self.position.into(),
+diff --git a/src/window.rs b/src/window.rs
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -13,7 +13,8 @@
+     Decorations, DevicePixels, DispatchActionListener, DispatchNodeId, DispatchTree, DisplayId,
+     Edges, Effect, Entity, EntityId, EventEmitter, FileDropEvent, FontId, Global, GlobalElementId,
+     GlyphId, GpuSpecs, Hsla, ImageId, InputHandler, InputPreference, IsZero, KeyBinding,
+-    KeyContext, KeyDownEvent, KeyEvent, Keystroke, KeystrokeEvent, LayoutId, LineLayoutIndex,
++    KeyContext, KeyDownEvent, KeyEvent, Keystroke, KeystrokeEvent, LayoutDirection, LayoutId,
++    LineLayoutIndex,
+     Modifiers, ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent,
+     MouseUpEvent, PaintedPath, Path, PathHash, Pixels, PlatformAtlas, PlatformDisplay,
+     PlatformInput, PlatformInputHandler, PlatformWindow, Point, PolychromeSprite, Priority,
+@@ -1592,6 +1593,9 @@
+     long_press_timer: Option<Task<()>>,
+     long_press_capture: Option<EntityId>,
+     pub(crate) refreshing: bool,
++    /// The app's layout direction as of the frame being drawn, for the calls that get no
++    /// `App`.
++    pub(crate) layout_direction: LayoutDirection,
+     pub(crate) activation_observers: SingleSubscriberSet<AnyObserver>,
+     pub(crate) focus: Option<FocusId>,
+     focus_enabled: bool,
+@@ -2796,6 +2800,7 @@
+             long_press_timer: None,
+             long_press_capture: None,
+             refreshing: false,
++            layout_direction: cx.layout_direction,
+             activation_observers: SingleSubscriberSet::new(),
+             focus: None,
+             focus_enabled: true,
+@@ -4216,6 +4221,7 @@
+         // This ensures that multiple test Apps have isolated arenas.
+         let arena_scope = ElementArenaScope::enter(&cx.element_arena);
+ 
++        self.layout_direction = cx.layout_direction;
+         if self.platform_window.prepare_frame() {
+             self.refresh();
+         }
+@@ -6152,11 +6158,13 @@
+         let scale_factor = self.scale_factor();
+ 
+         let scope = self.element_id_stack.hash();
++        let layout_direction = self.layout_direction;
+         self.layout_engine.as_mut().unwrap().request_layout(
+             scope,
+             &style,
+             rem_size,
+             scale_factor,
++            layout_direction,
+             &cx.layout_id_buffer,
+         )
+     }
+@@ -6242,11 +6250,13 @@
+         let rem_size = self.rem_size();
+         let scale_factor = self.scale_factor();
+         let scope = self.element_id_stack.hash();
++        let layout_direction = self.layout_direction;
+         self.layout_engine.as_mut().unwrap().request_keyed_measure(
+             scope,
+             style,
+             rem_size,
+             scale_factor,
++            layout_direction,
+             key,
+             reuse,
+             measure,

@@ -145,7 +145,7 @@ impl Gallery {
                 service,
                 images,
                 cx.new(|cx| UiStore::new(alert.clone(), cx)),
-                cx.new(|_| english()),
+                english().into_entity(cx),
                 GpuiWindowTheme::fixed(theme(), cx),
                 Arc::new(NoBugs),
                 Rc::new(|error| panic!("A read did not cancel: {error}")),

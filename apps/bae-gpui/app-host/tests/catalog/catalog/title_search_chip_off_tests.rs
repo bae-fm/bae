@@ -18,7 +18,7 @@ use crate::{
 fn picture(painter: &mut Painter, waiting: bool, enabled: bool) -> Painted {
     painter.paint(move |window, cx| {
         let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let search = TitleSearch {
             album: "Low Tide Hours".into(),
             artist: "Mara Quill".into(),

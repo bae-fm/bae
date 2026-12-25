@@ -160,7 +160,7 @@ fn row(
         .id(id)
         .px(ThemeSpace::RELATED)
         .py(ThemeSpace::COMPACT)
-        .child(item.element(theme, TextDirection::LeftToRight))
+        .child(item.element(theme))
         .into_any_element()
 }
 
@@ -182,6 +182,6 @@ fn loading_row() -> AnyElement {
     div()
         .px(ThemeSpace::RELATED)
         .py(ThemeSpace::COMPACT)
-        .child(item.element(theme, TextDirection::LeftToRight))
+        .child(item.element(theme))
         .into_any_element()
 }

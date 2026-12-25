@@ -211,14 +211,13 @@ struct SideHeading {
     words: SharedString,
     first: bool,
     theme: GpuiTheme,
-    direction: TextDirection,
 }
 
 impl RenderOnce for SideHeading {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let words = GpuiEyebrow(self.words).element(self.theme, cx);
-        self.direction
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .pt(if self.first { ThemeSpace::LINE } else { ThemeSpace::EDGE })
             .pb(ThemeSpace::COMPACT)
@@ -246,8 +245,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiImportTable<S, H> {
                     Headings { strings: strings.clone(), theme, direction }.into_any_element()
                 }
                 Line::Side { words, first } => {
-                    SideHeading { words: words.clone(), first: *first, theme, direction }
-                        .into_any_element()
+                    SideHeading { words: words.clone(), first: *first, theme }.into_any_element()
                 }
                 Line::Sheet(sheet) => GpuiImportSheetCaption {
                     sheet: (**sheet).clone(),

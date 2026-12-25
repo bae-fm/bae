@@ -5,9 +5,9 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::SourceNamed, strings::Strings, text, text_direction::TextDirection,
-    theme::GpuiTheme, BridgeConfig, BridgeDiscogsTokenStatus, BridgeImportDestination,
-    BridgeLookupCatalog, BridgeSourceAvailability, HeldWhileWriting,
+    bridge_words::SourceNamed, strings::Strings, text, theme::GpuiTheme, BridgeConfig,
+    BridgeDiscogsTokenStatus, BridgeImportDestination, BridgeLookupCatalog,
+    BridgeSourceAvailability, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
@@ -270,14 +270,12 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
     }
 
     /// The row of a switch, with its note and its ⓘ.
-    #[expect(clippy::too_many_arguments, reason = "each names one part of the row")]
     fn toggle_row(
         &self,
         control: Control,
         setting: Setting,
         note: Option<SharedString>,
         info: Option<AnyElement>,
-        direction: TextDirection,
         theme: GpuiTheme,
         cx: &Context<Self>,
     ) -> BoxRow {
@@ -288,7 +286,6 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                 // The switch of a closed pane is not on screen.
                 pane.update_unless_released(cx, |pane, cx| pane.turn(setting, on, window, cx));
             },
-            direction,
             theme,
             cx,
         );
@@ -332,7 +329,6 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let theme = self.parts.theme.read(cx).theme();
         let catalogs = self.parts.config.read(cx).lookup_catalogs.clone();
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title: SharedString =
             text!(strings, Localizable, "Identify automatically").into_owned().into();
         let note: SharedString =
@@ -347,15 +343,8 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         .into_owned()
         .into();
         let control = Control::new("settings-identify", title, &self.focuses.identify);
-        let mut rows = vec![self.toggle_row(
-            control,
-            Setting::Identify,
-            Some(note),
-            None,
-            direction,
-            theme,
-            cx,
-        )];
+        let mut rows =
+            vec![self.toggle_row(control, Setting::Identify, Some(note), None, theme, cx)];
         for setting in catalogs {
             let catalog = setting.catalog;
             let setting_of = Setting::Catalog(catalog);
@@ -375,15 +364,7 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
                     .then(|| text!(strings, Localizable, "Key saved").into_owned().into());
             let info = self.info_tip(catalog, strings, theme, cx);
             let control = Control::new(id, title, focus).enabled(setting.can_change);
-            rows.push(self.toggle_row(
-                control,
-                setting_of,
-                saved,
-                Some(info),
-                direction,
-                theme,
-                cx,
-            ));
+            rows.push(self.toggle_row(control, setting_of, saved, Some(info), theme, cx));
             if catalog == BridgeLookupCatalog::Discogs {
                 let key = self.key.update(cx, |key, cx| key.rows(theme, window, cx));
                 rows.extend(key.map(BoxRow::Nested));
@@ -408,7 +389,6 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
         let destination =
             held_or(&self.holds.destination, self.parts.config.read(cx).import_destination);
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title: SharedString =
             text!(strings, Localizable, "Import automatically when identified").into_owned().into();
         let note: SharedString = text!(
@@ -428,7 +408,6 @@ impl<H: DesktopServices> GpuiSettingsImport<H> {
             Setting::ImportWhenIdentified,
             Some(note),
             None,
-            direction,
             theme,
             cx,
         )];

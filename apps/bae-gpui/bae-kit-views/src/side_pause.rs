@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::SidePauseWords,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
@@ -141,7 +140,6 @@ impl GpuiSidePause {
 
     fn card(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> impl IntoElement {
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let title = self.prompt.title(strings);
         let message = text!(strings, Core, "core.playback.pause.message").into_owned();
@@ -158,7 +156,6 @@ impl GpuiSidePause {
             control: Control::new("side-pause-keep", box_label, &self.box_focus),
             checked: self.keep_pausing,
             alert: false,
-            rtl: direction.is_rtl(),
             theme,
         }
         .on_change(
@@ -214,7 +211,7 @@ impl GpuiSidePause {
             .children(
                 self.countdown.as_ref().map(|countdown| CountdownLine::element(countdown, cx)),
             )
-            .child(direction.row(div()).child(checkbox))
+            .child(div().flex().child(checkbox))
             .children(hint.map(|hint| {
                 div()
                     .debug_selector(|| "side-pause-hint".into())
@@ -222,8 +219,8 @@ impl GpuiSidePause {
                     .child(shown_text(hint, cx))
             }))
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .justify_end()
                     .gap(ThemeSpace::RELATED)
                     .pt(ThemeSpace::RELATED)

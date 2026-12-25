@@ -31,7 +31,8 @@ pub fn show_launch_error(
     appearance: GpuiAppearance,
     reporter: &diagnostics::Reporter,
 ) {
-    let copy = NoticeCopy::from_error(&notice_strings(reporter), error);
+    let strings = notice_strings(reporter);
+    let copy = NoticeCopy::from_error(&strings, error);
     let platform = gpui_platform::current_platform(false);
     let bundled_fonts = load_bundled_fonts(platform.text_system().as_ref())
         .inspect_err(|error| diagnostics::log_failure("Load the launch alert fonts", error))
@@ -40,6 +41,7 @@ pub fn show_launch_error(
         .with_quit_mode(gpui::QuitMode::LastWindowClosed)
         .run(move |cx| {
             cx.set_app_identity(edition.app_id(), edition.name());
+            strings.set_layout_direction(cx);
             let theme = move |window: &mut Window, cx: &mut App| {
                 GpuiWindowTheme::follow_system(appearance, window, cx)
             };

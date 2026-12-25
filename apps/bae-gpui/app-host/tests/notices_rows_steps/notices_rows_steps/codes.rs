@@ -223,7 +223,7 @@ impl RestoreCode {
         let printed = Rc::new(RefCell::new(Vec::new()));
         let taken = printed.clone();
         let view = app.cx.update(|cx| {
-            let strings = cx.new(|_| strings);
+            let strings = strings.into_entity(cx);
             let theme = GpuiWindowTheme::fixed(theme(), cx);
             cx.new(|cx| {
                 let print = move |code: &str, _: &mut gpui::Window, _: &mut gpui::App| {

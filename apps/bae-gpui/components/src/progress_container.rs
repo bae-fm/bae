@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_catalog_apply_step_line,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCandidateAction, BridgeCatalogApplyStep, BridgeClosingProgress, BridgeMessage,
 };
@@ -280,8 +279,7 @@ impl Render for GpuiProgressContainer {
                 .child(shown_text(self.label(step, cx), cx))
                 .into_any_element(),
             (Some(step), ProgressLook::Inline) => {
-                let direction = TextDirection::translated(self.strings.read(cx));
-                let form = ProgressLineForm::Row { direction };
+                let form = ProgressLineForm::Row;
                 GpuiProgressLine { phase: self.label(step, cx), form }
                     .element(
                         self.track

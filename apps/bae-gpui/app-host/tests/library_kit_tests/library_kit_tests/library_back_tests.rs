@@ -49,7 +49,7 @@ impl Shown {
         cx.update(|cx| cx.set_reduce_motion(true));
         let handle = cx.add_window(move |_, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             Root(cx.new(|cx| {
                 GpuiLibraryBack::new(
                     &library,

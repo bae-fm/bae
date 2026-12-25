@@ -139,8 +139,9 @@ impl PopUpFace {
                 .child(symbol("unfold_more.svg", GpuiThemeIcon::BADGE.symbol_size(), primary))
                 .into_any_element()
         };
-        self.direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .h(POP_UP_HEIGHT)
             .items_center()
             .justify_end()

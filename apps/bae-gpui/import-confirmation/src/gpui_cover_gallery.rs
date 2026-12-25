@@ -443,11 +443,9 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             Row::Tiles { section, tiles, first, .. } => {
                 let top = if first { ThemeSpace::INLINE } else { ThemeSpace::SECTION };
                 let tiles = self.tiles_of(section, tiles, window, cx);
-                let direction =
-                    TextDirection::translated(self.services.lightbox.strings().read(cx));
                 inset(row)
                     .pt(top)
-                    .child(direction.row(div()).items_start().gap(ThemeSpace::EDGE).children(tiles))
+                    .child(div().flex().items_start().gap(ThemeSpace::EDGE).children(tiles))
                     .into_any_element()
             }
             Row::Waiting { .. } => {
@@ -563,8 +561,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn fetching_spinner(&self, theme: GpuiTheme, cx: &App) -> AnyElement {
         let strings = self.services.lightbox.strings().read(cx);
         let label = text!(strings, Localizable, "Fetching pictures…").into_owned();
-        let direction = TextDirection::translated(strings);
-        direction.row(div()).child(GpuiSpinner::new(label, theme)).into_any_element()
+        div().flex().child(GpuiSpinner::new(label, theme)).into_any_element()
     }
 
     /// The block that says no catalog links the release.
@@ -594,8 +591,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
         div()
             .flex()
             .flex_col()
-            .when(rtl, |block| block.items_end())
-            .when(!rtl, |block| block.items_start())
+            .items_start()
             .gap(ThemeSpace::RELATED)
             .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)))
             .child(
@@ -690,9 +686,8 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
     fn heading(&self, section: usize, stuck: bool, cx: &App) -> AnyElement {
         let theme = self.theme(cx);
         let (title, count) = self.heading_words(section, cx);
-        let direction = TextDirection::translated(self.services.lightbox.strings().read(cx));
-        let words = direction
-            .row(div())
+        let words = div()
+            .flex()
             .items_baseline()
             .gap(ThemeSpace::COMPACT)
             .pt(ThemeSpace::SECTION)

@@ -72,8 +72,8 @@ impl<H: ImageCore> GpuiTable<H> {
             let column = place.column;
             let ascending = (self.sort.field == column.sort_field())
                 .then_some(self.sort.direction == BridgeSortDirection::Ascending);
-            let words = direction
-                .row(div())
+            let words = div()
+                .flex()
                 .size_full()
                 .items_center()
                 .gap(ThemeSpace::INLINE)
@@ -101,8 +101,8 @@ impl<H: ImageCore> GpuiTable<H> {
                 // A released table is no longer on screen.
                 table.update_unless_released(cx, |table, cx| table.sort_by(column, window, cx));
             };
-            let heading = direction
-                .row(div())
+            let heading = div()
+                .flex()
                 .id(("storage-heading", column as usize))
                 .role(Role::ColumnHeader)
                 .aria_label(title.clone())
@@ -171,8 +171,9 @@ impl<H: ImageCore> GpuiTable<H> {
                     table.save_layout(window, cx);
                 }))
         });
-        direction
-            .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+        GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
+            .flex()
             .id("storage-headings")
             .role(Role::Row)
             .flex_none()

@@ -172,8 +172,8 @@ impl GpuiReleaseFileTable {
                 cell.border_color(theme.color(GpuiThemeColor::HAIRLINE))
             },
         );
-        let words = direction
-            .row(div())
+        let words = div()
+            .flex()
             .size_full()
             .items_center()
             .gap(ThemeSpace::INLINE)
@@ -209,7 +209,6 @@ impl GpuiReleaseFileTable {
     ) -> Vec<AnyElement> {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         range
             .map(|index| {
                 let file = &self.files[index];
@@ -260,8 +259,8 @@ impl GpuiReleaseFileTable {
                     cell.child(text.child(shown_text(words, cx))).into_any_element()
                 });
                 let stripe = index % 2 == 1;
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .id(("release-file", index))
                     .debug_selector(|| format!("release-file-{}", file.id))
                     .role(Role::Row)
@@ -283,8 +282,9 @@ impl Render for GpuiReleaseFileTable {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
         let headings = Column::ALL.map(|column| self.heading(column, theme, strings, cx));
-        let header = TextDirection::translated(strings)
-            .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+        let header = GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
+            .flex()
             .flex_none()
             .h(ROW_HEIGHT)
             .border_b_1()

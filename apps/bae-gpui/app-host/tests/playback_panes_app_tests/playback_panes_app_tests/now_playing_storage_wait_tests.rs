@@ -56,7 +56,7 @@ fn painted(waits_on_storage: bool, fixed: bool) -> Painted {
     });
     painter.paint(|window, cx| {
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-        cx.new(|cx| Still { waits_on_storage, theme, strings: cx.new(|_| english()) })
+        cx.new(|cx| Still { waits_on_storage, theme, strings: english().into_entity(cx) })
     })
 }
 

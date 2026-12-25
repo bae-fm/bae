@@ -56,7 +56,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 11] = [
         let suppression = GpuiCheckbox {
             control: Control::new("suppress", "Do not show this again", &cx.focus_handle()),
             checked: false,
-            rtl: false,
             alert: true,
             theme: BaeShotLook::COMPONENT.theme(),
         }

@@ -35,8 +35,9 @@ impl FindOnlineHeader {
             let label = text!(strings, Localizable, "Back");
             let control = Control::new("find-online-back", label, back.focus);
             let view = control.element(
-                direction
-                    .row(GpuiThemeTextStyle::BODY.styled_div(true))
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::INLINE)
                     .text_color(theme.accent())
@@ -57,8 +58,8 @@ impl FindOnlineHeader {
             .w_full()
             .h(px(42.))
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .relative()
                     .h_full()
                     .items_center()

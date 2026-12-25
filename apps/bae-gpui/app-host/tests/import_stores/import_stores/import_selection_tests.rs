@@ -59,7 +59,7 @@ impl Test {
         let report = errors.clone();
         let alerts: Rc<RefCell<Vec<DisplayError>>> = Rc::default();
         let shown = alerts.clone();
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let fake = FakeImportList::new(line.clone(), fixtures);
         let selection = cx.new(|_| {
             ImportSelection::new(

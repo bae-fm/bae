@@ -1,5 +1,4 @@
 use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
     BridgeDownloadKind, BridgeStorageInspectorFile,
 };
@@ -14,9 +13,7 @@ use crate::{
 
 pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     component("gpui.component.item.icon-text-trailing", |_, cx| {
-        preview(
-            failed(cx).element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight).w_full(),
-        )
+        preview(failed(cx).element(BaeShotLook::COMPONENT.theme()).w_full())
     }),
     component("gpui.component.item.empty-lead-keeps-the-edge", |_, cx| {
         let theme = BaeShotLook::COMPONENT.theme();
@@ -30,8 +27,8 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
                 .flex()
                 .flex_col()
                 .gap(ThemeSpace::GROUP)
-                .child(warning.element(theme, TextDirection::LeftToRight))
-                .child(file.element(theme, TextDirection::LeftToRight)),
+                .child(warning.element(theme))
+                .child(file.element(theme)),
         )
     }),
     component("gpui.component.item.two-lines", |_, cx| {
@@ -43,7 +40,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
         );
         let mut item = GpuiItem::new(content.into_any_element());
         item.lead = Some(glyph("info.svg", theme.accent()));
-        preview(item.element(theme, TextDirection::LeftToRight).w_full())
+        preview(item.element(theme).w_full())
     }),
     component("gpui.component.item.among-rows-with-a-notice", |window, cx| {
         let first = file_row::row(named("01 Harbor Lights.flac", 34_100_000), window, cx);
@@ -85,7 +82,7 @@ fn failed(cx: &App) -> GpuiItem {
 fn variant(cx: &App, change: impl FnOnce(&mut GpuiItem)) -> AnyElement {
     let mut item = failed(cx);
     change(&mut item);
-    let row = item.element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight);
+    let row = item.element(BaeShotLook::COMPONENT.theme());
     preview(row.w_full())
 }
 

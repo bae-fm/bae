@@ -103,7 +103,7 @@ impl Stage {
             (reads.clone(), opened.clone(), opened.clone(), built.clone());
         let preview = Arc::new(FakePreviewAudio { line, play: Some(Ok(())) });
         let window = ComponentWindow::open_in(app, move |window, cx| {
-            let strings = cx.new(|_| strings_in("en-US"));
+            let strings = strings_in("en-US").into_entity(cx);
             let root = cx.focus_handle();
             root.focus(window, cx);
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);

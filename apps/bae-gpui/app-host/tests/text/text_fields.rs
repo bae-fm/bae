@@ -328,7 +328,7 @@ async fn assert_port_digits_are_tabular(save: PortSave) {
             let root = cx.focus_handle();
             root.focus(window, cx);
             let window_theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(|_| test_strings::english());
+            let strings = test_strings::english().into_entity(cx);
             let value = digits.to_owned();
             let (field, editor) = match save {
                 PortSave::Stored => {

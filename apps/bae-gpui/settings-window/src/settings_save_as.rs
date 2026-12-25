@@ -5,8 +5,8 @@ use std::{future::Future, pin::Pin, rc::Rc};
 
 use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
-    text, text_direction::TextDirection, theme::GpuiTheme, BridgeError, BridgeSaveFilenamePiece,
-    BridgeSaveFolderPiece, BridgeSaveNameNote, BridgeSavePreset, HeldWhileWriting,
+    text, theme::GpuiTheme, BridgeError, BridgeSaveFilenamePiece, BridgeSaveFolderPiece,
+    BridgeSaveNameNote, BridgeSavePreset, HeldWhileWriting,
 };
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_views::{
@@ -456,7 +456,6 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
 
     fn extras(&self, theme: GpuiTheme, window: &mut Window, cx: &mut Context<Self>) -> GpuiSection {
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let extras = self.store.save_extras().read(cx).clone();
         type Choose<C> = fn(&mut GpuiSettingsSaveAs<C>, bool, &mut Context<GpuiSettingsSaveAs<C>>);
         let switches: [(_, _, _, _, Choose<C>); 3] = [
@@ -496,7 +495,6 @@ impl<C: OutputCalls> GpuiSettingsSaveAs<C> {
                     // A pane that was left switches nothing.
                     pane.update_unless_released(cx, |pane, cx| choose(pane, on, cx));
                 },
-                direction,
                 theme,
                 cx,
             );

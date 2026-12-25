@@ -9,7 +9,6 @@ use bae_gpui_bae_kit::{
     diagnostics::error_failed_call,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeError, BridgeServerError, BridgeServerStatus, HeldWhileWriting,
 };
@@ -277,7 +276,6 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
 
     fn switch_row(&self, cx: &mut Context<Self>) -> GpuiRow {
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let label = text!(strings, Localizable, "Enable MCP server").into_owned();
         let pane = cx.weak_entity();
         SettingToggleRow {
@@ -291,7 +289,6 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
                 // The pane of a turned switch is open.
                 pane.update_unless_released(cx, |pane, cx| pane.save_typed(enabled, window, cx));
             },
-            direction,
             self.parts.theme.read(cx).theme(),
             cx,
         )
@@ -448,7 +445,6 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
     fn token_buttons(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.parts.theme.read(cx).theme();
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let working = self.working();
         let copy = text!(strings, Localizable, "Copy token").into_owned();
         let rotate = text!(strings, Localizable, "Rotate token").into_owned();
@@ -474,8 +470,8 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
             },
             cx,
         );
-        direction
-            .row(div())
+        div()
+            .flex()
             .gap(ThemeSpace::RELATED)
             .px(ThemeSpace::GROUP)
             .py(ThemeSpace::FIELD_INSET)

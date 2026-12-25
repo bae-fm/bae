@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::Title,
     strings::Strings,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeCoverImageSource, BridgeImageRef, BridgeMergePreview, BridgeMergeSection, ImageTurn,
 };
@@ -57,12 +56,10 @@ impl<H: ImageCore> MergePreview<H> {
     fn card(&self, card: Card<'_>, window: &mut Window, cx: &mut App) -> AnyElement {
         let Card { id, name, picture, sections, merged } = card;
         let theme = self.theme;
-        let direction = TextDirection::translated(self.strings.read(cx));
         let picture = self.picture((ElementId::from(id), "picture").into(), picture, window, cx);
-        let lines: Vec<_> =
-            sections.iter().map(|section| self.line(section, direction, cx)).collect();
-        let top = direction
-            .row(div())
+        let lines: Vec<_> = sections.iter().map(|section| self.line(section, cx)).collect();
+        let top = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .child(div().flex_none().child(picture))
@@ -75,7 +72,7 @@ impl<H: ImageCore> MergePreview<H> {
                     .child(shown_text(name.clone(), cx)),
             );
         let lines = if merged {
-            direction.row(div()).flex_wrap().gap_x(ThemeSpace::GROUP).gap_y(ThemeSpace::HAIRLINE)
+            div().flex().flex_wrap().gap_x(ThemeSpace::GROUP).gap_y(ThemeSpace::HAIRLINE)
         } else {
             div().flex().flex_col().gap(ThemeSpace::HAIRLINE)
         }
@@ -134,12 +131,13 @@ impl<H: ImageCore> MergePreview<H> {
     }
 
     /// A section's title and how many tiles or rows it lists.
-    fn line(&self, section: &BridgeMergeSection, direction: TextDirection, cx: &App) -> Div {
+    fn line(&self, section: &BridgeMergeSection, cx: &App) -> Div {
         let strings = self.strings.read(cx);
         let title = section.kind.title(strings).into_owned();
         let count = strings.integer(i128::from(section.count));
-        direction
-            .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+        GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
+            .flex()
             .gap(ThemeSpace::COMPACT)
             .child(
                 div()
@@ -168,7 +166,6 @@ impl<H: ImageCore> MergePreview<H> {
 
 impl<H: ImageCore> RenderOnce for MergePreview<H> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let direction = TextDirection::translated(self.strings.read(cx));
         let (first, second) = (&self.preview.first, &self.preview.second);
         let merged = &self.preview.merged;
         let first = Card {
@@ -196,12 +193,8 @@ impl<H: ImageCore> RenderOnce for MergePreview<H> {
         let second = self.card(second, window, cx);
         let merged = self.card(merged, window, cx);
         // The two people's cards are as tall as the taller one, with the sign between them.
-        let both = direction
-            .row(div())
-            .gap(ThemeSpace::RELATED)
-            .child(first)
-            .child(self.sign("+"))
-            .child(second);
+        let both =
+            div().flex().gap(ThemeSpace::RELATED).child(first).child(self.sign("+")).child(second);
         div()
             .w_full()
             .flex()

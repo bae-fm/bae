@@ -17,8 +17,8 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     div, prelude::FluentBuilder, px, App, AppContext, ClickEvent, Context, Div, Entity,
-    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString, Stateful,
-    StatefulInteractiveElement, Styled, TextAlign, Window,
+    InteractiveElement, IntoElement, LayoutDirection, ParentElement, Render, Role, SharedString,
+    Stateful, StatefulInteractiveElement, Styled, TextAlign, Window,
 };
 
 use crate::{
@@ -281,6 +281,8 @@ impl Render for GpuiSeekBar {
         let duration = self.clock("seek-bar-duration", &duration_text, &self.duration, window, cx);
         div()
             .flex()
+            // A timeline, which reads from left to right in each language.
+            .layout_direction(LayoutDirection::LeftToRight)
             .items_center()
             .w_full()
             .h(px(20.))

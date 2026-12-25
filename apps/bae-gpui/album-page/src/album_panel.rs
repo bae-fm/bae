@@ -61,8 +61,8 @@ impl GpuiAlbumPanel<'_> {
             .gap(ThemeSpace::INLINE)
             .child(header)
             .child(div().pt(ThemeSpace::EDGE).child(tracks));
-        direction
-            .row(div())
+        div()
+            .flex()
             .relative()
             .w_full()
             .items_start()

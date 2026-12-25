@@ -61,7 +61,7 @@ impl Given {
             Arc::new(RecordingBugReporter::default()),
             self.stack.clone(),
             self.theme.clone(),
-            cx.new(|_| strings_in("en-US")),
+            strings_in("en-US").into_entity(cx),
         )
     }
 
@@ -189,7 +189,7 @@ impl Sheets {
                 let theme = GpuiWindowTheme::fixed(theme, cx);
                 cx.new(|cx| {
                     let root = cx.focus_handle();
-                    let strings = cx.new(|_| strings_in("en-US"));
+                    let strings = strings_in("en-US").into_entity(cx);
                     let stack = cx.new(|cx| {
                         Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
                     });

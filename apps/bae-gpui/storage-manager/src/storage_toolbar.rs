@@ -203,8 +203,8 @@ impl GpuiStorageToolbar {
             move |window, cx| (handlers.show_inspector)(!inspector, window, cx),
             cx,
         );
-        let controls = direction
-            .row(div())
+        let controls = div()
+            .flex()
             .items_center()
             .child(self.search.field.clone())
             .child(div().w(px(36.)).flex().flex_none().justify_center().child(button))

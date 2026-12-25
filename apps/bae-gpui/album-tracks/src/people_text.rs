@@ -54,8 +54,8 @@ impl RenderOnce for GpuiPeopleText {
             }
         }
         let phrases = phrases.into_iter().map(|phrase| {
-            self.direction
-                .row(div())
+            div()
+                .flex()
                 .when(self.one_line, |view| view.flex_shrink_0().max_w_full().truncate())
                 .children(phrase.into_iter().map(|(index, run)| {
                     match run.page {
@@ -97,10 +97,10 @@ impl RenderOnce for GpuiPeopleText {
         let view = if self.one_line {
             // Each phrase is next to the rest of the line, and of the two only the rest gives up
             // width, so the line is cut in the one phrase that it has no room for.
-            let line = || self.direction.row(div()).min_w_0().overflow_hidden();
+            let line = || div().flex().min_w_0().overflow_hidden();
             phrases.rfold(line(), |rest, phrase| line().child(phrase).child(rest))
         } else {
-            self.direction.row(div()).flex_wrap().children(phrases)
+            div().flex().flex_wrap().children(phrases)
         };
         match words {
             // A screen reader reads the sentence's names and words one by one.

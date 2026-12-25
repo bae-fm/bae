@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{control::Control, GpuiRow, GpuiSwitch};
 use gpui::{AnyElement, App, SharedString, Window};
 
@@ -18,7 +18,6 @@ impl SettingToggleRow {
     pub fn row(
         self,
         set: impl Fn(bool, &mut Window, &mut App) + 'static,
-        direction: TextDirection,
         theme: GpuiTheme,
         cx: &App,
     ) -> GpuiRow {
@@ -26,7 +25,7 @@ impl SettingToggleRow {
         let mut row = GpuiRow::new(control.label.clone());
         row.note = note.map(Into::into);
         row.info = info;
-        row.controls.push(GpuiSwitch { control, on, direction, theme }.on_change(set, cx));
+        row.controls.push(GpuiSwitch { control, on, theme }.on_change(set, cx));
         row
     }
 }

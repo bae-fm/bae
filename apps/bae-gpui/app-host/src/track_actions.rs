@@ -75,7 +75,7 @@ impl TrackActionsFixture {
         theme: Entity<GpuiWindowTheme>,
         cx: &mut App,
     ) -> Self {
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let projections = cx.new(|cx| {
             LibraryProjectionStore::new(
                 unanswered.clone(),

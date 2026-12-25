@@ -464,7 +464,7 @@ fn window_root<H: LibraryBootstrapHost<Handle: DesktopServices>>(
             (english, Some(format!("{:#}", CauseChain(&error))))
         }
     };
-    let strings = cx.new(|_| Strings::new(initial.resolve(), bugs));
+    let strings = Strings::new(initial.resolve(), bugs).into_entity(cx);
     focus::bind_keys(cx);
     let bundled_fonts = font_failure.is_none();
     move |window, cx| {

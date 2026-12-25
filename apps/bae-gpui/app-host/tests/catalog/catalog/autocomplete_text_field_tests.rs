@@ -26,7 +26,7 @@ fn album_field(
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<AutocompleteTextField> {
-    let strings = cx.new(|_| crate::test_strings::english());
+    let strings = crate::test_strings::english().into_entity(cx);
     let options = EditorOptions {
         id: "album".into(),
         label: "Album Title".into(),

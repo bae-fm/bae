@@ -123,8 +123,11 @@ impl GpuiIdentifyBar {
                 })
                 .collect()
         });
-        let identify = direction
-            .row(div().flex_none().items_center().gap(ThemeSpace::RELATED))
+        let identify = div()
+            .flex_none()
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .flex()
             .child(
                 GpuiThemeTextStyle::STRONG
                     .styled_div(true)
@@ -176,11 +179,12 @@ impl GpuiIdentifyBar {
                 })
                 .child(GpuiSpinner::new(reading, theme).sized(px(14.)).render(window, cx))
         });
-        let trailing = direction
-            .row(div().flex_none().items_center().gap(ThemeSpace::RELATED))
-            .map(|group| match direction {
-                TextDirection::LeftToRight => group.ml_auto(),
-                TextDirection::RightToLeft => group.mr_auto(),
+        let trailing =
+            div().flex_none().items_center().gap(ThemeSpace::RELATED).flex().map(|group| {
+                match direction {
+                    TextDirection::LeftToRight => group.ml_auto(),
+                    TextDirection::RightToLeft => group.mr_auto(),
+                }
             });
         let trailing = match end {
             IdentifyBarEnd::Import(commit) => {
@@ -239,8 +243,12 @@ impl GpuiIdentifyBar {
                     cx,
                 )),
         };
-        direction
-            .row(div().w_full().flex_wrap().items_center().gap(ThemeSpace::RELATED))
+        div()
+            .w_full()
+            .flex_wrap()
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .flex()
             .child(identify)
             .child(trailing)
             .into_any_element()

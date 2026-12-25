@@ -6,7 +6,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure, StatusTone, SubsonicNotRunningWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeSubsonicNotRunning, BridgeSubsonicStatus,
 };
@@ -368,7 +367,7 @@ impl GpuiActivity {
             },
             cx,
         );
-        TextDirection::translated(strings).row(div()).mt(ThemeSpace::GROUP).child(button)
+        div().flex().mt(ThemeSpace::GROUP).child(button)
     }
 }
 

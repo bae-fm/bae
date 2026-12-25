@@ -1,7 +1,6 @@
 use std::{rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogArtistMatch,
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCoverImageSource,
@@ -342,6 +341,6 @@ fn draw(sample: Sample, window: &mut Window, cx: &mut App) -> AnyElement {
             .flex_col()
             .items_center()
             .pt(px(22.) + ThemeSpace::RELATED)
-            .child(TextDirection::LeftToRight.row(div()).child(popover)),
+            .child(div().flex().child(popover)),
     )
 }

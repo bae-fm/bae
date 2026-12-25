@@ -4,9 +4,9 @@ use bae_gpui_album_tracks::{
     GpuiTrackRow, TrackLeadActions, TrackRowLead, TrackRowLift, TrackRowListed, TrackRowRemove,
 };
 use bae_gpui_bae_kit::{
-    text_direction::TextDirection, BridgeCreditLine, BridgeCreditedName, BridgeCurrentTrackState,
-    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
-    BridgeMemberRef, BridgeStars, BridgeTrackDisplay, BridgeTrackRating,
+    BridgeCreditLine, BridgeCreditedName, BridgeCurrentTrackState, BridgeDurationClock,
+    BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack, BridgeMemberRef, BridgeStars,
+    BridgeTrackDisplay, BridgeTrackRating,
 };
 use bae_gpui_bae_kit_store::Track;
 use bae_gpui_components::{Artwork, ArtworkMask, Avatar, GpuiPersonTag};
@@ -220,7 +220,6 @@ fn drawn(row: GpuiTrackRow, window: &mut Window, cx: &mut App) -> AnyElement {
             GpuiPersonTag { name: person.name.clone().into(), strong: false }.element(
                 Avatar::initials(person.initials.clone().into(), style),
                 theme,
-                TextDirection::LeftToRight,
                 cx,
             )
         },

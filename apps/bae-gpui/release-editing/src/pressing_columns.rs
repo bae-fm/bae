@@ -127,7 +127,7 @@ impl PressingColumns {
             .flex_shrink(0.)
             .min_w(DETAILS_LEAST)
             .overflow_hidden();
-        let mut chevron = direction.row(div()).w(CHEVRON_COLUMN).flex_none().justify_end();
+        let mut chevron = div().flex().w(CHEVRON_COLUMN).flex_none().justify_end();
         let marks = match cells {
             PressingCells::Names(names) => names.into_iter().map(Some).collect(),
             PressingCells::Pressing { facts, marks } => {
@@ -143,15 +143,10 @@ impl PressingColumns {
         };
         let mut marks = marks.into_iter();
         let kinds = self.kinds.iter().map(|&(_, width)| {
-            direction
-                .row(div())
-                .w(width)
-                .flex_none()
-                .justify_center()
-                .children(marks.next().flatten())
+            div().flex().w(width).flex_none().justify_center().children(marks.next().flatten())
         });
-        direction
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .items_center()
             .gap(COLUMN_GAP)

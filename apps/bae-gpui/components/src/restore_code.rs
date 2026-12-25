@@ -17,7 +17,7 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Context, Entity, FocusHandle, IntoElement,
-    ParentElement, Render, SharedString, Styled, Window,
+    LayoutDirection, ParentElement, Render, SharedString, Styled, Window,
 };
 
 use crate::{GpuiNote, SelectableText};
@@ -288,6 +288,8 @@ fn masked_code(groups: &[String], theme: GpuiTheme, strings: &Strings, cx: &App)
     let (last, head) = groups.split_last().expect("a restore code has groups");
     let drawing = div()
         .flex()
+        // A code reads from left to right in each language.
+        .layout_direction(LayoutDirection::LeftToRight)
         .min_w_0()
         .gap(ThemeSpace::INLINE)
         .whitespace_nowrap()

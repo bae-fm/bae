@@ -21,9 +21,9 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_services::lightbox_place::{LightboxGroup, LightboxImage};
 use gpui::{
     div, ease_in_out, img, prelude::FluentBuilder, px, AnyElement, AnyView, App, AppContext,
-    Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, ObjectFit,
-    ParentElement, Pixels, Render, Role, ScrollEvent, SharedString, StatefulInteractiveElement,
-    StyleRefinement, Styled, StyledImage, WeakEntity, Window,
+    Context, ElementId, Entity, FocusHandle, InteractiveElement, IntoElement, LayoutDirection,
+    ObjectFit, ParentElement, Pixels, Render, Role, ScrollEvent, SharedString,
+    StatefulInteractiveElement, StyleRefinement, Styled, StyledImage, WeakEntity, Window,
 };
 
 use crate::{artwork::LoadWords, Artwork, ArtworkMask, PictureLoad};
@@ -504,7 +504,12 @@ where
                 continue;
             }
             let title = SharedString::from(group.title.clone());
-            let mut pictures = div().flex().gap(ThemeSpace::COMPACT);
+            // The strip counts each picture's place from its group's left edge, so a group
+            // and its pictures are laid out from the left in each language.
+            let mut pictures = div()
+                .flex()
+                .layout_direction(LayoutDirection::LeftToRight)
+                .gap(ThemeSpace::COMPACT);
             let mut at = group_left;
             for (item, thumbnail) in group.items.iter().zip(listed) {
                 let width = thumbnail.width();
@@ -528,6 +533,7 @@ where
                 .w(*wide)
                 .flex()
                 .flex_col()
+                .layout_direction(LayoutDirection::LeftToRight)
                 // The title is as wide as its words, so one scrolled out of view is not read
                 // as shown.
                 .items_start()

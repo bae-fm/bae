@@ -4,9 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{
-    strings::Strings, text, text_direction::TextDirection, theme::GpuiTheme, HeldWhileWriting,
-};
+use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme, HeldWhileWriting};
 use bae_gpui_bae_kit_services::{Downloads, Library, LibrarySessionHandle, Sync};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore};
 use bae_gpui_bae_kit_views::{
@@ -121,12 +119,11 @@ impl<H: LibrarySessionHandle> GpuiSettingsTransfers<H> {
         control: Control,
         paused: bool,
         pause: fn(&mut Self, bool, &mut Context<Self>),
-        direction: TextDirection,
         theme: GpuiTheme,
         cx: &Context<Self>,
     ) -> AnyElement {
         let pane = cx.weak_entity();
-        GpuiSwitch { control, on: paused, direction, theme }.on_change(
+        GpuiSwitch { control, on: paused, theme }.on_change(
             move |paused, _, cx| {
                 // The pane of a clicked switch is open.
                 pane.update_unless_released(cx, |pane, cx| pause(pane, paused, cx));
@@ -178,7 +175,6 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsTransfers<H> {
             .and_then(|stored| held_or(&self.chosen_downloads_paused, Some(stored)));
 
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let label = |words: std::borrow::Cow<'static, str>| SharedString::from(words.into_owned());
 
         let pause_uploads = label(text!(strings, Localizable, "Pause uploads"));
@@ -190,7 +186,6 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsTransfers<H> {
             ),
             uploads_paused,
             Self::pause_uploads,
-            direction,
             theme,
             cx,
         );
@@ -205,7 +200,6 @@ impl<H: LibrarySessionHandle> Render for GpuiSettingsTransfers<H> {
                 ),
                 paused,
                 Self::pause_downloads,
-                direction,
                 theme,
                 cx,
             )

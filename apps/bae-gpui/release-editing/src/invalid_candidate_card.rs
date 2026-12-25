@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{InvalidReasonNotice, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeInvalidCandidate,
 };
@@ -85,8 +84,10 @@ impl GpuiInvalidCandidateCard {
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(notice)
             .child(
-                TextDirection::translated(strings)
-                    .row(div().items_start().gap(ThemeSpace::GROUP))
+                div()
+                    .items_start()
+                    .gap(ThemeSpace::GROUP)
+                    .flex()
                     .child(cover)
                     .child(div().flex_1().min_w_0().child(release)),
             )

@@ -202,8 +202,8 @@ impl GpuiTrackCreditsFace<'_> {
             .flex_col()
             .child(GpuiDivider::horizontal().element(self.theme, window))
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_start()
                     .gap(ThemeSpace::GROUP)
                     .py(ThemeSpace::COMPACT)

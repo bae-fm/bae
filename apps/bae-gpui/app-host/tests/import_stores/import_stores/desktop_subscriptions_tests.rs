@@ -384,7 +384,7 @@ fn a_gone_folder_cancels_the_pick(cx: &mut TestAppContext) {
     let picks = cx.new(|cx| {
         CandidatePicks::new(
             commands.clone(),
-            cx.new(|_| crate::test_strings::english()),
+            crate::test_strings::english().into_entity(cx),
             test.count.clone(),
             Rc::new(|error, _| panic!("{error}")),
             |error| panic!("{error}"),

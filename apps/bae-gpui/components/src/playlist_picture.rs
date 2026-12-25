@@ -4,7 +4,8 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use gpui::{
-    div, AnyElement, App, Corners, ElementId, IntoElement, ParentElement, Pixels, Styled, Window,
+    div, AnyElement, App, Corners, ElementId, IntoElement, LayoutDirection, ParentElement, Pixels,
+    Styled, Window,
 };
 
 use crate::{Artwork, ArtworkMask};
@@ -58,7 +59,9 @@ impl PlaylistPicture {
             BridgePlaylistCover::Grid { covers } => {
                 // Each cell rounds the one corner of the picture that it fills.
                 let mut row = |start| {
-                    div().flex().children((start..start + 2).map(|index| {
+                    // Artwork, which keeps its order in each language.
+                    let cells = div().flex().layout_direction(LayoutDirection::LeftToRight);
+                    cells.children((start..start + 2).map(|index| {
                         let cover = covers.get(index).and_then(Option::as_ref);
                         let mut corners = Corners::default();
                         match index {

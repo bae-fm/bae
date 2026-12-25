@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{text_direction::TextDirection, SiteMarkKind};
+use bae_gpui_bae_kit::SiteMarkKind;
 use bae_gpui_components::{GpuiSiteLink, GpuiSiteLinks};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, ParentElement, Styled};
@@ -37,7 +37,5 @@ fn draw(count: usize) -> AnyElement {
             open: Rc::new(|_, _| ()),
         })
         .collect();
-    preview(div().w(px(220.)).child(
-        GpuiSiteLinks(links).element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight),
-    ))
+    preview(div().w(px(220.)).child(GpuiSiteLinks(links).element(BaeShotLook::COMPONENT.theme())))
 }

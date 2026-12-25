@@ -1,9 +1,6 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{AccentChoice, GpuiTheme},
-};
+use bae_gpui_bae_kit::theme::{AccentChoice, GpuiTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_storage_manager::QueueRow;
 use gpui::{
@@ -35,7 +32,7 @@ impl Render for RowWindow {
             cancel,
             below: None,
         }
-        .element(self.theme, TextDirection::LeftToRight, cx);
+        .element(self.theme, cx);
         ViewWorkCounter::root(gpui::div().size_full().child(row), cx)
     }
 }

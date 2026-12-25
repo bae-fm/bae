@@ -6,7 +6,6 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, StatusTone},
     text,
-    text_direction::TextDirection,
     theme::ThemeSpace,
     BridgeWebLink, SiteMarkKind,
 };
@@ -118,7 +117,6 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.pictures.theme().read(cx).theme();
         let strings = self.services.pictures.strings().read(cx);
-        let direction = TextDirection::translated(strings);
         let more = text!(strings, Localizable, "More").into_owned();
         let edit: SharedString = text!(strings, Localizable, "Edit…").into_owned().into();
         let merge: SharedString = text!(strings, Localizable, "Merge…").into_owned().into();
@@ -141,7 +139,7 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
             });
             shown.push(GpuiSiteLink { mark, name, id, open });
             if let Some(failure) = failure {
-                let links = GpuiSiteLinks(std::mem::take(&mut shown)).element(theme, direction);
+                let links = GpuiSiteLinks(std::mem::take(&mut shown)).element(theme);
                 blocks.push(links.into_any_element());
                 let line = NoticeHeading::Line(failure.message(strings).into_owned().into());
                 let look = NoticeLook::Quiet(NoticeRow::default());
@@ -149,7 +147,7 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
                 blocks.push(notice.element(theme, strings, cx));
             }
         }
-        blocks.push(GpuiSiteLinks(shown).element(theme, direction).into_any_element());
+        blocks.push(GpuiSiteLinks(shown).element(theme).into_any_element());
         let page = self.page.clone();
         let menu = GpuiMoreMenu {
             control: Control::new("person-more", more, &self.menu_focus),

@@ -84,8 +84,8 @@ impl GpuiImportGroupHeader {
         let chevron = GpuiThemeIcon::SMALL.symbol_size();
         let glyph =
             if self.expanded { "keyboard_arrow_down.svg" } else { direction.forward_symbol() };
-        direction
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .h(ImportCandidateTableLayout::header_row_height())
             .items_center()

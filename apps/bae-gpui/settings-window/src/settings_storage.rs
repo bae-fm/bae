@@ -7,7 +7,6 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, LocalizedFailure, ShownFileSize},
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, ThemeSpace},
     BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, HeldWhileWriting, StorageUsage,
 };
@@ -204,7 +203,6 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
         cx: &mut Context<Self>,
     ) -> GpuiSection {
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title = words(text!(strings, Localizable, "Pinned"));
         let ask = words(text!(strings, Localizable, "Ask before unpinning"));
         let note = words(text!(strings, Core, "ui.gpui.settings.storage.unpin_note"));
@@ -221,7 +219,6 @@ impl<H: LibrarySessionHandle> GpuiSettingsStorage<H> {
                 // The pane of a clicked switch is open.
                 pane.update_unless_released(cx, |pane, cx| pane.set_ask_before_unpinning(asks, cx));
             },
-            direction,
             theme,
             cx,
         );

@@ -669,7 +669,7 @@ fn asking(copy: impl FnOnce(OpenPage) -> RunningCopy, cx: &mut TestAppContext) -
         let updates = cx.new(|_| AppUpdates::new(copy));
         let locales = LocalePreferences::default().resolve();
         let bugs = MessageBugs::new(|detail| panic!("{detail}"));
-        let strings = cx.new(|_| Strings::new(locales, bugs));
+        let strings = Strings::new(locales, bugs).into_entity(cx);
         let alert = cx.new(AppErrorAlert::new);
         let look = NoticeLook { strings, bundled_fonts: false, alert };
         let window = cx.open_window(Default::default(), |_, cx| cx.new(|_| Blank));

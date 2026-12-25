@@ -96,8 +96,9 @@ pub(crate) fn menu_line(
                 .into_any_element(),
         ),
         MenuEntry::Heading(title) => MenuLine::Text(
-            look.direction
-                .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .flex()
                 .flex_none()
                 .h(HEADING_HEIGHT)
                 .items_center()
@@ -274,7 +275,7 @@ fn detail_words(detail: Option<&MenuDetail>) -> Option<SharedString> {
 fn row(index: usize, on: bool, look: &LineLook<'_>) -> Stateful<gpui::Div> {
     let end = if look.kind == MenuKind::PopUp { ThemeSpace::EDGE } else { ThemeSpace::RELATED };
     look.direction
-        .pad(look.direction.row(div()), ThemeSpace::RELATED, end)
+        .pad(div().flex(), ThemeSpace::RELATED, end)
         .id(("menu-line", index))
         .debug_selector(move || format!("menu-line-{index}"))
         .flex_none()

@@ -10,7 +10,7 @@ use bae_gpui_bae_kit_services::{album_search_rows, ReleaseFormChange};
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_fake_core::{FakeReleaseEditSnapshot, PullQueue};
 use bae_gpui_release_editing::{AlbumPickAction, AlbumSearchServices, GpuiAlbumPicker};
-use gpui::{AppContext, Context};
+use gpui::Context;
 
 use super::host::{opening, EditorHost};
 use crate::component_window::ComponentWindow;
@@ -109,7 +109,7 @@ pub(super) async fn open(album: BridgeDraftAlbum) -> AlbumFixture {
             let services = AlbumSearchServices::new(
                 open,
                 setup.theme.clone(),
-                cx.new(|_| crate::test_strings::strings_in("en-US")),
+                crate::test_strings::strings_in("en-US").into_entity(cx),
                 setup.unanswered.clone(),
                 Rc::new(|error| panic!("A read did not cancel: {error}")),
             );

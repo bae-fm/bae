@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{CatalogFailureWords, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeCatalogFailure,
 };
@@ -32,13 +31,12 @@ impl FindOnlineFailureLines<'_> {
         retry: impl Fn(&mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let failed = text!(strings, Localizable, "Failed").into_owned();
         let lines = self.failures.iter().map(|failure| {
             let glyph =
                 StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::SMALL, muted: false };
-            direction
-                .row(div())
+            div()
+                .flex()
                 .items_start()
                 .gap(ThemeSpace::RELATED)
                 .children(glyph.element(Some(failed.clone().into()), theme, cx))
@@ -64,7 +62,7 @@ impl FindOnlineFailureLines<'_> {
             .pt(top)
             .pb(ThemeSpace::SECTION)
             .children(lines)
-            .child(direction.row(div()).child(retry))
+            .child(div().flex().child(retry))
             .into_any_element()
     }
 }

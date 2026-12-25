@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::sort_language::SortLanguage;
-use gpui::{AppContext, Entity, TestAppContext};
+use gpui::{Entity, TestAppContext};
 
 use crate::test_strings::strings_in;
 
@@ -26,7 +26,7 @@ struct Core {
 impl Core {
     /// The app shown in `language`, once the library's open told core `told`.
     fn new(language: &str, told: &str, cx: &mut TestAppContext) -> Self {
-        let strings = cx.new(|_| strings_in(language));
+        let strings = cx.update(|cx| strings_in(language).into_entity(cx));
         let (answers, answered) = async_channel::unbounded();
         let calls = Rc::new(RefCell::new(Vec::new()));
         let shown = Rc::new(RefCell::new(Vec::new()));

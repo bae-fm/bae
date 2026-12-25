@@ -28,7 +28,7 @@ impl GpuiPictureChoice {
         let pictures: Vec<_> =
             pictures.into_iter().map(|picture| RefCell::new(Some(picture))).collect();
         self.group.element(
-            direction.row(div()).items_start().gap(ThemeSpace::SECTION),
+            div().flex().items_start().gap(ThemeSpace::SECTION),
             choices,
             move |index, choice, selected| {
                 let picture = pictures[index].take().expect("the group draws a choice once");
@@ -42,8 +42,9 @@ impl GpuiPictureChoice {
                             .border_color(theme.accent_colors().fill),
                     )
                 });
-                let name = direction
-                    .row(GpuiThemeTextStyle::BODY.styled_div(true))
+                let name = GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))

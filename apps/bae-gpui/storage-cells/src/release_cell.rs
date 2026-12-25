@@ -2,7 +2,6 @@
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeCoverImageSource, BridgeImageRef, ImageTurn,
 };
@@ -39,8 +38,8 @@ impl GpuiReleaseCell<'_> {
             ..Artwork::square(Self::COVER, theme)
         }
         .load("release-cover", source, ImageTurn::Visible, images, strings, window, cx);
-        TextDirection::translated(strings)
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .min_w_0()
             .items_center()

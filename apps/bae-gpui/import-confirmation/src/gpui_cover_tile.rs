@@ -78,8 +78,8 @@ impl GpuiCoverTile {
             .border_color(theme.accent())
             .when(!selected, |ring| ring.invisible());
         let framed = div().relative().w(width).h(PICTURE).child(picture).child(ring);
-        let title = direction
-            .row(div())
+        let title = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .min_w_0()

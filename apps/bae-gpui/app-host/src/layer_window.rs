@@ -46,7 +46,7 @@ impl<V: Render> LayerWindow<V> {
         let component = ComponentWindow::open_in(app, move |window, cx| {
             let theme = GpuiTheme::resolve(Default::default(), window.appearance());
             let theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(|_| strings_in(language));
+            let strings = strings_in(language).into_entity(cx);
             let root = cx.focus_handle();
             window.focus(&root, cx);
             let stack = cx.new(|cx| {

@@ -5,7 +5,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, UploadQueueWaitText},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeActivityLine,
 };
@@ -257,7 +256,6 @@ impl Render for GpuiTransferLine {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let strings = self.look.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title = self.kind().title(strings);
         let figures = GpuiThemeTextStyle::BODY.tabular_font_for(strings.locales().translation());
         let secondary = self.look.theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
@@ -283,14 +281,14 @@ impl Render for GpuiTransferLine {
             .pt(ThemeSpace::GROUP)
             .pb(ThemeSpace::GROUP + ThemeSpace::INLINE)
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::RELATED)
                     .child(div().flex_1().min_w_0().child(shown_text(title, cx)))
                     .child(
-                        direction
-                            .row(div())
+                        div()
+                            .flex()
                             .flex_none()
                             .items_center()
                             .gap(ThemeSpace::COMPACT)

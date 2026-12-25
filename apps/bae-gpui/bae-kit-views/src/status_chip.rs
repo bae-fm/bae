@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
         ThemeSpace,
@@ -22,11 +21,11 @@ pub struct StatusChip {
 
 impl StatusChip {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let style = GpuiThemeTextStyle::CHIP;
         let color = text_color(self.tone, theme);
-        direction
-            .row(style.styled_div(true))
+        style
+            .styled_div(true)
+            .flex()
             .font(style.font_for(strings.locales().translation()))
             .items_center()
             .gap(ThemeSpace::INLINE)

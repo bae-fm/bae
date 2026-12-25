@@ -22,8 +22,8 @@ use bae_gpui_components::{
     GpuiIconButton, GpuiSlimTrack, IconButtonLook, SlimTrackEvent, TrackLevel,
 };
 use gpui::{
-    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Render, SharedString, Styled, Subscription, Window,
+    div, px, AnyElement, App, AppContext, Context, Entity, FocusHandle, IntoElement,
+    LayoutDirection, ParentElement, Pixels, Render, SharedString, Styled, Subscription, Window,
 };
 
 const TRACK_WIDTH: Pixels = px(96.);
@@ -186,7 +186,13 @@ impl<P: Playback> Render for GpuiVolumeSlider<P> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.theme.read(cx).theme();
-        let row = div().flex().flex_none().items_center().gap(ThemeSpace::GROUP);
+        // A playback control, which keeps its order in each language.
+        let row = div()
+            .flex()
+            .layout_direction(LayoutDirection::LeftToRight)
+            .flex_none()
+            .items_center()
+            .gap(ThemeSpace::GROUP);
         if let Some(name) = self.cast.receiver_without_volume(cx) {
             let strings = self.strings.read(cx);
             let line = text!(strings, Localizable, "Volume is set on %@", name).into_owned();

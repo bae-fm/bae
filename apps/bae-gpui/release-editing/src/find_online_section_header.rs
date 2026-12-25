@@ -153,8 +153,8 @@ impl FindOnlineSectionHeader<'_> {
         };
         let chevron = if open { "keyboard_arrow_down.svg" } else { direction.forward_symbol() };
         let control = Control::new(id, label.into_owned(), focus);
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .w_full()
             .h(px(32.))
             .items_center()
@@ -199,8 +199,8 @@ impl FindOnlineSectionHeader<'_> {
             .when(!open && glyph.is_vacant(), |view| view.opacity(0.55))
             .child(button)
             .children(over.map(|over| {
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .absolute()
                     .inset_0()
                     .justify_end()

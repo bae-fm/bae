@@ -186,7 +186,6 @@ fn album_artists<S: PersonSources, H: ImageCore>(
 impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseIdentity<S, H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let direction = self.setup.stack.read(cx).direction(cx);
         let cover = (self.slots.cover)(window, cx);
         let audio_facts = (self.slots.audio_facts)(window, cx);
         let album_row =
@@ -204,12 +203,12 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiReleaseIdentity<S, H> {
             .flex()
             .flex_col()
             .child(self.title.clone())
-            .child(direction.row(div()).min_w_0().child(self.artists.clone()))
+            .child(div().flex().min_w_0().child(self.artists.clone()))
             .child(self.year.clone())
             .children(audio_facts)
             .children(album_row);
-        direction
-            .row(div())
+        div()
+            .flex()
             .id("release-identity")
             .role(Role::Group)
             .w_full()

@@ -216,7 +216,7 @@ impl PersonStage {
         let read = people.clone();
         let (shown, merges) = (store.clone(), asked.clone());
         let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let words = strings.clone();
         let (app, alert, unanswered) =
             (browse.handle.clone(), browse.alert.clone(), browse.count.clone());

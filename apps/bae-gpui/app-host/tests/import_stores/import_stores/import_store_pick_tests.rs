@@ -49,7 +49,7 @@ impl Test {
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));
         let reads = Arc::new(FakeImportCandidateQueries::new(line.clone()));
         let commands = FakeImporter::new(line.clone());
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let pane = cx.new(|_| {
             ImportSelectionObservation::new(
                 reads.clone(),

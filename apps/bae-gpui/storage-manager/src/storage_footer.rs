@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, FactList, LocalizedFailure, ShownFileSize},
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeError,
 };
@@ -141,15 +140,15 @@ impl Render for GpuiStorageFooter {
         ViewWorkCounter::render(window, cx);
         let summary = self.summary_line(cx);
         let theme = self.look.theme.read(cx).theme();
-        let direction = TextDirection::translated(self.look.strings.read(cx));
         let rows: Vec<_> = self
             .rows
             .iter()
             .flatten()
             .map(|row| GpuiTransferQueueRate::row(row, window, cx))
             .collect();
-        direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .w_full()
             .flex_none()
             .items_center()

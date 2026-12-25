@@ -216,7 +216,7 @@ impl Stage {
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
                 cx,
             );
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
@@ -249,7 +249,7 @@ impl Stage {
                         window,
                         cx,
                     );
-                    let strings = cx.new(|_| english());
+                    let strings = english().into_entity(cx);
                     let sheets = cx.new(|cx| {
                         GpuiPlaylistSheets::new(
                             services.library.clone(),

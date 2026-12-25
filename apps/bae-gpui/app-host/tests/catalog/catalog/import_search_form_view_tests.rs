@@ -63,7 +63,7 @@ impl FormTests for ComponentWindow<FormWindow> {
             let pane = cx.new(|_| CandidatePaneState::default());
             let searches = Rc::new(RefCell::new(Vec::new()));
             let sent = searches.clone();
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
             let kept = pane.clone();
             let form = cx.new(|cx| {

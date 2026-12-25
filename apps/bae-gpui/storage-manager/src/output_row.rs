@@ -8,7 +8,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
 };
@@ -58,7 +57,6 @@ impl GpuiOutputRow<'_> {
     ) -> Div {
         let strings = entity.read(cx);
         let op = self.op;
-        let direction = TextDirection::translated(strings);
         let preset = match &op.kind {
             BridgeOutputKind::Save { preset_name } => Some(preset_name.as_str()),
             BridgeOutputKind::Export => None,
@@ -76,8 +74,8 @@ impl GpuiOutputRow<'_> {
             secondary(row_line(files, cx).into_any_element()),
         ];
         content.extend(self.state_words(strings).map(|words| {
-            let state = direction
-                .row(div())
+            let state = div()
+                .flex()
                 .items_center()
                 .gap(ThemeSpace::INLINE)
                 .child(shown_text(SharedString::from(words.into_owned()), cx))
@@ -109,7 +107,7 @@ impl GpuiOutputRow<'_> {
             cancel,
             below,
         }
-        .element(theme, direction, cx);
+        .element(theme, cx);
         div().w_full().child(row).child(GpuiDivider::horizontal().element(theme, window))
     }
 

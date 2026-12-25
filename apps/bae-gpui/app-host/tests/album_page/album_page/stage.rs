@@ -98,7 +98,7 @@ impl Stage {
             focus::bind_keys(cx);
             let theme = GpuiTheme::resolve(Default::default(), WindowAppearance::Light);
             let theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(move |_| strings_in(album.language));
+            let strings = strings_in(album.language).into_entity(cx);
             let root = cx.focus_handle();
             window.focus(&root, cx);
             let stack = cx.new(|cx| {
@@ -122,7 +122,7 @@ impl Stage {
                 view.update(cx, |host, _, cx| {
                     let alert = cx.new(AppErrorAlert::new);
                     let ui = cx.new(|cx| UiStore::new(alert, cx));
-                    let strings = cx.new(move |_| strings_in(album.language));
+                    let strings = strings_in(album.language).into_entity(cx);
                     let pictures = FakeImages::new(line);
                     pictures.answer_image(
                         &cover("sheet-cover", "v1"),

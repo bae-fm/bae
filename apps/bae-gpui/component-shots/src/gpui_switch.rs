@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_views::{control::Control, GpuiSwitch};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App};
@@ -17,7 +16,6 @@ fn draw(on: bool, enabled: bool, cx: &App) -> AnyElement {
             control: Control::new("restore-on-launch", "Restore on launch", &cx.focus_handle())
                 .enabled(enabled),
             on,
-            direction: TextDirection::LeftToRight,
             theme: BaeShotLook::COMPONENT.theme(),
         }
         .on_change(|_, _, _| {}, cx),

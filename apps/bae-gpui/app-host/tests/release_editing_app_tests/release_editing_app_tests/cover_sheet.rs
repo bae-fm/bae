@@ -102,7 +102,7 @@ pub(super) async fn open_sheet(
         let services = CoverServices::new(
             images,
             cx.new(|cx| UiStore::new(alert.clone(), cx)),
-            cx.new(|_| english()),
+            english().into_entity(cx),
             GpuiWindowTheme::fixed(theme(), cx),
             UnansweredCount::default(),
             Rc::new(|error| panic!("A read did not cancel: {error}")),
@@ -365,7 +365,7 @@ impl CoverSheet {
         let (alert, stack, window_id) =
             (self.opened.alert.clone(), self.opened.stack.clone(), self.opened.window_id);
         let raises = self.opened.window.visual.update(|window, cx| {
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let raises = cx.new(|cx| ErrorAlert::new(alert.clone(), stack, strings, window, cx));
             let error = DisplayError::new(line.to_owned());
             alert.update(cx, |alert, cx| alert.report(window_id, error, None, cx));

@@ -9,7 +9,7 @@ use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{
     person_edit_press, person_edit_save, person_merge_commit, person_save_failed,
 };
-use gpui::{px, size, AppContext, TestAppContext};
+use gpui::{px, size, TestAppContext};
 
 use super::{
     merge_stage::{merge_fixtures, open_question, shows, OTHER, WHICH_NAME},
@@ -170,7 +170,7 @@ async fn saving_fails_after_the_library_closes(_cx: &mut TestAppContext) {
         assert!(app.host.line.hand_on_next(), "the save owes its answer");
     });
 
-    let strings = app.cx.update(|cx| cx.new(|_| english()));
+    let strings = app.cx.update(|cx| english().into_entity(cx));
     assert_eq!(app.window.alert_message(), Some(refusal_line(&strings, &app.cx)));
     app.window.click("alert-answer-0");
     app.settle().unwrap();

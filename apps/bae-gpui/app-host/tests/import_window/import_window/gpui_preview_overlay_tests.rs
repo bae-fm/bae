@@ -87,7 +87,7 @@ impl Preview {
         let playback = followed.stores.playback.clone();
         let handle = cx.add_window(move |window, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let overlay = cx.new(|cx| {
                 GpuiPreviewOverlay::new(
                     &playback,

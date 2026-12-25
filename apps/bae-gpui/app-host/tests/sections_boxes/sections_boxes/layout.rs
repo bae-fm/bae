@@ -75,7 +75,7 @@ impl Render for SectionsFixture {
             }
             .into_any_element(),
         )
-        .element(theme, direction)
+        .element(theme)
         .w(px(240.))
         .debug_selector(|| "item".into());
         let facts = GpuiFactsGrid {

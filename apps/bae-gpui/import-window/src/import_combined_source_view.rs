@@ -4,7 +4,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeCandidateAction, BridgeImportCandidateHead, BridgeReleasePart,
 };
@@ -162,7 +161,6 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
         };
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let title = text!(strings, Localizable, "Combined folders").into_owned();
         let folders = text!(strings, Localizable, "Source folders").into_owned();
         let keep = text!(strings, Localizable, "Keep as separate releases").into_owned();
@@ -196,16 +194,17 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
             GpuiThemeIcon::MEDIUM.symbol_size(),
             theme.color(GpuiThemeColor::TEXT_PRIMARY),
         );
-        let heading = direction
-            .row(div())
+        let heading = div()
+            .flex()
             .flex_1()
             .min_w_0()
             .items_center()
             .gap(ThemeSpace::INLINE)
             .child(glyph)
             .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)));
-        direction
-            .row(div().w_full())
+        div()
+            .w_full()
+            .flex()
             .items_start()
             .gap(ThemeSpace::EDGE)
             .p(ThemeSpace::EDGE)

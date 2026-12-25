@@ -15,8 +15,8 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, AppContext, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
-    Styled, TestAppContext,
+    div, px, Entity, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
+    TestAppContext,
 };
 
 use crate::{
@@ -225,7 +225,7 @@ fn details_after_the_advice(
         detail: detail.map(str::to_owned),
         ..DisplayError::new("Signed out".into())
     };
-    let strings = app.cx.new(|_| english());
+    let strings = app.cx.update(|cx| english().into_entity(cx));
     let advice = Some("Signed out".into());
     error_details_opener(&shown, "Could not reset".into(), advice, stack.downgrade(), &strings)
 }

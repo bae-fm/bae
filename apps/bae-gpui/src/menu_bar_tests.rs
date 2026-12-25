@@ -48,11 +48,11 @@ fn open_bar(
     let window = cx.add_window(|window, cx| {
         let theme =
             GpuiWindowTheme::fixed(GpuiTheme::resolve(Default::default(), window.appearance()), cx);
-        let strings = cx.new(|_| {
-            let preferences =
-                LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
+        let preferences =
+            LocalePreferences { languages: vec!["en-US".into()], ..Default::default() };
+        let strings =
             Strings::new(preferences.resolve(), MessageBugs::new(|detail| panic!("{detail}")))
-        });
+                .into_entity(cx);
         let focus = cx.focus_handle();
         let presentations = cx.new(|cx| {
             Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)

@@ -46,7 +46,7 @@ impl GpuiAccentPicker {
             theme,
         };
         let swatches = group.element(
-            direction.row(div()).items_center().gap(ThemeSpace::RELATED),
+            div().flex().items_center().gap(ThemeSpace::RELATED),
             choices,
             |index, _, selected| {
                 div()
@@ -74,8 +74,8 @@ impl GpuiAccentPicker {
             window,
             cx,
         );
-        direction
-            .row(div())
+        div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED + ThemeSpace::COMPACT)
             .child(name)

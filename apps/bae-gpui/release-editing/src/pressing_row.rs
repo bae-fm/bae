@@ -318,10 +318,9 @@ fn cells(
 
 /// The details, each a word of its own, then the notes in italics, then *In library*.
 fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &App) -> AnyElement {
-    let direction = TextDirection::translated(strings);
     let cut = || div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis();
     let detail_words = (!pressing.details.is_empty()).then(|| {
-        direction.row(div()).min_w_0().gap(ThemeSpace::RELATED).children(
+        div().flex().min_w_0().gap(ThemeSpace::RELATED).children(
             pressing.details.iter().map(|detail| cut().child(shown_text(detail.text(strings), cx))),
         )
     });
@@ -337,8 +336,8 @@ fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &
             icon: GpuiThemeIcon { size: detail.size, weight: detail.weight },
             muted: false,
         };
-        direction
-            .row(div())
+        div()
+            .flex()
             .flex_none()
             .items_center()
             .gap(ThemeSpace::INLINE)
@@ -349,8 +348,8 @@ fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &
         .styled_div(true)
         .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
         .child(
-            direction
-                .row(div())
+            div()
+                .flex()
                 .min_w_0()
                 .items_center()
                 .gap(ThemeSpace::COMPACT)

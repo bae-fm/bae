@@ -8,7 +8,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{FactList, StatusTone, SubsonicNotRunningWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::GpuiTheme,
     BridgeConfig, BridgeError, BridgeNetworkChoice, BridgeSubsonicNetwork,
     BridgeSubsonicNotRunning, BridgeSubsonicStatus, HeldWhileWriting,
@@ -247,7 +246,6 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
 
     fn switch_row(&self, cx: &mut Context<Self>) -> GpuiRow {
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let label = text!(strings, Localizable, "Subsonic server").into_owned();
         let note = self.server_note(strings, cx);
         let pane = cx.weak_entity();
@@ -262,7 +260,6 @@ impl<S: SubsonicServer> GpuiSettingsSubsonic<S> {
                 // The pane of a turned switch is open.
                 pane.update_unless_released(cx, |pane, cx| pane.choose_enabled(enabled, cx));
             },
-            direction,
             self.parts.theme.read(cx).theme(),
             cx,
         )

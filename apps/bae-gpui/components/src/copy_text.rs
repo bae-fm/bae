@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -69,8 +68,8 @@ impl GpuiCopyText {
             &control.focus,
             cx,
         );
-        TextDirection::translated(strings)
-            .row(div())
+        div()
+            .flex()
             .id(self.id)
             .group(GROUP)
             .flex_none()

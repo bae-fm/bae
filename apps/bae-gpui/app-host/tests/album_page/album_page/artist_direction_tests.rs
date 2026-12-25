@@ -96,7 +96,10 @@ impl Render for Artists {
 /// name it precedes, each with its space on the other side.
 #[test]
 fn hebrew_joining_words_read_from_right_to_left() {
-    let painted = Painter::new().paint(|_, cx| cx.new(|_| Artists));
+    let painted = Painter::new().paint(|_, cx| {
+        strings_in("he").set_layout_direction(cx);
+        cx.new(|_| Artists)
+    });
     let sorted = |color: Hsla| {
         let mut boxes: Vec<Bounds<ScaledPixels>> = painted
             .sprites
@@ -217,7 +220,10 @@ struct CutLine {
 
 impl CutLine {
     fn paint(line: CutArtists) -> Self {
-        let painted = Painter::new().paint(|_, cx| cx.new(|_| line));
+        let painted = Painter::new().paint(|_, cx| {
+            strings_in(line.language).set_layout_direction(cx);
+            cx.new(|_| line)
+        });
         let of_color = |color: Hsla| {
             let sprites = painted.sprites.iter().filter(move |sprite| sprite.color == color);
             sprites.map(|sprite| sprite.bounds)

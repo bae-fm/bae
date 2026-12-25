@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeError, BridgeReleaseStorageAction};
 use bae_gpui_bae_kit_services::{UnpinAnswer, UnpinAsk, UnpinStep};
 use bae_gpui_fake_core::RecordedCall;
 use bae_gpui_storage_manager::{unpin_confirmation, PendingUnpin};
-use gpui::{App, AppContext, TestAppContext, Window};
+use gpui::{App, TestAppContext, Window};
 
 use crate::storage_action_stage::Actions;
 use crate::test_strings::english;
@@ -80,7 +80,7 @@ async fn alert_has_its_names_and_starts_on_unpin(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn alert_wording(cx: &mut TestAppContext) {
-    let strings = cx.new(|_| english());
+    let strings = cx.update(|cx| english().into_entity(cx));
     let alert = |pending: PendingUnpin| {
         cx.update(|cx| {
             let alert = unpin_confirmation(

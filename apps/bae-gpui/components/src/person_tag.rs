@@ -1,5 +1,4 @@
 use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeMemberRef, ImageTurn,
 };
@@ -35,7 +34,6 @@ impl GpuiPersonTag {
         person: &BridgeMemberRef,
         strong: bool,
         theme: GpuiTheme,
-        direction: TextDirection,
         images: &ImageStore<H>,
         window: &mut Window,
         cx: &mut App,
@@ -52,20 +50,14 @@ impl GpuiPersonTag {
             window,
             cx,
         );
-        Self { name: person.name.clone().into(), strong }.element(picture, theme, direction, cx)
+        Self { name: person.name.clone().into(), strong }.element(picture, theme, cx)
     }
 
-    pub fn element(
-        self,
-        picture: AnyElement,
-        theme: GpuiTheme,
-        direction: TextDirection,
-        cx: &App,
-    ) -> AnyElement {
+    pub fn element(self, picture: AnyElement, theme: GpuiTheme, cx: &App) -> AnyElement {
         let style =
             if self.strong { GpuiThemeTextStyle::STRONG } else { GpuiThemeTextStyle::DETAIL };
-        direction
-            .row(div())
+        div()
+            .flex()
             .items_center()
             .min_w_0()
             .gap(ThemeSpace::COMPACT)

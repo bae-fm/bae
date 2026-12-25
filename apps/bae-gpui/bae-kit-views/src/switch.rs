@@ -1,7 +1,4 @@
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, ParentElement, Role,
     StatefulInteractiveElement, Styled, Toggled, Window,
@@ -17,7 +14,6 @@ use crate::{
 pub struct GpuiSwitch {
     pub control: Control,
     pub on: bool,
-    pub direction: TextDirection,
     pub theme: GpuiTheme,
 }
 
@@ -27,7 +23,7 @@ impl GpuiSwitch {
         change: impl Fn(bool, &mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let Self { control, on, direction, theme } = self;
+        let Self { control, on, theme } = self;
         let track = if on { theme.accent_colors().fill } else { theme.surfaces().tile };
         let face = theme.color(GpuiThemeColor::ON_FILL);
         let shadow = theme.color(GpuiThemeColor::SHADOW);
@@ -49,8 +45,8 @@ impl GpuiSwitch {
             px(2.),
             px(0.),
         )]);
-        let track = direction
-            .row(div())
+        let track = div()
+            .flex()
             .w(px(32.))
             .h(px(18.))
             .flex_none()

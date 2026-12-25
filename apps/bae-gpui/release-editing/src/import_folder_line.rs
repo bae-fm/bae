@@ -151,8 +151,12 @@ impl GpuiImportFolderLine {
                 single_line: true,
                 theme,
             });
-        direction
-            .row(div().w_full().min_w_0().items_center().gap(ThemeSpace::RELATED))
+        div()
+            .w_full()
+            .min_w_0()
+            .items_center()
+            .gap(ThemeSpace::RELATED)
+            .flex()
             .when_some(placement, |line, placement| line.children(placement))
             .child(show)
             .child(name)

@@ -177,8 +177,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         let cover = strings_entity
             .update(cx, |strings, cx| self.cover(display, strings, theme, window, cx));
         let strings = strings_entity.read(cx);
-        let content = TextDirection::translated(strings)
-            .row(div())
+        let content = div()
+            .flex()
             .relative()
             .items_start()
             .gap(ThemeSpace::GROUP)

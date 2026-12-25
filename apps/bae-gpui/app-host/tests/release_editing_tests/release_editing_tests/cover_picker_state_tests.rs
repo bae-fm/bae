@@ -16,7 +16,7 @@ fn answer(result: Result<(), BridgeError>) -> impl FnOnce() -> ImportAnswer<()> 
 #[gpui::test]
 fn failed_save(cx: &mut TestAppContext) {
     let count = UnansweredCount::default();
-    let strings = cx.new(|_| crate::test_strings::english());
+    let strings = cx.update(|cx| crate::test_strings::english().into_entity(cx));
     let state = cx.new(|_| CoverPickerState::new(count.clone(), strings));
     let dismissed = Rc::new(Cell::new(false));
     let _subscription = cx.update(|cx| {
@@ -49,7 +49,7 @@ fn failed_save(cx: &mut TestAppContext) {
 
 #[gpui::test]
 fn a_failure_after_the_picker_closed_reaches_the_app(cx: &mut TestAppContext) {
-    let strings = cx.new(|_| crate::test_strings::english());
+    let strings = cx.update(|cx| crate::test_strings::english().into_entity(cx));
     let state = cx.new(|_| CoverPickerState::new(UnansweredCount::default(), strings));
     let (answer, answered) = async_channel::bounded(1);
     let failure = Rc::new(RefCell::new(None));

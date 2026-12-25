@@ -108,8 +108,8 @@ impl Render for GpuiSearchField {
             }),
         )
         .opacity(opacity);
-        self.direction
-            .row(div())
+        div()
+            .flex()
             .items_center()
             .min_w_0()
             .gap(if is_filter { ThemeSpace::COMPACT } else { ThemeSpace::RELATED })

@@ -155,15 +155,15 @@ impl GpuiFolderPicker {
     fn path_row(
         &self,
         path: &[BridgeStorageFolder],
-        direction: TextDirection,
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let (here, above) = path.split_last()?;
         let above: String = above.iter().map(|folder| format!("{} › ", folder.name)).collect();
         let strings = self.strings.read(cx);
-        let trail = direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        let trail = GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .id("folder-trail")
             .role(Role::Label)
             .aria_value(SharedString::from(format!("{above}{}", here.name)))
@@ -195,8 +195,8 @@ impl GpuiFolderPicker {
             )
         });
         Some(
-            direction
-                .row(div())
+            div()
+                .flex()
                 .w_full()
                 .items_center()
                 .justify_between()
@@ -421,7 +421,7 @@ impl Render for GpuiFolderPicker {
         if let Some(naming) = &self.naming {
             rows.push(self.naming_row(naming, direction, theme, cx));
         }
-        let path_row = self.path_row(&path, direction, theme, cx);
+        let path_row = self.path_row(&path, theme, cx);
         let strings = self.strings.read(cx);
         let folders = GpuiBox { rows, empty: Some(empty) }.element(theme, strings, window, cx);
 

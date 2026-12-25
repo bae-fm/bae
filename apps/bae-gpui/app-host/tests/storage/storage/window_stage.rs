@@ -201,7 +201,7 @@ impl WindowStage {
             move |window, cx| {
                 focus::bind_keys(cx);
                 let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-                let strings = cx.new(|_| english());
+                let strings = english().into_entity(cx);
                 let alert = cx.new(AppErrorAlert::new);
                 let id = window.window_handle().window_id();
                 alert.update(cx, |alert, cx| alert.place_pending(id, cx));
@@ -264,7 +264,7 @@ impl WindowStage {
             .update(|cx| {
                 view.update(cx, |view, window, cx| {
                     let ui = cx.new(|cx| UiStore::new(alerted.clone(), cx));
-                    let strings = cx.new(|_| english());
+                    let strings = english().into_entity(cx);
                     let shown_in = window.window_handle().window_id();
                     let failed = storage_list_failed(&ui, &strings, &alerted, shown_in, cx);
                     let manager = cx.new(|_| {

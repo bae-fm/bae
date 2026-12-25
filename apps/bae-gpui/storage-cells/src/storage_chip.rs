@@ -398,13 +398,7 @@ impl Render for GpuiStorageChip {
                     .into_any_element()
             }
         };
-        TextDirection::translated(strings)
-            .row(div())
-            .h_full()
-            .min_w_0()
-            .items_center()
-            .child(content)
-            .into_any_element()
+        div().flex().h_full().min_w_0().items_center().child(content).into_any_element()
     }
 }
 

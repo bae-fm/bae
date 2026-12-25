@@ -1,9 +1,6 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{line_width, shot_elements::shown_text};
 use gpui::{
     div, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels, SharedString, Styled,
@@ -15,8 +12,8 @@ const TRACK_MINIMUM: Pixels = px(48.);
 /// Where a progress line shows, which decides its text's size, its width and what follows its
 /// bar.
 pub enum ProgressLineForm {
-    /// One of a list row's: the detail size, as wide as its container, read in `direction`.
-    Row { direction: TextDirection },
+    /// One of a list row's: the detail size, as wide as its container.
+    Row,
     /// A line `width` wide, with the count of the work when the line has room for it.
     Sized { width: Pixels, count: Option<SharedString> },
 }
@@ -37,7 +34,7 @@ impl GpuiProgressLine {
     ) -> impl IntoElement {
         let Self { phase, form } = self;
         let style = match form {
-            ProgressLineForm::Row { .. } => GpuiThemeTextStyle::DETAIL,
+            ProgressLineForm::Row => GpuiThemeTextStyle::DETAIL,
             ProgressLineForm::Sized { .. } => GpuiThemeTextStyle::BODY,
         };
         let phase_font = style.font();
@@ -49,9 +46,7 @@ impl GpuiProgressLine {
             line_width(text, font.clone(), style.size, window)
         };
         let (line, count) = match form {
-            ProgressLineForm::Row { direction } => {
-                (direction.row(style.styled_div(true)).w_full(), None)
-            }
+            ProgressLineForm::Row => (style.styled_div(true).flex().w_full(), None),
             ProgressLineForm::Sized { width, count } => {
                 let count = count.filter(|count| {
                     measure(&phase, &phase_font)

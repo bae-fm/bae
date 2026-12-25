@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_views::focus;
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_import_confirmation::{ImportBannersFocus, ImportConfirmationBanners};
 use bae_gpui_work_budgets::import_banner_press;
-use gpui::{div, px, AppContext, IntoElement, ParentElement, Styled, TestAppContext};
+use gpui::{div, px, IntoElement, ParentElement, Styled, TestAppContext};
 
 use crate::{
     stage::{close, stacked, theme},
@@ -43,7 +43,7 @@ impl Banners {
     async fn open(shown: Shown) -> Self {
         let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let asked: Rc<RefCell<Vec<String>>> = Rc::default();
-        let strings = app.cx.update(|cx| cx.new(|_| english()));
+        let strings = app.cx.update(|cx| english().into_entity(cx));
         let drawn = asked.clone();
         let (window, _) = stacked(&app, move |stack, window, cx| {
             let focus = ImportBannersFocus {

@@ -8,7 +8,6 @@ use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
@@ -618,7 +617,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
             .filter(|(_, id)| self.parts.presentations.read(cx).is_open(*id))
             .map(|(menu, _)| menu.place());
         let titles = Menu::ALL.map(|menu| menu.title(strings)).into();
-        let direction = TextDirection::translated(strings);
         let press =
             window.listener_for(&cx.entity(), |bar, &(place, open): &(usize, bool), window, cx| {
                 bar.set_title_open(Menu::ALL[place], open, window, cx);
@@ -628,7 +626,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiMenuBarContainer<H> 
             open,
             anchors: self.anchors.to_vec(),
             press: Rc::new(press),
-            direction,
             theme: self.parts.theme.read(cx).theme(),
         }
     }
@@ -646,7 +643,6 @@ pub struct GpuiMenuBar {
     /// Where each title is painted, for its menu to open under.
     pub anchors: Vec<AnchorBounds>,
     pub press: PressTitle,
-    pub direction: TextDirection,
     pub theme: GpuiTheme,
 }
 
@@ -694,8 +690,9 @@ impl RenderOnce for GpuiMenuBar {
                 ControlElement::state(view, true).menu(true).observed(semantics, cx)
             })
             .collect();
-        self.direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .id("menu-bar")
             .role(Role::MenuBar)
             .flex_none()

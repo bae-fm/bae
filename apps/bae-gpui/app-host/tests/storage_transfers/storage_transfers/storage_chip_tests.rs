@@ -102,7 +102,7 @@ async fn check_follows(frame: Duration, draws: usize, cx: &mut TestAppContext) {
     let parts = cx.update(|cx| StorageChipParts {
         outbox: outbox.clone(),
         downloads: cx.new(|_| DownloadStore::default()),
-        strings: cx.new(|_| english()),
+        strings: english().into_entity(cx),
         theme: GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx),
     });
     let window = cx.add_window(|_, cx| {

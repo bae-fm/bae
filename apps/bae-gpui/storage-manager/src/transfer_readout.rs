@@ -307,9 +307,9 @@ pub(crate) fn detail_ticking_label(
 impl Render for GpuiTransferReadout {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let direction = TextDirection::translated(self.strings.read(cx));
-        let line = direction
-            .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+        let line = GpuiThemeTextStyle::DETAIL
+            .styled_div(true)
+            .flex()
             .justify_between()
             .gap(ThemeSpace::RELATED)
             .child(shown_painted_text(self.labels.bytes.clone(), self.bytes_words.clone(), cx))

@@ -126,7 +126,7 @@ impl InspectorTest {
         let shown = inspector.clone();
         let view = ComponentWindow::open_in(app, move |window, cx| {
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Mint), cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)

@@ -42,8 +42,9 @@ impl GpuiNarrowedOut {
         let glyph =
             if self.expanded { "keyboard_arrow_down.svg" } else { direction.forward_symbol() };
         let color = self.theme.color(GpuiThemeColor::TEXT_SECONDARY);
-        let line = direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        let line = GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .items_center()
             .gap(ThemeSpace::INLINE)
             .text_color(color)
@@ -58,6 +59,6 @@ impl GpuiNarrowedOut {
             move |window, cx| set_expanded(!expanded, window, cx),
             cx,
         );
-        gpui::IntoElement::into_any_element(direction.row(div()).child(button))
+        gpui::IntoElement::into_any_element(div().flex().child(button))
     }
 }

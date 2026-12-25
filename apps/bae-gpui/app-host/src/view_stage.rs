@@ -198,7 +198,7 @@ impl Sources {
 
 fn look<View>(cx: &mut Context<View>) -> (Entity<Strings>, Entity<GpuiWindowTheme>) {
     let theme = dark_theme(AccentChoice::Mint);
-    (cx.new(|_| english()), GpuiWindowTheme::fixed(theme, cx))
+    (english().into_entity(cx), GpuiWindowTheme::fixed(theme, cx))
 }
 
 /// What the window shows.

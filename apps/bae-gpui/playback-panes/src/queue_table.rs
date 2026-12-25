@@ -777,8 +777,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             Shown::Nothing => return div().into_any_element(),
             Shown::Placeholder => {
                 let theme = self.actions.theme().read(cx).theme();
-                let strings = self.actions.strings().read(cx);
-                let placeholder = GpuiQueuePlaceholderRow { theme }.element(strings);
+                let placeholder = GpuiQueuePlaceholderRow { theme }.element();
                 return entry_frame().child(placeholder).into_any_element();
             }
             Shown::Entry(entry) => entry,

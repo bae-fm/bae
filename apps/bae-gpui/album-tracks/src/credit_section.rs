@@ -17,7 +17,7 @@ use gpui::{
 /// `view` with `content` at the side where the translation's text starts.
 pub(crate) fn at_start(direction: TextDirection, view: Div, content: impl IntoElement) -> Div {
     let words = div().min_w_0().when(direction.is_rtl(), Styled::text_right);
-    direction.row(view).child(words.child(content))
+    view.flex().child(words.child(content))
 }
 
 /// The cell of a row's name or of a work's title, `depth` parts deep: a part

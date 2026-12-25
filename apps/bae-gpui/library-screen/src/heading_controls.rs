@@ -3,8 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayName, strings::Strings, text, text_direction::TextDirection,
-    theme::GpuiTheme, BridgeError,
+    bridge_words::DisplayName, strings::Strings, text, theme::GpuiTheme, BridgeError,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, GpuiCheckbox, GpuiMenuItem, MenuEntry, MenuKind, MenuOpener, MenuPlacement,
@@ -89,13 +88,11 @@ pub(crate) fn group_by_artist(
     cx: &App,
 ) -> AnyElement {
     let words = strings.read(cx);
-    let rtl = TextDirection::translated(words) == TextDirection::RightToLeft;
     let label = text!(words, Localizable, "Group by artist").into_owned();
     let checkbox = GpuiCheckbox {
         control: Control::new("group-by-artist", label, focus),
         checked: session.read(cx).albums_grouped_by_artist(),
         alert: false,
-        rtl,
         theme,
     };
     let session = session.clone();

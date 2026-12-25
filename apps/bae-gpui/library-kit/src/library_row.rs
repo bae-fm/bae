@@ -164,8 +164,8 @@ impl GpuiLibraryRow {
         let Self { id, face, place } = self;
         let direction = TextDirection::translated(strings);
         let (start, end) = place.reach();
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .relative()
             .items_center()
             .gap(ThemeSpace::GROUP)
@@ -277,8 +277,8 @@ impl LibraryRowShown {
             .flex_col()
             .gap(ThemeSpace::LINE)
             .child(
-                TextDirection::translated(strings)
-                    .row(div())
+                div()
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::INLINE)
                     .child(

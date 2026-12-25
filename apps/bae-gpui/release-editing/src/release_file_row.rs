@@ -68,8 +68,9 @@ impl RenderOnce for GpuiReleaseFileRow {
         let damage = self.damage.map(|damage| {
             let glyph =
                 StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::SMALL, muted: false };
-            direction
-                .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+            GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .flex()
                 .flex_none()
                 .items_center()
                 .gap(ThemeSpace::INLINE)
@@ -89,16 +90,16 @@ impl RenderOnce for GpuiReleaseFileRow {
             .flex_none()
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
             .child(shown_text(self.size, cx));
-        let trailing = direction
-            .row(div())
+        let trailing = div()
+            .flex()
             .flex_none()
             .items_center()
             .gap(ThemeSpace::GROUP)
             .map(|view| if direction.is_rtl() { view.mr_auto() } else { view.ml_auto() })
             .children(audition)
             .child(size);
-        let content = direction
-            .row(div())
+        let content = div()
+            .flex()
             .w_full()
             .items_center()
             .gap(ThemeSpace::GROUP)

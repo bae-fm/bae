@@ -1,6 +1,9 @@
 use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
 use bae_gpui_bae_kit_views::{ring::Ringed, shot_elements::shown_text};
-use gpui::{div, prelude::FluentBuilder, px, App, Div, ParentElement, Pixels, Styled, Window};
+use gpui::{
+    div, prelude::FluentBuilder, px, App, Div, LayoutDirection, ParentElement, Pixels, Styled,
+    Window,
+};
 
 use crate::{field_chrome::ring_color, TextEditor};
 
@@ -14,7 +17,9 @@ pub(super) fn element(editor: &TextEditor, cells: usize, window: &Window, cx: &A
     let error = editor.invalid();
     let danger = theme.color(GpuiThemeColor::DANGER);
     let next = value.len().min(cells - 1);
-    div().flex().gap(ThemeSpace::RELATED).children((0..cells).map(|index| {
+    // A number reads from left to right in each language.
+    let row = div().flex().layout_direction(LayoutDirection::LeftToRight);
+    row.gap(ThemeSpace::RELATED).children((0..cells).map(|index| {
         let marked = editor.is_focused(window) && index == next && !error;
         let face = if marked { theme.surfaces().field_hover } else { theme.surfaces().field };
         let cell = GpuiThemeTextStyle::FIGURE

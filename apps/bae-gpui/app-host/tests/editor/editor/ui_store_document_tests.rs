@@ -11,7 +11,7 @@ use crate::test_strings::english;
 fn the_document_opened_last_shows(cx: &mut TestAppContext) {
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
-    let strings = cx.new(|_| english());
+    let strings = cx.update(|cx| english().into_entity(cx));
     let unanswered = UnansweredCount::default();
     let (answer_first, first) = async_channel::bounded::<String>(1);
     ui.update(cx, |ui, cx| {
@@ -40,7 +40,7 @@ fn the_document_opened_last_shows(cx: &mut TestAppContext) {
 fn a_document_read_ending_after_the_store_closed_shows_nothing(cx: &mut TestAppContext) {
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
-    let strings = cx.new(|_| english());
+    let strings = cx.update(|cx| english().into_entity(cx));
     let unanswered = UnansweredCount::default();
     let (answer, log) = async_channel::bounded::<String>(1);
     ui.update(cx, |ui, cx| {

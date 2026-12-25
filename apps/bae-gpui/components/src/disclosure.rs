@@ -57,7 +57,7 @@ impl GpuiDisclosure {
             )
             .into_any_element(),
         );
-        let row = row_content().child(item.element(self.theme, self.direction).w_full());
+        let row = row_content().child(item.element(self.theme).w_full());
         let action_label = if self.expanded {
             text!(strings, Core, "ui.gpui.disclosure.collapse")
         } else {

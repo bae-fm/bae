@@ -37,7 +37,7 @@ async fn card(app: &FakeApp, countdown: Option<u64>) -> (HarnessWindow, Answers)
     };
     let (mut window, stack) = stacked(app, |_, _, _| div().into_any_element()).await;
     window.visual.update(|window, cx| {
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let theme = GpuiWindowTheme::fixed(theme(), cx);
         let card = cx.new(|cx| {
             GpuiSidePause::new(

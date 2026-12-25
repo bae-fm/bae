@@ -7,7 +7,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, FolderCheckWords, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
         ThemeSpace,
@@ -391,7 +390,6 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
         let LinkedRecords { records, pressing_unknown } = self.records.clone()?;
         let strings = self.strings.read(cx);
         let theme = self.theme.read(cx).theme();
-        let direction = TextDirection::translated(strings);
         let unknown = pressing_unknown.then(|| {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
@@ -425,8 +423,8 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             cx,
         );
         let links = GpuiRecordLinks { records, theme, open: self.commands.open_record.clone() };
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .w_full()
             .items_center()
             .gap(ThemeSpace::RELATED + ThemeSpace::LINE)

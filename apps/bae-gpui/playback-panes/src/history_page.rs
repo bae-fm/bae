@@ -297,7 +297,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             }
             None => {
                 let strings = self.actions.strings().read(cx);
-                let placeholder = GpuiQueuePlaceholderRow { theme }.element(strings);
+                let placeholder = GpuiQueuePlaceholderRow { theme }.element();
                 inset(div(), strings)
                     .h(PITCH)
                     .pb(ThemeSpace::HAIRLINE)

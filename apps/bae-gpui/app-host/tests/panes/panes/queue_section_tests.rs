@@ -58,8 +58,10 @@ impl Render for ArabicHeading {
 #[gpui::test]
 fn a_right_to_left_title_ends_the_heading_at_the_right(_cx: &mut TestAppContext) {
     let width = px(400.);
-    let painted =
-        Painter::new().paint_sized(size(width, px(80.)), |_, cx| cx.new(|_| ArabicHeading));
+    let painted = Painter::new().paint_sized(size(width, px(80.)), |_, cx| {
+        strings_in("ar").set_layout_direction(cx);
+        cx.new(|_| ArabicHeading)
+    });
     assert!(!painted.sprites.is_empty(), "the heading paints its title");
     let middle = width.as_f32() * SCALE / 2.;
     assert!(painted.sprites.iter().all(|glyph| glyph.bounds.origin.x.as_f32() > middle));

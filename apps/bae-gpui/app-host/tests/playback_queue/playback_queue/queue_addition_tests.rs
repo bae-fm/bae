@@ -39,7 +39,7 @@ async fn published(taken: Option<NonZeroU32>) -> Vec<u32> {
     let mut window = ComponentWindow::open_in(app, move |window, cx| {
         let theme = GpuiTheme::resolve(Default::default(), window.appearance());
         let theme = GpuiWindowTheme::fixed(theme, cx);
-        let strings = cx.new(|_| bae_gpui_app_host::test_strings::english());
+        let strings = bae_gpui_app_host::test_strings::english().into_entity(cx);
         let root = cx.focus_handle();
         let stack = cx.new(|cx| Presentations::new(root, theme.clone(), strings, true, window, cx));
         let fixture = TrackActionsFixture::new(handle, preset, stack, theme, window, cx);

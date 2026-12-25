@@ -63,7 +63,7 @@ impl DevicesWindow {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus = cx.focus_handle();
-        let strings = cx.new(|_| look.strings);
+        let strings = look.strings.into_entity(cx);
         let theme = GpuiWindowTheme::fixed(look.theme, cx);
         let presentations = cx.new(|cx| {
             Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)

@@ -468,7 +468,7 @@ impl PaneRoot {
         cx: &mut Context<Self>,
     ) -> Self {
         let focus = cx.focus_handle();
-        let strings = cx.new(|_| english());
+        let strings = english().into_entity(cx);
         let theme = GpuiWindowTheme::fixed(theme(), cx);
         let presentations = cx
             .new(|cx| Presentations::new(focus, theme.clone(), strings.clone(), true, window, cx));

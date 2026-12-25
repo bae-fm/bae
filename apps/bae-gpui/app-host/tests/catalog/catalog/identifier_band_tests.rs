@@ -74,7 +74,7 @@ async fn open_in(
     let asked = retries.clone();
     let window = ComponentWindow::open(move |window, cx| {
         let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-        let strings = cx.new(|_| strings_in(language));
+        let strings = strings_in(language).into_entity(cx);
         let root = cx.focus_handle();
         let stack = cx.new(|cx| {
             Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)

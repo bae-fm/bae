@@ -330,7 +330,7 @@ impl BarWindow {
             let theme = GpuiWindowTheme::fixed(theme, cx);
             let root = cx.focus_handle();
             window.focus(&root, cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });

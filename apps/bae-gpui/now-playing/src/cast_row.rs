@@ -6,7 +6,6 @@ use bae_gpui_bae_kit::{
     bridge_words::ProductName,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace,
     },
@@ -150,7 +149,6 @@ impl RenderOnce for GpuiCastRow {
             }
         };
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let casting = matches!(self.role, CastRowRole::Casting { .. });
         let wait = match &self.role {
             CastRowRole::Casting { .. } => None,
@@ -203,7 +201,7 @@ impl RenderOnce for GpuiCastRow {
             item.center_lead = true;
             item.center_trail = true;
             item.trail = end;
-            item.element(theme, direction)
+            item.element(theme)
         };
         // The name a screen reader reads for a row that casts: the receiver's name and its second
         // line, without the spinner of a wait.
@@ -254,8 +252,8 @@ impl RenderOnce for GpuiCastRow {
             (CastRowRole::Casting { .. }, Some(more)) => {
                 div().w_full().child(item(Some(more))).into_any_element()
             }
-            (CastRowRole::Found { on_cast, .. }, Some(more)) => direction
-                .row(div())
+            (CastRowRole::Found { on_cast, .. }, Some(more)) => div()
+                .flex()
                 .w_full()
                 .items_center()
                 .gap(ThemeSpace::RELATED)

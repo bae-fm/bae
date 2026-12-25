@@ -153,7 +153,7 @@ impl<Part: Render> EditorHost<Part> {
             });
             let commands = EditingCommitCommands::new(cx);
             let window_theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
-            let strings = cx.new(|_| strings_in("en-US"));
+            let strings = strings_in("en-US").into_entity(cx);
             let stack = cx.new(|cx| {
                 Presentations::new(
                     root.clone(),

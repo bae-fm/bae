@@ -7,7 +7,6 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DisplayError, FactList},
     text,
-    text_direction::TextDirection,
     theme::{ThemeRadius, ThemeSpace},
     BridgeBesideEntry, BridgeError, BridgeInsertPlace, BridgePlaylistEntryRow, BridgePlaylistHead,
     ImageTurn,
@@ -246,7 +245,6 @@ where
         let theme = self.parts.theme.read(cx).theme();
         let BridgePlaylistHead { summary, empty } = head;
         let strings = self.parts.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let name = SharedString::from(summary.card.name.clone());
         let duration = summary.total_duration.as_ref().map(|total| total.text(strings));
         let facts = FactList::joined(
@@ -314,8 +312,7 @@ where
             let turn = ImageTurn::Visible;
             let picture = picture.load(id, &cover, turn, images, strings, window, cx);
             let id = "playlist-owner".into();
-            let owner =
-                GpuiPersonTag::load(id, &person, true, theme, direction, images, window, cx);
+            let owner = GpuiPersonTag::load(id, &person, true, theme, images, window, cx);
             (picture, owner)
         });
         let header = header.element(picture, owner, theme, self.parts.strings.read(cx), cx);

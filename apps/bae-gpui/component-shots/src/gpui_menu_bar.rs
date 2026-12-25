@@ -1,7 +1,6 @@
 use std::rc::Rc;
 
 use bae_gpui::GpuiMenuBar;
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_bae_kit_views::AnchorBounds;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, IntoElement, ParentElement, Styled};
@@ -26,7 +25,6 @@ pub(super) fn element(open: Option<usize>) -> GpuiMenuBar {
         open,
         anchors: titles.map(|_| AnchorBounds::default()).into(),
         press: Rc::new(|_, _, _| {}),
-        direction: TextDirection::LeftToRight,
         theme: BaeShotLook::COMPONENT.theme(),
     }
 }

@@ -229,7 +229,6 @@ impl GpuiTrackRow {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         self.element(
             theme,
             strings,
@@ -240,16 +239,7 @@ impl GpuiTrackRow {
                 style.load("track-cover", source, turn, images, strings, window, cx)
             },
             |person, window, cx| {
-                GpuiPersonTag::load(
-                    "track-person".into(),
-                    person,
-                    false,
-                    theme,
-                    direction,
-                    images,
-                    window,
-                    cx,
-                )
+                GpuiPersonTag::load("track-person".into(), person, false, theme, images, window, cx)
             },
             window,
             cx,
@@ -437,8 +427,8 @@ impl GpuiTrackRow {
         } else {
             None
         };
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .relative()
             .items_center()
             .gap(Self::GAP)
@@ -489,8 +479,8 @@ impl GpuiTrackRow {
         match slot_beside {
             // The album page keeps the slot beside the row, outside its fill.
             Some(slot) => group(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .h_full()
                     .items_center()
                     .gap(ThemeSpace::COMPACT)

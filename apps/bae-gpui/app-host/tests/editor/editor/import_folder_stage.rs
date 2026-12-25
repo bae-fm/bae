@@ -94,7 +94,7 @@ impl FolderStage {
         let cover_reads = Rc::new(FakeImportPictures::new(line.clone()));
         let asked_covers = cover_reads.clone();
         let window = ComponentWindow::open_in(app, move |window, cx| {
-            let strings = cx.new(|_| strings_in("en-US"));
+            let strings = strings_in("en-US").into_entity(cx);
             let root = cx.focus_handle();
             root.focus(window, cx);
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);

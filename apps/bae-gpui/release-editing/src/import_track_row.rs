@@ -185,7 +185,6 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
     /// The file or the CUE slice that supplies the track's audio, after the button that plays
     /// it. A double click on it plays a folder's row.
     fn source_cell(&self, theme: GpuiTheme, cx: &mut Context<Self>) -> gpui::AnyElement {
-        let direction = self.setup.stack.read(cx).direction(cx);
         let row = self.shown.read(cx);
         let id = SharedString::from(row.track.id.clone());
         let strings = self.setup.people.strings().clone();
@@ -246,12 +245,11 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
             }
             BridgeTrackAudition::LibraryTrack | BridgeTrackAudition::Unsaved => None,
         };
-        direction
-            .row(div())
+        div()
+            .flex()
             .id("track-source")
             .w_full()
             .min_w_0()
-            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .children(play)
@@ -283,10 +281,9 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
                 .aria_description(help.clone())
                 .tooltip(help_tip(help, theme))
         });
-        let direction = self.setup.stack.read(cx).direction(cx);
         // The length stands against the table's trailing edge.
-        direction
-            .row(div())
+        div()
+            .flex()
             .justify_end()
             .gap(ThemeSpace::LINE)
             .child(self.clock(row.length, theme, cx))

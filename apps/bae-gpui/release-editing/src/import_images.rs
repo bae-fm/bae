@@ -6,7 +6,6 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, ThemeRadius, ThemeSpace},
     BridgeCoverImageSource, BridgeCoverKey, BridgeMappingImage, BridgeReleaseImage, ImageTurn,
 };
@@ -117,7 +116,6 @@ impl<H: ImageCore> RenderOnce for GpuiImportImages<H> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let title = text!(self.strings.read(cx), Localizable, "Images").into_owned();
         let heading = GpuiFormHeading { title: title.into(), theme: self.theme };
-        let direction = TextDirection::translated(self.strings.read(cx));
         let origin = self.list.origin();
         let tiles: Vec<AnyElement> = self
             .list
@@ -125,7 +123,7 @@ impl<H: ImageCore> RenderOnce for GpuiImportImages<H> {
             .into_iter()
             .map(|picture| self.tile(picture, origin.clone(), window, cx))
             .collect();
-        let row = direction.row(div()).flex_wrap().items_start().gap(ThemeSpace::RELATED);
+        let row = div().flex().flex_wrap().items_start().gap(ThemeSpace::RELATED);
         div()
             .flex()
             .flex_col()

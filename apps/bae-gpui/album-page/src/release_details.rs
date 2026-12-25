@@ -117,7 +117,6 @@ impl Content<'_> {
         cx: &mut App,
     ) -> AnyElement {
         let Self { details, open_link, open_work, open_record, theme } = self;
-        let direction = TextDirection::translated(strings.read(cx));
         let links = details.head.catalogs.iter().flatten().map(|record| {
             let name = SharedString::from(bridge_catalog_name(record.catalog));
             let open = open_record.clone();
@@ -163,7 +162,7 @@ impl Content<'_> {
             .flex_col()
             .gap(ThemeSpace::SECTION)
             .child(div().size(SIDE).child(cover))
-            .child(GpuiSiteLinks(links.collect()).element(theme, direction));
+            .child(GpuiSiteLinks(links.collect()).element(theme));
         let head = GpuiAlbumHeader {
             title: &details.title,
             artists: &details.artist_line,
@@ -187,8 +186,8 @@ impl Content<'_> {
             .min_h_0()
             .overflow_y_scroll()
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_start()
                     .gap(ThemeSpace::PAGE)
                     .p(ThemeSpace::PAGE)

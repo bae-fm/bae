@@ -1,7 +1,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{focus::kept_focus, shot_elements::shown_text, Pasteboard};
@@ -32,7 +31,6 @@ impl GpuiServedAddresses {
         cx: &mut App,
     ) -> AnyElement {
         let Self(mut addresses) = self;
-        let direction = TextDirection::translated(strings.read(cx));
         let details = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
@@ -46,8 +44,8 @@ impl GpuiServedAddresses {
             let address = addresses.remove(0);
             let address = copy(address, None);
             let words = text!(strings.read(cx), Localizable, "Apps connect at").into_owned();
-            return direction
-                .row(details)
+            return details
+                .flex()
                 .items_baseline()
                 .gap(ThemeSpace::INLINE)
                 .child(shown_text(words, cx))
@@ -59,8 +57,8 @@ impl GpuiServedAddresses {
             .map(|mut address| {
                 let after = address.network.take().map(|network| format!("({network})").into());
                 let address = copy(address, after);
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_baseline()
                     .gap(ThemeSpace::INLINE)
                     .child(div().w(ThemeSpace::EDGE - ThemeSpace::INLINE).text_right().child("•"))

@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -74,7 +73,6 @@ impl GpuiSettingsSidebar {
         });
         let stops = focus.read(cx).clone();
         let strings = strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let selected = navigation.read(cx).selected_page();
         let rows = SettingsPage::ORDER
             .into_iter()
@@ -93,8 +91,9 @@ impl GpuiSettingsSidebar {
                 };
                 let control =
                     Control::new(("settings-pane", index), name.clone(), focus).tab_stop(chosen);
-                let row = direction
-                    .row(GpuiThemeTextStyle::BODY.styled_div(true))
+                let row = GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
                     .font(GpuiThemeTextStyle::BODY.font_for(strings.locales().translation()))
                     .items_center()
                     .justify_between()

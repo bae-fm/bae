@@ -51,11 +51,11 @@ impl RenderOnce for GpuiSheetPlaceMenu {
         .into();
         let help = text!(strings, Core, "ui.import.sheet.place_help").into_owned();
         let label = text!(strings, Localizable, "Side or disc").into_owned();
-        let direction = self.stack.read(cx).direction(cx);
         let theme = self.theme;
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let face = direction
-            .row(GpuiThemeTextStyle::STRONG.styled_div(true))
+        let face = GpuiThemeTextStyle::STRONG
+            .styled_div(true)
+            .flex()
             .items_center()
             .gap(ThemeSpace::INLINE)
             .px(ThemeSpace::COMPACT)

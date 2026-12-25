@@ -53,7 +53,7 @@ impl Opened {
                 cx.new(|cx| {
                     let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                     let theme = GpuiWindowTheme::fixed(theme, cx);
-                    let strings = cx.new(|_| strings_in("en-US"));
+                    let strings = strings_in("en-US").into_entity(cx);
                     let root = cx.focus_handle();
                     let stack = cx.new(|cx| {
                         Presentations::new(root.clone(), theme, strings.clone(), true, window, cx)

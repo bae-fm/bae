@@ -150,7 +150,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 let reader = self.shown.reader.read(cx);
                 let has_bio = reader.shown_text().is_some_and(|text| text.bio.is_some());
                 let below = if has_bio { ThemeSpace::EDGE } else { ThemeSpace::SECTION };
-                div().pb(below).child(self.head(theme, direction, window, cx)).into_any_element()
+                div().pb(below).child(self.head(theme, window, cx)).into_any_element()
             }
             Row::Bio => self.bio(theme, cx),
             Row::Title(kind) => self.title(&kind, theme, cx),
@@ -215,7 +215,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                     .pad(div().pb(ThemeSpace::GROUP), GpuiLibraryPage::INSET, px(0.))
                     .child(heading),
             );
-        direction.row(div()).w(width).tab_group().tab_index(1).child(surface).into_any_element()
+        div().flex().w(width).tab_group().tab_index(1).child(surface).into_any_element()
     }
 
     fn heading(
@@ -289,13 +289,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     }
 
     /// The round picture, the name and the other names.
-    fn head(
-        &self,
-        theme: GpuiTheme,
-        direction: TextDirection,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    fn head(&self, theme: GpuiTheme, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let head = self.shown.head.read(cx).value();
         let head = head.expect("the page shows its rows once the head arrived");
         let (name, picture) = (SharedString::from(head.name.clone()), head.picture.clone());
@@ -320,8 +314,8 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 artwork.load("person-picture", source, turn, &images, strings, window, cx)
             }),
         };
-        direction
-            .row(div())
+        div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::SECTION)
             .child(div().flex_none().child(picture))

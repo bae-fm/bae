@@ -502,7 +502,8 @@ impl Render for ChooserStage {
             .size_full()
             .relative()
             .pt(px(100.))
-            .pl(px(300.))
+            // Room on each side of the button, so no menu meets the window's edge.
+            .px(px(300.))
             .flex()
             .flex_col()
             .items_start()
@@ -520,7 +521,7 @@ async fn open_chooser(chooser: Chooser, language: &'static str) -> (FakeApp, Har
             cx.new(|cx| {
                 let theme = GpuiTheme::resolve(Default::default(), window.appearance());
                 let theme = GpuiWindowTheme::fixed(theme, cx);
-                let strings = cx.new(|_| strings_in(language));
+                let strings = strings_in(language).into_entity(cx);
                 let root = cx.focus_handle();
                 let stack =
                     cx.new(|cx| Presentations::new(root.clone(), theme, strings, true, window, cx));

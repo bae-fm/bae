@@ -169,8 +169,8 @@ impl GpuiRow {
         let name_color = if removes { theme.color(GpuiThemeColor::DANGER) } else { inks.primary };
         let name_style =
             if self.strong { GpuiThemeTextStyle::STRONG } else { GpuiThemeTextStyle::BODY };
-        let title = direction
-            .row(div())
+        let title = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .child(
@@ -212,8 +212,8 @@ impl GpuiRow {
             let color =
                 value.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
             let text = shown_text(value.text, cx);
-            direction
-                .row(div())
+            div()
+                .flex()
                 .map(|line| {
                     if wraps_value {
                         line.flex_1().min_w_0().justify_end()
@@ -271,8 +271,8 @@ impl GpuiRow {
             press => (words.into_any_element(), press),
         };
 
-        let line = direction
-            .row(div())
+        let line = div()
+            .flex()
             .w_full()
             .items_center()
             .gap(ThemeSpace::GROUP)
@@ -281,8 +281,8 @@ impl GpuiRow {
             .children(value)
             .when(!self.controls.is_empty(), |line| {
                 line.child(
-                    direction
-                        .row(div())
+                    div()
+                        .flex()
                         .flex_none()
                         .items_center()
                         .gap(ThemeSpace::RELATED)

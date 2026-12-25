@@ -123,8 +123,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             StyleRefinement::default().w(ThemeSize::HIT_TARGET).h(ThemeSize::HIT_TARGET);
         // Over the track, where the track leaves room for the strip and the button. It has no
         // id and no listener, so it takes no input from the button under it.
-        let over = direction
-            .row(div())
+        let over = div()
+            .flex()
             .absolute()
             .inset_0()
             .items_start()

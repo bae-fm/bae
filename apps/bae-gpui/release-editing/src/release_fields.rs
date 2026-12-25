@@ -5,7 +5,6 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeBarcodeChange, BridgeCandidateEditField, BridgeLabelChange, BridgePressingFactEdit,
     BridgePressingOffers, BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit,
@@ -419,7 +418,6 @@ impl GpuiReleaseFields {
         &self,
         list: PressingList,
         (entries, add_words): (Vec<EntryLine>, String),
-        direction: TextDirection,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> gpui::Div {
@@ -432,7 +430,7 @@ impl GpuiReleaseFields {
             // the entry below moves up.
             let id = (list.remove_id, position);
             let remove = self.remove_button(id, removal_name, remove, cx);
-            let line = direction.row(div()).items_center().gap(ThemeSpace::COMPACT).min_w_0();
+            let line = div().flex().items_center().gap(ThemeSpace::COMPACT).min_w_0();
             lines.push(line.children(fields).child(remove).into_any_element());
         }
         lines.push(add);
@@ -482,7 +480,7 @@ impl Render for GpuiReleaseFields {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let strings = self.setup.strings.clone();
         let theme = self.theme(cx);
-        let grid = Grid { direction: self.setup.stack.read(cx).direction(cx), theme };
+        let grid = Grid { theme };
         let facts = self.fact_setup(cx);
         let pressing = self.shown.read(cx).clone();
         let year = grid.row(
@@ -524,8 +522,7 @@ impl Render for GpuiReleaseFields {
             })
             .collect();
         let add_label = text!(strings.read(cx), Localizable, "Add label").into_owned();
-        let label_lines =
-            self.list_lines(LABELS, (label_lines, add_label), grid.direction, window, cx);
+        let label_lines = self.list_lines(LABELS, (label_lines, add_label), window, cx);
         let label_name = text!(strings.read(cx), Localizable, "Label").into_owned();
         let labels = grid.row(label_name, label_lines, cx);
         let country_name = text!(strings.read(cx), Localizable, "Country").into_owned();
@@ -552,8 +549,7 @@ impl Render for GpuiReleaseFields {
             })
             .collect();
         let add_barcode = text!(strings.read(cx), Localizable, "Add barcode").into_owned();
-        let barcode_lines =
-            self.list_lines(BARCODES, (barcode_lines, add_barcode), grid.direction, window, cx);
+        let barcode_lines = self.list_lines(BARCODES, (barcode_lines, add_barcode), window, cx);
         let barcode_name = text!(strings.read(cx), Localizable, "Barcode").into_owned();
         let barcodes = grid.row(barcode_name, barcode_lines, cx);
         let status_name = text!(strings.read(cx), Localizable, "Status").into_owned();
@@ -610,13 +606,11 @@ impl Render for GpuiReleaseFields {
 
 /// The two columns of the fields: each row's name, set against its value.
 struct Grid {
-    direction: TextDirection,
     theme: GpuiTheme,
 }
 
 impl Grid {
     fn row(&self, name: String, value: impl IntoElement, cx: &App) -> gpui::Div {
-        let rtl = self.direction.is_rtl();
         let name = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .w(LABEL_WIDTH)
@@ -624,14 +618,13 @@ impl Grid {
             .flex_none()
             .flex()
             .items_center()
-            .when(!rtl, |view| view.justify_end())
-            .when(rtl, |view| view.justify_start())
+            .justify_end()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .when(!name.is_empty(), |view| {
                 view.child(div().min_w_0().truncate().child(shown_text(name, cx)))
             });
-        self.direction
-            .row(div())
+        div()
+            .flex()
             .items_start()
             .gap(ThemeSpace::GROUP)
             .child(name)

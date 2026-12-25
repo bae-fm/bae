@@ -301,7 +301,6 @@ impl Render for ImportSearchFormView {
         let theme = self.theme.read(cx).theme();
         let tabs = self.tabs(theme, window, cx);
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let fields = match self.tab {
             SearchTab::General => {
                 vec![self.artist.read(cx).editor().clone(), self.album.read(cx).editor().clone()]
@@ -343,7 +342,7 @@ impl Render for ImportSearchFormView {
             .pt(ThemeSpace::INLINE)
             .child(tabs)
             .children(fields)
-            .child(direction.row(div()).child(search))
+            .child(div().flex().child(search))
             .children(reading)
     }
 }

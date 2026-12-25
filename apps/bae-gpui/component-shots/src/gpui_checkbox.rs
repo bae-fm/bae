@@ -16,7 +16,6 @@ fn draw(checked: bool, alert: bool, cx: &App) -> AnyElement {
             control: Control::new("group-by-artist", "Group by artist", &cx.focus_handle()),
             checked,
             alert,
-            rtl: false,
             theme: BaeShotLook::COMPONENT.theme(),
         }
         .on_change(|_, _, _| {}, cx),

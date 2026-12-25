@@ -261,10 +261,8 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         } else {
             Vec::new()
         };
-        let children: Vec<AnyElement> = rows
-            .into_iter()
-            .map(|(name, state)| removed_device(name, state, direction, theme, cx))
-            .collect();
+        let children: Vec<AnyElement> =
+            rows.into_iter().map(|(name, state)| removed_device(name, state, theme, cx)).collect();
         let page = cx.weak_entity();
         let disclosure = GpuiDisclosure {
             control: Control::new("devices-removed", label.clone(), &self.removed),
@@ -396,12 +394,11 @@ impl<H: LibrarySessionHandle> ShowsChanges for GpuiSettingsDevices<H> {
 fn removed_device(
     name: SharedString,
     state: SharedString,
-    direction: TextDirection,
     theme: GpuiTheme,
     cx: &App,
 ) -> AnyElement {
-    direction
-        .row(div())
+    div()
+        .flex()
         .py(ThemeSpace::RELATED)
         .gap(ThemeSpace::RELATED)
         .items_center()

@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius,
         ThemeSize, ThemeSpace,
@@ -248,7 +247,6 @@ impl GpuiNotice {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let inks = self.inks(theme);
         let fill = matches!(self.look, NoticeLook::Filled(_)).then(|| self.fill(theme));
         let row_opening = self
@@ -277,15 +275,15 @@ impl GpuiNotice {
         } else {
             ThemeSpace::RELATED
         };
-        let title_line = direction
-            .row(div())
+        let title_line = div()
+            .flex()
             .items_start()
             .gap(ThemeSpace::GROUP)
             .child(div().flex_1().min_w_0().flex().flex_col().child(words))
             .when(beside.is_some() || dismiss.is_some(), |line| {
                 line.child(
-                    direction
-                        .row(div())
+                    div()
+                        .flex()
                         .flex_none()
                         .gap(ThemeSpace::GROUP)
                         // A button is taller than the title's line and reaches
@@ -303,10 +301,10 @@ impl GpuiNotice {
             .flex_col()
             .gap(ThemeSpace::INLINE)
             .child(title_line)
-            .children(under.map(|under| direction.row(div()).pt(under_gap).child(under)));
+            .children(under.map(|under| div().flex().pt(under_gap).child(under)));
         let content = match glyph {
             Some(glyph) => GpuiItem { lead: Some(glyph), ..GpuiItem::new(body.into_any_element()) }
-                .element(theme, direction)
+                .element(theme)
                 .into_any_element(),
             None => body.into_any_element(),
         };
@@ -409,8 +407,8 @@ impl GpuiNotice {
             return None;
         }
         Some(
-            TextDirection::translated(strings)
-                .row(div())
+            div()
+                .flex()
                 .flex_none()
                 .gap(ThemeSpace::RELATED)
                 .children(details)
@@ -481,7 +479,6 @@ impl GpuiNotice {
         strings: &Strings,
         cx: &App,
     ) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let inks = self.inks(theme);
         let on_stage = self.on_stage();
         let (title, advice): (SharedString, Option<SharedString>) = match &self.heading {
@@ -503,8 +500,8 @@ impl GpuiNotice {
             StatusGlyph { tone: self.tone, icon: notice_glyph_icon(&heading), muted: true }
                 .element(None, theme, cx)
         };
-        let title_row = direction
-            .row(div())
+        let title_row = div()
+            .flex()
             .items_start()
             .justify_center()
             .gap(ThemeSpace::COMPACT)
@@ -526,8 +523,8 @@ impl GpuiNotice {
         let details = self.details_button(theme, strings, cx);
         let secondary = self.secondary.take().map(|action| self.action_button(action, theme, cx));
         let action = self.action.take().map(|action| self.action_button(action, theme, cx));
-        let buttons = direction
-            .row(div())
+        let buttons = div()
+            .flex()
             .justify_center()
             .gap(ThemeSpace::GROUP)
             .children(leave)

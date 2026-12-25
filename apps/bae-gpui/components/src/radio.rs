@@ -51,8 +51,8 @@ impl GpuiRadio {
         direction: TextDirection,
         theme: GpuiTheme,
     ) -> Div {
-        direction
-            .row(div())
+        div()
+            .flex()
             .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
             .items_start()
             .rounded(px(3.))

@@ -2,7 +2,6 @@
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{shot_elements::shown_text, WindowAction};
@@ -25,7 +24,6 @@ pub struct GpuiPageHeading {
 
 impl GpuiPageHeading {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
-        let direction = TextDirection::translated(strings);
         let style = GpuiThemeTextStyle::HEADING;
         let back = self.back.map(|PageBack { destination, focus, back }| {
             GpuiBackButton::element(
@@ -38,8 +36,9 @@ impl GpuiPageHeading {
                 cx,
             )
         });
-        direction
-            .row(style.styled_div(true))
+        style
+            .styled_div(true)
+            .flex()
             .font(style.font_for(strings.locales().translation()))
             .flex_none()
             .items_center()

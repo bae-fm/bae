@@ -76,14 +76,7 @@ impl GpuiFileDetails {
             .pt(ThemeSpace::GROUP + ThemeSpace::LINE)
             .pb(ThemeSpace::EDGE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(
-                direction
-                    .row(div())
-                    .items_center()
-                    .gap(ThemeSpace::RELATED)
-                    .child(name)
-                    .child(close),
-            )
+            .child(div().flex().items_center().gap(ThemeSpace::RELATED).child(name).child(close))
             .child(GpuiFactsGrid { facts, wide: false }.element(theme, direction, cx));
         // The fill is under the hairline as well as the body.
         div()

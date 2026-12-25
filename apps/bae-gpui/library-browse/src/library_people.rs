@@ -365,7 +365,6 @@ impl<Row: BrowseSummaryDisplay> Render for GpuiLibraryPeople<Row> {
                     .element(content)
             }
         };
-        GpuiBrowseSplit { full_width: self.full_width, direction }
-            .element(self.browse.clone(), detail)
+        GpuiBrowseSplit { full_width: self.full_width }.element(self.browse.clone(), detail)
     }
 }

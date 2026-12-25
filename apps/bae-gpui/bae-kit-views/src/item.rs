@@ -1,6 +1,5 @@
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSize, ThemeSpace},
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
 };
 use gpui::{div, prelude::FluentBuilder, AnyElement, Div, ParentElement, Styled};
 
@@ -28,19 +27,23 @@ impl GpuiItem {
         }
     }
 
-    pub fn element(self, theme: GpuiTheme, direction: TextDirection) -> Div {
+    pub fn element(self, theme: GpuiTheme) -> Div {
         let gap =
             if self.wide { ThemeSpace::GROUP - ThemeSpace::LINE } else { ThemeSpace::RELATED };
-        let lead = direction
-            .row(div().w(ThemeSize::LEAD).flex_none().items_center())
+        let lead = div()
+            .w(ThemeSize::LEAD)
+            .flex_none()
+            .items_center()
+            .flex()
             .when(!self.start_lead, |lead| lead.justify_center())
             .when(self.center_lead, |lead| lead.self_center())
             .when(!self.center_lead, |lead| {
                 lead.h(GpuiThemeTextStyle::BODY.line_height.expect("body line height"))
             })
             .children(self.lead);
-        direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .gap(gap)
             .items_start()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
@@ -48,8 +51,11 @@ impl GpuiItem {
             .child(div().flex_1().min_w_0().child(self.content))
             .when_some(self.trail, |row, trail| {
                 row.child(
-                    direction
-                        .row(div().flex_none().items_center().gap(ThemeSpace::RELATED))
+                    div()
+                        .flex_none()
+                        .items_center()
+                        .gap(ThemeSpace::RELATED)
+                        .flex()
                         .when(self.center_trail, |trail| trail.self_center())
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                         .child(trail),

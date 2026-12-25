@@ -6,11 +6,12 @@ use bae_gpui_app_host::{
     now_playing_window::{
         line_of_track, playing_track, BarSetup, BarWindow, ALBUMS, PLAYING_TRACK,
     },
-    test_strings::english,
+    test_strings::{english, strings_in},
     view_stage::{Shown, ViewStage},
 };
 use bae_gpui_bae_kit::{
     strings::LocalePreferences,
+    text,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
     BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
     BridgeSidePausePrompt, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
@@ -24,7 +25,7 @@ use bae_gpui_services::drag_payload::AlbumDragPayload;
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };
-use gpui::{px, AppContext, Modifiers, MouseButton, TestAppContext};
+use gpui::{px, Bounds, Modifiers, MouseButton, Pixels, TestAppContext};
 
 /// The tracks of the dropped albums, in the order core reads them.
 const ORDERED: [&str; 3] = ["track-7", "track-8", "track-9"];
@@ -107,7 +108,7 @@ async fn badge(motion_off: bool) -> ViewStage<GpuiQueueAddBadge> {
         px(100.),
         move |_, cx| cx.set_global(MotionSettings::default().child(Some(motion_off))),
         |sources, cx| {
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let theme = GpuiTheme::resolve(Default::default(), gpui::WindowAppearance::Dark);
             let theme = GpuiWindowTheme::fixed(theme, cx);
             GpuiQueueAddBadge::new(&sources.store, strings, theme, cx)
@@ -342,5 +343,58 @@ async fn a_new_language_renames_play_on(_cx: &mut TestAppContext) {
         .update(|cx| strings.update(cx, |strings, cx| strings.refresh(german.resolve(), cx)));
     stage.window.app.settle().expect("the window settles");
     assert!(!play_on(stage.shown()));
+    stage.finish();
+}
+
+/// The bar with its playing track, after the translation changes to Hebrew.
+async fn bar_in_hebrew() -> BarWindow {
+    let stage =
+        BarWindow::open(BarSetup { state: playing_track(PLAYING_TRACK), ..Default::default() })
+            .await;
+    let strings = stage.strings.clone();
+    let hebrew = LocalePreferences { languages: vec!["he".into()], ..Default::default() };
+    stage
+        .window
+        .app
+        .cx
+        .update(|cx| strings.update(cx, |strings, cx| strings.refresh(hebrew.resolve(), cx)));
+    stage.window.app.settle().expect("the window settles");
+    stage
+}
+
+/// The box of the control that the bar calls `label`.
+fn control(stage: &mut BarWindow, label: &str) -> Bounds<Pixels> {
+    let controls = stage.window.input.painted_semantics();
+    let control = controls.iter().find(|(shown, _)| shown.label.as_deref() == Some(label));
+    control.unwrap_or_else(|| panic!("the bar has no control {label}")).1
+}
+
+#[gpui::test]
+async fn the_transport_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = bar_in_hebrew().await;
+    let hebrew = strings_in("he");
+    let previous = control(&mut stage, &text!(hebrew, Localizable, "Previous"));
+    let next = control(&mut stage, &text!(hebrew, Localizable, "Next"));
+    assert!(previous.right() <= next.left(), "{previous:?} {next:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_seek_bar_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = bar_in_hebrew().await;
+    let [elapsed, duration] = ["seek-bar-elapsed", "seek-bar-duration"]
+        .map(|id| stage.window.input.visual.debug_bounds(id).expect("the bar draws its clocks"));
+    assert!(elapsed.right() <= duration.left(), "{elapsed:?} {duration:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_bar_puts_the_playing_track_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = bar_in_hebrew().await;
+    let title = format!("Title {PLAYING_TRACK}");
+    let texts = stage.window.input.painted_texts();
+    let track = texts.iter().find(|(text, _)| *text == title).expect("the bar names the track").1;
+    let volume = control(&mut stage, &text!(strings_in("he"), Localizable, "Volume"));
+    assert!(volume.right() <= track.left(), "{volume:?} {track:?}");
     stage.finish();
 }

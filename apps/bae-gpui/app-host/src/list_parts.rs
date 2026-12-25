@@ -73,8 +73,9 @@ impl ListParts {
         let kept = images.clone();
         let reported: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
         let reports = reported.clone();
-        let (theme, strings) =
-            app.cx.update(|cx| (GpuiWindowTheme::fixed(stage::theme(), cx), cx.new(|_| english())));
+        let (theme, strings) = app
+            .cx
+            .update(|cx| (GpuiWindowTheme::fixed(stage::theme(), cx), english().into_entity(cx)));
         let words = (theme.clone(), strings.clone());
         let (slot, rows, store, ui, alert, selection, environment, outbox) = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);

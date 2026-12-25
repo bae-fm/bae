@@ -228,7 +228,7 @@ impl SavedEditor {
             move |window: &mut Window, cx: &mut Context<SavedRoot>| {
                 let root = cx.focus_handle();
                 let theme = GpuiWindowTheme::fixed(theme(), cx);
-                let strings = cx.new(|_| english());
+                let strings = english().into_entity(cx);
                 let stack = cx.new(|cx| {
                     Presentations::new(
                         root.clone(),

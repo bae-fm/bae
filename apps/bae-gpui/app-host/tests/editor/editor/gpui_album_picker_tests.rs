@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     bridge_words::DisplayError, BridgeDraftAlbum, BridgeError, BridgeErrorCategory, BridgeListRows,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{AppContext, TestAppContext};
+use gpui::TestAppContext;
 
 use super::album_fixtures::{found, open, untitled, AlbumFixture, FOUND_TITLE};
 use crate::test_strings::strings_in;
@@ -15,7 +15,7 @@ async fn failed_search(cx: &mut TestAppContext) -> (AlbumFixture, String) {
     let mut fixture = open(BridgeDraftAlbum::New).await;
     fixture.search(FOUND_TITLE);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, CAUSE);
-    let strings = cx.new(|_| strings_in("en-US"));
+    let strings = cx.update(|cx| strings_in("en-US").into_entity(cx));
     let line = cx.read(|cx| DisplayError::from_error(&error, strings.read(cx)));
     let read = fixture.reads.borrow()[0].clone();
     read.owe(Err(error));

@@ -60,7 +60,7 @@ impl Screen {
             dismiss: Rc::new(|_, _| {}),
             bug_reporter: Arc::new(RecordingBugReporter::default()),
         };
-        let strings = cx.new(|_| strings_in("en-US"));
+        let strings = strings_in("en-US").into_entity(cx);
         let theme = self.theme.clone();
         GpuiWelcomeAddCodeScanning::open(scan, &self.stack, theme, strings, window, cx);
     }
@@ -143,7 +143,7 @@ impl Scanner {
                 let theme = GpuiWindowTheme::fixed(theme, cx);
                 cx.new(|cx| {
                     let root = cx.focus_handle();
-                    let strings = cx.new(|_| strings_in("en-US"));
+                    let strings = strings_in("en-US").into_entity(cx);
                     let stack = cx.new(|cx| {
                         Presentations::new(root.clone(), theme.clone(), strings, true, window, cx)
                     });

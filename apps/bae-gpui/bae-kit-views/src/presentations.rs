@@ -756,7 +756,6 @@ impl Presentations {
     ) -> GpuiAlert {
         let theme = self.theme.read(cx).theme();
         let strings = self.strings.read(cx);
-        let rtl = TextDirection::translated(strings).is_rtl();
         let copy_label = text!(strings, Localizable, "Copy details").into_owned();
         let request = &alert.request;
         let details = request.details.clone().map(|text| GpuiErrorDetails {
@@ -782,7 +781,6 @@ impl Presentations {
                 ),
                 checked: on,
                 alert: true,
-                rtl,
                 theme,
             }
             .on_change(change, cx)

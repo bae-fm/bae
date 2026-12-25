@@ -135,16 +135,11 @@ impl CountdownLine {
 impl Render for CountdownLine {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let direction = TextDirection::translated(self.strings.read(cx));
         self.style
             .styled_div(true)
             .font(self.style.tabular_font())
             .w_full()
             .text_color(self.theme.read(cx).theme().color(self.ink))
-            .child(direction.row(div()).child(shown_painted_text(
-                self.label.clone(),
-                self.words(cx),
-                cx,
-            )))
+            .child(div().flex().child(shown_painted_text(self.label.clone(), self.words(cx), cx)))
     }
 }

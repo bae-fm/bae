@@ -19,6 +19,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use bae_bridge_shared::{BridgeCountLabel, BridgeMessage};
+use gpui::{App, AppContext as _, Entity, LayoutDirection};
 use icu_collator::CollatorBorrowed;
 use icu_decimal::{input::Decimal, options::GroupingStrategy, DecimalFormatter};
 use icu_experimental::{
@@ -32,6 +33,8 @@ use icu_experimental::{
 use icu_list::ListFormatter;
 use icu_locale::subtags::Region;
 use icu_plurals::{PluralCategory, PluralRules};
+
+use crate::text_direction::TextDirection;
 
 #[macro_use]
 mod catalog {
@@ -223,6 +226,21 @@ impl Strings {
         &self.locales
     }
 
+    /// Lays the app's windows out from the side that the translation reads from.
+    pub fn set_layout_direction(&self, cx: &mut App) {
+        cx.set_layout_direction(match TextDirection::translated(self) {
+            TextDirection::LeftToRight => LayoutDirection::LeftToRight,
+            TextDirection::RightToLeft => LayoutDirection::RightToLeft,
+        });
+    }
+
+    /// The strings as the entity that the app's views read, with the app's windows laid out
+    /// from the side that the translation reads from.
+    pub fn into_entity(self, cx: &mut App) -> Entity<Self> {
+        self.set_layout_direction(cx);
+        cx.new(|_| self)
+    }
+
     /// Compares names in the system's collation order.
     pub fn compare_names(&self, left: &str, right: &str) -> std::cmp::Ordering {
         self.names
@@ -395,6 +413,7 @@ impl Strings {
     pub fn refresh(&mut self, locales: DesktopLocales, cx: &mut gpui::Context<Self>) {
         if self.locales != locales {
             *self = Self::new(locales, self.bugs.clone());
+            self.set_layout_direction(cx);
             cx.notify();
         }
     }

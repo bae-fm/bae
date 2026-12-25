@@ -114,8 +114,8 @@ impl GpuiCoverPreview {
             Some(steps) => (Some(steps.previous), Some(steps.next)),
             None => (None, None),
         };
-        let steps = direction
-            .row(div())
+        let steps = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED + ThemeSpace::LINE)
             .child(step_button(

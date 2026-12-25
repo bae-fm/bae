@@ -146,7 +146,6 @@ impl GpuiAlbumHeader<'_> {
     ) -> AnyElement {
         let Self { title, artists, year, open_artist, under } = self;
         let words = strings.read(cx);
-        let direction = TextDirection::translated(words);
         let tertiary = theme.color(GpuiThemeColor::TEXT_TERTIARY);
         let artists_line = head_artists(artists, open_artist, theme, words);
         let year = year.map(|year| SharedString::from(PressingText::year(year, words)));
@@ -156,14 +155,15 @@ impl GpuiAlbumHeader<'_> {
             .truncate()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(shown_text(SharedString::from(title.to_owned()), cx));
-        let by_line = direction
-            .row(GpuiThemeTextStyle::HEADING.styled_div(true))
+        let by_line = GpuiThemeTextStyle::HEADING
+            .styled_div(true)
+            .flex()
             .gap(ThemeSpace::GROUP)
             .whitespace_nowrap()
             .child(artists_line)
             .children(year.map(|year| {
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .flex_none()
                     .gap(ThemeSpace::GROUP)
                     .text_color(tertiary)
@@ -239,8 +239,8 @@ impl AlbumPageActions<'_> {
         let picker = choices.shows_release_choices.then(|| {
             let picker = GpuiReleasePicker { choices, select: select_release };
             // In a row the picker takes the width of its segments.
-            direction
-                .row(div())
+            div()
+                .flex()
                 .pt(ThemeSpace::INLINE)
                 .pb(ThemeSpace::LINE)
                 .child(picker.element(theme, strings, window, cx))
@@ -296,8 +296,8 @@ impl AlbumPageActions<'_> {
             | BridgeAlbumRating::Heart { hearted: false, .. }
             | BridgeAlbumRating::Hidden => None,
         };
-        let row = direction
-            .row(div())
+        let row = div()
+            .flex()
             .pt(ThemeSpace::GROUP)
             .items_center()
             .gap(ThemeSpace::RELATED)

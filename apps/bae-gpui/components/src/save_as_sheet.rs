@@ -1,6 +1,6 @@
 //! The *Save as* sheet, which a track and a release save show before the system asks where.
 
-use bae_gpui_bae_kit::{strings::Strings, text, text_direction::TextDirection, theme::GpuiTheme};
+use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiTheme};
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
@@ -65,7 +65,6 @@ impl GpuiSaveAsSheet<'_> {
             content: GpuiSavePanelFormat {
                 label: text!(strings, Localizable, "Format:").into_owned().into(),
                 pop_up: self.pop_up,
-                direction: TextDirection::translated(strings),
                 theme,
             }
             .into_any_element(),

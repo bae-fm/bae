@@ -133,12 +133,11 @@ where
         GpuiTheme::resolve(GpuiAppearance::default(), WindowAppearance::Light),
         cx,
     );
-    let strings = cx.new(|_| {
-        Strings::new(
-            LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
-            MessageBugs::new(|detail| panic!("{detail}")),
-        )
-    });
+    let strings = Strings::new(
+        LocalePreferences { languages: vec!["en-US".into()], ..Default::default() }.resolve(),
+        MessageBugs::new(|detail| panic!("{detail}")),
+    )
+    .into_entity(cx);
     let drag = Rc::new(DragSession::default());
     let layout = Rc::new(MainWindowLayoutState::new(false));
     let side_pane = layout.side_pane();

@@ -646,7 +646,7 @@ impl Parts {
         let window_theme = GpuiWindowTheme::fixed(theme(), cx);
         let root = cx.focus_handle();
         let preset = made.wiring.preset.borrow().clone().expect("the library has a save format");
-        let strings = cx.new(|_| bae_gpui_app_host::test_strings::english());
+        let strings = bae_gpui_app_host::test_strings::english().into_entity(cx);
         let stack = cx.new(|cx| {
             Presentations::new(
                 root.clone(),

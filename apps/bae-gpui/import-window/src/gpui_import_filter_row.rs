@@ -150,7 +150,6 @@ impl Render for GpuiImportFilterRow {
         let editor = self.field.read(cx).editor().clone();
         let typed = !editor.read(cx).text().is_empty();
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         // The count keeps its width while its digits change.
         let tabular = GpuiThemeTextStyle::DETAIL.tabular_font_for(strings.locales().translation());
         let narrowed = self.narrowed.map(|narrowed| {
@@ -165,8 +164,8 @@ impl Render for GpuiImportFilterRow {
         });
         let clear = typed.then(|| self.clear_button(theme, cx));
         let focus = editor.focus_handle(cx);
-        direction
-            .row(div())
+        div()
+            .flex()
             .id("import-filter-row")
             .w_full()
             .h(HEIGHT)

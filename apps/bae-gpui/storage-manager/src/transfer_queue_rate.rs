@@ -175,15 +175,13 @@ impl GpuiTransferQueueRate {
     /// by side, as GPUI renders every view inside a cached view that it renders again, so a button
     /// inside this view would render with each new rate.
     pub fn row(rate: &Entity<Self>, window: &mut Window, cx: &mut App) -> Div {
-        let (size, button, direction) = rate.update(cx, |rate, cx| {
-            let direction = TextDirection::translated(rate.look.strings.read(cx));
-            (rate.size(window, cx), rate.button.clone(), direction)
-        });
+        let (size, button) =
+            rate.update(cx, |rate, cx| (rate.size(window, cx), rate.button.clone()));
         let side = GpuiThemeIcon::CHIP.symbol_size();
         let rate_style = StyleRefinement::default().flex_none().w(size.width).h(size.height);
         let button_style = StyleRefinement::default().flex_none().size(side);
-        direction
-            .row(div())
+        div()
+            .flex()
             .flex_none()
             .w(size.width + ThemeSpace::COMPACT + side)
             .h(size.height)
@@ -317,7 +315,6 @@ impl Render for GpuiTransferQueueRate {
         ViewWorkCounter::render(window, cx);
         let theme = self.look.theme.read(cx).theme();
         let strings = self.look.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let accent = theme.accent();
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let (glyph_id, name, icon, color) = match self.queue.kind() {
@@ -361,8 +358,9 @@ impl Render for GpuiTransferQueueRate {
                 })
             }
         };
-        direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .size_full()
             .items_center()
             .gap(ThemeSpace::COMPACT)

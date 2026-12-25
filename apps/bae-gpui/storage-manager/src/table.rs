@@ -8,7 +8,6 @@ use std::{collections::BTreeSet, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeOpacity, ThemeRadius,
         ThemeSpace,
@@ -615,16 +614,14 @@ impl<H: ImageCore> GpuiTable<H> {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let theme = self.theme.read(cx).theme();
-        let direction = TextDirection::translated(self.strings.read(cx));
         let places = self.shown_places();
-        range.map(|position| self.row_element(position, &places, direction, theme, cx)).collect()
+        range.map(|position| self.row_element(position, &places, theme, cx)).collect()
     }
 
     fn row_element(
         &mut self,
         position: usize,
         places: &[StorageColumnPlace],
-        direction: TextDirection,
         theme: GpuiTheme,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -632,8 +629,8 @@ impl<H: ImageCore> GpuiTable<H> {
         let manager = self.manager.read(cx);
         let row = manager.row(position, cx);
         let selected = row.is_some_and(|row| manager.selected().contains(&row.release.id));
-        let line = direction
-            .row(div())
+        let line = div()
+            .flex()
             .id(("storage-row", position))
             .role(Role::Row)
             .aria_selected(selected)

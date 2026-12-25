@@ -131,8 +131,8 @@ impl GpuiImportReleaseSummary {
         let direction = TextDirection::translated(strings);
         let title = one_line(title_style, title, cx).text_color(title_color);
         let title = match title_accessory {
-            Some(accessory) => direction
-                .row(div())
+            Some(accessory) => div()
+                .flex()
                 .min_w_0()
                 .items_center()
                 .gap(ThemeSpace::COMPACT)

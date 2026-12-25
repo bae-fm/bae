@@ -286,7 +286,7 @@ impl GpuiSettingsLayout {
             ThemeSpace::RELATED,
             px(0.),
         );
-        direction.row(div()).flex_1().min_h_0().child(sidebar).child(main)
+        div().flex().flex_1().min_h_0().child(sidebar).child(main)
     }
 }
 

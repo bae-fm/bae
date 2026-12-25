@@ -16,7 +16,6 @@ pub struct GpuiCheckbox {
     pub control: Control,
     pub checked: bool,
     pub alert: bool,
-    pub rtl: bool,
     pub theme: GpuiTheme,
 }
 
@@ -35,7 +34,7 @@ impl GpuiCheckbox {
         change: impl Fn(&bool, &mut Window, &mut App) + 'static,
         cx: &App,
     ) -> AnyElement {
-        let Self { control, checked, alert, rtl, theme } = self;
+        let Self { control, checked, alert, theme } = self;
         let accent = theme.accent_colors();
         let mark = div()
             .size(Self::box_side(alert))
@@ -61,7 +60,6 @@ impl GpuiCheckbox {
             .flex()
             .items_center()
             .gap(ThemeSpace::COMPACT)
-            .when(rtl, |view| view.flex_row_reverse())
             .rounded(px(3.))
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .when(!control.enabled, |view| view.opacity(ThemeOpacity::OFF))

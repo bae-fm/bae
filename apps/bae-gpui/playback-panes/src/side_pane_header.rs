@@ -89,9 +89,9 @@ impl GpuiSidePaneHeader<'_> {
             cx,
         );
         // The sides share what the tabs leave, so the tabs sit in the middle.
-        let side = || direction.row(div()).flex_1().min_w_0().items_center();
-        direction
-            .row(div())
+        let side = || div().flex().flex_1().min_w_0().items_center();
+        div()
+            .flex()
             .flex_none()
             .items_center()
             .px(ThemeSpace::EDGE)

@@ -41,7 +41,7 @@ impl Sources {
     fn committing(stored: Result<(), FieldNotStored>, cx: &mut TestAppContext) -> Self {
         let pane = Pane::showing(cx);
         let importer = FakeImporter::new(pane.line.clone());
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let picks = cx.new(|_| {
             CandidatePicks::new(
                 importer.clone(),

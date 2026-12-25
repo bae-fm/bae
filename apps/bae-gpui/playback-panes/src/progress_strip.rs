@@ -132,7 +132,6 @@ impl Render for GpuiProgressStrip {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let name = text!(strings, Localizable, "Playback position").into_owned().into();
         let fill = self.timeline(cx).map_or(ProgressFill::Empty, |(line, now)| {
             ProgressFill::Counted(playback_fill(line, now, cx).0 as f32)
@@ -150,8 +149,8 @@ impl Render for GpuiProgressStrip {
         );
         let elapsed = self.elapsed.read(cx).text().clone();
         let time = TickingLabel::cached(&self.elapsed, window, cx);
-        direction
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .h(Self::HEIGHT)
             .items_center()

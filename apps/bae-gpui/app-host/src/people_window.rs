@@ -222,7 +222,7 @@ impl PeopleWindow {
             let library = library.clone();
             cx.open_window(Default::default(), move |window, cx| {
                 let theme = GpuiWindowTheme::fixed(crate::stage::theme(), cx);
-                let strings = cx.new(|_| test_strings::english());
+                let strings = test_strings::english().into_entity(cx);
                 cx.new(|cx| {
                     let back = cx.new(|cx| {
                         GpuiLibraryBack::new(
@@ -295,7 +295,7 @@ impl PeopleWindow {
                 ui.update(cx, |ui, cx| ui.set_library_browser_mode(Row::MODE, cx));
                 window.update(cx, |host, window, cx| {
                     let theme = GpuiWindowTheme::fixed(crate::stage::theme(), cx);
-                    let strings = cx.new(|_| test_strings::english());
+                    let strings = test_strings::english().into_entity(cx);
                     let config = cx.new(|_| fake_config("library-1"));
                     let root = host.root.clone();
                     let stack = cx.new(|cx| {

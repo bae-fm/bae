@@ -3,7 +3,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon},
 };
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text, GpuiItem};
@@ -25,6 +24,6 @@ impl GpuiImportQueuedLine {
                 .into_any_element(),
         );
         item.center_lead = true;
-        item.element(self.theme, TextDirection::translated(strings)).into_any_element()
+        item.element(self.theme).into_any_element()
     }
 }

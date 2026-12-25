@@ -41,8 +41,8 @@ impl GpuiFactsGrid {
             .gap(gap)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .children(self.facts.into_iter().map(|fact| {
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .gap(ThemeSpace::GROUP)
                     .items_baseline()
                     .child(

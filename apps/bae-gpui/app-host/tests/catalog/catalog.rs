@@ -168,7 +168,7 @@ impl Stage {
         let importer = FakeImporter::new(app.host.line.clone());
         let commands = importer.clone();
         let window = ComponentWindow::open_in(app, move |window, cx| {
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             root.focus(window, cx);
             let window_theme = bae_gpui_bae_kit::theme::GpuiWindowTheme::fixed(theme(), cx);

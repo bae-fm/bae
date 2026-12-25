@@ -49,7 +49,7 @@ impl GpuiSearchSourceLine<'_> {
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
                 .child(shown_text(words, cx))
         };
-        let line = direction.row(div()).items_center().gap(ThemeSpace::COMPACT);
+        let line = div().flex().items_center().gap(ThemeSpace::COMPACT);
         let line = direction.pad(line, ThemeSpace::GROUP, px(0.));
         match self.status {
             SearchSourceStatus::Searching => {

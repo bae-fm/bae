@@ -16,8 +16,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiCloseButton, GpuiSheet, LineCut, SheetLayout};
 use gpui::{
     div, px, AnyElement, App, AppContext, ClickEvent, Context, Empty, Entity, FocusHandle,
-    Focusable, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Render, SharedString,
-    StatefulInteractiveElement, StyleRefinement, Styled, Window,
+    Focusable, InteractiveElement, IntoElement, KeyDownEvent, LayoutDirection, ParentElement,
+    Render, SharedString, StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 use crate::preview_progress_view::GpuiPreviewProgressView;
@@ -104,17 +104,23 @@ impl GpuiPreviewOverlay {
             .whitespace_nowrap()
             .text_overflow(LineCut::FileName.overflow())
             .child(shown_text(name, cx));
-        let content =
-            div()
-                .flex()
-                .flex_col()
-                .gap(ThemeSpace::GROUP)
-                .child(div().flex().items_center().child(title).child(close))
-                .child(div().flex().items_center().gap(ThemeSpace::RELATED).child(play).child(
-                    div().flex_1().h(px(20.)).child(
+        let content = div()
+            .flex()
+            .flex_col()
+            .gap(ThemeSpace::GROUP)
+            .child(div().flex().items_center().child(title).child(close))
+            .child(
+                div()
+                    .flex()
+                    // Playback controls keep their order in each language.
+                    .layout_direction(LayoutDirection::LeftToRight)
+                    .items_center()
+                    .gap(ThemeSpace::RELATED)
+                    .child(play)
+                    .child(div().flex_1().h(px(20.)).child(
                         self.progress.clone().cached(StyleRefinement::default().size_full()),
-                    ),
-                ));
+                    )),
+            );
         GpuiSheet {
             width: px(400.),
             layout: SheetLayout::Content(None),

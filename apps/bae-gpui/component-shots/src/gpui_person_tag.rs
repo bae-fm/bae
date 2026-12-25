@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_components::{Artwork, ArtworkMask, Avatar, GpuiPersonTag};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App};
@@ -19,7 +18,6 @@ fn draw(strong: bool, cx: &App) -> AnyElement {
     preview(GpuiPersonTag { name: "Ana".into(), strong }.element(
         Avatar::initials("A".into(), style),
         theme,
-        TextDirection::LeftToRight,
         cx,
     ))
 }

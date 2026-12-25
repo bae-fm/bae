@@ -13,8 +13,8 @@ use bae_gpui_bae_kit_views::{control::Control, ButtonAction, WindowAction};
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use bae_gpui_playback_panes::{GpuiShuffleButton, SetShuffle};
 use gpui::{
-    div, App, Entity, FocusHandle, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
-    Window,
+    div, App, Entity, FocusHandle, IntoElement, LayoutDirection, ParentElement, RenderOnce,
+    SharedString, Styled, Window,
 };
 
 use crate::play_pause::GpuiPlayPause;
@@ -75,6 +75,8 @@ impl RenderOnce for GpuiTransport {
         let (on_set_playing, on_set_shuffle) = (self.on_set_playing, self.on_set_shuffle);
         div()
             .flex()
+            // Playback controls keep their order in each language.
+            .layout_direction(LayoutDirection::LeftToRight)
             .items_center()
             .gap(ThemeSpace::SECTION)
             .child(

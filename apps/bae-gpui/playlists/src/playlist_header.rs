@@ -49,8 +49,8 @@ impl GpuiPlaylistHeader {
         let Self { name, facts, sharing, play, on_play, options } = self;
         let direction = TextDirection::translated(strings);
         let tertiary = theme.color(GpuiThemeColor::TEXT_TERTIARY);
-        let facts = direction
-            .row(div())
+        let facts = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .mt(ThemeSpace::INLINE)
@@ -109,16 +109,16 @@ impl GpuiPlaylistHeader {
             .child(owner)
             .child(facts)
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::RELATED)
                     .mt(ThemeSpace::LINE)
                     .child(play)
                     .child(options),
             );
-        direction
-            .row(div())
+        div()
+            .flex()
             .items_start()
             .gap(ThemeSpace::EDGE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))

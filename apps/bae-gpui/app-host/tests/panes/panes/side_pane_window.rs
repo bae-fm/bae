@@ -150,7 +150,7 @@ impl SidePaneWindow {
                 GpuiTheme::resolve(Default::default(), WindowAppearance::Light),
                 cx,
             );
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let focus_handle = cx.focus_handle();
             let stack = cx.new(|cx| {
                 Presentations::new(

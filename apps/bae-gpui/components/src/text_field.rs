@@ -46,8 +46,8 @@ impl GpuiTextField {
                 };
                 view.child(note)
             });
-        direction
-            .row(div())
+        div()
+            .flex()
             .items_start()
             .gap(ThemeSpace::GROUP)
             .when_some(self.label, |view, label| {
@@ -59,8 +59,7 @@ impl GpuiTextField {
                         .items_center()
                         .h(field_height)
                         .flex_none()
-                        .when(direction.is_rtl(), Styled::justify_start)
-                        .when(!direction.is_rtl(), Styled::justify_end)
+                        .justify_end()
                         .when(!enabled, |label| label.opacity(ThemeOpacity::OFF))
                         .when_some(width, |label, width| label.w(width))
                         .child(shown_text(label, cx)),

@@ -35,8 +35,8 @@ impl ImportListRowLayout {
         let Self { cover, meta, trailing, grouped } = self;
         let edge = ThemeSpace::GROUP;
         let leading = if grouped { ThemeSpace::SECTION + ThemeSpace::COMPACT } else { edge };
-        let line = direction
-            .row(div())
+        let line = div()
+            .flex()
             .relative()
             .size_full()
             .items_center()
@@ -63,27 +63,22 @@ pub struct ImportFolderNameLine {
 }
 
 impl ImportFolderNameLine {
-    pub fn element(self, direction: TextDirection, cx: &App) -> Div {
+    pub fn element(self, cx: &App) -> Div {
         let side = GpuiThemeIcon::MEDIUM.symbol_size();
         let glyph = div().flex().flex_none().justify_center().w(side).child(symbol(
             "folder.svg",
             side,
             self.theme.color(GpuiThemeColor::TEXT_SECONDARY),
         ));
-        direction
-            .row(div())
-            .w_full()
-            .min_w_0()
-            .items_center()
-            .gap(ThemeSpace::COMPACT)
-            .child(glyph)
-            .child(cut_words(
+        div().flex().w_full().min_w_0().items_center().gap(ThemeSpace::COMPACT).child(glyph).child(
+            cut_words(
                 self.folder_name,
                 LineCut::FileName,
                 self.theme,
                 GpuiThemeColor::TEXT_PRIMARY,
                 cx,
-            ))
+            ),
+        )
     }
 }
 
@@ -112,9 +107,7 @@ impl ImportListRowText {
                 theme,
             }
             .element(strings, cx),
-            None => ImportFolderNameLine { folder_name, theme }
-                .element(direction, cx)
-                .into_any_element(),
+            None => ImportFolderNameLine { folder_name, theme }.element(cx).into_any_element(),
         };
         div()
             .w_full()

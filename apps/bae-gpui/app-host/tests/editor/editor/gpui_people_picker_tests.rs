@@ -9,7 +9,7 @@ use bae_gpui_fake_core::{FakeImages, FakePeople, FakePeopleFixtures};
 use bae_gpui_library_kit::GpuiLibraryRow;
 use bae_gpui_release_editing::GpuiPeoplePicker;
 use bae_gpui_work_budgets::{credits_edit, WorkBudget};
-use gpui::{AppContext, Focusable, TestAppContext};
+use gpui::{Focusable, TestAppContext};
 
 use super::{
     host::{album_credits_of, change_album_people, hold_answers, opening, EditorHost},
@@ -181,7 +181,7 @@ async fn after_catalog_answers(
 ) -> (Fixture, String) {
     let detail = "The catalogs stopped answering";
     let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, detail);
-    let strings = cx.new(|_| strings_in("en-US"));
+    let strings = cx.update(|cx| strings_in("en-US").into_entity(cx));
     let line = cx.read(|cx| DisplayError::from_error(&error, strings.read(cx)));
     let mut fixtures = FakePeopleFixtures::default();
     library_finds(&mut fixtures, "Mara", found);

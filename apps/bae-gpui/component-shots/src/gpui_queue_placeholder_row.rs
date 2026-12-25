@@ -19,5 +19,5 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 2] = [
 
 fn placeholder() -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    GpuiQueuePlaceholderRow { theme: look.theme() }.element(&look.strings()).into_any_element()
+    GpuiQueuePlaceholderRow { theme: look.theme() }.element().into_any_element()
 }

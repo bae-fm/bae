@@ -293,8 +293,8 @@ impl GpuiStorageBand {
             theme,
             cx,
         );
-        TextDirection::translated(strings)
-            .row(div())
+        div()
+            .flex()
             .flex_wrap()
             .gap(ThemeSpace::RELATED)
             .children(actions)
@@ -327,8 +327,8 @@ impl GpuiStorageBand {
             .p(ThemeSpace::EDGE)
             .when(direction.is_rtl(), |band| band.text_right())
             .child(
-                direction
-                    .row(div())
+                div()
+                    .flex()
                     .items_center()
                     .gap(ThemeSpace::RELATED)
                     .child(state)

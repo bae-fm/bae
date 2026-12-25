@@ -105,7 +105,7 @@ impl Bulk {
         });
         fixtures.selection.set(keys(), vec![Ok(two_folders())]);
         let fake = FakeImportList::new(line.clone(), fixtures);
-        let strings = cx.new(|_| english());
+        let strings = cx.update(|cx| english().into_entity(cx));
         let selection = cx.new(|_| {
             ImportSelection::new(
                 Rc::new(fake.handle()),
@@ -133,7 +133,7 @@ impl Bulk {
             let (performed, chosen) = (performed.clone(), chosen.clone());
             move |window, cx| {
                 let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-                let strings = cx.new(|_| english());
+                let strings = english().into_entity(cx);
                 let root = cx.focus_handle();
                 window.focus(&root, cx);
                 let stack = cx.new(|cx| {

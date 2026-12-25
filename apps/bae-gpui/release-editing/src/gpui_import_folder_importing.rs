@@ -5,7 +5,6 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeRadius, ThemeSpace},
     BridgeCandidateImportStatus, BridgeImportCandidateHead, BridgeImportStep, BridgePrepareStep,
     ImageTurn,
@@ -212,8 +211,8 @@ impl<I: Importer, P: PreviewAudio, H: ImageCore> GpuiImportFolderImporting<I, P,
             });
             (cover, lines)
         });
-        TextDirection::translated(self.parts.strings.read(cx))
-            .row(div())
+        div()
+            .flex()
             .w_full()
             .items_start()
             .gap(ThemeSpace::EDGE)

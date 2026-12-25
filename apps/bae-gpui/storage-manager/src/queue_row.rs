@@ -1,6 +1,5 @@
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace},
+use bae_gpui_bae_kit::theme::{
+    GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSize, ThemeSpace,
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
@@ -52,15 +51,15 @@ impl QueueRow {
         div().my(-ThemeSpace::LINE).mx(-ThemeSpace::ROW).child(button).into_any_element()
     }
 
-    pub fn element(self, theme: GpuiTheme, direction: TextDirection, cx: &App) -> Div {
+    pub fn element(self, theme: GpuiTheme, cx: &App) -> Div {
         let lead = GpuiThemeIcon { size: ThemeSize::LEAD, weight: FontWeight::NORMAL };
         let icon =
             symbol(self.icon, lead.symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY));
         let queued = self.queued.map(|queued| {
             GpuiThemeTextStyle::FINE.styled_div(true).flex_none().child(shown_text(queued, cx))
         });
-        let trail = direction
-            .row(div())
+        let trail = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .children(queued)
@@ -73,7 +72,7 @@ impl QueueRow {
             trail: Some(trail),
             ..GpuiItem::new(content.into_any_element())
         }
-        .element(theme, direction);
+        .element(theme);
         div()
             .w_full()
             .flex()

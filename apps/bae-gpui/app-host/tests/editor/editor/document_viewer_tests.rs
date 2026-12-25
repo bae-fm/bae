@@ -48,7 +48,7 @@ async fn file_row_document_panel(_cx: &mut TestAppContext) {
 fn document_over_sheet(cx: &mut TestAppContext) {
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
-    let strings = cx.new(|_| english());
+    let strings = cx.update(|cx| english().into_entity(cx));
     ui.update(cx, |ui, cx| {
         ui.present_sheet(edit_playlist(), cx);
         let read = async { Ok("Extraction log".to_owned()) };

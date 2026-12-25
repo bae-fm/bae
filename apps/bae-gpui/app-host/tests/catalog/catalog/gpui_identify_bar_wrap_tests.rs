@@ -73,7 +73,7 @@ async fn the_trailing_group_wraps(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let opening = app.cx.update(|cx| {
         cx.open_window(Default::default(), |window, cx| {
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
             let root = cx.focus_handle();
             let stack =

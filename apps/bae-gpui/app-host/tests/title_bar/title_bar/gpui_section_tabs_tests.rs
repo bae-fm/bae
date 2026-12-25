@@ -38,7 +38,7 @@ impl Tabs {
         let window = ComponentWindow::open(move |window, cx| {
             let theme = GpuiTheme::resolve(Default::default(), window.appearance());
             let theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(|_| strings_in("en-US"));
+            let strings = strings_in("en-US").into_entity(cx);
             let alert = cx.new(AppErrorAlert::new);
             let ui = cx.new(|cx| UiStore::new(alert, cx));
             send.send(ui.clone()).expect("the test waits for the store");

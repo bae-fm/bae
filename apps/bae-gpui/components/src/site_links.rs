@@ -1,5 +1,4 @@
 use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeTextStyle, ThemeSpace},
     SiteMarkKind,
 };
@@ -22,14 +21,10 @@ pub struct GpuiSiteLink {
 pub struct GpuiSiteLinks(pub Vec<GpuiSiteLink>);
 
 impl GpuiSiteLinks {
-    pub fn element(self, theme: GpuiTheme, direction: TextDirection) -> Div {
+    pub fn element(self, theme: GpuiTheme) -> Div {
         let links = GpuiThemeTextStyle::BODY.styled_div(true).flex().flex_col();
-        // The rows start where the page's text does.
-        let links = match direction {
-            TextDirection::LeftToRight => links.items_start(),
-            TextDirection::RightToLeft => links.items_end(),
-        };
-        links.gap(ThemeSpace::INLINE).children(self.0.into_iter().map(|link| {
+        // Each row is as wide as its words, so none stretches.
+        links.items_start().gap(ThemeSpace::INLINE).children(self.0.into_iter().map(|link| {
             let name = GpuiLinkText {
                 id: link.id,
                 text: link.name,
@@ -41,7 +36,7 @@ impl GpuiSiteLinks {
                 lead: Some(SiteMark::element(link.mark, theme).into_any_element()),
                 ..GpuiItem::new(div().child(name).into_any_element())
             }
-            .element(theme, direction)
+            .element(theme)
         }))
     }
 }

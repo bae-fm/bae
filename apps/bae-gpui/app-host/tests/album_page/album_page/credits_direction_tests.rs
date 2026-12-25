@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_work_budgets::release_details_open;
 use gpui::{
-    div, px, Bounds, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
-    Window,
+    div, px, Bounds, Context, IntoElement, LayoutDirection, ParentElement, Pixels, Render, Styled,
+    TestAppContext, Window,
 };
 
 use super::stage::{answering, Album, Stage};
@@ -68,7 +68,9 @@ impl Render for Face {
             open_work: Rc::new(|_, _, _| {}),
             theme: stage::theme(),
         };
-        div().w(WIDTH).child(face.element(&strings_in(self.language), window, cx))
+        let content = div().w(WIDTH).child(face.element(&strings_in(self.language), window, cx));
+        // The content stands at the window's left edge, so the places count from 0.
+        div().size_full().flex().layout_direction(LayoutDirection::LeftToRight).child(content)
     }
 }
 
@@ -85,8 +87,11 @@ struct Places {
 }
 
 async fn places(language: &'static str) -> Places {
-    let mut window =
-        ComponentWindow::open(move |_, _| Face { credits: with_a_part(), language }).await;
+    let mut window = ComponentWindow::open(move |_, cx| {
+        strings_in(language).set_layout_direction(cx);
+        Face { credits: with_a_part(), language }
+    })
+    .await;
     let texts = window.input.painted_texts();
     let painted = |words: &str| {
         let text = texts.iter().find(|(text, _)| text == words);

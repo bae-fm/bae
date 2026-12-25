@@ -88,7 +88,7 @@ fn open_slot(
     let reported = reports.clone();
     let alert = cx.new(AppErrorAlert::new);
     let ui = cx.new(|cx| UiStore::new(alert, cx));
-    let strings = cx.new(|_| crate::test_strings::english());
+    let strings = cx.update(|cx| crate::test_strings::english().into_entity(cx));
     let selection = cx.new(|_| {
         ImportSelection::new(
             handle.clone(),

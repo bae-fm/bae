@@ -18,7 +18,6 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 1] =
         let switch = GpuiSwitch {
             control: Control::new("search-discogs", "Search Discogs", &cx.focus_handle()),
             on: false,
-            direction: bae_gpui_bae_kit::text_direction::TextDirection::LeftToRight,
             theme,
         };
         let mut row = GpuiRow::new("Search Discogs");

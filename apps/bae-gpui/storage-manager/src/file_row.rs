@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, DownloadKindWords, ShownFileSize, StatusTone},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
         ThemeOpacity, ThemeSize, ThemeSpace,
@@ -209,7 +208,6 @@ impl Render for GpuiFileRow {
         let place = FilePlace::of(&self.file);
         let mark = self.mark(&place, theme, cx);
         let strings = self.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let size = ShownFileSize::new(self.file.file_size).text(strings);
         let name: SharedString = self.file.original_filename.clone().into();
         let words = place.words(strings);
@@ -253,7 +251,7 @@ impl Render for GpuiFileRow {
             ),
             ..GpuiItem::new(content.into_any_element())
         }
-        .element(theme, direction);
+        .element(theme);
         let row = item
             .h(file_row_height())
             .w_full()

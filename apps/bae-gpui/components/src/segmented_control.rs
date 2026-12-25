@@ -38,8 +38,8 @@ impl GpuiSegmentedControl {
         );
         // The group applies opacity when it paints the combined selection fill.
         let selection = selection.alpha(selection.a / opacity);
-        let track = direction
-            .row(div())
+        let track = div()
+            .flex()
             .h(ThemeSize::HIT_TARGET)
             .p(px(3.))
             .rounded_full()
@@ -49,8 +49,9 @@ impl GpuiSegmentedControl {
             track,
             segments.iter().map(|segment| segment.choice.clone()).collect(),
             |index, choice, selected| {
-                direction
-                    .row(GpuiThemeTextStyle::BODY.styled_div(true))
+                GpuiThemeTextStyle::BODY
+                    .styled_div(true)
+                    .flex()
                     .gap(ThemeSpace::INLINE)
                     .items_center()
                     .px(px(13.))
@@ -77,6 +78,6 @@ impl GpuiSegmentedControl {
         }
         // A column stretches its children, so a control that keeps its own width sits in a
         // row.
-        direction.row(div()).child(control).into_any_element()
+        div().flex().child(control).into_any_element()
     }
 }

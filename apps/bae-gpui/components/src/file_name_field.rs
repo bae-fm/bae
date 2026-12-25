@@ -4,7 +4,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -44,7 +43,6 @@ pub struct GpuiFileNameField {
 impl GpuiFileNameField {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> AnyElement {
         let Self { id, label, field, note, add } = self;
-        let direction = TextDirection::translated(strings);
         let secondary = theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let note = match note {
             FileNameNote::Error(error) => {
@@ -63,8 +61,9 @@ impl GpuiFileNameField {
         };
         let add = (!add.is_empty()).then(|| {
             let words: SharedString = text!(strings, Localizable, "Add:").into_owned().into();
-            let row = direction
-                .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
+            let row = GpuiThemeTextStyle::DETAIL
+                .styled_div(true)
+                .flex()
                 .flex_wrap()
                 .items_center()
                 .gap(ThemeSpace::COMPACT)

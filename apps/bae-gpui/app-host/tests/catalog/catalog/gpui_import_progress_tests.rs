@@ -69,7 +69,7 @@ impl Lines {
     ) -> (HarnessWindow, WindowId) {
         let opening = app.cx.update(|cx| {
             cx.open_window(Default::default(), move |_, cx| {
-                let strings = cx.new(|_| english());
+                let strings = english().into_entity(cx);
                 let window_theme = GpuiWindowTheme::fixed(theme(), cx);
                 let step = BridgeImportStep::Running { phase: BridgeImportPhase::ReadingFiles };
                 let view =

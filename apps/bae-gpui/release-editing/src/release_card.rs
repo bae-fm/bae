@@ -107,13 +107,13 @@ impl GpuiReleaseCard {
             }))
             .children(unread_links);
         // The cover is in the year's column, so the titles start where the labels do.
-        let band = direction
-            .row(div())
+        let band = div()
+            .flex()
             .w_full()
             .items_center()
             .gap(COLUMN_GAP)
             .px(INSET)
-            .child(direction.row(div()).w(columns.year).flex_none().child(self.cover))
+            .child(div().flex().w(columns.year).flex_none().child(self.cover))
             .child(titles);
         div().w_full().flex().flex_col().child(band).child(
             div()

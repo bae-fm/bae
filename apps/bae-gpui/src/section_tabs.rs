@@ -166,8 +166,8 @@ impl Render for GpuiSectionTabs {
             })
             .collect::<Vec<_>>();
         let ui = self.ui.clone();
-        let list = direction
-            .row(div())
+        let list = div()
+            .flex()
             .id("section-tabs")
             .role(Role::TabList)
             .flex_none()

@@ -164,7 +164,7 @@ pub(crate) fn section_heading(
         .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
         .child(shown_text(album.title.clone(), cx));
     let link = source_link(&group.id, &album.source, actions, theme, strings, window, cx);
-    let row = direction.row(div()).items_center().gap(ThemeSpace::RELATED).child(title).child(link);
+    let row = div().flex().items_center().gap(ThemeSpace::RELATED).child(title).child(link);
     direction
         .pad(div(), ThemeSpace::RELATED, gpui::Pixels::ZERO)
         .w_full()
@@ -185,7 +185,6 @@ fn source_link(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
-    let direction = TextDirection::translated(strings);
     let name: SharedString = bridge_catalog_name(source.source).into();
     let words = GpuiThemeTextStyle::CHIP
         .styled_div(true)
@@ -198,8 +197,8 @@ fn source_link(
     // tells their links apart.
     let id = ElementId::from(SharedString::from(format!("album-link:{group_id}:{url}")));
     let help = text!(strings, Localizable, "Open this album on %@", &name).into_owned();
-    let line = direction
-        .row(words)
+    let line = words
+        .flex()
         .items_center()
         .gap(ThemeSpace::INLINE)
         .child(shown_text(name.clone(), cx))

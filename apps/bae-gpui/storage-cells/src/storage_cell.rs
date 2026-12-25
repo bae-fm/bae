@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, PressingText, ShownFileSize},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeStorageRow,
 };
@@ -189,7 +188,7 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
             .text_ellipsis()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY));
         let line = if self.tabular() { line.font(style.tabular_font()) } else { line };
-        let row = TextDirection::translated(strings).row(div()).w_full();
+        let row = div().flex().w_full();
         let row = if self.column.numeric() { row.justify_end() } else { row };
         centered(row.child(line.child(shown_text(words, cx))).into_any_element())
     }

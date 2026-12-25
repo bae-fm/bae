@@ -334,9 +334,13 @@ screens with the same layout, colours and controls, with these differences:
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
-sets the grammar and reading direction. In Arabic and Hebrew, controls put
-their leading content on the right and reverse navigation arrows. Playback
-controls, timelines, clocks and artwork keep their physical direction.
+sets the grammar and reading direction. In Arabic and Hebrew, the windows are
+laid out from the right: a row starts at the right, and a column's narrower
+parts stand at the right. Navigation arrows are reversed. Playback controls,
+timelines, clocks, artwork, the PIN's boxes and a hidden restore code keep
+their physical direction. Where this document names the left or the right of a
+window's layout, it means English, and Arabic and Hebrew mirror it on Windows
+and Linux, except for what keeps its order.
 The app isolates names and paths within translated display text and preserves
 their original text for copy, editing and screen readers. The system's number
 and time locales set regional formats.

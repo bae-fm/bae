@@ -1,9 +1,6 @@
 //! The format choice of the Save as sheet.
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, px, AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled,
@@ -18,15 +15,14 @@ pub const FORMAT_POP_UP_WIDTH: Pixels = px(190.);
 pub struct GpuiSavePanelFormat {
     pub label: SharedString,
     pub pop_up: AnyElement,
-    pub direction: TextDirection,
     pub theme: GpuiTheme,
 }
 
 impl RenderOnce for GpuiSavePanelFormat {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         div().w_full().flex().justify_center().child(
-            self.direction
-                .row(div())
+            div()
+                .flex()
                 .h(px(34.))
                 .items_center()
                 .gap(ThemeSpace::SECTION)

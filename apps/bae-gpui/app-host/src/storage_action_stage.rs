@@ -152,7 +152,7 @@ impl Actions {
         let mut stage = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::STANDARD), cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)

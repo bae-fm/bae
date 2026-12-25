@@ -263,7 +263,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
         theme: GpuiTheme,
         cx: &Context<Self>,
     ) -> BoxRow {
-        let direction = TextDirection::translated(self.parts.strings.read(cx));
         let pane = cx.weak_entity();
         let row = SettingToggleRow {
             control: Control::new(id, label, focus),
@@ -276,7 +275,6 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
                 // A released pane has closed.
                 pane.update_unless_released(cx, |pane, cx| choose(pane, on, window, cx));
             },
-            direction,
             theme,
             cx,
         );

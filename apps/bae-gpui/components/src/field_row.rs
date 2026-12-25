@@ -53,16 +53,17 @@ impl GpuiFieldRow {
             .when(aligned && !direction.is_rtl(), |field| field.ml(-ThemeSpace::FIELD_INSET))
             .when(aligned && direction.is_rtl(), |field| field.mr(-ThemeSpace::FIELD_INSET))
             .child(field);
-        let content = direction
-            .row(div())
+        let content = div()
+            .flex()
             .flex_1()
             .min_w_0()
             .items_start()
             .gap(ThemeSpace::RELATED)
             .child(field)
             .children(after.map(|after| div().flex_none().child(after)));
-        direction
-            .row(GpuiThemeTextStyle::BODY.styled_div(true))
+        GpuiThemeTextStyle::BODY
+            .styled_div(true)
+            .flex()
             .w_full()
             .items_start()
             .gap(ThemeSpace::GROUP)

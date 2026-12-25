@@ -161,7 +161,7 @@ pub(crate) async fn open_menu_bar_unsettled(
                 GpuiTheme::resolve(Default::default(), window.appearance()),
                 cx,
             );
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let focus = cx.focus_handle();
             let presentations = cx.new(|cx| {
                 Presentations::new(focus.clone(), theme.clone(), strings.clone(), true, window, cx)

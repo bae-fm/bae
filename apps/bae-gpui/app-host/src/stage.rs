@@ -85,7 +85,7 @@ pub async fn stacked(
     let opening = app.cx.update(|cx| {
         cx.open_window(Default::default(), |window, cx| {
             let window_theme = GpuiWindowTheme::fixed(theme(), cx);
-            let strings = cx.new(|_| english());
+            let strings = english().into_entity(cx);
             let root = cx.focus_handle();
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), window_theme, strings, true, window, cx)

@@ -49,7 +49,7 @@ impl GpuiTrackColumns {
                 .flex()
                 .flex_col()
                 .children(heading)
-                .child(direction.row(div()).items_start().gap(ThemeSpace::PAGE).children(slots))
+                .child(div().flex().items_start().gap(ThemeSpace::PAGE).children(slots))
                 .children(total)
         });
         div().flex().flex_col().w_full().children(groups)

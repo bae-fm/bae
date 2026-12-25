@@ -2,7 +2,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{FactList, StorageWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeTransferCount, BridgeTransferStage,
 };
@@ -30,7 +29,6 @@ pub struct GpuiTransferSummary {
 
 impl GpuiTransferSummary {
     pub fn element(self, theme: GpuiTheme, strings: &Strings, window: &Window, cx: &App) -> Div {
-        let direction = TextDirection::translated(strings);
         let on_cancel = self.on_cancel;
         let cancel = GpuiButton { size: ButtonSize::Small, ..Default::default() }.element(
             Control::new(
@@ -43,8 +41,8 @@ impl GpuiTransferSummary {
             move |window, cx| on_cancel(window, cx),
             cx,
         );
-        let line = direction
-            .row(div())
+        let line = div()
+            .flex()
             .items_center()
             .gap(ThemeSpace::RELATED)
             .child(counts(self.counts, theme, strings, cx).flex_1().min_w_0())
@@ -86,5 +84,5 @@ fn counts(counts: Vec<BridgeTransferCount>, theme: GpuiTheme, strings: &Strings,
         .into_any_element();
         separator.into_iter().chain([words])
     });
-    TextDirection::translated(strings).row(div()).flex_wrap().whitespace_nowrap().children(parts)
+    div().flex().flex_wrap().whitespace_nowrap().children(parts)
 }

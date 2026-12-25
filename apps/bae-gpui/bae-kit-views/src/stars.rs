@@ -57,7 +57,7 @@ impl Stars {
     pub fn graphic(self, side: Pixels, theme: GpuiTheme, strings: &Strings) -> Div {
         let direction = TextDirection::translated(strings);
         let rating = self.number();
-        let row = direction.row(div()).items_center().gap(ThemeSpace::LINE);
+        let row = div().flex().items_center().gap(ThemeSpace::LINE);
         match self {
             Self::Scale(_) => {
                 let empty = theme.color(GpuiThemeColor::HAIRLINE_STRONG);

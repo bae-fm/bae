@@ -2,7 +2,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{queued_files_text, DisplayError, DownloadWords, StatusTone, StorageWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeDownloadKind, BridgeDownloadOp, BridgeInspectedRelease,
 };
@@ -65,7 +64,6 @@ impl GpuiFailedTransferRow {
         cx: &App,
     ) -> Div {
         let strings = entity.read(cx);
-        let direction = TextDirection::translated(strings);
         let (icon, title, files, id) = match &self.transfer {
             FailedTransfer::Download { operation: op, .. } => {
                 let icon = match op.kind {
@@ -86,8 +84,8 @@ impl GpuiFailedTransferRow {
                 ("arrow_upward.svg", release.title.clone(), files, "storage-failed-move")
             }
         };
-        let heading = direction
-            .row(div())
+        let heading = div()
+            .flex()
             .w_full()
             .items_baseline()
             .gap(ThemeSpace::RELATED)
@@ -111,7 +109,7 @@ impl GpuiFailedTransferRow {
         );
         let below = Some(self.notice(id, theme, entity, cx));
         let row = QueueRow { icon, content: vec![heading], queued: None, cancel, below }
-            .element(theme, direction, cx);
+            .element(theme, cx);
         div().w_full().child(row).child(GpuiDivider::horizontal().element(theme, window))
     }
 

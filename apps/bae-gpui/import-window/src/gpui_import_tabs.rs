@@ -104,8 +104,9 @@ impl RenderOnce for GpuiImportTabs {
                     icon: None,
                     solid: false,
                 };
-                let segment = direction
-                    .row(style.styled_div(true))
+                let segment = style
+                    .styled_div(true)
+                    .flex()
                     .font(style.font_for(strings.locales().translation()))
                     .flex_1()
                     .min_w_0()
@@ -134,8 +135,8 @@ impl RenderOnce for GpuiImportTabs {
             })
             .collect::<Vec<_>>();
         let rtl = direction.is_rtl();
-        let list = direction
-            .row(div())
+        let list = div()
+            .flex()
             .id("import-tabs")
             .role(Role::TabList)
             .w_full()
