@@ -2,7 +2,7 @@
 //! release editor over the candidate's draft, or Find online in the editor's place while the
 //! person searches.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
@@ -121,6 +121,8 @@ struct Shown<I: Importer, S, H: ImageCore> {
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     /// The import that waits for the focused field's write. Dropping it imports nothing.
     import: Option<Task<()>>,
+    /// The folder's queue of `cover_writes`.
+    covers: WriteQueue,
     _reads: [Subscription; 9],
 }
 
@@ -136,10 +138,11 @@ pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: I
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
     shown: Option<Shown<I, S, H>>,
-    /// The writes of the pictures dropped on the cover, one at a time, which commit requests
-    /// wait for. core runs a cover write to its end, so nothing cancels one, and the person is
-    /// told of a refused one whatever the pane shows by then.
-    cover_writes: WriteQueue,
+    /// For each folder, by its candidate key, the writes of the pictures dropped on its cover,
+    /// one at a time, which the commit requests of that folder's editor wait for, also after
+    /// the person left the folder and returned. core runs a cover write to its end, so nothing
+    /// cancels one, and the person is told of a refused one whatever the pane shows by then.
+    cover_writes: HashMap<Vec<u8>, WriteQueue>,
     _subscriptions: [Subscription; 6],
 }
 
@@ -163,10 +166,13 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             details: cx.focus_handle(),
             error_details: cx.focus_handle(),
         };
-        let cover_writes = WriteQueue::default();
-        cover_writes.follow(&parts.editing, cx);
-        let mut folder =
-            Self { parts, banners, shown: None, cover_writes, _subscriptions: subscriptions };
+        let mut folder = Self {
+            parts,
+            banners,
+            shown: None,
+            cover_writes: HashMap::new(),
+            _subscriptions: subscriptions,
+        };
         folder.follow(window, cx);
         folder
     }
@@ -238,6 +244,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         };
         let kept = previous.is_some();
         let actions = Actions { mapping, tracks };
+        let covers = self.cover_writes.entry(reads.key.clone()).or_default().clone();
         let shown = Shown {
             reads,
             state,
@@ -245,6 +252,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             editor: previous,
             browser,
             import,
+            covers,
             _reads: subscriptions,
         };
         self.shown = Some(shown);
@@ -307,6 +315,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             parts.images.clone(),
         );
         let editor = cx.new(|cx| GpuiReleaseEditor::new(setup, commands, content, window, cx));
+        editor.update(cx, |_, cx| shown.covers.follow(&parts.editing, cx));
         shown.editor = Some(editor);
         self.show_editable(window, cx);
         cx.notify();
@@ -502,7 +511,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let write = move |_: &mut Window, cx: &mut App| {
             ImportMappingFlow::drop_cover(key, file_id, &services, cx)
         };
-        drop(self.cover_writes.push(write, window, cx));
+        drop(shown.covers.push(write, window, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {

@@ -537,6 +537,43 @@ async fn an_import_waits_for_a_dropped_cover(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
+/// Drops a picture on the first folder's cover, whose write core owes the answer to, and shows
+/// the second folder.
+async fn leaving_a_folder_whose_cover_is_owed() -> FolderStage {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold("set_candidate_cover");
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    stage
+}
+
+#[gpui::test]
+async fn an_import_does_not_wait_for_another_folders_cover(_cx: &mut TestAppContext) {
+    let mut stage = leaving_a_folder_whose_cover_is_owed().await;
+
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+
+    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+    answer_owed_write(&mut stage, "set_candidate_cover");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_the_cover_of_a_folder_left_and_shown_again(_cx: &mut TestAppContext) {
+    let mut stage = leaving_a_folder_whose_cover_is_owed().await;
+    stage.select(FIRST);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, "set_candidate_cover");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
 /// The head of the folder, whose last command in the pane failed.
 fn failed_head(opens_on: BridgeMetadataPresentation) -> BridgeImportCandidateHead {
     let mut head = Reads::draft(FIRST, "Northern Sound", opens_on).head;
