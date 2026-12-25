@@ -28,7 +28,7 @@ extension ShotScene {
             label: "Harbor Records under license to Tidewater Music",
             catalog: "HRCD-1042",
             facts: PreviewData.pressingFacts(
-                country: "Japan",
+                country: "JP",
                 media: PreviewData.media(.cd),
                 discogsDetails: [.limitedEdition, .numbered]
             ),
