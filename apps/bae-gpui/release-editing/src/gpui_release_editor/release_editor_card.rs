@@ -439,7 +439,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             div()
                 .flex()
                 .flex_col()
-                .gap(ThemeSpace::RELATED + ThemeSpace::HAIRLINE)
+                .gap(ThemeSpace::RELATED)
                 .child(GpuiDivider::horizontal().element(theme, window))
                 .child(row)
                 .into_any_element(),
