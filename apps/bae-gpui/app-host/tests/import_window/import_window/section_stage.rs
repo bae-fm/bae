@@ -253,7 +253,8 @@ impl SectionStage {
                     |error| panic!("{error}"),
                 )
             });
-            let picking = follow_picks(&picks, &observation, cx);
+            let picking =
+                follow_picks(&picks, &observation, |error, _| panic!("{}", error.line), cx);
             let editing = EditingCommitCommands::new(cx);
             let commit: CommitFields = {
                 let editing = editing.clone();

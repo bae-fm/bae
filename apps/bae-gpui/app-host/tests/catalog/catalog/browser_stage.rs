@@ -102,7 +102,8 @@ impl BrowserStage {
                     |error| panic!("{error}"),
                 )
             });
-            let following = follow_picks(&picks, &selection, cx);
+            let following =
+                follow_picks(&picks, &selection, |error, _| panic!("{}", error.line), cx);
             let mut config = fake_config("library");
             config.discogs_usable = true;
             let alert = cx.new(AppErrorAlert::new);

@@ -2,8 +2,8 @@
 //! the draft, a pick from Find online included, and the changes made while that import waits.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation, BridgeNeedsYouReason,
-    BridgePaneOutcome, BridgeReleaseRecord,
+    bridge_words::LocalizedFailure, BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation,
+    BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
@@ -13,6 +13,7 @@ use super::{
     gpui_import_write_wait_tests::{answer_owed_write, change_the_album_title, import_while_owed},
     import_folder_stage::{FolderStage, Reads, FIRST},
 };
+use crate::test_strings::strings_in;
 
 const UNLINK: &str = "unlink_candidate_release";
 const CLEAR: &str = "clear_candidate_metadata";
@@ -23,13 +24,17 @@ async fn linked() -> FolderStage {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
-    let record = BridgeReleaseRecord {
-        catalog: BridgeCatalog::MusicBrainz,
-        url: "https://example.com/release".parse().expect("a valid address"),
-    };
-    reads.summary.as_mut().expect("a draft has a summary").records = Some(vec![record]);
+    reads.summary.as_mut().expect("a draft has a summary").records = Some(vec![record()]);
     stage.answer(reads);
     stage
+}
+
+/// A catalog record a draft is linked to.
+fn record() -> BridgeReleaseRecord {
+    BridgeReleaseRecord {
+        catalog: BridgeCatalog::MusicBrainz,
+        url: "https://example.com/release".parse().expect("a valid address"),
+    }
 }
 
 fn unlink(stage: &mut FolderStage) {
@@ -212,8 +217,34 @@ async fn a_refused_pick_stops_the_import(_cx: &mut TestAppContext) {
 
     answer_owed_write(&mut stage, PICK);
 
+    // The person left the row that states why, so an alert says it.
     assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [could_not_load_release()]);
     stage.finish();
+}
+
+#[gpui::test]
+async fn an_unlink_behind_a_refused_pick_sends_nothing(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
+    stage.window.app.host.line.hold(PICK);
+    pick_and_go_back(&mut stage);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    reads.summary.as_mut().expect("a draft has a summary").records = Some(vec![record()]);
+    stage.answer(reads);
+    unlink(&mut stage);
+
+    answer_owed_write(&mut stage, PICK);
+
+    assert!(stage.calls(UNLINK).is_empty());
+    assert_eq!(*stage.errors.borrow(), [could_not_load_release()]);
+    stage.finish();
+}
+
+/// The alert's line for a pick that core refused with [`unreadable`].
+fn could_not_load_release() -> String {
+    let reason = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
+    format!("Failed to load release details: {reason}")
 }
 
 #[gpui::test]

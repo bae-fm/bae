@@ -33,8 +33,13 @@ pub struct LoadingPick<'a> {
     pub step: Option<&'a BridgeCatalogApplyStep>,
 }
 
-/// A candidate's pick wrote the draft it read.
-pub struct PickApplied(pub Vec<u8>);
+/// How a candidate's pick ended, for the pane.
+pub enum PickEnded {
+    /// The pick wrote the draft it read.
+    Applied { key: Vec<u8> },
+    /// Core refused the picked release, which its row says too.
+    Refused { key: Vec<u8>, error: DisplayError },
+}
 
 enum PickState {
     Applying {
@@ -69,7 +74,7 @@ pub struct CandidatePicks<I: Importer> {
     picks: HashMap<Vec<u8>, Pick>,
 }
 
-impl<I: Importer> EventEmitter<PickApplied> for CandidatePicks<I> {}
+impl<I: Importer> EventEmitter<PickEnded> for CandidatePicks<I> {}
 
 impl<I: Importer> CandidatePicks<I> {
     pub fn new(
@@ -306,7 +311,7 @@ impl<I: Importer> CandidatePicks<I> {
         match answer {
             Ok(BridgePaneOutcome::Done) => {
                 self.picks.remove(key);
-                cx.emit(PickApplied(key.to_vec()));
+                cx.emit(PickEnded::Applied { key: key.to_vec() });
             }
             Ok(BridgePaneOutcome::Failed)
             | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {
@@ -315,6 +320,7 @@ impl<I: Importer> CandidatePicks<I> {
             Err(error) => match release {
                 Some(release) => match row_error(&error, self.strings.read(cx)) {
                     Some(error) => {
+                        cx.emit(PickEnded::Refused { key: key.to_vec(), error: error.clone() });
                         pick.state = PickState::Failed(ReleaseSelectionFailure { release, error });
                     }
                     None => {
@@ -361,11 +367,13 @@ fn row_error(error: &BridgeError, strings: &Strings) -> Option<DisplayError> {
     }))
 }
 
-/// End the picks the candidate pane's reads say are over, and move the pane back to the draft
-/// when the pick of the candidate it shows lands.
+/// End the picks the candidate pane's reads say are over, move the pane back to the draft when
+/// the pick of the candidate it shows lands, and tell the person through `off_list` why core
+/// refused a picked release once the pane no longer lists it on Find online.
 pub fn follow_picks<I: Importer>(
     picks: &Entity<CandidatePicks<I>>,
     pane: &Entity<ImportSelectionObservation>,
+    off_list: impl Fn(DisplayError, &mut App) + 'static,
     cx: &mut App,
 ) -> [Subscription; 2] {
     let heard = picks.clone();
@@ -376,10 +384,16 @@ pub fn follow_picks<I: Importer>(
         });
     });
     let pane = pane.downgrade();
-    let applied = cx.subscribe(picks, move |_, PickApplied(key), cx| {
-        if let Some(pane) = pane.upgrade() {
-            move_pane_of(&pane, key, PaneMove::Draft, cx);
+    let ended = cx.subscribe(picks, move |_, ended: &PickEnded, cx| {
+        let Some(pane) = pane.upgrade() else { return };
+        match ended {
+            PickEnded::Applied { key } => move_pane_of(&pane, key, PaneMove::Draft, cx),
+            PickEnded::Refused { key, error } => {
+                if !pane.read(cx).searching(key, cx) {
+                    off_list(error.clone(), cx);
+                }
+            }
         }
     });
-    [heads, applied]
+    [heads, ended]
 }

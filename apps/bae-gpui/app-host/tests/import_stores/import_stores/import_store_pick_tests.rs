@@ -1,10 +1,11 @@
 //! Picking a pressing is a decision about one folder: looking at another candidate, or at none,
 //! neither cancels the read nor loses where it lands.
 
-use std::{rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateImages, BridgeError, BridgeImportCandidateHead, BridgeMetadataPresentation,
+    bridge_words::DisplayError, BridgeCandidateImages, BridgeError, BridgeImportCandidateHead,
+    BridgeMetadataPresentation,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeImportCandidateQueries, FakeImporter, OwedAnswers};
@@ -14,7 +15,7 @@ use bae_gpui_services::{
     desktop_subscriptions::ImportSelectionObservation,
 };
 use bae_gpui_test_support::Settling;
-use gpui::{AppContext, Entity, Subscription, TestAppContext};
+use gpui::{App, AppContext, Entity, Subscription, TestAppContext};
 
 use super::pressing_link;
 use crate::{import_fixtures::candidate_head, test_strings::english};
@@ -35,6 +36,8 @@ struct Test {
     commands: Arc<FakeImporter>,
     pane: Entity<ImportSelectionObservation>,
     picks: Entity<CandidatePicks<FakeImporter>>,
+    /// The lines of the errors the person was told of.
+    told: Rc<RefCell<Vec<String>>>,
     _following: [Subscription; 2],
 }
 
@@ -64,10 +67,22 @@ impl Test {
                 |error| panic!("{error}"),
             )
         });
-        let following = cx.update(|cx| follow_picks(&picks, &pane, cx));
+        let told: Rc<RefCell<Vec<String>>> = Rc::default();
+        let telling = told.clone();
+        let refused = move |error: DisplayError, _: &mut App| telling.borrow_mut().push(error.line);
+        let following = cx.update(|cx| follow_picks(&picks, &pane, refused, cx));
         line.hold(SELECT);
-        let test =
-            Self { line, count, settling, reads, commands, pane, picks, _following: following };
+        let test = Self {
+            line,
+            count,
+            settling,
+            reads,
+            commands,
+            pane,
+            picks,
+            told,
+            _following: following,
+        };
         test.select(Some(KEY), cx);
         test.answer_reads(Some(AUDIO), cx);
         test
@@ -194,6 +209,8 @@ fn failing_with_nothing_selected_keeps_its_line(cx: &mut TestAppContext) {
         let failure = picks.failure(KEY).unwrap();
         assert_eq!(failure.release, pressing_link().record);
         assert!(failure.error.line.starts_with("Failed to load release details: "));
+        // No list shows the row, so an alert says the line too.
+        assert_eq!(*test.told.borrow(), std::slice::from_ref(&failure.error.line));
     });
 }
 

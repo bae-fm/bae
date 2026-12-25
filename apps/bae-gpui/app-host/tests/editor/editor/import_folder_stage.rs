@@ -3,6 +3,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    bridge_words::DisplayError,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverImageSource,
     BridgeError, BridgeMetadataPresentation, BridgePictureFit,
@@ -30,7 +31,7 @@ use bae_gpui_services::{
     ui_store::UiStore,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, AppContext, Entity, Task};
+use gpui::{px, size, App, AppContext, Entity, Task};
 
 use super::{host::people_services, release_editor_stage::album_services};
 use crate::{
@@ -119,7 +120,11 @@ impl FolderStage {
                     |error| panic!("{error}"),
                 )
             });
-            let following = follow_picks(&picks, &pane, cx);
+            let shown = told.clone();
+            let refused = move |error: DisplayError, _: &mut App| {
+                shown.borrow_mut().push(error.line);
+            };
+            let following = follow_picks(&picks, &pane, refused, cx);
             let editing = EditingCommitCommands::new(cx);
             let fields = editing.clone();
             let commit: bae_gpui_services::commit_fields::CommitFields =

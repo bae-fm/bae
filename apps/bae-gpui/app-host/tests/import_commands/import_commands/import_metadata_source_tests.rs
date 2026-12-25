@@ -51,7 +51,8 @@ impl Sources {
                 |error| panic!("{error}"),
             )
         });
-        let following = cx.update(|cx| follow_picks(&picks, &pane.pane, cx));
+        let following = cx
+            .update(|cx| follow_picks(&picks, &pane.pane, |error, _| panic!("{}", error.line), cx));
         let errors: Rc<RefCell<Vec<String>>> = Rc::default();
         let shown = errors.clone();
         let services = ImportMappingServices::new(

@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
     BridgeCandidateDraftSummary, BridgeCandidatePanePlacement, BridgeCandidateStage,
     BridgeDraftAlbum, BridgeImportCandidateHead, BridgeImportDestination, BridgeMappingFileRow,
-    BridgeMetadataPresentation, BridgeReleaseLink,
+    BridgeReleaseLink,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, ImageCore, ImageStore, ImportPictureReads, PersonSources, PreviewAudio,
@@ -615,12 +615,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     /// where core says it opens.
     fn searching(&self, cx: &App) -> bool {
         let Some(shown) = &self.shown else { return false };
-        let opens_on = self.head(cx).and_then(|head| match head.stage {
-            BridgeCandidateStage::Drafting { opens_on, .. } => Some(opens_on),
-            BridgeCandidateStage::Imported { .. } => None,
-        });
-        opens_on.is_some()
-            && shown.state.read(cx).presentation(opens_on) == BridgeMetadataPresentation::FindOnline
+        self.head(cx).is_some_and(|head| shown.state.read(cx).searching(&head.stage))
     }
 
     /// Puts Find online in the editor's place, or takes it away.

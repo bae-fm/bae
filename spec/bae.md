@@ -3635,11 +3635,11 @@ the library as it gains and loses the release.
 
 When a pick fails, its row says why, with *Retry* where making the same pick
 again can get past the failure (§9.6), and with *Details* where the failure has
-causes its line doesn't state, which open with *Copy details*. On macOS, when
-the person has left Find online by the time the pick fails, an alert says why
-too, as the changes that waited on the pick do nothing. The other rows stay
-pickable. A row whose record a run couldn't read says so, and its
-*Retry* identifies the folder again.
+causes its line doesn't state, which open with *Copy details*. On macOS,
+Windows and Linux, when the person has left Find online by the time the pick
+fails, an alert says why too, as the changes that waited on the pick do nothing.
+The other rows stay pickable. A row whose record a run couldn't read says so,
+and its *Retry* identifies the folder again.
 
 When the run doesn't pick, the pane says why: nothing found, several
 pressings, a record that couldn't be read, or a tracklist that couldn't be

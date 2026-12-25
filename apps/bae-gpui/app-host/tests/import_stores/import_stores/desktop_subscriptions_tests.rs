@@ -390,7 +390,8 @@ fn a_gone_folder_cancels_the_pick(cx: &mut TestAppContext) {
             |error| panic!("{error}"),
         )
     });
-    let _following = cx.update(|cx| follow_picks(&picks, &test.pane, cx));
+    let _following =
+        cx.update(|cx| follow_picks(&picks, &test.pane, |error, _| panic!("{}", error.line), cx));
     test.line.hold("select_candidate_release");
     test.select(Some(key), cx);
     test.answer_before_left_out(key);

@@ -101,7 +101,14 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
                 |error| log_failure("Cancel a pick's steps", &error),
             )
         });
-        let follows = follow_picks(&picks, &observation, cx);
+        // Why a picked release was refused, once the list that shows it is gone.
+        let refused = {
+            let ui = ui.clone();
+            move |error: DisplayError, cx: &mut App| {
+                ui.update(cx, |ui, cx| ui.show_error(window_id, error, None, cx));
+            }
+        };
+        let follows = follow_picks(&picks, &observation, refused, cx);
         let editing = EditingCommitCommands::new(cx);
         let commit: CommitFields = {
             let editing = editing.clone();

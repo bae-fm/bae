@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::BridgeMetadataPresentation;
+use bae_gpui_bae_kit::{BridgeCandidateStage, BridgeMetadataPresentation};
 use gpui::Context;
 
 /// Which section of the Find online page is open.
@@ -64,6 +64,13 @@ impl CandidatePaneState {
         opens_on: Option<BridgeMetadataPresentation>,
     ) -> BridgeMetadataPresentation {
         self.presentation.or(opens_on).unwrap_or(BridgeMetadataPresentation::Draft)
+    }
+
+    /// Whether the pane stands on Find online for a candidate at `stage`, which only a candidate
+    /// that is being drafted can.
+    pub fn searching(&self, stage: &BridgeCandidateStage) -> bool {
+        let BridgeCandidateStage::Drafting { opens_on, .. } = stage else { return false };
+        self.presentation(Some(*opens_on)) == BridgeMetadataPresentation::FindOnline
     }
 
     /// The section of the Find online page last open, which stays while the draft shows.

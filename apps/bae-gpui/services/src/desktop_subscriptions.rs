@@ -271,6 +271,14 @@ impl ImportSelectionObservation {
         self.state.as_ref().filter(|(shown, _)| shown == key).map(|(_, state)| state.clone())
     }
 
+    /// Whether the pane shows the candidate at `key` on Find online.
+    pub(crate) fn searching(&self, key: &[u8], cx: &App) -> bool {
+        let Some(shown) = self.shown(cx).filter(|shown| shown.key == key) else { return false };
+        let head = shown.head.read(cx).as_ref();
+        let state = self.state_of(key);
+        head.zip(state).is_some_and(|(head, state)| state.read(cx).searching(&head.stage))
+    }
+
     /// The identity of the audio of the candidate at `key`, while the pane shows it.
     pub fn audio_of(&self, key: &[u8], cx: &App) -> Option<String> {
         let shown = self.shown(cx).filter(|shown| shown.key == key)?;
