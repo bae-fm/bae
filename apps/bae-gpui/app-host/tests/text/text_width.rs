@@ -89,6 +89,66 @@ fn a_clamped_text_is_cut_where_its_board_cuts_it() {
     assert_eq!(clamped, cut);
 }
 
+/// Words on one line in a box `width` wide, cut with an ellipsis where they run out of room.
+struct OneLine {
+    words: &'static str,
+    width: Pixels,
+}
+
+impl Render for OneLine {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        body(self.words).w(self.width).truncate()
+    }
+}
+
+/// Check that `words`, cut on one line in a box as wide as `width` says, paint the glyphs of
+/// `cut`.
+fn assert_one_line_cut(
+    words: &'static str,
+    width: impl Fn(&mut Window) -> Pixels,
+    cut: &'static str,
+) {
+    let paint = |words| {
+        Painter::new()
+            .paint(|window, cx| {
+                let width = width(window);
+                cx.new(|_| OneLine { words, width })
+            })
+            .sprites
+    };
+    assert_eq!(paint(words), paint(cut), "{words:?} is cut to {cut:?}");
+}
+
+/// A box half a point wider than the glyphs of `cut`, too little for one more letter.
+fn just_wide_enough(cut: &'static str) -> impl Fn(&mut Window) -> Pixels {
+    move |window| {
+        let style = GpuiThemeTextStyle::BODY;
+        shaped_width(cut.into(), style.font(), style.size, window) + px(0.5)
+    }
+}
+
+#[test]
+fn a_one_line_text_is_cut_where_its_board_cuts_it() {
+    // The release file table's board cuts an audio format in its column after a space.
+    assert_one_line_cut("FLAC · 44.1 kHz · 16-bit · Stereo", |_| px(112.), "FLAC · 44.1 kHz …");
+}
+
+#[test]
+fn a_one_line_text_keeps_the_punctuation_before_its_ellipsis() {
+    assert_one_line_cut(
+        "Harbor Hall, Second Night",
+        just_wide_enough("Harbor Hall,…"),
+        "Harbor Hall,…",
+    );
+}
+
+#[test]
+fn a_one_line_text_is_cut_by_the_width_of_its_kerned_letters() {
+    // The kerning of the letters makes them narrower together than one at a time.
+    assert_one_line_cut("AVAVAVAVAVAVAVAV", just_wide_enough("AVAVAVAVA…"), "AVAVAVAVA…");
+}
+
 /// The letters' size at which the glyphs of "a b" are 52.800003 points wide. That is 66 pixels at
 /// [`QUARTER_LARGER`], and 66 pixels are 52.8 points, a hair less than the glyphs.
 const HAIR_OVER_A_PIXEL: Pixels = px(29.32856);
