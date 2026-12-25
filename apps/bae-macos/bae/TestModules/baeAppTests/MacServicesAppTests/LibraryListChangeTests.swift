@@ -268,6 +268,7 @@ extension LibraryListChangeTests {
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
                 change: .list,
+                albumTrackIds: ["track"],
                 browseFailure: { _ in failure.value }
             )
         ) { run in
@@ -284,7 +285,8 @@ extension LibraryListChangeTests {
             hosting: .library,
             handle: try GridLibraryFixture.handle(
                 albums: GridLibraryFixture.albums,
-                change: .list
+                change: .list,
+                albumTrackIds: ["track"]
             )
         ) { run in
             let albums = try #require(run.handle.albumArea)
@@ -308,9 +310,10 @@ extension LibraryListChangeTests {
     }
 
     /// With a detail open in the middle of the list, sets `failure` and picks
-    /// the other direction with `pick`. The grid keeps drawing the old order
-    /// and the window's alert shows why. Then the failed read answers, and the
-    /// grid draws the new order with the detail where it stood.
+    /// the other direction with `pick`. The grid keeps drawing the old order,
+    /// the window's alert shows why, and Add to queue on a card goes in the
+    /// old order. Then the failed read answers, and the grid draws the new
+    /// order with the detail where it stood.
     private func resortWhileAReadFails(
         _ run: GridWindow,
         failure: Recorded<BridgeError?>,
@@ -321,6 +324,7 @@ extension LibraryListChangeTests {
         let opened = try #require(run.target.uiStore.selectedAlbumId)
         let before = try #require(run.recording.passes().last)
         let top = GridMotionChecks.topRow(before)
+        let drawnSort = run.session.albums.sortCriteria
         let busy = BridgeError.Diagnostic(
             category: .databaseBusy,
             detail: "The library file is busy."
@@ -347,6 +351,7 @@ extension LibraryListChangeTests {
                 run.questionPanel == nil
             }
         }
+        try await Self.expectAddToQueue(in: drawnSort, run)
         failure.change { $0 = nil }
         let change = try await run.change(
             until: { GridMotionChecks.topRow($0) != top },
@@ -355,6 +360,27 @@ extension LibraryListChangeTests {
         let found = Self.problems("sort", change, before: before)
         #expect(found.isEmpty, "\(found.prefix(8).joined(separator: " / "))")
         #expect(run.showsDetail(of: opened))
+    }
+
+    /// Chooses Add to queue on a card of the flat grid and checks that core
+    /// reads the album's tracks in the order of `sort`.
+    private static func expectAddToQueue(
+        in sort: [BridgeSortCriterion],
+        _ run: GridWindow
+    ) async throws {
+        let title = try #require(run.recording.cardRows().first?.first).title
+        let line = run.handle.line
+        let made = line.calls.all.count
+        try run.chooseFromCardMenu("Add to queue", of: title)
+        let read = {
+            line.calls.all.dropFirst(made)
+                .first { $0.name == "trackIdsOfChoices" }
+        }
+        try await Wait.until("core to read the album's tracks") {
+            read() != nil
+        }
+        let arguments = try #require(read()).arguments
+        #expect(arguments.hasSuffix(", \(sort), false"), "\(arguments)")
     }
 
     /// Turns on Group by artist and checks that the card titled `title`

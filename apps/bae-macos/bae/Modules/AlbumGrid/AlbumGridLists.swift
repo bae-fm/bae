@@ -18,7 +18,7 @@ public typealias AlbumGridSource = BrowseListSlot<
 extension AlbumGridSource {
     /// Whether the list reads its albums by artist: whether it reads the
     /// artists' headings.
-    var groupByArtist: Bool { list.readsHeadings }
+    public var groupByArtist: Bool { list.readsHeadings }
 
     /// How the grid groups the list's cards.
     var grouping: AlbumGridGrouping {

@@ -1141,7 +1141,9 @@ stands on screen. Grouped by artist, the grid keeps that album's card in the
 same artist's group, or else its first card. When the open album's detail is on
 top, the grid keeps the detail where it stands. The grid keeps drawing the old
 order until it can draw the new one this way with the rows on screen read, and
-then draws the new order in one frame. Wherever the grid stands, when a read of
+then draws the new order in one frame. Until then, *Play*, *Add to queue*,
+*Add next* and drags of picked albums go in the old order, which the grid
+draws. Wherever the grid stands, when a read of
 the new order fails, the grid keeps drawing the old order and the window's
 alert shows the failure. The grid draws the new order once its reads answer.
 When core refuses the new order's request, the grid keeps drawing the

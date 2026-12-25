@@ -1,3 +1,4 @@
+import AlbumGrid
 import BaeKit
 import BaeKitServices
 import BaeKitStore
@@ -139,10 +140,20 @@ public struct AlbumGridOrder: Sendable {
     let sort: [BridgeSortCriterion]
     let byArtist: Bool
 
+    /// The order of the list the grid draws, which the person's last choice
+    /// of order or grouping doesn't change until the grid draws it. Before the
+    /// grid first draws a list, no one has picked an album in it, and this is
+    /// the chosen order.
     @MainActor
     public init(session: LibraryBrowseSession) {
-        sort = session.albums.sortCriteria
-        byArtist = session.albumGrouping.byArtist
+        if let drawn = session.albumGrid.drawnList {
+            sort = drawn.sortCriteria
+            byArtist = drawn.groupByArtist
+        }
+        else {
+            sort = session.albums.sortCriteria
+            byArtist = session.albumGrouping.byArtist
+        }
     }
 
     /// The primary releases of the albums of `albumIds` the grid lists, in

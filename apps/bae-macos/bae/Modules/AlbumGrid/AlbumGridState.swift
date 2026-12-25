@@ -19,6 +19,11 @@ private let albumGridStateLogger = Logger.bae("AlbumGridState")
 public final class AlbumGridState {
     public init() {}
 
+    /// The list the grid draws, none before it first draws one. While the
+    /// list of the person's last choice of order or grouping isn't drawn yet,
+    /// this is the one before it.
+    public var drawnList: AlbumGridSource? { lists.drawn }
+
     /// Where the grid's scroll stands, and the slot it keeps on top.
     @ObservationIgnored
     let viewport = AlbumGridViewport()
