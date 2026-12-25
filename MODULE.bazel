@@ -1403,8 +1403,8 @@ http_archive(
 http_archive(
     name = "swiftui_environment_audit",
     build_file_content = TOOL_BUILD,
-    sha256 = "8a6a373f3ac6657113eb45b2ee73fa8078239aa2f3541b0ab68bbc5dc7ed515f",
-    url = "https://github.com/bae-fm/swiftui-environment-audit/releases/download/v0.4.0/swiftui-environment-audit-v0.4.0-macos-arm64.tar.gz",
+    sha256 = "9da0919d0010b26cd7761deb1db9542ca0901c096fb4f924d35d99a99a66c891",
+    url = "https://github.com/bae-fm/swiftui-environment-audit/releases/download/v0.4.1/swiftui-environment-audit-v0.4.1-macos-arm64.tar.gz",
 )
 
 # actionlint checks the workflows' shell steps with shellcheck.
