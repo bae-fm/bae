@@ -590,8 +590,11 @@ where
         }
         self.viewport = range;
         // The rows of a window that is being replaced can be in another order than the ones
-        // asked for, so none of them anchors those.
-        if self.replacement.is_none() {
+        // asked for, so none of them anchors those. While the anchor's row is past the rows
+        // counted, the view can't have it on top, so its report doesn't replace the anchor.
+        let past_count =
+            self.anchored_row().is_some_and(|(position, _)| position >= self.position_count());
+        if self.replacement.is_none() && !past_count {
             self.anchor = anchor;
         }
         if self.ready_reveal().is_some_and(|position| self.viewport.contains(&position)) {
@@ -619,13 +622,20 @@ where
     }
 
     /// Where the row last reported at the top stands now, and its offset from the top of the
-    /// view, when rows that came or went above it moved it.
+    /// view, when rows that came or went above it moved it. None while the row is past the rows
+    /// counted: the rows and the count answer apart, so one can be newer than the other.
     pub fn anchor_position(&self) -> Option<(usize, Pixels)> {
+        let (position, anchor) = self.anchored_row()?;
+        (position != anchor.position && position < self.position_count())
+            .then_some((position, anchor.offset))
+    }
+
+    /// The anchor, and the position at which the window has its row.
+    fn anchored_row(&self) -> Option<(usize, &ListAnchor<Id>)> {
         let anchor = self.anchor.as_ref()?;
         let window = self.window.as_ref()?;
         let position = window.rows.iter().position(|row| (self.id)(row) == anchor.id)?;
-        let position = window.start.saturating_add(position);
-        (position != anchor.position).then_some((position, anchor.offset))
+        Some((window.start.saturating_add(position), anchor))
     }
 
     fn report(&mut self) {

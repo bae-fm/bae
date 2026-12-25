@@ -2,15 +2,21 @@
 
 use std::ops::Range;
 
-use gpui::ListState;
+use gpui::{ListOffset, ListState};
 
 /// Make the run of `list`'s items at `run` `count` long, adding and dropping at its end, so that
-/// the list keeps the item on top.
+/// the list keeps the item on top. When the item on top is one of those dropped, the list puts the
+/// run's new last item on top, not the item after the run.
 pub fn resize_run(list: &ListState, run: Range<usize>, count: usize) {
     if count > run.len() {
         list.splice(run.end..run.end, count - run.len());
     } else if count < run.len() {
-        list.splice(run.start + count..run.end, 0);
+        let dropped = run.start + count..run.end;
+        let top = list.logical_scroll_top();
+        list.splice(dropped.clone(), 0);
+        if count > 0 && dropped.contains(&top.item_ix) {
+            list.scroll_to(ListOffset { item_ix: dropped.start - 1, ..top });
+        }
     }
 }
 

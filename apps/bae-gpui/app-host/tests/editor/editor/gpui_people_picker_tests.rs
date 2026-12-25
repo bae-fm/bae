@@ -99,7 +99,8 @@ impl Fixture {
 
     /// Where the found row `id` draws its top.
     fn row_top(&mut self, id: &'static str) -> Pixels {
-        self.window.input.visual.debug_bounds(id).expect("the row is drawn").origin.y
+        let drawn = self.window.input.visual.debug_bounds(id);
+        drawn.unwrap_or_else(|| panic!("{id} is not drawn")).origin.y
     }
 
     /// Scroll the found rows `by` further down, or up when it is negative, with the pointer
@@ -345,5 +346,71 @@ async fn a_person_who_arrives_above_leaves_the_pickers_rows_still(_cx: &mut Test
     // Person 200 is among the rows above those in view.
     picker.scroll("people-found-person-8", -GpuiLibraryRow::height() * 7.);
     assert!(picker.window.shows("people-found-person-200"));
+    picker.finish();
+}
+
+/// The picker on "Person", scrolled so that the last of `library` people is on top above the
+/// catalogs' rows. The search's rows window contains each library person, as core's margin
+/// around the rows on screen makes it. The last value is the height at which the list draws its
+/// top row.
+async fn with_the_last_person_on_top(library: &[&str]) -> (Fixture, Pixels) {
+    let catalog: Vec<_> = (0..12).map(|n| format!("Catalog {n}")).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Person", library);
+    let catalog: Vec<_> = catalog.iter().map(String::as_str).collect();
+    catalogs_find(&mut fixtures, "Person", &catalog, None);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Person");
+    picker.pause(500);
+    let top = picker.row_top("people-found-person-0");
+    let above = library.len() - 1;
+    picker.scroll("people-found-person-1", GpuiLibraryRow::height() * above as f32);
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(library) };
+    let list = search_list("Person");
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+    (picker, top)
+}
+
+#[gpui::test]
+async fn a_count_that_answers_first_keeps_the_last_person_on_top(_cx: &mut TestAppContext) {
+    let names = ["Person 0", "Person 1", "Person 2", "Person 3", "Person 4", "Person 5"];
+    let (mut picker, top) = with_the_last_person_on_top(&names).await;
+    assert_eq!(picker.row_top("people-found-person-5"), top);
+
+    // Person 0 leaves, and the count answers before the rows do. Core's window keeps the rows
+    // around those on screen, so a request for other rows in view answers nothing new here.
+    let list = search_list("Person");
+    picker.people.set_list(list.clone(), Vec::new());
+    picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: 5, items: 5 }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-4"), top, "a library person is on top");
+
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names[1..]) };
+    picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-5"), top);
+    picker.finish();
+}
+
+#[gpui::test]
+async fn rows_that_answer_first_keep_the_last_person_on_top(_cx: &mut TestAppContext) {
+    let (mut picker, top) =
+        with_the_last_person_on_top(&["Person 0", "Person 1", "Person 2"]).await;
+    assert_eq!(picker.row_top("people-found-person-2"), top);
+
+    // Person 3 arrives first among the people found, and the rows answer before the count does.
+    let list = search_list("Person");
+    let names = ["Person 3", "Person 0", "Person 1", "Person 2"];
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
+    picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-1"), top, "a library person is on top");
+
+    picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: 4, items: 4 }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-2"), top);
     picker.finish();
 }
