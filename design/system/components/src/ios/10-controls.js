@@ -209,7 +209,7 @@
         props.focused && !empty ? h('span', { className: 'bae-i-field-caret', 'aria-hidden': true }) : null));
   }
 
-  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`: `preferred` draws in the accent and bold, `destructive` in red, and every other button in the text colour.
+  // An alert in the middle of the screen over a dimmed screen: its `title`, the `message` under it, any content (the children) under the message, and its buttons, side by side when there are two and stacked when there are more, or when two are `stacked` because their words don't fit side by side. Each button is `{ label, preferred, destructive }`: `preferred` draws in the accent and bold, `destructive` in red, and every other button in the text colour. In an alert too tall for the screen, the title, the message and the content scroll together, and the buttons stay under them; the drawing shows the alert as it opens.
   function IosAlert(props) {
     var buttons = props.buttons || [];
     var stacked = buttons.length > 2 || !!props.stacked;

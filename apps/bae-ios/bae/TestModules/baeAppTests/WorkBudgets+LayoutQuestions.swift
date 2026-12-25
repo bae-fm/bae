@@ -47,13 +47,13 @@ extension WorkBudgets {
         .pausePinningFromActivity: 80,
         .resumePinningFromActivity: 80,
         .openSyncFromActivity: 791,
-        .showActivityProblem: 217,
+        .showActivityProblem: 16,
         .dismissActivityProblem: 79,
         .pausePinQueue: 61,
         .resumePinQueue: 61,
         .retryPinQueue: 128,
         .retryPin: 128,
-        .showPinFailure: 31,
+        .showPinFailure: 19,
         // The emptied list's notice fills the scroll view in a stack over a
         // clear view as tall as the scroll view, which SwiftUI asks too.
         .cancelPin: 88,
@@ -361,9 +361,9 @@ extension WorkBudgets {
         .people(.keepPerson): 0,
         .people(.keepDevice): 14,
         .people(.closeAddDevice): 116,
-        // Each of 10 repeats of the case asks this total in one run-loop turn,
+        // Each of 8 repeats of the case asks this total in one run-loop turn,
         // so the total does not move with work that lands in another turn.
-        .people(.showAddDeviceFailureDetails): 20,
+        .people(.showAddDeviceFailureDetails): 16,
         .people(.openInviteForm): 657,
         .people(.cancelInviteForm): 417,
         .people(.setInviteRole): 35,
@@ -373,7 +373,7 @@ extension WorkBudgets {
         .people(.createInvite): 469,
         .people(.openInvite): 523,
         // The alert and its error details answer as they open.
-        .people(.showHeldInviteDetails): 20,
+        .people(.showHeldInviteDetails): 16,
         .people(.askToCancelInvite): 252,
         .people(.cancelInvite): 40,
         .people(.approveJoinRequest): 0,
@@ -382,6 +382,6 @@ extension WorkBudgets {
         .openPlaylistsFromMenu: 238,
         .moveEntryUp: 52,
         .moveEntryDown: 52,
-        .reportMoveEntryFailure: 52,
+        .reportMoveEntryFailure: 20,
     ]
 }

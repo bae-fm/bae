@@ -163,6 +163,20 @@ extension ShotScene {
             )
             return albumsScreen(shot)
         },
+        // The bug's causes go on past the foot of the alert.
+        ShotScene(id: "ios.errors.alert.long-causes") {
+            let shot = albumsLibrary(BoardLibrary.albums)
+            let causes =
+                ["Could not read the album list."]
+                + Array(repeating: "no such column: albums.sort_title", count: 30)
+            shot.messages.show(
+                BridgeError.Diagnostic(
+                    category: .internal,
+                    detail: causes.joined(separator: "\n")
+                )
+            )
+            return albumsScreen(shot)
+        },
         ShotScene(id: "ios.errors.alert.play-failed") {
             let shot = albumsLibrary(BoardLibrary.albums)
             shot.playbackStore.failure = .syncDisconnected

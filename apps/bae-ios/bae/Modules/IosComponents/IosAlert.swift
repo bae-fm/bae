@@ -30,7 +30,9 @@ public struct IosAlertButton {
 /// stacked when there are more, or when two are `stacked` because their
 /// words don't fit side by side. Each button runs its action, then closes the
 /// alert (`isPresented`). Placed in an `IosScreen`'s overlay while it shows,
-/// it covers the whole screen, the bars included, and centres on it.
+/// it covers the whole screen, the bars included, and centres on it. In one
+/// too tall for the screen, the title, the message and the content scroll
+/// together, and the buttons stay under them.
 ///
 /// bae draws its own because the system's alert draws its buttons as
 /// capsules, where the design system's are separated by hairlines.
@@ -66,38 +68,61 @@ public struct IosAlert<Content: View>: View {
     }
 
     public var body: some View {
-        ZStack {
-            Theme.scrim
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            VStack(spacing: 0) {
-                words
-                Rectangle()
-                    .fill(Theme.hairline)
-                    .frame(height: ThemeSpace.hairline)
+        // The top inset is read outside the view that ignores the safe area.
+        GeometryReader { placed in
+            ZStack {
+                Theme.scrim
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+                // The alert centres on the whole screen, so the margin that
+                // clears the status bar is at its foot too.
+                panel.padding(
+                    .vertical,
+                    max(placed.safeAreaInsets.top, ThemeSpace.edge)
+                )
+            }
+            // The alert centres on the whole screen, the bars included, and
+            // above the keyboard while it is up.
+            .ignoresSafeArea(.container)
+        }
+        .countsLayout(countsBody)
+    }
+
+    private var panel: some View {
+        VStack(spacing: 0) {
+            // The words take the height that the buttons leave, and scroll
+            // when they are taller. Words that fit are asked at one height,
+            // their own, which asks them fewer layout questions.
+            ViewThatFits(in: .vertical) {
+                words.fixedSize(horizontal: false, vertical: true)
+                // A scroll view that meets the safe area's edge draws on
+                // past it, above the alert, unless clipped.
+                ScrollView { words }
+                    .clipped()
+            }
+            Rectangle()
+                .fill(Theme.hairline)
+                .frame(height: ThemeSpace.hairline)
+            Group {
                 if buttons.count > 2 || isStacked {
                     VStack(spacing: 0) { buttonList(divider: .horizontal) }
                 }
                 else {
-                    // The row takes its buttons' height, and the hairline
-                    // between them takes the row's.
                     HStack(spacing: 0) { buttonList(divider: .vertical) }
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .frame(width: Self.width)
-            .background(
-                Theme.surfaceElevated,
-                in: .rect(cornerRadius: ThemeRadius.panel)
-            )
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(title)
-            .accessibilityAddTraits(.isModal)
+            // The buttons keep their height, and the hairline between two
+            // side by side takes the row's.
+            .fixedSize(horizontal: false, vertical: true)
         }
-        // The alert centres on the whole screen, the bars included, and
-        // above the keyboard while it is up.
-        .ignoresSafeArea(.container)
-        .countsLayout(countsBody)
+        .frame(width: Self.width)
+        .background(
+            Theme.surfaceElevated,
+            in: .rect(cornerRadius: ThemeRadius.panel)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isModal)
     }
 
     private var words: some View {

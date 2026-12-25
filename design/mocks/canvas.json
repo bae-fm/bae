@@ -5114,6 +5114,14 @@
    "x": 984,
    "y": 21212
   },
+  "ios.errors.alert.long-causes.dc.html": {
+   "h": 874,
+   "page": "home",
+   "title": "Alert: Something went wrong. (long causes)",
+   "w": 402,
+   "x": 1476,
+   "y": 21212
+  },
   "ios.errors.alert.play-failed.dc.html": {
    "h": 874,
    "page": "home",
@@ -13946,6 +13954,7 @@
   "ios.album.page.scrolled-long-name.dc.html",
   "ios.album.record-sides.dc.html",
   "ios.errors.alert.bug.dc.html",
+  "ios.errors.alert.long-causes.dc.html",
   "ios.errors.alert.play-failed.dc.html",
   "ios.errors.alert.retry.dc.html",
   "ios.library.albums.dc.html",
