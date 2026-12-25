@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, ops::Range, rc::Rc};
 use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
     BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
-    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard,
     BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridSlot,
     BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
@@ -358,12 +358,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.stores.list.update(cx, |list, _| list.set_marks(details, kept));
     }
 
-    /// Where the anchor goes in the rows of `listed`, which have the detail
-    /// cards at `details`, and whether the grid can draw them.
+    /// Where the anchor goes in the rows of `listed` under `area`'s heading,
+    /// which have the detail cards at `details`, and whether the grid can draw
+    /// them.
     fn carry_anchor(
         &self,
         listed: &Listed,
         rows: &BridgeAlbumGridRows,
+        area: &BridgeAlbumGridArea,
         change: BridgeAlbumGridChange,
         details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         cx: &Context<Self>,
@@ -373,9 +375,25 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return BridgeAlbumGridCarry::Keep;
         };
         let list = self.stores.list.read(cx);
-        let mark = list.window_mark(card);
-        let placed = place_in_rows(self.places.read(cx), &listed.order, details, card);
-        at.carry(change, rows, BridgeAlbumGridKeptPlace::of(placed, mark))
+        let place =
+            |card: &AlbumCard| place_in_rows(self.places.read(cx), &listed.order, details, card);
+        let kept = BridgeAlbumGridKeptCard {
+            anchor: *at,
+            placed: place(card),
+            window: list.window_mark(card),
+            offset: self.offset,
+        };
+        // The drawn detail stands above the cards after it, so the rows the
+        // anchor goes into have it too, under its card's place in them.
+        let detail = self.frame.as_ref().and_then(|frame| frame.rows.detail()).and_then(|row| {
+            match place(self.shown.as_ref()?.card()) {
+                BridgeAlbumGridPlaced::At(position) => Some((position as usize, row.height)),
+                BridgeAlbumGridPlaced::Unanswered
+                | BridgeAlbumGridPlaced::Unread
+                | BridgeAlbumGridPlaced::Gone => None,
+            }
+        });
+        rows.with_detail(detail).carry(kept, change, area)
     }
 
     /// Put the anchor where `carried` takes it in the rows about to be drawn.
@@ -507,7 +525,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let carried = if awaits_detail || self.awaits_groups(&rows, cx) {
                 BridgeAlbumGridCarry::Wait { position: None }
             } else {
-                self.carry_anchor(&listed, &rows, change, &details, cx)
+                self.carry_anchor(&listed, &rows, &area, change, &details, cx)
             };
             match carried {
                 BridgeAlbumGridCarry::Keep

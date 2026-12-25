@@ -277,6 +277,21 @@ fn a_carried_card_keeps_its_height_under_the_heading() {
 }
 
 #[test]
+fn an_anchor_that_stays_on_its_slot_keeps_its_delta() {
+    // The app set the anchor to scroll far down from the offset it has drawn, under which the
+    // heading stands taller.
+    let anchor = BridgeAlbumGridAnchor { slot: BridgeAlbumGridSlot::Card(0), delta: 200. };
+    let kept = BridgeAlbumGridKeptCard {
+        anchor,
+        placed: BridgeAlbumGridPlaced::At(0),
+        window: Some(BridgeAlbumGridWindowMark { start: 0, row_count: 80, row: Some(0) }),
+        offset: 16.,
+    };
+    let carried = flat(80).carry(kept, BridgeAlbumGridChange::Same, measures(None, HEADING_AREA));
+    assert_eq!(carried, BridgeAlbumGridCarry::Move(anchor));
+}
+
+#[test]
 fn a_grid_at_its_top_keeps_no_card_through_a_change() {
     assert_eq!(carried(40, 0.), BridgeAlbumGridCarry::Release);
 }

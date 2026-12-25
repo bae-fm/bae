@@ -290,8 +290,11 @@ async fn albums_arrive_far_before_the_artist_on_top(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn albums_arrive_under_a_partly_open_heading(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(42)).await;
+    fixture.stand_in_main_window();
     // Less than the scroll that collapses the heading.
     fixture.scroll(40.);
+    let collapse = fixture.heading_collapse();
+    assert!(collapse > 0. && collapse < 1., "the heading is {collapse} collapsed");
     let first = "album-card-album-1-";
     let before = fixture.top_of(first);
     let mut arrived = Albums::flat(42);

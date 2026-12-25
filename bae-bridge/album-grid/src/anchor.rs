@@ -109,25 +109,17 @@ impl BridgeAlbumGridList {
     /// Carry the anchor on `kept`'s card into this list's rows as `measures`
     /// lay them out, which differ from the drawn ones by `change`, as
     /// `BridgeAlbumGridAnchor::carry` does. An anchor that moves keeps its
-    /// height on screen, as `keep_height` says. A grid at its top releases
-    /// the anchor, so that the new rows show from their first.
+    /// height on screen, as `keep_height` says: one that stays on its slot of
+    /// the drawn list keeps its delta, which the app may have just set to
+    /// scroll there. A grid at its top releases the anchor, so that the new
+    /// rows show from their first.
     pub fn carry(
         &self,
         kept: BridgeAlbumGridKeptCard,
         change: BridgeAlbumGridChange,
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridCarry {
-        if BridgeAlbumGridAnchor::released_at_top(change, kept.offset) {
-            return BridgeAlbumGridCarry::Release;
-        }
-        let place = BridgeAlbumGridKeptPlace::of(kept.placed, kept.window);
-        let rows = measures.rows(self);
-        match kept.anchor.carry(change, &rows, place) {
-            BridgeAlbumGridCarry::Move(anchor) => BridgeAlbumGridCarry::Move(
-                anchor.keeping_height(&rows, &measures.area, kept.offset),
-            ),
-            carried => carried,
-        }
+        measures.rows(self).carry(kept, change, &measures.area)
     }
 
     /// `anchor`, moved to another card of this list's rows as `measures` lay
@@ -141,6 +133,30 @@ impl BridgeAlbumGridList {
         measures: BridgeAlbumGridMeasures,
     ) -> BridgeAlbumGridAnchor {
         anchor.keeping_height(&measures.rows(self), &measures.area, drawn_offset)
+    }
+}
+
+impl BridgeAlbumGridRows {
+    /// As `BridgeAlbumGridList::carry`, into these rows under `area`'s
+    /// heading, for an app that has laid them out.
+    pub fn carry(
+        &self,
+        kept: BridgeAlbumGridKeptCard,
+        change: BridgeAlbumGridChange,
+        area: &BridgeAlbumGridArea,
+    ) -> BridgeAlbumGridCarry {
+        if BridgeAlbumGridAnchor::released_at_top(change, kept.offset) {
+            return BridgeAlbumGridCarry::Release;
+        }
+        let place = BridgeAlbumGridKeptPlace::of(kept.placed, kept.window);
+        match kept.anchor.carry(change, self, place) {
+            BridgeAlbumGridCarry::Move(anchor)
+                if change != BridgeAlbumGridChange::Same || anchor.slot != kept.anchor.slot =>
+            {
+                BridgeAlbumGridCarry::Move(anchor.keeping_height(self, area, kept.offset))
+            }
+            carried => carried,
+        }
     }
 }
 
