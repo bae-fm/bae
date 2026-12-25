@@ -233,10 +233,15 @@ async fn another_album_of_the_same_row_is_the_one_read(cx: &mut TestAppContext) 
     assert_eq!(stage.middle("album-card-album-40-").y, stage.middle("album-card-album-39-").y);
     stage.click_opening("album-card-album-40-");
     stage.answer_album_page(40);
+    assert!(!stage.painted("Album 40 Track").is_empty(), "{:?}", stage.words());
 
-    stage.click_opening("album-card-album-39-");
-    stage.answer_album_page(39);
+    stage.within(library_press("Open another album of the open one's row", 5), |stage| {
+        stage.click_opening("album-card-album-39-");
+        stage.answer_album_page(39);
+    });
 
+    assert!(!stage.painted("Album 39 Track").is_empty(), "{:?}", stage.words());
+    assert!(stage.painted("Album 40 Track").is_empty(), "{:?}", stage.words());
     let asked = stage.calls("subscribe_album_head.set_id");
     assert_eq!(asked.last().map(String::as_str), Some(r#""album-39""#), "{asked:?}");
     stage.close();
