@@ -27,20 +27,7 @@ extension MacImportWindow {
         }
         // One run over the selection at a time; the pane shows it running.
         guard !importSelection.isRunning else { return }
-        // A command that writes drafts takes its turns among the folders'
-        // writes after other work, so it is recorded at the press, for an
-        // import pressed meanwhile to wait for it.
-        let draftCommand: KeyedSerialCommands<Data>.ExpectedCommand? =
-            switch offer.action {
-            case .resetToFileMetadata, .clearMetadata:
-                importer.draftWrites.expect(
-                    over: offer.rowKey.map { [$0] } ?? importSelection.keys
-                )
-            case .import, .identify, .cancelIdentification, .cancelImport,
-                .retryIdentification, .combine, .separate, .skip, .restore,
-                .revealFolder:
-                nil
-            }
+        let draftCommand = expectedDraftCommand(for: offer)
         let taskKey = ImportTaskKey.selectionAction
         candidateMutationTasks[taskKey]?.cancel()
         candidateMutationTasks[taskKey] = UnansweredCommand.task(
@@ -91,6 +78,24 @@ extension MacImportWindow {
                     _ = await run()
                 }
             }
+        }
+    }
+
+    /// Records a command of `offer` that writes drafts, at the press: it takes
+    /// its turns among the folders' writes after other work, and an import
+    /// pressed meanwhile waits for it.
+    private func expectedDraftCommand(
+        for offer: ImportCandidateActionOffer
+    ) -> KeyedSerialCommands<Data>.ExpectedCommand? {
+        switch offer.action {
+        case .resetToFileMetadata, .clearMetadata:
+            importer.draftWrites.expect(
+                over: offer.rowKey.map { [$0] } ?? importSelection.keys
+            )
+        case .import, .identify, .cancelIdentification, .cancelImport,
+            .retryIdentification, .combine, .separate, .skip, .restore,
+            .revealFolder:
+            nil
         }
     }
 

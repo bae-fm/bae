@@ -5,6 +5,9 @@
     import Foundation
 
     #if os(macOS)
+        // One override for each call of the bridge's import list object that
+        // the tests use.
+        // swiftlint:disable type_body_length
         /// The import tab's list and the answers set by its test.
         public final class FakeImportList: ImportList, @unchecked Sendable {
             private let line: OwedAnswers
@@ -339,6 +342,7 @@
                 }
             }
         }
+        // swiftlint:enable type_body_length
 
         extension FakeImportList {
             public typealias RangeKeysAnswer =

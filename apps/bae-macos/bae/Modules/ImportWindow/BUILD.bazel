@@ -38,6 +38,7 @@ bae_swift_library(
         "MacImportWindow.swift",
         "MacImportWindow+BulkImport.swift",
         "MacImportWindow+Combination.swift",
+        "MacImportWindow+CommitEditing.swift",
         "MacImportWindow+Confirm.swift",
         "MacImportWindow+Layout.swift",
         "MacImportWindow+MainPane.swift",

@@ -124,15 +124,19 @@ extension ImportPaneLookupTests {
         _ command: ListAction
     ) async throws {
         var start: AccessibilityTree.Node?
+        func findImport(in run: HarnessWindow) throws {
+            start = try run.control("Import")
+        }
+        // The press reaches the app in the turn that confirms the command,
+        // before the command reaches core.
+        func pressImport(in run: HarnessWindow) throws {
+            try HostedInput.press(try #require(start), in: run.window)
+        }
         try await Self.withListAction(
             command,
             refusing: false,
-            atConfirm: { run in
-                // The press reaches the app in the turn that confirms the
-                // command, before the command reaches core.
-                try HostedInput.press(try #require(start), in: run.window)
-            },
-            beforeCommand: { run in start = try run.control("Import") }
+            atConfirm: pressImport,
+            beforeCommand: findImport
         ) { run in
             #expect(run.calls("import.startImport").isEmpty)
             #expect(run.app.line.handOnHeld(call: Self.listActionCall))

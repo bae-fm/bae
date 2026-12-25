@@ -65,14 +65,7 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 // Back to the first folder's pane, where the person makes
                 // another change while the selection's Import waits.
-                try HostedInput.click(
-                    row: 1,
-                    in: table,
-                    modifiers: .command
-                )
-                try await run.settled("the first folder's pane to show") {
-                    (try? run.control("Audio file", as: .popUpButton)) != nil
-                }
+                try await Self.showFirstFolderAlone(of: table, in: run)
                 try await later.press(in: run)
                 try await run.settled()
                 #expect(run.app.line.handOnHeld(call: first.call))
@@ -434,6 +427,17 @@ extension ImportPaneLookupTests {
             table.selectedRowIndexes == [0, 1]
         }
         return table
+    }
+
+    /// From a selection of both rows, shows the fixture folder's pane again.
+    private static func showFirstFolderAlone(
+        of table: NSTableView,
+        in run: HarnessWindow
+    ) async throws {
+        try HostedInput.click(row: 1, in: table, modifiers: .command)
+        try await run.settled("the first folder's pane to show") {
+            (try? run.control("Audio file", as: .popUpButton)) != nil
+        }
     }
 
     /// The list's answer with the fixture's folder and the second one, both
