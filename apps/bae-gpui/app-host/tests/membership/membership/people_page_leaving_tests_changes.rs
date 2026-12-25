@@ -10,7 +10,7 @@ use gpui::TestAppContext;
 
 use super::{
     leaving_a_step,
-    settings_people::{refusal, SettingsPeople, BEN_ROW},
+    settings_people::{refusal, SettingsPeople, BEN_ROW, REFUSAL_LINE},
     Page,
 };
 
@@ -29,8 +29,11 @@ async fn confirming_a_cut_off_goes_on_after_the_pane_closes(_cx: &mut TestAppCon
     page.app.host.line.hold("confirm_device_cut_off");
     page.window.click("alert-answer-0");
     page.app.cx.run_until_parked();
+    assert!(page.window.visual.debug_bounds("alert").is_none());
     page.window.click("settings-back");
     page.app.cx.run_until_parked();
+    let texts = page.texts();
+    assert!(!texts.contains(&"Your devices".to_string()), "{texts:?}");
 
     page.app.take_work();
     page.app.host.line.release("confirm_device_cut_off");
@@ -56,8 +59,11 @@ async fn removing_a_device_asks_after_the_pane_closes(_cx: &mut TestAppContext) 
     page.app.host.line.hold("remove_device");
     page.window.click("alert-answer-0");
     page.app.cx.run_until_parked();
+    assert!(page.window.visual.debug_bounds("alert").is_none());
     page.window.click("settings-back");
     page.app.cx.run_until_parked();
+    let texts = page.texts();
+    assert!(!texts.contains(&"Your devices".to_string()), "{texts:?}");
 
     page.app.take_work();
     page.app.host.line.release("remove_device");
@@ -132,6 +138,8 @@ async fn changing_a_role_goes_on_after_the_pane_closes(_cx: &mut TestAppContext)
 
     settings.read_aloud();
     settings.window.accessible_node("AlertDialog", "Role change failed");
+    let message = settings.window.alert_message().expect("the failure shows in an alert");
+    assert!(message.contains(REFUSAL_LINE), "{message}");
     settings.finish();
 }
 
@@ -193,7 +201,7 @@ async fn picture_changes_keep_their_order(_cx: &mut TestAppContext) {
 async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) {
     let mut host = FakeBridgeHost::with_library(people::library());
     host.libraries.push(Arc::new(FakeLibrary::new("library-2")));
-    let mut settings = SettingsPeople::open_on(host).await;
+    let mut settings = SettingsPeople::open_following(host).await;
     settings.click(BEN_ROW);
     settings.members().replies.lock().unwrap().write = Err(refusal());
     settings.app.host.line.hold("set_member_role");
@@ -218,10 +226,11 @@ async fn a_role_change_failing_during_the_close_shows(_cx: &mut TestAppContext) 
 
     assert_eq!(settings.calls("set_member_role"), [format!("{}, Admin", people::BEN)]);
     let texts = settings.texts();
-    let line = "Something went wrong with your settings.";
-    assert!(texts.contains(&line.to_string()), "{texts:?}");
+    assert!(texts.contains(&REFUSAL_LINE.to_string()), "{texts:?}");
     settings.app.host.line.release("subscribe_members_view.cancel");
     settings.settle();
     assert_eq!(settings.calls("close_library").len(), 1);
+    settings.read_aloud();
+    settings.window.accessible_node("AlertDialog", "Role change failed");
     settings.finish();
 }

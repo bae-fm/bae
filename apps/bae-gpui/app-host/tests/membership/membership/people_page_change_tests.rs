@@ -63,6 +63,8 @@ async fn a_failed_rename_keeps_the_name_for_a_second_try(_cx: &mut TestAppContex
 #[gpui::test]
 async fn everyone_shares_the_plays(_cx: &mut TestAppContext) {
     let mut settings = SettingsPeople::open(people::library()).await;
+    let texts = settings.texts();
+    assert!(texts.contains(&"Only me".to_string()), "{texts:?}");
     settings.click("you-history");
     settings.window.shortcut("down");
     settings.settle();
@@ -253,12 +255,16 @@ async fn dismiss_acknowledges_the_change(_cx: &mut TestAppContext) {
     let changes = BridgeAdminChanges { changes: vec![change], any: true };
     settings.members().publish_admin_changes(BridgeAdminChangePlace::Members, changes);
     settings.settle();
+    let texts = settings.texts();
+    assert!(texts.contains(&"Changes from this computer".to_string()), "{texts:?}");
 
     let budget = WorkBudget::discrete("dismiss_acknowledges_the_change")
         .allow_draws(5, "the press, the release, Dismiss off, the answer and the change leaving");
     settings.interaction(budget, |window| window.click("admin-change-dismiss-12"));
 
     assert_eq!(settings.calls("acknowledge_admin_change"), ["12"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&"Changes from this computer".to_string()), "{texts:?}");
     settings.finish();
 }
 
@@ -275,6 +281,7 @@ async fn dismiss_takes_the_refused_invite_out(_cx: &mut TestAppContext) {
     settings.members().publish_invites(vec![BridgeInviteEntry::Refused { refused }]);
     settings.settle();
     let texts = settings.texts();
+    assert!(texts.contains(&"dan@example.com".to_string()), "{texts:?}");
     assert!(texts.iter().any(|text| text.starts_with("Could not invite: ")), "{texts:?}");
 
     let budget = WorkBudget::discrete("dismiss_takes_the_refused_invite_out")
@@ -284,6 +291,7 @@ async fn dismiss_takes_the_refused_invite_out(_cx: &mut TestAppContext) {
     assert_eq!(settings.calls("dismiss_refused_invite"), ["7"]);
     let texts = settings.texts();
     assert!(!texts.contains(&"dan@example.com".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Dismiss".to_string()), "{texts:?}");
     settings.finish();
 }
 

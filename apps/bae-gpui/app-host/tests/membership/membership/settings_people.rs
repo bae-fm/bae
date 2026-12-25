@@ -2,6 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use bae_gpui::RootView;
 use bae_gpui_app_host::pictures::png;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgePictureFit};
@@ -21,6 +22,9 @@ pub(super) fn refusal() -> BridgeError {
     BridgeError::Diagnostic { category: BridgeErrorCategory::Config, detail: "Test refusal".into() }
 }
 
+/// What the app says of [`refusal`].
+pub(super) const REFUSAL_LINE: &str = "Something went wrong with your settings.";
+
 /// The household's library, which answers the picture that Ana, who has none, then picks.
 pub(super) fn library_taking_a_picture() -> FakeLibrary {
     let library = people::library();
@@ -36,22 +40,17 @@ pub(super) struct SettingsPeople {
     pub(super) window: HarnessWindow,
     /// The answer that the open image picker waits for, none while no picker is open.
     picker: Rc<RefCell<Option<PictureAnswer>>>,
-    /// This computer's preferences.
-    _preferences: tempfile::TempDir,
+    /// This computer's preferences, where the test made their folder.
+    _preferences: Option<tempfile::TempDir>,
 }
 
 impl SettingsPeople {
-    pub(super) async fn open(library: FakeLibrary) -> Self {
-        Self::open_on(FakeBridgeHost::with_library(library)).await
-    }
-
-    /// [`Self::open`] on the computer `host`.
     #[expect(
         clippy::disallowed_methods,
         reason = "the test supplies its own temporary device preferences"
     )]
-    pub(super) async fn open_on(host: FakeBridgeHost) -> Self {
-        let mut app = FakeApp::open(host).await;
+    pub(super) async fn open(library: FakeLibrary) -> Self {
+        let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;
         app.settle().expect("the library opens");
         let preferences = tempfile::tempdir().expect("make the preferences folder");
         let picker = Rc::new(RefCell::new(None));
@@ -61,12 +60,25 @@ impl SettingsPeople {
             Some(Ok(()))
         });
         let window = app.open_settings_choosing(preferences.path(), choose_picture).await;
-        let mut people = Self { app, window, picker, _preferences: preferences };
-        people.window.click("settings-pane-1");
-        people.settle();
-        people.window.click("library-people");
-        people.settle();
-        people
+        Self { app, window, picker, _preferences: Some(preferences) }.on_people()
+    }
+
+    /// People and devices on the computer `host`, in the app's own Settings window, which
+    /// follows the open library and asks the system's picker for a picture.
+    pub(super) async fn open_following(host: FakeBridgeHost) -> Self {
+        let mut app = FakeApp::open(host).await;
+        app.settle().expect("the library opens");
+        let window = app.open_companion(RootView::show_settings);
+        Self { app, window, picker: Default::default(), _preferences: None }.on_people()
+    }
+
+    /// Shows People and devices.
+    fn on_people(mut self) -> Self {
+        self.window.click("settings-pane-1");
+        self.settle();
+        self.window.click("library-people");
+        self.settle();
+        self
     }
 
     /// [`Self::open`] with Ben's page open.
