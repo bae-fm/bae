@@ -473,7 +473,9 @@ extension WorkBudgets {
         // Repeats count 422 or 436.
         .artistsFromViewMenu: 436,
         .shuffleLibraryFromMenu: 14,
-        .movePlaylistEntry: 21,
+        // The insert line and the dragged copy are in two overlays of the
+        // list, which answer them as the line shows and goes.
+        .movePlaylistEntry: 24,
         .selectQueueTab: 55,
         .resumeFromQueueCard: 0,
         .pauseFromQueueCard: 0,

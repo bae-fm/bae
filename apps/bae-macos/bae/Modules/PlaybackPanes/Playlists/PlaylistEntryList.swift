@@ -122,13 +122,15 @@ struct PlaylistEntryList: View {
                 bugReporter: bugReports
             )
         )
+        // Each in its own overlay: two views of one overlay share a stack that
+        // centers them, and the line's offset is from the list's top.
         .overlay(alignment: .topLeading) {
             insertLine(
                 reorder.lifted?.target?.edge ?? inserting?.edge
                     ?? dropping?.edge
             )
-            floatingLayer
         }
+        .overlay { floatingLayer }
         .countsLayout(countsBody)
     }
 
