@@ -36,19 +36,17 @@ public struct MacSettingsAddDevice: View {
     public var body: some View {
         MacSettingsAddDeviceContent(
             phase: pairing.phase,
-            face: pairing.face(in: store),
+            face: pairing.face,
             busy: pairing.isDeciding,
             error: pairing.decisionError,
             onApprove: {
                 pairing.decide(
-                    in: store,
                     with: sync.addDevice.approve,
                     counting: commandCount
                 )
             },
             onDecline: {
                 pairing.decide(
-                    in: store,
                     with: sync.addDevice.decline,
                     counting: commandCount
                 )
@@ -58,7 +56,7 @@ public struct MacSettingsAddDevice: View {
         .readOnAppear {
             pairing.open(sync: sync, store: store, counting: commandCount)
         }
-        .onChange(of: pairing.face(in: store)) { _, face in
+        .onChange(of: pairing.face) { _, face in
             if face == .declined { onDismiss() }
         }
         .countsLayout(countsBody)

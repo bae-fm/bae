@@ -22,12 +22,20 @@ struct AddDevicePairingTests {
         code: "PAIR 1234 5678",
         qrText: "PAIR-1234-5678"
     )
+    /// The pairing of a second window.
+    private static let other = BridgeAddDevice(
+        id: "6f1f0ab0-0000-4000-8000-000000000002",
+        code: "PAIR 8765 4321",
+        qrText: "PAIR-8765-4321"
+    )
 
     /// The calls of a pairing that starts as `adding` and records each
     /// pairing it ends in `ended`.
-    private static func sync(ended: CallLog<String> = CallLog()) -> Sync {
-        let adding = adding
-        return Sync(
+    private static func sync(
+        starting adding: BridgeAddDevice = adding,
+        ended: CallLog<String> = CallLog()
+    ) -> Sync {
+        Sync(
             addDevice: AddDeviceCalls(
                 start: { adding },
                 end: { ended.record($0) }
@@ -47,7 +55,7 @@ struct AddDevicePairingTests {
         #expect(pairing.isStarting)
 
         try await Wait.until { pairing.started?.id == Self.adding.id }
-        #expect(pairing.face(in: store) == .code)
+        #expect(pairing.face == .code)
         pairing.close()
     }
 
@@ -62,16 +70,15 @@ struct AddDevicePairingTests {
         )
         pairing.open(sync: Self.sync(), store: store, counting: nil)
 
-        try await Wait.until { handle.statuses != nil }
         // It follows the pairing its code came with.
-        #expect(handle.pairing == Self.adding.id)
-        let statuses = try #require(handle.statuses)
+        try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
+        let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { store.addDeviceStatus?.face == .code }
+        try await Wait.until { pairing.status?.face == .code }
 
         statuses.deliver(.ended(end: .added(name: "New Phone")))
         try await Wait.until {
-            pairing.face(in: store) == .added(name: "New Phone")
+            pairing.face == .added(name: "New Phone")
         }
 
         // Closing it ends the subscription.
@@ -94,10 +101,10 @@ struct AddDevicePairingTests {
         let ended = CallLog<String>()
         pairing.open(sync: Self.sync(ended: ended), store: store, counting: nil)
 
-        try await Wait.until { handle.statuses != nil }
-        let statuses = try #require(handle.statuses)
+        try await Wait.until { handle.statuses(of: Self.adding.id) != nil }
+        let statuses = try #require(handle.statuses(of: Self.adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { store.addDeviceStatus?.face == .code }
+        try await Wait.until { pairing.status?.face == .code }
 
         pairing.close()
         try await Wait.until { !ended.all.isEmpty }
@@ -106,7 +113,7 @@ struct AddDevicePairingTests {
         // the read stopped before the end call.
         statuses.deliver(.forgotten)
         try await Wait.until { handle.cancelled }
-        #expect(store.addDeviceStatus?.face == .code)
+        #expect(pairing.status?.face == .code)
     }
 
     @Test("closing while the code is made ends the pairing and stays closed")
@@ -234,18 +241,32 @@ struct AddDevicePairingTests {
 
     /// A pairing whose first status the store has taken.
     private static func following() async throws -> Following {
-        let pairing = AddDevicePairing()
         let handle = PairingHandle()
         let store = MembershipStore(
             handle: handle,
             unanswered: nil,
             bugReporter: RecordingBugReporter()
         )
-        pairing.open(sync: sync(), store: store, counting: nil)
-        try await Wait.until { handle.statuses != nil }
-        let statuses = try #require(handle.statuses)
+        return try await following(adding, handle: handle, store: store)
+    }
+
+    /// A pairing that starts as `adding` in `store`, whose first status the
+    /// store has taken.
+    private static func following(
+        _ adding: BridgeAddDevice,
+        handle: PairingHandle,
+        store: MembershipStore
+    ) async throws -> Following {
+        let pairing = AddDevicePairing()
+        pairing.open(
+            sync: sync(starting: adding),
+            store: store,
+            counting: nil
+        )
+        try await Wait.until { handle.statuses(of: adding.id) != nil }
+        let statuses = try #require(handle.statuses(of: adding.id))
         try await handle.handOnFirstStatus()
-        try await Wait.until { store.addDeviceStatus != nil }
+        try await Wait.until { pairing.status != nil }
         return Following(
             handle: handle,
             pairing: pairing,
@@ -254,15 +275,30 @@ struct AddDevicePairingTests {
         )
     }
 
-    private static func request() -> BridgeAddDeviceStatus {
-        .waiting(
-            request: FakeAddDeviceRequest(
-                BridgeAddDeviceRequestInfo(
-                    deviceName: "Tablet",
-                    confirmation: "041 778"
-                )
-            )
+    private static let tablet = BridgeAddDeviceRequestInfo(
+        deviceName: "Tablet",
+        confirmation: "041 778"
+    )
+    private static let laptop = BridgeAddDeviceRequestInfo(
+        deviceName: "Laptop",
+        confirmation: "302 915"
+    )
+
+    private static func request(
+        _ info: BridgeAddDeviceRequestInfo = tablet
+    ) -> BridgeAddDeviceStatus {
+        .waiting(request: FakeAddDeviceRequest(info))
+    }
+
+    /// Two pairings that one store follows, as each of the Mac's windows has.
+    private static func followingTwo() async throws -> (Following, Following) {
+        let first = try await following()
+        let second = try await following(
+            other,
+            handle: first.handle,
+            store: first.store
         )
+        return (first, second)
     }
 }
 
@@ -276,7 +312,7 @@ extension AddDevicePairingTests {
         statuses.fail(Self.failure)
 
         let unreadable = try Self.unreadable()
-        try await Wait.until { pairing.face(in: store) == unreadable }
+        try await Wait.until { pairing.face == unreadable }
         // The page behind the sheet shows no failure of the pairing.
         #expect(store.error == nil)
         pairing.close()
@@ -285,17 +321,17 @@ extension AddDevicePairingTests {
     @Test("a closed Add device keeps what its sheet showed as it goes away")
     func closedKeepsWhatItShowed() async throws {
         let following = try await Self.following()
-        let (pairing, store) = (following.pairing, following.store)
+        let pairing = following.pairing
         following.statuses.fail(Self.failure)
         let unreadable = try Self.unreadable()
-        try await Wait.until { pairing.face(in: store) == unreadable }
+        try await Wait.until { pairing.face == unreadable }
 
         pairing.close()
 
         #expect(!pairing.isOpen)
-        #expect(pairing.face(in: store) == unreadable)
+        #expect(pairing.face == unreadable)
         try await Wait.until { following.handle.cancelled }
-        #expect(pairing.face(in: store) == unreadable)
+        #expect(pairing.face == unreadable)
     }
 
     @Test(
@@ -303,19 +339,19 @@ extension AddDevicePairingTests {
     )
     func failedReadTakesTheRequestsPlace() async throws {
         let following = try await Self.following()
-        let (pairing, store) = (following.pairing, following.store)
+        let pairing = following.pairing
         let statuses = following.statuses
         let request = Self.request()
         statuses.deliver(request)
-        try await Wait.until { pairing.face(in: store).isRequest }
+        try await Wait.until { pairing.face.isRequest }
 
         statuses.fail(Self.failure)
         let unreadable = try Self.unreadable()
-        try await Wait.until { pairing.face(in: store) == unreadable }
+        try await Wait.until { pairing.face == unreadable }
 
         statuses.deliver(request)
         try await Wait.until {
-            pairing.face(in: store)
+            pairing.face
                 == .request(deviceName: "Tablet", confirmation: "041 778")
         }
         pairing.close()
@@ -326,27 +362,66 @@ extension AddDevicePairingTests {
     )
     func failedReadTakesTheAddingStepsPlace() async throws {
         let following = try await Self.following()
-        let (pairing, store) = (following.pairing, following.store)
+        let pairing = following.pairing
         let statuses = following.statuses
         statuses.deliver(.approved(deviceName: "Tablet"))
         try await Wait.until {
-            pairing.face(in: store) == .adding(name: "Tablet")
+            pairing.face == .adding(name: "Tablet")
         }
 
         statuses.fail(Self.failure)
         let unreadable = try Self.unreadable()
-        try await Wait.until { pairing.face(in: store) == unreadable }
+        try await Wait.until { pairing.face == unreadable }
 
         statuses.deliver(.ended(end: .added(name: "Tablet")))
         try await Wait.until {
-            pairing.face(in: store) == .added(name: "Tablet")
+            pairing.face == .added(name: "Tablet")
         }
 
         // The last step stays through a failed read.
         statuses.fail(Self.failure)
         try await following.handle.readerTookEachAnswer()
-        #expect(pairing.face(in: store) == .added(name: "Tablet"))
+        #expect(pairing.face == .added(name: "Tablet"))
         pairing.close()
+    }
+
+    @Test("a request to one pairing leaves another's code showing")
+    func requestShowsInItsOwnPairing() async throws {
+        let (first, second) = try await Self.followingTwo()
+
+        first.statuses.deliver(Self.request())
+        try await Wait.until {
+            first.pairing.face.isRequest
+        }
+
+        #expect(second.pairing.face == .code)
+        first.pairing.close()
+        second.pairing.close()
+    }
+
+    @Test("Add answers the request of its own pairing")
+    func addAnswersItsOwnRequest() async throws {
+        let (first, second) = try await Self.followingTwo()
+        first.statuses.deliver(Self.request(Self.tablet))
+        try await Wait.until {
+            first.pairing.face.isRequest
+        }
+        second.statuses.deliver(Self.request(Self.laptop))
+        try await Wait.until {
+            second.pairing.face
+                == .request(deviceName: "Laptop", confirmation: "302 915")
+        }
+
+        let approved = CallLog<BridgeAddDeviceRequestInfo>()
+        first.pairing.decide(
+            with: { approved.record($0.info()) },
+            counting: nil
+        )
+
+        try await Wait.until { !approved.all.isEmpty }
+        #expect(approved.all == [Self.tablet])
+        first.pairing.close()
+        second.pairing.close()
     }
 
     @Test("a read of the status that can't start shows why")
@@ -360,7 +435,7 @@ extension AddDevicePairingTests {
         pairing.open(sync: Self.sync(), store: store, counting: nil)
 
         let unreadable = try Self.unreadable()
-        try await Wait.until { pairing.face(in: store) == unreadable }
+        try await Wait.until { pairing.face == unreadable }
         #expect(store.error == nil)
         pairing.close()
     }
@@ -392,19 +467,19 @@ extension AddDevicePairing {
     }
 }
 
-/// A handle-less `AppHandle` whose settings keep the pairing followed and the
-/// fake read they handed out, so a test delivers what the live read would, and
-/// says when the read ends.
+/// A handle-less `AppHandle` whose settings keep the fake read they handed out
+/// for each pairing followed, so a test delivers what the live read would, and
+/// says when the reads end.
 private final class PairingHandle: AppHandle, @unchecked Sendable {
     private let pairingSettings: PairingSettings
-    var pairing: String? { pairingSettings.followed.value?.pairing }
-    var statuses: PullQueue<BridgeAddDeviceStatus>? {
-        pairingSettings.followed.value?.read.values
+    func statuses(of pairing: String) -> PullQueue<BridgeAddDeviceStatus>? {
+        pairingSettings.followed.value[pairing]?.values
     }
-    /// Whether the read of the pairing's status, once made, has ended. The
+    /// Whether each read of a pairing's status, once made, has ended. The
     /// count of waiting readers is what a wait observes.
     var cancelled: Bool {
-        statuses != nil && pairingSettings.line.readersWaiting == 0
+        !pairingSettings.followed.value.isEmpty
+            && pairingSettings.line.readersWaiting == 0
             && pairingSettings.line.openReads.isEmpty
     }
 
@@ -440,8 +515,7 @@ private final class PairingHandle: AppHandle, @unchecked Sendable {
 
 private final class PairingSettings: BridgeSettings, @unchecked Sendable {
     let line = OwedAnswers()
-    let followed =
-        Recorded<(pairing: String, read: FakeAddDeviceStatus)?>(nil)
+    let followed = Recorded<[String: FakeAddDeviceStatus]>([:])
     private let followFailure: BridgeError?
 
     init(followFailure: BridgeError?) {
@@ -458,7 +532,7 @@ private final class PairingSettings: BridgeSettings, @unchecked Sendable {
     ) throws -> AddDeviceStatusSubscription {
         if let followFailure { throw followFailure }
         let read = FakeAddDeviceStatus(line: line, pairing: pairing)
-        followed.change { $0 = (pairing, read) }
+        followed.change { $0[pairing] = read }
         return read
     }
 }

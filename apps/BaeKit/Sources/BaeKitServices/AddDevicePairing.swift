@@ -9,8 +9,9 @@ private let logger = Logger.bae("AddDevicePairing")
 
 /// Adding another of the person's devices, from Add device to its close:
 /// the pairing it starts, and the decision on a new device's request. The
-/// view that offers Add device has it, on the iPhone so that the pairing
-/// continues while its request shows as an alert in place of the sheet.
+/// view that offers Add device has one of its own, with the status of its
+/// pairing, on the iPhone so that the pairing continues while its request
+/// shows as an alert in place of the sheet.
 /// Closing it, however it closes, ends the pairing, and what it showed
 /// stays until the next open, so its sheet keeps it as it slides away.
 @MainActor
@@ -50,6 +51,14 @@ public final class AddDevicePairing {
     /// alert.
     public private(set) var isOpen = false
     public private(set) var phase = Phase.starting
+    /// Where the started pairing is, nil until it reports. A view reads
+    /// `face`, so it runs again only when what it shows changes.
+    public private(set) var status: BridgeAddDeviceStatus?
+    /// Why the last read of that status failed, nil when it answered.
+    @ObservationIgnored
+    private var readFailure: DisplayError?
+    /// What that status and that failure show.
+    private var reportedFace = AddDeviceFace.code
     /// Beside the phase, so a view that reads the phase does not run again
     /// as an answer starts or ends. `isDeciding` and `decisionError` are what
     /// views observe, and `move(to:)` tells each only when it changes.
@@ -91,6 +100,29 @@ public final class AddDevicePairing {
         }
     }
 
+    /// What Add device shows of the pairing: its code until the pairing has
+    /// started and reports.
+    public var face: AddDeviceFace {
+        guard case .started = phase else { return .code }
+        return reportedFace
+    }
+
+    private func report(_ status: BridgeAddDeviceStatus?) {
+        self.status = status
+        readFailure = nil
+        updateFace()
+    }
+
+    private func reportReadFailure(_ failure: DisplayError) {
+        readFailure = failure
+        updateFace()
+    }
+
+    private func updateFace() {
+        let face = AddDeviceFace(status: status, readFailure: readFailure)
+        if face != reportedFace { reportedFace = face }
+    }
+
     /// Start a pairing and follow it in `store` until the person closes Add
     /// device, then end it. The start counts in `commandCount` from now, and
     /// the end from the close.
@@ -129,12 +161,16 @@ public final class AddDevicePairing {
                 return
             }
             phase = .started(adding)
+            // The status of an earlier pairing goes.
+            report(nil)
             // While the sheet follows the pairing, nothing counts.
             starting = nil
             await store.followAddDevice(
                 adding.id,
                 endingWith: sync.addDevice.end,
-                counting: commandCount
+                counting: commandCount,
+                onStatus: { self.report($0) },
+                onReadFailure: { self.reportReadFailure($0) }
             )
         }
     }
@@ -181,16 +217,15 @@ public final class AddDevicePairing {
 
     /// The sheet went away: close Add device, unless the sheet went to make
     /// way for a request's alert.
-    public func sheetDismissed(in store: MembershipStore) {
-        if !face(in: store).isRequest { close() }
+    public func sheetDismissed() {
+        if !face.isRequest { close() }
     }
 
-    /// Add or decline the request whose status `store` follows, with
+    /// Add or decline the request that the pairing's status shows, with
     /// `decide`, counting the call in `commandCount`. A request the status no
     /// longer shows has gone, and a request with a decision running has one,
     /// so neither takes another.
     public func decide(
-        in store: MembershipStore,
         with decide:
             @escaping @Sendable (BridgeAddDeviceRequest) async throws -> Void,
         counting commandCount: UnansweredCount?
@@ -203,10 +238,10 @@ public final class AddDevicePairing {
             logger.debug("A decision on the request already runs")
             return
         }
-        guard case .waiting(let request?) = store.addDeviceStatus else {
-            let status = String(describing: store.addDeviceStatus)
+        guard case .waiting(let request?) = status else {
+            let described = String(describing: status)
             logger.warning(
-                "No request to decide on; the pairing's status is \(status)"
+                "No request to decide on; the pairing's status is \(described)"
             )
             return
         }
@@ -231,19 +266,72 @@ public final class AddDevicePairing {
         }
         move(to: .running(task))
     }
-
-    /// What Add device shows of the pairing whose status `store` follows:
-    /// its code until the pairing has started and reports.
-    public func face(in store: MembershipStore) -> AddDeviceFace {
-        guard case .started = phase else { return .code }
-        return store.addDeviceFace
-    }
 }
 
-extension AddDeviceFace {
+/// What Add Device's sheet shows of a pairing's status, as plain values.
+public enum AddDeviceFace: Equatable, Sendable {
+    /// The code to scan or type: no request has come.
+    case code
+    /// A new device asks to be added, showing `confirmation`.
+    case request(deviceName: String, confirmation: String)
+    /// The approved device is on its way in.
+    case adding(name: String)
+    /// The device is in.
+    case added(name: String)
+    /// The person declined the request: the sheet closes.
+    case declined
+    /// The code's time passed with no device added: the sheet says so.
+    case expired
+    /// coven refused the request, so no device was added: the sheet says so.
+    case refused
+    /// coven no longer holds the pairing: the sheet says its code has ended,
+    /// as for an expired one.
+    case forgotten
+    /// The pairing's status can't be read, so the sheet can't follow it: it
+    /// says why, until a read of the status answers.
+    case unreadable(DisplayError)
+
+    /// What the sheet shows for the last `status` a read gave, nil before the
+    /// first, and for `readFailure`, why the read since then failed. The
+    /// failure takes the place of each step a later status can move on from.
+    init(status: BridgeAddDeviceStatus?, readFailure: DisplayError?) {
+        let face = status?.face ?? .code
+        guard let readFailure else {
+            self = face
+            return
+        }
+        switch face {
+        case .code, .request, .adding, .unreadable:
+            self = .unreadable(readFailure)
+        case .added, .declined, .expired, .refused, .forgotten:
+            self = face
+        }
+    }
+
     /// Whether a new device's request waits for the person's decision.
     public var isRequest: Bool {
         if case .request = self { return true }
         return false
+    }
+}
+
+extension BridgeAddDeviceStatus {
+    /// What the sheet shows for this status.
+    public var face: AddDeviceFace {
+        switch self {
+        case .waiting(let request?):
+            let info = request.info()
+            return .request(
+                deviceName: info.deviceName,
+                confirmation: info.confirmation
+            )
+        case .waiting(nil): return .code
+        case .approved(let name): return .adding(name: name)
+        case .ended(.added(let name)): return .added(name: name)
+        case .ended(.declined): return .declined
+        case .ended(.expired): return .expired
+        case .ended(.refused): return .refused
+        case .forgotten: return .forgotten
+        }
     }
 }

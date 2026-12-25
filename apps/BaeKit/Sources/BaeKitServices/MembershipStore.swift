@@ -46,8 +46,7 @@ public final class MembershipStore {
     private let pageAdminChanges =
         KeyedRead<BridgeAdminChangePlace, BridgeAdminChanges>()
     /// Why a read failed, until that read answers again. A failed read of a
-    /// pairing's status is `addDeviceFace`'s instead, which Add Device's
-    /// sheet shows.
+    /// pairing's status goes to the caller of `followAddDevice` instead.
     public var error: DisplayError? {
         failures.first
             ?? person.failure ?? waitingRequest.failure
@@ -62,15 +61,6 @@ public final class MembershipStore {
         case invites
     }
     private let failures = ReadFailures<Read>(logger: logger)
-    /// Where the pairing `followAddDevice` follows is, nil until it reports.
-    /// A view reads `addDeviceFace`, so it runs again only when what it
-    /// shows changes.
-    public private(set) var addDeviceStatus: BridgeAddDeviceStatus?
-    /// Why the last read of that status failed, nil when it answered.
-    private var addDeviceReadFailure: DisplayError?
-    /// What Add device shows of that status and that failure. It changes only
-    /// when what a view shows does.
-    public private(set) var addDeviceFace = AddDeviceFace.code
 
     /// Starts the membership and people subscriptions, returning what keeps
     /// each running.
@@ -222,29 +212,6 @@ public final class MembershipStore {
         failures.answered(.invites)
     }
 
-    private func addDeviceChanged(_ status: BridgeAddDeviceStatus?) {
-        addDeviceStatus = status
-        addDeviceReadFailure = nil
-        updateAddDeviceFace()
-    }
-
-    /// A read of the pairing's status failed, or could not start.
-    private func addDeviceReadFailed(_ error: any Error) {
-        log(error)
-        // A cancellation has no line to show.
-        guard let shown = DisplayError(error) else { return }
-        addDeviceReadFailure = shown
-        updateAddDeviceFace()
-    }
-
-    private func updateAddDeviceFace() {
-        let face = AddDeviceFace(
-            status: addDeviceStatus,
-            readFailure: addDeviceReadFailure
-        )
-        if face != addDeviceFace { addDeviceFace = face }
-    }
-
     private func membersChanged(_ membership: BridgeMembership) {
         selfIsAdmin = membership.selfIsAdmin
         failures.answered(.members)
@@ -262,30 +229,30 @@ public final class MembershipStore {
 
     /// Follow the pairing `pairing` until the calling task is cancelled, then
     /// stop following it and end it with `end`: Add Device's sheet runs it
-    /// while it shows the pairing's code. The store stops reading the
-    /// pairing's status before it calls `end`, so the sheet never shows the
-    /// forgotten status that coven reports after the pairing ends, and keeps
-    /// what it showed last.
+    /// while it shows the pairing's code. Each status goes to `onStatus`, and
+    /// why a read of it failed to `onReadFailure`. The store stops reading
+    /// the pairing's status before it calls `end`, so the sheet never shows
+    /// the forgotten status that coven reports after the pairing ends, and
+    /// keeps what it showed last.
     public func followAddDevice(
         _ pairing: String,
         endingWith end: @escaping @Sendable (String) async throws -> Void,
-        counting commandCount: UnansweredCount?
+        counting commandCount: UnansweredCount?,
+        onStatus: @escaping @MainActor (BridgeAddDeviceStatus) -> Void,
+        onReadFailure: @escaping @MainActor (DisplayError) -> Void
     ) async {
-        addDeviceChanged(nil)
+        // A read of the status failed, or could not start.
+        let readFailed: @MainActor (any Error) -> Void = { [weak self] error in
+            self?.log(error)
+            // A cancellation has no line to show.
+            if let shown = DisplayError(error) { onReadFailure(shown) }
+        }
         var stop: (@MainActor () -> Void)?
         do {
-            stop = try followAddDeviceStatus(
-                pairing,
-                { [weak self] status in
-                    self?.addDeviceChanged(status)
-                },
-                { [weak self] error in
-                    self?.addDeviceReadFailed(error)
-                }
-            )
+            stop = try followAddDeviceStatus(pairing, onStatus, readFailed)
         }
         catch {
-            addDeviceReadFailed(error)
+            readFailed(error)
         }
         let ending = await UnansweredCommand.atCancellation(
             counting: commandCount
@@ -603,47 +570,6 @@ extension BridgeInviteEntry {
     }
 }
 
-/// What Add Device's sheet shows of a pairing's status, as plain values.
-public enum AddDeviceFace: Equatable, Sendable {
-    /// The code to scan or type: no request has come.
-    case code
-    /// A new device asks to be added, showing `confirmation`.
-    case request(deviceName: String, confirmation: String)
-    /// The approved device is on its way in.
-    case adding(name: String)
-    /// The device is in.
-    case added(name: String)
-    /// The person declined the request: the sheet closes.
-    case declined
-    /// The code's time passed with no device added: the sheet says so.
-    case expired
-    /// coven refused the request, so no device was added: the sheet says so.
-    case refused
-    /// coven no longer holds the pairing: the sheet says its code has ended,
-    /// as for an expired one.
-    case forgotten
-    /// The pairing's status can't be read, so the sheet can't follow it: it
-    /// says why, until a read of the status answers.
-    case unreadable(DisplayError)
-
-    /// What the sheet shows for the last `status` a read gave, nil before the
-    /// first, and for `readFailure`, why the read since then failed. The
-    /// failure takes the place of each step a later status can move on from.
-    init(status: BridgeAddDeviceStatus?, readFailure: DisplayError?) {
-        let face = status?.face ?? .code
-        guard let readFailure else {
-            self = face
-            return
-        }
-        switch face {
-        case .code, .request, .adding, .unreadable:
-            self = .unreadable(readFailure)
-        case .added, .declined, .expired, .refused, .forgotten:
-            self = face
-        }
-    }
-}
-
 /// End the pairing `pairing` with `end`. Ending a pairing is a write to this
 /// device's own database that needs no storage, so a failure is a bug: the
 /// sheet has closed, and the pairing's code stays live in coven until it
@@ -661,27 +587,6 @@ private func endAddDevice(
             operation: "MembershipStore.endAddDevice",
             detail: detail
         )
-    }
-}
-
-extension BridgeAddDeviceStatus {
-    /// What the sheet shows for this status.
-    public var face: AddDeviceFace {
-        switch self {
-        case .waiting(let request?):
-            let info = request.info()
-            return .request(
-                deviceName: info.deviceName,
-                confirmation: info.confirmation
-            )
-        case .waiting(nil): return .code
-        case .approved(let name): return .adding(name: name)
-        case .ended(.added(let name)): return .added(name: name)
-        case .ended(.declined): return .declined
-        case .ended(.expired): return .expired
-        case .ended(.refused): return .refused
-        case .forgotten: return .forgotten
-        }
     }
 }
 

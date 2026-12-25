@@ -6834,9 +6834,11 @@ device on her other device for a new one, with **OK** back to Enter code on a
 Mac, Windows, Linux and Android, and to the first screen on iOS; a code already
 ended when it is entered ends the same way, before any sign-in.
 
-While her sheet shows the code it follows the pairing. A request replaces the
-code with a prompt. The prompt says "<name> wants to join" and "Add it if
-its screen shows this code:" and shows the number the new device shows. On an
+While her sheet shows the code it follows the pairing. On a Mac, a sheet that
+she opens in Settings and one that she opens from her menu each start a pairing
+of their own, and each sheet shows and answers its own pairing. A request
+replaces the code with a prompt. The prompt says "<name> wants to join" and
+"Add it if its screen shows this code:" and shows the number the new device shows. On an
 iPhone the prompt is an alert over Your devices in place of the sheet, and
 **Add** returns to the sheet. **Decline** and **Add** answer the request. Once she adds it, the sheet says
 "Adding <name>…" until the device

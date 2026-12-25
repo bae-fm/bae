@@ -18,21 +18,19 @@ extension View {
 private struct AddDeviceSheetModifier: ViewModifier {
     let pairing: AddDevicePairing
 
-    @Environment(MembershipStore.self)
-    private var store
     @Environment(Sync.self)
     private var sync
     @Environment(\.commandCount)
     private var commandCount
 
     func body(content: Content) -> some View {
-        let face = pairing.face(in: store)
+        let face = pairing.face
         content
             .environmentSheet(
                 isPresented: Binding(
                     get: { pairing.isOpen && !face.isRequest },
                     set: { shown in
-                        if !shown { pairing.sheetDismissed(in: store) }
+                        if !shown { pairing.sheetDismissed() }
                     }
                 )
             ) {
@@ -49,14 +47,12 @@ private struct AddDeviceSheetModifier: ViewModifier {
                         buttons: [
                             IosAlertButton(Text("Decline")) {
                                 pairing.decide(
-                                    in: store,
                                     with: sync.addDevice.decline,
                                     counting: commandCount
                                 )
                             },
                             IosAlertButton(Text("Add"), preferred: true) {
                                 pairing.decide(
-                                    in: store,
                                     with: sync.addDevice.approve,
                                     counting: commandCount
                                 )
@@ -87,9 +83,6 @@ struct IosSettingsAddDevice: View {
 
     let pairing: AddDevicePairing
 
-    @Environment(MembershipStore.self)
-    private var store
-
     /// The failure whose Details show.
     @State
     private var details: DisplayError?
@@ -111,7 +104,7 @@ struct IosSettingsAddDevice: View {
 
     @ViewBuilder
     private var content: some View {
-        switch pairing.face(in: store) {
+        switch pairing.face {
         case .added(let name):
             IosContentUnavailable(Text("\(name) added"))
         case .adding(let name):
