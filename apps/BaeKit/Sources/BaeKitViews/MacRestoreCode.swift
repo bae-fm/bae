@@ -81,8 +81,8 @@ public struct MacRestoreCode<Header: View>: View {
         HStack(spacing: ThemeSpace.related) {
             if shown {
                 Text(AttributedString(restoreCodeGroups: share.code))
-                    .selectableCode(share.code)
-                    // After `selectableCode`, so the text VoiceOver reads and
+                    .selectableAsOneText(share.code)
+                    // After `selectableAsOneText`, so the text VoiceOver reads and
                     // the shots measure takes the mono font too.
                     .themeText(.mono)
                     .frame(maxWidth: .infinity, alignment: .leading)

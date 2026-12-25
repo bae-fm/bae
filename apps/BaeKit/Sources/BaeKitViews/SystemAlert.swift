@@ -81,6 +81,34 @@ import BaeKit
     /// less the 20 points it keeps on each side.
     let alertAccessoryWidth: CGFloat = 220
 
+    /// The width of the views under the message in NSAlert's wide layout, with
+    /// the icon beside the words, which it gives a tall alert: its 520 points
+    /// less the icon's column and 20 on the right.
+    private let alertWideAccessoryWidth: CGFloat = 406
+
+    /// The tallest a message shows before it scrolls: fifteen and a half of
+    /// the body text's 16 point lines. The half line cut at the bottom edge
+    /// shows that the text goes on.
+    private let messageHeightLimit: CGFloat = 248
+
+    /// A message's words as the app draws them when `NSAlert` can't: in the
+    /// body text, as wide as the wide alert's column, and selectable, as the
+    /// causes are.
+    private struct AlertMessageText: View {
+        let message: String
+
+        var body: some View {
+            Text(message)
+                .themeText(.body)
+                // What macOS draws an alert's words in, the design system's
+                // on-glass; the hosted appearance's primary style is not it.
+                .foregroundStyle(Color(nsColor: .labelColor))
+                .selectableAsOneText(message)
+                .frame(width: alertWideAccessoryWidth, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// `message` with a no-break space between the last two words of each of
     /// its paragraphs. `NSAlert` wraps its message at the last word that fits
     /// and takes no line break strategy for it, so without the no-break space
@@ -103,7 +131,9 @@ import BaeKit
     /// One alert, from when it opens until it is answered or closed: macOS's
     /// alert, `NSAlert`, presented as a sheet on a window, with the app icon,
     /// the title, the message, the causes in its accessory view, the
-    /// suppression box and the buttons, as macOS draws them. The modal stack
+    /// suppression box and the buttons, as macOS draws them. `NSAlert` grows
+    /// with its message and scrolls none of it, so a message taller than
+    /// `messageHeightLimit` scrolls in the accessory view. The modal stack
     /// keeps the alert while it is up (`ModalWindows.alertsUp`), so an alert
     /// lasts when the view that raised it goes away, until something closes
     /// it.
@@ -127,8 +157,11 @@ import BaeKit
 
         private let words: MacAlertWords
         private let buttons: [MacAlertButton]
-        /// The causes' view, built while the view that raised the alert is
-        /// there to give it what that view hosts.
+        /// The message `NSAlert` draws, or nil when the accessory view scrolls
+        /// it.
+        private let informativeText: String?
+        /// The scrolling message and the causes, built while the view that
+        /// raised the alert is there to give them what that view hosts.
         private let accessory: AnyView?
         private let modals: ModalWindows
         /// What the modal stack keeps the alert under: its replacement group,
@@ -146,10 +179,10 @@ import BaeKit
         private var showAbove: (@MainActor () -> Void)?
 
         /// The alert of `words` and `buttons`, which `finish` hears is
-        /// answered. The causes draw in `appearance`, the tone and accent of
-        /// the window the alert opens on, and in the light or dark scheme of
-        /// the alert's own window, with what `hosting` installs from the view
-        /// that presents the alert (`HostedWork`).
+        /// answered. The accessory view draws in `appearance`, the tone and
+        /// accent of the window the alert opens on, and in the light or dark
+        /// scheme of the alert's own window, with what `hosting` installs from
+        /// the view that presents the alert (`HostedWork`).
         init(
             _ words: MacAlertWords,
             buttons: [MacAlertButton],
@@ -162,18 +195,43 @@ import BaeKit
             precondition(!buttons.isEmpty, "An alert needs a button")
             self.words = words
             self.buttons = buttons
-            accessory = words.details.map { details in
-                hosting(
+            let message = keepingLastWordsTogether(words.message ?? "")
+            let measured = NSHostingView(
+                rootView: AlertMessageText(message: message)
+            )
+            let scrolls = measured.fittingSize.height > messageHeightLimit
+            informativeText = scrolls ? nil : message
+            if scrolls || words.details != nil {
+                accessory = hosting(
                     AnyView(
-                        HoverErrorDetails(
-                            detail: details.copyText,
-                            excerpt: details.causes
+                        // NSAlert's own 16 points between its message and
+                        // the views under it.
+                        VStack(spacing: ThemeSpace.edge) {
+                            if scrolls {
+                                ScrollView {
+                                    AlertMessageText(message: message)
+                                }
+                                .frame(height: messageHeightLimit)
+                                .scrollIndicatorsFlash(onAppear: true)
+                            }
+                            if let details = words.details {
+                                HoverErrorDetails(
+                                    detail: details.copyText,
+                                    excerpt: details.causes
+                                )
+                            }
+                        }
+                        .frame(
+                            width: scrolls
+                                ? alertWideAccessoryWidth : alertAccessoryWidth
                         )
-                        .frame(width: alertAccessoryWidth)
                         .fixedSize(horizontal: false, vertical: true)
                         .hostedAppearance(appearance)
                     )
                 )
+            }
+            else {
+                accessory = nil
             }
             self.modals = modals
             key = group ?? UUID()
@@ -239,9 +297,7 @@ import BaeKit
             let alert = NSAlert()
             alert.icon = NSApp.applicationIconImage
             alert.messageText = words.title
-            alert.informativeText = keepingLastWordsTogether(
-                words.message ?? ""
-            )
+            alert.informativeText = informativeText ?? ""
             for button in buttons {
                 let added = alert.addButton(withTitle: button.title)
                 switch button.role {
@@ -261,6 +317,16 @@ import BaeKit
                 let host = NSHostingView(rootView: accessory)
                 host.frame.size = host.fittingSize
                 alert.accessoryView = host
+                if informativeText == nil {
+                    // NSAlert answers an accessory view wider than its narrow
+                    // column with another layout, of the view's width. So it
+                    // lays out its wide one around a narrow view, which then
+                    // takes the wide column.
+                    host.sizingOptions = []
+                    host.frame.size.width = alertAccessoryWidth
+                    alert.layout()
+                    host.frame.size.width = alertWideAccessoryWidth
+                }
             }
             return alert
         }

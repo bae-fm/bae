@@ -9873,7 +9873,9 @@ if the person had pressed Cancel or its only button, and so does the alert that
 a notice's Details opens, since the notice states the failure. VoiceOver
 announces the alert by its title, and it holds its message and buttons. An
 error's causes, with their Copy button, show under the message, and so does the
-box that stops an alert asking again.
+box that stops an alert asking again. A message taller than fifteen and a half
+lines scrolls inside the alert, and the title, the causes, the box and the
+buttons stay in place.
 On a Mac an open sheet, the document viewer and a lightbox keep the pointer,
 keyboard and VoiceOver inside them in the same way, until the person closes
 them. The keyboard shortcuts of the window under one stop answering, and the

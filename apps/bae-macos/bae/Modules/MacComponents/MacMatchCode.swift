@@ -32,8 +32,8 @@ public struct MacMatchCode: View {
             // drops the tracking of the view around it.
             Text(verbatim: code)
                 .tracking(3)
-                .selectableCode(code)
-                // After `selectableCode`, so the text VoiceOver reads and the
+                .selectableAsOneText(code)
+                // After `selectableAsOneText`, so the text VoiceOver reads and the
                 // shots measure takes the digits' font and colour too.
                 .themeText(.figure)
                 .foregroundStyle(Theme.textPrimary)

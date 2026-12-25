@@ -25,6 +25,7 @@ bae_swift_test_library(
         "SystemAlertTests+ErrorOrder.swift",
         "SystemAlertTests+Failures.swift",
         "SystemAlertTests+Keys.swift",
+        "SystemAlertTests+LongMessage.swift",
         "WindowNoticeWatchTests.swift",
         "WindowsOnTheLeasedDisplayTests.swift",
     ],
