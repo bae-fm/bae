@@ -30,6 +30,9 @@ async fn picked_artist_shows_their_page(cx: &mut TestAppContext) {
     assert_eq!(*window.built.borrow(), ["artist-2"]);
     assert_eq!(window.painted("Page of"), ["Page of artist-2"]);
     assert!(window.painted("Artists").is_empty());
+    // The person's page draws its own card, so the view gives it the whole pane beside the list.
+    let page = window.input.visual.debug_bounds("picked-page").expect("the page is painted");
+    assert_eq!(page.bottom_right(), point(px(WIDTH), px(HEIGHT)));
 }
 
 #[gpui::test]
@@ -43,18 +46,6 @@ async fn picked_composer_shows_their_page(cx: &mut TestAppContext) {
     assert_eq!(selected_composer(&window).as_deref(), Some("composer-1"));
     assert_eq!(*window.built.borrow(), ["composer-1"]);
     assert_eq!(window.painted("Page of"), ["Page of composer-1"]);
-}
-
-/// The person's page draws its own card, so the view gives it the whole pane beside the list.
-#[gpui::test]
-async fn picked_page_fills_the_pane_beside_the_list(cx: &mut TestAppContext) {
-    let mut window = PeopleWindow::open(listed(), cx).await;
-    window.show::<BridgeArtistSummary>();
-
-    window.click_within("Artist 002", pick_person_in_list("pick_artist_in_list"));
-
-    let page = window.input.visual.debug_bounds("picked-page").expect("the page is painted");
-    assert_eq!(page.bottom_right(), point(px(WIDTH), px(HEIGHT)));
 }
 
 #[gpui::test]
