@@ -20,6 +20,15 @@ extension WorkBudgets {
         }
         + [
             exceptions(
+                of: .coverSheet(.scrollPictures),
+                [
+                    (
+                        "the three tiles that come near the view start their loads, then take their pictures' shapes",
+                        ["Artwork": [.body: 6]]
+                    )
+                ]
+            ),
+            exceptions(
                 of: .coverSheet(.saveWithReturn),
                 [
                     (
@@ -34,6 +43,6 @@ extension WorkBudgets {
                         ]
                     )
                 ]
-            )
+            ),
         ]
 }

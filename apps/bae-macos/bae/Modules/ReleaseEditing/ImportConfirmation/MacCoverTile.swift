@@ -24,6 +24,12 @@ struct MacCoverTile: View {
     let onFocus: () -> Void
     let onOpenLightbox: () -> Void
 
+    /// Whether the tile has come near the view, which starts the load of its
+    /// picture. SwiftUI builds a section's tiles together, the ones far below
+    /// the view included.
+    @State
+    private var hasComeNear = false
+
     private static let ringWidth: CGFloat = 2
     /// How far outside the picture the ring's outer edge is.
     private static let ringReach = ThemeSpace.line + ringWidth
@@ -32,7 +38,7 @@ struct MacCoverTile: View {
         Button(action: onFocus) {
             PictureWidthColumn(spacing: ThemeSpace.inline) {
                 Artwork(
-                    content: picture.image,
+                    content: hasComeNear ? picture.image : nil,
                     contentMode: .fit,
                     pointSize: 2 * MacCoverTileLayout.pictureHeight,
                     cornerRadius: nil,
@@ -89,6 +95,16 @@ struct MacCoverTile: View {
                     onOpenLightbox()
                 }
         )
+        // Near is in view, or within the tile's own height above or below it.
+        .onGeometryChange(for: Bool.self) { geometry in
+            guard let visible = geometry.bounds(of: .scrollView) else {
+                return false
+            }
+            return visible.insetBy(dx: 0, dy: -geometry.size.height)
+                .intersects(CGRect(origin: .zero, size: geometry.size))
+        } action: { isNear in
+            if isNear { hasComeNear = true }
+        }
         .countsLayout(countsBody)
     }
 }

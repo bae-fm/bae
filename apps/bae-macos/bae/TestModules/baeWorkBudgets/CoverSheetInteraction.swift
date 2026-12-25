@@ -13,6 +13,8 @@ enum CoverSheetInteraction: Hashable, Sendable {
     case goRoundWithArrow
     /// A click on a step that is off does nothing.
     case clickStepThatIsOff
+    /// A scroll of the list of pictures brings more of them near the view.
+    case scrollPictures
     /// Space opens no lightbox with no picture.
     case pressSpaceWithoutPictures
     /// Space opens the lightbox on the preview's picture.

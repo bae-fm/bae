@@ -96,6 +96,8 @@ extension WorkBudgets {
         .coverSheet(.closeDuringLookup): 0,
         .coverSheet(.goRoundWithArrow): 0,
         .coverSheet(.clickStepThatIsOff): 0,
+        // A spinner answers once as the list scrolls.
+        .coverSheet(.scrollPictures): 1,
         .coverSheet(.pressSpaceWithoutPictures): 0,
         .coverSheet(.openLightboxWithSpace): 13,
         .coverSheet(.closeEmptiedLightbox): 0,

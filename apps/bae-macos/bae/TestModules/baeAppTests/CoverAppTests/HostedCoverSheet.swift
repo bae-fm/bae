@@ -155,6 +155,13 @@ struct HostedCoverSheet {
         answers.calls.all.count { $0.name == "changeCover" }
     }
 
+    /// Whether the sheet asked core for the bytes of the picture `name`.
+    func asksFor(_ name: String) -> Bool {
+        answers.calls.all.contains {
+            $0.name == "fetchReleaseImageBytes" && $0.arguments.contains(name)
+        }
+    }
+
     /// Whether the sheet shows the text `words`.
     func shows(_ words: String) throws -> Bool {
         try component.elements().contains { $0.textWords == words }

@@ -4263,7 +4263,9 @@ Could not reach Discogs.". An answer bae cannot read names the service too:
 Cover Art Archive goes by its own name there, not by MusicBrainz's. On a device with no Discogs key the lookup does not ask
 Discogs, and offers the other catalogs' pictures. When they offer none, the
 reason says that Discogs needs a key in Import settings. A scrolled list keeps the picture at its top in place
-when the window's width or a picture's arrival regroups the rows.
+when the window's width or a picture's arrival regroups the rows. On a desktop
+the sheet asks for the pictures in view and in the row above and below, and for
+the others as the person scrolls to them.
 Clicking an entry shows it in the preview; double-clicking opens the lightbox at that picture.
 On Windows and Linux, clicking the preview's picture, or pressing Space while the
 sheet's keys are on the gallery or on that picture, opens the lightbox too. The

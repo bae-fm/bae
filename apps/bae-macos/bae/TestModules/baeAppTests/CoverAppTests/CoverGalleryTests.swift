@@ -226,6 +226,42 @@ struct CoverGalleryTests {
         }
     }
 
+    @Test(
+        "A scroll loads the pictures that come near the view",
+        AppHost.foreground
+    )
+    func aScrollLoadsThePicturesNearTheView() async throws {
+        try await HostedCoverSheet.open(Self.scans) { sheet in
+            // Three tiles to a row, four rows in view: the sheet asks for the
+            // row below them, and none further down.
+            #expect(sheet.asksFor("scan-00.png"))
+            #expect(sheet.asksFor("scan-12.png"))
+            #expect(!sheet.asksFor("scan-15.png"))
+            let list = try #require(
+                sheet.host.firstDescendant(ofType: NSScrollView.self)
+            )
+
+            try await sheet.component.interact(
+                .coverSheet(.scrollPictures),
+                callNames: Array(
+                    repeating: "fetchReleaseImageBytes",
+                    count: 3
+                )
+            ) {
+                try HostedInput.sendScroll(
+                    CGSize(width: 0, height: 150),
+                    at: list.convert(
+                        NSPoint(x: list.bounds.midX, y: list.bounds.midY),
+                        to: nil
+                    ),
+                    in: sheet.window
+                )
+            }
+            #expect(sheet.asksFor("scan-15.png"))
+            #expect(!sheet.asksFor("scan-18.png"))
+        }
+    }
+
     /// Forty image files of the release, the first its saved cover.
     private static let scans = (0..<40)
         .map { place in
