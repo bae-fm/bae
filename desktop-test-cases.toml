@@ -4712,7 +4712,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::previous_track_in_the_menu_skips_back",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::restore_on_launch_in_the_menu_marks_and_saves_the_choice",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_submenu_the_pointer_opens_highlights_no_line_until_a_key",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_scroll_loads_the_pictures_near_the_view",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::flipped_resize",

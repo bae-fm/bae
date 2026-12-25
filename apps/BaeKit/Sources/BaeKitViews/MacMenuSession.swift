@@ -95,6 +95,14 @@ import BaeKitConcurrency
     /// keys.
     @MainActor
     public final class MacMenuSession {
+        /// How the person reached a line: with the pointer, or with the keys
+        /// or a screen reader. A submenu highlights its first line when it
+        /// opens from the second.
+        private enum Reach {
+            case pointer
+            case keys
+        }
+
         private static var current: MacMenuSession?
 
         /// Whether a menu is open. An open menu takes each press outside its
@@ -237,7 +245,7 @@ import BaeKitConcurrency
                     self?.hovered(row, inside: inside, level: index)
                 },
                 pick: { [weak self] row in
-                    self?.pick(row, level: index)
+                    self?.pick(row, level: index, by: .pointer)
                 }
             )
             let host = MenuHostingView(rootView: hosting(AnyView(content)))
@@ -382,7 +390,7 @@ import BaeKitConcurrency
                     )
                 )
                 element.press = { [weak self] in
-                    self?.pick(index, level: level)
+                    self?.pick(index, level: level, by: .keys)
                 }
                 element.isHighlighted = { [weak model] in
                     model?.highlighted == index
@@ -613,10 +621,13 @@ import BaeKitConcurrency
                 activate(model, level: levels.count - 1)
             case 53: close(.escape)
             case openKey:
-                if let row = model.highlighted,
-                    case .submenu = model.entries[row]
-                {
-                    openSubmenu(row, level: levels.count - 1)
+                if let row = model.highlighted {
+                    if case .submenu = model.entries[row] {
+                        openSubmenu(row, level: levels.count - 1, by: .keys)
+                    }
+                }
+                else if levels.count > 1 {
+                    highlight(model, first: true)
                 }
             case closeKey:
                 if levels.count > 1 { closeLevels(after: levels.count - 2) }
@@ -710,9 +721,15 @@ import BaeKitConcurrency
             model.highlighted = first ? indices.first : indices.last
         }
 
+        /// Picks the highlighted line, or highlights the first line of a
+        /// submenu that has none, as one the pointer opened.
         private func activate(_ model: MacMenuLevel, level: Int) {
-            guard let row = model.highlighted else { return }
-            pick(row, level: level)
+            if let row = model.highlighted {
+                pick(row, level: level, by: .keys)
+            }
+            else if level > 0 {
+                highlight(model, first: true)
+            }
         }
 
         private func typeToSelect(_ characters: String, in model: MacMenuLevel)
@@ -728,7 +745,7 @@ import BaeKitConcurrency
 
         // MARK: Picking and submenus
 
-        private func pick(_ row: Int, level: Int) {
+        private func pick(_ row: Int, level: Int, by reach: Reach) {
             guard level < levels.count else { return }
             switch levels[level].model.entries[row] {
             case .item(let item):
@@ -736,7 +753,7 @@ import BaeKitConcurrency
                 close(.picked(item.title))
                 item.action()
             case .submenu:
-                openSubmenu(row, level: level)
+                openSubmenu(row, level: level, by: reach)
             case .divider, .header, .note:
                 break
             }
@@ -762,7 +779,7 @@ import BaeKitConcurrency
                         // The pointer may have left the line during the wait.
                         guard !Task.isCancelled, model?.highlighted == row
                         else { return }
-                        self?.openSubmenu(row, level: level)
+                        self?.openSubmenu(row, level: level, by: .pointer)
                     }
                 }
             }
@@ -775,7 +792,7 @@ import BaeKitConcurrency
             levels.count > level + 1 && openSubmenuRows[level] == row
         }
 
-        private func openSubmenu(_ row: Int, level: Int) {
+        private func openSubmenu(_ row: Int, level: Int, by reach: Reach) {
             guard level < levels.count,
                 case .submenu(let submenu) = levels[level].model.entries[row]
             else { return }
@@ -800,7 +817,8 @@ import BaeKitConcurrency
             let next = makeLevel(
                 entries,
                 placement: .at(NSPoint(x: edge, y: top)),
-                highlighted: entries.firstIndex { $0.isChoosable }
+                highlighted: reach == .keys
+                    ? entries.firstIndex { $0.isChoosable } : nil
             )
             // Open on the leading side when there is no room on the
             // trailing one.

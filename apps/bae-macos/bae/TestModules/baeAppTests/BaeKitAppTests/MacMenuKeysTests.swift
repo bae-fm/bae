@@ -217,6 +217,58 @@ struct MacMenuKeysTests {
     }
 
     @Test(
+        "a submenu the pointer opens highlights no line until the arrow key or Return",
+        AppHost.foreground
+    )
+    func aSubmenuThePointerOpensHighlightsNoLineUntilAKey() async throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        let clock = ManualClock()
+        var answers: [String] = []
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                [
+                    .submenu(
+                        "More",
+                        [
+                            .item(
+                                MacMenuItem(verbatim: "Inside") {
+                                    answers.append("Inside")
+                                }
+                            )
+                        ],
+                        nil
+                    )
+                ],
+                clock: clock
+            )
+        )
+        defer { session.close(.byOpener) }
+
+        session.hovered(0, inside: true, level: 0)
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(180))
+        await session.hoverTask.latest?.value
+        try #require(OpenMenu.titles().contains("Inside"))
+        #expect(MacMenuTestWindow.highlighted() == ["More"], "after a rest")
+
+        try MacMenuTestWindow.click("More")
+        #expect(MacMenuTestWindow.highlighted() == ["More"], "after a click")
+
+        try HostedInput.dispatch(.rightArrow, in: window)
+        #expect(MacMenuTestWindow.highlighted() == ["More", "Inside"])
+
+        try MacMenuTestWindow.click("More")
+        try HostedInput.dispatch(.return, in: window)
+        #expect(MacMenuTestWindow.highlighted() == ["More", "Inside"])
+        #expect(answers.isEmpty)
+
+        try HostedInput.dispatch(.return, in: window)
+        #expect(answers == ["Inside"])
+    }
+
+    @Test(
         "closing a menu that is closed already changes nothing",
         AppHost.foreground
     )
