@@ -249,7 +249,7 @@ fn another_clips_position_is_not_shown() {
 }
 
 #[test]
-fn a_seek_past_a_previews_end_goes_to_its_end() {
+fn a_seek_past_a_previews_end_reaches_core_as_it_is() {
     let mut service = MediaControlService::default();
     let calls = OwedAnswers::default();
     let playback = FakePlayback { line: calls.clone(), ..Default::default() };
@@ -258,7 +258,7 @@ fn a_seek_past_a_previews_end_goes_to_its_end() {
     let occurrence = service.current().unwrap().occurrence;
     let past_the_end = MediaCommand::SeekToMicros(130_000_000);
     service.command(occurrence, past_the_end, &playback, &preview_audio, START);
-    assert_eq!(calls.calls(), [RecordedCall::new("preview_seek_by_ratio", "1")]);
+    assert_eq!(calls.calls(), [RecordedCall::new("preview_seek_by_ratio", "1.0833333333333333")]);
 }
 
 #[test]

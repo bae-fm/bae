@@ -411,8 +411,8 @@ extension MediaControlServiceTests {
     }
 
     /// Core holds a seek ratio to 0 to 1, so a ratio past 1 goes to the end.
-    @Test("a seek past a preview's end goes to its end")
-    func aSeekPastAPreviewsEndGoesToItsEnd() {
+    @Test("a seek past a preview's end reaches core as it is")
+    func aSeekPastAPreviewsEndReachesCoreAsItIs() {
         let infoCenter = MPNowPlayingInfoCenter.default()
         infoCenter.nowPlayingInfo = nil
         defer { infoCenter.nowPlayingInfo = nil }

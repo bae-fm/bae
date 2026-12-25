@@ -281,7 +281,7 @@ impl MediaControlService {
                 } else {
                     micros
                 };
-                let ratio = (micros as f64 / (duration as f64 * 1_000.)).clamp(0., 1.);
+                let ratio = micros as f64 / (duration as f64 * 1_000.);
                 if preview {
                     preview_audio.preview_seek_by_ratio(ratio);
                 } else {
