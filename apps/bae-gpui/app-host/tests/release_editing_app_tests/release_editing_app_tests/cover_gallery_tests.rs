@@ -386,8 +386,8 @@ async fn a_tile_describes_its_count_line(_cx: &mut TestAppContext) {
     sheet.finish();
 }
 
-/// The gallery of a folder with a front and a back picture, whose draft chose `cover`, shown on
-/// the back one.
+/// The gallery of a folder with a front and a back picture, whose draft chose `cover`, as a
+/// request that focuses no picture reads it.
 fn folder_gallery(cover: &str) -> BridgeCoverGallery {
     let pictures = ["front", "back"].map(|id| {
         let sample = file(id, id == cover).picture;
@@ -398,22 +398,13 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
             choice: sample.choice,
         }
     });
-    BridgeCoverGallery {
-        fetch: BridgeCoverFetch::Linked,
-        groups: vec![BridgeCoverGroup {
-            kind: BridgeGalleryGroupKind::ReleaseFiles,
-            count: 2,
-            pictures: pictures.to_vec(),
-        }],
-        shows_strip: true,
-        shown: Some(BridgeCoverShown {
-            picture: pictures[1].clone(),
-            group: BridgeGalleryGroupKind::ReleaseFiles,
-            position: 1,
-            total: 2,
-            neighbours: None,
-        }),
-    }
+    let groups = vec![BridgeCoverGroup {
+        kind: BridgeGalleryGroupKind::ReleaseFiles,
+        count: 2,
+        pictures: pictures.to_vec(),
+    }];
+    let shown = BridgeCoverShown::of(&groups, 2, None);
+    BridgeCoverGallery { fetch: BridgeCoverFetch::Linked, groups, shows_strip: true, shown }
 }
 
 /// A folder's cover that changes while the sheet is open moves the Cover chip to the new cover,
