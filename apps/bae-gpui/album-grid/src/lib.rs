@@ -13,7 +13,9 @@ pub use grid::{
     AlbumGridList, AlbumGridListSlot, AlbumGridLook, AlbumGridStores, AlbumTargets, GpuiAlbumGrid,
 };
 pub use heading_beside_pane::GpuiHeadingBesidePane;
-pub use library_heading::{GpuiHeadingControls, GpuiLibraryHeading, GpuiLibraryViewTitle};
+pub use library_heading::{
+    GpuiHeadingControls, GpuiHeadingControlsShape, GpuiLibraryHeading, GpuiLibraryViewTitle,
+};
 pub use place_reads::{AlbumOrder, AlbumPlaceAnswer, AlbumPlaceReads, AlbumPlaceRequest};
 
 mod tile;

@@ -1,6 +1,8 @@
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiHeadingControls, GpuiLibraryHeading, GpuiLibraryViewTitle};
+use bae_gpui_album_grid::{
+    GpuiHeadingControls, GpuiHeadingControlsShape, GpuiLibraryHeading, GpuiLibraryViewTitle,
+};
 use bae_gpui_bae_kit::text;
 use bae_gpui_bae_kit_views::{control::Control, AnchorBounds};
 use bae_gpui_components::GpuiBackButton;
@@ -71,7 +73,8 @@ fn draw(row: Row, _: &mut Window, cx: &mut App) -> AnyElement {
     };
     let controls = matches!(row, Row::Controls).then(|| GpuiHeadingControls {
         row: preview_slot("Group and sort", cx),
-        holds_checkbox: false,
+        // The stand-in's 16 point line, the 12 above and below it and its borders.
+        shape: GpuiHeadingControlsShape { height: px(42.), holds_checkbox: false },
     });
     let mut collapse = HeaderCollapse::default();
     if !matches!(row, Row::Top) {

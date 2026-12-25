@@ -5,7 +5,8 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_album_grid::{
-    AlbumGridHeading, GpuiHeadingBesidePane, GpuiHeadingControls, GpuiLibraryHeading,
+    AlbumGridHeading, GpuiHeadingBesidePane, GpuiHeadingControls, GpuiHeadingControlsShape,
+    GpuiLibraryHeading,
 };
 use bae_gpui_bae_kit::{
     strings::Strings,
@@ -22,6 +23,7 @@ use bae_gpui_services::{
     header_collapse::HeaderCollapse,
     ui_store::{LibraryBrowserMode, UiStore},
 };
+use bae_gpui_sort_pills::sort_row_height;
 use gpui::{
     div, AnyElement, AnyView, App, Context, Entity, FocusHandle, IntoElement, ParentElement,
     Render, StyleRefinement, Styled, Window,
@@ -164,8 +166,8 @@ impl GpuiLibraryHeadingContainer {
 
     /// `heading` as the albums' grid places it at its top, which draws it in each of its draws.
     pub(crate) fn over_grid(heading: &Entity<Self>, cx: &App) -> AlbumGridHeading {
-        // The albums' controls hold the Group by artist checkbox.
-        let height = |collapse| GpuiLibraryHeading::height(Some(true), collapse, cx);
+        let shape = controls_shape(LibraryBrowserMode::Albums);
+        let height = |collapse| GpuiLibraryHeading::height(Some(shape), collapse, cx);
         let collapse = heading.read(cx).albums_collapse.clone();
         let heading = heading.clone();
         AlbumGridHeading::new(
@@ -235,10 +237,7 @@ impl GpuiLibraryHeadingContainer {
                 row.child(sort_row(&slot, failures, &self.stack, theme, window, cx))
             }
         };
-        GpuiHeadingControls {
-            row: controls.into_any_element(),
-            holds_checkbox: mode == LibraryBrowserMode::Albums,
-        }
+        GpuiHeadingControls { row: controls.into_any_element(), shape: controls_shape(mode) }
     }
 
     /// The heading's row.
@@ -267,6 +266,15 @@ impl GpuiLibraryHeadingContainer {
         };
         let full_width = self.full_width;
         GpuiLibraryHeading::Titled { back, title, controls, full_width, collapse }.element(theme)
+    }
+}
+
+/// The shape of the controls of the view `mode`: the sort row, after the *Group
+/// by artist* checkbox over the albums.
+fn controls_shape(mode: LibraryBrowserMode) -> GpuiHeadingControlsShape {
+    GpuiHeadingControlsShape {
+        height: sort_row_height(),
+        holds_checkbox: mode == LibraryBrowserMode::Albums,
     }
 }
 

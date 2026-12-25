@@ -19,7 +19,7 @@ use bae_gpui_services::{
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, ElementId, Entity, InteractiveElement,
-    IntoElement, ParentElement, SharedString, Styled, Window,
+    IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
 };
 
 use crate::sort_button::SortButton;
@@ -77,6 +77,12 @@ impl<F: SortCriterionField + DisplayName> PillWords<F> {
             remove: owned(text!(strings, Localizable, "Remove sort criterion")),
         }
     }
+}
+
+/// How tall a sort pill is, and so the sort row: the space above and below its
+/// tallest part, the box of its arrow.
+pub fn sort_row_height() -> Pixels {
+    ThemeSpace::COMPACT * 2. + GpuiThemeIcon::SMALL.symbol_size()
 }
 
 impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
@@ -168,7 +174,7 @@ impl<F: SortCriterionField + DisplayName> GpuiSortPill<F> {
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .px(ThemeSpace::GROUP)
-            .py(ThemeSpace::COMPACT)
+            .h(sort_row_height())
             .rounded(ThemeRadius::CONTROL)
             .bg(theme.surfaces().control)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))

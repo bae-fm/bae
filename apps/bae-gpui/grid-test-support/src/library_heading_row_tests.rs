@@ -2,7 +2,9 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiHeadingControls, GpuiLibraryHeading, GpuiLibraryViewTitle};
+use bae_gpui_album_grid::{
+    GpuiHeadingControls, GpuiHeadingControlsShape, GpuiLibraryHeading, GpuiLibraryViewTitle,
+};
 use bae_gpui_app_host::component_window::ComponentWindow;
 use bae_gpui_bae_kit::theme::{GpuiTheme, ThemeSize, ThemeSpace};
 use bae_gpui_bae_kit_views::{control::Control, AnchorBounds};
@@ -34,7 +36,10 @@ impl Render for CollapsedHeading {
             },
             controls: Some(GpuiHeadingControls {
                 row: controls.into_any_element(),
-                holds_checkbox: false,
+                shape: GpuiHeadingControlsShape {
+                    height: ThemeSize::HIT_TARGET,
+                    holds_checkbox: false,
+                },
             }),
             full_width: true,
             collapse: Rc::new(RefCell::new(collapse)),
