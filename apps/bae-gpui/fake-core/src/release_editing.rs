@@ -145,8 +145,9 @@ impl ReleaseEditForm for FakeReleaseEditForm {
 /// The release editor's opening form and the forms a test supplies after edits.
 pub struct FakeReleaseEditing {
     line: OwedAnswers,
-    /// The release whose editor the test gave, and the form it opens on.
-    given: Option<(String, FakeReleaseEditSnapshot)>,
+    /// The release whose editor the test gave, and the form it opens on: the one the test gave,
+    /// and after a save the one the save returned.
+    given: Rc<RefCell<Option<(String, FakeReleaseEditSnapshot)>>>,
     change: Change,
     save: RefCell<Option<Save>>,
     /// The failure the next opening of the release's editor answers with.
@@ -184,7 +185,7 @@ impl FakeReleaseEditing {
     ) -> Rc<Self> {
         Rc::new(Self {
             line,
-            given,
+            given: Rc::new(RefCell::new(given)),
             change: Rc::new(change),
             save: RefCell::default(),
             open_failure: RefCell::default(),
@@ -274,7 +275,7 @@ impl ReleaseEditing for FakeReleaseEditing {
         if let Some(failure) = self.open_failure.borrow_mut().take() {
             return self.answer("open_release_edit", release, Err(failure));
         }
-        let form = match &self.given {
+        let form = match &*self.given.borrow() {
             Some((given, opening)) if *given == release => Ok(FakeReleaseEditForm {
                 line: self.line.clone(),
                 release: release.clone(),
@@ -331,7 +332,16 @@ impl ReleaseEditing for FakeReleaseEditing {
         };
         let arguments = format!("{}, {accepts_track_data_loss}", form.release);
         let line = self.line.clone();
-        Box::pin(async move { line.write("save_release_edit", &arguments, || saved).await })
+        let given = self.given.clone();
+        Box::pin(async move {
+            line.write("save_release_edit", &arguments, move || {
+                if let (Ok(saved), Some((_, opening))) = (&saved, given.borrow_mut().as_mut()) {
+                    *opening = saved.form.snapshot.as_ref().clone();
+                }
+                saved
+            })
+            .await
+        })
     }
 
     fn head(&self) -> ReleaseEditRead<FakeReleaseEditForm, Option<BridgeReleaseEditHead>> {

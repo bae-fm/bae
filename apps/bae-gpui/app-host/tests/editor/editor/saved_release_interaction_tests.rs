@@ -1,10 +1,10 @@
 //! What a person does in a saved release's editor: the sheet, its commands and its search.
 
-use std::time::Duration;
+use std::{cell::RefCell, rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    theme::ThemeSpace, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeCatalog,
-    BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
+    theme::ThemeSpace, BridgeArtistField, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot,
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeDiscogsDetail, BridgeError, BridgeErrorCategory,
     BridgeIdentifyState, BridgeReleaseRecord, BridgeSearchCards, BridgeSearchHead,
     BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus, BridgeSheetBindingOffer,
     BridgeShownIdentifyState, BridgeTrackTableRun, BridgeTypedSearchHead, BridgeValidationReason,
@@ -25,8 +25,8 @@ use super::{
     release_editor_interaction_tests_pressing::{menu_line, stepper_up},
     release_table_fixtures::{one_side, track_row},
     saved_release_stage::{
-        changed, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE,
-        SAVE,
+        changed, error_line, reason_line, saved, Fixtures, SavedEditor, ALBUM, ALERT_CANCEL,
+        ALERT_SAVE, CANCEL, RELEASE, SAVE,
     },
     sheet_caption_part::{container, offer, one_line_sheet},
 };
@@ -56,10 +56,23 @@ async fn open() -> SavedEditor {
 
 #[gpui::test]
 async fn opens_edit_release(_cx: &mut TestAppContext) {
-    let mut editor = open().await;
+    let mut credited = form();
+    credited.album_artists = field_of(&[typed("Guest One")]);
+    let mut editor = SavedEditor::open(credited, changed).await;
     assert!(editor.is_open());
     assert_eq!(editor.calls("open_release_edit"), [RELEASE]);
     assert!(editor.window.shows("album-title") && editor.window.shows(SAVE));
+    // The album's title stands under the sheet's heading.
+    let texts = editor.window.input.painted_texts();
+    let heading = texts.iter().position(|(text, _)| text == "Edit release");
+    let heading = heading.expect("the sheet has its heading");
+    let ((_, heading_at), (name, name_at)) = (&texts[heading], &texts[heading + 1]);
+    assert_eq!(name, "Harbor Songs", "{texts:?}");
+    assert!(
+        name_at.top() >= heading_at.bottom() && name_at.left() == heading_at.left(),
+        "{texts:?}"
+    );
+    assert!(editor.field_reads("Northern Sound") && editor.paints("Guest One"));
     editor.finish();
 }
 
@@ -82,12 +95,30 @@ async fn escape_closes_edit_release(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn cancels_release_edits(_cx: &mut TestAppContext) {
-    let mut editor = open().await;
+    // No track rows, so that the release's artist field is the one artist field.
+    let mut credited = saved(one_side(Vec::new()));
+    credited.album_artists =
+        field_of(&[typed("Guest One"), typed("Guest Two"), typed("Guest Three")]);
+    let mut editor = SavedEditor::open(credited, |before, edit| match edit {
+        FakeReleaseEdit::Change(change @ ReleaseFormChange::AlbumPeople(_)) => {
+            let mut after = changed(before, edit)?;
+            change_album_people(&mut after, change);
+            after.changed_parts = [ReleaseEditPart::AlbumArtists].into();
+            Ok(after)
+        }
+        _ => changed(before, edit),
+    })
+    .await;
     editor.retitle("Edited title");
     editor.leave_title();
-    editor.press_answering("Cancel", CANCEL, 1);
+    editor.press_answering("Open the artist field", "album-artist-field", 1);
+    editor.press_answering("Remove a release artist", "people-credit-2-remove", 2);
+    assert!(!editor.paints("Guest Three"));
+    editor.window.input("Close the artist field", |input| input.shortcut("escape"));
+    editor.press_answering("Cancel", CANCEL, 2);
     assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
-    assert!(editor.field_reads("Northern Sound"));
+    assert!(editor.field_reads("Northern Sound") && editor.paints("Guest Three"));
+    assert!(editor.calls("save_release_edit").is_empty());
     // Nothing differs any more, so Cancel is off.
     editor.window.input.click(CANCEL);
     editor.window.app.settle().unwrap();
@@ -136,40 +167,69 @@ async fn a_refused_save_with_permission_keeps_the_draft(_cx: &mut TestAppContext
 
 #[gpui::test]
 async fn resets_to_file_metadata(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open(form(), |before, edit| {
+    let mut editor = SavedEditor::open(linked_form(), |before, edit| {
         assert!(matches!(edit, FakeReleaseEdit::FileTags), "{edit:?}");
+        assert_eq!(before.values.album_title, "Northern Sound");
         let mut after = before.clone();
         after.values.album_title = "From the files".into();
         after.changed = true;
         Ok(after)
     })
     .await;
-    editor.run_metadata_command("menu-line-0", 1);
-    assert_eq!(editor.calls("apply_release_edit_file_tags").len(), 1);
+    editor.ask_metadata_command("menu-line-0");
+    assert!(editor.calls("apply_release_edit_file_tags").is_empty());
+    editor.accept_metadata_command(1);
+    assert_eq!(editor.calls("apply_release_edit_file_tags"), [format!("{RELEASE}, FileTags")]);
     assert!(editor.field_reads("From the files"));
+    assert!(editor.window.shows("release-editor-unlink"));
+    assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
 
 #[gpui::test]
 async fn refuses_to_reset_missing_file_metadata(_cx: &mut TestAppContext) {
+    let missing = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::Import,
+        detail: "track-1.flac is not on this device, so bae can't read its tags".into(),
+    };
+    let line = error_line(&missing);
     let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
-        let missing = BridgeError::config("The folder is gone".to_owned());
         editing.file_tags_failure.replace(Some(missing));
     })
     .await;
     editor.run_metadata_command("menu-line-0", 2);
-    assert!(editor.paints("Something went wrong") && editor.field_reads("Northern Sound"));
+    assert!(editor.paints(&line) && editor.field_reads("Northern Sound"));
+    assert_eq!(editor.calls("apply_release_edit_file_tags"), [RELEASE]);
+    assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
 
-/// A form that Clear metadata leaves without a title, which can't be saved.
+/// A form that Clear metadata leaves with its files and no metadata, so without a title it can't
+/// be saved.
 fn cleared(
     before: &FakeReleaseEditSnapshot,
     edit: &FakeReleaseEdit,
 ) -> Result<FakeReleaseEditSnapshot, BridgeError> {
     assert!(matches!(edit, FakeReleaseEdit::Clear), "{edit:?}");
+    assert_eq!(before.values.album_title, "Northern Sound");
     let mut after = before.clone();
     after.values.album_title.clear();
+    after.values.album_year.clear();
+    let pressing = &mut after.values.pressing;
+    pressing.year.clear();
+    pressing.labels.clear();
+    pressing.barcodes.clear();
+    pressing.facts.area = None;
+    pressing.facts.media.clear();
+    pressing.media_is_empty = true;
+    after.album_artists = field_of(&[]);
+    let sides = after.tracks.iter_mut().flatten();
+    for run in sides.flat_map(|side| &mut side.runs) {
+        if let BridgeTrackTableRun::Track { row } = run {
+            row.track.title.clear();
+        }
+    }
+    after.changed_parts = [ReleaseEditPart::AlbumArtists, ReleaseEditPart::Tracks].into();
     after.changed = true;
     after.invalid = Some(BridgeValidationReason::EmptyAlbumTitle);
     Ok(after)
@@ -177,39 +237,62 @@ fn cleared(
 
 #[gpui::test]
 async fn clears_metadata(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open(form(), cleared).await;
-    editor.run_metadata_command("menu-line-1", 2);
-    assert_eq!(editor.calls("clear_release_edit").len(), 1);
+    let mut credited = linked_form();
+    credited.album_artists = field_of(&[typed("Guest One")]);
+    let mut editor = SavedEditor::open(credited, cleared).await;
+    let placeholders = editor.painted("Album artist");
+    editor.ask_metadata_command("menu-line-1");
+    assert!(editor.calls("clear_release_edit").is_empty());
+    editor.accept_metadata_command(4);
+    assert_eq!(editor.calls("clear_release_edit"), [format!("{RELEASE}, Clear")]);
     assert!(!editor.field_reads("Northern Sound"));
+    assert!(editor.window.shows("release-editor-unlink"));
+    assert!(editor.paints(&reason_line(BridgeValidationReason::EmptyAlbumTitle)));
+    assert!(!editor.paints("Guest One"));
+    assert_eq!(editor.painted("Album artist"), placeholders + 1);
+    assert!(editor.paints("track-1.flac"));
+    let names = editor.window.input.painted_elements().into_iter().map(|(_, name, _)| name);
+    let names: Vec<_> = names.collect();
+    assert!(names.iter().any(|name| name == "Add medium"), "{names:?}");
+    assert!(!names.iter().any(|name| name == "Remove CD"), "{names:?}");
+    assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
 
 #[gpui::test]
 async fn refuses_to_save_cleared_metadata(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open_answering(form(), cleared, |editing| {
-        editing.answer_saves(|_, _| Err(BridgeError::config("A title is needed".to_owned())))
+    let refusal = || BridgeError::Diagnostic {
+        category: BridgeErrorCategory::InvalidEdit {
+            reason: BridgeValidationReason::EmptyAlbumTitle,
+        },
+        detail: "The album has no title.".into(),
+    };
+    let mut editor = SavedEditor::open_answering(form(), cleared, move |editing| {
+        editing.answer_saves(move |_, _| Err(refusal()))
     })
     .await;
-    editor.run_metadata_command("menu-line-1", 2);
+    editor.run_metadata_command("menu-line-1", 3);
     editor.press_answering("Save", SAVE, 1);
-    assert!(editor.is_open() && editor.paints("title"));
+    assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
+    assert!(editor.is_open() && editor.paints(&error_line(&refusal())));
     editor.finish();
 }
 
 #[gpui::test]
 async fn refuses_to_save_changed_release(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open_answering(form(), changed, |editing| {
-        editing.answer_saves(|_, _| {
-            Err(BridgeError::Diagnostic {
-                category: BridgeErrorCategory::ChangedMeanwhile,
-                detail: "release".into(),
-            })
-        })
+    let stale = || BridgeError::Diagnostic {
+        category: BridgeErrorCategory::ReleaseChangedSinceOpened,
+        detail: "The release changed after the editor opened.".into(),
+    };
+    let mut editor = SavedEditor::open_answering(form(), changed, move |editing| {
+        editing.answer_saves(move |_, _| Err(stale()))
     })
     .await;
     editor.retitle("Stale title");
     editor.press_answering("Save", SAVE, 3);
-    assert!(editor.is_open() && editor.field_reads("Stale title") && editor.paints("Save failed"));
+    assert!(editor.is_open() && editor.field_reads("Stale title"));
+    assert!(editor.paints(&error_line(&stale())));
+    assert_eq!(editor.calls("save_release_edit").len(), 1);
     editor.finish();
 }
 
@@ -423,6 +506,8 @@ async fn unlinks_records(_cx: &mut TestAppContext) {
     editor.press_answering("Unlink", "release-editor-unlink", 3);
     assert!(!editor.window.shows("release-editor-unlink"));
     assert!(editor.field_reads("Northern Sound"));
+    let unlinked = format!("{:?}", ReleaseFormChange::Unlinked);
+    assert_eq!(editor.calls("release_edit.change"), [unlinked]);
     assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
@@ -455,6 +540,8 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
     // No track rows, so that the release's artist field is the one artist field.
     let mut credited = saved(one_side(Vec::new()));
     credited.album_artists = field_of(&[typed("Guest One")]);
+    let saved_artists: Rc<RefCell<Vec<Option<BridgeArtistField>>>> = Rc::default();
+    let given = saved_artists.clone();
     let mut editor = SavedEditor::open_with(
         credited,
         Fixtures { people, ..Default::default() },
@@ -468,7 +555,12 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
             after.changed = true;
             Ok(after)
         },
-        |editing| editing.answer_saves(|form, _| Ok((ALBUM.into(), form.clone()))),
+        move |editing| {
+            editing.answer_saves(move |form, _| {
+                given.borrow_mut().push(form.album_artists.clone());
+                Ok((ALBUM.into(), form.clone()))
+            })
+        },
     )
     .await;
     editor.press_answering("Open the artist field", "album-artist-field", 1);
@@ -479,6 +571,7 @@ async fn saves_release_artist(_cx: &mut TestAppContext) {
 
     editor.press_answering("Save", SAVE, 2);
     assert_eq!(editor.calls("save_release_edit"), [format!("{RELEASE}, false")]);
+    assert_eq!(*saved_artists.borrow(), [field_of(&[typed("Guest One"), typed(added)])]);
     editor.finish();
 }
 

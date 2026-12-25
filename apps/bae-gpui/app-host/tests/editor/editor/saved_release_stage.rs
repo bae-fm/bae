@@ -5,8 +5,9 @@ use std::{rc::Rc, sync::Arc};
 pub(super) use bae_gpui_app_host::editor_fixtures::Galleries;
 use bae_gpui_app_host::{editor_fixtures::saved_release_parts, release_gallery, stage::theme};
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCandidateEditField, BridgeCoverImageSource, BridgeError,
-    BridgePictureFit, BridgeReleaseEditHead, BridgeTrackTableSide,
+    bridge_validation_reason_key, bridge_words::LocalizedFailure, theme::GpuiWindowTheme,
+    BridgeCandidateEditField, BridgeCoverImageSource, BridgeError, BridgeMessage, BridgePictureFit,
+    BridgeReleaseEditHead, BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, ReleaseEditing, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
@@ -41,6 +42,17 @@ pub(super) fn saved(sides: Vec<BridgeTrackTableSide>) -> FakeReleaseEditSnapshot
     form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
     form.tracks = Some(sides);
     form
+}
+
+/// The line that states why a form can't be saved.
+pub(super) fn reason_line(reason: BridgeValidationReason) -> String {
+    let key = bridge_validation_reason_key(reason);
+    english().message(&BridgeMessage { key, args: Vec::new() }).into_owned()
+}
+
+/// The line that states `error`.
+pub(super) fn error_line(error: &BridgeError) -> String {
+    error.localized_line(&english()).expect("a failure the editor states has a line")
 }
 
 /// What a change makes of a form that a test gives no rule for: it differs from the saved one.
@@ -322,8 +334,18 @@ impl SavedEditor {
 
     /// Pick the line `line` of the Metadata menu, then accept what it asks.
     pub(super) fn run_metadata_command(&mut self, line: &'static str, answers: usize) {
+        self.ask_metadata_command(line);
+        self.accept_metadata_command(answers);
+    }
+
+    /// Pick the line `line` of the Metadata menu, which asks before it runs.
+    pub(super) fn ask_metadata_command(&mut self, line: &'static str) {
         self.press("Open the Metadata menu", "release-editor-identify-metadata");
         self.press("Pick the command", line);
+    }
+
+    /// Accept what the picked command asks.
+    pub(super) fn accept_metadata_command(&mut self, answers: usize) {
         self.press_answering("Accept the question", ALERT_SAVE, answers);
     }
 
@@ -348,6 +370,11 @@ impl SavedEditor {
     /// Whether the window paints a line that contains `words`.
     pub(super) fn paints(&mut self, words: &str) -> bool {
         self.window.input.painted_words().iter().any(|line| line.contains(words))
+    }
+
+    /// How many lines the window paints that read `words`.
+    pub(super) fn painted(&mut self, words: &str) -> usize {
+        self.window.input.painted_words().iter().filter(|line| *line == words).count()
     }
 
     /// How many spinners a screen reader hears.

@@ -4,7 +4,8 @@ use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::LocalePreferences, text, BridgeCandidateEditField,
-    BridgeError, BridgeErrorCategory, BridgeTrackSide, BridgeTrackTableRun, BridgeTrackTableSide,
+    BridgeError, BridgeErrorCategory, BridgePressingFactEdit, BridgeTrackSide, BridgeTrackTableRun,
+    BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{
@@ -14,9 +15,9 @@ use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, TestAppContext};
+use gpui::{px, size, Modifiers, TestAppContext};
 
-use crate::test_strings::strings_in;
+use crate::{component_window::takes_clicks, test_strings::strings_in};
 
 use super::{
     album_fixtures::untitled,
@@ -24,7 +25,8 @@ use super::{
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{change_track, one_side, open_table, track_row},
     saved_release_stage::{
-        changed, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL, RELEASE, SAVE,
+        changed, reason_line, saved, SavedEditor, Shown, ALBUM, ALERT_CANCEL, ALERT_SAVE, CANCEL,
+        RELEASE, SAVE,
     },
     sheet_caption_part::{container, one_line_sheet},
 };
@@ -193,6 +195,7 @@ async fn save_asks_before_deleting_track_data(_cx: &mut TestAppContext) {
     assert_eq!(editor.window.calls("save_release_edit"), [format!("{RELEASE}, false")]);
     assert!(editor.window.shows(ALERT_SAVE) && editor.window.shows(ALERT_CANCEL));
     assert!(editor.is_open());
+    assert!(!editor.paints("Save failed"));
 
     editor.press_answering("Accept the loss", ALERT_SAVE, 2);
     assert_eq!(
@@ -308,12 +311,15 @@ async fn a_refused_track_title_says_why_when_another_is_stored(_cx: &mut TestApp
 
 #[gpui::test]
 async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
+    let titles: Rc<RefCell<Vec<String>>> = Rc::default();
+    let given = titles.clone();
     let mut editor = SavedEditor::open_in(
         Shown::Pane,
         saved(one_side(vec![track_row(1)])),
         changed,
-        |editing| {
-            editing.answer_saves(|form, _| {
+        move |editing| {
+            editing.answer_saves(move |form, _| {
+                given.borrow_mut().push(form.values.album_title.clone());
                 let mut written = form.clone();
                 written.changed = false;
                 Ok((ALBUM.into(), written))
@@ -323,6 +329,7 @@ async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
     .await;
     editor.retitle("Saved title");
     editor.press_answering("Save", SAVE, 2);
+    assert_eq!(*titles.borrow(), ["Saved title"]);
     assert!(editor.field_reads("Saved title"));
     // Nothing differs from what was saved, so Cancel is off.
     editor.press("Cancel while nothing differs", CANCEL);
@@ -332,23 +339,63 @@ async fn save_advances_the_form_cancel_returns_to(_cx: &mut TestAppContext) {
     editor.leave_title();
     editor.press_answering("Cancel", CANCEL, 1);
     assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
-    assert!(!editor.field_reads("Unsaved title"));
+    assert!(editor.field_reads("Saved title"));
+    // Nothing differs from what was saved, so Cancel is off.
+    editor.window.input.click(CANCEL);
+    editor.window.app.settle().unwrap();
+    assert_eq!(editor.calls("open_release_edit"), [RELEASE, RELEASE]);
     editor.finish();
 }
 
 #[gpui::test]
 async fn cancel_restores_saved_form(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open(saved(one_side(vec![track_row(1)])), changed).await;
+    let form = saved(one_side(vec![track_row(1)]));
+    let mut editor = SavedEditor::open(form, |before, edit| {
+        let mut after = changed(before, edit)?;
+        if let FakeReleaseEdit::Change(ReleaseFormChange::PressingFact(
+            BridgePressingFactEdit::Area { area },
+        )) = edit
+        {
+            after.values.pressing.facts.area = area.clone();
+        }
+        Ok(after)
+    })
+    .await;
     editor.retitle("Edited title");
     editor.leave_title();
+    let country = editor.window.popup_value("Country");
+    editor.press_answering("Open the country menu", "country", 1);
+    // Japan is below the menu's first screenful: typing its name brings its line into view.
+    for character in "japan".chars() {
+        editor
+            .window
+            .input("Type a country's name", |window| window.shortcut(&character.to_string()));
+    }
+    let lines = editor.window.input.painted_elements().into_iter();
+    let mut japan = lines.filter(|(_, name, _)| name == "Japan").map(|(.., bounds)| bounds);
+    let japan = japan.next_back().expect("the menu has a line for Japan").center();
+    let budget = WorkBudget::discrete("Choose Japan")
+        .allow_draws(3, "GPUI draws the press, the release and the form's answer");
+    editor.window.counted(budget, |input| input.visual.simulate_click(japan, Modifiers::none()));
+    assert_eq!(editor.window.popup_value("Country"), "Japan");
+
     editor.press_answering("Cancel", CANCEL, 1);
     assert!(editor.field_reads("Northern Sound"));
+    assert_eq!(editor.window.popup_value("Country"), country);
     editor.finish();
 }
 
 #[gpui::test]
 async fn changes_reach_core_in_order(_cx: &mut TestAppContext) {
-    let mut editor = SavedEditor::open(saved(one_side(vec![track_row(1)])), changed).await;
+    let form = saved(one_side(vec![track_row(1)]));
+    let mut editor = SavedEditor::open(form, |before, edit| {
+        let mut after = changed(before, edit)?;
+        if after.values.album_title.is_empty() {
+            after.invalid = Some(BridgeValidationReason::EmptyAlbumTitle);
+        }
+        Ok(after)
+    })
+    .await;
     editor.retitle("First title");
     editor.leave_title();
     editor.window.input.shortcut("end");
@@ -358,6 +405,20 @@ async fn changes_reach_core_in_order(_cx: &mut TestAppContext) {
     assert_eq!(changes.len(), 2, "{changes:?}");
     assert!(changes[0].contains("First title"), "{changes:?}");
     assert!(changes[1].contains("19912"), "{changes:?}");
+    assert!(editor.field_reads("First title") && editor.field_reads("19912"));
+    let reason = reason_line(BridgeValidationReason::EmptyAlbumTitle);
+    assert!(!editor.paints(&reason));
+
+    // A blank title says why the form can't be saved, and the form stays changed.
+    editor.window.input("Focus the album's title", |window| window.click("album-title"));
+    editor.window.input.shortcut("cmd-a");
+    editor.window.input.shortcut("ctrl-a");
+    editor.window.input.shortcut("backspace");
+    // The reason shows in a draw of its own.
+    editor.press_answering("Leave the blank title", "album-year", 2);
+    assert!(editor.paints(&reason));
+    let cancel = editor.window.input.accessible_node("Button", "Cancel");
+    assert!(takes_clicks(&cancel), "{cancel}");
     editor.finish();
 }
 

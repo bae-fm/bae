@@ -4,8 +4,8 @@
 use bae_gpui_bae_kit::{
     BridgeDurationClock, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole,
     BridgeMediumSide, BridgeSheetBindingOffer, BridgeSheetBound, BridgeSheetGroup,
-    BridgeSheetLines, BridgeSheetPlace, BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    BridgeSheetLines, BridgeSheetPlace, BridgeTrackAudition, BridgeTrackSide, BridgeTrackSource,
+    BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
 use bae_gpui_fake_core::{FakeReleaseEdit, FakeReleaseEditSnapshot, ReleaseEditPart};
@@ -69,6 +69,8 @@ fn picked(
             sheet.assigned = None;
             let mut audio = track_row(1);
             audio.track.title = "Disc audio".into();
+            // A track that the save adds has no audio in the library to play.
+            audio.audition = BridgeTrackAudition::Unsaved;
             let mut sides = one_side(vec![audio]);
             sides[0].runs.insert(0, BridgeTrackTableRun::Sheet { sheet, rows: Vec::new() });
             after.tracks = Some(sides);
@@ -109,7 +111,6 @@ async fn open() -> SavedEditor {
 }
 
 impl SavedEditor {
-    /// What the pop-up named `name` shows.
     /// Open the pop-up `id` and pick its line `line`, whose change `answers` draws show.
     fn pick_line(&mut self, id: &'static str, line: &'static str, answers: usize) {
         self.press_answering("Open the pop-up", id, 1);
@@ -171,6 +172,7 @@ async fn ignores_cue_sheet(_cx: &mut TestAppContext) {
     assert_eq!(editor.calls("release_edit.change"), [place(BridgeSheetPlace::Ignored)]);
     assert_eq!(editor.window.popup_value("Side or disc"), "Ignored");
     assert!(editor.field_reads("Disc audio"));
+    assert!(!editor.window.shows("track-audition-track-1"));
     assert!(editor.calls("save_release_edit").is_empty());
     editor.finish();
 }
