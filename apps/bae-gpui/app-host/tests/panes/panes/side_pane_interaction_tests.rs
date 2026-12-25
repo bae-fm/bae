@@ -36,11 +36,7 @@ fn check(window: &mut SidePaneWindow, budget: WorkBudget) {
 fn read_as_picked(window: &mut SidePaneWindow, name: &str) {
     window.window.input.activate_accessibility();
     window.settle();
-    let read = window.window.input.read_in_order();
-    let tab = read
-        .iter()
-        .find(|node| node["aria"]["role"] == "RadioButton" && node["aria"]["label"] == name)
-        .expect("a screen reader reads the tab");
+    let tab = window.window.input.accessible_node("RadioButton", name);
     assert_eq!(tab["aria"]["toggled"], "True");
 }
 
