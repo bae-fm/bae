@@ -177,14 +177,10 @@ struct ChoiceArrowKeysTests {
 
     /// The names of the radio buttons that the window shows as selected.
     private func shownChoices(_ window: NSWindow) throws -> [String] {
-        try AccessibilityTree.read(of: window, subject: "the choices").nodes
-            .filter { node in
-                guard node.role == kAXRadioButtonRole,
-                    case .number(let value) = node.value
-                else { return false }
-                return value == 1
-            }
-            .compactMap(\.controlName)
+        AccessibilityTree.selectedRadioNames(
+            in: try AccessibilityTree.read(of: window, subject: "the choices")
+                .nodes
+        )
     }
 
     /// Gives the hosted view the keyboard, from which Tab moves to a choice:

@@ -38,6 +38,18 @@ extension AccessibilityTree {
             .flatMap(walk)
     }
 
+    /// The names of the radio buttons among a tree's `nodes` that are
+    /// selected.
+    static func selectedRadioNames(in nodes: [Node]) -> [String] {
+        nodes.filter { node in
+            guard node.role == kAXRadioButtonRole,
+                case .number(let value) = node.value
+            else { return false }
+            return value == 1
+        }
+        .compactMap(\.controlName)
+    }
+
     /// The elements of a tree's `nodes` that the one at `index` holds at any
     /// depth, in the tree's order.
     static func nodes(under index: Int, in nodes: [Node]) -> [Node] {

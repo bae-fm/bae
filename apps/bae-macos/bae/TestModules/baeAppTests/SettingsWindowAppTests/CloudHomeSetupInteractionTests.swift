@@ -208,14 +208,9 @@ extension CloudHomeSetupInteractionTests {
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
     ) throws -> [String] {
-        try settings.nodes(in: sheet)
-            .filter { node in
-                guard node.role == kAXRadioButtonRole,
-                    case .number(let value) = node.value
-                else { return false }
-                return value == 1
-            }
-            .compactMap(\.controlName)
+        AccessibilityTree.selectedRadioNames(
+            in: try settings.nodes(in: sheet)
+        )
     }
 
     private static func isSelected(
