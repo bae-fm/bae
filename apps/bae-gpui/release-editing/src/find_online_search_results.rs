@@ -226,7 +226,7 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                 let words =
                     text!(self.strings.read(cx), Localizable, "No matches. Try different terms.")
                         .into_owned();
-                space = ThemeSpace::SECTION;
+                space = ThemeSpace::GROUP;
                 detail_line(words, theme, cx)
             }
             Line::Source(source) => {
@@ -246,7 +246,8 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                     },
                 };
                 let retry = self.retry.clone();
-                space = ThemeSpace::INLINE;
+                // The catalogs' lines are one block, a group's gap under what is above it.
+                space = if source == 0 { ThemeSpace::GROUP } else { ThemeSpace::INLINE };
                 GpuiSearchSourceLine {
                     id: SharedString::from(format!("search-source:{:?}", entry.source)).into(),
                     catalog: catalog.into_owned().into(),
@@ -255,7 +256,8 @@ impl<H: ImageCore> FindOnlineSearchResults<H> {
                 .element(theme, strings, move |window, cx| retry(window, cx), cx)
             }
         };
-        let space = if index == 0 { ThemeSpace::COMPACT } else { space };
+        // The first line stands a group's gap under the form.
+        let space = if index == 0 { ThemeSpace::GROUP } else { space };
         div().w_full().px(ThemeSpace::GROUP).pt(space).child(content).into_any_element()
     }
 }

@@ -1,8 +1,8 @@
 //! A catalog still answering a typed search can take a while, so its line spins.
 
 use bae_gpui_bae_kit::{
-    BridgeLookupCatalog, BridgeSearchCards, BridgeSearchQuery, BridgeSearchStatus,
-    BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTypedSearchHead,
+    theme::ThemeSpace, BridgeLookupCatalog, BridgeSearchCards, BridgeSearchQuery,
+    BridgeSearchStatus, BridgeSourceSearch, BridgeSourceSearchEntry, BridgeTypedSearchHead,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::scroll_search_results;
@@ -25,17 +25,19 @@ fn asked(status: BridgeSearchStatus) -> Option<BridgeTypedSearchHead> {
     })
 }
 
+/// MusicBrainz's answer to the search, as `state` states it.
+fn musicbrainz(state: BridgeSourceSearch) -> BridgeSourceSearchEntry {
+    BridgeSourceSearchEntry { source: BridgeLookupCatalog::MusicBrainz, state }
+}
+
 #[gpui::test]
 async fn searching_catalog_spins(_cx: &mut TestAppContext) {
     let (state, cards) = found(two_pressings());
     let mut stage = BrowserStage::open(state, cards).await;
     stage.press("Open the search", SEARCH_HEADER);
-    let source =
-        |state| BridgeSourceSearchEntry { source: BridgeLookupCatalog::MusicBrainz, state };
-
     stage.answer_search(
         asked(BridgeSearchStatus::Searching),
-        vec![source(BridgeSourceSearch::Searching)],
+        vec![musicbrainz(BridgeSourceSearch::Searching)],
     );
 
     assert_eq!(stage.spinners(), 1);
@@ -45,6 +47,36 @@ async fn searching_catalog_spins(_cx: &mut TestAppContext) {
 
     assert_eq!(stage.spinners(), 0);
     assert_eq!(stage.times_painted("Searching MusicBrainz…"), 0);
+    stage.finish();
+}
+
+/// The results stand a group's gap under the form, and a catalog still searching a group's gap
+/// under the results, as the Mac's list and the search's board space them.
+#[gpui::test]
+async fn results_and_their_source_line_are_a_group_apart(_cx: &mut TestAppContext) {
+    let (state, cards) = found(two_pressings());
+    let mut stage = BrowserStage::open(state, cards).await;
+    stage.press("Open the search", SEARCH_HEADER);
+    stage.answer_search(
+        asked(BridgeSearchStatus::Searching),
+        vec![musicbrainz(BridgeSourceSearch::Searching)],
+    );
+    let results = stage.window.input.visual.debug_bounds("find-online-search-results");
+    let list = results.expect("the results show");
+    let line_top = |stage: &mut BrowserStage| {
+        let texts = stage.window.input.painted_texts();
+        let line = texts.into_iter().find(|(words, _)| words == "Searching MusicBrainz…");
+        line.expect("the catalog's line shows").1.top()
+    };
+    assert_eq!(line_top(&mut stage) - list.top(), ThemeSpace::GROUP);
+
+    let rows = vec![pressings::pressing(pressings::cd())];
+    let groups = vec![pressings::low_tide_hours(&["Low Tide Hours"], rows)];
+    stage.answer_search_cards(BridgeSearchCards { groups });
+
+    let row = stage.window.input.visual.debug_bounds("pressing:MusicBrainz:hr-1042-mb");
+    let above = row.expect("the pressing's row shows").bottom();
+    assert_eq!(line_top(&mut stage) - above, ThemeSpace::GROUP);
     stage.finish();
 }
 
