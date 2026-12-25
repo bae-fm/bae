@@ -584,12 +584,30 @@ async fn a_dropped_request_leaves_the_write_running(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppContext) {
+    assert_a_request_waits_for_the_later_write(false).await;
+}
+
+#[gpui::test]
+async fn a_replaced_write_sent_before_the_request_answers_as_the_one_that_replaced_it(
+    _cx: &mut TestAppContext,
+) {
+    assert_a_request_waits_for_the_later_write(true).await;
+}
+
+/// Checks that a request to commit, made while the field's first write is unanswered, is
+/// answered only once the later write that replaced the first one is. The field sends the first
+/// write itself on Return if `sent_before_the_request`, and on the request otherwise.
+async fn assert_a_request_waits_for_the_later_write(sent_before_the_request: bool) {
     let (answer, held) = async_channel::bounded(1);
     let mut fixture =
         Fixture::open_saving("".into(), None, AccentChoice::Mint, InputKind::Text, Some(held))
             .await;
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.type_keys("Type a name", "typed");
+    if sent_before_the_request {
+        fixture.input("Press Return on the name", |window| window.shortcut("enter"));
+        assert_eq!(&*fixture.commits.borrow(), &["typed"]);
+    }
     let commit = fixture.commit_edits();
     let committed = answer_of(commit, &fixture.app.cx);
     fixture.app.settle().unwrap();
