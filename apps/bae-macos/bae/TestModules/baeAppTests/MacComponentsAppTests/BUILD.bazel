@@ -19,6 +19,7 @@ bae_swift_test_library(
         "ImageTileLoadingTests.swift",
         "LayerFaultTests.swift",
         "MacLightboxKeyTests.swift",
+        "MacPickListTests.swift",
         "MacPortFieldTests.swift",
         "MacTextFieldErrorTests.swift",
         "MacThumbnailStripTests.swift",

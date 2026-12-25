@@ -11,6 +11,10 @@ import SwiftUI
 /// its caller gives it, and the Add row only has words while there is
 /// something to add.
 ///
+/// The found rows are built as they come near the view, and rows that come or
+/// go above the view leave the ones in it where they were, as far as the
+/// caller gives each row the same id from one value to the next.
+///
 /// It is the content of a `macPopover` that hangs from the middle of the
 /// bottom of what opens it. Its padding above the first row equals its
 /// padding under the last line, and the labels, the note and the Add row
@@ -74,7 +78,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
                 .padding(.horizontal, ThemeSpace.related)
                 .onFieldSubmit(onAdd)
             ContentSizedScrollView(maxHeight: Self.foundHeight) {
-                VStack(alignment: .leading, spacing: 0) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     found
                 }
             }
