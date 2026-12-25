@@ -144,9 +144,10 @@
         h('button', { type: 'button', 'aria-haspopup': 'menu', className: 'bae-plainbtn bae-m-libhead-title' }, props.view, h('span', { className: 'bae-m-libhead-chevron', 'aria-hidden': true }, h(Glyph, { set: P.glyphs, name: 'down', size: collapsed ? 'badge' : 'medium' }))),
         h('div', { className: 'bae-m-libhead-trail' }, props.children));
     }
-    // As many columns as the width holds tiles of 200 or more, as the app fits them.
+    // As many columns as the width holds tiles of 200 or more, as the app fits them. `scrollThumb`: on Windows and Linux, the height in points of the scroll bar's thumb, which a grid at its top shows at its trailing edge while the pointer is over it.
     function AlbumGrid(props) {
-      return h('div', { className: 'bae-m-grid' }, props.children);
+      var thumb = props.scrollThumb ? h('div', { className: 'bae-m-grid-thumb', style: { height: Number(props.scrollThumb) }, 'aria-hidden': true }) : null;
+      return h('div', { className: cx('bae-m-grid', P.face) }, props.children, thumb);
     }
     // `unplayable`: only another device holds the album's files, so its cover and words show dimmed; the tile still opens the album. With no `artist`, the tile has no credit line, as under an artist's group when that artist is the album's only credit.
     function AlbumTile(props) {

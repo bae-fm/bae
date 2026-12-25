@@ -1,4 +1,4 @@
-<!-- @dsCard section="Windows and Linux" group="Library" height=330 -->
+<!-- @dsCard section="Windows and Linux" group="Library" height=660 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>GpuiAlbumGrid</title></head>
@@ -9,7 +9,10 @@
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function slot(t) { return h('div', { className: 'bae-preview-slot' }, t || 'Content'); }
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, h(B.GpuiAlbumGrid, null, h(B.GpuiAlbumTile, { title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), h(B.GpuiAlbumTile, { title: 'Paper Lanterns', artist: 'The Cold Assassins', year: '1971' }), h(B.GpuiAlbumTile, { title: 'Glass Harbor', artist: 'Ines Varga Trio', year: '1959' }), h(B.GpuiAlbumTile, { title: 'Copper Sky', artist: 'Odile Fen' }))));
+  var tiles = [h(B.GpuiAlbumTile, { key: 'low-tide', title: 'Low Tide Hours', artist: 'Mara Quill', year: '1992' }), h(B.GpuiAlbumTile, { key: 'paper-lanterns', title: 'Paper Lanterns', artist: 'The Cold Assassins', year: '1971' }), h(B.GpuiAlbumTile, { key: 'glass-harbor', title: 'Glass Harbor', artist: 'Ines Varga Trio', year: '1959' }), h(B.GpuiAlbumTile, { key: 'copper-sky', title: 'Copper Sky', artist: 'Odile Fen' })];
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null,
+    W('default', h(B.GpuiAlbumGrid, null, tiles)),
+    W('pointer-over', h(B.GpuiAlbumGrid, { scrollThumb: 200 }, tiles))));
 </script>
 </body>
 </html>

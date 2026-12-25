@@ -4,4 +4,6 @@
 
 At a place whose album the list hasn't read, a still square stands where the cover goes.
 
+`scrollThumb` draws the scroll bar's thumb, which the grid shows at its trailing edge while the pointer is over it: its value is the thumb's height in points, for a grid at its top.
+
 **In the code:** Windows and Linux: `GpuiAlbumGrid` (`apps/bae-gpui/album-grid/src/grid.rs`).
