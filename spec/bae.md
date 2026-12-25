@@ -320,6 +320,10 @@ Linux environment changes normally take effect at the next launch.
 On macOS, when a menu opens in the focused window, the window keeps focus.
 The open menu handles arrow keys, Return and Escape.
 
+On macOS, VoiceOver also reads what a control shows beyond its name, such as
+the line under a menu item's title, the file count under an embedded picture in
+*Change cover* or the size of a release's document.
+
 On Windows and Linux, the opening window starts with the keyboard on the
 window background. Return there presses the window's default button. Ctrl+W
 closes the window while its shortcuts are active. The window stays open while

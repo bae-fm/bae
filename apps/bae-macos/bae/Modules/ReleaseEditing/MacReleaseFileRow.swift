@@ -25,6 +25,12 @@ struct MacReleaseFileRow: View {
                 }
                 .buttonStyle(.accentPlain)
                 .accessibilityLabel(Text(verbatim: name))
+                // The button reads for the texts inside it.
+                .accessibilityValue(
+                    Text(
+                        verbatim: [damage, size].compactMap { $0 }.commaLine
+                    )
+                )
             }
             else {
                 content

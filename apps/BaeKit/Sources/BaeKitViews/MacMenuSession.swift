@@ -376,6 +376,11 @@ import BaeKitConcurrency
                 if case .item(let item) = entry {
                     element.setAccessibilityEnabled(!item.isDisabled)
                     if item.isChecked { element.setAccessibilityValue(1) }
+                    // The value says whether the line is checked, so the
+                    // line under the title is the help.
+                    if case .text(let words) = item.detail {
+                        element.setAccessibilityHelp(words)
+                    }
                 }
                 let frame = frames[index]
                 // AppKit reads an element's frame in its parent's space with

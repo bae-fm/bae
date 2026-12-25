@@ -79,6 +79,82 @@ struct CoverPickerTests {
         }
     }
 
+    @MainActor
+    @Test("VoiceOver hears the count line under a tile's picture")
+    func tileReadsItsCountLine() async throws {
+        let modals = ModalWindows(bugReporter: BugReports.recording())
+        let releaseId = "release-test"
+        let recorder = CoverRecorder()
+        let png = try imageBytes()
+        let images = ImageStore(fetchReleaseImageBytes: {
+            releaseId,
+            source,
+            _ in
+            recorder.read(releaseId, source)
+            return png
+        })
+        let pictures = [
+            embedded(.front, in: releaseId, fileCount: 3),
+            embedded(.back, in: releaseId, fileCount: 2),
+        ]
+        let size = NSSize(width: 960, height: 700)
+        try await SnapshotTestSupport.withHostedWindow(
+            MacAlbumChangeCover(
+                owner: .release(
+                    id: releaseId,
+                    open: {
+                        .fixedGallery(gallery(of: .embedded, pictures))
+                    }
+                ),
+                lightboxLoad: LightboxImageLoad(),
+                counting: nil,
+                refreshCovers: {},
+                onSelect: { _ in },
+                onDone: {}
+            )
+            .environment(UiStore())
+            .lightboxLayerEnvironment(images)
+            .modalWindows(modals)
+            .frame(width: size.width, height: size.height),
+            size: size
+        ) { window, host in
+            try await Wait.until { !recorder.reads.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            let name = localizedCoreString(
+                bridgeCoverImageTypeKey(imageType: .back)
+            )
+            let tile = try #require(
+                try AccessibilityTree.read(of: window, subject: "the picker")
+                    .nodes
+                    .first {
+                        $0.role == NSAccessibility.Role.button.rawValue
+                            && $0.names.contains(name)
+                    }
+            )
+            #expect(
+                tile.valueWords
+                    == localizedCoreString("core.cover.embedded.files", 2)
+            )
+        }
+    }
+
+    private func embedded(
+        _ pictureType: BridgeCoverImageType,
+        in releaseId: String,
+        fileCount: UInt32
+    ) -> BridgeReleasePicture {
+        let fileId = "audio-\(fileCount)"
+        return BridgeReleasePicture(
+            key: .file(fileId: fileId),
+            image: .releaseImage(
+                releaseId: releaseId,
+                source: .releaseFile(fileId: fileId)
+            ),
+            name: .embedded(pictureType: pictureType, fileCount: fileCount),
+            choice: .offered(selection: .releaseImage(fileId: fileId))
+        )
+    }
+
     /// The pictures core reads for a release: `images`, its image files, which
     /// are the images bae can show. Saving one selects it by its library file
     /// id.
@@ -86,31 +162,41 @@ struct CoverPickerTests {
         of releaseId: String,
         _ images: [BridgeFile]
     ) -> BridgeReleaseGallery {
-        let files = images.map {
-            BridgeReleasePicture(
-                key: .file(fileId: $0.id),
-                image: .releaseImage(
-                    releaseId: releaseId,
-                    source: .releaseFile(fileId: $0.id)
-                ),
-                name: .file(name: $0.originalFilename),
-                choice: .offered(selection: .releaseImage(fileId: $0.id))
-            )
-        }
-        return BridgeReleaseGallery(
+        gallery(
+            of: .releaseFiles,
+            images.map {
+                BridgeReleasePicture(
+                    key: .file(fileId: $0.id),
+                    image: .releaseImage(
+                        releaseId: releaseId,
+                        source: .releaseFile(fileId: $0.id)
+                    ),
+                    name: .file(name: $0.originalFilename),
+                    choice: .offered(selection: .releaseImage(fileId: $0.id))
+                )
+            }
+        )
+    }
+
+    /// A release's gallery of one group, of `kind`.
+    private func gallery(
+        of kind: BridgeGalleryGroupKind,
+        _ pictures: [BridgeReleasePicture]
+    ) -> BridgeReleaseGallery {
+        BridgeReleaseGallery(
             groups: [
                 BridgeReleasePictureGroup(
-                    kind: .releaseFiles,
-                    count: UInt32(files.count),
+                    kind: kind,
+                    count: UInt32(pictures.count),
                     waiting: false,
-                    pictures: files
+                    pictures: pictures
                 )
             ],
             pending: [],
             catalogLinked: true,
             waiting: false,
             cover: nil,
-            showsStrip: files.count > 1,
+            showsStrip: pictures.count > 1,
             shown: nil
         )
     }

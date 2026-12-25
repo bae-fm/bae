@@ -80,6 +80,7 @@ struct MacCoverTile: View {
                 ? "\(picture.label), \(String(localized: "Cover"))"
                 : picture.label
         )
+        .accessibilityValue(Text(verbatim: picture.countLine ?? ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .simultaneousGesture(
             TapGesture(count: 2)

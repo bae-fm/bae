@@ -85,6 +85,47 @@ struct MacMenuAccessibilityTests {
     }
 
     @Test(
+        "VoiceOver hears the line under a title as the line's help",
+        AppHost.foreground
+    )
+    func theLineUnderATitleIsTheLinesHelp() throws {
+        let window = try Self.openWindow()
+        let session = try #require(
+            Self.present(
+                over: window,
+                [
+                    .item(
+                        MacMenuItem(
+                            verbatim: "First",
+                            detail: .text("The value under the title")
+                        ) {}
+                    ),
+                    .item(
+                        MacMenuItem(verbatim: "Second", detail: .spinner) {}
+                    ),
+                ]
+            )
+        )
+        defer {
+            session.close(.byOpener)
+            window.close()
+        }
+
+        let content = try #require(
+            NSApp.windows.compactMap(\.contentView)
+                .first { $0.accessibilityRole() == .menu }
+        )
+        let lines = try #require(
+            content.accessibilityChildren() as? [NSAccessibilityElement]
+        )
+        #expect(lines.map { $0.accessibilityLabel() } == ["First", "Second"])
+        #expect(
+            lines.map { $0.accessibilityHelp() }
+                == ["The value under the title", nil]
+        )
+    }
+
+    @Test(
         "a menu stays open while its window gives up the keys and takes them back",
         AppHost.foreground
     )
@@ -206,7 +247,10 @@ struct MacMenuAccessibilityTests {
             #expect(node.description == "Choose")
         }
     }
+}
 
+/// The window each test opens its menu over, and the menu.
+extension MacMenuAccessibilityTests {
     /// A titled window shown `x` points from the leased display's left edge,
     /// for a menu to open over. The test
     /// closes it and then lets it go: a window that released itself on
@@ -228,13 +272,17 @@ struct MacMenuAccessibilityTests {
         return window
     }
 
-    /// Opens a menu of two lines over `window`.
-    private static func present(over window: NSWindow) -> MacMenuSession? {
+    /// Opens a menu of `entries`, two one-line items unless given, over
+    /// `window`.
+    private static func present(
+        over window: NSWindow,
+        _ entries: [MacMenuEntry] = [
+            .item(MacMenuItem(verbatim: "First") {}),
+            .item(MacMenuItem(verbatim: "Second") {}),
+        ]
+    ) -> MacMenuSession? {
         MacMenuSession.present(
-            [
-                .item(MacMenuItem(verbatim: "First") {}),
-                .item(MacMenuItem(verbatim: "Second") {}),
-            ],
+            entries,
             over: window,
             placement: .at(
                 NSPoint(x: window.frame.minX + 100, y: window.frame.minY + 250)

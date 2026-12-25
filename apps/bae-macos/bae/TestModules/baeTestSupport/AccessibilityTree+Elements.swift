@@ -58,12 +58,15 @@ extension AccessibilityTree.Node {
         [title, description, titleElementWords].compactMap { $0 }
     }
 
+    /// The words of the element's value; nil when it has none, or a number.
+    var valueWords: String? {
+        guard case .text(let words)? = value else { return nil }
+        return words
+    }
+
     /// The words of a static text; nil for any other element.
     var textWords: String? {
-        guard role == NSAccessibility.Role.staticText.rawValue,
-            case .text(let words)? = value
-        else { return nil }
-        return words
+        role == NSAccessibility.Role.staticText.rawValue ? valueWords : nil
     }
 
     /// The centre of the element's frame in the window's coordinates.
