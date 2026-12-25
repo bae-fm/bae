@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, ThemeRadius},
-    BridgeAlbumGridDetailPlace, BridgeAlbumGridRows,
+    BridgeAlbumGridDetailPlace, BridgeAlbumGridRows, BridgeAlbumPlace,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, ImageCore};
 use bae_gpui_bae_kit_views::{css_shadow, focus, track_row_bounds::TrackRowBounds};
@@ -80,9 +80,7 @@ pub(super) struct ShownDetail {
     /// The card the detail is under, which core places.
     card: AlbumCard,
     /// Where the rows have that card.
-    position: usize,
-    /// The artist in whose group they have it, none when the grid is flat.
-    section_id: Option<String>,
+    place: BridgeAlbumPlace,
 }
 
 impl ShownDetail {
@@ -95,11 +93,11 @@ impl ShownDetail {
     }
 
     pub(super) fn position(&self) -> usize {
-        self.position
+        self.place.position as usize
     }
 
     pub(super) fn section_id(&self) -> Option<&str> {
-        self.section_id.as_deref()
+        self.place.section_id.as_deref()
     }
 
     pub(super) fn scope(&self) -> &FocusHandle {
@@ -245,7 +243,7 @@ pub(super) fn measure_shown(
     cx: &mut App,
 ) -> MeasuredDetail {
     let (content, height) = measure(&shown.detail, width, closing, window, cx);
-    MeasuredDetail { position: shown.position, height, content }
+    MeasuredDetail { position: shown.position(), height, content }
 }
 
 /// Render the view at `width` and take the height it lays out at.
@@ -317,7 +315,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             Some((detail, measured)) if detail.album_id == shown.detail.album_id => measured,
             _ => measure_row(&shown.detail, width, window, cx),
         }?;
-        let position = shown.position;
+        let position = shown.position();
         self.shown = Some(shown);
         Some(MeasuredDetail { position, height, content })
     }
@@ -349,23 +347,26 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 _ => None,
             })
         };
-        // The artist in whose group the rows have `card` at `position`: the list's latest
-        // window says it of a row it has, and outside the window core's place, which gave
-        // that position, says it.
-        let section_at = |card: &AlbumCard, position: usize| {
-            if let Some((loaded, _)) = loaded_card(self.stores.list.read(cx), position) {
-                return loaded.section_id;
-            }
-            let request = Self::place_request(order, card.clone());
-            let Some(Ok(Some(place))) = self.places.read(cx).answer(&request) else {
-                unreachable!("only core's place gives a card a position outside the window")
+        // Where the rows have `card`, whose detail they have at `position`. The list's latest
+        // window says in which artist's group a row it has is, and outside the window core's
+        // place, which gave that position, says it.
+        let place_at = |card: &AlbumCard, position: usize| {
+            let section_id = match loaded_card(self.stores.list.read(cx), position) {
+                Some((loaded, _)) => loaded.section_id,
+                None => {
+                    let request = Self::place_request(order, card.clone());
+                    let Some(Ok(Some(place))) = self.places.read(cx).answer(&request) else {
+                        unreachable!("only core's place gives a card a position outside the window")
+                    };
+                    place.section_id.clone()
+                }
             };
-            place.section_id.clone()
+            BridgeAlbumPlace { position: position as u64, section_id }
         };
         if !self.waiting && open_shows {
             if let Some(position) = position_of(&card) {
-                let section_id = section_at(&card, position);
-                return Some(ShownDetail { detail, card, position, section_id });
+                let place = place_at(&card, position);
+                return Some(ShownDetail { detail, card, place });
             }
         }
         if self.waiting {
@@ -373,8 +374,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let drawn = &self.shown.as_ref()?.card;
         let position = position_of(drawn)?;
-        let section_id = section_at(drawn, position);
+        let place = place_at(drawn, position);
         let shown = self.shown.take()?;
-        Some(ShownDetail { position, section_id, ..shown })
+        Some(ShownDetail { place, ..shown })
     }
 }
