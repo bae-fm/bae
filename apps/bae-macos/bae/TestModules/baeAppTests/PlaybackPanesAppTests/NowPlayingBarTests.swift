@@ -433,7 +433,9 @@ extension NowPlayingBarTests {
         }
     }
 
-    private func withBadge(_ body: (Badge) async throws -> Void) async throws {
+    private func withBadge(
+        _ body: @MainActor (Badge) async throws -> Void
+    ) async throws {
         let adds = PassthroughSubject<Int, Never>()
         let clock = ManualClock()
         let size = NSSize(width: 100, height: 60)
