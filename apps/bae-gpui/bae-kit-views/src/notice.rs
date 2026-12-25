@@ -19,7 +19,7 @@ use gpui::{
 use crate::{
     control::{help_tip, symbol, Control, OnReturn},
     inks::Inks,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     ButtonAction, ButtonKind, ButtonTone, GpuiButton, GpuiItem, GpuiMenuItem, MenuEntry, MenuKind,
     MenuOpener, MenuPlacement, MenuRequest, Presentations, StatusGlyph, WindowAction,
 };
@@ -336,7 +336,7 @@ impl GpuiNotice {
             self.details.as_ref().is_some_and(|details| details.opening == NoticeOpening::Row);
         let (name, words) = match &self.heading {
             NoticeHeading::Line(line) => {
-                let words = div().child(shot_text(line.clone(), cx)).into_any_element();
+                let words = div().child(shown_text(line.clone(), cx)).into_any_element();
                 (line.clone(), words)
             }
             NoticeHeading::Titled { title, advice, listed } => {
@@ -351,9 +351,9 @@ impl GpuiNotice {
                     .flex()
                     .flex_col()
                     .gap(ThemeSpace::INLINE)
-                    .child(self.text_style(style).child(shot_text(title.clone(), cx)))
+                    .child(self.text_style(style).child(shown_text(title.clone(), cx)))
                     .children(advice.map(|advice| {
-                        div().text_color(inks.secondary).child(shot_text(advice, cx))
+                        div().text_color(inks.secondary).child(shown_text(advice, cx))
                     }))
                     .children(listed.iter().map(|line| {
                         self.text_style(GpuiThemeTextStyle::MONO)
@@ -361,7 +361,7 @@ impl GpuiNotice {
                             .overflow_hidden()
                             .whitespace_nowrap()
                             .text_overflow(TextOverflow::TruncateMiddle("…".into()))
-                            .child(shot_text(line.clone(), cx))
+                            .child(shown_text(line.clone(), cx))
                     }))
                     .into_any_element();
                 (title.clone(), words)
@@ -520,7 +520,7 @@ impl GpuiNotice {
                 self.text_style(heading)
                     .min_w_0()
                     .text_color(title_color)
-                    .child(shot_text(title, cx)),
+                    .child(shown_text(title, cx)),
             );
         let leave = leave.map(|action| self.action_button(action, theme, cx));
         let details = self.details_button(theme, strings, cx);
@@ -552,7 +552,7 @@ impl GpuiNotice {
             })
             .child(title_row)
             .children(
-                advice.map(|advice| div().text_color(inks.secondary).child(shot_text(advice, cx))),
+                advice.map(|advice| div().text_color(inks.secondary).child(shown_text(advice, cx))),
             )
             .child(buttons)
             .into_any_element()

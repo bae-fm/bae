@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
     theme::ThemeSpace,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::{BoxRow, GpuiBox, GpuiServedAddresses, ServedAddress};
 use bae_gpui_shots_harness::{component_settle, BaeShotLook, Scene};
 use gpui::{
@@ -52,7 +52,7 @@ fn draw(several: bool, window: &mut Window, cx: &mut App) -> AnyElement {
         .flex()
         .flex_col()
         .gap(ThemeSpace::INLINE)
-        .child(shot_text("Available on", cx))
+        .child(shown_text("Available on", cx))
         .child(details);
     preview(GpuiBox { rows: vec![BoxRow::Content(row.into_any_element())], empty: None }.element(
         theme,

@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_services::{
     SyncActivityStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, shot_elements::shot_text,
+    control::Control, error_details_opener, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonSize, GpuiButton, GpuiNotice,
     GpuiPopover, GpuiSection, NoticeAction, NoticeButtons, NoticeDetails, NoticeDismiss,
     NoticeHeading, NoticeLook, NoticeOpening, NoticeRow, Presentations, WindowAction,
@@ -412,7 +412,7 @@ impl Render for GpuiActivity {
             div()
                 .py(ThemeSpace::RELATED + ThemeSpace::LINE)
                 .text_color(secondary)
-                .child(shot_text(idle, cx))
+                .child(shown_text(idle, cx))
                 .into_any_element()
         });
         GpuiThemeTextStyle::BODY

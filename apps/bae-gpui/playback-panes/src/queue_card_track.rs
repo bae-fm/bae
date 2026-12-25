@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, WindowAction,
 };
@@ -142,7 +142,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 .truncate()
                 .when(TextDirection::translated(strings).is_rtl(), Styled::text_right)
                 .text_color(color)
-                .child(shot_text(SharedString::from(words), cx))
+                .child(shown_text(SharedString::from(words), cx))
         };
         let label = text!(strings, Localizable, "Now playing").into_owned();
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);

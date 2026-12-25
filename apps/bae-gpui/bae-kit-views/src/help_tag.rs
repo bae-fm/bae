@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::theme::{
 };
 use gpui::{px, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window};
 
-use crate::{css_shadow::css_shadow, shot_elements::shot_text};
+use crate::{css_shadow::css_shadow, shot_elements::shown_text};
 
 #[derive(IntoElement)]
 pub struct GpuiHelpTag {
@@ -32,6 +32,6 @@ impl RenderOnce for GpuiHelpTag {
             // The border takes a point of the tag's padding.
             .px(ThemeSpace::COMPACT - ThemeSpace::HAIRLINE)
             .py(ThemeSpace::LINE - ThemeSpace::HAIRLINE)
-            .child(shot_text(self.text, cx))
+            .child(shown_text(self.text, cx))
     }
 }

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     ButtonKind, ButtonSize, GpuiButton, GpuiDivider, WindowAction,
 };
 use bae_gpui_search_signals::SignalBadgeStyle;
@@ -507,7 +507,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
             }
             FindOnlineResultArea::NoClues => {
                 let mut zone = vec![match self.shown.needs_you {
-                    Some(needs_you) => FindOnlineEmptyZone::words(shot_text(
+                    Some(needs_you) => FindOnlineEmptyZone::words(shown_text(
                         needs_you.sentence(strings).into_owned(),
                         cx,
                     )),
@@ -604,7 +604,7 @@ impl<H: ImageCore> FindOnlineAutomaticSection<H> {
                             .px(ThemeSpace::GROUP)
                             .pt(ThemeSpace::INLINE)
                             .pb(ThemeSpace::GROUP)
-                            .child(shot_text(sentence, cx))
+                            .child(shown_text(sentence, cx))
                             .into_any_element(),
                     );
                     content.push(inset_rule(theme, window));
@@ -651,6 +651,6 @@ fn secondary(words: String, theme: GpuiTheme, cx: &App) -> AnyElement {
     div()
         .text_center()
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        .child(shot_text(words, cx))
+        .child(shown_text(words, cx))
         .into_any_element()
 }

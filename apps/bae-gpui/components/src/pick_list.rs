@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{self, shot_button, shot_text, Semantics},
+    shot_elements::{self, shot_button, shown_text, Semantics},
     GpuiPopover, WindowAction,
 };
 use bae_gpui_form_fields::{
@@ -110,7 +110,7 @@ impl GpuiPickList {
                 .styled_div(true)
                 .p(ThemeSpace::RELATED)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(note, cx))
+                .child(shown_text(note, cx))
         });
         let add = content.add.map(|words| self.add_row(words, theme, cx));
         // The rows over the search scroll when the dropdown would be taller than its popover

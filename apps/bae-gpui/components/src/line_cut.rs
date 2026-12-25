@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{AppearanceColor, GpuiTheme, GpuiThemeTextStyle};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{App, Div, ParentElement, SharedString, Styled, TextOverflow};
 
 /// Where a one-line label omits text when it runs out of space.
@@ -33,5 +33,5 @@ pub fn cut_words(
         .whitespace_nowrap()
         .text_overflow(cut.overflow())
         .text_color(theme.color(color))
-        .child(shot_text(words, cx))
+        .child(shown_text(words, cx))
 }

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeAlbumHeading, BridgePressing, BridgeReleaseGroup, BridgeReleaseGroupSource,
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text};
 use bae_gpui_components::LinkControl;
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
 use gpui::{
@@ -162,7 +162,7 @@ pub(crate) fn section_heading(
         .whitespace_nowrap()
         .text_ellipsis()
         .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-        .child(shot_text(album.title.clone(), cx));
+        .child(shown_text(album.title.clone(), cx));
     let link = source_link(&group.id, &album.source, actions, theme, strings, window, cx);
     let row = direction.row(div()).items_center().gap(ThemeSpace::RELATED).child(title).child(link);
     direction
@@ -192,7 +192,7 @@ fn source_link(
         .flex_none()
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
     let Some(url) = source.group_url.clone() else {
-        return words.child(shot_text(name, cx)).into_any_element();
+        return words.child(shown_text(name, cx)).into_any_element();
     };
     // A card holds two albums of one catalog and both can have one title, so the page
     // tells their links apart.
@@ -202,7 +202,7 @@ fn source_link(
         .row(words)
         .items_center()
         .gap(ThemeSpace::INLINE)
-        .child(shot_text(name.clone(), cx))
+        .child(shown_text(name.clone(), cx))
         .child(symbol(
             "north_east.svg",
             GpuiThemeIcon::SMALL.symbol_size(),

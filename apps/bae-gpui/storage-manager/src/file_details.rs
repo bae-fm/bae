@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeFile,
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, WindowAction};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiDivider, WindowAction};
 use bae_gpui_components::{GpuiFact, GpuiFactsGrid, LineCut, WindowFrame};
 use gpui::{div, prelude::FluentBuilder, App, Div, FocusHandle, ParentElement, Styled, Window};
 
@@ -39,7 +39,7 @@ impl GpuiFileDetails {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_overflow(LineCut::FileName.overflow())
-            .child(shot_text(file.name.clone(), cx));
+            .child(shown_text(file.name.clone(), cx));
         let fact =
             |id: &'static str, label: std::borrow::Cow<'static, str>, value: String| GpuiFact {
                 id: id.into(),

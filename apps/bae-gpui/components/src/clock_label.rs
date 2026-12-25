@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_painted_text, TickingLabel};
+use bae_gpui_bae_kit_views::{shot_elements::shown_painted_text, TickingLabel};
 use gpui::{
     App, AppContext, Context, Div, Entity, Hsla, IntoElement, ParentElement, SharedString, Styled,
     TextAlign,
@@ -29,7 +29,7 @@ pub fn clock_words(
         .styled_div(true)
         .flex_none()
         .text_color(clock_color(theme, cx))
-        .child(shot_painted_text(clock, text, cx))
+        .child(shown_painted_text(clock, text, cx))
 }
 
 /// Size the clock `label` to the widest it can read in the person's language.

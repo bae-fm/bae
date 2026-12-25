@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::theme::{
 use bae_gpui_bae_kit_views::{
     control::ControlElement,
     face_shadow,
-    shot_elements::{shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shown_text, Role as ShotRole, Semantics},
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, InteractiveElement, IntoElement,
@@ -28,12 +28,12 @@ impl SheetHeading {
                 GpuiThemeTextStyle::STRONG
                     .styled_div(true)
                     .pb(ThemeSpace::LINE)
-                    .child(shot_text(self.title.clone(), cx)),
+                    .child(shown_text(self.title.clone(), cx)),
             )
             .children(self.message.clone().map(|message| {
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(message, cx))
+                    .child(shown_text(message, cx))
             }))
     }
 }

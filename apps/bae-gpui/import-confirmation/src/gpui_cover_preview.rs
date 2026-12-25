@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
@@ -107,7 +107,7 @@ impl GpuiCoverPreview {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(secondary)
-                    .child(shot_text(self.source, cx)),
+                    .child(shown_text(self.source, cx)),
             );
         let place = text!(strings, Localizable, "%lld of %lld", self.position + 1, self.total);
         let (previous, next) = match self.steps {
@@ -132,7 +132,7 @@ impl GpuiCoverPreview {
                     .styled_div(true)
                     .font(GpuiThemeTextStyle::BODY.tabular_font())
                     .text_color(secondary)
-                    .child(shot_text(place.into_owned(), cx)),
+                    .child(shown_text(place.into_owned(), cx)),
             )
             .child(step_button(
                 "cover-next",

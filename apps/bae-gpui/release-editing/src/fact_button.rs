@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     GpuiButton, GpuiMenuItem, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement,
     MenuRequest, Presentations, WindowAction,
 };
@@ -160,7 +160,7 @@ impl RenderOnce for GpuiFactButton {
                 let face = GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(color))
-                    .child(shot_text(shown.clone(), cx))
+                    .child(shown_text(shown.clone(), cx))
                     .into_any_element();
                 (face, Some(shown))
             }

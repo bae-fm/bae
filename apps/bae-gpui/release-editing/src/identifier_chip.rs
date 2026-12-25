@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     spoken_row_name,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiPopover, KeptMeasure, PopoverPlacement, PopoverRequest, StatusGlyph,
@@ -169,7 +169,7 @@ impl ChipWait {
             .flex_none()
             .whitespace_nowrap()
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-            .child(shot_text(self.words(strings), cx))
+            .child(shown_text(self.words(strings), cx))
     }
 }
 
@@ -472,7 +472,7 @@ impl GpuiIdentifierChipView {
     fn parts(&self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Vec<AnyElement> {
         let chip = &self.chip;
         let part = |view: Div, words: SharedString| -> AnyElement {
-            view.child(shot_text(words, cx)).into_any_element()
+            view.child(shown_text(words, cx)).into_any_element()
         };
         let value = || {
             value_inset(theme)
@@ -522,7 +522,7 @@ impl GpuiIdentifierChipView {
             .aria_description(values.spoken(strings))
             .text_color(self.chip.style.name_color(theme))
             .child(anchor.record())
-            .child(shot_text(more, cx));
+            .child(shown_text(more, cx));
         control.pressed_button(
             button,
             OnReturn::PassOn,
@@ -580,7 +580,7 @@ impl Render for GpuiIdentifierValuesPopover {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let lines =
-            self.lines.iter().map(|line| div().flex_none().child(shot_text(line.clone(), cx)));
+            self.lines.iter().map(|line| div().flex_none().child(shown_text(line.clone(), cx)));
         GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .id("identifier-values")

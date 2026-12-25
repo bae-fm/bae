@@ -13,7 +13,7 @@ use gpui::{
     Pixels, RenderOnce, Rgba, SharedString, StrokeOptions, Styled, Task, Window,
 };
 
-use crate::{progress_indicator, shot_elements::shot_text, MotionSettings};
+use crate::{progress_indicator, shot_elements::shown_text, MotionSettings};
 
 const SPOKES: usize = 8;
 const STEP: Duration = Duration::from_millis(100);
@@ -116,7 +116,7 @@ impl RenderOnce for GpuiSpinner {
                     .styled_div(true)
                     .min_w_0()
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(name.clone(), cx));
+                    .child(shown_text(name.clone(), cx));
                 (name, Some(words))
             }
             SpinnerLabel::Spoken(name) => (name, None),

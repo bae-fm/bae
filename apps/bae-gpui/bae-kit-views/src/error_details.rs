@@ -14,7 +14,7 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     AlertAnswer, AlertButtonRole, AlertRequest, NoticeDetails, NoticeOpening, Pasteboard,
     Presentations, WindowAction,
 };
@@ -114,7 +114,7 @@ impl GpuiErrorDetails {
                     .min_w_0()
                     .max_h(px(108.))
                     .overflow_y_scroll()
-                    .child(shot_text(excerpt, cx)),
+                    .child(shown_text(excerpt, cx)),
             )
             .child(
                 div().absolute().top(ThemeSpace::RELATED).right(ThemeSpace::RELATED).child(button),

@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
 };
 use bae_gpui_components::{
     GpuiIconButton, GpuiSlimTrack, IconButtonLook, SlimTrackEvent, TrackLevel,
@@ -195,7 +195,7 @@ impl<P: Playback> Render for GpuiVolumeSlider<P> {
                     .styled_div(true)
                     .whitespace_nowrap()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(line, cx)),
+                    .child(shown_text(line, cx)),
             );
         }
         match self.mute_button(theme, cx) {

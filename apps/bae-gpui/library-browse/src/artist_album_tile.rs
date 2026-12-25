@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
@@ -97,11 +97,11 @@ impl GpuiArtistAlbumTile<'_> {
             })
         };
         let title = line(GpuiThemeTextStyle::ROW_TITLE, GpuiThemeColor::TEXT_PRIMARY)
-            .child(shot_text(self.entry.album.title.clone(), cx));
+            .child(shown_text(self.entry.album.title.clone(), cx));
         // The line keeps its height when the album has no artist line or year.
         let detail = line(GpuiThemeTextStyle::DETAIL, GpuiThemeColor::TEXT_SECONDARY)
             .h(detail_height)
-            .children(detail_line(self.entry, strings).map(|detail| shot_text(detail, cx)));
+            .children(detail_line(self.entry, strings).map(|detail| shown_text(detail, cx)));
         let column = div()
             .w_full()
             .flex()

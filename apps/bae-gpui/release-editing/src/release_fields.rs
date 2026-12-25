@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgePressingOffers, BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit,
 };
 use bae_gpui_bae_kit_services::ReleaseFormChange;
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, Presentations, WindowAction};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, Presentations, WindowAction};
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_services::commit_fields::Stored;
@@ -632,7 +632,7 @@ impl Grid {
             .when(rtl, |view| view.justify_start())
             .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
             .when(!name.is_empty(), |view| {
-                view.child(div().min_w_0().truncate().child(shot_text(name, cx)))
+                view.child(div().min_w_0().truncate().child(shown_text(name, cx)))
             });
         self.direction
             .row(div())

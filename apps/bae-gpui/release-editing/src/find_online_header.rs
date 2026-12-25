@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     WindowAction,
 };
 use gpui::{div, px, AnyElement, App, FocusHandle, IntoElement, ParentElement, Role, Styled};
@@ -45,7 +45,7 @@ impl FindOnlineHeader {
                         GpuiThemeIcon::SMALL.symbol_size(),
                         theme.accent(),
                     ))
-                    .child(shot_text(control.label.clone(), cx)),
+                    .child(shown_text(control.label.clone(), cx)),
                 Role::Button,
                 theme,
             );
@@ -74,7 +74,7 @@ impl FindOnlineHeader {
                     .items_center()
                     .justify_center()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(title.into_owned(), cx)),
+                    .child(shown_text(title.into_owned(), cx)),
             )
             .into_any_element()
     }

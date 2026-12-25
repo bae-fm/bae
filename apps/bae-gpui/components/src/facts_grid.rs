@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, prelude::FluentBuilder, px, App, Div, ElementId, FontFeatures, ParentElement,
     SharedString, Styled,
@@ -51,7 +51,7 @@ impl GpuiFactsGrid {
                             .flex_none()
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                             .when(direction.is_rtl(), |label| label.text_right())
-                            .child(shot_text(fact.label, cx)),
+                            .child(shown_text(fact.label, cx)),
                     )
                     .child(
                         div()

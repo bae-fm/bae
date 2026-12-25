@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, ControlElement, OnReturn},
-    shot_elements::{self, shot_selected, shot_text, unspoken, Semantics},
+    shot_elements::{self, shot_selected, shown_text, unspoken, Semantics},
     spoken_row_name, ButtonAction, StatusChip, WindowAction,
 };
 use bae_gpui_components::{
@@ -286,7 +286,7 @@ impl LibraryRowShown {
                             .styled_div(true)
                             .min_w_0()
                             .truncate()
-                            .child(shot_text(title.clone(), cx)),
+                            .child(shown_text(title.clone(), cx)),
                     )
                     .children(chip.map(|chip| {
                         div().flex_none().child(
@@ -305,7 +305,7 @@ impl LibraryRowShown {
                     .styled_div(true)
                     .truncate()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(subtitle, cx))
+                    .child(shown_text(subtitle, cx))
             }));
 
         let row = row

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     spoken_row_name, StatusGlyph, WindowAction,
 };
 use bae_gpui_components::{cut_words, LineCut};
@@ -75,7 +75,7 @@ impl RenderOnce for GpuiReleaseFileRow {
                 .gap(ThemeSpace::INLINE)
                 .text_color(theme.color(GpuiThemeColor::WARNING))
                 .children(glyph.element(None, theme, cx))
-                .child(shot_text(damage, cx))
+                .child(shown_text(damage, cx))
         });
         let audition = audition.map(|audition| SourceAuditionButton {
             id: ElementId::from((self.id.clone(), "audition")),
@@ -88,7 +88,7 @@ impl RenderOnce for GpuiReleaseFileRow {
             .styled_div(true)
             .flex_none()
             .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-            .child(shot_text(self.size, cx));
+            .child(shown_text(self.size, cx));
         let trailing = direction
             .row(div())
             .flex_none()

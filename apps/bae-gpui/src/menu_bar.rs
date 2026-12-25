@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_services::{LibraryCalls, LibraryListing, LibrarySessionHand
 use bae_gpui_bae_kit_views::{
     control::ControlElement,
     focus::CloseWindow,
-    shot_elements::{self, shot_text, Semantics},
+    shot_elements::{self, shown_text, Semantics},
     AnchorBounds, ButtonSize, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
     MenuSubmenu, PresentationId, Presentations,
 };
@@ -669,7 +669,7 @@ impl RenderOnce for GpuiMenuBar {
                     .on_a11y_action(AccessibleAction::Click, move |_, window, cx| {
                         reader(&place, window, cx)
                     })
-                    .child(shot_text(title, cx))
+                    .child(shown_text(title, cx))
                     .child(anchor.record());
                 let semantics = Semantics::new(shot_elements::Role::Other, "menuitem");
                 ControlElement::state(view, true).menu(true).observed(semantics, cx)

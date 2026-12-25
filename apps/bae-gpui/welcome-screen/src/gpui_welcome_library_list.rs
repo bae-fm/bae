@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeLibrary, BridgeLibraryState, BridgeReplacedBy,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text, AnchorBounds, ButtonAction,
+    control::Control, focus::kept_focus, shot_elements::shown_text, AnchorBounds, ButtonAction,
     ButtonKind, ButtonTone, ContextMenu, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSpinner, MenuEntry,
     MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, NoticeButtons, NoticeLook,
     NoticeRow, Presentations, RowPress, RowPressKind, RowText,
@@ -101,7 +101,7 @@ impl RenderOnce for GpuiWelcomeLibraryList {
                     .styled_div(true)
                     .px(ThemeSpace::INLINE)
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(heading, cx)),
+                    .child(shown_text(heading, cx)),
             )
             .child(list)
             .child(footer)

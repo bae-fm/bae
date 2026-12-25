@@ -11,7 +11,7 @@ use bae_gpui_bae_kit_services::{
     AsyncSubscriptionReader, ImageCore, PersonEditorReads, PersonSources, PersonWrites,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     GpuiButton, GpuiSpinner, VirtualRows,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiModalHeader, PictureTile, PictureTileChip};
@@ -230,14 +230,14 @@ where
                     .child(
                         GpuiThemeTextStyle::HEADING
                             .styled_div(true)
-                            .child(shot_text(title.clone(), cx)),
+                            .child(shown_text(title.clone(), cx)),
                     )
                     .child(
                         GpuiThemeTextStyle::HEADING
                             .styled_div(true)
                             .font_weight(GpuiThemeTextStyle::BODY.weight)
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(count, cx)),
+                            .child(shown_text(count, cx)),
                     )
                     .into_any_element()
             }
@@ -260,7 +260,7 @@ where
                     .child(
                         GpuiThemeTextStyle::ROW_TITLE
                             .styled_div(true)
-                            .child(shot_text(title.clone(), cx)),
+                            .child(shown_text(title.clone(), cx)),
                     )
                     .child(note(needs.into(), theme, cx))
                     .into_any_element()
@@ -440,7 +440,7 @@ fn note(line: SharedString, theme: GpuiTheme, cx: &App) -> impl IntoElement {
         .styled_div(true)
         .min_w_0()
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        .child(shot_text(line, cx))
+        .child(shown_text(line, cx))
 }
 
 impl<S, H> Render for GpuiPictureSections<S, H>

@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
 };
 use gpui::{
     div, px, AnyElement, App, ElementId, FocusHandle, InteractiveElement, IntoElement,
@@ -85,7 +85,7 @@ impl GpuiCopyText {
                 single_line: true,
                 theme,
             })
-            .children(self.after.map(|text| shot_text(text, cx)))
+            .children(self.after.map(|text| shown_text(text, cx)))
             .child(button)
             .into_any_element()
     }

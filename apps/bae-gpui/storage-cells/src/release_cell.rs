@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImageRef, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, px, AnyElement, App, IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
@@ -54,7 +54,7 @@ impl GpuiReleaseCell<'_> {
                     .overflow_hidden()
                     .text_ellipsis()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(self.title, cx)),
+                    .child(shown_text(self.title, cx)),
             )
             .into_any_element()
     }

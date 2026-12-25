@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     StatusChip,
 };
 use bae_gpui_release_editing::GpuiImportDestination;
@@ -73,7 +73,7 @@ impl GpuiBulkActionRow {
             .styled_div(true)
             .min_w_0()
             .text_color(theme.color(color))
-            .child(shot_text(label.clone(), cx));
+            .child(shown_text(label.clone(), cx));
         let chip = StatusChip { label: count.clone().into(), tone, icon: None, solid: false }
             .element(theme, strings, cx);
         let surface = div()

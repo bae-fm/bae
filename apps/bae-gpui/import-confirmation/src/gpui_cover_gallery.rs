@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore, ImportAnswer};
 use bae_gpui_bae_kit_views::{
     control::Control,
-    shot_elements::{shot_text, unspoken},
+    shot_elements::{shown_text, unspoken},
     view_work_counter::ViewWorkCounter,
     ButtonAction, FailureNotice, GpuiButton, GpuiDivider, GpuiSpinner, NoticeLook, NoticeRow,
     PresentationId, Presentations, WindowAction,
@@ -596,7 +596,7 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             .when(rtl, |block| block.items_end())
             .when(!rtl, |block| block.items_start())
             .gap(ThemeSpace::RELATED)
-            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)))
+            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)))
             .child(
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
@@ -698,13 +698,13 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
             .pb(ThemeSpace::RELATED)
             .px(ThemeSpace::SECTION)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)))
+            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)))
             .child(
                 GpuiThemeTextStyle::HEADING
                     .styled_div(true)
                     .font_weight(GpuiThemeTextStyle::BODY.weight)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(count, cx)),
+                    .child(shown_text(count, cx)),
             );
         div()
             .relative()

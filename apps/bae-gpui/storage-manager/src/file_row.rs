@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{shot_selected, shot_text},
+    shot_elements::{shot_selected, shown_text},
     view_work_counter::ViewWorkCounter,
     GpuiItem, StatusGlyph, WindowAction,
 };
@@ -242,13 +242,13 @@ impl Render for GpuiFileRow {
             .whitespace_nowrap()
             .text_overflow(LineCut::FileName.overflow())
             .text_color(name_color)
-            .child(shot_text(name, cx));
+            .child(shown_text(name, cx));
         let item = GpuiItem {
             lead: mark,
             trail: Some(
                 div()
                     .font(GpuiThemeTextStyle::BODY.tabular_font())
-                    .child(shot_text(size, cx))
+                    .child(shown_text(size, cx))
                     .into_any_element(),
             ),
             ..GpuiItem::new(content.into_any_element())

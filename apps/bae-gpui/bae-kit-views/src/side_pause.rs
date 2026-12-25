@@ -19,7 +19,7 @@ use gpui::{
 use crate::{
     control::{Control, ControlElement},
     face_shadow, modal_overlay,
-    shot_elements::{shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shown_text, Role as ShotRole, Semantics},
     ButtonAction, ButtonKind, CountdownLine, GpuiButton, GpuiCheckbox, SheetRequest, WindowFrame,
 };
 
@@ -209,8 +209,8 @@ impl GpuiSidePause {
                     cx.stop_propagation();
                 }
             }))
-            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)))
-            .child(div().text_color(secondary).child(shot_text(message, cx)))
+            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)))
+            .child(div().text_color(secondary).child(shown_text(message, cx)))
             .children(
                 self.countdown.as_ref().map(|countdown| CountdownLine::element(countdown, cx)),
             )
@@ -219,7 +219,7 @@ impl GpuiSidePause {
                 div()
                     .debug_selector(|| "side-pause-hint".into())
                     .text_color(secondary)
-                    .child(shot_text(hint, cx))
+                    .child(shown_text(hint, cx))
             }))
             .child(
                 direction

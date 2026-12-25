@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, WindowAction};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, WindowAction};
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
     div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
@@ -31,7 +31,7 @@ impl GpuiListHeading {
             .id(title.clone())
             .role(Role::Heading)
             .aria_label(title.clone())
-            .child(shot_text(title, cx));
+            .child(shown_text(title, cx));
         heading
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .w_full()
@@ -45,7 +45,7 @@ impl GpuiListHeading {
                         .ml(ThemeSpace::RELATED)
                         .font_weight(GpuiThemeTextStyle::BODY.weight)
                         .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                        .child(shot_text(count, cx)),
+                        .child(shown_text(count, cx)),
                 )
             })
             .when_some(see_all, |heading, see_all| {

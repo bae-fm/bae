@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{AppProblem, LibraryListing};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, NoticeLook, NoticeRow, Presentations, WindowAction,
+    shot_elements::shown_text, NoticeLook, NoticeRow, Presentations, WindowAction,
 };
 use bae_gpui_components::GpuiProgressContainer;
 use bae_gpui_services::load_error::{LoadError, LoadStep};
@@ -103,7 +103,7 @@ impl RenderOnce for GpuiWelcomeHome {
                     .styled_div(true)
                     .font_weight(gpui::FontWeight::NORMAL)
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(tagline, cx)),
+                    .child(shown_text(tagline, cx)),
             );
         let mut column = Vec::new();
         column.extend(self.launch_problem_notice(window, cx));

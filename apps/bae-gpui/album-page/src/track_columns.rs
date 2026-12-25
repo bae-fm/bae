@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiEyebrow};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiEyebrow};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, SharedString, Styled,
 };
@@ -43,7 +43,7 @@ impl GpuiTrackColumns {
                     .pt(ThemeSpace::RELATED)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
                     .when(direction.is_rtl(), Styled::text_right)
-                    .child(shot_text(total, cx))
+                    .child(shown_text(total, cx))
             });
             div()
                 .flex()

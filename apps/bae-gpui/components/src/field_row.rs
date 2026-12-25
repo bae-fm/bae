@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, ROW_HEIGHT};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, ROW_HEIGHT};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, Pixels, SharedString, Styled,
 };
@@ -43,7 +43,7 @@ impl GpuiFieldRow {
         let aligned = matches!(label, FieldRowLabel::Aligned);
         let label = match label {
             FieldRowLabel::Shown { text, width } => {
-                Some(div().flex_none().w(width).pt(ThemeSpace::RELATED).child(shot_text(text, cx)))
+                Some(div().flex_none().w(width).pt(ThemeSpace::RELATED).child(shown_text(text, cx)))
             }
             FieldRowLabel::Aligned | FieldRowLabel::Hidden => None,
         };

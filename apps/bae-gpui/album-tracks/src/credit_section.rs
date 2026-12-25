@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeTextStyle, ThemeSpace},
     BridgeCreditsSection, BridgeWorksHeading,
 };
-use bae_gpui_bae_kit_views::shot_elements::{observed, shot_text, Role as ShotRole, Semantics};
+use bae_gpui_bae_kit_views::shot_elements::{observed, shown_text, Role as ShotRole, Semantics};
 use gpui::{
     div, AnyElement, App, ElementId, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     Role, SharedString, StatefulInteractiveElement, Styled, Window,
@@ -53,7 +53,7 @@ impl RenderOnce for GpuiCreditSection {
                 GpuiThemeTextStyle::HEADING
                     .styled_div(true)
                     .pb(ThemeSpace::RELATED)
-                    .child(shot_text(self.title, cx)),
+                    .child(shown_text(self.title, cx)),
             )
             .children(self.rows);
         observed(section, semantics, cx)

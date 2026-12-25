@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeCandidateAction, BridgeImportCandidateHead, BridgeReleasePart,
 };
 use bae_gpui_bae_kit_views::{
-    control::symbol, control::Control, shot_elements::shot_text,
+    control::symbol, control::Control, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction, GpuiButton, GpuiMenuItem,
     MeasuredHeight, MenuEntry, MenuKind, MenuPlacement, MenuRequest, PresentationId, Presentations,
 };
@@ -197,7 +197,7 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
             .items_center()
             .gap(ThemeSpace::INLINE)
             .child(glyph)
-            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shot_text(title, cx)));
+            .child(GpuiThemeTextStyle::HEADING.styled_div(true).child(shown_text(title, cx)));
         direction
             .row(div().w_full())
             .items_start()

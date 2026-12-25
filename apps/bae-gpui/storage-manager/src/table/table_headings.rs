@@ -12,7 +12,7 @@ use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     line_width,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
     GpuiDivider, GpuiMenuItem, MenuEntry, MenuKind, MenuPlacement, MenuRequest,
 };
@@ -84,7 +84,7 @@ impl<H: ImageCore> GpuiTable<H> {
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .text_ellipsis()
-                        .child(shot_text(title.clone(), cx)),
+                        .child(shown_text(title.clone(), cx)),
                 )
                 .children(ascending.map(|ascending| {
                     let icon = if ascending { "expand_less.svg" } else { "expand_more.svg" };

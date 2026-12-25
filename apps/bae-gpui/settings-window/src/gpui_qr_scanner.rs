@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    shot_elements::{labelled_image, shot_text},
+    shot_elements::{labelled_image, shown_text},
     view_work_counter::ViewWorkCounter,
     GpuiSpinner,
 };
@@ -116,7 +116,7 @@ impl Render for GpuiQrScanner {
                 .w_full()
                 .text_center()
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(message.into_owned(), cx)),
+                .child(shown_text(message.into_owned(), cx)),
         )
     }
 }

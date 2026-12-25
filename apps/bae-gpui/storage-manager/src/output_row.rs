@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_store::{LatestSource, ValueFollowing};
 use bae_gpui_bae_kit_views::{
     control::Control,
-    shot_elements::{shot_painted_text, shot_text},
+    shot_elements::{shown_painted_text, shown_text},
     view_work_counter::ViewWorkCounter,
     GpuiDivider, GpuiNotice, NoticeAction, NoticeButtons, NoticeHeading, NoticeLook, NoticeRow,
     Presentations, TickingLabel, WindowAction,
@@ -79,7 +79,7 @@ impl GpuiOutputRow<'_> {
                 .row(div())
                 .items_center()
                 .gap(ThemeSpace::INLINE)
-                .child(shot_text(SharedString::from(words.into_owned()), cx))
+                .child(shown_text(SharedString::from(words.into_owned()), cx))
                 .children(self.percent.clone());
             secondary(state.into_any_element())
         }));
@@ -238,6 +238,6 @@ impl ExportPercentLabel {
 impl Render for ExportPercentLabel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        shot_painted_text(self.label.clone(), self.words.clone(), cx)
+        shown_painted_text(self.label.clone(), self.words.clone(), cx)
     }
 }

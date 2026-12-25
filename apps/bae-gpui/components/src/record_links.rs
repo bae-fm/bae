@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeReleaseRecord,
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text};
 use gpui::{
     div, px, App, ElementId, FontWeight, IntoElement, ParentElement, RenderOnce, SharedString,
     Styled, Window,
@@ -46,7 +46,7 @@ impl RenderOnce for GpuiRecordLinks {
                     .gap(ThemeSpace::INLINE)
                     .whitespace_nowrap()
                     .text_color(color)
-                    .child(shot_text(name.clone(), cx))
+                    .child(shown_text(name.clone(), cx))
                     .child(symbol("north_east.svg", ARROW.symbol_size(), color));
                 let open = self.open.clone();
                 let id = ElementId::from((ElementId::from("release-record"), name.clone()));

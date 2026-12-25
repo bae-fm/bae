@@ -3,7 +3,7 @@ use std::ops::Range;
 use bae_gpui_bae_kit::theme::{
     GpuiTheme, GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{App, IntoElement, ParentElement, SharedString, Styled};
 
 pub struct GpuiToken {
@@ -32,6 +32,6 @@ impl GpuiToken {
             .rounded(ThemeRadius::CHIP)
             .bg(theme.accent().opacity(ThemeOpacity::TINT))
             .text_color(theme.accent())
-            .child(shot_text(self.name.clone(), cx))
+            .child(shown_text(self.name.clone(), cx))
     }
 }

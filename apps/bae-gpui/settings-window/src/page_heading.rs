@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, WindowAction};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, WindowAction};
 use bae_gpui_components::GpuiBackButton;
 use gpui::{AnyElement, App, FocusHandle, IntoElement, ParentElement, SharedString, Styled};
 
@@ -47,7 +47,7 @@ impl GpuiPageHeading {
             .mb(ThemeSpace::EDGE)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .children(back)
-            .child(shot_text(self.title, cx))
+            .child(shown_text(self.title, cx))
             .into_any_element()
     }
 }

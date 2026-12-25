@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, IntoElement, ParentElement,
     SharedString, Styled,
@@ -71,13 +71,13 @@ impl GpuiContentUnavailable {
                 GpuiThemeTextStyle::CONTENT_TITLE
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(self.title, cx)),
+                    .child(shown_text(self.title, cx)),
             )
             .children(self.description.map(|description| {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(description, cx))
+                    .child(shown_text(description, cx))
             }))
             .when(has_actions, |pane| {
                 pane.child(

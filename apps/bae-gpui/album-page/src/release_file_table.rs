@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
 };
 use bae_gpui_components::LineCut;
@@ -178,7 +178,7 @@ impl GpuiReleaseFileTable {
             .gap(ThemeSpace::INLINE)
             .px(ThemeSpace::COMPACT)
             .whitespace_nowrap()
-            .child(shot_text(title.clone(), cx))
+            .child(shown_text(title.clone(), cx))
             .children(mark);
         let Some(sort) = column.sort() else {
             return cell
@@ -256,7 +256,7 @@ impl GpuiReleaseFileTable {
                     if matches!(column, Column::Size) {
                         text = text.font(style.tabular_font());
                     }
-                    cell.child(text.child(shot_text(words, cx))).into_any_element()
+                    cell.child(text.child(shown_text(words, cx))).into_any_element()
                 });
                 let stripe = index % 2 == 1;
                 direction

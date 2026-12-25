@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeStorageRowStatus, BridgeUploadStep,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     GpuiButton, GpuiNotice, KeptMeasure, NoticeHeading, NoticeLook, Presentations, WindowAction,
 };
 use bae_gpui_storage_cells::{
@@ -315,7 +315,7 @@ impl GpuiStorageBand {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(SharedString::from(strings.message(line).into_owned()), cx))
+                .child(shown_text(SharedString::from(strings.message(line).into_owned()), cx))
         });
         let notices = self.notices(theme, strings, cx);
         let buttons = (!self.storage.transitioning).then(|| self.buttons(theme, strings, cx));

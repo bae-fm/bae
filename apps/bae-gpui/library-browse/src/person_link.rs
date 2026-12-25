@@ -8,8 +8,9 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{AsyncSubscriptionReader, ImageCore, PersonSources, PersonWrites};
 use bae_gpui_bae_kit_views::{
-    control::Control, search_failure, shot_elements::shot_text, view_work_counter::ViewWorkCounter,
-    ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiSpinner, Presentations, WindowAction,
+    control::Control, search_failure, shot_elements::shown_text,
+    view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, EntitySheet, GpuiButton,
+    GpuiSpinner, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, GpuiSheetFooter, SheetHeading, SheetLayout};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, InputKind, TextEditor};
@@ -229,7 +230,7 @@ impl<S: PersonSources + PersonWrites, H: ImageCore> GpuiLibraryPersonLink<S, H> 
             GpuiThemeTextStyle::BODY
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(words, cx))
+                .child(shown_text(words, cx))
                 .into_any_element()
         };
         match self.search.answer() {

@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     focus::kept_focus,
     line_width,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     GpuiDivider, MenuLines, Presentations,
 };
 use bae_gpui_components::{cut_words, GpuiMenuPopUp, GpuiSheetPlaceMenu, LineCut};
@@ -76,7 +76,7 @@ impl RenderOnce for GpuiImportSheetCaption {
             .styled_div(true)
             .flex_none()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(cue, cx));
+            .child(shown_text(cue, cx));
         // The arrow points from the sheet to its audio, so it turns round where the row reads
         // right to left.
         let arrow = GpuiThemeTextStyle::BODY

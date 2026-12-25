@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::{progress_indicator, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{progress_indicator, shot_elements::shown_text};
 use gpui::{
     canvas, div, fill, point, px, size, AnyElement, App, Bounds, ContentMask, Div, ElementId,
     IntoElement, ParentElement, Pixels, SharedString, Styled, Window,
@@ -68,7 +68,7 @@ impl GpuiProgress {
                     .whitespace_nowrap()
                     .overflow_hidden()
                     .text_ellipsis()
-                    .child(shot_text(label, cx)),
+                    .child(shown_text(label, cx)),
             )
             .child(bar)
     }

@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, StorageQueues};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiErrorLine,
+    shot_elements::shown_text, view_work_counter::ViewWorkCounter, GpuiErrorLine,
 };
 use gpui::{
     div, AnyElement, AppContext, Context, Entity, IntoElement, ParentElement, Render, SharedString,
@@ -123,7 +123,7 @@ impl GpuiStorageFooter {
                 });
                 let line: SharedString =
                     FactList::joined([Some(releases.as_ref()), total.as_deref()], strings).into();
-                Some(div().truncate().child(shot_text(line, cx)).into_any_element())
+                Some(div().truncate().child(shown_text(line, cx)).into_any_element())
             }
             Err(error) => {
                 let line = error.localized_line(strings)?;

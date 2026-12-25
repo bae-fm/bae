@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeNarrowedCount,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
 };
 use bae_gpui_components::{
     GpuiIconButton, GpuiSearchField, IconButtonLook, SearchEvent, SearchFieldKind,
@@ -186,7 +186,7 @@ impl Render for GpuiImportFilterRow {
                         .flex_none()
                         .font(tabular)
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shot_text(SharedString::from(narrowed), cx)),
+                        .child(shown_text(SharedString::from(narrowed), cx)),
                 )
             })
             .children(clear)

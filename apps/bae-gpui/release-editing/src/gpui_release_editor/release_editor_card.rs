@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, PersonSourc
 use bae_gpui_bae_kit_store::FastValueArrival;
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
     AlertButtonRole, AlertRequest, FailureNotice, GpuiDivider, GpuiNotice, MeasuredHeight,
     NoticeAction, NoticeHeading, NoticeLook, NoticeRow,
@@ -398,7 +398,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
                 .flex_none()
                 .whitespace_nowrap()
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(text!(strings, Localizable, "Pressing unknown").into_owned(), cx))
+                .child(shown_text(text!(strings, Localizable, "Pressing unknown").into_owned(), cx))
         });
         let label = text!(strings, Localizable, "Unlink").into_owned();
         let help: SharedString = text!(
@@ -415,7 +415,7 @@ impl<S: PersonSources, H: ImageCore> ReleaseEditorCard<S, H> {
             .whitespace_nowrap()
             .text_color(theme.accent())
             .when(!self.editable, |words| words.opacity(ThemeOpacity::OFF))
-            .child(shot_text(label, cx));
+            .child(shown_text(label, cx));
         let unlink = self.commands.unlink.clone();
         let view = control.element(words, Role::Button, theme).help_tag(help, theme);
         let button = control.pressed_button(

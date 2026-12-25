@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     text,
     theme::{GpuiTheme, GpuiThemeColor},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_painted_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_painted_text;
 use gpui::{AnyElement, App, HighlightStyle, Hsla, IntoElement, SharedString, StyledText};
 
 /// The values the records of a pressing state for one fact, each followed by the catalogs
@@ -54,6 +54,6 @@ impl GpuiSourcedValue {
         };
         let styled = StyledText::new(self.text.clone())
             .with_highlights(self.grey.into_iter().map(|range| (range, grey)));
-        shot_painted_text(styled.into_any_element(), self.text, cx)
+        shown_painted_text(styled.into_any_element(), self.text, cx)
     }
 }

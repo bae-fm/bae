@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources, ReleaseFormChange};
 use bae_gpui_bae_kit_views::{
-    control::help_tip, shot_elements::shot_text, view_work_counter::ViewWorkCounter, GpuiDivider,
+    control::help_tip, shot_elements::shown_text, view_work_counter::ViewWorkCounter, GpuiDivider,
     Presentations,
 };
 use bae_gpui_components::{cut_words, EditingCommitCommands, LineCut};
@@ -303,7 +303,7 @@ fn number(words: String, theme: GpuiTheme, cx: &App) -> gpui::Div {
         .flex_none()
         .font(GpuiThemeTextStyle::BODY.tabular_font())
         .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-        .child(shot_text(SharedString::from(words), cx))
+        .child(shown_text(SharedString::from(words), cx))
 }
 
 fn title_field<S: PersonSources, H: ImageCore>(

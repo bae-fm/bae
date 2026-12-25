@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore};
 use bae_gpui_bae_kit_views::{
     control::Control,
-    shot_elements::{shot_text, unspoken},
+    shot_elements::{shown_text, unspoken},
     GpuiNotice, NoticeAction, NoticeCentered, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
     VisiblePositions,
 };
@@ -276,13 +276,13 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                     .id("person-see-all-title")
                     .role(Role::Heading)
                     .aria_label(title.clone())
-                    .child(shot_text(title, cx)),
+                    .child(shown_text(title, cx)),
             )
             .children(name.map(|name| {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(name, cx))
+                    .child(shown_text(name, cx))
             }))
             .into_any_element()
     }
@@ -339,13 +339,13 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                             .aria_label(name.clone())
                             .pb(ThemeSpace::INLINE)
                             .line_clamp(2)
-                            .child(shot_text(name, cx)),
+                            .child(shown_text(name, cx)),
                     )
                     .children(other_names.map(|names| {
                         GpuiThemeTextStyle::DETAIL
                             .styled_div(true)
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(names, cx))
+                            .child(shown_text(names, cx))
                     })),
             )
             .into_any_element()
@@ -387,7 +387,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .child(shot_text(credit, cx)),
+                    .child(shown_text(credit, cx)),
             )
             .into_any_element()
     }

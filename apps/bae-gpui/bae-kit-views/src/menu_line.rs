@@ -15,7 +15,7 @@ use gpui::{
 
 use crate::{
     control::{help_tip, symbol, ControlElement},
-    shot_elements::{labelled_image, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{labelled_image, shown_text, Role as ShotRole, Semantics},
     stars::menu_line_stars,
     ButtonSize, GpuiSpinner, MenuAccessory, MenuDetail, MenuEntry, MenuKind,
 };
@@ -103,7 +103,7 @@ pub(crate) fn menu_line(
                 .items_center()
                 .px(ThemeSpace::RELATED)
                 .text_color(secondary)
-                .child(shot_text(title.clone(), cx))
+                .child(shown_text(title.clone(), cx))
                 .into_any_element(),
         ),
         MenuEntry::Note(words) => MenuLine::Text(
@@ -114,7 +114,7 @@ pub(crate) fn menu_line(
                 .px(ThemeSpace::FIELD_INSET)
                 .py(ThemeSpace::RELATED)
                 .text_color(secondary)
-                .child(shot_text(words.clone(), cx))
+                .child(shown_text(words.clone(), cx))
                 .into_any_element(),
         ),
         MenuEntry::Waiting => MenuLine::Text(
@@ -153,7 +153,7 @@ pub(crate) fn menu_line(
                         menu_line_stars(rating, on, theme),
                         cx,
                     ),
-                    None => shot_text(item.title.clone(), cx),
+                    None => shown_text(item.title.clone(), cx),
                 }),
                 Some(detail) => {
                     let under = match detail {
@@ -161,7 +161,7 @@ pub(crate) fn menu_line(
                             .max_w(WORDS_WIDTH - words_inset() - ThemeSpace::EDGE)
                             .whitespace_normal()
                             .line_clamp(DETAIL_LINES)
-                            .child(shot_text(words.clone(), cx)),
+                            .child(shown_text(words.clone(), cx)),
                         MenuDetail::Reading => div()
                             .py(ThemeSpace::INLINE)
                             .child(GpuiSpinner::unnamed(look.strings, theme)),
@@ -174,7 +174,7 @@ pub(crate) fn menu_line(
                         .child(
                             div()
                                 .font_weight(GpuiThemeTextStyle::ROW_TITLE.weight)
-                                .child(shot_text(item.title.clone(), cx)),
+                                .child(shown_text(item.title.clone(), cx)),
                         )
                         .child(under.text_color(detail_color))
                 }
@@ -183,7 +183,7 @@ pub(crate) fn menu_line(
                 // Keys are quieter than the words, and share the words' colour
                 // on the highlight and on a line that is off.
                 let color = if on || !item.enabled { color } else { secondary };
-                trail(look.direction).text_color(color).child(shot_text(keys.clone(), cx))
+                trail(look.direction).text_color(color).child(shown_text(keys.clone(), cx))
             });
             let view = row(index, on, look)
                 .text_color(color)
@@ -240,7 +240,7 @@ pub(crate) fn menu_line(
             let view = row(index, highlighted, look)
                 .text_color(color)
                 .child(mark(false, color))
-                .child(div().child(shot_text(submenu.title.clone(), cx)))
+                .child(div().child(shown_text(submenu.title.clone(), cx)))
                 .child(trail)
                 .role(Role::MenuItem)
                 .aria_label(submenu.title.clone())

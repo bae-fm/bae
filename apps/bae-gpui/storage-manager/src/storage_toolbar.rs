@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     ButtonAction,
 };
 use bae_gpui_components::{
@@ -163,7 +163,7 @@ impl GpuiStorageToolbar {
             .aria_label(title.clone())
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .whitespace_nowrap()
-            .child(shot_text(title, cx))
+            .child(shown_text(title, cx))
             .into_any_element();
         let handlers = self.handlers.clone();
         let center = GpuiSegmentedControl {

@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon},
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text, GpuiItem};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text, GpuiItem};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, Styled};
 
 pub struct GpuiImportQueuedLine {
@@ -18,7 +18,7 @@ impl GpuiImportQueuedLine {
         let secondary = self.theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let words = text!(strings, Localizable, "Queued to import").into_owned();
         let mut item = GpuiItem::new(
-            div().text_color(secondary).child(shot_text(words, cx)).into_any_element(),
+            div().text_color(secondary).child(shown_text(words, cx)).into_any_element(),
         );
         item.lead = Some(
             symbol("schedule.svg", GpuiThemeIcon::MEDIUM.circle_symbol_size(), secondary)

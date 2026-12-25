@@ -19,7 +19,7 @@ use bae_gpui_bae_kit_store::ReleaseDetail;
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control},
     focus,
-    shot_elements::{shot_mark, shot_text},
+    shot_elements::{shown_mark, shown_text},
     ButtonAction, ButtonKind, GpuiButton, Heart, MenuLines, Presentations, Stars, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
@@ -154,7 +154,7 @@ impl GpuiAlbumHeader<'_> {
             .styled_div(true)
             .truncate()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(shot_text(SharedString::from(title.to_owned()), cx));
+            .child(shown_text(SharedString::from(title.to_owned()), cx));
         let by_line = direction
             .row(GpuiThemeTextStyle::HEADING.styled_div(true))
             .gap(ThemeSpace::GROUP)
@@ -166,8 +166,8 @@ impl GpuiAlbumHeader<'_> {
                     .flex_none()
                     .gap(ThemeSpace::GROUP)
                     .text_color(tertiary)
-                    .child(shot_mark(dot, cx))
-                    .child(shot_text(year, cx))
+                    .child(shown_mark(dot, cx))
+                    .child(shown_text(year, cx))
             }));
         let head = div().min_w_0().flex().flex_col().gap(ThemeSpace::INLINE).child(title);
         let head = head.child(by_line);
@@ -204,7 +204,7 @@ fn lines_column(lines: Vec<String>, fit: LineFit, color: gpui::Rgba, cx: &App) -
                 LineFit::One => view.truncate(),
                 LineFit::Wrap => view,
             };
-            view.child(shot_text(SharedString::from(line), cx))
+            view.child(shown_text(SharedString::from(line), cx))
         });
         div().flex().flex_col().gap(ThemeSpace::LINE).text_color(color).children(lines)
     })
@@ -262,7 +262,7 @@ impl AlbumPageActions<'_> {
                 .items_center()
                 .min_h(UNPLAYABLE_HEIGHT)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(elsewhere, cx))
+                .child(shown_text(elsewhere, cx))
                 .aria_description(line.clone())
                 .tooltip(help_tip(line, theme))
                 .into_any_element(),

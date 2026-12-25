@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeImageRef, BridgeMergePreview, BridgeMergeSection, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, Entity, InteractiveElement,
@@ -72,7 +72,7 @@ impl<H: ImageCore> MergePreview<H> {
                     .font_weight(GpuiThemeTextStyle::STRONG.weight)
                     .min_w_0()
                     .truncate()
-                    .child(shot_text(name.clone(), cx)),
+                    .child(shown_text(name.clone(), cx)),
             );
         let lines = if merged {
             direction.row(div()).flex_wrap().gap_x(ThemeSpace::GROUP).gap_y(ThemeSpace::HAIRLINE)
@@ -144,12 +144,12 @@ impl<H: ImageCore> MergePreview<H> {
             .child(
                 div()
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(title, cx)),
+                    .child(shown_text(title, cx)),
             )
             .child(
                 div()
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .child(shot_text(count, cx)),
+                    .child(shown_text(count, cx)),
             )
     }
 

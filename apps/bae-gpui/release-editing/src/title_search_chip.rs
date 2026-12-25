@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeLookupChoiceEdit,
 };
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, KeptMeasure,
+    shot_elements::shown_text, view_work_counter::ViewWorkCounter, KeptMeasure,
 };
 use bae_gpui_form_fields::{EditorEvent, EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
@@ -194,7 +194,7 @@ impl TitleSearchChip {
             cx,
         );
         let name = |words: &SharedString| {
-            chip_name(style, theme, strings).child(shot_text(words.clone(), cx))
+            chip_name(style, theme, strings).child(shown_text(words.clone(), cx))
         };
         // Each field is as wide as its words, which a hidden copy of them sets, so the typed
         // text never leaves a gap after it.

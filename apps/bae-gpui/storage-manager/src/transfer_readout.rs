@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter, TickingLabel,
+    shot_elements::shown_painted_text, view_work_counter::ViewWorkCounter, TickingLabel,
 };
 use bae_gpui_components::{GpuiProgressTrack, ProgressFill};
 use gpui::{
@@ -312,8 +312,8 @@ impl Render for GpuiTransferReadout {
             .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
             .justify_between()
             .gap(ThemeSpace::RELATED)
-            .child(shot_painted_text(self.labels.bytes.clone(), self.bytes_words.clone(), cx))
-            .child(shot_painted_text(self.labels.detail.clone(), self.detail_words.clone(), cx));
+            .child(shown_painted_text(self.labels.bytes.clone(), self.bytes_words.clone(), cx))
+            .child(shown_painted_text(self.labels.detail.clone(), self.detail_words.clone(), cx));
         div()
             .w_full()
             .flex()

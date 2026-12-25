@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
     BridgeDownloadKind, BridgeStorageInspectorFile,
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text, GpuiItem};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text, GpuiItem};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, Rgba, Styled};
 
@@ -20,10 +20,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     }),
     component("gpui.component.item.empty-lead-keeps-the-edge", |_, cx| {
         let theme = BaeShotLook::COMPONENT.theme();
-        let mut warning = GpuiItem::new(shot_text("Dropbox signed this device out.", cx));
+        let mut warning = GpuiItem::new(shown_text("Dropbox signed this device out.", cx));
         warning.lead = Some(glyph("error.svg", theme.color(GpuiThemeColor::WARNING)));
-        let mut file = GpuiItem::new(shot_text("01 Example Track.flac", cx));
-        file.trail = Some(shot_text("34.1 MB", cx));
+        let mut file = GpuiItem::new(shown_text("01 Example Track.flac", cx));
+        file.trail = Some(shown_text("34.1 MB", cx));
         preview(
             div()
                 .w_full()
@@ -36,10 +36,10 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 8] = [
     }),
     component("gpui.component.item.two-lines", |_, cx| {
         let theme = BaeShotLook::COMPONENT.theme();
-        let content = div().child(shot_text("3 uploading", cx)).child(
+        let content = div().child(shown_text("3 uploading", cx)).child(
             div()
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text("96 MB of 221 MB", cx)),
+                .child(shown_text("96 MB of 221 MB", cx)),
         );
         let mut item = GpuiItem::new(content.into_any_element());
         item.lead = Some(glyph("info.svg", theme.accent()));
@@ -75,10 +75,10 @@ fn named(name: &str, size: u64) -> BridgeStorageInspectorFile {
 }
 
 fn failed(cx: &App) -> GpuiItem {
-    let mut item = GpuiItem::new(shot_text("Download failed", cx));
+    let mut item = GpuiItem::new(shown_text("Download failed", cx));
     item.lead =
         Some(glyph("error.svg", BaeShotLook::COMPONENT.theme().color(GpuiThemeColor::DANGER)));
-    item.trail = Some(shot_text("2m ago", cx));
+    item.trail = Some(shown_text("2m ago", cx));
     item
 }
 

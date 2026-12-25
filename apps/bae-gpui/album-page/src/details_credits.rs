@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeCoveredTracks, BridgeCreditsSection, BridgeDetailsCredit, BridgeDetailsWork,
     BridgeImageRef, BridgeNameLink,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiLinkText};
 use gpui::{
     div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
@@ -148,7 +148,7 @@ impl GpuiDetailsCredits<'_> {
             GpuiThemeTextStyle::FINE
                 .styled_div(true)
                 .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(tracks.text(strings), cx))
+                .child(shown_text(tracks.text(strings), cx))
         });
         div()
             .flex()
@@ -159,7 +159,7 @@ impl GpuiDetailsCredits<'_> {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(role, cx)),
+                    .child(shown_text(role, cx)),
             )
             .children(tracks)
     }
@@ -185,7 +185,7 @@ impl GpuiDetailsCredits<'_> {
         let role = div().child(
             div()
                 .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(credit.role.text(strings), cx)),
+                .child(shown_text(credit.role.text(strings), cx)),
         );
         self.row(role, names.into_any_element(), credit.tracks.as_ref(), strings, cx)
     }
@@ -244,7 +244,7 @@ impl GpuiDetailsCredits<'_> {
                 .flex_none()
                 .whitespace_nowrap()
                 .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(tracks.text(strings), cx))
+                .child(shown_text(tracks.text(strings), cx))
         });
         TextDirection::translated(strings)
             .row(GpuiThemeTextStyle::BODY.styled_div(true))

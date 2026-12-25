@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
 };
 use gpui::{
     div, AnyElement, App, ElementId, FocusHandle, ParentElement, Role, StatefulInteractiveElement,
@@ -48,7 +48,7 @@ impl GpuiNarrowedOut {
             .gap(ThemeSpace::INLINE)
             .text_color(color)
             .child(symbol(glyph, GpuiThemeIcon::SMALL.symbol_size(), color))
-            .child(shot_text(words.clone(), cx));
+            .child(shown_text(words.clone(), cx));
         let control = Control::new(id, words, &self.focus);
         let view = control.element(line, Role::Button, self.theme).aria_expanded(self.expanded);
         let expanded = self.expanded;

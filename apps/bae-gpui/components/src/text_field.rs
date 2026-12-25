@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_form_fields::TextEditor;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Entity, IntoElement, ParentElement, Pixels,
@@ -63,7 +63,7 @@ impl GpuiTextField {
                         .when(!direction.is_rtl(), Styled::justify_end)
                         .when(!enabled, |label| label.opacity(ThemeOpacity::OFF))
                         .when_some(width, |label, width| label.w(width))
-                        .child(shot_text(label, cx)),
+                        .child(shown_text(label, cx)),
                 )
             })
             .child(field)

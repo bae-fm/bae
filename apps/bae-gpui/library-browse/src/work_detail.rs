@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::{
     ImageCore, LibraryCalls, LibrarySessionHandle, WorkPageReads, WorkPageValue,
 };
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, VirtualRows,
+    shot_elements::shown_text, view_work_counter::ViewWorkCounter, VirtualRows,
 };
 use bae_gpui_library_kit::{
     listed_track_item, LibraryRowAction, LibraryRowFace, LibraryRowPicture, LibraryRowPlace,
@@ -197,7 +197,7 @@ where
             .aria_label(title.clone())
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .line_clamp(2)
-            .child(shot_text(title, cx))
+            .child(shown_text(title, cx))
             .into_any_element()
     }
 

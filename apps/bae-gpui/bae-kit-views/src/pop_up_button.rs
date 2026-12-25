@@ -13,7 +13,7 @@ use gpui::{
 
 use crate::{
     control::{symbol, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     GpuiButton, MenuEntry, MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest,
     Presentations,
 };
@@ -124,7 +124,7 @@ impl PopUpFace {
     fn element(&self, cx: &App) -> gpui::Div {
         let theme = self.theme;
         let primary = theme.color(GpuiThemeColor::TEXT_PRIMARY);
-        let value = div().min_w_0().truncate().child(shot_text(self.value.clone(), cx));
+        let value = div().min_w_0().truncate().child(shown_text(self.value.clone(), cx));
         let mark = if self.native {
             symbol("unfold_more.svg", GpuiThemeIcon::CHIP.symbol_size(), primary).into_any_element()
         } else {

@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     GpuiErrorLine, WindowAction,
 };
 use gpui::{
@@ -57,7 +57,7 @@ impl GpuiFileNameField {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(secondary)
-                    .child(shot_text(words, cx))
+                    .child(shown_text(words, cx))
                     .into_any_element()
             }
         };
@@ -69,7 +69,7 @@ impl GpuiFileNameField {
                 .items_center()
                 .gap(ThemeSpace::COMPACT)
                 .text_color(secondary)
-                .child(div().child(shot_text(words, cx)));
+                .child(div().child(shown_text(words, cx)));
             row.children(add.into_iter().map(|value| chip_button(value, theme, cx)))
         });
         div()
@@ -83,7 +83,7 @@ impl GpuiFileNameField {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(label, cx)),
+                    .child(shown_text(label, cx)),
             )
             .child(field)
             .child(note)

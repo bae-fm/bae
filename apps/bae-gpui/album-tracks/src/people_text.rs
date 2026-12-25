@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     theme::GpuiTheme,
     BridgePersonLink,
 };
-use bae_gpui_bae_kit_views::shot_elements::{shot_painted_text, unspoken};
+use bae_gpui_bae_kit_views::shot_elements::{shown_painted_text, unspoken};
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
     div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
@@ -65,7 +65,7 @@ impl RenderOnce for GpuiPeopleText {
                         }
                         .into_any_element()
                     }
-                    // Not `shot_text`: a shot records the sentence these words
+                    // Not `shown_text`: a shot records the sentence these words
                     // are part of, below.
                     None => div()
                         .id(ElementId::NamedInteger(self.id.clone(), index as u64))
@@ -83,7 +83,7 @@ impl RenderOnce for GpuiPeopleText {
             .children(phrases);
         match words {
             // A screen reader reads the sentence's names and words one by one.
-            Some(words) => unspoken(shot_painted_text(view, words, cx)),
+            Some(words) => unspoken(shown_painted_text(view, words, cx)),
             None => view.into_any_element(),
         }
     }

@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
     BridgeSheetPlace, BridgeSheetSideChoice,
 };
 use bae_gpui_bae_kit_views::{
-    control::symbol, shot_elements::shot_text, GpuiMenuItem, MenuEntry, Presentations,
+    control::symbol, shot_elements::shown_text, GpuiMenuItem, MenuEntry, Presentations,
 };
 use gpui::{
     div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
@@ -63,7 +63,7 @@ impl RenderOnce for GpuiSheetPlaceMenu {
             .rounded(ThemeRadius::CHIP)
             .bg(theme.color(GpuiThemeColor::HOVER))
             .text_color(primary)
-            .child(shot_text(value.clone(), cx))
+            .child(shown_text(value.clone(), cx))
             .child(symbol("keyboard_arrow_down.svg", GpuiThemeIcon::BADGE.symbol_size(), primary));
         let lines = SheetPlaceLines { choices: self.choices, assigned: self.assigned, ignored };
         let (assign, strings) = (self.assign, self.strings);

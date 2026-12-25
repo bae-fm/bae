@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     BridgePersonSource,
 };
 use bae_gpui_bae_kit_services::{SourceMenuLine, SourceMenuModel};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiMenuItem, MenuDetail, MenuEntry};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiMenuItem, MenuDetail, MenuEntry};
 use bae_gpui_components::SelectableText;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, ElementId, IntoElement, ParentElement,
@@ -167,7 +167,7 @@ impl RenderOnce for GpuiSourceField {
             .child(
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(self.label, cx)),
+                    .child(shown_text(self.label, cx)),
             )
             .child(
                 div().flex().items_start().gap(ThemeSpace::GROUP).child(value).child(self.pop_up),

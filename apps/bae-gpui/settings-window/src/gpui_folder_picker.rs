@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{StorageFolderBrowser, StorageFolderEvent, StorageFolderProvider};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text,
+    control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, ButtonSize, ButtonTone,
     FailureNotice, GpuiButton, GpuiNotice, GpuiRow, NoticeHeading, NoticeLook, NoticeRow,
     Presentations, RowPress, RowPressKind, ROW_HEIGHT,
@@ -170,12 +170,12 @@ impl GpuiFolderPicker {
             .child(
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(SharedString::from(above), cx)),
+                    .child(shown_text(SharedString::from(above), cx)),
             )
             .child(
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(SharedString::from(here.name.clone()), cx)),
+                    .child(shown_text(SharedString::from(here.name.clone()), cx)),
             );
         let up = (path.len() > 1).then(|| {
             let browser = self.browser.clone();
@@ -403,7 +403,7 @@ impl Render for GpuiFolderPicker {
             .styled_div(true)
             .w_full()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(heading, cx));
+            .child(shown_text(heading, cx));
         let empty = SharedString::from(empty.into_owned());
 
         let mut rows = Vec::new();

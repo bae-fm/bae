@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeDiscogsDetail, BridgePressingFactEdit,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{div, App, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
 use crate::{fact_button::FactPickerSetup, remove_entry_button::GpuiRemoveEntryButton};
@@ -39,7 +39,7 @@ impl RenderOnce for GpuiDiscogsDetailsEditor {
                     .flex()
                     .items_center()
                     .gap(ThemeSpace::INLINE)
-                    .child(div().child(shot_text(name.clone(), cx)))
+                    .child(div().child(shown_text(name.clone(), cx)))
                     .child(GpuiRemoveEntryButton {
                         id: ("remove-detail", index).into(),
                         what: name,

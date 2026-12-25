@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     choice_group::{Choice, ChoiceGroup},
     control::Control,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton,
 };
@@ -332,7 +332,7 @@ impl Render for ImportSearchFormView {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .child(shot_text(words.into_owned(), cx))
+                    .child(shown_text(words.into_owned(), cx))
             });
         div()
             .flex()

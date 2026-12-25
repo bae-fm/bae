@@ -121,7 +121,7 @@ impl RenderOnce for GpuiImportTabs {
                         theme.color(GpuiThemeColor::TEXT_SECONDARY)
                     })
                     .when(chosen, |segment| segment.bg(theme.accent().opacity(ThemeOpacity::TINT)))
-                    .child(shot_elements::shot_text(tab_label(tab, strings), cx))
+                    .child(shot_elements::shown_text(tab_label(tab, strings), cx))
                     .child(chip.element(theme, strings, cx));
                 let view = control.element(segment, Role::Tab, theme).aria_selected(chosen);
                 let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Tab, "Tab");

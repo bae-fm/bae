@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_components::{wrapped_text, GpuiActionText};
 use gpui::{
@@ -78,7 +78,7 @@ impl Element for GpuiCutText {
         let lines = self.lines;
         let color = self.theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let text =
-            div().w(bounds.size.width).text_color(color).child(shot_text(self.text.clone(), cx));
+            div().w(bounds.size.width).text_color(color).child(shown_text(self.text.clone(), cx));
         let text = if cut { text.line_clamp(lines).text_ellipsis() } else { text };
         let mut children = vec![(text.into_any_element(), bounds.origin)];
         if cut {

@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, splice_changed, view_work_counter::ViewWorkCounter, KeptMeasure,
+    shot_elements::shown_text, splice_changed, view_work_counter::ViewWorkCounter, KeptMeasure,
     WindowAction,
 };
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
@@ -303,6 +303,6 @@ fn detail_line(words: String, theme: bae_gpui_bae_kit::theme::GpuiTheme, cx: &Ap
     GpuiThemeTextStyle::BODY
         .styled_div(true)
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        .child(shot_text(words, cx))
+        .child(shown_text(words, cx))
         .into_any_element()
 }

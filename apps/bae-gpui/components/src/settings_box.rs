@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider, GpuiRow, ROW_HEIGHT};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiDivider, GpuiRow, ROW_HEIGHT};
 use gpui::{
     div, px, AnyElement, App, Corners, Div, IntoElement, ParentElement, SharedString, Styled,
     Window,
@@ -59,7 +59,7 @@ impl GpuiBox {
                     .items_center()
                     .justify_center()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(div().child(shot_text(message, cx))),
+                    .child(div().child(shown_text(message, cx))),
                 None => div(),
             };
         }

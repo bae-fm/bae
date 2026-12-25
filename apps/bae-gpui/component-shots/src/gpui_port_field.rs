@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::theme::{
     GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
 };
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiErrorLine};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiErrorLine};
 use bae_gpui_components::GpuiPortField;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{
@@ -48,7 +48,7 @@ fn draw(invalid: bool, window: &mut Window, cx: &mut App) -> AnyElement {
                     .flex_col()
                     .gap(ThemeSpace::INLINE)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text("Port", cx))
+                    .child(shown_text("Port", cx))
                     .when(invalid, |row| {
                         row.child(GpuiErrorLine::element(
                             "port-error",

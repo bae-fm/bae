@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{LibraryBootstrap, LibraryBootstrapHost};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_opener, focus::kept_focus, shot_elements::shot_text,
+    control::Control, error_details_opener, focus::kept_focus, shot_elements::shown_text,
     ButtonAction, GpuiButton, GpuiSpinner, Presentations,
 };
 use bae_gpui_components::GpuiProgressContainer;
@@ -137,12 +137,12 @@ impl<H: LibraryBootstrapHost> GpuiWelcomeBootstrapStatus<H> {
                     .flex()
                     .flex_col()
                     .gap(ThemeSpace::LINE)
-                    .child(shot_text(subject, cx))
+                    .child(shown_text(subject, cx))
                     .child(
                         GpuiThemeTextStyle::DETAIL
                             .styled_div(true)
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(reason, cx)),
+                            .child(shown_text(reason, cx)),
                     ),
             )
             .children(details)

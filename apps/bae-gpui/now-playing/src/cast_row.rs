@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::cast_start::Connecting;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     focus::kept_focus,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     AnchorBounds, ButtonAction, ButtonKind, ButtonSize, GpuiButton, GpuiItem, GpuiMenuItem,
     GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
 };
@@ -178,14 +178,14 @@ impl RenderOnce for GpuiCastRow {
                     .styled_div(true)
                     .line_clamp(2)
                     .text_ellipsis()
-                    .child(shot_text(self.receiver.name.clone(), cx)),
+                    .child(shown_text(self.receiver.name.clone(), cx)),
             )
             .child(
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(color)
                     .when(wait.is_some(), |line| line.italic())
-                    .child(shot_text(second_line.clone(), cx)),
+                    .child(shown_text(second_line.clone(), cx)),
             );
         // A found row is one button, whose name already says what it waits on.
         let spinner = wait.map(|_| {

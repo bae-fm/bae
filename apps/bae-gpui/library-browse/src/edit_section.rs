@@ -1,7 +1,7 @@
 //! A section label of the person editor, or the row of its language control.
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, AnyElement, App, InteractiveElement, IntoElement, ParentElement, RenderOnce, Role,
     SharedString, StatefulInteractiveElement, Styled, Window,
@@ -31,7 +31,7 @@ impl RenderOnce for GpuiEditSection {
                 .aria_label(title.clone())
                 .mt(ThemeSpace::COMPACT)
                 .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(title, cx))
+                .child(shown_text(title, cx))
                 .into_any_element(),
             EditSectionOpening::Language(control) => {
                 div().flex().mt(ThemeSpace::GROUP).child(control).into_any_element()

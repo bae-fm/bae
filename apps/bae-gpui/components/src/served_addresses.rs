@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{focus::kept_focus, shot_elements::shot_text, Pasteboard};
+use bae_gpui_bae_kit_views::{focus::kept_focus, shot_elements::shown_text, Pasteboard};
 use gpui::{
     div, AnyElement, App, ElementId, Entity, IntoElement, ParentElement, SharedString, Styled,
     Window,
@@ -50,7 +50,7 @@ impl GpuiServedAddresses {
                 .row(details)
                 .items_baseline()
                 .gap(ThemeSpace::INLINE)
-                .child(shot_text(words, cx))
+                .child(shown_text(words, cx))
                 .child(address)
                 .into_any_element();
         }
@@ -71,7 +71,7 @@ impl GpuiServedAddresses {
         details
             .flex()
             .flex_col()
-            .child(shot_text(words, cx))
+            .child(shown_text(words, cx))
             .child(div().mt(ThemeSpace::LINE).children(lines))
             .into_any_element()
     }

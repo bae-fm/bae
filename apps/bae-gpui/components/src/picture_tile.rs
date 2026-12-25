@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     rounded,
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
 };
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, Div, IntoElement, ParentElement, Role,
@@ -128,7 +128,7 @@ impl PictureTile {
                         .text_center()
                         .bg(background)
                         .text_color(color)
-                        .child(shot_text(label, cx)),
+                        .child(shown_text(label, cx)),
                 )
             })
     }

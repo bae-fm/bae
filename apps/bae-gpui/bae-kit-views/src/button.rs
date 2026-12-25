@@ -9,7 +9,7 @@ use gpui::{
 
 use crate::{
     control::{over, symbol, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
 };
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -179,10 +179,10 @@ impl GpuiButton {
                 .h(ThemeSize::FIELD)
                 .px(padding - px(1.))
                 .rounded(ThemeRadius::FIELD)
-                .child(shot_text(words, cx)),
-            ButtonKind::Plain => view.child(shot_text(words, cx)),
+                .child(shown_text(words, cx)),
+            ButtonKind::Plain => view.child(shown_text(words, cx)),
             _ => {
-                view.h(height).px(padding - px(1.)).whitespace_nowrap().child(shot_text(words, cx))
+                view.h(height).px(padding - px(1.)).whitespace_nowrap().child(shown_text(words, cx))
             }
         };
         view = view

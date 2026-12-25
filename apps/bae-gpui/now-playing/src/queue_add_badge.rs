@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{PlaybackStore, QueueItemsAdded};
 use bae_gpui_bae_kit_views::{
     control::symbol,
-    shot_elements::{shot_text, unspoken},
+    shot_elements::{shown_text, unspoken},
     view_work_counter::ViewWorkCounter,
     MotionSettings,
 };
@@ -94,7 +94,7 @@ impl Render for GpuiQueueAddBadge {
         let accent = theme.accent_colors();
         let ink = accent.on_fill;
         // A badge on its way out says nothing to a screen reader.
-        let words = shot_text(number, cx);
+        let words = shown_text(number, cx);
         let words = if leaving { unspoken(words) } else { words };
         let capsule = GpuiThemeTextStyle::CHIP
             .styled_div(true)

@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
     SharedString, Styled,
@@ -27,7 +27,7 @@ impl GpuiFormField {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(label, cx)),
+                    .child(shown_text(label, cx)),
             )
             .child(control)
             .when_some(note, |view, note| view.child(note.element("note", theme, cx)))

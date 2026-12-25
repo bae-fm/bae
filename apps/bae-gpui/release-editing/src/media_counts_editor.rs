@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeMediaCount, BridgeMedium, BridgePressingFactEdit,
 };
-use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{control::Control, focus::kept_focus, shot_elements::shown_text};
 use bae_gpui_components::GpuiStepper;
 use gpui::{div, App, ElementId, IntoElement, ParentElement, RenderOnce, Styled, Window};
 
@@ -58,12 +58,12 @@ impl RenderOnce for GpuiMediaCountsEditor {
                     .flex()
                     .items_center()
                     .gap(ThemeSpace::COMPACT)
-                    .child(div().child(shot_text(name.clone(), cx)))
+                    .child(div().child(shown_text(name.clone(), cx)))
                     .child(
                         div()
                             .font(GpuiThemeTextStyle::BODY.tabular_font())
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(
+                            .child(shown_text(
                                 text!(
                                     strings.read(cx),
                                     Localizable,

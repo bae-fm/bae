@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::{labelled_image, shot_text},
+    shot_elements::{labelled_image, shown_text},
     GpuiNotice, NoticeAction, NoticeDetails, NoticeHeading, NoticeLook, StatusGlyph, WindowAction,
 };
 use bae_gpui_services::candidate_picks::ReleaseSelectionFailure;
@@ -106,7 +106,7 @@ impl GpuiPressingRow<'_> {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(
+                    .child(shown_text(
                         text!(strings, Localizable, "Reading the release in full…").into_owned(),
                         cx,
                     ))
@@ -305,7 +305,7 @@ fn cells(
         label: body(GpuiThemeColor::TEXT_SECONDARY)
             .text_ellipsis()
             .overflow_hidden()
-            .child(shot_text(words.label, cx))
+            .child(shown_text(words.label, cx))
             .into_any_element(),
         catalog: tertiary(words.catalog),
         country: tertiary(words.country),
@@ -322,7 +322,7 @@ fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &
     let cut = || div().min_w_0().overflow_hidden().whitespace_nowrap().text_ellipsis();
     let detail_words = (!pressing.details.is_empty()).then(|| {
         direction.row(div()).min_w_0().gap(ThemeSpace::RELATED).children(
-            pressing.details.iter().map(|detail| cut().child(shot_text(detail.text(strings), cx))),
+            pressing.details.iter().map(|detail| cut().child(shown_text(detail.text(strings), cx))),
         )
     });
     let note = notes(pressing, strings).map(|notes| {
@@ -343,7 +343,7 @@ fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &
             .items_center()
             .gap(ThemeSpace::INLINE)
             .children(check.element(None, theme, cx))
-            .child(shot_text(text!(strings, Localizable, "In library").into_owned(), cx))
+            .child(shown_text(text!(strings, Localizable, "In library").into_owned(), cx))
     });
     GpuiThemeTextStyle::BODY
         .styled_div(true)

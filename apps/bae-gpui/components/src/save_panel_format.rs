@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, px, AnyElement, App, IntoElement, ParentElement, Pixels, RenderOnce, SharedString, Styled,
     Window,
@@ -36,7 +36,7 @@ impl RenderOnce for GpuiSavePanelFormat {
                         .flex_none()
                         .whitespace_nowrap()
                         .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                        .child(shot_text(self.label, cx)),
+                        .child(shown_text(self.label, cx)),
                 )
                 .child(self.pop_up),
         )

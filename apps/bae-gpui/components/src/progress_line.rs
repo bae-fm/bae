@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{line_width, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{line_width, shot_elements::shown_text};
 use gpui::{
     div, px, App, Font, FontFeatures, IntoElement, ParentElement, Pixels, SharedString, Styled,
     Window,
@@ -72,11 +72,11 @@ impl GpuiProgressLine {
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_ellipsis()
-                    .child(shot_text(phase, cx)),
+                    .child(shown_text(phase, cx)),
             )
             .child(div().flex_1().min_w(TRACK_MINIMUM).child(bar))
             .children(count.map(|count| {
-                div().flex_none().whitespace_nowrap().font(count_font).child(shot_text(count, cx))
+                div().flex_none().whitespace_nowrap().font(count_font).child(shown_text(count, cx))
             }))
     }
 }

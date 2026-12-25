@@ -7,7 +7,7 @@ use bae_gpui_bae_kit::{
     BridgeConfig,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text, ButtonAction, GpuiButton,
+    control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, GpuiButton,
     WindowAction,
 };
 use bae_gpui_components::AddDiscogsKeyButton;
@@ -67,7 +67,7 @@ impl RenderOnce for GpuiImportEmptyState {
                 GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(SharedString::from(line.into_owned()), cx)),
+                    .child(shown_text(SharedString::from(line.into_owned()), cx)),
             )
             .child(div().flex().gap(ThemeSpace::RELATED).child(import).children(add_key))
     }

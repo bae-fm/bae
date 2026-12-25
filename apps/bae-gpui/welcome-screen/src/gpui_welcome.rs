@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, AlertAnswer, AlertButtonRole, AlertRequest, FloatingLogo, LogoSlot,
+    shot_elements::shown_text, AlertAnswer, AlertButtonRole, AlertRequest, FloatingLogo, LogoSlot,
     PresentationId, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiProgressContainer, ProgressLook, ProgressStep};
@@ -262,7 +262,7 @@ impl<H: LibraryBootstrapHost> GpuiWelcome<H> {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(theme.color(color))
-                    .child(shot_text(line.into_owned(), cx))
+                    .child(shown_text(line.into_owned(), cx))
             });
             div().children(line).into_any_element()
         };

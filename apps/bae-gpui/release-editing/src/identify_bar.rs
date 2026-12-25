@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text, ButtonAction, ButtonKind,
+    control::Control, focus::kept_focus, shot_elements::shown_text, ButtonAction, ButtonKind,
     GpuiButton, GpuiMenuItem, GpuiSpinner, MenuEntry, MenuLines, Presentations, WindowAction,
 };
 use bae_gpui_components::{GpuiMoreMenu, MoreMenuLook};
@@ -129,7 +129,7 @@ impl GpuiIdentifyBar {
                 GpuiThemeTextStyle::STRONG
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(text!(strings, Localizable, "Identify").into_owned(), cx)),
+                    .child(shown_text(text!(strings, Localizable, "Identify").into_owned(), cx)),
             )
             .child(button.element(
                 Push {
@@ -190,7 +190,7 @@ impl GpuiIdentifyBar {
                     GpuiThemeTextStyle::DETAIL
                         .styled_div(true)
                         .text_color(theme.color(GpuiThemeColor::WARNING))
-                        .child(shot_text(line.into_owned(), cx))
+                        .child(shown_text(line.into_owned(), cx))
                 });
                 let destination =
                     commit.destination.map(|destination| destination.element(theme, strings));

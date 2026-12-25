@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
     BridgeStorageKind, StorageUsage,
 };
-use bae_gpui_bae_kit_views::shot_elements::{labelled_image, shot_text};
+use bae_gpui_bae_kit_views::shot_elements::{labelled_image, shown_text};
 use gpui::{div, px, App, Div, ParentElement, SharedString, Styled};
 
 use crate::GpuiUsageKey;
@@ -41,14 +41,14 @@ impl GpuiStorageUsage<'_> {
                 GpuiThemeTextStyle::FIGURE
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(size(self.0.total()), cx)),
+                    .child(shown_text(size(self.0.total()), cx)),
             )
             .child(
                 div()
                     .relative()
                     .top(lowered)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(
+                    .child(shown_text(
                         text!(strings, Core, "ui.gpui.settings.storage.on_this_computer")
                             .into_owned(),
                         cx,

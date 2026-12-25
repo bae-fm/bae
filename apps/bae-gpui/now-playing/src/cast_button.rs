@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_services::{
     Cast, CastStart, CastStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, AnchorBounds,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, AnchorBounds,
     ButtonAction, GpuiDivider, GpuiErrorLine, GpuiEyebrow, GpuiNotice, NoticeButtons,
     NoticeDetails, NoticeHeading, NoticeLook, NoticeRow, PopoverPlacement, PopoverRequest,
     PresentationId, Presentations, WindowAction,
@@ -233,7 +233,7 @@ impl GpuiCastPopover<'_> {
                     GpuiThemeTextStyle::BODY
                         .styled_div(true)
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shot_text(words, cx)),
+                        .child(shown_text(words, cx)),
                 ),
             );
         }

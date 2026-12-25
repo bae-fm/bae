@@ -2,7 +2,7 @@
 
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonSize, GpuiButton,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonSize, GpuiButton,
 };
 use gpui::{
     div, AnyElement, App, ElementId, FocusHandle, IntoElement, ParentElement, SharedString, Styled,
@@ -44,7 +44,7 @@ impl GpuiAnswerAction<'_> {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .child(shot_text(self.subtitle, cx)),
+                    .child(shown_text(self.subtitle, cx)),
             )
             .into_any_element()
     }

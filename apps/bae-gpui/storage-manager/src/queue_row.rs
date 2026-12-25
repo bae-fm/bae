@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     ButtonAction, GpuiItem, WindowAction,
 };
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
@@ -57,7 +57,7 @@ impl QueueRow {
         let icon =
             symbol(self.icon, lead.symbol_size(), theme.color(GpuiThemeColor::TEXT_SECONDARY));
         let queued = self.queued.map(|queued| {
-            GpuiThemeTextStyle::FINE.styled_div(true).flex_none().child(shot_text(queued, cx))
+            GpuiThemeTextStyle::FINE.styled_div(true).flex_none().child(shown_text(queued, cx))
         });
         let trail = direction
             .row(div())
@@ -94,5 +94,5 @@ pub(crate) fn row_line(words: impl Into<SharedString>, cx: &App) -> Div {
         .overflow_hidden()
         .whitespace_nowrap()
         .text_ellipsis()
-        .child(shot_text(words.into(), cx))
+        .child(shown_text(words.into(), cx))
 }

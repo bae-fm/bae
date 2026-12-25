@@ -3,7 +3,7 @@ use bae_gpui_bae_kit::theme::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{shot_text, Role, Semantics},
+    shot_elements::{shown_text, Role, Semantics},
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
@@ -51,7 +51,7 @@ impl GpuiArtistGroupHeading {
             .min_w_0()
             .truncate()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(shot_text(name.clone(), cx));
+            .child(shown_text(name.clone(), cx));
         let view = div()
             .w_full()
             .flex()

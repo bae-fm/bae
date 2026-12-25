@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_store::{DownloadStore, LatestSource, OutboxStore};
 use bae_gpui_bae_kit_views::{
     control::symbol,
     line_width,
-    shot_elements::{labelled_image, shot_painted_text, shot_text},
+    shot_elements::{labelled_image, shown_painted_text, shown_text},
     view_work_counter::ViewWorkCounter,
     TickingLabel,
 };
@@ -350,13 +350,13 @@ impl Render for GpuiTransferQueueRate {
             Some(hold) => GpuiThemeTextStyle::BODY
                 .styled_div(true)
                 .whitespace_nowrap()
-                .child(shot_text(hold, cx)),
+                .child(shown_text(hold, cx)),
             None => {
                 let rate = self.rate.read(cx).text().clone();
                 div().px(ThemeSpace::LINE).child(if rate.is_empty() {
                     self.rate.clone().into_any_element()
                 } else {
-                    shot_painted_text(self.rate.clone(), rate, cx)
+                    shown_painted_text(self.rate.clone(), rate, cx)
                 })
             }
         };

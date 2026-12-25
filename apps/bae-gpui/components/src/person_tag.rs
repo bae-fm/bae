@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeMemberRef, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, px, AnyElement, App, ElementId, IntoElement, ParentElement, Pixels, SharedString, Styled,
     Window,
@@ -78,7 +78,7 @@ impl GpuiPersonTag {
                     .overflow_hidden()
                     .whitespace_nowrap()
                     .text_ellipsis()
-                    .child(shot_text(self.name, cx)),
+                    .child(shown_text(self.name, cx)),
             )
             .into_any_element()
     }

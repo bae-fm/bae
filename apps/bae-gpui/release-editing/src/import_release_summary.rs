@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeSkippedTags, BridgeSourceAudioSummary,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::LineCut;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
@@ -171,7 +171,7 @@ pub fn one_line(style: GpuiThemeTextStyle, line: impl Into<SharedString>, cx: &A
         .overflow_hidden()
         .whitespace_nowrap()
         .text_overflow(LineCut::Prose.overflow())
-        .child(shot_text(line, cx))
+        .child(shown_text(line, cx))
 }
 
 /// The audio the scan read, as one line: the format, or the facts the files disagree on.
@@ -192,7 +192,7 @@ impl SourceAudioLine {
             .aria_value(spoken)
             .w_full()
             .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-            .child(shot_text(self.source_audio.text(strings), cx))
+            .child(shown_text(self.source_audio.text(strings), cx))
             .into_any_element()
     }
 }

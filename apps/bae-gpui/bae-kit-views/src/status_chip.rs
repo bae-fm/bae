@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{AnyElement, App, IntoElement, ParentElement, Rgba, SharedString, Styled};
 
-use crate::{control::symbol, shot_elements::shot_text};
+use crate::{control::symbol, shot_elements::shown_text};
 
 pub struct StatusChip {
     pub label: SharedString,
@@ -40,7 +40,7 @@ impl StatusChip {
             })
             .text_color(color)
             .children(self.icon.map(|icon| symbol(icon, GpuiThemeIcon::CHIP.symbol_size(), color)))
-            .child(shot_text(self.label, cx))
+            .child(shown_text(self.label, cx))
             .into_any_element()
     }
 }

@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::{ImageCore, ImageResult, ImageStore};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     line_width,
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     view_work_counter::ViewWorkCounter,
     GpuiSpinner,
 };
@@ -533,7 +533,7 @@ where
                         .styled_div(true)
                         .whitespace_nowrap()
                         .text_color(theme.color(GpuiThemeColor::ON_FILL_SECONDARY))
-                        .child(shot_text(title, cx)),
+                        .child(shown_text(title, cx)),
                 )
                 .child(pictures)
                 .into_any_element();

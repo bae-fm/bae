@@ -16,7 +16,7 @@ use bae_gpui_bae_kit_services::{
     MembershipReads, MembershipStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, FailureNotice,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, FailureNotice,
     GpuiButton, GpuiSpinner, NoticeLook, PresentationId, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{
@@ -326,7 +326,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         let details = this.details.clone();
         let presentations = this.parts.presentations.downgrade();
         let body = |line: SharedString, cx: &App| {
-            GpuiThemeTextStyle::BODY.styled_div(true).child(shot_text(line, cx)).into_any_element()
+            GpuiThemeTextStyle::BODY.styled_div(true).child(shown_text(line, cx)).into_any_element()
         };
         match step {
             Step::Making => {
@@ -383,7 +383,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
                 let again = GpuiThemeTextStyle::BODY
                     .styled_div(true)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(again, cx));
+                    .child(shown_text(again, cx));
                 // The two lines stand apart as the sheet's own children do.
                 div()
                     .flex()

@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, ImageCore, ImageStore};
 use bae_gpui_bae_kit_views::{
-    line_width, shot_elements::shot_text, view_work_counter::ViewWorkCounter,
+    line_width, shot_elements::shown_text, view_work_counter::ViewWorkCounter,
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels,
@@ -191,7 +191,7 @@ impl<H: ImageCore> Render for GpuiStorageCell<H> {
         let line = if self.tabular() { line.font(style.tabular_font()) } else { line };
         let row = TextDirection::translated(strings).row(div()).w_full();
         let row = if self.column.numeric() { row.justify_end() } else { row };
-        centered(row.child(line.child(shot_text(words, cx))).into_any_element())
+        centered(row.child(line.child(shown_text(words, cx))).into_any_element())
     }
 }
 

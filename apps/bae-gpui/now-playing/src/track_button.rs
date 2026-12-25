@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore, NowPlaying, PlaybackStore};
 use bae_gpui_bae_kit_views::{
     control::{Control, ControlView, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiNotice, NoticeButtons, NoticeDetails, NoticeHeading, NoticeLook, NoticeRow,
     Presentations, WindowAction,
@@ -148,14 +148,14 @@ impl<H: ImageCore> TrackButton<H> {
                     .styled_div(true)
                     .truncate()
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-                    .child(shot_text(shown.title.clone(), cx)),
+                    .child(shown_text(shown.title.clone(), cx)),
             )
             .children(shown.second_line.clone().map(|line| {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(line, cx))
+                    .child(shown_text(line, cx))
             }))
             // The board keeps the gap under a title with no line below it.
             .when(shown.second_line.is_none(), |words| words.pb(ThemeSpace::LINE))

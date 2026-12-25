@@ -14,7 +14,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{SectionLoad, SettingsRead};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text,
+    control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, FailedReadNotice, FailureNotice, GpuiButton,
     GpuiRow, GpuiSection, NoticeLook, Pasteboard, WindowAction,
 };
@@ -420,7 +420,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
                     .px(ThemeSpace::GROUP)
                     .py(ThemeSpace::FIELD_INSET)
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(line, cx));
+                    .child(shown_text(line, cx));
                 Some(BoxRow::Control(line.into_any_element()))
             }
             Message::Failed(error) => {

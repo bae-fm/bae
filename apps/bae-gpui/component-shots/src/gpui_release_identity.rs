@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, EditingCommitCommands};
 use bae_gpui_release_editing::{
@@ -125,7 +125,7 @@ fn slots(row: Row) -> ReleaseIdentitySlots {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(look.theme().color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text("FLAC · 44.1 kHz · 16-bit · Stereo", cx))
+                .child(shown_text("FLAC · 44.1 kHz · 16-bit · Stereo", cx))
                 .into_any_element()
         })
     });

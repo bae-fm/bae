@@ -108,7 +108,7 @@ impl GpuiSettingsSidebar {
                         GpuiThemeColor::TEXT_PRIMARY
                     }))
                     .when(chosen, |row| row.bg(theme.accent_colors().selection))
-                    .child(shot_elements::shot_text(title, cx))
+                    .child(shot_elements::shown_text(title, cx))
                     .children(status.map(|status| {
                         StatusChip {
                             label: status.label.clone(),

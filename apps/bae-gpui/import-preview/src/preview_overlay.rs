@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{PlaybackStore, PreviewAudio};
 use bae_gpui_bae_kit_views::{
-    focus::keep_tab_inside, modal_overlay, shot_elements::shot_text,
+    focus::keep_tab_inside, modal_overlay, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, PlayPauseControl, PlayPauseLook,
 };
 use bae_gpui_components::{GpuiCloseButton, GpuiSheet, LineCut, SheetLayout};
@@ -103,7 +103,7 @@ impl GpuiPreviewOverlay {
             .overflow_hidden()
             .whitespace_nowrap()
             .text_overflow(LineCut::FileName.overflow())
-            .child(shot_text(name, cx));
+            .child(shown_text(name, cx));
         let content =
             div()
                 .flex()

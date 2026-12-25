@@ -16,7 +16,7 @@ use gpui::{
 };
 
 use crate::{
-    shot_elements::shot_painted_text, view_work_counter::ViewWorkCounter, CountdownTimeline,
+    shot_elements::shown_painted_text, view_work_counter::ViewWorkCounter, CountdownTimeline,
     TickingLabel,
 };
 
@@ -141,7 +141,7 @@ impl Render for CountdownLine {
             .font(self.style.tabular_font())
             .w_full()
             .text_color(self.theme.read(cx).theme().color(self.ink))
-            .child(direction.row(div()).child(shot_painted_text(
+            .child(direction.row(div()).child(shown_painted_text(
                 self.label.clone(),
                 self.words(cx),
                 cx,

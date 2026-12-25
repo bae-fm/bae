@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
     BridgeCatalogFailure,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, StatusGlyph,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, GpuiButton, StatusGlyph,
 };
 use gpui::{
     div, AnyElement, App, FocusHandle, InteractiveElement, IntoElement, ParentElement, Styled,
@@ -42,7 +42,7 @@ impl FindOnlineFailureLines<'_> {
                 .items_start()
                 .gap(ThemeSpace::RELATED)
                 .children(glyph.element(Some(failed.clone().into()), theme, cx))
-                .child(div().min_w_0().child(shot_text(failure.line(strings), cx)))
+                .child(div().min_w_0().child(shown_text(failure.line(strings), cx)))
         });
         let label = text!(strings, Localizable, "Retry");
         let retry = GpuiButton { kind: ButtonKind::Borderless, ..Default::default() }.element(

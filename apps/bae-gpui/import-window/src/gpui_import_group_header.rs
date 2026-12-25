@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
     focus::kept_focus,
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     AnchorBounds, ContextMenu, GpuiMenuItem, MenuEntry, MenuLines,
 };
 use bae_gpui_components::LineCut;
@@ -41,7 +41,7 @@ impl GpuiImportGroupHeader {
     ) -> AnyElement {
         let theme: GpuiTheme = environment.theme.read(cx).theme();
         let name: SharedString = self.group.name.clone().into();
-        let line = self.line(theme, shot_text(name.clone(), cx), environment, cx);
+        let line = self.line(theme, shown_text(name.clone(), cx), environment, cx);
         let focus = kept_focus(self.id.clone(), window, cx);
         let control = Control::new(self.id.clone(), name, &focus);
         let view = control.element(line, Role::Button, theme).aria_expanded(self.expanded);

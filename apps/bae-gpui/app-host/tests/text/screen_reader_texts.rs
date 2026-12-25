@@ -1,7 +1,7 @@
 //! A screen reader reads each text a window shows, once.
 
 use bae_gpui_bae_kit_views::{
-    shot_elements::{shot_mark, shot_text, unspoken},
+    shot_elements::{shown_mark, shown_text, unspoken},
     view_work_counter::ViewWorkCounter,
 };
 use gpui::{
@@ -46,7 +46,7 @@ async fn assert_reads(draw: fn(&App) -> AnyElement, expected: &[(&str, &str)]) {
 }
 
 fn line(words: &'static str, cx: &App) -> AnyElement {
-    shot_text(words, cx)
+    shown_text(words, cx)
 }
 
 #[gpui::test]
@@ -60,7 +60,7 @@ async fn equal_texts_from_one_helper_are_each_read_in_the_order_drawn(_cx: &mut 
 
 #[gpui::test]
 async fn a_text_is_read_without_the_marks_that_set_its_direction(_cx: &mut TestAppContext) {
-    let draw = |cx: &App| shot_text("Play \u{2068}Name\u{2069}", cx);
+    let draw = |cx: &App| shown_text("Play \u{2068}Name\u{2069}", cx);
     assert_reads(draw, &[("Label", "Play Name")]).await;
 }
 
@@ -71,7 +71,7 @@ async fn a_named_button_speaks_for_the_text_inside_it(_cx: &mut TestAppContext) 
             .id("button")
             .role(Role::Button)
             .aria_label("Save")
-            .child(div().child(shot_text("Save changes", cx)))
+            .child(div().child(shown_text("Save changes", cx)))
             .into_any_element()
     };
     assert_reads(draw, &[("Button", "Save")]).await;
@@ -84,7 +84,7 @@ async fn a_named_groups_text_is_read_after_its_name(_cx: &mut TestAppContext) {
             .id("group")
             .role(Role::Group)
             .aria_label("Volume")
-            .child(shot_text("Loud", cx))
+            .child(shown_text("Loud", cx))
             .into_any_element()
     };
     assert_reads(draw, &[("Group", "Volume"), ("Label", "Loud")]).await;
@@ -94,9 +94,9 @@ async fn a_named_groups_text_is_read_after_its_name(_cx: &mut TestAppContext) {
 async fn a_mark_and_words_spoken_elsewhere_are_not_read(_cx: &mut TestAppContext) {
     let draw = |cx: &App| {
         div()
-            .child(shot_text("Read", cx))
-            .child(shot_mark("·", cx))
-            .child(unspoken(div().child(shot_text("A copy", cx))))
+            .child(shown_text("Read", cx))
+            .child(shown_mark("·", cx))
+            .child(unspoken(div().child(shown_text("A copy", cx))))
             .into_any_element()
     };
     assert_reads(draw, &[("Label", "Read")]).await;
@@ -107,7 +107,7 @@ struct Kept;
 impl Render for Kept {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        div().child(shot_text("Kept", cx))
+        div().child(shown_text("Kept", cx))
     }
 }
 
@@ -119,7 +119,7 @@ impl Render for Around {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         div()
-            .child(shot_text("Around", cx))
+            .child(shown_text("Around", cx))
             .child(self.kept.clone().cached(StyleRefinement::default().size_full()))
     }
 }

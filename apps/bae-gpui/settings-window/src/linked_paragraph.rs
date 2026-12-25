@@ -3,7 +3,7 @@
 use std::{ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::theme::GpuiTheme;
-use bae_gpui_bae_kit_views::shot_elements::shot_painted_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_painted_text;
 use bae_gpui_components::LinkControl;
 use gpui::{
     div, point, px, size, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
@@ -69,7 +69,7 @@ impl LinkedParagraph {
         let text = self.text.clone();
         let links =
             LinkedText { id, styled, text: self.text, links: self.links, theme, hover, open };
-        div().child(shot_painted_text(links, text, cx)).into_any_element()
+        div().child(shown_painted_text(links, text, cx)).into_any_element()
     }
 }
 

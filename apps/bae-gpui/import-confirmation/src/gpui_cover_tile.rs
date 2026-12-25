@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     StatusChip, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
@@ -89,7 +89,7 @@ impl GpuiCoverTile {
                     .styled_div(true)
                     .min_w_0()
                     .truncate()
-                    .child(shot_text(name.clone(), cx)),
+                    .child(shown_text(name.clone(), cx)),
             )
             .when(cover, |title| {
                 let chip = StatusChip {
@@ -114,7 +114,7 @@ impl GpuiCoverTile {
                     .truncate()
                     .when(direction.is_rtl(), |line| line.text_right())
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(line, cx))
+                    .child(shown_text(line, cx))
             }));
         // The press that chooses the picture stops at the button, so the second in a row is
         // read inside it.

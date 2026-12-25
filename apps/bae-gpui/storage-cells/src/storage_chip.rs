@@ -18,7 +18,7 @@ use bae_gpui_bae_kit_store::{
     DownloadStore, FastValueArrival, FastValueGlide, LatestSource, OutboxStore,
 };
 use bae_gpui_bae_kit_views::{
-    control::help_tip, line_width, shot_elements::shot_text, view_work_counter::ViewWorkCounter,
+    control::help_tip, line_width, shot_elements::shown_text, view_work_counter::ViewWorkCounter,
     GlideFrames,
 };
 use gpui::{
@@ -336,7 +336,7 @@ impl Render for GpuiStorageChip {
                     .when_some(help, |view, help| {
                         view.aria_description(help.clone()).tooltip(help_tip(help, theme))
                     })
-                    .child(shot_text(words, cx))
+                    .child(shown_text(words, cx))
                     .into_any_element()
             }
             Face::Transfer { transfer, long, .. } => {
@@ -393,7 +393,7 @@ impl Render for GpuiStorageChip {
                     .bg(theme.accent().opacity(ThemeOpacity::TINT))
                     .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
                     .child(filled)
-                    .child(div().relative().child(shot_text(words, cx)))
+                    .child(div().relative().child(shown_text(words, cx)))
                     .into_any_element()
             }
         };

@@ -153,7 +153,7 @@ impl Render for GpuiSectionTabs {
                         GpuiThemeColor::TEXT_SECONDARY
                     }))
                     .children(self.fill(index, theme, still))
-                    .child(div().relative().child(shot_elements::shot_text(name.clone(), cx)));
+                    .child(div().relative().child(shot_elements::shown_text(name.clone(), cx)));
                 let view = control.element(pill, Role::Tab, theme).aria_selected(chosen);
                 let mut semantics = shot_elements::Semantics::new(shot_elements::Role::Tab, "Tab");
                 semantics.label = Some(name.to_string());

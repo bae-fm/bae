@@ -1,7 +1,7 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle};
 use gpui::{App, Div, ParentElement, SharedString, Styled};
 
-use crate::shot_elements::shot_text;
+use crate::shot_elements::shown_text;
 
 /// A label above a group or column.
 pub struct GpuiEyebrow(pub SharedString);
@@ -11,6 +11,6 @@ impl GpuiEyebrow {
         GpuiThemeTextStyle::EYEBROW
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(self.0, cx))
+            .child(shown_text(self.0, cx))
     }
 }

@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
-use bae_gpui_bae_kit_views::{ring::Ringed, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{ring::Ringed, shot_elements::shown_text};
 use gpui::{div, prelude::FluentBuilder, px, App, Div, ParentElement, Pixels, Styled, Window};
 
 use crate::{field_chrome::ring_color, TextEditor};
@@ -32,7 +32,7 @@ pub(super) fn element(editor: &TextEditor, cells: usize, window: &Window, cx: &A
             .bg(face)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .when_some(value.get(index), |view, byte| {
-                view.child(shot_text(char::from(*byte).to_string(), cx))
+                view.child(shown_text(char::from(*byte).to_string(), cx))
             });
         Ringed::new(cell, ring_color(theme, marked, error))
     }))

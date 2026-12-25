@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{shot_painted_text, shot_text},
+    shot_elements::{shown_painted_text, shown_text},
     view_work_counter::ViewWorkCounter,
     ButtonAction, ButtonSize, GpuiButton, TickingLabel, WindowAction,
 };
@@ -236,14 +236,14 @@ impl RunningWorkDetails {
             .flex()
             .justify_between()
             .gap(ThemeSpace::GROUP)
-            .child(shot_text(
+            .child(shown_text(
                 SharedString::from(text!(strings, Localizable, "Importing…").into_owned()),
                 cx,
             ))
             .child(
                 div()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(SharedString::from(strings.integer(count.into())), cx)),
+                    .child(shown_text(SharedString::from(strings.integer(count.into())), cx)),
             );
         let cancel = self.cancel_all(
             text!(
@@ -274,9 +274,9 @@ impl RunningWorkDetails {
                         .whitespace_nowrap()
                         .overflow_hidden()
                         .text_overflow(LineCut::FileName.overflow())
-                        .child(shot_text(SharedString::from(scan.folder.name.clone()), cx)),
+                        .child(shown_text(SharedString::from(scan.folder.name.clone()), cx)),
                 )
-                .child(div().flex_none().child(shot_painted_text(
+                .child(div().flex_none().child(shown_painted_text(
                     found.clone(),
                     found.read(cx).text().clone(),
                     cx,

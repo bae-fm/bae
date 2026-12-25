@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_store::Track;
 use bae_gpui_bae_kit_views::{
     control::Control,
     raised_shadow,
-    shot_elements::{shot_selected, shot_text},
+    shot_elements::{shot_selected, shown_text},
     spoken_row_name, ButtonAction, ButtonSize, Heart, Stars, WindowAction,
 };
 use bae_gpui_components::{Artwork, ArtworkMask, GpuiIconButton, GpuiPersonTag, IconButtonLook};
@@ -347,7 +347,7 @@ impl GpuiTrackRow {
                     let style = GpuiThemeTextStyle::DETAIL;
                     style
                         .styled_div(true)
-                        .child(shot_text(text, cx))
+                        .child(shown_text(text, cx))
                         .font(style.tabular_font())
                         .flex_none()
                         .w(width)
@@ -376,7 +376,7 @@ impl GpuiTrackRow {
         let line = |text: SharedString, style: GpuiThemeTextStyle| {
             style
                 .styled_div(true)
-                .child(shot_text(text, cx))
+                .child(shown_text(text, cx))
                 .min_w_0()
                 .whitespace_nowrap()
                 .overflow_hidden()
@@ -399,7 +399,7 @@ impl GpuiTrackRow {
         let style = GpuiThemeTextStyle::DETAIL;
         let duration = style
             .styled_div(true)
-            .child(shot_text(duration, cx))
+            .child(shown_text(duration, cx))
             .font(style.tabular_font())
             .flex_none()
             .when(shows_cover, |duration| duration.min_w(Self::DURATION_WIDTH))

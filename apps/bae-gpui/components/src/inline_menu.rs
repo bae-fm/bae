@@ -4,7 +4,7 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control, OnReturn},
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     MenuKind, MenuLines, MenuOpener, MenuPlacement, MenuRequest, Presentations,
 };
 use gpui::{
@@ -38,7 +38,7 @@ impl RenderOnce for GpuiInlineMenu {
             .items_center()
             .gap(ThemeSpace::INLINE)
             .text_color(accent)
-            .child(shot_text(self.control.label.clone(), cx))
+            .child(shown_text(self.control.label.clone(), cx))
             .child(symbol("keyboard_arrow_down.svg", GpuiThemeIcon::BADGE.symbol_size(), accent));
         let view = self.control.element(view, Role::Button, self.theme).aria_expanded(expanded);
         let mut semantics = Semantics::new(ShotRole::Popup, "Button");

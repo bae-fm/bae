@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ConfigStore;
 use bae_gpui_bae_kit_store::LatestStream;
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text,
+    control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, ButtonAction, GpuiButton, GpuiDivider, GpuiEyebrow,
     MeasuredHeight, PopUpChoose, Presentations,
 };
@@ -267,12 +267,12 @@ impl GpuiImportBulkCard {
                     .flex()
                     .flex_col()
                     .gap(ThemeSpace::GROUP)
-                    .child(GpuiThemeTextStyle::TITLE.styled_div(true).child(shot_text(title, cx)))
+                    .child(GpuiThemeTextStyle::TITLE.styled_div(true).child(shown_text(title, cx)))
                     .child(
                         GpuiThemeTextStyle::BODY
                             .styled_div(true)
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .child(shot_text(line, cx)),
+                            .child(shown_text(line, cx)),
                     ),
             )
             .child(

@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, GpuiButton, GpuiQrCode, Pasteboard,
+    control::Control, shot_elements::shown_text, ButtonAction, GpuiButton, GpuiQrCode, Pasteboard,
 };
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, IntoElement, ParentElement, SharedString, Styled,
@@ -79,7 +79,7 @@ impl GpuiScanCode {
             .py(ThemeSpace::RELATED)
             .text_center()
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .child(div().pb(ThemeSpace::RELATED).child(shot_text(self.instruction, cx)))
+            .child(div().pb(ThemeSpace::RELATED).child(shown_text(self.instruction, cx)))
             .child(qr)
             .child(
                 div()

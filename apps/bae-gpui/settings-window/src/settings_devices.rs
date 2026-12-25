@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{Library, LibraryCalls, LibrarySessionHandle, MembershipStore};
 use bae_gpui_bae_kit_views::{
-    control::Control, focus::kept_focus, shot_elements::shot_text,
+    control::Control, focus::kept_focus, shot_elements::shown_text,
     view_work_counter::ViewWorkCounter, AlertButtonRole, AlertRequest, ButtonAction,
     FailedReadNotice, FailureNotice, GpuiButton, GpuiMenuItem, GpuiRow, GpuiSection, MenuEntry,
     NoticeLook, RowText,
@@ -268,7 +268,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
         let disclosure = GpuiDisclosure {
             control: Control::new("devices-removed", label.clone(), &self.removed),
             group_focus: self.removed_group.clone(),
-            label: shot_text(label, cx).into_any_element(),
+            label: shown_text(label, cx).into_any_element(),
             expanded: self.removed_open,
             direction,
             theme,
@@ -405,8 +405,8 @@ fn removed_device(
         .gap(ThemeSpace::RELATED)
         .items_center()
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        .child(GpuiThemeTextStyle::BODY.styled_div(true).child(shot_text(name, cx)))
-        .child(GpuiThemeTextStyle::DETAIL.styled_div(true).child(shot_text(state, cx)))
+        .child(GpuiThemeTextStyle::BODY.styled_div(true).child(shown_text(name, cx)))
+        .child(GpuiThemeTextStyle::DETAIL.styled_div(true).child(shown_text(state, cx)))
         .into_any_element()
 }
 

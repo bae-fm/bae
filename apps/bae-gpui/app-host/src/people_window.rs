@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus, shot_elements::shot_text, view_work_counter::ViewWorkCounter, Presentations,
+    focus, shot_elements::shown_text, view_work_counter::ViewWorkCounter, Presentations,
 };
 use bae_gpui_fake_core::{
     fake_config, FakeAlbumListing, FakeBridgeHost, FakeImages, FakeLibrary, OwedAnswers,
@@ -122,7 +122,7 @@ impl Render for PickedPage {
         div()
             .size_full()
             .debug_selector(|| "picked-page".into())
-            .child(shot_text(format!("Page of {}", self.person_id), cx))
+            .child(shown_text(format!("Page of {}", self.person_id), cx))
     }
 }
 

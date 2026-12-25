@@ -1,6 +1,6 @@
 //! Paint observations for offscreen shots, and the node each text has in the accessibility tree.
 //!
-//! A text drawn with [`shot_text`] or [`shot_painted_text`] is recorded by a shot and read by a
+//! A text drawn with [`shown_text`] or [`shown_painted_text`] is recorded by a shot and read by a
 //! screen reader. A node that has a name or a value and is a control or a single item, such as a
 //! button or a heading, speaks for the texts inside it, which then get no node of their own.
 
@@ -128,22 +128,22 @@ pub(crate) fn described_image(
 }
 
 /// `text`, which a shot records and a screen reader reads.
-pub fn shot_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
+pub fn shown_text(text: impl Into<SharedString>, cx: &App) -> AnyElement {
     let text = text.into();
-    shot_painted_text(text.clone(), text, cx)
+    shown_painted_text(text.clone(), text, cx)
 }
 
 /// `element`, which paints `text` itself: a shot records those words and a screen reader reads
 /// them.
-pub fn shot_painted_text(element: impl IntoElement, text: SharedString, cx: &App) -> AnyElement {
+pub fn shown_painted_text(element: impl IntoElement, text: SharedString, cx: &App) -> AnyElement {
     let voiced = Voiced { element: element.into_any_element(), voice: Voice::Words(text.clone()) };
     observe(voiced, Observation::Text(text), cx)
 }
 
 /// A mark that is made of a character, such as the dot between two facts: a shot records it and a
 /// screen reader skips it.
-pub fn shot_mark(mark: impl Into<SharedString>, cx: &App) -> AnyElement {
-    unspoken(shot_text(mark, cx))
+pub fn shown_mark(mark: impl Into<SharedString>, cx: &App) -> AnyElement {
+    unspoken(shown_text(mark, cx))
 }
 
 /// `element`, whose texts a screen reader skips, for words that it hears elsewhere, such as a row's

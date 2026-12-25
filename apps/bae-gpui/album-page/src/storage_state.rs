@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle},
     BridgeReleaseStorageState,
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{App, InteractiveElement, ParentElement, Styled};
 
 /// The word Local, Pinned or In cloud, for where a release's files rest.
@@ -30,6 +30,6 @@ impl GpuiStorageState {
             .flex_none()
             .whitespace_nowrap()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(word, cx))
+            .child(shown_text(word, cx))
     }
 }

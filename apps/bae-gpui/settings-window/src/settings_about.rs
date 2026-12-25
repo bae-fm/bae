@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     FloatingLogo, GpuiButton, LogoSlot, WindowAction,
 };
 use gpui::{
@@ -82,12 +82,12 @@ impl Render for GpuiSettingsAbout {
         let version = GpuiThemeTextStyle::BODY
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(version, cx));
+            .child(shown_text(version, cx));
         let revision = self.build.revision.map(|revision| {
             GpuiThemeTextStyle::MONO
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(revision, cx))
+                .child(shown_text(revision, cx))
         });
         let action = self.check_for_updates.clone();
         let check = GpuiButton::default().element(

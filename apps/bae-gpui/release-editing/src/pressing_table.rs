@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{div, AnyElement, App, InteractiveElement, IntoElement, ParentElement, Styled};
 
 use crate::{pressing_columns::PressingCells, IdentifierColumn, PressingColumns};
@@ -35,7 +35,7 @@ impl GpuiPressingTable<'_> {
                     GpuiThemeTextStyle::DETAIL
                         .styled_div(true)
                         .text_color(self.theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                        .child(shot_text(kind.title(strings), cx))
+                        .child(shown_text(kind.title(strings), cx))
                         .into_any_element()
                 })
                 .collect();

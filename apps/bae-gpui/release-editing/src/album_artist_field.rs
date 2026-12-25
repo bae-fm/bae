@@ -13,7 +13,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{ImageCore, PersonSources};
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
-    shot_elements::{self, shot_button, shot_text, Semantics},
+    shot_elements::{self, shot_button, shown_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, PopoverPlacement, PopoverRequest, PresentationId, Presentations, StatusChip,
 };
@@ -212,7 +212,7 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         let is_open = self.open.as_ref().is_some_and(|(id, _)| self.stack.read(cx).is_open(*id));
         let tertiary = theme.color(GpuiThemeColor::TEXT_TERTIARY);
         let words = |words: String| {
-            div().min_w_0().truncate().child(shot_text(SharedString::from(words), cx))
+            div().min_w_0().truncate().child(shown_text(SharedString::from(words), cx))
         };
         let chrome = FieldChrome::Inline
             .element(theme, self.enabled, is_open, false)

@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::{DeviceTimeZone, SyncActivityStore};
 use bae_gpui_bae_kit_store::{FastValueArrival, ValueFollowing};
 use bae_gpui_bae_kit_views::{
-    shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonSize,
+    shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonSize,
 };
 use bae_gpui_components::{GpuiProgressTrack, ProgressFill};
 use bae_gpui_storage_manager::{
@@ -262,7 +262,7 @@ impl Render for GpuiTransferLine {
         let secondary = self.look.theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
         let count = self
             .count(cx)
-            .map(|count| div().font(figures).text_color(secondary).child(shot_text(count, cx)));
+            .map(|count| div().font(figures).text_color(secondary).child(shown_text(count, cx)));
         let button = match &self.parts {
             LineParts::Syncing => None,
             LineParts::Queue { button, .. } => {
@@ -286,7 +286,7 @@ impl Render for GpuiTransferLine {
                     .row(div())
                     .items_center()
                     .gap(ThemeSpace::RELATED)
-                    .child(div().flex_1().min_w_0().child(shot_text(title, cx)))
+                    .child(div().flex_1().min_w_0().child(shown_text(title, cx)))
                     .child(
                         direction
                             .row(div())

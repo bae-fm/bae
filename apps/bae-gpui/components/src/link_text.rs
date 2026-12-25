@@ -2,7 +2,7 @@ use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
-    shot_elements::{shot_button, shot_text, Role as ShotRole, Semantics},
+    shot_elements::{shot_button, shown_text, Role as ShotRole, Semantics},
     WindowAction,
 };
 use gpui::{
@@ -26,7 +26,7 @@ impl RenderOnce for GpuiLinkText {
         let words = div()
             .when_some(self.tint, |link, tint| link.text_color(tint))
             .hover(|style| style.underline())
-            .child(shot_text(self.text.clone(), cx));
+            .child(shown_text(self.text.clone(), cx));
         let link = LinkControl {
             id: self.id,
             name: self.text,
@@ -72,7 +72,7 @@ impl RenderOnce for GpuiActionText {
         let words = div()
             .text_color(self.theme.accent())
             .hover(|style| style.underline())
-            .child(shot_text(self.text.clone(), cx));
+            .child(shown_text(self.text.clone(), cx));
         let words = LinkControl {
             id: self.id,
             name: self.text,

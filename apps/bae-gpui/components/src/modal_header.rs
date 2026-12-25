@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiDivider};
 use gpui::{
     div, AnyElement, App, IntoElement, ParentElement, RenderOnce, SharedString, Styled, Window,
 };
@@ -25,13 +25,13 @@ impl RenderOnce for GpuiModalHeader {
             .flex_col()
             .gap(ThemeSpace::LINE)
             .text_left()
-            .child(title.styled_div(true).child(shot_text(self.title, cx)))
+            .child(title.styled_div(true).child(shown_text(self.title, cx)))
             .children(self.subtitle.map(|subtitle| {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
                     .text_color(self.theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(subtitle, cx))
+                    .child(shown_text(subtitle, cx))
             }));
         div()
             .w_full()

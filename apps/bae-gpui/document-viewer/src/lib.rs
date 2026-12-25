@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, GpuiButton, GpuiDivider,
+    control::Control, shot_elements::shown_text, ButtonAction, GpuiButton, GpuiDivider,
     PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiSheet, LineCut, SelectableText, SheetLayout};
@@ -83,7 +83,7 @@ impl GpuiDocumentViewer {
             .whitespace_nowrap()
             .text_overflow(LineCut::FileName.overflow())
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(self.name.clone(), cx));
+            .child(shown_text(self.name.clone(), cx));
         let header = direction
             .row(div())
             .flex_none()

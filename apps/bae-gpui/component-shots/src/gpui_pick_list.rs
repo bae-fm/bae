@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, GpuiItem, GpuiPopover, PopoverArrow,
+    control::Control, shot_elements::shown_text, ButtonAction, GpuiItem, GpuiPopover, PopoverArrow,
 };
 use bae_gpui_components::{
     Artwork, ArtworkMask, GpuiIconButton, GpuiPickList, GpuiPlaceholderLine, GpuiSearchSection,
@@ -148,7 +148,7 @@ fn row(
     }
     .element(ButtonAction::Press, |_, _| (), cx);
     let title =
-        div().flex().items_center().min_h(ThemeSize::HIT_TARGET).child(shot_text(title, cx));
+        div().flex().items_center().min_h(ThemeSize::HIT_TARGET).child(shown_text(title, cx));
     let item = GpuiItem {
         lead: Some(artwork.face(image, None, cx).into_any_element()),
         trail: Some(button),

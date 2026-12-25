@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::ProgressStep as SetupStep;
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiSpinner};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiSpinner};
 use bae_gpui_services::candidate_action_label::CandidateActionLabel;
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, IntoElement,
@@ -277,7 +277,7 @@ impl Render for GpuiProgressContainer {
             (Some(step), ProgressLook::Note) => GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(self.label(step, cx), cx))
+                .child(shown_text(self.label(step, cx), cx))
                 .into_any_element(),
             (Some(step), ProgressLook::Inline) => {
                 let direction = TextDirection::translated(self.strings.read(cx));

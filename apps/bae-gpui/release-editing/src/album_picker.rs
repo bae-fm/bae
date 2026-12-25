@@ -15,7 +15,7 @@ use bae_gpui_bae_kit_views::{
     control::{Control, OnReturn},
     focus::kept_focus,
     search_failure,
-    shot_elements::{self, shot_button, shot_text, Semantics},
+    shot_elements::{self, shot_button, shown_text, Semantics},
     view_work_counter::ViewWorkCounter,
     AnchorBounds, GpuiMenuItem, GpuiPopUpButton, MenuEntry, PopoverPlacement, PopoverRequest,
     PresentationId, Presentations,
@@ -236,7 +236,7 @@ impl Render for GpuiAlbumPicker {
                 div()
                     .flex_none()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(label, cx)),
+                    .child(shown_text(label, cx)),
             )
             .child(div().relative().flex().min_w_0().child(pop_up).child(self.anchor.record()))
     }
@@ -347,13 +347,13 @@ impl GpuiAlbumSearch {
             .flex_col()
             .w_full()
             .gap(ThemeSpace::LINE)
-            .child(div().truncate().child(shot_text(SharedString::from(result.title.clone()), cx)))
+            .child(div().truncate().child(shown_text(SharedString::from(result.title.clone()), cx)))
             .child(
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(SharedString::from(line), cx)),
+                    .child(shown_text(SharedString::from(line), cx)),
             );
         let control = Control::new(id, name.clone(), &focus);
         let view = control.element(words, Role::Button, theme);

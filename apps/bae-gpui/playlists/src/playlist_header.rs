@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{symbol, Control},
-    shot_elements::{labelled_image, shot_text},
+    shot_elements::{labelled_image, shown_text},
     ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use gpui::{
@@ -60,7 +60,7 @@ impl GpuiPlaylistHeader {
                     .styled_div(true)
                     .min_w_0()
                     .truncate()
-                    .child(shot_text(facts, cx)),
+                    .child(shown_text(facts, cx)),
             )
             .children(sharing.map(|sharing| {
                 let glyph = match sharing {
@@ -104,7 +104,7 @@ impl GpuiPlaylistHeader {
                     .role(Role::Heading)
                     .aria_label(name.clone())
                     .line_clamp(2)
-                    .child(shot_text(name, cx)),
+                    .child(shown_text(name, cx)),
             )
             .child(owner)
             .child(facts)

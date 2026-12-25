@@ -11,7 +11,7 @@ use bae_gpui_bae_kit::{
     },
     BridgeLinkedRecord, BridgeLookupCatalog,
 };
-use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shot_text};
+use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text};
 use bae_gpui_components::{GpuiActionText, LinkControl};
 use gpui::{
     div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
@@ -80,9 +80,9 @@ impl RenderOnce for GpuiLinkedRecords {
                 .child(
                     div()
                         .font_weight(GpuiThemeTextStyle::ROW_TITLE.weight)
-                        .child(shot_text(name.clone(), cx)),
+                        .child(shown_text(name.clone(), cx)),
                 )
-                .child(div().text_color(quiet).child(shot_text(record.record_id.clone(), cx)))
+                .child(div().text_color(quiet).child(shown_text(record.record_id.clone(), cx)))
                 .child(symbol("north_east.svg", GpuiThemeIcon::CHIP.symbol_size(), quiet));
             let open = self.open.clone();
             let chip = LinkControl {
@@ -111,6 +111,6 @@ impl RenderOnce for GpuiLinkedRecords {
             .gap(ThemeSpace::RELATED)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .child(row)
-            .child(div().text_color(quiet).child(shot_text(note, cx)))
+            .child(div().text_color(quiet).child(shown_text(note, cx)))
     }
 }

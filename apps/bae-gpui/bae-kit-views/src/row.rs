@@ -19,7 +19,7 @@ use crate::{
     control::{symbol, Control, OnReturn},
     inks::Inks,
     rounded,
-    shot_elements::{shot_selected, shot_text},
+    shot_elements::{shot_selected, shown_text},
     status_chip::{self, StatusChip},
     WindowAction,
 };
@@ -181,7 +181,7 @@ impl GpuiRow {
                         name.overflow_hidden().whitespace_nowrap().text_overflow(cut)
                     })
                     .text_color(name_color)
-                    .child(shot_text(self.label, cx)),
+                    .child(shown_text(self.label, cx)),
             )
             .children(self.chip.map(|label| {
                 StatusChip { label, tone: StatusTone::Neutral, icon: None, solid: false }
@@ -203,7 +203,7 @@ impl GpuiRow {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .text_color(color)
-                    .child(shot_text(note.text, cx))
+                    .child(shown_text(note.text, cx))
             }))
             .children(self.note_view);
 
@@ -211,7 +211,7 @@ impl GpuiRow {
             let (RowValue::Line(value) | RowValue::Wrapping(value)) = value;
             let color =
                 value.tone.map_or(inks.secondary, |tone| status_chip::text_color(tone, theme));
-            let text = shot_text(value.text, cx);
+            let text = shown_text(value.text, cx);
             direction
                 .row(div())
                 .map(|line| {

@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCoverImageSource, BridgeRemoteCover, ImageTurn,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageCore, ImageStore};
-use bae_gpui_bae_kit_views::{shot_elements::shot_text, GpuiDivider};
+use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiDivider};
 use bae_gpui_components::{Artwork, ArtworkMask};
 use gpui::{
     div, px, AnyElement, App, Div, ElementId, ParentElement, Pixels, SharedString, Styled, Window,
@@ -89,7 +89,7 @@ impl GpuiReleaseCard {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                .child(shot_text(words.into_owned(), cx))
+                .child(shown_text(words.into_owned(), cx))
         });
         let titles = direction
             .pad(div(), Pixels::ZERO, ThemeSpace::EDGE)
@@ -99,11 +99,11 @@ impl GpuiReleaseCard {
             .flex_col()
             .child(
                 line(GpuiThemeTextStyle::STRONG, GpuiThemeColor::TEXT_PRIMARY)
-                    .child(shot_text(self.title, cx)),
+                    .child(shown_text(self.title, cx)),
             )
             .children(self.artist.map(|artist| {
                 line(GpuiThemeTextStyle::BODY, GpuiThemeColor::TEXT_SECONDARY)
-                    .child(shot_text(artist, cx))
+                    .child(shown_text(artist, cx))
             }))
             .children(unread_links);
         // The cover is in the year's column, so the titles start where the labels do.

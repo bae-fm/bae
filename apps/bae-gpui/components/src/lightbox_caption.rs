@@ -1,5 +1,5 @@
 use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{div, AnyElement, App, IntoElement, ParentElement, SharedString, Styled};
 
 /// The shown picture's name on one line at the lightbox's foot.
@@ -19,7 +19,7 @@ impl GpuiLightboxCaption {
                     .min_w_0()
                     .truncate()
                     .text_color(theme.color(GpuiThemeColor::ON_FILL))
-                    .child(shot_text(label, cx)),
+                    .child(shown_text(label, cx)),
             )
             .into_any_element()
     }

@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit_views::shot_elements::shot_text;
+use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, size, AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString, Size, Style,
@@ -61,7 +61,7 @@ impl Element for GpuiBalancedText {
         let mut child = div()
             .w(bounds.size.width)
             .text_align(self.align)
-            .child(shot_text(self.text.clone(), cx))
+            .child(shown_text(self.text.clone(), cx))
             .into_any_element();
         let space = bounds.size.map(AvailableSpace::Definite);
         child.prepaint_as_root(bounds.origin, space, window, cx);

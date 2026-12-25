@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgeInvite, BridgeInviteShown, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
+    control::Control, shot_elements::shown_text, ButtonAction, ButtonKind, GpuiButton, WindowAction,
 };
 use bae_gpui_components::{
     GpuiProgress, GpuiProgressTrack, GpuiScanCode, ProgressFill, SelectableText,
@@ -85,7 +85,7 @@ impl GpuiInvite<'_> {
         let message: SharedString = message.into_owned().into();
         div()
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .child(shot_text(message, cx))
+            .child(shown_text(message, cx))
             .into_any_element()
     }
 
@@ -155,7 +155,7 @@ impl GpuiInvite<'_> {
                     .into_any_element(),
                 detail()
                     .text_center()
-                    .child(shot_text(unused_line.into_owned(), cx))
+                    .child(shown_text(unused_line.into_owned(), cx))
                     .into_any_element(),
             ]
         });

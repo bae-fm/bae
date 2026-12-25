@@ -9,7 +9,7 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::PulledValues;
 use bae_gpui_bae_kit_views::{
-    control::Control, shot_elements::shot_text, view_work_counter::ViewWorkCounter, ButtonAction,
+    control::Control, shot_elements::shown_text, view_work_counter::ViewWorkCounter, ButtonAction,
     ButtonKind, GpuiButton, GpuiDivider,
 };
 use bae_gpui_components::{Artwork, ArtworkMask};
@@ -249,13 +249,13 @@ where
                 .child(
                     GpuiThemeTextStyle::HEADING
                         .styled_div(true)
-                        .child(shot_text(self.person_name.clone(), cx)),
+                        .child(shown_text(self.person_name.clone(), cx)),
                 )
                 .child(
                     GpuiThemeTextStyle::DETAIL
                         .styled_div(true)
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                        .child(shot_text(from, cx)),
+                        .child(shown_text(from, cx)),
                 )
                 .child(
                     div().flex().gap(ThemeSpace::RELATED).pt(ThemeSpace::GROUP).children(actions),

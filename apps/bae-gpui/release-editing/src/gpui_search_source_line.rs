@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
-    shot_elements::shot_text,
+    shot_elements::shown_text,
     GpuiSpinner, StatusGlyph,
 };
 use gpui::{
@@ -47,7 +47,7 @@ impl GpuiSearchSourceLine<'_> {
             GpuiThemeTextStyle::DETAIL
                 .styled_div(true)
                 .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                .child(shot_text(words, cx))
+                .child(shown_text(words, cx))
         };
         let line = direction.row(div()).items_center().gap(ThemeSpace::COMPACT);
         let line = direction.pad(line, ThemeSpace::GROUP, px(0.));
@@ -78,7 +78,7 @@ impl GpuiSearchSourceLine<'_> {
                     GpuiThemeTextStyle::DETAIL
                         .styled_div(true)
                         .text_color(theme.accent())
-                        .child(shot_text(control.label.clone(), cx)),
+                        .child(shown_text(control.label.clone(), cx)),
                     Role::Button,
                     theme,
                 );
