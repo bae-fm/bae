@@ -84,6 +84,33 @@ struct ImportSearchFormTests {
     }
 
     @Test
+    func searchManuallyStartsArtistWithTheFoldersFirstText() async throws {
+        let pane = FormPane(signals: Self.scanned)
+        try await HostedComponent.hosting(
+            ManualSearch(pane: pane)
+                .environment(
+                    PreviewData.makeConfigStore(
+                        libraryFullWidth: false,
+                        discogsUsable: true
+                    )
+                ),
+            size: NSSize(width: 660, height: 460)
+        ) { page in
+            try await page.interact(.searchForm(.searchManually)) {
+                try page.click("Search manually")
+            }
+
+            #expect(pane.stored.searchArtist == "Copper Sky")
+            #expect(
+                try page.textField("Artist").valueWords == "Copper Sky"
+            )
+            // The cursor is in the form's first field.
+            let editor = try #require(page.window.firstResponder as? NSTextView)
+            #expect(editor.string == "Copper Sky")
+        }
+    }
+
+    @Test
     func theFormNamesItsControlsAndTabsThroughThemInOrder() async throws {
         let pane = FormPane(signals: Self.scanned)
         try await Self.hosting(pane) { form in
@@ -190,6 +217,7 @@ private final class FormPane {
     var stored = CandidateSearchState()
     var signals: Signals?
     var showsForm = true
+    var openSection = FindOnlineSection.automatic
     private(set) var searches = 0
 
     init(signals: Signals?) {
@@ -217,5 +245,36 @@ private struct Form: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Find online over a run that found nothing, which offers *Search manually*.
+private struct ManualSearch: View {
+    let pane: FormPane
+
+    var body: some View {
+        MacFindOnline(
+            state: PreviewData.searchState(
+                identifyState: .notFoundAnywhere(run: nil),
+                signals: pane.signals
+            ),
+            onBack: nil,
+            onCancelIdentification: nil,
+            form: pane.stored,
+            onCommitForm: { pane.stored = $0 },
+            onSearch: { _ in pane.search() },
+            onRetrySearch: {},
+            onOpenSettings: {},
+            onToggleLookup: { _ in },
+            onRetryFailed: {},
+            onEditTitleSearch: { _, _ in },
+            onSelect: { _ in },
+            onKeepOwnDraft: nil,
+            onLinkSharedAlbum: nil,
+            openSection: pane.openSection,
+            onOpenSection: { pane.openSection = $0 },
+            showsDiscogsBar: false,
+            onDismissDiscogsBar: {}
+        )
     }
 }

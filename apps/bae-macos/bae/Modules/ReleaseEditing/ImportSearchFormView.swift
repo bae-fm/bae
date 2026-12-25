@@ -29,13 +29,29 @@ struct ImportSearchFormView: View {
     /// What the fields hold now, replaced by a new `form` only while nothing
     /// is being typed.
     @State
-    private var draft = CandidateSearchState()
+    private var draft: CandidateSearchState
     @FocusState
     private var barcodeHasFocus: Bool
     @State
     private var isEditing = false
 
     private var activeTab: SearchTab { draft.activeTab }
+
+    init(
+        form: CandidateSearchState,
+        onCommit: @escaping (CandidateSearchState) -> Void,
+        signals: Signals?,
+        focusRequest: Int,
+        onSearch: @escaping (CandidateSearchState) -> Void
+    ) {
+        self.form = form
+        self.onCommit = onCommit
+        self.signals = signals
+        self.focusRequest = focusRequest
+        self.onSearch = onSearch
+        // The fields' first draw shows the stored form.
+        _draft = State(initialValue: form)
+    }
 
     private var isSearchDisabled: Bool {
         switch draft.activeTab {
@@ -128,7 +144,7 @@ struct ImportSearchFormView: View {
         .padding(.horizontal, ThemeSpace.group)
         .padding(.top, ThemeSpace.inline)
         .animation(nil, value: activeTab)
-        .onChange(of: form, initial: true) { _, stored in
+        .onChange(of: form) { _, stored in
             if !isEditing {
                 draft = stored
             }

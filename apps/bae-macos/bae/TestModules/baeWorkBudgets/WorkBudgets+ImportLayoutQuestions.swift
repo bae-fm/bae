@@ -103,6 +103,7 @@ extension WorkBudgets {
         .searchForm(.pressSearchWithNothing): 0,
         .searchForm(.openBarcodeSearch): 83,
         .searchForm(.returnWithNothing): 0,
+        .searchForm(.searchManually): 231,
         .searchForm(.tabToAlbum): 0,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,

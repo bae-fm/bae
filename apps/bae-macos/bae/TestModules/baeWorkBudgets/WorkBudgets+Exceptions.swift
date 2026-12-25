@@ -19,7 +19,7 @@ extension WorkBudgets {
         + storageManagerExceptions + welcomeCodeExceptions
         + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions
         + coverSheetExceptions
-        + noticeExceptions + castPickerExceptions)
+        + noticeExceptions + castPickerExceptions + searchFormExceptions)
         .flatMap { $0 }
 
     private static let librarySessionExceptions: [[Exception]] = [
