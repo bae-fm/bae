@@ -22,8 +22,7 @@ extension ShotScene {
         coverPreviewScene(
             "mac.component.cover-preview.lone-picture",
             position: 1,
-            count: 1,
-            isCover: true
+            count: 1
         ),
         component(
             "mac.component.cover-preview.no-picture",

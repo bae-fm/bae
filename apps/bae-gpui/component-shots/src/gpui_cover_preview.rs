@@ -23,7 +23,7 @@ pub(super) const SCENES: [Scene<ComponentDraw>; 5] = [
         draw("Low Tide Hours booklet", false, 6, w, cx)
     }),
     component("gpui.component.cover-preview.saved-cover", |w, cx| draw(ALBUM, true, 6, w, cx)),
-    component("gpui.component.cover-preview.lone-picture", |w, cx| draw(ALBUM, true, 1, w, cx)),
+    component("gpui.component.cover-preview.lone-picture", |w, cx| draw(ALBUM, false, 1, w, cx)),
     component("gpui.component.cover-preview.no-picture", |_, cx| {
         let look = BaeShotLook::COMPONENT;
         let focus = cx.focus_handle();
