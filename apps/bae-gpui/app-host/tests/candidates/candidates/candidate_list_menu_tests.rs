@@ -57,11 +57,17 @@ async fn the_counts_move_in_the_menu(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn entries_arriving_fill_the_filter_section(_cx: &mut TestAppContext) {
-    let mut stage = opened(menu_state(Vec::new(), complete())).await;
+async fn filter_section_shows_reading_until_core_sends_the_entries(_cx: &mut TestAppContext) {
+    let mut state = menu_state(Vec::new(), complete());
+    menu(&mut state).pending_filter_entries = None;
+    let mut stage = opened(state).await;
+    assert_eq!(under(&mut stage, "Filter", 1), ["Reading…"]);
+    let reading = stage.node("MenuItemRadio", "Reading…");
+    assert!(!takes_clicks(&reading), "{reading}");
 
     show(&mut stage, "entries arrive", menu_state(entries(0), complete()));
 
+    assert!(!stage.words().contains(&"Reading…".to_owned()));
     assert_eq!(under(&mut stage, "Filter", 3), ["All (3)", "In progress (0)", "Not looked up (3)"]);
     stage.close();
 }

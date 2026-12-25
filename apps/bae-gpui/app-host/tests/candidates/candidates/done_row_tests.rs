@@ -25,12 +25,12 @@ fn draws_its_found_row(done: BridgeTriageRow) {
 }
 
 #[test]
-fn a_done_row_from_a_catalog_draws_its_found_row() {
+fn a_done_row_draws_its_found_row_from_a_catalog() {
     draws_its_found_row(done_imported_row());
 }
 
 #[test]
-fn a_done_row_from_tags_draws_its_found_row() {
+fn a_done_row_draws_its_found_row_from_tags() {
     draws_its_found_row(done_from_tags_row());
 }
 
@@ -58,12 +58,12 @@ fn reserves_room_for(state: BridgeTriageStateLine) {
 }
 
 #[test]
-fn a_row_queued_to_upload_reserves_room() {
+fn rows_with_status_reserve_room_queued_to_upload() {
     reserves_room_for(BridgeTriageStateLine::QueuedToUpload);
 }
 
 #[test]
-fn a_row_with_a_failure_reserves_room() {
+fn rows_with_status_reserve_room_with_a_failure() {
     reserves_room_for(failure("Failed to store a lookup result"));
 }
 

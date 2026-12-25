@@ -65,6 +65,7 @@ fn request(focus: Option<&str>) -> BridgeCoverGalleryRequest {
 async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
     stage.click("Change the cover", "release-editor-cover", 1);
+    assert_eq!(stage.calls("refresh_candidate_covers"), [key()]);
     stage.cover_reads.galleries.answer(request(None), Some(gallery("front")));
     stage.settle();
 

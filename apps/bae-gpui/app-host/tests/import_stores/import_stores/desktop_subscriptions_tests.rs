@@ -3,9 +3,9 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeCandidateImages, BridgeLeftOutAudio, BridgeMoveToThisDeviceProgress,
-    BridgeSelectionSummary, BridgeSingleSelection, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, RecordingBugReporter,
+    BridgeCandidateImages, BridgeCandidatePanePlacement, BridgeLeftOutAudio,
+    BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::PreparedLibrary;
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -162,7 +162,11 @@ fn a_new_candidate_shows_once_all_reads_returned(cx: &mut TestAppContext) {
     test.assert_shown(Some(second), cx);
     test.pane.read_with(cx, |pane, cx| {
         let shown = pane.shown(cx).unwrap();
-        assert_eq!(shown.head.read(cx).as_ref().unwrap().candidate.candidate_key, second);
+        let head = shown.head.read(cx).as_ref().unwrap();
+        assert_eq!(head.candidate.candidate_key, second);
+        assert_eq!(head.candidate.source_folder_name, "Folder");
+        assert_eq!(head.placement, BridgeCandidatePanePlacement::Pending { folder_check: None });
+        assert!(head.import_status.is_none());
         assert_eq!(shown.left_out.read(cx).as_ref().unwrap().files, ["New.flac"]);
     });
     test.assert_requests(&[first, second]);

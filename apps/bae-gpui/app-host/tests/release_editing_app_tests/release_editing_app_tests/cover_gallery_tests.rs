@@ -67,14 +67,17 @@ async fn a_save_holds_the_sheet_until_it_ends(_cx: &mut TestAppContext) {
     sheet.app.counted(cover_press("return_starts_a_save"), |_| window.shortcut("enter"));
     assert!(sheet.shows("Saving the cover…"));
 
+    let asked = sheet.gallery_requests();
     let window = &mut sheet.opened.window;
     let held = WorkBudget::discrete("keys_and_done_do_nothing_during_a_save");
     sheet.app.counted(held, |_| {
+        window.shortcut("left");
         window.shortcut("right");
         window.click("cover-done");
     });
     assert!(sheet.shows("Change cover"));
     assert!(sheet.shows("1 of 2"));
+    assert_eq!(sheet.gallery_requests(), asked);
 
     let offline = BridgeError::diagnostic(BridgeErrorCategory::Network, "offline");
     sheet.answer_save(Err(offline));
@@ -225,7 +228,7 @@ async fn retry_reads_a_failed_gallery_again(_cx: &mut TestAppContext) {
 
 /// A lookup that fails says why even where the lookup before it found no link.
 #[gpui::test]
-async fn a_failed_lookup_shows_over_no_linked_release(_cx: &mut TestAppContext) {
+async fn shows_a_failed_lookup(_cx: &mut TestAppContext) {
     let samples = vec![file("front", true)];
     let mut sheet = CoverSheet::open_reading(samples.clone()).await;
     let mut unlinked = gallery(&samples, &samples[0].picture.key);
@@ -249,7 +252,7 @@ async fn a_failed_lookup_shows_over_no_linked_release(_cx: &mut TestAppContext) 
 
 /// With no picture to save, Use as cover is off.
 #[gpui::test]
-async fn use_as_cover_is_off_without_a_picture(_cx: &mut TestAppContext) {
+async fn keeps_use_as_cover_with_no_picture(_cx: &mut TestAppContext) {
     let mut sheet = CoverSheet::open_reading(Vec::new()).await;
     let empty = BridgeReleaseGallery {
         groups: Vec::new(),
@@ -417,7 +420,7 @@ fn folder_gallery(cover: &str) -> BridgeCoverGallery {
 /// A folder's cover that changes while the sheet is open moves the Cover chip to the new cover,
 /// which Use as cover then can't pick.
 #[gpui::test]
-async fn a_changed_cover_moves_the_chip_in_an_open_sheet(_cx: &mut TestAppContext) {
+async fn follows_a_cover_change(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let line = app.host.line.clone();
     let reads = Rc::new(FakeDetailAnswers::default());

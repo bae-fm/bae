@@ -27,6 +27,25 @@ async fn importing_goes_on_after_leaving(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn leaving_while_the_field_is_stored_imports_nothing(_cx: &mut TestAppContext) {
+    let field = "set_candidate_edit_field";
+    let mut stage = SectionStage::showing_a_draft("Northern Sound").await;
+    stage.app.host.line.hold(field);
+    stage.window.click("album-title");
+    stage.window.visual.simulate_input("2");
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls(field).len(), 1);
+
+    stage.close_section();
+    stage.app.host.line.release(field);
+    assert!(stage.app.host.line.hand_on(field), "leaving Import ended the title's write");
+    stage.settle();
+
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_save_refused_after_leaving_shows_why(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);

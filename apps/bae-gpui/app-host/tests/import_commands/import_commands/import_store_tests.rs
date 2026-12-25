@@ -94,12 +94,12 @@ fn assert_pane_moves_land(opens_on: BridgeMetadataPresentation, cx: &mut TestApp
 }
 
 #[gpui::test]
-fn a_pane_move_lands_over_a_read_that_opens_on_the_draft(cx: &mut TestAppContext) {
+fn a_pane_move_lands_the_same_whatever_the_read_opens_on_the_draft(cx: &mut TestAppContext) {
     assert_pane_moves_land(BridgeMetadataPresentation::Draft, cx);
 }
 
 #[gpui::test]
-fn a_pane_move_lands_over_a_read_that_opens_online(cx: &mut TestAppContext) {
+fn a_pane_move_lands_the_same_whatever_the_read_opens_on_find_online(cx: &mut TestAppContext) {
     assert_pane_moves_land(BridgeMetadataPresentation::FindOnline, cx);
 }
 

@@ -48,7 +48,7 @@ async fn selects_all(_cx: &mut TestAppContext) {
 /// The arrow moves from the picked release, wherever the list is scrolled, and the list scrolls
 /// to show the release it picks.
 #[gpui::test]
-async fn an_arrow_after_the_picked_row_scrolls_away_moves_from_that_row(_cx: &mut TestAppContext) {
+async fn an_arrow_after_the_row_scrolls_away_moves_from_it(_cx: &mut TestAppContext) {
     let mut fixtures = two_hundred();
     selects(&mut fixtures, vec![release_key(1)], Vec::new());
     selects(&mut fixtures, vec![release_key(2)], Vec::new());
@@ -172,11 +172,14 @@ fn answer_one(stage: &mut SidebarStage, command: &str) {
 /// A held arrow key moves one release for each read core answers: the presses that arrive while
 /// a read runs wait as one.
 #[gpui::test]
-async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestAppContext) {
+async fn a_held_arrow_moves_one_release_for_each_answer(_cx: &mut TestAppContext) {
     let mut stage = holding_the_arrow().await;
     stage.counted(import_list_selection("press the arrow while core reads"), |stage| {
         stage.keys("down down down");
     });
+    let from = |index| format!("{:?}", (request(), vec![release_key(index)], 0_u64, false));
+    assert_eq!(stage.highlighted(), ["Release 1"]);
+    assert_eq!(stage.calls(BESIDE), [from(1)]);
     stage.counted(import_list_selection("move for the first press"), |stage| {
         answer_one(stage, BESIDE);
     });
@@ -186,7 +189,6 @@ async fn a_held_arrow_moves_one_release_for_each_answered_read(_cx: &mut TestApp
         stage.app.settle().unwrap();
     });
     assert_eq!(stage.highlighted(), ["Release 3"]);
-    let from = |index| format!("{:?}", (request(), vec![release_key(index)], 0_u64, false));
     assert_eq!(stage.calls(BESIDE), [from(1), from(2)]);
     stage.finish();
 }

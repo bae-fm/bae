@@ -488,7 +488,7 @@ fn open_details(stage: &mut FolderStage, id: &'static str) {
 }
 
 #[gpui::test]
-async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppContext) {
+async fn draft_states_the_failure(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
 
     stage.window.app.counted(WorkBudget::discrete("The command fails"), |_| {
@@ -502,17 +502,40 @@ async fn a_failed_command_is_stated_once_with_its_details(_cx: &mut TestAppConte
     stage.finish();
 }
 
-#[gpui::test]
-async fn a_failed_command_is_stated_once_on_find_online(_cx: &mut TestAppContext) {
-    let mut stage = searching().await;
+/// The pane on Find online over a folder that cannot be imported, listed as `head`.
+async fn searching_a_blocked_folder(head: BridgeImportCandidateHead) -> FolderStage {
+    let mut stage = FolderStage::open().await;
+    stage.select(FIRST);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline);
+    reads.head = BridgeImportCandidateHead { actionable: false, ..head };
+    stage.answer(reads);
+    stage
+}
 
+#[gpui::test]
+async fn find_online_states_the_failure(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.counted(WorkBudget::discrete("The command fails"), |_| {
-        let head = failed_head(BridgeMetadataPresentation::FindOnline);
+        let head = failed_head(BridgeMetadataPresentation::Draft);
         stage.candidates.head.answer(FIRST.to_vec(), Some(head));
     });
 
+    stage.open_find_online("Search", "release-editor-identify-search");
+
+    assert!(stage.window.shows("find-online-back"));
     assert_eq!(times_stated(&mut stage), 1);
     assert!(!stage.window.shows("import-pane-error-details"));
+    assert!(stage.window.shows("find-online-failure-details"));
+    open_details(&mut stage, "find-online-failure-details");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn blocked_find_online_states_the_failure(_cx: &mut TestAppContext) {
+    let head = failed_head(BridgeMetadataPresentation::FindOnline);
+    let mut stage = searching_a_blocked_folder(head).await;
+
+    assert_eq!(times_stated(&mut stage), 1);
     assert!(stage.window.shows("find-online-failure-details"));
     open_details(&mut stage, "find-online-failure-details");
     stage.finish();
@@ -528,8 +551,10 @@ fn states_the_failed_read(stage: &mut FolderStage, details: &'static str) {
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_run_is_stated_with_its_details(_cx: &mut TestAppContext) {
-    let mut stage = searching().await;
+async fn a_failed_read_of_the_run_is_stated(_cx: &mut TestAppContext) {
+    let opens_on = BridgeMetadataPresentation::FindOnline;
+    let head = Reads::draft(FIRST, "Northern Sound", opens_on).head;
+    let mut stage = searching_a_blocked_folder(head).await;
 
     let failing = read_failure("The read of the run fails");
     stage.window.app.counted(failing, |_| stage.identify.fail_runtime(unreadable()));
@@ -539,7 +564,7 @@ async fn a_failed_read_of_the_run_is_stated_with_its_details(_cx: &mut TestAppCo
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_matches_is_stated_with_its_details(_cx: &mut TestAppContext) {
+async fn a_failed_read_of_the_matches_is_stated(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
 
     let failing = read_failure("The read of the matches fails");
@@ -550,7 +575,7 @@ async fn a_failed_read_of_the_matches_is_stated_with_its_details(_cx: &mut TestA
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_search_is_stated_with_its_details(_cx: &mut TestAppContext) {
+async fn a_failed_read_of_the_search_is_stated(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
     stage.window.input("Open Search", |input| input.click("find-online-search"));
 

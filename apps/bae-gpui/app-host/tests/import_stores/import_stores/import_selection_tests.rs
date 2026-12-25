@@ -545,7 +545,7 @@ fn hiding_the_release_picked_last_keeps_it_for_the_arrows(cx: &mut TestAppContex
 
 /// With the release picked without Shift hidden, a Shift gesture selects its own release alone.
 #[gpui::test]
-fn hiding_the_shift_anchor_keeps_the_release_picked_last(cx: &mut TestAppContext) {
+fn a_view_change_keeps_the_release_picked_last(cx: &mut TestAppContext) {
     let test = shift_picked(cx);
     test.remove(SHOWN, cx);
     test.assert_moves_from(&[OTHER], cx);
