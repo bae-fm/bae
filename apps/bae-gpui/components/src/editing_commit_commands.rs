@@ -33,11 +33,20 @@ impl EditingCommitCommands {
 
     /// Sends the text of the field with the focus, and answers once the fields' writes have
     /// answered and the followed [`SerialCommands`] have no unanswered write,
-    /// the writes asked for while this waits included: whether core stored each. A field whose
-    /// write a later one replaces during the wait counts the later one.
+    /// the writes asked for while this waits included, and the text typed meanwhile that no
+    /// write had sent: whether core stored each. A field whose write a later one replaces during
+    /// the wait counts the later one. A refused one ends the wait.
     pub fn commit_active_edits(&self, cx: &mut App) -> Task<Stored> {
-        let request = self.ask(CommitRequest::default(), cx);
-        cx.spawn(async move |_| request.answered().await)
+        let mut request = self.ask(CommitRequest::default(), cx);
+        let commands = self.clone();
+        cx.spawn(async move |cx| loop {
+            request.answered().await?;
+            // The person may have typed into a field meanwhile.
+            request = cx.update(|cx| commands.ask(CommitRequest::default(), cx));
+            if !request.is_waiting() {
+                return Ok(());
+            }
+        })
     }
 
     /// Does what [`Self::commit_active_edits`] does for the fields alone, not for the followed

@@ -404,7 +404,8 @@ impl GpuiReleaseFields {
         let commands = self.setup.commands.clone();
         Rc::new(move |window, cx| {
             let (writer, change) = (writer.clone(), change.clone());
-            commands.commit_active_edits(cx).detach();
+            // Nothing here waits for core's answer, so the text is sent and no more.
+            commands.send_active_texts(cx);
             // The fields take the request before the deferred change is sent.
             window.defer(cx, move |window, cx| {
                 drop(writer.send(move |_| change(), window, cx));

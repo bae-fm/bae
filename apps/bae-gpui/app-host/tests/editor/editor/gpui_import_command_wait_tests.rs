@@ -360,6 +360,23 @@ async fn an_import_waits_for_a_sheets_audio_made_after_it_was_pressed(_cx: &mut 
 }
 
 #[gpui::test]
+async fn an_import_waits_for_an_unsent_title_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    stage.window.app.host.line.hold(FIELD);
+    import_while_owed(&mut stage, "set_sheet_place", place_the_sheet);
+    change_the_album_title(&mut stage);
+    assert!(stage.calls(FIELD).is_empty());
+
+    answer_owed_write(&mut stage, "set_sheet_place");
+    assert_eq!(stage.calls(FIELD).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_refused_change_made_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.refuse_next(CLEAR, unreadable());
