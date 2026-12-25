@@ -286,6 +286,11 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         }
 
         // periphery:ignore - called by baeTests
+        var settingsPageForTesting: SettingsPage {
+            settingsNavigation.selectedPage
+        }
+
+        // periphery:ignore - called by baeTests
         var previewStateForTesting: BridgePreviewState {
             importStore.previewState
         }

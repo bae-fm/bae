@@ -10,6 +10,7 @@
         public let syncIndicator: FakeSyncIndicator
         public let uploadingLine: FakeUploadingLine
         public let pinningLine: FakePinningLine
+        public let movingToThisDeviceLine: FakeMovingToThisDeviceLine
         public let syncing: FakeSyncing
         /// What a reconnect fails with, when a test sets it.
         public let reconnectError = Recorded<BridgeError?>(nil)
@@ -42,6 +43,7 @@
             syncIndicator = FakeSyncIndicator(line: line)
             uploadingLine = FakeUploadingLine(line: line)
             pinningLine = FakePinningLine(line: line)
+            movingToThisDeviceLine = FakeMovingToThisDeviceLine(line: line)
             syncing = FakeSyncing(line: line)
             line.hold(call: "copyReset")
             super.init(line: line)
@@ -186,7 +188,8 @@
         public override func subscribeMovingToThisDeviceLine()
             -> MovingToThisDeviceLineSubscription
         {
-            SilentMovingToThisDeviceLine(line: line)
+            movingToThisDeviceLine.values.made()
+            return movingToThisDeviceLine
         }
 
         public override func setSyncPaused(paused: Bool) async throws {

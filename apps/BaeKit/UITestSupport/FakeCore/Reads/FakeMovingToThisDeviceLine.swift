@@ -3,8 +3,8 @@
     import BaeKitStore
     import Foundation
 
-    /// The Moving to this device line, which never changes: a pull waits until it is cancelled.
-    public final class SilentMovingToThisDeviceLine:
+    /// The Moving to this device line the test hands to the app.
+    public final class FakeMovingToThisDeviceLine:
         MovingToThisDeviceLineSubscription,
         @unchecked Sendable
     {
@@ -15,6 +15,7 @@
                 line: line,
                 name: "MovingToThisDeviceLineSubscription",
                 arguments: .nothing,
+                registered: false,
                 owesFirstAnswer: true
             )
             super.init(noHandle: MovingToThisDeviceLineSubscription.NoHandle())

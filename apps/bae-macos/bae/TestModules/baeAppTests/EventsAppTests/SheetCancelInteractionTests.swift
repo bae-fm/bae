@@ -211,7 +211,7 @@ struct SheetCancelInteractionTests {
 extension GridWindow {
     /// Opens Rename Library, types `name` and presses **Rename**, and returns
     /// once core holds the rename, with the sheet's Cancel off.
-    fileprivate func renameLibraryHeld(to name: String) async throws {
+    func renameLibraryHeld(to name: String) async throws {
         try choose("Rename Library…", in: "File")
         let sheet = try await openSheet()
         try await type(name, intoFieldOf: sheet, named: "New name")

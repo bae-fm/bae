@@ -32,7 +32,7 @@ extension WorkBudgets {
         + cloudHomeSetupExceptions + leavingExceptions
         + coverSheetExceptions
         + searchFormExceptions
-        + noticeExceptions + castPickerExceptions
+        + noticeExceptions + castPickerExceptions + activityExceptions
         + [appLifecycleExceptions])
         .flatMap { $0 }
 

@@ -4681,14 +4681,6 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_dismissed_problem_stays_away_until_it_returns",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_pause_sends_the_opposite_of_what_the_line_shows",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_pin_or_move_line_pauses_downloads",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_screen_reader_reads_the_panel_in_order",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::a_step_of_a_bar_renders_its_leaf_alone",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::each_action_closes_the_panel_and_runs",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::the_panel_leaves_with_the_button",
-    "apps/bae-gpui/app-host/tests/activity/activity/activity_button_tests.rs::the_subsonic_problem_names_its_network",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::closing_the_sheet_leaves_the_move_running",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::export_in_the_storage_sheet_asks_for_a_folder",
     "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::save_as_in_the_storage_sheet_asks_in_which_format",
@@ -4713,9 +4705,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::enter_code_with_no_library_open_starts_in_the_welcome",
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::new_library_over_an_open_library_shows_the_new_librarys_empty_grid",
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::the_sheet_offers_no_removal_of_the_open_library",
-    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
-    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
-    "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_list_action_tests_selection.rs::a_third_press_replaces_the_second",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",

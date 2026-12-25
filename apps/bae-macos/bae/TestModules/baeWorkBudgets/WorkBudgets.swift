@@ -19,6 +19,14 @@ enum Interaction: Hashable, Sendable {
     case cancelLibraryRename
     /// Another library opens in place of the one Rename Library names.
     case openALibraryUnderRenameLibrary
+    /// Rename saves the library's name, which closes the sheet and reads the
+    /// libraries again.
+    case saveLibraryRename
+    /// Play on the side pause card, after a save closed the sheet that was
+    /// over it, plays the next side.
+    case playFromSidePauseAfterSave
+    /// The pause between sides ends under Rename Library, and its card goes.
+    case endSidePauseUnderRenameLibrary
     /// Escape closes Edit playlist.
     case cancelPlaylistEdit
     /// Create new library opens the creator's name step.
@@ -963,6 +971,7 @@ enum Interaction: Hashable, Sendable {
     case notice(NoticeInteraction)
     case restoreCode(RestoreCodeInteraction)
     case sidePause(SidePauseInteraction)
+    case activity(ActivityInteraction)
     case lightbox(LightboxInteraction)
     case coverSheet(CoverSheetInteraction)
     case appLifecycle(AppLifecycleInteraction)

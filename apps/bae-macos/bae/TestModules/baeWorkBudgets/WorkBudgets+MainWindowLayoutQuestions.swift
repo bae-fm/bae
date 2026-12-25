@@ -55,6 +55,17 @@ extension WorkBudgets {
         // their own (MacLibraryHeadingControls), which asks 15 of these
         // questions.
         .openALibraryUnderRenameLibrary: 720,
+        .activity(.openWithProblems): 203,
+        .activity(.dismissProblem): 59,
+        .activity(.pressPause): 0,
+        .activity(.barStep): 0,
+        .activity(.openSyncSettings): 0,
+        .activity(.openSubsonicSettings): 0,
+        .activity(.openProblem): 8,
+        .activity(.lastTransferEnds): 24,
+        .saveLibraryRename: 0,
+        .playFromSidePauseAfterSave: 0,
+        .endSidePauseUnderRenameLibrary: 0,
         // The window lays out its persistent stack as it switches to
         // MacWelcomeLibraries and resizes to fit it. The stack includes the
         // host of the app's cut-off question, an alert of its own that asks

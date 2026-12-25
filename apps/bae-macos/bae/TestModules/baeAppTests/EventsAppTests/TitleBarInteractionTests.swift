@@ -213,7 +213,7 @@ struct TitleBarInteractionTests {
     /// The main window over a fake core with a grid of albums and the
     /// household's playlists, of a library with a cloud home on S3, or with
     /// none.
-    private static func open(
+    static func open(
         hasCloudHome: Bool = true,
         setupRuns: Bool = false,
         layoutDirection: LayoutDirection = .leftToRight,
@@ -738,7 +738,7 @@ extension TitleBarInteractionTests {
             .union(frame(of: "Import", as: .tab, run))
     }
 
-    private static func startMovingBytes(
+    static func startMovingBytes(
         on app: FakeApp,
         _ run: GridWindow
     ) async throws {

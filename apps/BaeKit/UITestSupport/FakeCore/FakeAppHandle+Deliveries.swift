@@ -10,6 +10,24 @@
             fakeSync.uploadingLine.values.deliver(line)
         }
 
+        public func deliverPinningLine(_ line: BridgeDownloadQueueActivity?) {
+            fakeSync.pinningLine.values.deliver(line)
+        }
+
+        public func deliverMovingToThisDeviceLine(
+            _ line: BridgeDownloadQueueActivity?
+        ) {
+            fakeSync.movingToThisDeviceLine.values.deliver(line)
+        }
+
+        /// Hands the stream of Activity's bars that the app follows `changes`.
+        public func deliverActivityBars(_ changes: [BridgeFastValueChange]) {
+            guard let bars = fakeSync.activityBars.value else {
+                preconditionFailure("the app follows no Activity bars")
+            }
+            bars.deliver(changes)
+        }
+
         public func deliverSyncStatus(_ status: BridgeSyncStatusSnapshot) {
             fakeSync.deliverStatus(status)
         }

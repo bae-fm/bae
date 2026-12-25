@@ -20,7 +20,9 @@ bae_swift_test_library(
         "PreviewFocusTests.swift",
         "QuitTests.swift",
         "SheetCancelInteractionTests.swift",
+        "SheetCancelInteractionTests+RenameLibrary.swift",
         "TitleBarInteractionTests.swift",
+        "TitleBarInteractionTests+Activity.swift",
     ],
     module_name = "EventsAppTests",
     deps = [
