@@ -390,6 +390,26 @@ extension QueueTableTests {
         catcher.rightMouseDown(with: event)
     }
 
+    /// Picks Remove from queue in the menu of the table's `row`, as VoiceOver
+    /// picks a line.
+    @MainActor
+    func removeFromQueue(
+        row: Int,
+        of table: NSTableView,
+        in host: NSView
+    ) throws {
+        let rect = table.rect(ofRow: row)
+        try openContextMenu(
+            at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
+            in: host
+        )
+        let element = try #require(
+            menuItem(titled: String(localized: "Remove from queue")),
+            "the row's menu has Remove from queue"
+        )
+        #expect(element.accessibilityPerformPress())
+    }
+
     /// The open menu's line called `title`, as VoiceOver finds it.
     @MainActor
     func menuItem(titled title: String) -> NSAccessibilityElement? {

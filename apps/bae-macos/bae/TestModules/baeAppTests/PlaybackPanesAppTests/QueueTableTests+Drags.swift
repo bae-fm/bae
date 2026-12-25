@@ -240,15 +240,7 @@ extension QueueTableTests {
             let before = try Self.bodies(recorder)
 
             // The third entry's row, under the heading and the two moved rows.
-            let rect = table.rect(ofRow: 3)
-            try openContextMenu(
-                at: table.convert(NSPoint(x: 100, y: rect.midY), to: nil),
-                in: host
-            )
-            let element = try #require(
-                menuItem(titled: String(localized: "Remove from queue"))
-            )
-            #expect(element.accessibilityPerformPress())
+            try removeFromQueue(row: 3, of: table, in: host)
             try await Wait.until { !calls.removals.all.isEmpty }
             #expect(calls.removals.all == [items[2].id])
             try await SnapshotTestSupport.settle(host)

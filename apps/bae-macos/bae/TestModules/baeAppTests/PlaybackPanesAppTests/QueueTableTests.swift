@@ -49,20 +49,9 @@ struct QueueTableTests {
             try await Wait.until { holds.held == [0, 1, 2] }
             // A heading and three rows.
             #expect(table.numberOfRows == 4)
-            // Right-click the last row: its menu opens in a panel of its own,
-            // and a line is picked as VoiceOver picks it.
-            let rect = table.rect(ofRow: 3)
-            let point = table.convert(
-                NSPoint(x: rect.midX, y: rect.midY),
-                to: nil
-            )
             let before = try Self.bodies(recorder)
-            try openContextMenu(at: point, in: host)
-            let element = try #require(
-                menuItem(titled: String(localized: "Remove from queue")),
-                "the row's menu has Remove from queue"
-            )
-            #expect(element.accessibilityPerformPress())
+            // The last row.
+            try removeFromQueue(row: 3, of: table, in: host)
 
             try await Wait.until { !calls.removals.all.isEmpty }
             #expect(calls.removals.all == [items[2].id])
@@ -263,15 +252,7 @@ struct QueueTableTests {
             )
             // Remove the first entry and hold its write, then drag the
             // second, which is table row 1 now.
-            let rect = table.rect(ofRow: 1)
-            try openContextMenu(
-                at: table.convert(NSPoint(x: 100, y: rect.midY), to: nil),
-                in: host
-            )
-            let element = try #require(
-                menuItem(titled: String(localized: "Remove from queue"))
-            )
-            #expect(element.accessibilityPerformPress())
+            try removeFromQueue(row: 1, of: table, in: host)
             try await Wait.until { !calls.removals.all.isEmpty }
             try await SnapshotTestSupport.settle(host)
             let shownBefore = try Self.shownEntries(of: table, rows: 1...2)
