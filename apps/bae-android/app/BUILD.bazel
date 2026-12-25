@@ -408,6 +408,7 @@ android_unit_tests(
         for test_class, path, _, _ in APP_TEST_CLASSES
         if path.startswith("src/test/java/fm/bae/app/core/")
     } | {
+        "AndroidPlaybackQueueStatusTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "ErrorLocalizedTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "GalleryLoadingTest": {"native_libs": ["//bazel/android:host_bridge"]},

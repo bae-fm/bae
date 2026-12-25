@@ -14,6 +14,7 @@ kt_jvm_library(
         "ScreenRows.kt",
         "ScreenScope.kt",
         "SessionActions.kt",
+        "StayAtTop.kt",
     ],
     deps = [
         "//apps/bae-android/app/src/main/java/fm/bae/app",

@@ -39,6 +39,7 @@ import fm.bae.app.data.HistoryOf
 import fm.bae.app.data.HistoryPageStore
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.ui.CalendarDay
+import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.SymbolIcons
 import fm.bae.app.ui.appearance.ThemeIcon
 import fm.bae.app.ui.appearance.ThemeSpace
@@ -221,6 +222,8 @@ fun HistoryPlays(
     listState: LazyListState,
 ) {
     val context = LocalContext.current
+    // The newest play is first, so one that arrives comes above the others.
+    StayAtTop(listState) { rowAt(0)?.id }
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize().countsLayout("HistoryPlays")) {
         items(count, key = { index -> rowAt(index)?.id ?: "play-slot-$index" }) { index ->
             rowAt(index)?.let { play -> PlayRow(context, play, track, day) }

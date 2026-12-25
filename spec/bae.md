@@ -9713,15 +9713,15 @@ rows and the place of the first of them from one state of the library, so a
 change that moves rows and adds or removes others shows in one step. A list
 shows a placeholder at each place whose row it hasn't read yet. When rows come
 or go above the rows on screen, the list keeps the top row on screen where it
-was. On a Mac, on Windows and on Linux, History and the queue stay at their
-top while the person has them there, so a row that arrives above the first one
-shows, and on a Mac so does an artist picker's search. When another order, a
-reopen or a jump changes the list, the list keeps drawing the rows it has
-until the new rows arrive, so the screen never empties. When a read of another
-order's rows or count fails, the album grid, the artist list and the composer
-list on a Mac, on Windows and on Linux keep the old order's rows, and the
-window's alert shows the failure. On the iPhone the list shows the failure in
-its place. On a Mac these three lists change to another order once the new
+was. On a Mac, on Windows, on Linux and on Android, History and the queue stay
+at their top while the person has them there, so a row that arrives above the
+first one shows, and on a Mac so does an artist picker's search. When another
+order, a reopen or a jump changes the list, the list keeps drawing the rows it
+has until the new rows arrive, so the screen never empties. When a read of
+another order's rows or count fails, the album grid, the artist list and the
+composer list on a Mac, on Windows and on Linux keep the old order's rows, and
+the window's alert shows the failure. On the iPhone the list shows the failure
+in its place. On a Mac these three lists change to another order once the new
 order's rows and count have answered, and for the grid grouped by artist its
 artists' headings too. A list that replaces another opens with the screen size
 of the one it replaces, so the swap happens once the new rows fill the screen

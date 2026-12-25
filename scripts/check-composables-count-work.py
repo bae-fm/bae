@@ -60,6 +60,7 @@ COMPOSITION_ONLY = {
     "activity/LibraryScreen.kt:ActivityDismissalsPruned": NO_NODE,
     "activity/PlaybackFailureSnackbar.kt:PlaybackFailureSnackbar": NO_NODE,
     "ui/ReportVisibleRows.kt:ReportVisibleRows": NO_NODE,
+    "ui/StayAtTop.kt:StayAtTop": NO_NODE,
     "ui/albumpage/AndroidAlbumPage.kt:ActivateAlbumQueries": NO_NODE,
     "ui/albumpage/AndroidLightbox.kt:FullDisplayDialogWindow": NO_NODE,
     "ui/albumpage/GalleryZoom.kt:ReadTilesOnScreen": NO_NODE,

@@ -32,6 +32,7 @@ import fm.bae.app.playback.QueueProjection
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.session.OpenLibrary
+import fm.bae.app.ui.StayAtTop
 import fm.bae.app.ui.appearance.ThemeSpace
 import fm.bae.app.ui.components.AndroidEyebrow
 import fm.bae.app.ui.components.AndroidNotice
@@ -72,6 +73,15 @@ fun AndroidPlaybackQueue(
     val queue = rememberReorderableQueue(session, listState)
     val track = rememberTrackActions(session, afterOpening = onDismiss)
 
+    // The keys of the rows that can arrive above the others, the one highest in the list first.
+    StayAtTop(listState) {
+        when {
+            nowPlaying != null -> "nowplaying"
+            queue.failures.command != null -> "command-failure"
+            queue.value.upNextCount > 0u -> "uphdr"
+            else -> null
+        }
+    }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxWidth().countsLayout("AndroidPlaybackQueue"),
@@ -201,7 +211,11 @@ internal fun LazyListScope.queueContent(
     hasNowPlaying: Boolean,
     onSkipped: (() -> Unit)?,
 ) {
-    item(key = "command-failure") { QueueCommandFailure(queue.failures) }
+    // No item while no command has failed: a list counts a first item of no height as scrolled past, so at its top
+    // it would follow the item below, and leave a row that arrives above that one off screen.
+    queue.failures.command?.let { failure ->
+        item(key = "command-failure") { QueueCommandFailure(failure, onDismiss = queue.failures::dismiss) }
+    }
     queue.readFailure?.let { failure ->
         item(key = "read-failure") {
             AndroidNotice(

@@ -76,15 +76,17 @@ internal fun rememberQueueFailures(): QueueFailures {
     return remember { QueueFailures(context, bugs) }
 }
 
-/** The last queue command that failed, above the lanes; nothing while none has. */
+/** The last queue command that failed, above the lanes. */
 @Composable
-internal fun QueueCommandFailure(failures: QueueFailures) {
-    val failure = failures.command ?: return
+internal fun QueueCommandFailure(
+    failure: DisplayError,
+    onDismiss: () -> Unit,
+) {
     AndroidNotice(
         error = failure,
         modifier = Modifier.fillMaxWidth().padding(horizontal = ThemeSpace.edge).countsLayout("QueueCommandFailure"),
         look = NoticeLook.QUIET,
-        onDismiss = failures::dismiss,
+        onDismiss = onDismiss,
     )
 }
 
