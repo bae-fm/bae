@@ -1,5 +1,6 @@
-use std::{cell::Cell, rc::Rc, thread};
+use std::thread;
 
+use bae_gpui_app_host::answer::answer_of;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::TestAppContext;
 
@@ -10,15 +11,14 @@ fn change_off_the_main_thread_is_told_on_it_once_made(cx: &mut TestAppContext) {
     let answer = count.begin();
     let (revision, pending) = count.snapshot();
     assert_eq!(pending, 1);
-    let result = Rc::new(Cell::new(None));
-    let record = result.clone();
     let main = thread::current().id();
-    cx.foreground_executor()
-        .spawn(async move {
+    let result = answer_of(
+        async move {
             let (_, value) = count.changed_since(revision).await;
-            record.set(Some((thread::current().id(), value)));
-        })
-        .detach();
+            (thread::current().id(), value)
+        },
+        cx,
+    );
     cx.run_until_parked();
     assert_eq!(result.get(), None);
     thread::scope(|scope| {

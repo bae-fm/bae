@@ -10,9 +10,10 @@ use bae_gpui_fake_core::{FakeImages, OwedAnswers};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::sync::Arc;
 
 use crate::pictures::{blank_png, cover, png};
+use bae_gpui_app_host::answer::answer_of;
 
 type Picture = Arc<gpui::RenderImage>;
 
@@ -50,18 +51,8 @@ impl Fixture {
     }
 
     fn await_request(&self, request: ImageRequest<FakeImages>, cx: &TestAppContext) -> ImageResult {
-        let result = Rc::new(RefCell::new(None));
-        let record = result.clone();
-        cx.foreground_executor()
-            .spawn(async move {
-                let answer = request.result().await;
-                *record.borrow_mut() = Some(answer);
-            })
-            .detach();
+        let answer = answer_of(async move { request.result().await }, cx);
         self.settle(cx);
-        Rc::try_unwrap(result)
-            .expect("the presentation task dropped its record")
-            .into_inner()
-            .expect("the image request answered")
+        answer.take().expect("the image request answered")
     }
 }

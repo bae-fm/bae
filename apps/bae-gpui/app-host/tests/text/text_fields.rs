@@ -20,9 +20,9 @@ use gpui::{
 };
 
 use crate::{
+    answer::answer_of,
     component_window::{dark_theme, ComponentWindow},
     painted_scene::Painter,
-    stored_answer::answer_of,
 };
 
 mod theme_tests;

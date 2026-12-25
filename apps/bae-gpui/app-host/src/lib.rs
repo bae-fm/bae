@@ -13,6 +13,9 @@ pub use fake_app::{FakeApp, SceneWindow};
 pub use scene_hands::SceneHands;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
+pub mod answer;
+
+#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod browse;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
@@ -80,9 +83,6 @@ pub mod storage_action_stage;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod storage_fixtures;
-
-#[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
-pub mod stored_answer;
 
 #[cfg(all(debug_assertions, target_os = "linux", feature = "test-utils"))]
 pub mod test_strings;

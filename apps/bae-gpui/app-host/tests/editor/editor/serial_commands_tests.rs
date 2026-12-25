@@ -1,6 +1,6 @@
 //! The waits for a queue of commands that write one thing.
 
-use bae_gpui_app_host::stored_answer::answer_of;
+use bae_gpui_app_host::answer::answer_of;
 use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_services::serial_commands::{CommitRequest, SerialCommands};
 use gpui::{Empty, TestAppContext};

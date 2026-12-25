@@ -1,5 +1,7 @@
 use std::{cell::RefCell, future::Future, path::Path, rc::Rc, sync::Arc};
 
+use bae_gpui_app_host::answer::answer_of;
+
 use bae_gpui_bae_kit::{
     path_bytes, strings::Strings, BridgeCloudProvider, BridgeDropboxLocation, BridgeError,
     BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSaveFormat, BridgeSavePreset,
@@ -72,23 +74,6 @@ impl ServiceTest {
         answer
     }
 
-    /// Starts `call` and returns where its answer arrives.
-    fn start<T: 'static>(
-        &self,
-        call: impl Future<Output = T> + 'static,
-        cx: &TestAppContext,
-    ) -> Rc<RefCell<Option<T>>> {
-        let answer = Rc::new(RefCell::new(None));
-        let received = answer.clone();
-        cx.foreground_executor()
-            .spawn(async move {
-                let value = call.await;
-                *received.borrow_mut() = Some(value);
-            })
-            .detach();
-        answer
-    }
-
     /// Follows `read` as a screen does and returns where its latest value is.
     fn follow<T: 'static>(
         &self,
@@ -117,7 +102,7 @@ impl ServiceTest {
         call: impl Future<Output = T> + 'static,
         cx: &TestAppContext,
     ) -> T {
-        let answer = self.start(call, cx);
+        let answer = answer_of(call, cx);
         self.wait(cx);
         answer.take().expect("The call was answered")
     }
@@ -130,9 +115,9 @@ impl ServiceTest {
         cx: &TestAppContext,
     ) -> T {
         self.line.hold(name);
-        let answer = self.start(command, cx);
+        let answer = answer_of(command, cx);
         self.wait(cx);
-        assert!(answer.borrow().is_none(), "{name} was answered while the fake held it");
+        assert!(answer.take().is_none(), "{name} was answered while the fake held it");
         self.line.release(name);
         assert!(self.line.hand_on_next(), "{name}");
         self.wait(cx);
