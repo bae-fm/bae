@@ -50,8 +50,8 @@ extension WorkBudgets {
         of: .importPane(.returnToAFolder),
         [
             (
-                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
-                ["SplitPart": [.body: 2]]
+                "The pane's part runs as the selection's keys change, which turns off the folder it shows, as core says what the selection is now, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 3]]
             )
         ]
     )
@@ -756,9 +756,26 @@ extension WorkBudgets {
         of: .importPane(.refuseImportOverStoppedSelectionCommand),
         [
             (
-                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each.",
-                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 3]]
-            )
+                "The stopped command selects the refused folder, then the Import selects its own folder again: the window and the list's split take each, the split also as the selection's keys change.",
+                ["MacImportWindow": [.body: 2], "SplitPart": [.body: 5]]
+            ),
+            (
+                "The folder's pane turns its controls off while the refused folder is the selected one, and on again.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 8],
+                    "IconHoverButtonStyle.Hovering": [.body: 2],
+                    "ImportConfirmationBanners": [.body: 2],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "RecordsSection": [.body: 2],
+                    "ReleaseCoverWell": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                ]
+            ),
         ]
     )
 }

@@ -19,6 +19,9 @@ public struct MacImportFolder: View {
     private var countsBody
 
     let candidate: Candidate
+    /// Whether the candidate is the selected folder. The window keeps drawing
+    /// the previous folder until the selected one's reads have answered.
+    let isSelected: Bool
     /// The store the candidate comes from, for Find online, which reads its
     /// pick there and writes its form and picks to it.
     let importStore: ImportStore
@@ -51,6 +54,7 @@ public struct MacImportFolder: View {
 
     public init(
         candidate: Candidate,
+        isSelected: Bool,
         importStore: ImportStore,
         isApplyingMetadata: Bool,
         libraryStatus: BridgeLibraryStatus?,
@@ -75,6 +79,7 @@ public struct MacImportFolder: View {
         onNavigateToPlacement: @escaping (Data) -> Void
     ) {
         self.candidate = candidate
+        self.isSelected = isSelected
         self.importStore = importStore
         self.isApplyingMetadata = isApplyingMetadata
         self.libraryStatus = libraryStatus
@@ -119,8 +124,10 @@ public struct MacImportFolder: View {
         .countsLayout(countsBody)
     }
 
+    /// Whether the folder takes changes: it is the selected one, and core can
+    /// act on it.
     private var actionable: Bool {
-        candidate.head?.actionable == true
+        isSelected && candidate.head?.actionable == true
     }
 
     private var searching: Bool {
@@ -155,7 +162,8 @@ public struct MacImportFolder: View {
                     cover: ReleaseCover(
                         content: { coverContent },
                         onEdit: hasCoverOptions ? onEditCover : nil,
-                        onDropImage: onDropCoverImage
+                        // A turned off view still takes a drop.
+                        onDropImage: actionable ? onDropCoverImage : nil
                     ),
                     sourceAudio: { summary.sourceAudio },
                     // A blank draft files under nothing yet.
@@ -203,6 +211,8 @@ public struct MacImportFolder: View {
             onMovePane: onMovePane
         )
         .equatable()
+        // The editor's `editable` leaves identification's results on.
+        .disabled(!isSelected)
     }
 
     /// The card's commit row over the draft's `summary`, absent while the
@@ -233,7 +243,7 @@ public struct MacImportFolder: View {
                 // the editor's place.
                 error: searching ? nil : candidate.error,
                 failure: candidate.failure,
-                canEdit: head.actionable,
+                canEdit: actionable,
                 onRetry: commitActions.confirmImport,
                 onViewInLibrary: commitActions.viewInLibrary,
             )

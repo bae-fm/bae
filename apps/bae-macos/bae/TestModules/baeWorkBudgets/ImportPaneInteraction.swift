@@ -207,6 +207,18 @@ enum ImportPaneInteraction: Hashable {
     /// The last read of the newly selected folder answers, and the pane shows
     /// that folder.
     case showTheSecondFolder
+    /// A click on another folder's row while core has yet to say what the
+    /// selection is now, which keeps the folder shown.
+    case leaveForAFolderBeingRead
+    /// Core says what the selection is now, and the newly selected folder's
+    /// reads answer but one.
+    case readTheSelectedFolder
+    /// Presses on the controls of the folder shown before, while the next
+    /// one is being read.
+    case pressPreviousFoldersControls
+    /// The last read of the newly selected folder answers after a release
+    /// read from two folders, and the pane shows that folder.
+    case showTheFolderAfterACombinedOne
     /// Reveal in Finder shows the folders the release is read from.
     case revealFolders
     /// Play on a skipped folder's audio file.

@@ -785,6 +785,46 @@ async fn a_return_to_the_shown_folder_shows_its_new_tracks(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
+async fn a_previous_folders_controls_are_off_until_the_next_ones_reads_answer(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    let folders = vec![b"/watch/first".to_vec()];
+    stage.importer.source_folders.lock().unwrap().set(FIRST.to_vec(), vec![Ok(folders.clone())]);
+    stage.select(SECOND);
+    stage.answer_all_but_left_out(Reads::draft(
+        SECOND,
+        "Southern Sound",
+        BridgeMetadataPresentation::Draft,
+    ));
+
+    stage.window.input("Press the previous folder's Import", |input| {
+        input.click("release-editor-identify-import")
+    });
+    stage.window.input("Press the previous folder's title", |input| input.click("album-title"));
+    stage.type_text("Typed");
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+    assert!(stage.imported.borrow().is_empty());
+    assert!(stage.calls("set_candidate_edit_field").is_empty());
+    assert!(stage.fills("Northern Sound"));
+
+    // The folder's line and its pictures still work.
+    stage.window.input("Show in file manager", |input| input.click("import-folder-line-show"));
+    assert_eq!(*stage.shown.borrow(), folders);
+    stage.window.input("Open the picture", |input| input.click("import-image-button-cover.jpg"));
+    assert_eq!(*stage.opened.borrow(), ["cover.jpg"]);
+
+    let swapped = WorkBudget::discrete("The last read answers")
+        .allow_draws(3, "GPUI draws the new folder and then its picture");
+    stage.window.app.counted(swapped, |_| {
+        stage.candidates.left_out.answer(SECOND.to_vec(), None);
+    });
+    stage.window.input("Press Import", |input| input.click("release-editor-identify-import"));
+    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_second_candidates_partial_answers_show_no_row_of_both(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.select(SECOND);

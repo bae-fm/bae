@@ -36,8 +36,9 @@ struct FindOnlineCommandTests {
         detail: cause
     )
 
-    /// The press lands where the first folder's *Search* was, once the pane
-    /// shows the second folder, which has no search form open.
+    /// The presses land where the first folder's *Search* was: while the pane
+    /// still shows that folder, and once it shows the second one, which has
+    /// no search form open.
     @Test("A button of the folder shown before sends no search")
     func aPreviousCandidatesButtonsSendNoCall() async throws {
         try await ImportPaneFixture.openInMainWindow(
@@ -49,7 +50,19 @@ struct FindOnlineCommandTests {
             try await run.withKeyFocus {
                 try await ImportPaneLookupTests.fillSearchForm(in: run)
                 let search = try Self.formSearchButton(in: run)
+                let lastRead = "ImportCandidateLeftOutSubscription"
+                run.app.line.hold(read: lastRead)
                 try await ImportPaneLookupTests.showSecondFolder(in: run)
+
+                // The first folder still shows, while the second one is read.
+                let overBefore = try await run.overBudget(
+                    .importPane(.pressPreviousFoldersSearch)
+                ) {
+                    try HostedInput.click(search, in: run.window)
+                }
+                #expect(run.calls("import.startCandidateSearch").isEmpty)
+                #expect(run.app.line.handOn(read: lastRead))
+                try await run.settled("the second folder to show")
 
                 let over = try await run.overBudget(
                     .importPane(.pressPreviousFoldersSearch)
@@ -61,7 +74,11 @@ struct FindOnlineCommandTests {
                 #expect(
                     try run.element(named: "Artist", as: .textField) == nil
                 )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let allOver = overBefore + over
+                #expect(
+                    allOver.isEmpty,
+                    "\(allOver.joined(separator: "\n"))"
+                )
             }
         }
     }

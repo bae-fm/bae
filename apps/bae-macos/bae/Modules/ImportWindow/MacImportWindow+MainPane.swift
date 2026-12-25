@@ -43,22 +43,30 @@ extension MacImportWindow {
     /// table, and commit bar. What is in flight for it is read by the leaves
     /// that draw it, so a progress step redraws those alone.
     func mainPane(for candidate: Candidate) -> some View {
-        VStack(spacing: 0) {
+        // Until the newly selected folder's reads have answered, the pane
+        // draws the previous one, which takes no change. The selection's keys
+        // change before the read of what they hold answers.
+        let isSelected = importSelection.keys.contains(candidate.key)
+        return VStack(spacing: 0) {
             if case .folder(_, .several(let parts)) = candidate.source {
                 ImportCombinedSourceView(
                     parts: parts,
-                    canSeparate: candidate.live?.offers
-                        .contains { $0.action == .separate } == true,
+                    canSeparate: isSelected
+                        && candidate.live?.offers
+                            .contains { $0.action == .separate } == true,
                     onSeparate: { separateShownCandidate(candidate.key) }
                 )
             }
-            mappingPane(for: candidate)
+            mappingPane(for: candidate, isSelected: isSelected)
         }
         .id(candidate.key)
     }
 
     @ViewBuilder
-    private func mappingPane(for candidate: Candidate) -> some View {
+    private func mappingPane(
+        for candidate: Candidate,
+        isSelected: Bool
+    ) -> some View {
         switch candidate.importStatus {
         case .complete(let release):
             let releaseEditor = releaseEditor
@@ -88,13 +96,17 @@ extension MacImportWindow {
                 coverContent: candidate.cover
             )
         case .error, nil:
-            preparingMappingPane(for: candidate)
+            preparingMappingPane(for: candidate, isSelected: isSelected)
         }
     }
 
-    private func preparingMappingPane(for candidate: Candidate) -> some View {
+    private func preparingMappingPane(
+        for candidate: Candidate,
+        isSelected: Bool
+    ) -> some View {
         MacImportFolder(
             candidate: candidate,
+            isSelected: isSelected,
             importStore: importStore,
             isApplyingMetadata: importStore.isApplyingMetadata(
                 forKey: candidate.key

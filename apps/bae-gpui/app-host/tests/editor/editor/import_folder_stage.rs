@@ -61,6 +61,8 @@ pub(super) struct FolderStage {
     pub(super) imported: Rc<RefCell<Vec<Vec<u8>>>>,
     /// The paths the pane showed in the file manager.
     pub(super) shown: Rc<RefCell<Vec<Vec<u8>>>>,
+    /// The pictures the pane asked to open, by file id.
+    pub(super) opened: Rc<RefCell<Vec<String>>>,
 }
 
 /// What the window's build hands back to the stage.
@@ -86,6 +88,8 @@ impl FolderStage {
         let imported: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
         let shown_folders: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
         let showing = shown_folders.clone();
+        let opened: Rc<RefCell<Vec<String>>> = Rc::default();
+        let opening = opened.clone();
         let built: Rc<RefCell<Option<Built>>> = Rc::default();
         let (commands, reads, queries) = (importer.clone(), identify.clone(), candidates.clone());
         let (told, started, made) = (errors.clone(), imported.clone(), built.clone());
@@ -139,7 +143,7 @@ impl FolderStage {
                 writes.clone(),
                 preview,
                 Rc::new(|_, name, _, _, _| panic!("nothing opens {name}")),
-                Rc::new(|_, file, _, _| panic!("nothing opens {file}")),
+                Rc::new(move |_, file, _, _| opening.borrow_mut().push(file)),
                 Rc::new(move |error, _| shown.borrow_mut().push(error.line.clone())),
                 strings.clone(),
                 unanswered.clone(),
@@ -243,6 +247,7 @@ impl FolderStage {
             errors,
             imported,
             shown: shown_folders,
+            opened,
         }
     }
 

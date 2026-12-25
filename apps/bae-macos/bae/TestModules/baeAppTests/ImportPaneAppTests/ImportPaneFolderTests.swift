@@ -7,6 +7,7 @@ import Testing
 @testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeImportTestSupport
@@ -163,6 +164,119 @@ struct ImportPaneFolderTests {
         }
     }
 
+    @Test("The folder before takes no change until the next one's reads answer")
+    func aPreviousFoldersControlsAreOffUntilTheNextOnesReadsAnswer()
+        async throws
+    {
+        let summary = "ImportSelectionSubscription"
+        let lastRead = "ImportCandidateLeftOutSubscription"
+        let separate = BridgeCandidateAction.separate.rowLabel
+        let controls: [(String, HarnessWindow.Role)] = [
+            ("Import", .button), ("Album title", .textField),
+        ]
+        try await ImportPaneFixture.open(
+            candidate: Self.combinedWithPicture,
+            pictureBytes: BoardArtwork.gradient(named: "Import pane cover")
+        ) { fake in
+            ImportPaneLookupTests.addSecondFolder(
+                to: fake,
+                candidate: Self.secondFolder
+            )
+            fake.folderImages.change {
+                $0 = { _ in
+                    BridgeFolderImages(
+                        images: [Self.picture],
+                        focus: .init(image: Self.picture, neighbors: nil)
+                    )
+                }
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(read: summary)
+                run.app.line.hold(read: lastRead)
+                let off = controls + [(separate, .button)]
+                let overLeaving = try await run.overBudget(
+                    .importPane(.leaveForAFolderBeingRead)
+                ) {
+                    try HostedInput.click(
+                        row: 1,
+                        in: ImportListFixture.table(in: run)
+                    )
+                }
+                // Before core says what the selection is now.
+                for (name, role) in off {
+                    #expect(
+                        try run.element(named: name, as: role)?.enabled
+                            == false,
+                        "\(name)"
+                    )
+                }
+                let overReading = try await run.overBudget(
+                    .importPane(.readTheSelectedFolder),
+                    settling: "the second folder's reads to start",
+                    until: {
+                        run.calls("importCandidateLeftOut.setId").last
+                            == ImportPaneLookupTests.secondKey
+                            .base64EncodedString()
+                    }
+                ) {
+                    #expect(run.app.line.handOn(read: summary))
+                }
+                for (name, role) in off {
+                    #expect(
+                        try run.element(named: name, as: role)?.enabled
+                            == false,
+                        "\(name)"
+                    )
+                }
+                let start = try #require(
+                    try run.element(named: "Import", as: .button)
+                )
+                let keepSeparate = try #require(
+                    try run.element(named: separate, as: .button)
+                )
+                let cover = try #require(
+                    try run.element(named: "Change cover", as: .button)
+                )
+                let overPress = try await run.overBudget(
+                    .importPane(.pressPreviousFoldersControls)
+                ) {
+                    try HostedInput.click(start, in: run.window)
+                    try HostedInput.click(keepSeparate, in: run.window)
+                    try Self.dragPicture(onto: cover, in: run)
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(run.calls("importList.separateSelection").isEmpty)
+                #expect(run.calls("import.setCandidateCover").isEmpty)
+
+                // The folder's line and its pictures still work.
+                try run.press("Reveal in Finder")
+                #expect(run.panels.revealed.count == 2)
+                try run.press(Self.picture.name)
+                try await run.settled("the picture to open") {
+                    run.target.uiStore.lightbox != nil
+                }
+                run.target.uiStore.closeLightbox()
+                try await run.settled()
+
+                let overShowing = try await run.overBudget(
+                    .importPane(.showTheFolderAfterACombinedOne)
+                ) {
+                    #expect(run.app.line.handOn(read: lastRead))
+                }
+                for (name, role) in controls {
+                    #expect(
+                        try run.element(named: name, as: role)?.enabled
+                            == true,
+                        "\(name)"
+                    )
+                }
+                let over = overLeaving + overReading + overPress + overShowing
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("A second folder's partial answers show no row of both folders")
     func aSecondCandidatesPartialAnswersShowNoRowOfBoth() async throws {
         let lastRead = "ImportCandidateLeftOutSubscription"
@@ -192,6 +306,15 @@ struct ImportPaneFolderTests {
                     )
                 )
                 #expect(try Self.titles(in: run) == ["Track 1", "Track 2"])
+                let start = try #require(
+                    try run.element(named: "Import", as: .button)
+                )
+                let overPress = try await run.overBudget(
+                    .importPane(.pressPreviousFoldersControls)
+                ) {
+                    try HostedInput.click(start, in: run.window)
+                }
+                #expect(run.calls("import.startImport").isEmpty)
                 let over = try await run.overBudget(
                     .importPane(.showTheSecondFolder)
                 ) {
@@ -205,7 +328,11 @@ struct ImportPaneFolderTests {
                     )
                 )
                 #expect(try Self.titles(in: run) == ["Second Track"])
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let allOver = overPress + over
+                #expect(
+                    allOver.isEmpty,
+                    "\(allOver.joined(separator: "\n"))"
+                )
             }
         }
     }
@@ -273,6 +400,39 @@ extension ImportPaneFolderTests {
             modifiedAtNs: 1
         )
     )
+
+    /// The fixture's folder with one picture, read from two folders that
+    /// *Keep as separate releases* reads apart.
+    private static var combinedWithPicture: FakeImportCandidates.Candidate {
+        var candidate = withPicture
+        candidate.head.partCount = 2
+        candidate.head.candidate.parts = ["disc-1", "disc-2"]
+            .map {
+                BridgeReleasePart(
+                    folderPath: Data("/Music/Downloads/\($0)".utf8),
+                    name: $0
+                )
+            }
+        candidate.head.live.offers = [
+            .fixture(.separate, count: 1, enabled: true)
+        ]
+        return candidate
+    }
+
+    /// Drags the folder's picture onto `cover` and lets it go there.
+    private static func dragPicture(
+        onto cover: AccessibilityTree.Node,
+        in run: HarnessWindow
+    ) throws {
+        let drag = try FakeDrag(
+            payload: picture.fileId,
+            type: .string,
+            operations: [.copy, .generic],
+            at: HostedInput.point(of: cover, in: run.window, xOffset: 0)
+        )
+        try drag.hold(in: run.window)
+        _ = try drag.letGo(in: run.window)
+    }
 
     private static let twoTracks = [
         MappingFixtures.pairedRow(1), MappingFixtures.pairedRow(2),
