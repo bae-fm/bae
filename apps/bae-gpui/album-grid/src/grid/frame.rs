@@ -7,8 +7,8 @@ use bae_gpui_bae_kit::{
     BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
     BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
     BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptCard,
-    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
-    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumGridStand,
+    BridgeAlbumPlace, BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
 use gpui::{Context, Window};
@@ -437,8 +437,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         };
         // `rows` have no detail yet, and a detail on top stands at the same
         // offset as its card moved down past it.
-        let target = at.and_then(|at| at.off_detail(rows)?.offset(rows)).unwrap_or(self.offset);
-        let stand = area.settle(target, rows.content_height());
+        let stand = stand_keeping(area, at.and_then(|at| at.off_detail(rows)), rows, self.offset);
         let height = area.visible_height(stand.collapse);
         let detail_card = at.and_then(|at| at.slot.detail_card_position());
         let shown = shown_positions(rows, stand.offset, height, detail_card)?;
@@ -643,12 +642,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let at = kept.at.off_detail(&frame.rows)?;
             Some(KeptSlot { at, ..kept })
         });
-        let target = self
-            .anchor
-            .as_ref()
-            .and_then(|kept| kept.at.offset(&frame.rows))
-            .unwrap_or(self.offset);
-        self.offset = area.settle(target, frame.rows.content_height()).offset;
+        let anchor = self.anchor.as_ref().map(|kept| kept.at);
+        self.offset = stand_keeping(area, anchor, &frame.rows, self.offset).offset;
     }
 }
 
@@ -676,6 +671,18 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
         Some(Ok(None)) => BridgeAlbumGridPlaced::Gone,
         Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => BridgeAlbumGridPlaced::At(*position),
     }
+}
+
+/// Where `rows` stand in `area` with `anchor` back where it was on screen, as far
+/// as the content allows, or at `offset` with no anchor that has a place in them.
+fn stand_keeping(
+    area: BridgeAlbumGridArea,
+    anchor: Option<BridgeAlbumGridAnchor>,
+    rows: &BridgeAlbumGridRows,
+    offset: f64,
+) -> BridgeAlbumGridStand {
+    let target = anchor.and_then(|at| at.offset(rows)).unwrap_or(offset);
+    area.settle(target, rows.content_height())
 }
 
 /// The height `rows` show in once the grid has settled at `offset` in `area`.
