@@ -342,13 +342,15 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
     // Core refused the field's text, so nothing imports and the person hears why.
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(stage.errors.borrow().len(), 1);
+    let reason = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
+    let refused = format!("Could not save that change: {reason}");
+    assert_eq!(*stage.errors.borrow(), std::slice::from_ref(&refused));
 
     // The field was left and still shows the text, which the next press sends again.
     stage.window.input("Import again", |input| input.click("release-editor-identify-import"));
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 2);
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(stage.errors.borrow().len(), 2);
+    assert_eq!(*stage.errors.borrow(), [refused.clone(), refused]);
 
     stage
         .window
