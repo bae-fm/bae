@@ -167,6 +167,33 @@ extension ReleaseEditorPressingInteractionTests {
         }
     }
 
+    @Test("Closing the editor stops the pressing it applies")
+    func closingTheEditorStopsAnApply() async throws {
+        try await EditorFixture.open(
+            handle: EditorMedia.searchingHandle()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            try await Self.pickAPressingThatKeepsApplying(in: run)
+            let close = try await run.layerControl(
+                named: "Close",
+                "the editor's Close button"
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.closeReleaseEditorWhileApplying),
+                settling: "the editor to close and its apply to stop",
+                until: {
+                    run.window.attachedSheet == nil
+                        && !run.app.line.waitingCalls.contains {
+                            $0.name == "applyReleaseEditCatalog"
+                        }
+                }
+            ) {
+                try run.press(close)
+            }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Find release in Change cover keeps the search that is open")
     func findingAReleaseFromTheCoverKeepsAnOpenSearch() async throws {
         try await EditorFixture.open(

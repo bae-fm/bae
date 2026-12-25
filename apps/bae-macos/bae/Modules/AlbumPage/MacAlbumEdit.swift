@@ -21,26 +21,6 @@ struct MacAlbumEdit: View {
     @Environment(Playback.self)
     private var playback
 
-    init(
-        releaseId: String,
-        albumTitle: String,
-        opened: OpenedReleaseEdit,
-        commands: ReleaseEditCommands,
-        onSaved: @escaping @MainActor @Sendable (String) -> Void,
-        onClose: @escaping @MainActor @Sendable () -> Void
-    ) {
-        self.init(
-            session: ReleaseMetadataEditSession(
-                releaseId: releaseId,
-                opened: opened,
-                commands: commands
-            ),
-            albumTitle: albumTitle,
-            onSaved: onSaved,
-            onClose: onClose
-        )
-    }
-
     /// The sheet over `session`, the editor of a release of the album titled
     /// `albumTitle`.
     init(
@@ -74,9 +54,6 @@ struct MacAlbumEdit: View {
         .onChange(of: session.releaseGone) { _, gone in
             if gone { onClose() }
         }
-        // However the sheet goes, its work stops; what it did not save goes
-        // with its session.
-        .onDisappear { session.cancelTasks() }
         .background(Theme.surfaceElevated)
         .countsLayout(countsBody)
     }

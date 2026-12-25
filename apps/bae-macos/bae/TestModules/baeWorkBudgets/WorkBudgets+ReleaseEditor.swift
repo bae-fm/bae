@@ -128,6 +128,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case openSearchOnEarlierResults
     /// Find release… closes the cover picker and shows the search.
     case findReleaseFromCover
+    /// Close dismisses the editor while it applies a pressing.
+    case closeReleaseEditorWhileApplying
     /// The editor's cover opens the cover picker.
     case openEditorCoverPicker
     case closeEditorCoverPicker

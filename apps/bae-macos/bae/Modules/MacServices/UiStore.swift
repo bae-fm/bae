@@ -439,19 +439,33 @@ extension UiStore {
     /// hung from the top sheet. A sheet that sizes itself to the window the
     /// sheets hang from gives `size`, its size for that window's size. `content`
     /// gets the action that closes this sheet and every sheet hung from it.
+    /// `closed` runs as the store closes the sheet, to stop the sheet's work:
+    /// SwiftUI can keep a closed sheet's views, and their `onDisappear`
+    /// waiting, until the window closes.
     public func presentSheet(
         size: (@Sendable (CGSize) -> CGSize)? = nil,
-        @ViewBuilder content: (_ close: @escaping () -> Void) -> some View
+        closed: @escaping @MainActor () -> Void = {},
+        @ViewBuilder content: (
+            _ close: @escaping @MainActor () -> Void
+        ) -> some View
     ) {
         let id = UUID()
-        let close: () -> Void = { [weak self] in self?.dismissSheet(id) }
+        let close: @MainActor () -> Void = { [weak self] in
+            self?.dismissSheet(id)
+        }
         sheets.append(
-            PresentedSheet(id: id, size: size, content: AnyView(content(close)))
+            PresentedSheet(
+                id: id,
+                size: size,
+                content: AnyView(content(close)),
+                closed: closed
+            )
         )
     }
 
     /// Close the sheet `id` and every sheet hung from it; a sheet already
     /// closed closes nothing.
+    @MainActor
     public func dismissSheet(_ id: UUID) {
         guard let level = sheets.firstIndex(where: { $0.id == id }) else {
             // A sheet's close can come after the sheet closed, such as
@@ -463,6 +477,7 @@ extension UiStore {
     }
 
     /// Close the sheet at `level` and every sheet hung from it.
+    @MainActor
     public func dismissSheets(from level: Int) {
         guard level < sheets.count else {
             // SwiftUI reports a sheet it dismissed after the store closed it.
@@ -471,12 +486,20 @@ extension UiStore {
             )
             return
         }
-        sheets.removeSubrange(level...)
+        close(from: level)
     }
 
     /// Close every open sheet.
+    @MainActor
     public func dismissAllSheets() {
-        sheets.removeAll()
+        close(from: 0)
+    }
+
+    @MainActor
+    private func close(from level: Int) {
+        let closing = sheets[level...]
+        sheets.removeSubrange(level...)
+        for sheet in closing { sheet.closed() }
     }
 }
 
@@ -493,6 +516,8 @@ public struct PresentedSheet: Identifiable {
     public let id: UUID
     public let size: (@Sendable (CGSize) -> CGSize)?
     public let content: AnyView
+    /// Stops the sheet's work, as the store closes the sheet.
+    let closed: @MainActor () -> Void
 }
 
 // MARK: - Import

@@ -344,7 +344,9 @@ public final class ReleaseMetadataEditSession {
     public func cancelTasks() {
         operationSerial += 1
         operationRun.cancel()
-        operation = nil
+        // The sheet's views can run once more as it closes, and an observed
+        // value set again would run them though nothing changed.
+        if operation != nil { operation = nil }
         following?.stop()
         following = nil
     }

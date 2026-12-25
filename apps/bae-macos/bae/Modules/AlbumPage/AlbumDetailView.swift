@@ -299,14 +299,18 @@ extension AlbumDetailView {
             do {
                 let opened = try await releaseEditor.openReleaseEdit(releaseId)
                 try Task.checkCancellation()
+                let session = ReleaseMetadataEditSession(
+                    releaseId: releaseId,
+                    opened: opened,
+                    commands: releaseEditor.editCommands()
+                )
                 uiStore.presentSheet(
-                    size: MacAlbumEdit.sheetSize(in:)
+                    size: MacAlbumEdit.sheetSize(in:),
+                    closed: { session.cancelTasks() }
                 ) { _ in
                     MacAlbumEdit(
-                        releaseId: releaseId,
+                        session: session,
                         albumTitle: albumTitle,
-                        opened: opened,
-                        commands: releaseEditor.editCommands(),
                         onSaved: { albumId in
                             uiStore.dismissAllSheets()
                             // A release the save moved is shown where it went.
