@@ -16,14 +16,19 @@ fn path() -> Vec<u8> {
     incoming().folder.path
 }
 
-/// The list with the watched folder `Incoming`, its menu open over its commands.
-async fn folder_menu() -> SidebarStage {
-    let mut stage = SidebarStage::open(found_releases()).await;
-    let scans = folder_scans(vec![incoming()]);
+/// Have core's watched folders be `folders`.
+fn deliver_folders(stage: &mut SidebarStage, folders: Vec<BridgeWatchedFolderScanStatus>) {
+    let scans = folder_scans(folders);
     stage.app.cx.update(|cx| {
         stage.store.update(cx, |store, cx| store.apply_folder_scans(scans, cx)).unwrap();
     });
     stage.app.settle().unwrap();
+}
+
+/// The list with the watched folder `Incoming`, its menu open over its commands.
+async fn folder_menu() -> SidebarStage {
+    let mut stage = SidebarStage::open(found_releases()).await;
+    deliver_folders(&mut stage, vec![incoming()]);
     stage.open_menu();
     stage.click("Incoming");
     stage
@@ -35,10 +40,12 @@ async fn refreshes_folder(_cx: &mut TestAppContext) {
     stage.counted(answered("refresh a folder", 2), |stage| stage.click("Refresh"));
     assert_eq!(stage.calls("refresh_watched_folder"), [format!("{:?}", path())]);
     assert!(stage.lists("Release 1"));
-    // The read has ended, so the line is on again.
-    let refreshing =
-        stage.ui.read_with(&stage.app.cx, |ui, _| ui.is_watched_folder_refreshing(&path()));
-    assert!(!refreshing);
+    // The read has ended, so the line takes a press again, which reaches core.
+    stage.open_menu();
+    stage.click("Incoming");
+    stage.click("Refresh");
+    let refreshed = format!("{:?}", path());
+    assert_eq!(stage.calls("refresh_watched_folder"), [refreshed.clone(), refreshed]);
     stage.finish();
 }
 
@@ -48,5 +55,11 @@ async fn removes_folder(_cx: &mut TestAppContext) {
     stage.counted(answered("remove a folder", 2), |stage| stage.click("Remove folder"));
     assert_eq!(stage.calls("remove_watched_folder"), [format!("{:?}", path())]);
     assert!(stage.lists("Release 1"));
+    // The fake changes no folder, so the test delivers the folders core has after the removal.
+    deliver_folders(&mut stage, Vec::new());
+    stage.open_menu();
+    // The menu is open, and it has no line for the folder.
+    assert!(stage.lists("Expand all"));
+    assert!(!stage.lists("Incoming"));
     stage.finish();
 }

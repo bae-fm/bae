@@ -82,10 +82,14 @@ pub fn import_list_focus(interaction: &'static str) -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the picked row taking the keyboard")
 }
 
-/// A Shift-click on a row of the import list, whose rows core reads before any shows as picked.
+/// A Shift-click on a row of the import list, whose rows core reads before any shows as picked,
+/// with the pane for several folders beside the list.
 pub fn import_list_range(interaction: &'static str) -> WorkBudget {
-    WorkBudget::discrete(interaction)
-        .allow_draws(4, "GPUI draws the press, the release, the focus it moves and core's range")
+    WorkBudget::discrete(interaction).allow_draws(
+        5,
+        "GPUI draws the press, the release, the focus it moves, core's range and the summary of \
+         the range that the pane shows",
+    )
 }
 
 /// A press on *Add Discogs key…* in the import list's empty state.
