@@ -33,6 +33,9 @@ fn fills() {
     playing.moving = false;
     assert_eq!(playing.fill_at(START + 1_000), 0.25);
     assert_eq!(line(-2_000).fill_at(START), 0.);
+    let mut no_length = line(45_000);
+    no_length.duration_ms = None;
+    assert_eq!(no_length.fill_at(START + 1_000), 0.);
     playing.duration_ms = None;
     assert_eq!(playing.fill_at(START), 0.);
 }

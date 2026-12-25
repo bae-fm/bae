@@ -210,10 +210,14 @@ fn each_view_opens_its_own_reads(cx: &mut TestAppContext) {
     );
     let views = test.calls("subscribe_list_view");
     assert_eq!(views.len(), 3);
-    assert!(views[0].contains("AlbumTitle"));
-    assert!(views[1].contains("TotalSize"));
-    assert!(views[2].contains("Local"));
-    assert!(views[2].contains("Album"));
+    // Each view's arguments start with the whole request it opened.
+    let opened = [
+        request(BridgeStorageFilter::All),
+        by_size(BridgeStorageFilter::All, ""),
+        by_size(BridgeStorageFilter::Local, "Album"),
+    ]
+    .map(|request| format!("{request:?}, "));
+    assert!(views.iter().zip(&opened).all(|(view, opened)| view.starts_with(opened)), "{views:?}");
     assert_eq!(test.calls("subscribe_list_count").len(), 3);
     test.check("Change the storage sort, filter and search");
 }
@@ -301,10 +305,11 @@ fn run_and_select_all_ask_core(cx: &mut TestAppContext) {
         );
     });
     assert_eq!(test.calls("storage_ids"), [r#"Local, "tide""#]);
-    let runs = test.calls("storage_ids_between");
-    assert_eq!(runs.len(), 1);
-    assert!(runs[0].contains("TotalSize"));
-    assert!(runs[0].contains(r#""rel-1", "rel-3""#));
+    let list = by_size(BridgeStorageFilter::Local, "tide");
+    assert_eq!(
+        test.calls("storage_ids_between"),
+        [format!("{list:?}, {:?}, {:?}", "rel-1", "rel-3")]
+    );
     test.check("Read a storage range and select across the list");
 }
 

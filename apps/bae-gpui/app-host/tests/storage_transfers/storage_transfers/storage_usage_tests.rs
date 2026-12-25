@@ -48,10 +48,18 @@ fn left_out_kinds_get_no_segment() {
 
 #[test]
 fn each_kind_keeps_its_accent() {
-    let storage = storage(&[(Pinned, 1), (Cache, 1), (Library, 1), (BeforeReset, 1)]);
+    let every_kind = storage(&[(Pinned, 1), (Cache, 1), (Library, 1), (BeforeReset, 1)]);
     assert_eq!(
-        StorageUsage::new(&storage).segments().map(|part| part.accent()).collect::<Vec<_>>(),
+        StorageUsage::new(&every_kind).segments().map(|part| part.accent()).collect::<Vec<_>>(),
         [AccentChoice::Blue, AccentChoice::Lime, AccentChoice::Orchid, AccentChoice::Mint,]
+    );
+    let cache_and_library = storage(&[(Cache, 1), (Library, 1)]);
+    assert_eq!(
+        StorageUsage::new(&cache_and_library)
+            .segments()
+            .map(|part| part.accent())
+            .collect::<Vec<_>>(),
+        [AccentChoice::Lime, AccentChoice::Orchid]
     );
 }
 

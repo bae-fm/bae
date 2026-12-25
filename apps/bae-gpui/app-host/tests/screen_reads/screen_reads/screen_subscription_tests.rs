@@ -50,7 +50,7 @@ fn pulled_values_turn_each_value_and_end_the_source(cx: &mut TestAppContext) {
     reader.update(cx, |reader, _| drop(reader.read.stop()));
     settle(cx, &settling, &count);
     assert!(line.snapshot().open_reads.is_empty());
-    assert!(line.calls().iter().any(|call| call.name == "numbers.cancel"));
+    assert_eq!(line.calls().iter().filter(|call| call.name == "numbers.cancel").count(), 1);
 }
 
 #[gpui::test]

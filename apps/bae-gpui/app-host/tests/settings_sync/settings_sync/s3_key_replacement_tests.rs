@@ -85,6 +85,8 @@ fn saved_key_closes_the_sheet(cx: &mut TestAppContext) {
         assert!(!model.is_open());
         assert_eq!(model.line(), Some(&S3KeyLine::Saved { old_key: Some("OLD".into()) }));
     });
+    test.model.update(cx, |model, cx| model.dismiss_line(cx));
+    test.model.read_with(cx, |model, _| assert!(model.line().is_none()));
 }
 
 #[gpui::test]
@@ -104,6 +106,7 @@ fn refused_key_shows_the_fields(cx: &mut TestAppContext) {
     test.save("NEW", BridgeAccessKeyOutcome::Refused, cx);
     test.wait("Keep the rejected key's fields", cx);
     test.check_fields(S3KeyFailure::Refused, cx);
+    test.model.read_with(cx, |model, _| assert!(model.line().is_none()));
 }
 
 #[gpui::test]
@@ -151,13 +154,28 @@ fn failure_after_cancel_shows_on_the_page(cx: &mut TestAppContext) {
 #[gpui::test]
 fn replaced_call_failure_shows_on_the_page(cx: &mut TestAppContext) {
     let test = ReplacementTest::new(cx);
-    test.cancel_pending(BridgeAccessKeyOutcome::Failed { error: offline() }, cx);
-    test.save("ANOTHER", BridgeAccessKeyOutcome::Refused, cx);
+    test.line.hold("use_access_key");
+    test.save("NEW", BridgeAccessKeyOutcome::Failed { error: offline() }, cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+    test.cancel(cx);
+    test.save("NEWER", BridgeAccessKeyOutcome::Refused, cx);
+    test.settling.wait(cx, |_| 0).unwrap();
+    // Only the first check answers. The fake hands on calls of one name in the order of their
+    // keys, and `NEW` sorts before `NEWER`.
+    test.line.release("use_access_key");
+    assert!(test.line.hand_on("use_access_key"));
+    test.line.hold("use_access_key");
+    cx.run_until_parked();
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.line(), Some(&S3KeyLine::Failed(offline())));
+        assert!(model.is_checking());
+    });
+    test.line.release("use_access_key");
     test.wait("Keep each key check's result in its place", cx);
     test.model.read_with(cx, |model, _| {
         assert_eq!(model.line(), Some(&S3KeyLine::Failed(offline())));
         let fields = model.fields().unwrap();
-        assert_eq!(fields.access_key, "ANOTHER");
+        assert_eq!(fields.access_key, "NEWER");
         assert_eq!(fields.failure, Some(S3KeyFailure::Refused));
     });
 }

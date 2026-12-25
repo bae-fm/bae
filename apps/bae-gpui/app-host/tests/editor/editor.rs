@@ -38,5 +38,6 @@ mod saved_release_interaction_tests;
 mod saved_release_media_tests;
 mod saved_release_sheet_tests;
 mod saved_release_stage;
+mod serial_commands_tests;
 mod sheet_caption_part;
 mod ui_store_document_tests;

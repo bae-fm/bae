@@ -129,6 +129,15 @@ async fn check_follows(frame: Duration, draws: usize, cx: &mut TestAppContext) {
     assert_eq!(fills(window, cx), [0.75, 0.5]);
     WorkBudget::discrete("Show another release's upload").check(&counter.take()).unwrap();
 
+    // Binding the release the chip already shows draws nothing.
+    bind(&chips[0], "release-c", cx);
+    settling.wait(cx, |_| 0).unwrap();
+    assert_eq!(fills(window, cx), [0.75, 0.5]);
+    WorkBudget::discrete("Bind a chip to the release it shows")
+        .allow_draws(0, "The chip follows that release already")
+        .check(&counter.take())
+        .unwrap();
+
     publish(vec![uploaded("release-a", 0.9)]);
     settling.wait(cx, |_| 0).unwrap();
     assert_eq!(fills(window, cx), [0.75, 0.5]);

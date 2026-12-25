@@ -196,8 +196,16 @@ fn tiles_on_screen_outlast_memory_pressure(cx: &mut TestAppContext) {
     assert_eq!(source.read_with(cx, |source, _| source.tiles().count()), 2);
     show(&source, left, cx);
     source.update(cx, |source, _| source.release_offscreen());
-    assert_eq!(source.read_with(cx, |source, _| source.tiles().count()), 1);
+    // The tile that stays is the one on screen, at the picture's left edge.
+    let left_edges = source.read_with(cx, |source, _| {
+        source.tiles().map(|(rect, _)| rect.origin.x).collect::<Vec<_>>()
+    });
+    assert_eq!(left_edges, [px(0.0)]);
     show(&source, area(0.0, 0.0, 90.0, 10.0), cx);
     f.settle(cx);
-    assert_eq!(f.line.calls().iter().filter(|call| call.name == "picture_tile").count(), 3);
+    let calls = f.line.calls();
+    let reads: Vec<_> = calls.iter().filter(|call| call.name == "picture_tile").collect();
+    assert_eq!(reads.len(), 3);
+    // The third read is of the released tile, so the source kept the one on screen.
+    assert!(reads[2].arguments.ends_with(&format!("{:?}", key(0, 1, 0))), "{}", reads[2]);
 }

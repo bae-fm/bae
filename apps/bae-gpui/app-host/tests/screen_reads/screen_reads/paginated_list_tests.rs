@@ -2,7 +2,8 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, LibraryListCount, ListAnchor, ListViewDelivery, ListViewQuery, PaginatedList,
+    BridgeListQueries, LibraryListCount, ListAnchor, ListReadFailed, ListViewDelivery,
+    ListViewQuery, PaginatedList,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_fake_core::{OwedAnswers, PullQueue};
@@ -269,10 +270,18 @@ fn count_failing_first_fails_the_first_read(cx: &mut TestAppContext) {
     test.open(cx);
     test.show_rows(0, vec!["a0000"]);
     test.deliver_one(cx);
+    let later_failures: Rc<RefCell<Vec<BridgeError>>> = Rc::default();
+    let told = later_failures.clone();
+    let _later_failures = cx.update(|cx| {
+        cx.subscribe(&test.list, move |_, failure: &ListReadFailed, _| {
+            told.borrow_mut().push(failure.0.clone());
+        })
+    });
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
     test.probe.count().owe(Err(error.clone()));
     test.settle(cx);
     test.list.read_with(cx, |list, _| assert_eq!(list.initial_error(), Some(&error)));
+    assert!(later_failures.borrow().is_empty());
 }
 
 #[gpui::test]

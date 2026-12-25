@@ -97,6 +97,9 @@ fn a_failure_shows_the_answered_page(cx: &mut TestAppContext) {
     page.show("work-1", cx);
     page.reads.answer_except_tracks("work-1");
     page.reads.fail_parts(BridgeError::internal("Work parts failed"));
+    // `page.wait` ends when each read has answered, and the tracks' read has not.
+    page.line.drawn_at_each_answer(|| cx.run_until_parked());
+    page.reader.read_with(cx, |reader, _| assert!(reader.state().error().is_some()));
     page.reads.answer_tracks("work-1", Some(Vec::new()));
     page.wait(cx);
     assert_eq!(page.shown(cx).as_deref(), Some("work-1"));

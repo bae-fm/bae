@@ -4,7 +4,7 @@ use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeRestoreCodeShare}
 use bae_gpui_bae_kit_services::{RestoreCodeReveal, RestoreCodeState};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_fake_core::{FakeRestoreCode, OwedAnswers};
+use bae_gpui_fake_core::{FakeRestoreCode, OwedAnswers, RecordedCall};
 use bae_gpui_test_support::Settling;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{AppContext, Entity, TestAppContext};
@@ -32,7 +32,16 @@ impl RevealTest {
     }
 
     fn open(&self, result: Result<BridgeRestoreCodeShare, BridgeError>, cx: &mut TestAppContext) {
-        let calls = Arc::new(FakeRestoreCode::new(self.line.clone(), result));
+        self.open_on(&self.line, result, cx);
+    }
+
+    fn open_on(
+        &self,
+        line: &OwedAnswers,
+        result: Result<BridgeRestoreCodeShare, BridgeError>,
+        cx: &mut TestAppContext,
+    ) {
+        let calls = Arc::new(FakeRestoreCode::new(line.clone(), result));
         self.model.update(cx, |model, cx| model.open(calls, &self.count, cx));
     }
 
@@ -117,6 +126,7 @@ fn closed_while_generating_stays_closed(cx: &mut TestAppContext) {
     test.line.release("generate_restore_code");
     assert!(test.line.hand_on_next());
     test.model.update(cx, |model, cx| model.close(cx));
+    test.model.read_with(cx, |model, _| assert!(matches!(model.state(), RestoreCodeState::Closed)));
     test.check("Close the section before generation answers", cx);
     test.model.read_with(cx, |model, _| assert!(matches!(model.state(), RestoreCodeState::Closed)));
 }
@@ -124,16 +134,23 @@ fn closed_while_generating_stays_closed(cx: &mut TestAppContext) {
 #[gpui::test]
 fn newer_request_wins(cx: &mut TestAppContext) {
     let test = RevealTest::new(cx);
-    test.line.hold("generate_restore_code");
-    test.open(Ok(share("CVR1 OLD")), cx);
-    test.settling.wait(cx, |_| 0).unwrap();
-    test.line.release("generate_restore_code");
-    assert!(test.line.hand_on_next());
+    // The old request has a line of its own, so that it can answer after the newer one.
+    let old = OwedAnswers::default();
+    old.hold("generate_restore_code");
+    test.open_on(&old, Ok(share("CVR1 OLD")), cx);
+    cx.run_until_parked();
+    assert_eq!(old.calls(), [RecordedCall::new("generate_restore_code", "")]);
     test.open(Ok(share("CVR1 NEW")), cx);
     test.check("Replace a restore code request before it answers", cx);
-    test.model.read_with(cx, |model, _| {
+    let shows_the_new_code = |model: &RestoreCodeReveal, _: &gpui::App| {
         assert!(
             matches!(model.state(), RestoreCodeState::Masked(share) if share.code == "CVR1 NEW")
         );
-    });
+    };
+    test.model.read_with(cx, shows_the_new_code);
+    old.release("generate_restore_code");
+    // The newer request ends the old run, so the old line may owe no answer.
+    old.hand_on_next();
+    cx.run_until_parked();
+    test.model.read_with(cx, shows_the_new_code);
 }

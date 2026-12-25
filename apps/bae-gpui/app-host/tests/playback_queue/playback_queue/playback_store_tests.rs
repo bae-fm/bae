@@ -368,6 +368,10 @@ fn length_and_rows_are_the_lists(cx: &mut TestAppContext) {
     assert_eq!(test.total(cx), 3);
     assert_eq!(test.entry(0, cx).as_deref(), Some("ordered-entry"));
     assert_eq!(test.entry(1, cx), None);
+    test.count(0, 5);
+    test.settle(cx);
+    assert_eq!(test.total(cx), 5);
+    assert_eq!(test.orders(), [false]);
 }
 
 #[gpui::test]
