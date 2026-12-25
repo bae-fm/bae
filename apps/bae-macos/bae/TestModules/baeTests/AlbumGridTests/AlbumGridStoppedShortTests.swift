@@ -29,6 +29,33 @@ struct AlbumGridStoppedShortTests {
         #expect(grid.viewport.state == grid.left)
     }
 
+    @Test("a width change while the grid waits keeps the place")
+    func aWidthChangeWhileTheGridWaitsKeepsThePlace() throws {
+        var grid = try leftAtEnd()
+        let card = try #require(grid.left.anchor?.shows.card)
+
+        // The list's window says that the card has left its position.
+        grid.pass(
+            at: grid.other,
+            anchorMark: AlbumGridAnchorMark(
+                card: card,
+                window: BridgeAlbumGridWindowMark(
+                    start: 0,
+                    rowCount: UInt64(grid.count),
+                    row: nil
+                )
+            )
+        )
+        try #require(grid.viewport.anchor == grid.left.anchor)
+
+        grid.pass(at: grid.other, placing: grid.left.anchor)
+        try #require(grid.viewport.anchor?.shows != grid.left.anchor?.shows)
+        #expect(grid.viewport.state.stoppedShortOf == grid.left.anchor)
+
+        grid.pass(at: grid.home)
+        #expect(grid.viewport.state == grid.left)
+    }
+
     @Test("a place whose row the list has not loaded is given back")
     func anUnloadedRowGivesThePlaceBack() throws {
         let grid = try stoppedShort()
@@ -140,6 +167,7 @@ struct AlbumGridStoppedShortTests {
             home: bridgeAlbumGridColumns(width: 480, fullWidth: false),
             other: bridgeAlbumGridColumns(width: 900, fullWidth: false)
         )
+        grid.pass(at: grid.other)
         try #require(grid.left.offset > 0)
         try #require(grid.viewport.isAtTop && grid.viewport.anchor == nil)
 
@@ -149,10 +177,17 @@ struct AlbumGridStoppedShortTests {
         #expect(grid.viewport.anchor == nil)
     }
 
-    /// A grid whose last row has one card, scrolled to its end with more than
-    /// half of the row above that one scrolled past, then laid out in columns
-    /// so narrow that the end stops the scroll short of that card's place.
+    /// A grid left at its end, then laid out in columns so narrow that the
+    /// end stops the scroll short of the card on top.
     private func stoppedShort() throws -> PassedGrid {
+        var grid = try leftAtEnd()
+        grid.pass(at: grid.other)
+        return grid
+    }
+
+    /// A grid whose last row has one card, scrolled to its end in the wide
+    /// columns with more than half of the row above that one scrolled past.
+    private func leftAtEnd() throws -> PassedGrid {
         try leftAtEnd(
             rows: 20,
             home: bridgeAlbumGridColumns(width: 900, fullWidth: false),
@@ -161,8 +196,7 @@ struct AlbumGridStoppedShortTests {
     }
 
     /// A grid of `rows` full rows of the wider columns and one card more,
-    /// scrolled to its end in the columns `home`, then laid out in the columns
-    /// `other`.
+    /// scrolled to its end in the columns `home`.
     private func leftAtEnd(
         rows: Int,
         home: BridgeAlbumGridMetrics,
@@ -199,7 +233,6 @@ struct AlbumGridStoppedShortTests {
         let end = try #require(viewport.drawn).laid.settle(offset: 100_000)
         viewport.scrolled(to: end.offset)
         grid.left = viewport.state
-        grid.pass(at: other)
         return grid
     }
 }
@@ -214,31 +247,35 @@ private struct PassedGrid {
     var count: Int
     /// The columns of the width the person left the grid at.
     let home: BridgeAlbumGridMetrics
-    /// The columns of the width the grid then went to.
+    /// The columns of the other width the grid goes to.
     let other: BridgeAlbumGridMetrics
     var left = AlbumGridScrollState()
 
     /// Runs a layout pass at `metrics`, with the card `loadedCard` at each
-    /// position, core's place of the card that `kept` keeps, and its answer
-    /// `stopped` for the card that the columns stopped short of.
+    /// position, core's place of the card that `kept` keeps, its answer
+    /// `stopped` for the card that the columns stopped short of, and the
+    /// list's `anchorMark` of the card on top.
     func pass(
         at metrics: BridgeAlbumGridMetrics,
         placing kept: AlbumGridAnchor? = nil,
         stopped: BridgeAlbumPlace?? = nil,
+        anchorMark: AlbumGridAnchorMark? = nil,
         loadedCard: @escaping (Int) -> BridgeAlbumCard? = {
             BridgeAlbumCard(albumId: "a\($0)", sectionId: nil)
         }
     ) {
-        viewport.lay(
-            AlbumGridNames(
-                model: AlbumGridModel(
-                    totalCount: count,
-                    grouping: .flat(everyCardShowsArtistLine: true),
-                    metrics: metrics
-                ),
-                loadedCard: loadedCard,
-                detail: nil
+        var names = AlbumGridNames(
+            model: AlbumGridModel(
+                totalCount: count,
+                grouping: .flat(everyCardShowsArtistLine: true),
+                metrics: metrics
             ),
+            loadedCard: loadedCard,
+            detail: nil
+        )
+        names.anchorMark = anchorMark
+        viewport.lay(
+            names,
             at: metrics,
             albumPlace: kept.flatMap { kept in
                 guard case .album(_, let position, let sectionId) = kept.shows,

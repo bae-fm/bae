@@ -540,12 +540,14 @@ extension AlbumGridViewport {
     /// content cannot reach. A reveal's scroll to its album keeps the album's
     /// card the anchor: the album's detail opens under the card and gives the
     /// content the room that brings the card to the top, on the opening's
-    /// spring. A change of the columns' width (`widthChanged`) also keeps the
-    /// anchor it did not reach, for the width that comes back.
-    private func anchorAtStop(widthChanged: Bool) {
+    /// spring. A change of the columns' width also keeps the anchor it did not
+    /// reach, for the width that comes back. A pass of a reveal's scroll, or
+    /// one that waits for the anchored album, settles no anchor.
+    private func anchorAtStop() {
         if case .toAlbum = revealScroll { return }
-        guard let drawn, let anchor = state.anchor,
-            !awaitsAnchoredAlbum(in: drawn),
+        guard let drawn, !awaitsAnchoredAlbum(in: drawn) else { return }
+        let widthChanged = state.settleWidth()
+        guard let anchor = state.anchor,
             let frame = drawn.frame(of: anchor.slot),
             abs(frame.minY + anchor.delta - state.offset) >= 0.5
         else { return }
@@ -584,7 +586,6 @@ extension AlbumGridViewport {
         placeSlots: (AlbumGridDrawn?) -> Void
     ) {
         let clip = scrollView.contentView
-        let widthChanged = metrics != self.metrics
         self.metrics = metrics
         writing = true
         // How far the scroll view lets the person scroll before the heading
@@ -618,7 +619,7 @@ extension AlbumGridViewport {
         if let target {
             applyPending = awaitsAnchoredAlbum(in: drawn)
             state.offset = target
-            anchorAtStop(widthChanged: widthChanged)
+            anchorAtStop()
         }
         writeOffset(to: scrollView)
         writing = false

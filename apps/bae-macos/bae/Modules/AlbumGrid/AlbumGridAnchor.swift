@@ -87,6 +87,10 @@ struct AlbumGridScrollState: Equatable {
     /// list, ends it (`keep`); the grid's own moves of the anchor do not
     /// (`anchorMoved`).
     private(set) var stoppedShortOf: AlbumGridAnchor?
+    /// Whether the columns' width changed since a layout pass last settled the
+    /// anchor (`settleWidth`): a pass that waits for the anchored album settles
+    /// none. The person keeping another slot, or another list, ends it too.
+    private(set) var widthUnsettled = false
     /// The scroll's offset, as the grid last set it or the person left it.
     var offset: CGFloat = 0
 
@@ -95,6 +99,7 @@ struct AlbumGridScrollState: Equatable {
     mutating func keep(_ anchor: AlbumGridAnchor?) {
         self.anchor = anchor
         stoppedShortOf = nil
+        widthUnsettled = false
     }
 
     /// The grid moves the anchor to `anchor` by itself, none for nil: its card
@@ -102,6 +107,13 @@ struct AlbumGridScrollState: Equatable {
     /// the content's end stopped a change, or a change needs a slot to keep.
     mutating func anchorMoved(to anchor: AlbumGridAnchor?) {
         self.anchor = anchor
+    }
+
+    /// A layout pass settles the anchor. Returns whether the columns' width
+    /// changed since one last did.
+    mutating func settleWidth() -> Bool {
+        defer { widthUnsettled = false }
+        return widthUnsettled
     }
 
     /// The content's end stopped a change of the columns' width short of the
@@ -116,11 +128,13 @@ struct AlbumGridScrollState: Equatable {
     /// of the width stopped short of, while the rows of `names` have a place
     /// for it. `placed` is core's answer for its card: nil before core
     /// answers, when the card stands where it stood, and an answer of nil
-    /// when core places the card nowhere.
+    /// when core places the card nowhere. The change is unsettled from here.
     mutating func widthChanges(
         in names: AlbumGridNames,
         placed: BridgeAlbumPlace??
     ) {
+        // After `keep` below, which ends an unsettled change.
+        defer { widthUnsettled = true }
         guard let short = stoppedShortOf else { return }
         let place: AlbumGridAnchor
         switch (short.shows, placed) {
