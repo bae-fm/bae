@@ -1,5 +1,5 @@
-//! What a window paints, its glyphs and icons included. `Window` shows a test its quads and
-//! underlines alone, so this gives the window a renderer that keeps the scene it is asked to
+//! What a window paints, its glyphs, icons and paths included. `Window` shows a test its quads
+//! and underlines alone, so this gives the window a renderer that keeps the scene it is asked to
 //! draw.
 
 use std::{
@@ -10,8 +10,8 @@ use std::{
 use bae_gpui_shots_harness::{bundled_text_system, component_settle, headless_context};
 use gpui::{
     px, size, AnyWindowHandle, App, Background, Bounds, DevicePixels, Entity, HeadlessAppContext,
-    HeadlessAtlas, Hsla, Pixels, PlatformAtlas, PlatformHeadlessRenderer, Render, ScaledPixels,
-    Scene, Size, SpriteAnimationId, Window,
+    HeadlessAtlas, Hsla, Pixels, PlatformAtlas, PlatformHeadlessRenderer, Point, Render,
+    ScaledPixels, Scene, Size, SpriteAnimationId, Window,
 };
 use gpui_renderer_wgpu::CosmicTextSystem;
 use image::RgbaImage;
@@ -38,10 +38,21 @@ pub struct PaintedSprite {
     pub animation: SpriteAnimationId,
 }
 
+/// A filled or stroked shape that curves outline.
+#[derive(Debug, PartialEq)]
+pub struct PaintedPath {
+    pub bounds: Bounds<ScaledPixels>,
+    pub color: Background,
+    /// The end points of the curves around the shape, in device pixels. A curve that crosses
+    /// several of the renderer's tiles gives its end points once for each.
+    pub curve_ends: Vec<Point<f32>>,
+}
+
 #[derive(Debug, Default, PartialEq)]
 pub struct Painted {
     pub quads: Vec<PaintedQuad>,
     pub sprites: Vec<PaintedSprite>,
+    pub paths: Vec<PaintedPath>,
 }
 
 impl Painted {
@@ -77,8 +88,21 @@ impl PlatformHeadlessRenderer for Renderer {
             color: sprite.color,
             animation: SpriteAnimationId::NONE,
         });
-        *self.painted.lock().map_err(|error| io::Error::other(error.to_string()))? =
-            Painted { quads: quads.collect(), sprites: icons.chain(subpixel).collect() };
+        let paths = scene.paths.iter().map(|path| {
+            let (mut paints, mut curves) = (Vec::new(), Vec::new());
+            path.append_to(&mut paints, &mut curves, &mut Vec::new());
+            let paint = paints.pop().expect("a path appends its paint");
+            PaintedPath {
+                bounds: paint.bounds,
+                color: paint.color,
+                curve_ends: curves.iter().flat_map(|curve| [curve.p0, curve.p1]).collect(),
+            }
+        });
+        *self.painted.lock().map_err(|error| io::Error::other(error.to_string()))? = Painted {
+            quads: quads.collect(),
+            sprites: icons.chain(subpixel).collect(),
+            paths: paths.collect(),
+        };
         Ok(RgbaImage::new(1, 1))
     }
 
