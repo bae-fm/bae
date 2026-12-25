@@ -500,6 +500,31 @@ extension StorageManagerSelectionTests {
         }
     }
 
+    @Test("Another sort drops the arrow press that core is reading")
+    func anotherSortDropsTheArrowOnItsWay() async throws {
+        try await Self.picking(1) { run, table in
+            run.app.line.hold(call: Self.beside)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            // By size the picked release is third.
+            let over = try await run.overBudget(
+                .storageManager(.sortBySize),
+                settling: "the releases to sort by size",
+                until: { table.selectedRowIndexes == [2] }
+            ) {
+                try StorageManagerFixture.clickHeading("Size", of: table)
+            }
+            try #require(run.app.line.handOnHeld(call: Self.beside))
+            try await run.settled()
+            #expect(table.selectedRowIndexes == [2])
+            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            // The inspector stays on the release through the sort.
+            #expect(run.calls("storageInspector.setId") == ["rel-row-2"])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Select All drops the arrow press that core is reading")
     func selectAllDropsTheArrowOnItsWay() async throws {
         try await Self.picking(1) { run, table in

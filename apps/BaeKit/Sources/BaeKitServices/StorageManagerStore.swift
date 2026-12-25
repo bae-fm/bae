@@ -37,15 +37,18 @@ public final class StorageManagerStore {
     /// offers.
     private var answer: BridgeStorageSelection? {
         didSet {
-            let sole = answer?.held?.sole?.releaseId
+            // No answer, while a new list's selection read opens, names no
+            // other release.
+            guard let answer else { return }
+            let sole = answer.held?.sole?.releaseId
             if sole != soleRelease { soleRelease = sole }
         }
     }
     /// The one release the list holds among the ones core last answered for,
-    /// when it holds exactly one; `nil` for none or several. Nothing showing
-    /// it shows a release the list doesn't. It changes only when that
-    /// release does, so a new answer for the same release, or none while a
-    /// new list's selection read opens, runs no view that shows it.
+    /// when it holds exactly one; `nil` for none or several, and once the
+    /// store is cancelled. It changes only when that release does, so a new
+    /// answer for the same release, or none while a new list's selection read
+    /// opens, runs no view that shows it.
     public private(set) var soleRelease: String?
 
     @ObservationIgnored
@@ -299,6 +302,7 @@ public final class StorageManagerStore {
         generation += 1
         selection = []
         answer = nil
+        soleRelease = nil
         rebuildTask.cancel()
         list?.cancel()
         shown = nil
