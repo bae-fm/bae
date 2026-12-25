@@ -20,6 +20,7 @@ load(
     "checker_py_test",
     "crate_check",
     "files_under",
+    "gpui_packages",
     "package_check",
     "package_tests",
 )
@@ -549,11 +550,7 @@ package_check(
     name = "no_fixed_direction_chevrons",
     kinds = ["rs"],
     main = "check-no-fixed-direction-chevrons.py",
-    packages = [
-        package
-        for package in PACKAGES
-        if package == "apps/bae-gpui" or package.startswith("apps/bae-gpui/")
-    ],
+    packages = gpui_packages(),
 )
 
 package_check(
@@ -561,11 +558,7 @@ package_check(
     kinds = ["rs"],
     main = "check-gpui-renders-count-work.py",
     names_files = True,
-    packages = [
-        package
-        for package in PACKAGES
-        if package == "apps/bae-gpui" or package.startswith("apps/bae-gpui/")
-    ],
+    packages = gpui_packages(),
 )
 
 package_check(

@@ -30,13 +30,20 @@ _APP_FOLDERS = [
     "apps/bae-macos",
 ]
 
-def app_packages():
-    """The packages of the apps' folders."""
+def _packages_under(folders):
     return [
         package
         for package in PACKAGES
-        if any([package == folder or package.startswith(folder + "/") for folder in _APP_FOLDERS])
+        if any([package == folder or package.startswith(folder + "/") for folder in folders])
     ]
+
+def app_packages():
+    """The packages of the apps' folders."""
+    return _packages_under(_APP_FOLDERS)
+
+def gpui_packages():
+    """The packages of the GPUI app's folder."""
+    return _packages_under(["apps/bae-gpui"])
 
 def files_under(folder, kind):
     """The filegroups of `kind` of the package `folder` and every package
