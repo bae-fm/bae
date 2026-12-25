@@ -410,6 +410,7 @@ extension MediaControlServiceTests {
         #expect(infoCenter.nowPlayingInfo?[MPMediaItemPropertyArtwork] == nil)
     }
 
+    /// Core holds a seek ratio to 0 to 1, so a ratio past 1 goes to the end.
     @Test("a seek past a preview's end goes to its end")
     func aSeekPastAPreviewsEndGoesToItsEnd() {
         let infoCenter = MPNowPlayingInfoCenter.default()
@@ -435,7 +436,7 @@ extension MediaControlServiceTests {
         )
         _ = service.handleSeek(positionTime: 130)
 
-        #expect(calls.all == ["seekByRatio(1.0)"])
+        #expect(calls.all == ["seekByRatio(\(130.0 / 120.0))"])
     }
 
     @Test(
