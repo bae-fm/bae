@@ -33,9 +33,9 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
-    MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render, Styled, Task,
-    TestAppContext, Window,
+    div, point, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement,
+    Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, ParentElement, Pixels, Point, Render,
+    Styled, Task, TestAppContext, Window,
 };
 
 use crate::{
@@ -411,12 +411,15 @@ impl LibraryStage {
         }
     }
 
-    pub(super) fn middle(&mut self, id: &'static str) -> Point<Pixels> {
+    pub(super) fn bounds(&mut self, id: &'static str) -> Bounds<Pixels> {
         self.window
             .visual
             .debug_bounds(id)
             .unwrap_or_else(|| panic!("The window has no control {id}: {:?}", self.words()))
-            .center()
+    }
+
+    pub(super) fn middle(&mut self, id: &'static str) -> Point<Pixels> {
+        self.bounds(id).center()
     }
 
     pub(super) fn shows(&mut self, id: &'static str) -> bool {

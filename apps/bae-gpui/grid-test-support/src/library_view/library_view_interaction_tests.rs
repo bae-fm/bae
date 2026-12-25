@@ -123,11 +123,18 @@ async fn direction_reverses_the_composers(cx: &mut TestAppContext) {
 async fn scroll_collapses_the_heading(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     let expanded = stage.heading();
+    // 64 above the name's 54 point line and 32 below it.
+    assert_eq!(stage.bounds("library-heading").size.height, px(150.));
 
     // The pointer comes over the grid, which scrolls and reads the rows then in view.
     stage.within(library_press("Scroll the albums", 2), |stage| stage.wheel(-20.));
 
     assert!(stage.heading() < expanded);
+    // 12 above and below the sort pill, which is 6 around an arrow's 17 point box.
+    let heading = stage.bounds("library-heading");
+    let pill = stage.bounds("sort-pill-dateAdded");
+    assert_eq!(heading.size.height, px(53.));
+    assert_eq!((pill.top() - heading.top(), pill.size.height), (px(12.), px(29.)));
     assert!(!stage.shows("album-card-album-40-"));
     stage.close();
 }
@@ -430,24 +437,5 @@ async fn closing_a_scrolled_album_opens_the_heading_in_the_same_draw(cx: &mut Te
     assert_eq!(at_top, expanded);
     assert!(collapsed < expanded, "the heading stays at {collapsed}");
     assert_eq!(collapsed_draws, at_top_draws);
-    stage.close();
-}
-
-#[gpui::test]
-async fn the_heading_is_as_tall_as_its_name_and_sort_row_need(cx: &mut TestAppContext) {
-    let mut stage = LibraryStage::open(Fixture { albums: 60, ..Fixture::default() }, cx).await;
-    let bounds = |id, stage: &mut LibraryStage| {
-        stage.window.visual.debug_bounds(id).unwrap_or_else(|| panic!("no {id}"))
-    };
-
-    // 64 above the name's 54 point line and 32 below it.
-    assert_eq!(bounds("library-heading", &mut stage).size.height, px(150.));
-    stage.wheel(-30.);
-
-    // 12 above and below the sort pill, which is 6 around an arrow's 17 point box.
-    let heading = bounds("library-heading", &mut stage);
-    let pill = bounds("sort-pill-dateAdded", &mut stage);
-    assert_eq!(heading.size.height, px(53.));
-    assert_eq!((pill.top() - heading.top(), pill.size.height), (px(12.), px(29.)));
     stage.close();
 }
