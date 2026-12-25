@@ -23,6 +23,7 @@ bae_swift_test_library(
         "ManualLineClock.swift",
         "MutableImportList.swift",
         "NowPlayingBarFixture.swift",
+        "OwedAnswers+Answering.swift",
         "PngFixture.swift",
         "SnapshotTestSupport.swift",
         "SnapshotTestSupport+Accent.swift",

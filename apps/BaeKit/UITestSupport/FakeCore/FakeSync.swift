@@ -152,6 +152,28 @@
             }
         }
 
+        /// The Dropbox shared folders the signed-in account has.
+        public var sharedFolders: [BridgeStorageFolder] = []
+
+        public override func dropboxSharedFolders() async throws
+            -> [BridgeStorageFolder]
+        {
+            try await line.call("dropboxSharedFolders") { sharedFolders }
+        }
+
+        /// A setup that connects the location the person chose.
+        public override func setupOauthStorage(
+            location: BridgeStorageLocation,
+            setup: BridgeStorageSetupRun?
+        ) async throws -> BridgeStorageSetup {
+            try await line.write("setupOauthStorage", "\(location)") {
+                BridgeStorageSetup(
+                    location: location,
+                    restoreCode: "SETU-PCOD-E001"
+                )
+            }
+        }
+
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.write("retryNow") { .synced }
         }

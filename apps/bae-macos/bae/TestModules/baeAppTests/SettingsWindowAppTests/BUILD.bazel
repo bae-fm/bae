@@ -7,6 +7,7 @@ bae_swift_test_library(
         "CloudHomeSetupInteractionTests.swift",
         "DiscogsKeyFocusTests.swift",
         "LibrarySettingsInteractionTests.swift",
+        "MacCloudHomeTests.swift",
         "MacFolderPickerAccessibilityTests.swift",
         "MacSettingsAppearanceTests.swift",
         "MacSettingsAppearanceTests+Order.swift",

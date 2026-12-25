@@ -5905,6 +5905,9 @@ while none of the person's devices had the library open leaves the old name
 until one opens it, and the restore finds the library by its id, never its
 name. Once a device has loaded the library, it shows the store's name.
 
+On macOS, Windows and Linux, when a later read of the name fails, the screen
+keeps the name it shows and shows the failure.
+
 ### 5.2 Everyone edits the library
 
 Every member can change the library. There is no play-only role, since coven
@@ -7352,6 +7355,12 @@ folder elsewhere, and *Up* goes to the parent folder. coven holds the sign-in.
 bae never sees its tokens. bae's Dropbox app has access to the whole
 Dropbox because the household needs a shareable folder and Dropbox does not
 share app folders.
+
+**Cloud home rows.** On macOS, Windows and Linux, the Sync page's *Cloud home*
+shows the provider first. S3 then shows the endpoint, when the library records
+one, the region, the bucket, and the access key ID with *Replace key…* (§6.2).
+Dropbox and OneDrive show the account, once coven has recorded it, and the
+folder, when it has a label. iCloud shows the provider alone.
 
 **The folder in Settings.** Every connection to a Dropbox shared folder or a
 OneDrive folder reads the folder's name and web address as the signed-in

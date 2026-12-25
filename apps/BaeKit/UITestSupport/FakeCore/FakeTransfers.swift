@@ -426,6 +426,37 @@
                 NoopTransfersFastValueStream(line: line)
             }
 
+            public override func enqueueExport(
+                releaseId: String,
+                targetDir: Data
+            ) async throws {
+                let folder = URL(filePathBytes: targetDir, isDirectory: false)
+                try await line.write(
+                    "enqueueExport",
+                    "\(releaseId), \(folder.path)"
+                ) {
+                    storageChanged(releaseId)
+                }
+            }
+
+            public override func enqueueReleaseSave(
+                releaseId: String,
+                targetDir: Data,
+                presetId: String
+            ) async throws {
+                let folder = URL(filePathBytes: targetDir, isDirectory: false)
+                try await line.write(
+                    "enqueueReleaseSave",
+                    "\(releaseId), \(folder.path), \(presetId)"
+                ) {
+                    storageChanged(releaseId)
+                }
+            }
+
+            public override func setOutputsPaused(paused: Bool) async throws {
+                try await line.write("setOutputsPaused", "\(paused)") {}
+            }
+
             public override func cancelOutput(releaseId: String) async throws {
                 try await line.write("cancelOutput", releaseId) {
                     storageChanged(releaseId)

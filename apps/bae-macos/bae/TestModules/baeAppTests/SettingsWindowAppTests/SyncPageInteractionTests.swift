@@ -15,7 +15,8 @@ import Testing
 /// Spec, §6.4, *The Sync page*: the Library pane's Sync page shows the
 /// library's sync state, with the button of its fix, and the restore code,
 /// partly hidden until Show; §6.2, *Replacing the S3
-/// key*: the page of an S3 library replaces the library's key.
+/// key*: the page of an S3 library replaces the library's key; §6.2, *The
+/// folder in Settings*: the page offers *Open in browser*.
 @MainActor
 @Suite("Sync page interactions", .serialized)
 struct SyncPageInteractionTests {
@@ -299,6 +300,212 @@ extension SyncPageInteractionTests {
 }
 
 extension SyncPageInteractionTests {
+    @Test(
+        "A folder page that no app opens says so under the button, and the line leaves at the next press"
+    )
+    func aFailedOpenShowsUnderTheButtonUntilTheNextTry() async throws {
+        let page = "https://www.dropbox.com/home/Music"
+        let failure = "No app on this device opened the folder’s page."
+        var opened: [String] = []
+        var refuses = true
+        let record: @MainActor (URL) -> OpenURLAction.Result = {
+            opened.append($0.absoluteString)
+            return refuses ? .discarded : .handled
+        }
+        let dropbox = BridgeStorageLocation.dropbox(
+            location: .sharedFolder(namespaceId: "fixture-space"),
+            accountLabel: "mara.quill@example.com",
+            folderLabel: BridgeFolderLabel(name: "Music", webUrl: page)
+        )
+        try await Self.open(
+            storage: .test(storage: dropbox),
+            openURL: record
+        ) { settings in
+            let button = try settings.control(
+                "Open in browser",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.openFolderPageRefused)) {
+                try settings.click(button)
+            } check: {
+                let words = try Self.words(settings)
+                let under = try #require(
+                    words.firstIndex(of: "Open in browser")
+                )
+                #expect(words.dropFirst(under + 1).first == failure)
+            }
+
+            refuses = false
+            let again = try settings.control(
+                "Open in browser",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.syncPage(.openFolderPage)) {
+                try settings.click(again)
+            } check: {
+                let words = try Self.words(settings)
+                #expect(!words.contains(failure))
+                #expect(opened == [page, page])
+            }
+        }
+    }
+
+    @Test("The line of a saved key names the old key to delete until Dismiss")
+    func aSavedKeyNamesTheOldKeyUntilDismissed() async throws {
+        try await Self.expectSavedKeyLine(
+            oldKey: "AKIA4EXAMPLEOLD",
+            notice: [
+                "Saved the new S3 key.",
+                "Delete the old key, AKIA4EXAMPLEOLD, in your S3 provider’s console.",
+            ]
+        )
+    }
+
+    @Test("The line of a saved key with no old key shows until Dismiss")
+    func aSavedKeyWithNoOldKeyShowsUntilDismissed() async throws {
+        try await Self.expectSavedKeyLine(
+            oldKey: nil,
+            notice: ["Saved the new S3 key."]
+        )
+    }
+
+    @Test("A failed key's line shows in the box, and Details opens its causes")
+    func aRefusedKeyShowsItsLineAndOpensItsCauses() async throws {
+        let failure = BridgeError.Diagnostic(
+            category: .network,
+            detail: "Fixture failure"
+        )
+        let line = try #require(DisplayError(failure)).line
+        try await Self.open(
+            accessKeyOutcome: .failed(error: failure)
+        ) { settings in
+            try await settings.withKeyFocus {
+                settings.app.line.hold(call: "useAccessKey")
+                let sheet = try await Self.saveS3Key(settings)
+                // A key that fails after the person closed its sheet shows
+                // its line on the page.
+                try settings.click(
+                    settings.control(
+                        "Cancel",
+                        role: kAXButtonRole,
+                        in: sheet
+                    ),
+                    in: sheet
+                )
+                try await settings.settled("the sheet to close") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(settings.app.line.handOnHeld(call: "useAccessKey"))
+                try await settings.settled("the key's line to show") {
+                    try Self.words(settings).contains(line)
+                }
+                try settings.expectText("Could not use this key")
+
+                let details = try settings.control(
+                    "Details",
+                    role: kAXButtonRole
+                )
+                try await settings.interact(
+                    .syncPage(.openKeyFailureDetails)
+                ) {
+                    try settings.click(details)
+                    try await settings.settled("the causes to open") {
+                        settings.window.attachedSheet != nil
+                    }
+                } check: {
+                    let causes = try #require(settings.window.attachedSheet)
+                    try settings.expectLabel(
+                        containing: "Could not use this key",
+                        in: causes
+                    )
+                    try settings.expectLabel(containing: line, in: causes)
+                }
+            }
+        }
+    }
+}
+
+extension SyncPageInteractionTests {
+    /// Saves a key that replaces `oldKey`, reads the page's line under
+    /// Replace key…, and dismisses it.
+    private static func expectSavedKeyLine(
+        oldKey: String?,
+        notice: [String]
+    ) async throws {
+        try await open(
+            accessKeyOutcome: .saved(replaced: oldKey)
+        ) { settings in
+            try await settings.withKeyFocus {
+                _ = try await saveS3Key(settings)
+                try await settings.settled("the key to be saved") {
+                    settings.window.attachedSheet == nil
+                }
+                #expect(try underReplaceKey(settings) == notice + ["Dismiss"])
+
+                let dismiss = try settings.control(
+                    "Dismiss",
+                    role: kAXButtonRole
+                )
+                try await settings.interact(.syncPage(.dismissKeyLine)) {
+                    try settings.click(dismiss)
+                } check: {
+                    let left = try underReplaceKey(settings)
+                    #expect(left.isEmpty)
+                }
+            }
+        }
+    }
+
+    /// Opens the S3 key sheet, types a key into it and presses Save.
+    private static func saveS3Key(_ settings: SettingsInteractionWindow)
+        async throws -> NSWindow
+    {
+        try settings.click(
+            settings.control("Replace key…", role: kAXButtonRole)
+        )
+        try await settings.settled("the S3 key sheet to open") {
+            settings.window.attachedSheet != nil
+        }
+        let sheet = try #require(settings.window.attachedSheet)
+        for (name, text) in [
+            ("Access key ID", "AKIA4EXAMPLENEW"),
+            ("Secret access key", "secret"),
+        ] {
+            try settings.type(
+                text,
+                into: settings.control(
+                    name,
+                    role: kAXTextFieldRole,
+                    in: sheet
+                ),
+                in: sheet
+            )
+            try await settings.settled()
+        }
+        try settings.click(
+            settings.control("Save", role: kAXButtonRole, in: sheet),
+            in: sheet
+        )
+        return sheet
+    }
+
+    /// The page's words in order.
+    private static func words(_ settings: SettingsInteractionWindow) throws
+        -> [String]
+    {
+        try settings.nodes().compactMap { $0.textWords ?? $0.controlName }
+    }
+
+    /// The words between Replace key… and the restore code's section.
+    private static func underReplaceKey(
+        _ settings: SettingsInteractionWindow
+    ) throws -> [String] {
+        let words = try words(settings)
+        let replace = try #require(words.firstIndex(of: "Replace key…"))
+        let next = try #require(words.firstIndex(of: "Restore code"))
+        return Array(words[(replace + 1)..<next])
+    }
+
     private static func expectKeySheet(_ settings: SettingsInteractionWindow)
         throws
     {
@@ -327,10 +534,12 @@ extension SyncPageInteractionTests {
         )
     }
 
-    /// The Library pane of a library with S3 storage whose sync status
-    /// shows `shown`, once it shows the Sync row.
+    /// The Library pane of a library with `storage`, on S3 by default,
+    /// whose sync status shows `shown`, once it shows the Sync row.
     private static func openLibrary(
         shown: BridgeSyncShown = .fixtureSynced,
+        storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
+        accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
         openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
             .handled
         },
@@ -339,12 +548,13 @@ extension SyncPageInteractionTests {
     ) async throws {
         try await SettingsInteractionWindow.open(
             .library,
-            seed: .withStorage(.fakeS3(keyId: keyId)),
+            seed: .withStorage(storage),
             restoreCode: .fake,
             openURL: openURL,
             withMainWindow: withMainWindow,
             prepare: { app in
                 app.handle.deliverSyncStatus(status(shown))
+                app.handle.fakeSync.accessKeyOutcome = accessKeyOutcome
             },
             body: { settings in
                 try await settings.settled("the Sync row to show") {
@@ -355,10 +565,12 @@ extension SyncPageInteractionTests {
         )
     }
 
-    /// The Library pane's Sync page of a library with S3 storage, showing
-    /// `shown`.
+    /// The Library pane's Sync page of a library with `storage`, on S3 by
+    /// default, showing `shown`.
     private static func open(
         shown: BridgeSyncShown = .fixtureSynced,
+        storage: BridgeRecordedStorage = .fakeS3(keyId: keyId),
+        accessKeyOutcome: BridgeAccessKeyOutcome = .saved(replaced: nil),
         openURL: @escaping @MainActor (URL) -> OpenURLAction.Result = { _ in
             .handled
         },
@@ -367,6 +579,8 @@ extension SyncPageInteractionTests {
     ) async throws {
         try await openLibrary(
             shown: shown,
+            storage: storage,
+            accessKeyOutcome: accessKeyOutcome,
             openURL: openURL,
             withMainWindow: withMainWindow
         ) { settings in

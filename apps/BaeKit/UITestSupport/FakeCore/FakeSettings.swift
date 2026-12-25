@@ -198,6 +198,11 @@
             for read in nameReads.all { read.values.owe(name) }
         }
 
+        /// Each open read of the name owes a failure with `error`.
+        public func failLibraryName(_ error: any Error) {
+            for read in nameReads.all { read.values.owe(failure: error) }
+        }
+
         public override func renameLibrary(name: String) async throws {
             try await write(
                 "renameLibrary",

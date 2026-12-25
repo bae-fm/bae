@@ -549,6 +549,39 @@ struct LibraryNameStoreTests {
         #expect(handle.fakeSettings.subscribed == ["libraryName"])
     }
 
+    @Test(
+        "the library's name stays after a later read of it fails, beside the failure"
+    )
+    func libraryNameIsKeptAfterAFailedRead() async throws {
+        let handle = FakeAppHandle()
+        let failures = CallLog<String>()
+        let store = LibraryNameStore(
+            handle: handle,
+            unanswered: nil,
+            showError: { failures.record(String(reflecting: $0)) }
+        )
+        let following = Task { await store.follow() }
+        try await Wait.until { handle.line.owed == 1 }
+        handle.line.handOnNext()
+        try await Wait.until { store.name == "Fake Library" }
+
+        handle.fakeSettings.failLibraryName(
+            BridgeError.Diagnostic(
+                category: .database,
+                detail: "The name could not be read"
+            )
+        )
+        try await Wait.until { handle.line.owed == 1 }
+        handle.line.handOnNext()
+        try await Wait.until { !failures.all.isEmpty }
+
+        #expect(store.name == "Fake Library")
+        #expect(failures.all.count == 1)
+        #expect(failures.all[0].contains("The name could not be read"))
+        following.cancel()
+        await following.value
+    }
+
     @Test("opening the common subscriptions reads no library name")
     func commonSubscriptionsReadNoName() {
         let handle = FakeAppHandle()

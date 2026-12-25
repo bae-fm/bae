@@ -21,6 +21,15 @@ enum SyncPageInteraction: Hashable, Sendable {
     case openResetScreen
     /// Replace key… opens the S3 key sheet.
     case openS3KeySheet
+    /// Open in browser opens the folder's page.
+    case openFolderPage
+    /// Open in browser when no app opens the folder's page says so under the
+    /// button.
+    case openFolderPageRefused
+    /// Dismiss on the line of a saved key takes the line away.
+    case dismissKeyLine
+    /// Details on the line of a failed key opens its causes.
+    case openKeyFailureDetails
     /// Library in the page's heading goes back to the Library pane.
     case leaveSyncPage
 }
@@ -85,7 +94,16 @@ extension WorkBudgets {
                     ["BoxedIconFace": [.body: 2]]
                 )
             ]
-        )
+        ),
+        exceptions(
+            of: .syncPage(.openKeyFailureDetails),
+            [
+                (
+                    "the Details button redraws for its pressed state and release",
+                    ["MacBorderlessButtonStyle.Face": [.body: 2]]
+                )
+            ]
+        ),
     ]
 
     static let peoplePageTurnExceptions: [TurnException] = [
