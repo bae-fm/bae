@@ -433,10 +433,7 @@ impl GpuiTrackRow {
             .gap(Self::GAP)
             .rounded(ThemeRadius::CONTROL)
             .map(|row| direction.pad(row, start_inset, Self::INSET))
-            .map(|row| match direction {
-                TextDirection::LeftToRight => row.ml(-start_bleed).mr(-inset_bleed),
-                TextDirection::RightToLeft => row.mr(-start_bleed).ml(-inset_bleed),
-            })
+            .map(|row| direction.margin(row, -start_bleed, -inset_bleed))
             .map(|row| if shows_cover { row.h(Self::LISTED_HEIGHT) } else { row.h_full() })
             .when_some(fill, |row, fill| row.bg(fill))
             .when(lift == TrackRowLift::Dragging, |row| {

@@ -130,7 +130,7 @@ impl<H: ImageCore> GpuiTable<H> {
                 .top_0()
                 .bottom_0()
                 .w(RESIZE_STRIP)
-                .map(|edge| if direction.is_rtl() { edge.left_0() } else { edge.right_0() })
+                .map(|edge| direction.at_trailing_edge(edge))
                 .occlude()
                 .cursor_col_resize()
                 .on_mouse_down(
