@@ -26,14 +26,16 @@ struct ImportRowMenuTests {
         // The row draws with no cover, so the fake core needs no picture.
         var row = PreviewData.triageRowDoneImported
         row.cover = nil
-        let title = "Album Title Sixteen"
-        let track = "\(title) Track 1"
-        let folder = Data("/imports/\(title)".utf8)
-        let handle = Self.imported(
-            row,
-            folder: folder,
-            album: Self.importedAlbum(title: title, track: track)
+        let page = FakeAlbumPage.album(number: 16, tracks: 1, hasCover: false)
+        row.importStatus = .complete(
+            release: BridgeImportedRelease(
+                releaseId: page.release.id,
+                albumId: page.album.id
+            )
         )
+        let track = "\(page.album.title) Track 1"
+        let folder = Data("/imports/\(page.album.title)".utf8)
+        let handle = Self.imported(row, folder: folder, album: page)
 
         try await GridWindow.openFake(
             .landscape,
@@ -219,43 +221,5 @@ struct ImportRowMenuTests {
                 list.publish(separated, for: request)
             }
         }
-    }
-
-    /// The album of the release `triageRowDoneImported` imported, with one
-    /// track.
-    private static func importedAlbum(
-        title: String,
-        track: String
-    ) -> FakeAlbumPage {
-        let album = makeBridgeAlbum(
-            id: "preview-album",
-            title: title,
-            artistNames: "Artist Name",
-            primaryReleaseId: "preview-release",
-            cover: nil
-        )
-        let tracks = [
-            FakeAlbumPage.track(
-                id: "preview-track",
-                title: track,
-                position: "1"
-            )
-        ]
-        return FakeAlbumPage(
-            album: album,
-            release: makeBridgeRelease(
-                id: "preview-release",
-                albumId: album.id,
-                cover: nil
-            ),
-            trackGroups: [
-                BridgeTrackGroup(
-                    heading: nil,
-                    tracks: tracks,
-                    totalDuration: nil,
-                    secondColumnStart: PreviewData.secondColumnStart(tracks)
-                )
-            ]
-        )
     }
 }
