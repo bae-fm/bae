@@ -272,7 +272,7 @@ final class ShotLibrary {
                 if libraries.answer.increment() == 1 {
                     answers.change(by: -1)
                 }
-                return libraries.listed
+                return .stub(libraries.listed)
             },
             switchLibrary: { _ in },
             prepareDeviceReset: {

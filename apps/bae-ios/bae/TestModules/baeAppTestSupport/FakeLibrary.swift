@@ -89,7 +89,7 @@ struct FakeLibrary {
             actions: SessionActions(
                 listLibraries: {
                     line.record("listLibraries")
-                    return try await host.listLibraries().libraries
+                    return try await host.listLibraries()
                 },
                 switchLibrary: { line.record("switchLibrary", $0.id) },
                 prepareDeviceReset: {

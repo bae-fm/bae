@@ -10,12 +10,8 @@ import Observation
 @Observable
 public final class WelcomeListings {
     /// Libraries on this device.
-    public var localLibraries: SectionLoad<[BridgeLibrary]> {
-        switch localListing.read {
-        case .loading: .loading
-        case .failed(let error): .failed(error)
-        case .loaded(let listed): .loaded(listed.libraries)
-        }
+    public var localLibraries: SectionLoad<LibraryListing.Listed> {
+        localListing.read
     }
     private let localListing = LibraryListing()
     /// Restore codes saved in iCloud Keychain for libraries not on this

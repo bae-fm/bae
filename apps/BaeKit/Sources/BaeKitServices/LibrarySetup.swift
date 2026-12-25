@@ -7,7 +7,7 @@ import Foundation
 /// a saved code, creating a library, and starting a restore or join. One injectable seam, so shots
 /// never read or write real application data.
 public final class LibrarySetup: Sendable, Observable {
-    public let listLibraries: @Sendable () async throws -> [BridgeLibrary]
+    public let listLibraries: @Sendable () async throws -> BridgeLibraryListing
     /// How a library stands with its storage: its sync state, when it last
     /// synced and whether it holds unsent changes. An open library answers
     /// from its live sync status; any other is read as it last stood, without
@@ -59,7 +59,8 @@ public final class LibrarySetup: Sendable, Observable {
     public let unanswered: UnansweredCount?
 
     public init(
-        listLibraries: @escaping @Sendable () async throws -> [BridgeLibrary],
+        listLibraries:
+            @escaping @Sendable () async throws -> BridgeLibraryListing,
         libraryStanding:
             @escaping @Sendable (_ libraryId: String) async throws ->
             BridgeLibraryStanding,
@@ -142,7 +143,7 @@ public final class LibrarySetup: Sendable, Observable {
         makeBootstrap: @escaping @MainActor @Sendable () -> LibraryBootstrap
     ) -> LibrarySetup {
         LibrarySetup(
-            listLibraries: { try await host.listLibraries().libraries },
+            listLibraries: { try await host.listLibraries() },
             libraryStanding: {
                 try await host.libraryStanding(libraryId: $0)
             },
@@ -216,7 +217,7 @@ public final class LibrarySetup: Sendable, Observable {
             savedCodes: [BridgeSavedRestoreEntry] = []
         ) -> LibrarySetup {
             LibrarySetup(
-                listLibraries: { libraries },
+                listLibraries: { .stub(libraries) },
                 libraryStanding: { _ in throw StubError.notImplemented },
                 createLibrary: { _, _ in throw StubError.notImplemented },
                 savedRestoreCodes: { .preview(savedCodes) },

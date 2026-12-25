@@ -135,8 +135,8 @@ struct IosWelcomeLibraries: View {
         switch listings.localLibraries {
         case .loading:
             Color.clear
-        case .loaded(let libraries)
-        where libraries.isEmpty && unreadableInstallation == nil
+        case .loaded(let listed)
+        where !listed.hasLibraries && unreadableInstallation == nil
             && resumeError == nil && savedCodesShown == false:
             IosWelcomeHome(empty: actions(onSheet: false))
         case .loaded, .failed:
@@ -177,7 +177,7 @@ struct IosWelcomeLibraries: View {
                 .padding(.bottom, ThemeSpace.related)
             }
             IosList {
-                ForEach(listings.localLibraries.value ?? []) { library in
+                ForEach(listings.localLibraries.value?.libraries ?? []) { library in
                     LibraryRow.presenting(
                         library: library,
                         removals: removals,
@@ -230,7 +230,7 @@ struct IosWelcomeLibraries: View {
     /// the library that just closed is a bug, reported and shown.
     private func askRequested() {
         guard let requested = takeRemovalRequest(),
-            let libraries = listings.localLibraries.value
+            let libraries = listings.localLibraries.value?.libraries
         else {
             return
         }

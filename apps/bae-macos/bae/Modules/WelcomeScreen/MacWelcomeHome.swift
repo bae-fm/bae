@@ -68,7 +68,12 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     private var asker = AlertAsker()
 
     private var discoveredLibraries: [BridgeLibrary] {
-        listings.localLibraries.value ?? []
+        listings.localLibraries.value?.libraries ?? []
+    }
+
+    /// Whether the listing has answered that this Mac has a library.
+    private var hasLibraries: Bool {
+        listings.localLibraries.value?.hasLibraries == true
     }
 
     /// The buttons stand on their own when the listing read no libraries or
@@ -78,8 +83,8 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         switch listings.localLibraries {
         case .loading: false
         case .failed: true
-        case .loaded(let libraries):
-            libraries.isEmpty && unreadableInstallation == nil
+        case .loaded(let listed):
+            !listed.hasLibraries && unreadableInstallation == nil
         }
     }
 
@@ -95,7 +100,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// of a failed read of either, show: they are one column, a related gap
     /// apart.
     private var showsListings: Bool {
-        unstatedListingFailure != nil || !discoveredLibraries.isEmpty
+        unstatedListingFailure != nil || hasLibraries
             || unreadableInstallation != nil
             || listings.savedCodes.list.failure != nil
             || listings.savedCodes.list.value?.hasEntries == true
@@ -184,9 +189,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                         )
                         .frame(maxWidth: WelcomeLayout.columnWidth)
                     }
-                    else if !discoveredLibraries.isEmpty
-                        || unreadableInstallation != nil
-                    {
+                    else if hasLibraries || unreadableInstallation != nil {
                         MacWelcomeLibraryList(
                             libraries: discoveredLibraries,
                             disabled: isBusy,

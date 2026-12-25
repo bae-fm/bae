@@ -44,7 +44,7 @@ final class CountedReads {
         return LibrarySetup(
             listLibraries: { [self] in
                 await answer()
-                return libraries
+                return .stub(libraries)
             },
             libraryStanding: { _ in throw UnservedReadError() },
             createLibrary: { _, _ in throw UnservedReadError() },

@@ -13,9 +13,12 @@ public final class LibraryListing {
     @Observable
     public final class Listed {
         public fileprivate(set) var libraries: [BridgeLibrary]
+        /// Core's answer to whether any library is on this device.
+        public fileprivate(set) var hasLibraries: Bool
 
-        fileprivate init(_ libraries: [BridgeLibrary]) {
-            self.libraries = libraries
+        fileprivate init(_ listing: BridgeLibraryListing) {
+            libraries = listing.libraries
+            hasLibraries = listing.hasLibraries
         }
     }
 
@@ -23,17 +26,22 @@ public final class LibraryListing {
 
     public init() {}
 
-    public func load(using list: () async throws -> [BridgeLibrary]) async {
+    public func load(
+        using list: () async throws -> BridgeLibraryListing
+    ) async {
         do {
-            let libraries = try await list()
+            let listing = try await list()
             try Task.checkCancellation()
             if case .loaded(let listed) = read {
-                if listed.libraries != libraries {
-                    listed.libraries = libraries
+                if listed.libraries != listing.libraries {
+                    listed.libraries = listing.libraries
+                }
+                if listed.hasLibraries != listing.hasLibraries {
+                    listed.hasLibraries = listing.hasLibraries
                 }
             }
             else {
-                read = .loaded(Listed(libraries))
+                read = .loaded(Listed(listing))
             }
         }
         catch is CancellationError {

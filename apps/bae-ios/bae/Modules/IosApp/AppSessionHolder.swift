@@ -370,7 +370,7 @@ extension AppSessionHolder {
         let libraryId = service.libraryId
         return SessionActions(
             listLibraries: { [host] in
-                try await host.listLibraries().libraries
+                try await host.listLibraries()
             },
             switchLibrary: { [weak self] in self?.switchLibrary($0) },
             prepareDeviceReset: { [weak self] in

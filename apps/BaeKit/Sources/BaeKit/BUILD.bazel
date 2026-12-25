@@ -74,6 +74,7 @@ baekit_swift_library(
         "BridgeInvite+Progress.swift",
         "BridgeLibrary+Identifiable.swift",
         "BridgeLibrary+State.swift",
+        "BridgeLibraryListing+Stub.swift",
         "BridgeLibraryStanding+Status.swift",
         "BridgeLinkSite+Name.swift",
         "BridgeMember+Text.swift",

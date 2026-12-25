@@ -54,7 +54,7 @@ struct HostedApp {
         test.addTeardownBlock { @MainActor in
             self.holder.openLibrary(originalID)
             _ = try await self.library(id: originalID)
-            let libraries = try await self.ready.setup.listLibraries()
+            let libraries = try await self.ready.setup.listLibraries().libraries
             let temporary = try XCTUnwrap(libraries.first { $0.id == createdID })
             let removals = self.ready.removals
             let loss = await removals.loss(closedLibrary: temporary)

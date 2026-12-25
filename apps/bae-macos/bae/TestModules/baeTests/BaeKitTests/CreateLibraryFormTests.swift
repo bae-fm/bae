@@ -18,7 +18,7 @@ struct CreateLibraryFormTests {
     ) -> CreateLibraryForm {
         let host = host
         return LibrarySetup(
-            listLibraries: { [] },
+            listLibraries: { .stub([]) },
             libraryStanding: { _ in throw CancellationError() },
             createLibrary: { creatorName, _ in
                 names.yield(creatorName)

@@ -62,11 +62,7 @@
         {
             try await line.read("listLibraries") {
                 if let failure = listLibrariesFailure.value { throw failure }
-                return BridgeLibraryListing(
-                    libraries: libraries,
-                    hasLibraries: !libraries.isEmpty,
-                    activeNeighbors: nil
-                )
+                return .stub(libraries)
             }
         }
 

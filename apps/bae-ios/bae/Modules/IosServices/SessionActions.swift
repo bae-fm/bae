@@ -4,7 +4,7 @@ import SwiftUI
 /// What a library's screens ask of the app around the session.
 public struct SessionActions {
     /// This iPhone's libraries, the open one first.
-    public let listLibraries: () async throws -> [BridgeLibrary]
+    public let listLibraries: () async throws -> BridgeLibraryListing
     /// Open another of this iPhone's libraries in place of the open one.
     public let switchLibrary: (BridgeLibrary) -> Void
     /// The reset of the open library, whose warning the caller shows before
@@ -24,7 +24,7 @@ public struct SessionActions {
     public let signInAgain: ((BridgeStorageSetupRun) async throws -> BridgeStorageSetup)?
 
     public init(
-        listLibraries: @escaping () async throws -> [BridgeLibrary],
+        listLibraries: @escaping () async throws -> BridgeLibraryListing,
         switchLibrary: @escaping (BridgeLibrary) -> Void,
         prepareDeviceReset: @escaping () throws -> BridgeDeviceReset,
         resetDevice: @escaping (BridgeDeviceReset) -> Void,

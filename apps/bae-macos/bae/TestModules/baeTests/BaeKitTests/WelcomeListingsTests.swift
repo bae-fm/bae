@@ -9,9 +9,9 @@ import Testing
 private actor WelcomeBridge {
     private(set) var calls: [String] = []
 
-    func listLibraries() -> [BridgeLibrary] {
+    func listLibraries() -> BridgeLibraryListing {
         calls.append("list libraries")
-        return []
+        return .stub([])
     }
 
     func savedRestoreCodes() -> BridgeSavedRestoreListing {
@@ -107,7 +107,7 @@ struct WelcomeListingsTests {
         #expect(
             Set(calls[3...]) == ["list libraries", "list saved codes"]
         )
-        #expect(listings.localLibraries.value?.isEmpty == true)
+        #expect(listings.localLibraries.value?.hasLibraries == false)
         #expect(listings.savedCodes.list.value?.hasEntries == false)
     }
 }
