@@ -51,17 +51,15 @@ impl GpuiTrackCreditsFace<'_> {
         let secondary = self.theme.color(GpuiThemeColor::TEXT_SECONDARY);
         let number =
             text!(strings, Localizable, "Track %@", &self.credits.position_text).into_owned();
-        let direction = TextDirection::translated(strings);
         let head = div()
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
             .child(at_start(
-                direction,
                 GpuiThemeTextStyle::HEADING.styled_div(true),
                 shown_text(self.credits.title.clone(), cx),
             ))
-            .child(at_start(direction, div().text_color(secondary), shown_text(number, cx)));
+            .child(at_start(div().text_color(secondary), shown_text(number, cx)));
         let sections: Vec<AnyElement> = self
             .credits
             .sections
@@ -106,7 +104,6 @@ impl GpuiTrackCreditsFace<'_> {
             id: ElementId::NamedInteger("track-credits-section".into(), index as u64),
             title: GpuiCreditSection::heading(section, strings),
             rows,
-            direction: TextDirection::translated(strings),
         }
         .into_any_element()
     }
@@ -208,7 +205,7 @@ impl GpuiTrackCreditsFace<'_> {
                     .gap(ThemeSpace::GROUP)
                     .py(ThemeSpace::COMPACT)
                     .child(name_cell(direction, depth, name).flex_none().w(NAME_COLUMN))
-                    .child(at_start(direction, role_column, role)),
+                    .child(at_start(role_column, role)),
             )
             .into_any_element()
     }

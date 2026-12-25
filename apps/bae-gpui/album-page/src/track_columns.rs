@@ -1,8 +1,4 @@
-use bae_gpui_bae_kit::{
-    strings::Strings,
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{shot_elements::shown_text, GpuiEyebrow};
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Div, ParentElement, SharedString, Styled,
@@ -23,8 +19,7 @@ pub struct TrackColumnsGroup {
 }
 
 impl GpuiTrackColumns {
-    pub fn element(self, theme: GpuiTheme, strings: &Strings, cx: &App) -> Div {
-        let direction = TextDirection::translated(strings);
+    pub fn element(self, theme: GpuiTheme, cx: &App) -> Div {
         let groups = self.groups.into_iter().enumerate().map(|(index, group)| {
             let TrackColumnsGroup { heading, columns, total } = group;
             let heading = heading.map(|heading| {
@@ -32,7 +27,6 @@ impl GpuiTrackColumns {
                     .element(theme, cx)
                     .when(index > 0, |heading| heading.pt(ThemeSpace::EDGE))
                     .pb(ThemeSpace::COMPACT)
-                    .when(direction.is_rtl(), Styled::text_right)
             });
             let mut columns = columns.into_iter();
             let slots = [columns.next(), columns.next()]
@@ -42,7 +36,6 @@ impl GpuiTrackColumns {
                     .styled_div(true)
                     .pt(ThemeSpace::RELATED)
                     .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
-                    .when(direction.is_rtl(), Styled::text_right)
                     .child(shown_text(total, cx))
             });
             div()

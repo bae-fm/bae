@@ -53,7 +53,7 @@ fn columns(
     cx: &mut App,
 ) -> AnyElement {
     let look = BaeShotLook::COMPONENT;
-    let (theme, strings) = (look.theme(), look.strings());
+    let theme = look.theme();
     let columns = columns
         .into_iter()
         .map(|column| {
@@ -65,7 +65,7 @@ fn columns(
         })
         .collect();
     let group = TrackColumnsGroup { heading: heading.map(Into::into), columns, total: None };
-    let drawn = GpuiTrackColumns { groups: vec![group] }.element(theme, &strings, cx);
+    let drawn = GpuiTrackColumns { groups: vec![group] }.element(theme, cx);
     preview(div().w(px(580.)).child(drawn))
 }
 

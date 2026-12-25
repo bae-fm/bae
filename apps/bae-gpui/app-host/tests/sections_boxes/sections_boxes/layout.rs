@@ -88,7 +88,7 @@ impl Render for SectionsFixture {
             }],
             wide: false,
         }
-        .element(theme, direction, cx)
+        .element(theme, cx)
         .w(px(220.));
         let child = Control::new("child", "Child", &self.child);
         let child_row = child.element(div().child("Child"), gpui::Role::Button, theme);

@@ -7,6 +7,10 @@ that keeps its order sets its own with `Styled::layout_direction`, which applies
 and not to theirs. A sideways scroll in a right-to-left box starts at the right and reaches what
 does not fit at the left.
 
+Text takes the same direction: a text that no view aligns starts at the right in a right-to-left
+app, and `Window::text_start` names that side for a view that must say so and for a text that
+paints itself.
+
 diff --git a/src/app.rs b/src/app.rs
 --- a/src/app.rs
 +++ b/src/app.rs
@@ -348,7 +352,17 @@ diff --git a/src/window.rs b/src/window.rs
      Modifiers, ModifiersChangedEvent, MonochromeSprite, MouseButton, MouseEvent, MouseMoveEvent,
      MouseUpEvent, PaintedPath, Path, PathHash, Pixels, PlatformAtlas, PlatformDisplay,
      PlatformInput, PlatformInputHandler, PlatformWindow, Point, PolychromeSprite, Priority,
-@@ -1592,6 +1593,9 @@
+@@ -21,7 +22,8 @@
+     RenderSvgParams, Replay, ResizeEdge, SMOOTH_SVG_SCALE_FACTOR, SUBPIXEL_VARIANTS_X,
+     SUBPIXEL_VARIANTS_Y, ScaledPixels, Scene, Shadow, SharedString, Size, SpriteAnimation,
+     SpriteAnimationId, StrikethroughStyle, Style, SubpixelSprite, Subscription, SystemWindowTab,
+-    SystemWindowTabController, TabStopMap, Task, TextInputConfiguration, TextInputStateChange,
++    SystemWindowTabController, TabStopMap, Task, TextAlign, TextInputConfiguration,
++    TextInputStateChange,
+     TextRenderingMode, TextStyle, TextStyleRefinement, ThermalState, TransformationMatrix,
+     Underline, UnderlineStyle, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
+     WindowControls, WindowDecorations, WindowInsets, WindowOptions, WindowParams, WindowTextSystem,
+@@ -1592,6 +1594,9 @@
      long_press_timer: Option<Task<()>>,
      long_press_capture: Option<EntityId>,
      pub(crate) refreshing: bool,
@@ -358,7 +372,7 @@ diff --git a/src/window.rs b/src/window.rs
      pub(crate) activation_observers: SingleSubscriberSet<AnyObserver>,
      pub(crate) focus: Option<FocusId>,
      focus_enabled: bool,
-@@ -2796,6 +2800,7 @@
+@@ -2796,6 +2801,7 @@
              long_press_timer: None,
              long_press_capture: None,
              refreshing: false,
@@ -366,7 +380,28 @@ diff --git a/src/window.rs b/src/window.rs
              activation_observers: SingleSubscriberSet::new(),
              focus: None,
              focus_enabled: true,
-@@ -4216,6 +4221,7 @@
+@@ -3129,9 +3135,19 @@
+         &self.text_system
+     }
+ 
++    /// The alignment at the side where a text starts in the window's [`LayoutDirection`], for a
++    /// view that keeps its text there inside a parent that centers, and for text it paints.
++    pub fn text_start(&self) -> TextAlign {
++        match self.layout_direction {
++            LayoutDirection::LeftToRight => TextAlign::Left,
++            LayoutDirection::RightToLeft => TextAlign::Right,
++        }
++    }
++
+     /// The current text style. Which is composed of all the style refinements provided to `with_text_style`.
++    /// Without a refinement of its alignment, a text is at [`Self::text_start`].
+     pub fn text_style(&self) -> TextStyle {
+-        let mut style = TextStyle::default();
++        let mut style = TextStyle { text_align: self.text_start(), ..TextStyle::default() };
+         for refinement in &self.text_style_stack {
+             style.refine(refinement);
+         }
+@@ -4216,6 +4232,7 @@
          // This ensures that multiple test Apps have isolated arenas.
          let arena_scope = ElementArenaScope::enter(&cx.element_arena);
  
@@ -374,7 +409,7 @@ diff --git a/src/window.rs b/src/window.rs
          if self.platform_window.prepare_frame() {
              self.refresh();
          }
-@@ -6152,11 +6158,13 @@
+@@ -6152,11 +6169,13 @@
          let scale_factor = self.scale_factor();
  
          let scope = self.element_id_stack.hash();
@@ -388,7 +423,7 @@ diff --git a/src/window.rs b/src/window.rs
              &cx.layout_id_buffer,
          )
      }
-@@ -6242,11 +6250,13 @@
+@@ -6242,11 +6261,13 @@
          let rem_size = self.rem_size();
          let scale_factor = self.scale_factor();
          let scope = self.element_id_stack.hash();

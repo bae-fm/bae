@@ -268,12 +268,8 @@ impl GpuiTransferReadout {
                 transfer_throughput(Some(999_900_000), strings).expect("a nonzero rate has words")
             }
         };
-        let rtl = TextDirection::translated(strings).is_rtl();
-        let (start, end) = if rtl {
-            (TextAlign::Right, TextAlign::Left)
-        } else {
-            (TextAlign::Left, TextAlign::Right)
-        };
+        let direction = TextDirection::translated(strings);
+        let (start, end) = (direction.text_start(), direction.text_end());
         let mut label = |widest, align| detail_ticking_label(widest, align, theme, report_bug, cx);
         Labels { bytes: label(widest_bytes, start), detail: label(widest_detail, end) }
     }

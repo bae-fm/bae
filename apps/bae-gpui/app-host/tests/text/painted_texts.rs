@@ -1,16 +1,18 @@
-//! Texts that the tests paint: words cut on one line, a grid card's title and a paragraph.
+//! Texts that the tests paint: words cut on one line, a grid card's title, a paragraph and the
+//! letters that the pointer selects.
 
 use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{shaped_width, view_work_counter::ViewWorkCounter};
 use gpui::{
-    black, div, px, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Pixels,
-    Render, Styled, TextAlign, Window,
+    black, div, point, px, size, App, AppContext, Context, Div, Entity, IntoElement, Keystroke,
+    Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ParentElement, Pixels,
+    PlatformInput, Point, Render, Styled, TextAlign, Window,
 };
 
 use crate::{
     component_window::dark_theme,
-    painted_scene::{Painted, Painter},
+    painted_scene::{Painted, PaintedQuad, PaintedSprite, Painter, SCALE},
 };
 
 pub(crate) fn body(words: &'static str) -> Div {
@@ -114,4 +116,64 @@ impl Render for Paragraph {
 
 pub(crate) fn paint(text: &'static str, column: Option<(Pixels, TextAlign)>) -> Painted {
     Painter::new().paint(|_, cx| cx.new(|_| Paragraph { text, column }))
+}
+
+/// The letters, from left to right.
+pub(crate) fn from_left(mut letters: Vec<PaintedSprite>) -> Vec<PaintedSprite> {
+    letters.sort_by(|a, b| a.bounds.origin.x.as_f32().total_cmp(&b.bounds.origin.x.as_f32()));
+    letters
+}
+
+/// The middle of `letter`, where the pointer goes.
+pub(crate) fn middle(letter: &PaintedSprite) -> Point<Pixels> {
+    let center = letter.bounds.center();
+    point(px(center.x.as_f32() / SCALE), px(center.y.as_f32() / SCALE))
+}
+
+/// Presses on the view that `view` makes at `from`, drags to `to` and copies the selection.
+/// Returns the window's quads from left to right and the copied words.
+pub(crate) fn drag_and_copy<V: Render>(
+    view: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    from: Point<Pixels>,
+    to: Point<Pixels>,
+) -> (Vec<PaintedQuad>, String) {
+    let mut painter = Painter::new();
+    let window_size = size(px(400.), px(300.));
+    let Painted { mut quads, .. } = painter.paint_after(window_size, view, |cx| {
+        let press = MouseDownEvent {
+            button: MouseButton::Left,
+            position: from,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+            first_mouse: false,
+        };
+        let drag = MouseMoveEvent {
+            position: to,
+            pressed_button: Some(MouseButton::Left),
+            modifiers: Modifiers::none(),
+        };
+        let release = MouseUpEvent {
+            button: MouseButton::Left,
+            position: to,
+            modifiers: Modifiers::none(),
+            click_count: 1,
+        };
+        let window = cx.windows()[0];
+        window
+            .update(cx, |_, window, cx| {
+                for event in [
+                    PlatformInput::MouseDown(press),
+                    PlatformInput::MouseMove(drag),
+                    PlatformInput::MouseUp(release),
+                ] {
+                    window.dispatch_event(event, cx);
+                }
+                let copy = Keystroke::parse("ctrl-c").expect("the keystroke is written");
+                window.dispatch_keystroke(copy, cx);
+            })
+            .expect("the window is open");
+    });
+    let copied = painter.cx.update(|cx| cx.read_from_clipboard()).and_then(|item| item.text());
+    quads.sort_by(|a, b| a.bounds.origin.x.as_f32().total_cmp(&b.bounds.origin.x.as_f32()));
+    (quads, copied.expect("the selection is copied"))
 }

@@ -12,7 +12,7 @@ use bae_gpui_bae_kit::{
 };
 use gpui::{
     div, AnyElement, AnyView, App, AppContext, Context, Entity, IntoElement, ParentElement, Render,
-    SharedString, StyleRefinement, Styled, TextAlign, Window,
+    SharedString, StyleRefinement, Styled, Window,
 };
 
 use crate::{
@@ -91,11 +91,7 @@ impl CountdownLine {
         let words = countdown.lines_to_measure(timeline.seconds(), strings);
         let words: Vec<SharedString> = words.into_iter().map(SharedString::from).collect();
         let line: SharedString = timeline.line(strings).into();
-        let align = if TextDirection::translated(strings).is_rtl() {
-            TextAlign::Right
-        } else {
-            TextAlign::Left
-        };
+        let align = TextDirection::translated(strings).text_start();
         let color = theme.read(cx).theme().color(ink);
         cx.new(|cx| {
             let mut label = TickingLabel::new(

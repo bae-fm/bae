@@ -8,6 +8,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
 };
@@ -21,7 +22,7 @@ use bae_gpui_bae_kit_views::{
 };
 use gpui::{
     div, AnyElement, App, Context, Div, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    SharedString, Styled, TextAlign, Window,
+    SharedString, Styled, Window,
 };
 
 use crate::{
@@ -209,7 +210,8 @@ impl ExportPercentLabel {
         cx: &mut App,
     ) -> Entity<TickingLabel> {
         let widest = percent_points(Some(100), strings.read(cx));
-        detail_ticking_label(widest, TextAlign::Left, theme, report_bug, cx)
+        let align = TextDirection::translated(strings.read(cx)).text_start();
+        detail_ticking_label(widest, align, theme, report_bug, cx)
     }
 
     fn show(&mut self, percent: Option<u8>, cx: &mut Context<Self>) {

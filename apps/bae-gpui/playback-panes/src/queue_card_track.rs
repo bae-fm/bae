@@ -5,7 +5,6 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSize, ThemeSpace},
     BridgeCoverImageSource, BridgeNowPlayingDisplay, ImageTurn, LibraryTrack,
 };
@@ -140,7 +139,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 .styled_div(true)
                 .w_full()
                 .truncate()
-                .when(TextDirection::translated(strings).is_rtl(), Styled::text_right)
                 .text_color(color)
                 .child(shown_text(SharedString::from(words), cx))
         };

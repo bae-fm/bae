@@ -1,9 +1,6 @@
 use std::sync::{Arc, LazyLock};
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, prelude::FluentBuilder, px, App, Div, ElementId, FontFeatures, ParentElement,
@@ -28,7 +25,7 @@ pub struct GpuiFactsGrid {
 }
 
 impl GpuiFactsGrid {
-    pub fn element(self, theme: GpuiTheme, direction: TextDirection, cx: &App) -> Div {
+    pub fn element(self, theme: GpuiTheme, cx: &App) -> Div {
         let (style, width, gap) = if self.wide {
             (GpuiThemeTextStyle::BODY, px(140.), ThemeSpace::INLINE)
         } else {
@@ -50,7 +47,6 @@ impl GpuiFactsGrid {
                             .w(width)
                             .flex_none()
                             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                            .when(direction.is_rtl(), |label| label.text_right())
                             .child(shown_text(fact.label, cx)),
                     )
                     .child(

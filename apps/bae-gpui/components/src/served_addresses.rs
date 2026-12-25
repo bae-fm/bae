@@ -1,6 +1,7 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{focus::kept_focus, shot_elements::shown_text, Pasteboard};
@@ -34,6 +35,7 @@ impl GpuiServedAddresses {
         let details = GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
+        let direction = TextDirection::translated(strings.read(cx));
         let mut copy = |address: ServedAddress, after: Option<SharedString>| {
             let id = ElementId::from(address.url.clone());
             let focus = kept_focus(id.clone(), window, cx);
@@ -61,7 +63,12 @@ impl GpuiServedAddresses {
                     .flex()
                     .items_baseline()
                     .gap(ThemeSpace::INLINE)
-                    .child(div().w(ThemeSpace::EDGE - ThemeSpace::INLINE).text_right().child("•"))
+                    .child(
+                        div()
+                            .w(ThemeSpace::EDGE - ThemeSpace::INLINE)
+                            .text_align(direction.text_end())
+                            .child("•"),
+                    )
                     .child(address)
             })
             .collect();

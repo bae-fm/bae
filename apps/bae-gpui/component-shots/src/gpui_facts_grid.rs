@@ -1,4 +1,3 @@
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_components::{GpuiFact, GpuiFactsGrid};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{AnyElement, App, Styled};
@@ -35,9 +34,5 @@ fn draw(facts: &[(&'static str, &'static str)], wide: bool, cx: &App) -> AnyElem
             numeric: label == SIZE.0,
         })
         .collect();
-    preview(
-        GpuiFactsGrid { facts, wide }
-            .element(BaeShotLook::COMPONENT.theme(), TextDirection::LeftToRight, cx)
-            .w_full(),
-    )
+    preview(GpuiFactsGrid { facts, wide }.element(BaeShotLook::COMPONENT.theme(), cx).w_full())
 }

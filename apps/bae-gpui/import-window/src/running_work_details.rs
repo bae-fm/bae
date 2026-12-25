@@ -22,7 +22,7 @@ use bae_gpui_components::{
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, FocusHandle, InteractiveElement,
     IntoElement, ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    TextAlign, Window,
+    Window,
 };
 
 use crate::import_list_controls::{ImportListControls, ReportBug, Work, DETAILS_WIDTH};
@@ -109,11 +109,7 @@ impl RunningWorkDetails {
             .collect();
         let style = GpuiThemeTextStyle::BODY;
         let font = style.tabular_font_for(words.locales().translation());
-        let align = if TextDirection::translated(words).is_rtl() {
-            TextAlign::Left
-        } else {
-            TextAlign::Right
-        };
+        let align = TextDirection::translated(words).text_end();
         let color = theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
         self.found.retain(|path, _| scans.iter().any(|scan| scan.folder.path == *path));
         for (path, found, widest) in shown {

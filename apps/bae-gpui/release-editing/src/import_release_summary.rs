@@ -4,15 +4,14 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, PressingText, SpokenAudioText},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeSkippedTags, BridgeSourceAudioSummary,
 };
 use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use bae_gpui_components::LineCut;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement,
-    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled,
+    div, AnyElement, App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// The release identity import shows: title, artist, the edition and copy lines, and the audio
@@ -128,7 +127,6 @@ impl GpuiImportReleaseSummary {
             ),
             None => (None, None),
         };
-        let direction = TextDirection::translated(strings);
         let title = one_line(title_style, title, cx).text_color(title_color);
         let title = match title_accessory {
             Some(accessory) => div()
@@ -147,7 +145,6 @@ impl GpuiImportReleaseSummary {
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .when(direction.is_rtl(), |column| column.text_right())
             .child(title)
             .children(
                 summary

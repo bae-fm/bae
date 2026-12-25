@@ -15,8 +15,8 @@ use bae_gpui_bae_kit_views::{
 };
 use bae_gpui_components::GpuiInlineMenu;
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, FocusHandle, ParentElement, Role,
-    SharedString, StatefulInteractiveElement, Styled,
+    div, px, AnyElement, App, Div, FocusHandle, ParentElement, Role, SharedString,
+    StatefulInteractiveElement, Styled,
 };
 
 use crate::{GpuiShuffleButton, SetShuffle};
@@ -68,11 +68,8 @@ impl GpuiQueueSection<'_> {
             // The padding under the heading and the hairline the board's list
             // leaves above the first row.
             .pb(ThemeSpace::INLINE + ThemeSpace::HAIRLINE);
-        let label = div()
-            .flex_1()
-            .min_w_0()
-            .when(direction.is_rtl(), Styled::text_right)
-            .child(GpuiEyebrow(title).element(theme, cx).truncate());
+        let label =
+            div().flex_1().min_w_0().child(GpuiEyebrow(title).element(theme, cx).truncate());
         match kind {
             QueueSectionKind::Lane { clear, shuffle } => row
                 // The rows' own inset puts Clear and shuffle over the remove

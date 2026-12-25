@@ -11,7 +11,7 @@ pub struct GpuiEditForm {
 }
 
 impl RenderOnce for GpuiEditForm {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         GpuiThemeTextStyle::DETAIL
             .styled_div(true)
             .w_full()
@@ -21,7 +21,7 @@ impl RenderOnce for GpuiEditForm {
             .pt(ThemeSpace::INLINE)
             .px(ThemeSpace::SECTION)
             .pb(ThemeSpace::EDGE)
-            .text_left()
+            .text_align(window.text_start())
             .text_color(self.theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .children(self.rows)
     }

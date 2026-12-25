@@ -24,7 +24,7 @@ impl RenderOnce for GpuiModalHeader {
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .text_left()
+            .text_align(window.text_start())
             .child(title.styled_div(true).child(shown_text(self.title, cx)))
             .children(self.subtitle.map(|subtitle| {
                 GpuiThemeTextStyle::DETAIL

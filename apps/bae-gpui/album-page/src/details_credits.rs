@@ -76,7 +76,6 @@ impl GpuiDetailsCredits<'_> {
                 id: ElementId::NamedInteger("details-section".into(), index as u64),
                 title: GpuiCreditSection::heading(section, strings),
                 rows,
-                direction: TextDirection::translated(strings),
             };
             drawn.push(section.into_any_element());
         }

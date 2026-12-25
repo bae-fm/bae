@@ -29,7 +29,7 @@ use gpui::{
     div, list, prelude::FluentBuilder, px, AnyElement, App, Bounds, Context, Div, ElementId,
     Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent, ListAlignment, ListOffset,
     ListState, ParentElement, Pixels, Point, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, TextAlign, WeakEntity, Window,
+    StatefulInteractiveElement, Styled, WeakEntity, Window,
 };
 
 mod sections;
@@ -587,7 +587,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                 cx,
             )
         });
-        let rtl = TextDirection::translated(strings).is_rtl();
         div()
             .flex()
             .flex_col()
@@ -602,7 +601,6 @@ impl<H: ImageCore> GpuiCoverGallery<H> {
                     .child(GpuiBalancedText {
                         text: advice.into(),
                         max_width: available(self.width),
-                        align: if rtl { TextAlign::Right } else { TextAlign::Left },
                     }),
             )
             .children(find)

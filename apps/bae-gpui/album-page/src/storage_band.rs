@@ -7,7 +7,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, StatusTone, StorageActionWords, StorageWords},
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeReleaseDownloadStatus, BridgeReleaseStorageAction, BridgeReleaseStorageBand,
     BridgeStorageRowStatus, BridgeUploadStep,
@@ -21,9 +20,8 @@ use bae_gpui_storage_cells::{
 };
 use bae_gpui_storage_manager::notice_details;
 use gpui::{
-    div, prelude::FluentBuilder, AnyElement, App, AppContext, AvailableSpace, Context, Entity,
-    FocusHandle, IntoElement, ParentElement, Pixels, Render, SharedString, Size, Styled,
-    Subscription, Window,
+    div, AnyElement, App, AppContext, AvailableSpace, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Pixels, Render, SharedString, Size, Styled, Subscription, Window,
 };
 
 use crate::GpuiStorageState;
@@ -308,7 +306,6 @@ impl GpuiStorageBand {
     fn content(&self, chip: Option<AnyElement>, cx: &App) -> gpui::Div {
         let theme = self.chips.theme.read(cx).theme();
         let strings = self.chips.strings.read(cx);
-        let direction = TextDirection::translated(strings);
         let state = GpuiStorageState(self.storage.storage_state).element(theme, strings, cx);
         // Why this computer can't play the release.
         let unplayable = self.storage.unplayable_line.as_ref().map(|line| {
@@ -325,7 +322,6 @@ impl GpuiStorageBand {
             .flex_col()
             .gap(ThemeSpace::GROUP)
             .p(ThemeSpace::EDGE)
-            .when(direction.is_rtl(), |band| band.text_right())
             .child(
                 div()
                     .flex()

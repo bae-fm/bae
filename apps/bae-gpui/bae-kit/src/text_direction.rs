@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{Pixels, Styled};
+use gpui::{Pixels, Styled, TextAlign};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
 use unicode_bidi::get_base_direction;
 use unicode_bidi::BidiInfo;
@@ -39,6 +39,22 @@ impl TextDirection {
 
     pub fn is_rtl(self) -> bool {
         self == Self::RightToLeft
+    }
+
+    /// The alignment at the side where the text starts.
+    pub fn text_start(self) -> TextAlign {
+        match self {
+            Self::LeftToRight => TextAlign::Left,
+            Self::RightToLeft => TextAlign::Right,
+        }
+    }
+
+    /// The alignment at the side where the text ends.
+    pub fn text_end(self) -> TextAlign {
+        match self {
+            Self::LeftToRight => TextAlign::Right,
+            Self::RightToLeft => TextAlign::Left,
+        }
     }
 
     /// Pads the side the text starts at by `leading` and the side it ends at by

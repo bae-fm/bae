@@ -230,7 +230,7 @@ impl GpuiRow {
                 )
                 .map(|line| {
                     if wraps_value {
-                        let words = div().min_w_0().when(!direction.is_rtl(), Styled::text_right);
+                        let words = div().min_w_0().text_align(direction.text_end());
                         line.child(words.child(text))
                     } else {
                         line.child(text)

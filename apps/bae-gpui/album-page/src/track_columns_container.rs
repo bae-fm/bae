@@ -223,6 +223,6 @@ where
                 })
             })
             .collect();
-        GpuiTrackColumns { groups }.element(theme, strings, cx)
+        GpuiTrackColumns { groups }.element(theme, cx)
     }
 }

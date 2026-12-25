@@ -11,8 +11,8 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{Artwork, ArtworkShadow, GpuiMoreMenu, MoreMenuLook};
 use gpui::{
     canvas, div, fill, point, size, AnyElement, App, Bounds, ContentMask, Entity, IntoElement,
-    ParentElement, Pixels, RenderImage, ShapedLine, SharedString, Styled, TextAlign, TextRun,
-    TextStyle, Window,
+    ParentElement, Pixels, RenderImage, ShapedLine, SharedString, Styled, TextRun, TextStyle,
+    Window,
 };
 
 #[derive(Clone)]
@@ -128,17 +128,19 @@ impl TileLine {
     }
 
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+        let align = window.text_start();
         let paint = |window: &mut Window, cx: &mut App| {
             window.with_content_mask(Some(ContentMask { bounds }), |window| {
+                let width = Some(bounds.size.width);
                 self.shaped
-                    .paint(bounds.origin, bounds.size.height, TextAlign::Left, None, window, cx)
+                    .paint(bounds.origin, bounds.size.height, align, width, window, cx)
                     .expect("the album card line paints");
             });
         };
         if cx.has_global::<ShotPaint>() {
             let mut semantics = Semantics::new(Role::Text, "Text");
             semantics.label = Some(self.label.to_string());
-            semantics.text = Some(self.text_style.clone());
+            semantics.text = Some(TextStyle { text_align: align, ..self.text_style.clone() });
             paint_element(semantics, bounds, window, cx, paint);
         } else {
             paint(window, cx);

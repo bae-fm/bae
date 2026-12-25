@@ -78,7 +78,7 @@ impl RenderOnce for GpuiSheet {
             .rounded(ThemeRadius::PANEL)
             .bg(theme.surfaces().elevated)
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .text_left()
+            .text_align(window.text_start())
             .shadow(face_shadow(theme));
         let titled = |panel: Stateful<Div>, top: Pixels| {
             panel

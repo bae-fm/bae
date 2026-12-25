@@ -3,7 +3,6 @@
 use bae_gpui_bae_kit::{
     bridge_words::Label,
     strings::Strings,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeSpace},
     BridgeSharing,
 };
@@ -47,7 +46,6 @@ impl GpuiPlaylistHeader {
         cx: &App,
     ) -> AnyElement {
         let Self { name, facts, sharing, play, on_play, options } = self;
-        let direction = TextDirection::translated(strings);
         let tertiary = theme.color(GpuiThemeColor::TEXT_TERTIARY);
         let facts = div()
             .flex()
@@ -96,7 +94,6 @@ impl GpuiPlaylistHeader {
             .flex()
             .flex_col()
             .gap(ThemeSpace::INLINE)
-            .when(direction.is_rtl(), Styled::text_right)
             .child(
                 GpuiThemeTextStyle::TITLE
                     .styled_div(true)

@@ -59,7 +59,7 @@ impl GpuiPopover {
 }
 
 impl RenderOnce for GpuiPopover {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+    fn render(self, window: &mut Window, _: &mut App) -> impl IntoElement {
         let theme = self.theme;
         let arrow = self.arrow;
         let side = ThemeSpace::GROUP + ThemeSpace::LINE;
@@ -71,7 +71,7 @@ impl RenderOnce for GpuiPopover {
             .relative()
             .occlude()
             .w(width)
-            .text_left()
+            .text_align(window.text_start())
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
             .bg(theme.surfaces().elevated)
             .rounded(ThemeRadius::CARD)

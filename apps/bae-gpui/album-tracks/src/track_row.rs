@@ -342,7 +342,7 @@ impl GpuiTrackRow {
                         .flex_none()
                         .w(width)
                         .whitespace_nowrap()
-                        .when(!direction.is_rtl(), Styled::text_right)
+                        .text_align(direction.text_end())
                         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                         .into_any_element()
                 }
@@ -378,7 +378,6 @@ impl GpuiTrackRow {
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .when(direction.is_rtl(), Styled::text_right)
             .child(line(title, GpuiThemeTextStyle::ROW_TITLE).text_color(title_color))
             .children(subtitle.map(|subtitle| {
                 line(subtitle, GpuiThemeTextStyle::DETAIL)
@@ -393,7 +392,7 @@ impl GpuiTrackRow {
             .font(style.tabular_font())
             .flex_none()
             .when(shows_cover, |duration| duration.min_w(Self::DURATION_WIDTH))
-            .when(!direction.is_rtl(), Styled::text_right)
+            .text_align(direction.text_end())
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY));
         // The button keeps its place while hidden, so the pointer entering never
         // changes the row's layout.

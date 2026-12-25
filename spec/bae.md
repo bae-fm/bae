@@ -351,8 +351,10 @@ translation. It tries each preference's language and script or region before
 moving to the next preference. It uses English when none match. The translation
 sets the grammar and reading direction. In Arabic and Hebrew, the windows are
 laid out from the right: a row starts at the right, and a column's narrower
-parts stand at the right. Navigation arrows are reversed. Timelines, clocks,
-artwork, the PIN's boxes and a hidden restore code keep their physical
+parts stand at the right. A text that starts at the left in English starts at
+the right, also a name in Latin letters, which still reads from left to right.
+A centered text stays centered. Navigation arrows are reversed. Timelines,
+clocks, artwork, the PIN's boxes and a hidden restore code keep their physical
 direction, and playback controls keep their order (§7.6). Where this document
 names the left or the right of a window's layout, it means English, and Arabic
 and Hebrew mirror it on Windows and Linux, except for what keeps its order.

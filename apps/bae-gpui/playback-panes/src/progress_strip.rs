@@ -21,7 +21,7 @@ use bae_gpui_components::{
 };
 use gpui::{
     div, px, AnyView, App, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    StyleRefinement, Styled, TextAlign, ViewElement, Window,
+    StyleRefinement, Styled, ViewElement, Window,
 };
 
 pub struct GpuiProgressStrip {
@@ -64,11 +64,7 @@ impl GpuiProgressStrip {
         })
         .detach();
         // The time ends the strip, on the side the text ends at.
-        let align = if TextDirection::translated(strings.read(cx)).is_rtl() {
-            TextAlign::Left
-        } else {
-            TextAlign::Right
-        };
+        let align = TextDirection::translated(strings.read(cx)).text_end();
         let elapsed = clock_label(true, align, &strings, &theme, &report_bug, cx);
         let mut strip = Self {
             line: None,

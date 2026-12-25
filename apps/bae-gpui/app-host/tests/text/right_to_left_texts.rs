@@ -8,10 +8,8 @@ use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::SelectableText;
 use bae_gpui_form_fields::{EditorOptions, FieldChrome, InputKind, TextEditor};
 use gpui::{
-    div, point, px, rgb, size, App, AppContext, Bounds, Context, Entity, HighlightStyle, Hsla,
-    IntoElement, Keystroke, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ParentElement, Pixels, PlatformInput, Point, Render, Styled, StyledText, TextAlign, TextLayout,
-    Window,
+    div, point, px, rgb, App, AppContext, Bounds, Context, Entity, HighlightStyle, Hsla,
+    IntoElement, ParentElement, Pixels, Render, Styled, StyledText, TextAlign, TextLayout, Window,
 };
 
 use crate::{
@@ -19,7 +17,8 @@ use crate::{
     field_reading::at_the_left,
     painted_scene::{Painted, PaintedQuad, PaintedSprite, Painter, SCALE},
     painted_texts::{
-        assert_card_title_cut, assert_one_line_cut, body, just_wide_enough, paint, OneLine,
+        assert_card_title_cut, assert_one_line_cut, body, drag_and_copy, from_left,
+        just_wide_enough, middle, paint, OneLine,
     },
 };
 
@@ -82,12 +81,6 @@ impl Render for Selectable {
     }
 }
 
-/// The letters, from left to right.
-fn from_left(mut letters: Vec<PaintedSprite>) -> Vec<PaintedSprite> {
-    letters.sort_by(|a, b| a.bounds.origin.x.as_f32().total_cmp(&b.bounds.origin.x.as_f32()));
-    letters
-}
-
 fn selectable(
     text: &'static str,
     column: Option<(Pixels, TextAlign)>,
@@ -100,62 +93,6 @@ fn painted_letters(text: &'static str, column: Option<(Pixels, TextAlign)>) -> V
     from_left(Painter::new().paint(selectable(text, column)).sprites)
 }
 
-/// The middle of `letter`, where the pointer goes.
-fn middle(letter: &PaintedSprite) -> Point<Pixels> {
-    let center = letter.bounds.center();
-    point(px(center.x.as_f32() / SCALE), px(center.y.as_f32() / SCALE))
-}
-
-/// Presses on `text` at `from`, drags to `to` and copies the selection. Returns the window's
-/// quads from left to right and the copied words.
-fn drag_and_copy(
-    text: &'static str,
-    column: Option<(Pixels, TextAlign)>,
-    from: Point<Pixels>,
-    to: Point<Pixels>,
-) -> (Vec<PaintedQuad>, String) {
-    let mut painter = Painter::new();
-    let window_size = size(px(400.), px(300.));
-    let Painted { mut quads, .. } =
-        painter.paint_after(window_size, selectable(text, column), |cx| {
-            let press = MouseDownEvent {
-                button: MouseButton::Left,
-                position: from,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-                first_mouse: false,
-            };
-            let drag = MouseMoveEvent {
-                position: to,
-                pressed_button: Some(MouseButton::Left),
-                modifiers: Modifiers::none(),
-            };
-            let release = MouseUpEvent {
-                button: MouseButton::Left,
-                position: to,
-                modifiers: Modifiers::none(),
-                click_count: 1,
-            };
-            let window = cx.windows()[0];
-            window
-                .update(cx, |_, window, cx| {
-                    for event in [
-                        PlatformInput::MouseDown(press),
-                        PlatformInput::MouseMove(drag),
-                        PlatformInput::MouseUp(release),
-                    ] {
-                        window.dispatch_event(event, cx);
-                    }
-                    let copy = Keystroke::parse("ctrl-c").expect("the keystroke is written");
-                    window.dispatch_keystroke(copy, cx);
-                })
-                .expect("the window is open");
-        });
-    let copied = painter.cx.update(|cx| cx.read_from_clipboard()).and_then(|item| item.text());
-    quads.sort_by(|a, b| a.bounds.origin.x.as_f32().total_cmp(&b.bounds.origin.x.as_f32()));
-    (quads, copied.expect("the selection is copied"))
-}
-
 /// Drags over `text` from the middle of the letter `from` to that of the letter `to`, counted
 /// from the left, and copies the selection. Returns the window's letters from left to right, its
 /// quads from left to right and the copied words.
@@ -166,7 +103,8 @@ fn select(
     to: usize,
 ) -> (Vec<PaintedSprite>, Vec<PaintedQuad>, String) {
     let letters = painted_letters(text, column);
-    let (quads, copied) = drag_and_copy(text, column, middle(&letters[from]), middle(&letters[to]));
+    let (from, to) = (middle(&letters[from]), middle(&letters[to]));
+    let (quads, copied) = drag_and_copy(selectable(text, column), from, to);
     (letters, quads, copied)
 }
 
@@ -222,7 +160,7 @@ fn drag_from_beside_to_third_letter(edge: f32) -> String {
     let column = Some((px(200.), TextAlign::Center));
     // The third letter, ג, is the second from the left.
     let third = middle(&painted_letters("אבגד", column)[1]);
-    drag_and_copy("אבגד", column, point(px(edge), third.y), third).1
+    drag_and_copy(selectable("אבגד", column), point(px(edge), third.y), third).1
 }
 
 #[test]

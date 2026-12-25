@@ -2,7 +2,7 @@ use bae_gpui_bae_kit_views::shot_elements::shown_text;
 use gpui::{
     div, size, AnyElement, App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, ParentElement, Pixels, SharedString, Size, Style,
-    Styled, TextAlign, TextStyle, Window,
+    Styled, TextStyle, Window,
 };
 
 /// Wrapping text no wider than `max_width` or the space its parent offers, at the narrowest
@@ -10,7 +10,6 @@ use gpui::{
 pub struct GpuiBalancedText {
     pub text: SharedString,
     pub max_width: Pixels,
-    pub align: TextAlign,
 }
 
 impl Element for GpuiBalancedText {
@@ -58,11 +57,8 @@ impl Element for GpuiBalancedText {
         window: &mut Window,
         cx: &mut App,
     ) -> AnyElement {
-        let mut child = div()
-            .w(bounds.size.width)
-            .text_align(self.align)
-            .child(shown_text(self.text.clone(), cx))
-            .into_any_element();
+        let mut child =
+            div().w(bounds.size.width).child(shown_text(self.text.clone(), cx)).into_any_element();
         let space = bounds.size.map(AvailableSpace::Definite);
         child.prepaint_as_root(bounds.origin, space, window, cx);
         child

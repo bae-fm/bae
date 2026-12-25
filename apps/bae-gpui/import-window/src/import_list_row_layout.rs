@@ -11,8 +11,8 @@ use bae_gpui_release_editing::{
     one_line, GpuiImportReleaseSummary, ImportReleaseSummary, ImportReleaseSummaryStyle,
 };
 use gpui::{
-    div, prelude::FluentBuilder, px, AnyElement, App, Div, ElementId, IntoElement, ParentElement,
-    Pixels, SharedString, Styled,
+    div, px, AnyElement, App, Div, ElementId, IntoElement, ParentElement, Pixels, SharedString,
+    Styled,
 };
 
 /// Where a member row's rail runs, from the list's edge: under the header's chevron.
@@ -97,7 +97,6 @@ pub(crate) struct ImportListRowText {
 impl ImportListRowText {
     pub(crate) fn element(self, strings: &Strings, cx: &App) -> AnyElement {
         let Self { id, release, folder_name, lines, theme } = self;
-        let direction = TextDirection::translated(strings);
         let heading = match release {
             Some((summary, title_accessory)) => GpuiImportReleaseSummary {
                 id,
@@ -115,7 +114,6 @@ impl ImportListRowText {
             .flex()
             .flex_col()
             .gap(ThemeSpace::LINE)
-            .when(direction.is_rtl(), |column| column.text_right())
             .child(heading)
             .children(lines)
             .into_any_element()

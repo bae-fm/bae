@@ -288,8 +288,9 @@ fn masked_code(groups: &[String], theme: GpuiTheme, strings: &Strings, cx: &App)
     let (last, head) = groups.split_last().expect("a restore code has groups");
     let drawing = div()
         .flex()
-        // A code reads from left to right in each language.
+        // A code reads from left to right in each language, and its dots fill from the left.
         .layout_direction(LayoutDirection::LeftToRight)
+        .text_left()
         .min_w_0()
         .gap(ThemeSpace::INLINE)
         .whitespace_nowrap()

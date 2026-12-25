@@ -21,7 +21,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_services::output_store::OutputStore;
 use gpui::{
     div, size, AnyView, App, AppContext, Context, Div, Entity, IntoElement, ParentElement, Pixels,
-    Render, SharedString, Size, StyleRefinement, Styled, Subscription, TextAlign, Window,
+    Render, SharedString, Size, StyleRefinement, Styled, Subscription, Window,
 };
 
 use crate::{QueuePauseButton, QueuePausePlacement, QueuePauses, StorageBarLook, StorageQueueKind};
@@ -288,11 +288,7 @@ fn rate_label(
                 .collect()
         }
     };
-    let align = if TextDirection::translated(strings).is_rtl() {
-        TextAlign::Right
-    } else {
-        TextAlign::Left
-    };
+    let align = TextDirection::translated(strings).text_start();
     let style = GpuiThemeTextStyle::BODY;
     let color = look.theme.read(cx).theme().color(GpuiThemeColor::TEXT_SECONDARY);
     let report_bug = look.report_bug.clone();

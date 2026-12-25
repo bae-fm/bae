@@ -4,7 +4,6 @@ use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
     text,
-    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -61,7 +60,6 @@ impl GpuiCoverTile {
     ) -> AnyElement {
         let Self { name, count_line, cover, selected, width, open, theme } = self;
         let cover_word = text!(strings, Localizable, "Cover").into_owned();
-        let direction = TextDirection::translated(strings);
         let label: SharedString = if cover {
             let separator = text!(strings, Core, "core.label.list_separator");
             format!("{name}{separator}{cover_word}").into()
@@ -112,7 +110,6 @@ impl GpuiCoverTile {
                 GpuiThemeTextStyle::DETAIL
                     .styled_div(true)
                     .truncate()
-                    .when(direction.is_rtl(), |line| line.text_right())
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .child(shown_text(line, cx))
             }));
