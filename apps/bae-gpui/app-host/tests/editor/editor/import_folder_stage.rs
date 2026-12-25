@@ -19,12 +19,13 @@ use bae_gpui_fake_core::{
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_release_editing::{
     FindOnlineBrowserParts, FindOnlineWindow, GpuiImportFolder, ImportFolderHost,
-    ImportFolderParts, ImportFolderPlaces, ImportMappingFlow, ImportMappingServices,
+    ImportFolderParts, ImportFolderPlaces, ImportMappingServices,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
     candidate_picks::{follow_picks, CandidatePicks},
     desktop_subscriptions::ImportSelectionObservation,
+    importer::ImporterWrites,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
 };
@@ -124,11 +125,13 @@ impl FolderStage {
             let commit: bae_gpui_services::commit_fields::CommitFields =
                 Rc::new(move |cx| fields.commit_active_edits(cx));
             let shown = told.clone();
+            let writes = ImporterWrites::default();
             let mapping = Rc::new(ImportMappingServices::new(
                 commands.clone(),
                 pane.clone(),
                 picks.clone(),
                 commit.clone(),
+                writes.clone(),
                 preview,
                 Rc::new(|_, name, _, _, _| panic!("nothing opens {name}")),
                 Rc::new(|_, file, _, _| panic!("nothing opens {file}")),
@@ -200,11 +203,10 @@ impl FolderStage {
                 Arc::new(FakePictureText::default()),
                 Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
             );
-            let folders = ImportMappingFlow::folder_queues(&mapping);
             let parts = ImportFolderParts::new(
                 host,
                 mapping,
-                folders,
+                writes,
                 browser,
                 editing,
                 people,

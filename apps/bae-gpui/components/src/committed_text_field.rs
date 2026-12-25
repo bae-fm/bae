@@ -2,11 +2,14 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
-use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
+use bae_gpui_services::{
+    commit_fields::{FieldNotStored, Stored},
+    serial_commands::SerialCommands,
+};
 use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
-use crate::{EditingCommitCommands, WriteQueue};
+use crate::EditingCommitCommands;
 
 type Save = dyn Fn(String, &mut Window, &mut App) -> Shared<Task<Stored>>;
 
@@ -47,7 +50,7 @@ impl CommittedTextField {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let writes = WriteQueue::default();
+        let writes = SerialCommands::default();
         let save = Rc::new(save);
         Self::queued(
             options,

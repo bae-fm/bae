@@ -17,6 +17,7 @@ bae-gpui-bae-kit = { workspace = true }
 bae-gpui-bae-kit-services = { workspace = true }
 bae-gpui-bae-kit-store = { workspace = true }
 bae-gpui-bae-kit-views = { workspace = true }
+futures-util.workspace = true
 gpui = { workspace = true }
 image = { workspace = true, features = ["gif", "jpeg", "png", "tiff", "webp"] }
 ocrs.workspace = true
@@ -30,7 +31,6 @@ url.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ashpd = { workspace = true, features = ["async-io", "file_chooser", "open_uri", "print", "raw_handle", "settings", "wayland"] }
-futures-util.workspace = true
 libc = { workspace = true }
 nokhwa = { workspace = true, features = ["input-v4l"] }
 pdf-writer = { workspace = true }

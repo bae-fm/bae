@@ -25,7 +25,7 @@ use bae_gpui_release_editing::{
     AlbumSearchServices, FindOnlineBrowserParts, GpuiImportFolder, GpuiImportFolderImported,
     GpuiImportFolderImporting, GpuiImportFolderSkipped, ImportFolderHost,
     ImportFolderImportedParts, ImportFolderImportingParts, ImportFolderParts, ImportFolderPlaces,
-    ImportFolderSkippedParts, ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate,
+    ImportFolderSkippedParts, ImportMappingServices, OpenDocumentOfCandidate,
     OpenImagesOfCandidate, PeoplePickerServices, ReportFileManagerError, SavedReleaseEditorParts,
     ShowFolder,
 };
@@ -39,7 +39,7 @@ use bae_gpui_services::{
     import_list_slot::{ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
-    importer::Importer,
+    importer::{Importer, ImporterWrites},
     settings_navigation::SettingsNavigation,
     ui_store::{self, UiStore},
 };
@@ -75,6 +75,8 @@ pub struct ImportWindowHost {
 /// with, and what it asks of the window around it.
 pub struct GpuiImportWindowParts<E, I: Importer, P: PreviewAudio, S, H: ImageCore> {
     importer: Arc<I>,
+    /// The importer's writes to the folders, which the list's commands and the pane share.
+    writes: ImporterWrites,
     preview_audio: Arc<P>,
     import_store: Entity<ImportStore>,
     list: Entity<ImportListSlot>,
@@ -110,6 +112,7 @@ impl<E, I: Importer, P: PreviewAudio, S, H: ImageCore> GpuiImportWindowParts<E, 
     #[expect(clippy::too_many_arguments, reason = "what the section's views are built from")]
     pub fn new(
         importer: Arc<I>,
+        writes: ImporterWrites,
         preview_audio: Arc<P>,
         import_store: Entity<ImportStore>,
         list: Entity<ImportListSlot>,
@@ -139,6 +142,7 @@ impl<E, I: Importer, P: PreviewAudio, S, H: ImageCore> GpuiImportWindowParts<E, 
     ) -> Self {
         Self {
             importer,
+            writes,
             preview_audio,
             import_store,
             list,
@@ -230,6 +234,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
     {
         let GpuiImportWindowParts {
             importer,
+            writes,
             preview_audio,
             import_store,
             list,
@@ -280,6 +285,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             observation.clone(),
             picks,
             commit.clone(),
+            writes.clone(),
             preview_audio,
             open_document(importer.clone(), &ui, &strings, unanswered.clone()),
             Self::open_images_action(cx),
@@ -287,7 +293,6 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             strings.clone(),
             unanswered.clone(),
         ));
-        let folders = ImportMappingFlow::folder_queues(&mapping);
         let commands = cx.new(|_| {
             ImportCandidateCommands::new(
                 importer.clone(),
@@ -295,7 +300,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
                 ui.clone(),
                 strings.clone(),
                 commit,
-                folders.clone(),
+                writes.clone(),
                 reveal,
                 unanswered.clone(),
             )
@@ -329,7 +334,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             let parts = ImportFolderParts::new(
                 host,
                 mapping.clone(),
-                folders,
+                writes,
                 browser,
                 editing,
                 people,

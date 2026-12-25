@@ -1,14 +1,18 @@
-use std::{cell::RefCell, future::Future, rc::Rc};
+//! Commands sent one at a time, in the order the person asked for them, and the commit requests
+//! that wait for them.
+
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    future::Future,
+    rc::{Rc, Weak},
+};
 
 use bae_gpui_bae_kit::diagnostics::warn_unsent_write;
-use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use futures_util::future::{FutureExt, Shared};
-use gpui::{App, Context, Task, Window};
+use gpui::{App, Task, Window};
 
-use crate::{
-    editing_commit_commands::{CommitRequest, WeakCommitRequest},
-    EditingCommitCommands,
-};
+use crate::commit_fields::{FieldNotStored, Stored};
 
 /// Answers once each of `writes` has, in their order: whether core stored each.
 pub async fn all_stored(writes: impl IntoIterator<Item = impl Future<Output = Stored>>) -> Stored {
@@ -19,9 +23,46 @@ pub async fn all_stored(writes: impl IntoIterator<Item = impl Future<Output = St
     stored
 }
 
+/// The writes a commit request has yet to wait for.
+type Awaited = RefCell<Vec<Shared<Task<Stored>>>>;
+
+/// One request to finish the active field edits of a form. Each field that takes it adds the
+/// wait for its writes, and each [`SerialCommands`] that joins it adds its writes that have not
+/// answered, and then each write asked for while the request waits.
+#[derive(Clone, Default)]
+pub struct CommitRequest {
+    writes: Rc<Awaited>,
+}
+
+impl CommitRequest {
+    pub fn add(&self, write: Shared<Task<Stored>>) {
+        self.writes.borrow_mut().push(write);
+    }
+
+    /// The writes added since the last take, which the request now waits for.
+    pub fn take(&self) -> Vec<Shared<Task<Stored>>> {
+        std::mem::take(&mut *self.writes.borrow_mut())
+    }
+
+    /// A handle the commands keep to add their later writes, which does not keep the request
+    /// waiting.
+    fn downgrade(&self) -> WeakCommitRequest {
+        WeakCommitRequest(Rc::downgrade(&self.writes))
+    }
+}
+
+struct WeakCommitRequest(Weak<Awaited>);
+
+impl WeakCommitRequest {
+    /// The request, unless it has answered or nothing waits for its answer any more.
+    fn upgrade(&self) -> Option<CommitRequest> {
+        self.0.upgrade().map(|writes| CommitRequest { writes })
+    }
+}
+
 /// Writes that leave one at a time, in the order they were asked for. Clones share the order.
 #[derive(Clone, Default)]
-pub struct WriteQueue {
+pub struct SerialCommands {
     /// The writes that had not answered when the latest one was asked for, and that one, in
     /// their order.
     writes: Rc<RefCell<Vec<Shared<Task<Stored>>>>>,
@@ -29,7 +70,7 @@ pub struct WriteQueue {
     requests: Rc<RefCell<Vec<WeakCommitRequest>>>,
 }
 
-impl WriteQueue {
+impl SerialCommands {
     /// Starts `write` once the writes before it have answered, and returns its own answer. The
     /// write goes on when the caller drops the answer.
     pub fn push(
@@ -105,19 +146,31 @@ impl WriteQueue {
         writes.iter().filter(|write| write.peek().is_none()).cloned().collect()
     }
 
-    /// Has `request` wait until this queue has no unanswered write: it gets the writes that
-    /// have not answered now, and each one asked for while it waits.
-    fn join(&self, request: &CommitRequest) {
+    /// Has `request` wait until no write is unanswered here: it gets the writes that have not
+    /// answered now, and each one asked for while it waits.
+    pub fn join(&self, request: &CommitRequest) {
         for write in self.unanswered() {
             request.add(write);
         }
         self.requests.borrow_mut().push(request.downgrade());
     }
+}
 
-    /// Has each request of `commands` also wait until this queue has no unanswered write, for
-    /// the requests that arrive while the view that follows lives.
-    pub fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
-        let queue = self.clone();
-        cx.subscribe(commands.requests(), move |_, _, request, _| queue.join(request)).detach();
+/// A [`SerialCommands`] for each release candidate, by its key, so that the writes for one
+/// candidate are sent one at a time while those for others go on meanwhile. Clones share them.
+#[derive(Clone, Default)]
+pub struct KeyedSerialCommands {
+    commands: Rc<RefCell<HashMap<Vec<u8>, SerialCommands>>>,
+}
+
+impl KeyedSerialCommands {
+    /// The commands of the candidate at `key`, the same ones for as long as these last.
+    pub fn of(&self, key: &[u8]) -> SerialCommands {
+        self.commands.borrow_mut().entry(key.to_vec()).or_default().clone()
+    }
+
+    /// The commands of each candidate that has some.
+    pub fn all(&self) -> Vec<SerialCommands> {
+        self.commands.borrow().values().cloned().collect()
     }
 }

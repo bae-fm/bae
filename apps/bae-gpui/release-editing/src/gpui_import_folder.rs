@@ -26,7 +26,7 @@ use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     cover_gallery_state::CoverGalleryOwner,
     desktop_subscriptions::Candidate,
-    importer::Importer,
+    importer::{Importer, ImporterWrites},
 };
 use gpui::{
     AnyElement, App, AppContext, Context, Empty, Entity, IntoElement, Render, Subscription, Task,
@@ -35,12 +35,12 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderChanges,
-    FolderQueues, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
-    ImportImageList, ImportMappingActions, ImportMappingFlow, ImportMappingServices,
-    ImportOnlineMetadataBrowser, LinkedRecords, PeoplePickerServices, PictureOrigin,
-    ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
-    ReleaseFieldsSetup, ReleaseMetadataCommand, ReleaseTrackTableActions,
+    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, GpuiReleaseEditor,
+    ImportCommitControls, ImportDestinationChoice, ImportImageList, ImportMappingActions,
+    ImportMappingFlow, ImportMappingServices, ImportOnlineMetadataBrowser, LinkedRecords,
+    PeoplePickerServices, PictureOrigin, ReleaseEditorActionRow, ReleaseEditorCommands,
+    ReleaseEditorContent, ReleaseEditorSetup, ReleaseFieldWriter, ReleaseFieldsSetup,
+    ReleaseMetadataCommand, ReleaseTrackTableActions,
 };
 
 /// What the pane asks of its window.
@@ -60,8 +60,8 @@ pub struct ImportFolderParts<I: Importer, P: PreviewAudio, S, H: ImageCore> {
     host: ImportFolderHost,
     /// What the editor's parts do to the candidate, and the reads of the selected one.
     mapping: Rc<ImportMappingServices<I, P>>,
-    /// The queues of each folder's changes, which the import list shares.
-    folders: Rc<FolderQueues>,
+    /// The writes of each folder's draft and cover, which the import list shares.
+    writes: ImporterWrites,
     /// What Find online draws with and calls.
     browser: FindOnlineBrowserParts<I, H>,
     /// Stores the field with the focus, which the mapping's and the browser's commits ask.
@@ -82,7 +82,7 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
     pub fn new(
         host: ImportFolderHost,
         mapping: Rc<ImportMappingServices<I, P>>,
-        folders: Rc<FolderQueues>,
+        writes: ImporterWrites,
         browser: FindOnlineBrowserParts<I, H>,
         editing: EditingCommitCommands,
         people: PeoplePickerServices<S, H>,
@@ -98,7 +98,7 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
         Self {
             host,
             mapping,
-            folders,
+            writes,
             browser,
             editing,
             people,
@@ -125,8 +125,8 @@ struct Shown<I: Importer, S, H: ImageCore> {
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     /// The import that waits for the focused field's write. Dropping it imports nothing.
     import: Option<Task<()>>,
-    /// The queues of the folder's changes.
-    changes: FolderChanges,
+    /// The changes to the folder's draft, each in turn with the other writes of it.
+    writer: ReleaseFieldWriter,
     _reads: [Subscription; 9],
 }
 
@@ -220,9 +220,9 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe(&reads.left_out, |folder, _, cx| folder.show_actions(cx)),
             cx.observe_in(&state, window, |folder, _, window, cx| folder.show_search(window, cx)),
         ];
-        let changes = self.parts.folders.of(&reads.key);
-        let writer = changes.writer.clone();
-        let mapping = ImportMappingFlow::actions(reads.key.clone(), writer, &self.parts.mapping);
+        let writer = ImportMappingFlow::writer(reads.key.clone(), &self.parts.mapping);
+        let mapping =
+            ImportMappingFlow::actions(reads.key.clone(), writer.clone(), &self.parts.mapping);
         let tracks = Rc::new(ReleaseTrackTableActions {
             sheet_caption: mapping.sheet_caption.clone(),
             audition: mapping.audition.clone(),
@@ -246,7 +246,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             editor: previous,
             browser,
             import,
-            changes,
+            writer,
             _reads: subscriptions,
         };
         self.shown = Some(shown);
@@ -309,7 +309,8 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             parts.images.clone(),
         );
         let editor = cx.new(|cx| GpuiReleaseEditor::new(setup, commands, content, window, cx));
-        editor.update(cx, |_, cx| shown.changes.covers.follow(&parts.editing, cx));
+        let covers = parts.writes.cover_writes.of(&shown.reads.key);
+        editor.update(cx, |_, cx| parts.editing.follow(&covers, cx));
         shown.editor = Some(editor);
         self.show_editable(window, cx);
         cx.notify();
@@ -331,31 +332,27 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
                 ImportMappingFlow::move_pane(search, &key, &services, cx);
             })
         };
-        let writer = shown.changes.writer.clone();
+        let writer = shown.writer.clone();
         let (reset_services, reset_key) = (services.clone(), key.clone());
-        let reset_changes = shown.changes.clone();
         let (unlink_services, unlink_key) = (services.clone(), key.clone());
-        let unlink_changes = shown.changes.clone();
         ReleaseEditorCommands {
             identify_automatically: act(ImportMappingFlow::identify),
             search,
             metadata: Rc::new(move |command, window, cx| {
                 let key = reset_key.clone();
-                let (changes, services) = (&reset_changes, &reset_services);
+                let services = &reset_services;
                 match command {
                     ReleaseMetadataCommand::ResetToFileMetadata => {
-                        ImportMappingFlow::reset_to_file_metadata(
-                            key, changes, services, window, cx,
-                        )
+                        ImportMappingFlow::reset_to_file_metadata(key, services, window, cx)
                     }
                     ReleaseMetadataCommand::ClearMetadata => {
-                        ImportMappingFlow::clear_metadata(key, changes, services, window, cx)
+                        ImportMappingFlow::clear_metadata(key, services, window, cx)
                     }
                 }
             }),
             unlink: Rc::new(move |window, cx| {
                 let key = unlink_key.clone();
-                ImportMappingFlow::unlink(key, &unlink_changes, &unlink_services, window, cx);
+                ImportMappingFlow::unlink(key, &unlink_services, window, cx);
             }),
             pick_album: Rc::new(move |pick, window, cx| {
                 drop(writer.send(move |_| ReleaseFormChange::Album(pick), window, cx));
@@ -514,7 +511,8 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let write = move |_: &mut Window, cx: &mut App| {
             ImportMappingFlow::drop_cover(key, file_id, &services, cx)
         };
-        drop(shown.changes.covers.push(write, window, cx));
+        let covers = self.parts.writes.cover_writes.of(&shown.reads.key);
+        drop(covers.push(write, window, cx));
     }
 
     fn head_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -633,9 +631,9 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             shown.browser = None;
         } else if shown.browser.is_none() {
             let browser = self.parts.browser.clone();
-            let folders = self.parts.folders.clone();
+            let writes = self.parts.writes.clone();
             shown.browser =
-                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, folders, window, cx)));
+                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, writes, window, cx)));
         }
         let search = shown.browser.clone().map(Into::into);
         self.update_editor(cx, |editor, cx| editor.set_search(search, cx));

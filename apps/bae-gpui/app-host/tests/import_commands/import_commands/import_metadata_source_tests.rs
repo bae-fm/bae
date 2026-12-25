@@ -2,11 +2,12 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeMetadataPresentation};
 use bae_gpui_fake_core::{FakeImporter, FakePreviewAudio};
-use bae_gpui_release_editing::{FolderChanges, ImportMappingFlow, ImportMappingServices};
+use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices};
 use bae_gpui_services::{
     candidate_pane_state::{FindOnlineSection, PaneMove},
     candidate_picks::{follow_picks, CandidatePicks},
     commit_fields::FieldNotStored,
+    importer::ImporterWrites,
 };
 use gpui::{AnyWindowHandle, AppContext, Empty, Subscription, TestAppContext, Window};
 
@@ -16,14 +17,13 @@ use crate::test_strings::english;
 type Services = ImportMappingServices<FakeImporter, FakePreviewAudio>;
 
 /// A command of the Metadata menu.
-type Replace = fn(Vec<u8>, &FolderChanges, &Rc<Services>, &Window, &mut gpui::App);
+type Replace = fn(Vec<u8>, &Rc<Services>, &Window, &mut gpui::App);
 
 /// The mapping flow over a pane that shows the candidate.
 struct Sources {
     pane: Pane,
     importer: Arc<FakeImporter>,
     services: Rc<Services>,
-    changes: FolderChanges,
     window: AnyWindowHandle,
     errors: Rc<RefCell<Vec<String>>>,
     _following: [Subscription; 2],
@@ -56,6 +56,7 @@ impl Sources {
             pane.pane.clone(),
             picks,
             commit_fields(&pane.line, stored),
+            ImporterWrites::default(),
             Arc::new(FakePreviewAudio::default()),
             Rc::new(|_, _, _, _, _| panic!("no document opens")),
             Rc::new(|_, _, _, _| panic!("no image opens")),
@@ -64,9 +65,8 @@ impl Sources {
             pane.count.clone(),
         );
         let services = Rc::new(services);
-        let changes = ImportMappingFlow::folder_queues(&services).of(KEY);
         let window = cx.add_window(|_, _| Empty).into();
-        Self { pane, importer, services, changes, window, errors, _following: following }
+        Self { pane, importer, services, window, errors, _following: following }
     }
 
     fn clear(&self, cx: &mut TestAppContext) {
@@ -79,7 +79,7 @@ impl Sources {
 
     fn replace(&self, command: Replace, cx: &mut TestAppContext) {
         let replaced = cx.update_window(self.window, |_, window, cx| {
-            command(KEY.to_vec(), &self.changes, &self.services, window, cx);
+            command(KEY.to_vec(), &self.services, window, cx);
         });
         replaced.expect("the window is open");
     }

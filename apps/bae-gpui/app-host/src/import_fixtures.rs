@@ -1,7 +1,4 @@
-//! The candidate head, draft summary, list row, list request and folder queues that the import
-//! tests share.
-
-use std::rc::Rc;
+//! The candidate head, draft summary, list row and list request that the import tests share.
 
 use bae_gpui_bae_kit::{
     BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeCandidateLiveState,
@@ -12,15 +9,6 @@ use bae_gpui_bae_kit::{
     BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
     BridgeTriageRowStatus, BridgeTriageTab,
 };
-use bae_gpui_release_editing::{FolderQueues, ReleaseFieldWriter};
-use bae_gpui_services::commit_fields::CommitFields;
-
-/// The folders' queues of a window whose tests send no change to a draft.
-pub fn folder_queues(commit: CommitFields) -> Rc<FolderQueues> {
-    Rc::new(FolderQueues::new(commit, |_| {
-        ReleaseFieldWriter::new(|_, _, _| panic!("no change to a draft is sent"))
-    }))
-}
 
 /// The head of the folder candidate at `key`, which is being drafted.
 pub fn candidate_head(

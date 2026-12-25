@@ -3,9 +3,10 @@
 
 use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
-use bae_gpui_components::{EditingCommitCommands, WriteQueue};
+use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
+use bae_gpui_services::serial_commands::SerialCommands;
 use gpui::{
     div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle,
     InteractiveElement, IntoElement, ParentElement, Pixels, Render, Styled, Task, TestAppContext,
@@ -39,7 +40,7 @@ impl FittedField {
                     fits_value: true,
                     empty_mark: false,
                 };
-                let writes = WriteQueue::default();
+                let writes = SerialCommands::default();
                 let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
                 GpuiInlineField::new(
                     options,

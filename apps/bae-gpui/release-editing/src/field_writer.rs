@@ -1,8 +1,8 @@
-use std::{future::Future, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit_services::ReleaseFormChange;
-use bae_gpui_components::{EditingCommitCommands, WriteQueue};
-use bae_gpui_services::commit_fields::Stored;
+use bae_gpui_components::EditingCommitCommands;
+use bae_gpui_services::{commit_fields::Stored, serial_commands::SerialCommands};
 use futures_util::future::Shared;
 use gpui::{App, Context, Task, Window};
 
@@ -14,7 +14,7 @@ type Apply = dyn Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored>;
 #[derive(Clone)]
 pub struct ReleaseFieldWriter {
     apply: Rc<Apply>,
-    writes: WriteQueue,
+    writes: SerialCommands,
 }
 
 impl ReleaseFieldWriter {
@@ -23,20 +23,22 @@ impl ReleaseFieldWriter {
     pub fn new(
         apply: impl Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored> + 'static,
     ) -> Self {
-        Self { apply: Rc::new(apply), writes: WriteQueue::default() }
+        Self::over(SerialCommands::default(), apply)
+    }
+
+    /// A writer whose changes go through `writes`, each in turn with what else is sent there.
+    pub(crate) fn over(
+        writes: SerialCommands,
+        apply: impl Fn(ReleaseFormChange, &mut Window, &mut App) -> Task<Stored> + 'static,
+    ) -> Self {
+        Self { apply: Rc::new(apply), writes }
     }
 
     /// Has each commit request of `commands` also wait until the form has answered each change,
     /// the ones sent while the request waits included, for the requests that arrive while the
     /// view that follows lives.
     pub(crate) fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
-        self.writes.follow(commands, cx);
-    }
-
-    /// Answers once the form has answered the changes sent before now that it has not answered:
-    /// whether it stored each.
-    pub(crate) fn drain(&self) -> impl Future<Output = Stored> + 'static {
-        self.writes.drain()
+        commands.follow(&self.writes, cx);
     }
 
     pub fn send(

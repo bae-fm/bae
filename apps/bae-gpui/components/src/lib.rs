@@ -81,7 +81,6 @@ mod title_trailing;
 mod token;
 mod usage_key;
 mod window;
-mod write_queue;
 
 pub use add_discogs_key_button::AddDiscogsKeyButton;
 pub use album_sketch::{AlbumSketchLevel, GpuiAlbumSketch};
@@ -166,4 +165,3 @@ pub use title_trailing::SearchFieldPlace;
 pub use token::GpuiToken;
 pub use usage_key::GpuiUsageKey;
 pub use window::{GpuiWindow, TitledToolbar, WindowToolbar};
-pub use write_queue::{all_stored, WriteQueue};

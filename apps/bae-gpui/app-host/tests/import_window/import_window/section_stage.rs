@@ -43,6 +43,7 @@ use bae_gpui_services::{
     import_folder_entry::ImportFolderEntry,
     import_list_slot::ImportListSlot,
     import_selection::ImportSelection,
+    importer::ImporterWrites,
     settings_navigation::SettingsNavigation,
 };
 use bae_gpui_work_budgets::WorkBudget;
@@ -332,6 +333,7 @@ impl SectionStage {
             };
             let section_parts = GpuiImportWindowParts::new(
                 importer.clone(),
+                ImporterWrites::default(),
                 Arc::new(FakePreviewAudio { line: line.clone(), play: Some(Ok(())) }),
                 store,
                 slot.clone(),

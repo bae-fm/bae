@@ -50,6 +50,7 @@ pub mod qr_code_decoder;
 pub mod rating_systems_store;
 pub mod restore_code_printing;
 pub mod scanner_camera;
+pub mod serial_commands;
 pub mod settings_navigation;
 #[cfg(target_os = "windows")]
 pub mod share;

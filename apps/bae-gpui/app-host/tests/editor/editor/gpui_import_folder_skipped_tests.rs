@@ -21,6 +21,7 @@ use bae_gpui_release_editing::{
 use bae_gpui_services::{
     candidate_picks::CandidatePicks,
     desktop_subscriptions::{ImportSelectionObservation, InvalidCandidateSelectionObservation},
+    importer::ImporterWrites,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, AppContext, Entity, TestAppContext};
@@ -141,6 +142,7 @@ impl Stage {
                 draft,
                 picks,
                 Rc::new(|_| panic!("the pane has no field to commit")),
+                ImporterWrites::default(),
                 preview,
                 Rc::new(move |key, _, file, _, _| documents.borrow_mut().push((key, file))),
                 Rc::new(move |key, file, _, _| shown_images.borrow_mut().push((key, file))),

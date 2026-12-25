@@ -24,6 +24,7 @@ use bae_gpui_services::{
     candidate_picks::{follow_picks, CandidatePicks},
     commit_fields::CommitFields,
     desktop_subscriptions::ImportSelectionObservation,
+    importer::ImporterWrites,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
 };
@@ -33,7 +34,7 @@ use gpui::{AppContext, Entity, Task};
 use super::{bare_run, KEY, SELECT};
 use crate::{
     component_window::{ComponentWindow, PaneHost},
-    import_fixtures::{candidate_head, folder_queues},
+    import_fixtures::candidate_head,
     stage::theme,
     test_strings::english,
     FakeApp,
@@ -114,7 +115,6 @@ impl BrowserStage {
             let config = cx.new(|_| config);
             // The browser shows no field, so none has text to store or a change to send.
             let commit: CommitFields = Rc::new(|_| Task::ready(Ok(())));
-            let folders = folder_queues(commit.clone());
             let browser = cx.new(|cx| {
                 ImportOnlineMetadataBrowser::new(
                     FindOnlineBrowserParts::new(
@@ -140,7 +140,7 @@ impl BrowserStage {
                         }),
                         Rc::new(|error| panic!("{error}")),
                     ),
-                    folders,
+                    ImporterWrites::default(),
                     window,
                     cx,
                 )

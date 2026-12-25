@@ -1,5 +1,6 @@
 //! The import flow's calls: the watched folders, identification and search, the edits of one
-//! candidate's draft, the import itself and the import settings.
+//! candidate's draft, the import itself and the import settings. Beside the calls, the writes
+//! of each candidate's draft and cover that core has yet to answer.
 
 use std::{future::Future, sync::Arc};
 
@@ -13,6 +14,21 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::pulled;
+
+use crate::serial_commands::KeyedSerialCommands;
+
+/// The importer's writes to the found folders. Each open library has one set, which its import
+/// list and a folder's pane share, so each change to a folder takes its turn behind the ones
+/// before it, also after the person showed another folder and returned. Clones share the writes.
+#[derive(Clone, Default)]
+pub struct ImporterWrites {
+    /// The changes to a candidate's draft and the commands that replace it.
+    pub draft_writes: KeyedSerialCommands,
+    /// The writes of the pictures dropped on a candidate's cover: core refuses a cover write
+    /// that another one overtook. core runs one to its end, so nothing cancels one, and the
+    /// person is told of a refused one whatever the pane shows by then.
+    pub cover_writes: KeyedSerialCommands,
+}
 
 /// The bridge's objects behind an open library's [`Importer`].
 pub struct AppHandleImporter {

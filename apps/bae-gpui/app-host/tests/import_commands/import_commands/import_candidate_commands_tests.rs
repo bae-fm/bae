@@ -7,16 +7,13 @@ use bae_gpui_import_window::ImportCandidateCommands;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert, commit_fields::FieldNotStored,
     import_candidate_action_offer::ImportCandidateActionOffer, import_selection::ImportSelection,
-    ui_store::UiStore,
+    importer::ImporterWrites, ui_store::UiStore,
 };
 use bae_gpui_test_support::Settling;
 use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
 
 use super::{commands_sent, commit_fields};
-use crate::{
-    import_fixtures::{folder_queues, request},
-    test_strings::english,
-};
+use crate::{import_fixtures::request, test_strings::english};
 
 const FIRST: &[u8] = b"/music/first";
 const SECOND: &[u8] = b"/music/second";
@@ -73,7 +70,7 @@ impl Screen {
             ui,
             strings,
             commit.clone(),
-            folder_queues(commit),
+            ImporterWrites::default(),
             Rc::new(move |folder, _| show.borrow_mut().push(folder.to_owned())),
             count.clone(),
         );

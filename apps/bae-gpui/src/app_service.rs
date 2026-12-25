@@ -21,6 +21,7 @@ use bae_gpui_services::{
     file_panels::{FilePanel, FilePanelError, FilePanelResult, FilePanelSession, FilePanels},
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
+    importer::ImporterWrites,
     library_name_store::LibraryNameStore,
     network_names::ReadNetworkNames,
     output_store::OutputStore,
@@ -83,6 +84,8 @@ pub(super) struct AppService<H: DesktopServices> {
     /// The edition's preferences folder.
     preferences: PathBuf,
     import_folder_entry: Rc<ImportFolderEntry>,
+    /// The importer's writes to the folders, which the Import section's list and pane share.
+    importer_writes: ImporterWrites,
     drag_session: Rc<DragSession>,
     /// Whose plays the History tab reads, and their list.
     history: Entity<HistoryStore>,
@@ -257,6 +260,7 @@ impl<H: DesktopServices> AppService<H> {
             storage_manager,
             preferences,
             import_folder_entry,
+            importer_writes: ImporterWrites::default(),
             drag_session: Rc::new(DragSession::default()),
             history,
             history_list,
@@ -415,6 +419,7 @@ impl<H: DesktopServices> AppService<H> {
         drop(self.file_panel_session);
         drop(self.drag_session);
         drop(self.import_folder_entry);
+        drop(self.importer_writes);
         let browse_ends = self.browse.update(cx, LibraryBrowseSession::suspend);
         drop(self.browse);
         let history_ends = self.history_list.update(cx, |list, _| list.suspend());

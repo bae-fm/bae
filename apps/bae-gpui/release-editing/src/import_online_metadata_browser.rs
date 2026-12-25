@@ -13,7 +13,7 @@ use bae_gpui_services::{
     candidate_picks::CandidatePicks,
     commit_fields::{CommitFields, Stored},
     desktop_subscriptions::{move_pane_of, HeadWatch, ImportSelectionObservation},
-    importer::Importer,
+    importer::{Importer, ImporterWrites},
 };
 use gpui::{
     div, AnyView, App, AppContext, Context, Entity, EntityId, IntoElement, ParentElement, Render,
@@ -22,8 +22,8 @@ use gpui::{
 
 use crate::{
     pressing_actions::OpenLink, CandidateActions, CandidateRuntimeReader, FindOnlineHost,
-    FindOnlineWindow, FolderQueues, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow,
-    SearchCall, ShownFindOnline, ShownPick,
+    FindOnlineWindow, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow, SearchCall,
+    ShownFindOnline, ShownPick,
 };
 
 /// Tells the person of a command core refused.
@@ -120,8 +120,8 @@ struct DrawnPane<H: ImageCore> {
 /// folder's pane stays until the next one's reads have answered, its controls inert.
 pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
     parts: FindOnlineBrowserParts<I, H>,
-    /// The queues of each folder's changes, among which a pick goes.
-    folders: Rc<FolderQueues>,
+    /// The writes of each folder, among which a pick goes.
+    writes: ImporterWrites,
     reader: CandidateRuntimeReader<BrowserCandidate>,
     drawn: Option<DrawnPane<H>>,
     head: HeadWatch,
@@ -131,7 +131,7 @@ pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
 impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     pub fn new(
         parts: FindOnlineBrowserParts<I, H>,
-        folders: Rc<FolderQueues>,
+        writes: ImporterWrites,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -153,7 +153,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         ];
         let mut browser = Self {
             parts,
-            folders,
+            writes,
             reader,
             drawn: None,
             head: HeadWatch::default(),
@@ -363,9 +363,10 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             tracing::debug!(?key, "A previous candidate's control writes nothing");
             return;
         };
-        let changes = self.folders.of(key);
         let (picks, key) = (self.parts.picks.clone(), key.to_vec());
-        ImportMappingFlow::replace(&self.parts.commit, &changes, window, cx, move |before, cx| {
+        let folder = key.clone();
+        let commit = &self.parts.commit;
+        ImportMappingFlow::replace(commit, &self.writes, &folder, window, cx, move |before, cx| {
             picks.update(cx, |picks, cx| command(picks, key, audio, before, cx))
         });
     }

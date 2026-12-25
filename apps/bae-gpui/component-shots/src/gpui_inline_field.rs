@@ -1,7 +1,8 @@
 use bae_gpui_bae_kit::theme::GpuiWindowTheme;
-use bae_gpui_components::{EditingCommitCommands, WriteQueue};
+use bae_gpui_components::EditingCommitCommands;
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_release_editing::{GpuiInlineField, InlineFieldOptions};
+use bae_gpui_services::serial_commands::SerialCommands;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, IntoElement, ParentElement, Styled, Task, Window};
 
@@ -69,7 +70,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             fits_value: row.fits_value,
             empty_mark: false,
         };
-        let writes = WriteQueue::default();
+        let writes = SerialCommands::default();
         let theme = GpuiWindowTheme::fixed(BaeShotLook::COMPONENT.theme(), cx);
         let field = GpuiInlineField::new(
             options,

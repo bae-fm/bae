@@ -8,7 +8,7 @@ use std::{
 };
 
 use bae_gpui_app_host::{
-    import_fixtures::{folder_queues, request},
+    import_fixtures::request,
     list_parts::{self, ListParts},
     stage, FakeApp,
 };
@@ -40,6 +40,7 @@ use bae_gpui_services::{
     import_list_slot::{candidate_key, ImportListSlot, ImportRows},
     import_selection::ImportSelection,
     import_store::ImportStore,
+    importer::ImporterWrites,
     settings_navigation::SettingsNavigation,
     ui_store::UiStore,
 };
@@ -289,7 +290,6 @@ impl SidebarStage {
         let (stores, actions, pane_parts) = app.cx.update(|cx| {
             let revealed = log.clone();
             let commit: CommitFields = Rc::new(|_| gpui::Task::ready(Ok(())));
-            let folders = folder_queues(commit.clone());
             let commands = cx.new(|_| {
                 ImportCandidateCommands::new(
                     importer.clone(),
@@ -297,7 +297,7 @@ impl SidebarStage {
                     ui.clone(),
                     strings.clone(),
                     commit,
-                    folders,
+                    ImporterWrites::default(),
                     Rc::new(move |folder, _| {
                         revealed.borrow_mut().push(format!("reveal {}", folder.display()));
                     }),

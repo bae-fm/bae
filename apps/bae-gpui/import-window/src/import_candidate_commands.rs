@@ -14,13 +14,13 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeWatchedFolder,
 };
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
-use bae_gpui_release_editing::FolderQueues;
+use bae_gpui_release_editing::ImportMappingFlow;
 use bae_gpui_services::{
     commit_fields::CommitFields,
     import_candidate_action_offer::ImportCandidateActionOffer,
     import_candidate_combine_action::ImportCandidateCombineAction,
     import_selection::ImportSelection,
-    importer::Importer,
+    importer::{Importer, ImporterWrites},
     ui_store::{run_command, show_error, show_reworded_error, UiStore},
 };
 use gpui::{App, Entity, Task, Window};
@@ -57,8 +57,8 @@ pub struct ImportCandidateCommands<I: Importer> {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     commit: CommitFields,
-    /// The queues of each folder's changes, which the folder's pane shares.
-    folders: Rc<FolderQueues>,
+    /// The writes of each folder's draft and cover, which the folder's pane shares.
+    writes: ImporterWrites,
     reveal: RevealFolder,
     unanswered: UnansweredCount,
     tasks: HashMap<ImportTaskKey, Task<()>>,
@@ -71,7 +71,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
         commit: CommitFields,
-        folders: Rc<FolderQueues>,
+        writes: ImporterWrites,
         reveal: RevealFolder,
         unanswered: UnansweredCount,
     ) -> Self {
@@ -81,7 +81,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
             ui,
             strings,
             commit,
-            folders,
+            writes,
             reveal,
             unanswered,
             tasks: HashMap::new(),
@@ -140,9 +140,12 @@ impl<I: Importer> ImportCandidateCommands<I> {
             | BridgeCandidateAction::ClearMetadata) => {
                 let keys = self.selection.read(cx).keys().iter().cloned().collect();
                 let selection = self.selection.clone();
-                self.folders.replace_drafts(keys, window, cx, move |before, cx| {
-                    selection
-                        .update(cx, |selection, cx| selection.run_answering(action, before, cx))
+                let (commit, writes) = (&self.commit, &self.writes);
+                ImportMappingFlow::replace_drafts(commit, writes, keys, window, cx, {
+                    move |before, cx| {
+                        selection
+                            .update(cx, |selection, cx| selection.run_answering(action, before, cx))
+                    }
                 });
             }
             action @ (BridgeCandidateAction::Import

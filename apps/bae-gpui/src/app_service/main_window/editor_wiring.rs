@@ -157,6 +157,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
         };
         let parts = GpuiImportWindowParts::new(
             importer,
+            service.importer_writes.clone(),
             handle.preview_audio(),
             import_store,
             list,

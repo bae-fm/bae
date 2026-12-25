@@ -19,7 +19,6 @@ mod find_online_header;
 mod find_online_result_area;
 mod find_online_search_results;
 mod find_online_section_header;
-mod folder_queues;
 mod form_heading;
 mod gpui_answer_action;
 mod gpui_find_online;
@@ -97,7 +96,6 @@ pub use find_online_discogs_bar::FindOnlineDiscogsBar;
 pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
 pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
-pub use folder_queues::{FolderChanges, FolderQueues};
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{

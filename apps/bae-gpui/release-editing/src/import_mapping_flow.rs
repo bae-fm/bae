@@ -15,14 +15,15 @@ use bae_gpui_services::{
     candidate_picks::CandidatePicks,
     commit_fields::{CommitFields, FieldNotStored, Stored},
     desktop_subscriptions::{move_pane_of, Candidate, ImportSelectionObservation},
-    importer::Importer,
+    importer::{Importer, ImporterWrites},
+    serial_commands::{all_stored, SerialCommands},
 };
+use futures_util::future::FutureExt;
 use gpui::{App, Context, Entity, Subscription, Task, Window};
 
 use crate::{
-    folder_queues::{behind_field, replace_behind},
     import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
-    AuditionActions, FolderChanges, FolderQueues, ReleaseFieldWriter,
+    AuditionActions, ReleaseFieldWriter,
 };
 
 /// Shows a candidate's document: the candidate's key, the file's name, then its file id.
@@ -46,6 +47,8 @@ pub struct ImportMappingServices<I: Importer, P: PreviewAudio> {
     picks: Entity<CandidatePicks<I>>,
     /// Stores the text of the field with the focus before a command replaces what it edits.
     commit: CommitFields,
+    /// The writes of each folder's draft and cover, which the import list shares.
+    writes: ImporterWrites,
     preview_audio: Arc<P>,
     /// Shows a candidate's document (a log, a text file, a track sheet) in the viewer.
     open_document: OpenDocumentOfCandidate,
@@ -63,6 +66,7 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
         pane: Entity<ImportSelectionObservation>,
         picks: Entity<CandidatePicks<I>>,
         commit: CommitFields,
+        writes: ImporterWrites,
         preview_audio: Arc<P>,
         open_document: OpenDocumentOfCandidate,
         open_images: OpenImagesOfCandidate,
@@ -75,6 +79,7 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
             pane,
             picks,
             commit,
+            writes,
             preview_audio,
             open_document,
             open_images,
@@ -170,7 +175,6 @@ impl ImportMappingFlow {
     /// in one command.
     pub fn reset_to_file_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
@@ -180,22 +184,30 @@ impl ImportMappingFlow {
             return;
         };
         let picks = services.picks.clone();
-        Self::replace(&services.commit, changes, window, cx, move |before, cx| {
-            picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx))
-        });
+        let folder = key.clone();
+        Self::replace(
+            &services.commit,
+            &services.writes,
+            &folder,
+            window,
+            cx,
+            move |before, cx| {
+                picks.update(cx, |picks, cx| picks.read_file_tags(key, audio, before, cx))
+            },
+        );
     }
 
     /// Empties the draft's metadata.
     pub fn clear_metadata<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
     ) {
         let services = services.clone();
-        let commit = services.commit.clone();
-        Self::replace(&commit, changes, window, cx, move |before, cx| {
+        let (commit, writes) = (services.commit.clone(), services.writes.clone());
+        let folder = key.clone();
+        Self::replace(&commit, &writes, &folder, window, cx, move |before, cx| {
             let importer = services.importer.clone();
             let command = async move {
                 await_answer(before).await?;
@@ -210,42 +222,113 @@ impl ImportMappingFlow {
     /// stored, and the draft stays as it is.
     pub fn unlink<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
-        changes: &FolderChanges,
         services: &Rc<ImportMappingServices<I, P>>,
         window: &Window,
         cx: &mut App,
     ) {
         let services = services.clone();
-        let commit = services.commit.clone();
-        Self::replace(&commit, changes, window, cx, move |before, cx| {
+        let (commit, writes) = (services.commit.clone(), services.writes.clone());
+        let folder = key.clone();
+        Self::replace(&commit, &writes, &folder, window, cx, move |before, cx| {
             Self::change(&services, key, ReleaseFormChange::Unlinked, before, cx)
         });
     }
 
-    /// Asks core for `command`, which replaces what the folder's fields and cover show, after the
-    /// text of the field with the focus, the changes sent before it and the covers dropped before
-    /// it, and gives it a place among the changes, where commit requests and later changes wait
-    /// for it. `command` takes the task that answers whether core stored what came before, and
-    /// answers whether core did what it asks.
+    /// Asks core for `command`, which replaces what the fields and cover of the folder at `key`
+    /// show, after the text of the field with the focus, the changes sent before it and the
+    /// covers dropped before it, and gives it a place among the changes, where commit requests
+    /// and later changes wait for it. `command` takes the task that answers whether core stored
+    /// what came before, and answers whether core did what it asks.
     pub(crate) fn replace(
         commit: &CommitFields,
-        changes: &FolderChanges,
+        writes: &ImporterWrites,
+        key: &[u8],
         window: &Window,
         cx: &mut App,
         command: impl FnOnce(Task<Stored>, &mut App) -> Task<Stored> + 'static,
     ) {
-        let changes = changes.clone();
-        let own = changes.clone();
-        replace_behind(
+        let draft = writes.draft_writes.of(key);
+        let own = vec![draft.clone(), writes.cover_writes.of(key)];
+        Self::replace_behind(
             commit,
             window,
             cx,
-            move || vec![own],
-            move |before, cx| {
-                let answered = command(before, cx);
-                vec![(changes, answered)]
-            },
+            move || own,
+            move |before, cx| vec![(draft, command(before, cx))],
         );
+    }
+
+    /// Runs `action`, which replaces the drafts of the folders at `keys`, as one change to each
+    /// of them, after the text of the field with the focus and the changes and dropped covers of
+    /// every folder sent before it. `action` takes the task that answers whether core stored
+    /// those, and answers the keys of the folders core failed on, or `None` when it ends with no
+    /// answer from core. The commit requests and later changes of each folder at `keys` wait for
+    /// that answer, and take a folder core did not change as a refused change.
+    pub fn replace_drafts(
+        commit: &CommitFields,
+        writes: &ImporterWrites,
+        keys: Vec<Vec<u8>>,
+        window: &Window,
+        cx: &mut App,
+        action: impl FnOnce(Task<Stored>, &mut App) -> Task<Option<Vec<Vec<u8>>>> + 'static,
+    ) {
+        let folders = writes.clone();
+        let ahead = move || {
+            let mut sent = folders.draft_writes.all();
+            sent.extend(folders.cover_writes.all());
+            sent
+        };
+        let writes = writes.clone();
+        Self::replace_behind(commit, window, cx, ahead, move |before, cx| {
+            let answered = action(before, cx).shared();
+            let replaced = keys.into_iter().map(|key| {
+                let draft = writes.draft_writes.of(&key);
+                let answered = answered.clone();
+                let change = cx.spawn(async move |_| match answered.await {
+                    Some(failed) if !failed.contains(&key) => Ok(()),
+                    Some(_) | None => Err(FieldNotStored),
+                });
+                (draft, change)
+            });
+            replaced.collect()
+        });
+    }
+
+    /// Asks core for `command`, which replaces what folders' fields and covers show, after the
+    /// text of the field with the focus and the writes of `ahead` sent before it. `command` takes
+    /// the task that answers whether core stored those, and answers, for each folder it replaces,
+    /// the writes of its draft with whether core did what it asks there. The command gets a place
+    /// among those writes, where commit requests and later changes wait for it.
+    fn replace_behind(
+        commit: &CommitFields,
+        window: &Window,
+        cx: &mut App,
+        ahead: impl FnOnce() -> Vec<SerialCommands> + 'static,
+        command: impl FnOnce(Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)> + 'static,
+    ) {
+        Self::behind_field(commit, window, cx, move |window, cx| {
+            // Taken before the command joins the writes, so that it does not wait for itself.
+            let sent: Vec<_> = ahead().iter().map(SerialCommands::drain).collect();
+            let before = cx.spawn(async move |_| all_stored(sent).await);
+            for (draft, answered) in command(before, cx) {
+                drop(draft.push(move |_, _| answered, window, cx));
+            }
+        });
+    }
+
+    /// Calls `send`, which puts a change among a folder's writes, once the field with the focus
+    /// has sent its text there.
+    fn behind_field(
+        commit: &CommitFields,
+        window: &Window,
+        cx: &mut App,
+        send: impl FnOnce(&mut Window, &mut App) + 'static,
+    ) {
+        // Asked only to send the field's text. The answer waits until no change is unanswered,
+        // so a change that waited for it would wait for itself.
+        drop(commit(cx));
+        // The field takes the commit request before this runs.
+        window.defer(cx, send);
     }
 
     /// Makes the candidate's picture, named by its file id, its cover.
@@ -300,16 +383,7 @@ impl ImportMappingFlow {
         })
     }
 
-    /// The queues of the changes to each found folder, with none in them.
-    pub fn folder_queues<I: Importer, P: PreviewAudio>(
-        services: &Rc<ImportMappingServices<I, P>>,
-    ) -> Rc<FolderQueues> {
-        let writers = services.clone();
-        Rc::new(FolderQueues::new(services.commit.clone(), move |key| Self::writer(key, &writers)))
-    }
-
-    /// The editor's actions on the candidate at `key`, for a pane that sends no change and so
-    /// keeps no queue of the folder's changes.
+    /// The editor's actions on the candidate at `key`, for a pane that sends no change.
     pub(crate) fn reading_actions<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
@@ -317,13 +391,15 @@ impl ImportMappingFlow {
         Self::actions(key.clone(), Self::writer(key, services), services)
     }
 
-    /// A writer of changes to the candidate at `key`.
-    fn writer<I: Importer, P: PreviewAudio>(
+    /// A writer of changes to the candidate at `key`, in turn with the other writes of its
+    /// draft.
+    pub(crate) fn writer<I: Importer, P: PreviewAudio>(
         key: Vec<u8>,
         services: &Rc<ImportMappingServices<I, P>>,
     ) -> ReleaseFieldWriter {
+        let draft = services.writes.draft_writes.of(&key);
         let services = services.clone();
-        ReleaseFieldWriter::new(move |change, _, cx| {
+        ReleaseFieldWriter::over(draft, move |change, _, cx| {
             Self::change(&services, key.clone(), change, Task::ready(Ok(())), cx)
         })
     }
@@ -394,7 +470,7 @@ impl ImportMappingFlow {
         cx: &mut App,
     ) {
         let writer = writer.clone();
-        behind_field(commit, window, cx, move |window, cx| {
+        Self::behind_field(commit, window, cx, move |window, cx| {
             writer.send_if_stored(change, window, cx)
         });
     }
