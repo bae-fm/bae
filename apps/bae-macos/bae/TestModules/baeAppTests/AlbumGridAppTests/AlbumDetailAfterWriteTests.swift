@@ -204,22 +204,14 @@ struct AlbumDetailAfterWriteTests {
         }
     }
 
-    /// The groups of artists A, B and C, in that order down the list, with
-    /// `counts` albums each.
-    private nonisolated static func artistSections(_ counts: [Int])
-        -> [BridgeLibraryBrowseSection]
-    {
-        var first = 0
-        return zip(["A", "B", "C"], counts)
-            .map { artist, count in
-                defer { first += count }
-                return .fixture(
-                    "artist-\(artist.lowercased())",
-                    title: "Artist \(artist)",
-                    firstPosition: UInt64(first),
-                    albumCount: UInt64(count)
-                )
-            }
+    /// The frame `pass` gives the card of the album titled `title`, if it has
+    /// one.
+    private static func frame(
+        of title: String,
+        in pass: MotionRecording.Pass,
+        of run: GridWindow
+    ) -> CGRect? {
+        run.recording.key(of: title, in: pass).flatMap { pass.slots[$0] }
     }
 
     /// The top of the card titled `title` in the window, as the last pass
@@ -272,5 +264,252 @@ struct AlbumDetailAfterWriteTests {
             "the detail at \(detail) is not under the card at \(card)",
             sourceLocation: sourceLocation
         )
+    }
+}
+
+extension AlbumDetailAfterWriteTests {
+    /// The order a write's reads answer in, after a failed read of the list
+    /// or not.
+    enum Moving: String, CaseIterable, CustomTestStringConvertible {
+        case place = "the place first"
+        case rows = "the rows first"
+        case afterAFailedRead = "the rows first, after a failed read"
+
+        var testDescription: String { rawValue }
+
+        var first: First {
+            switch self {
+            case .place: .place
+            case .rows, .afterAFailedRead: .rows
+            }
+        }
+    }
+
+    @Test(
+        "A detail on top keeps its old rows until the rows at its album's new place load",
+        arguments: Moving.allCases
+    )
+    func aDetailMovesWithItsRows(answers: Moving) async throws {
+        let pages = Self.pages(0..<200)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages, pagesGrid: true)
+        ) { run in
+            let columns = run.recording.cardRows()[0].count
+            let albums = try #require(run.handle.albumArea)
+            if answers == .afterAFailedRead {
+                albums.failListCounts(
+                    BridgeError.Diagnostic(
+                        category: .database,
+                        detail: "locked"
+                    )
+                )
+                try await run.handOn(read: "AlbumsListCountSubscription")
+                albums.changeList(rows: pages.map(\.appearance))
+                try await run.settled("the failed read to answer")
+            }
+            let open = pages[0].album
+            try await AlbumDetailInteractionTests.openOnTop(
+                open.title,
+                past: 20,
+                in: run
+            )
+            let before = try #require(run.recording.passes().last)
+            let detail = try #require(before.detail)
+            // The card that starts the row under the detail, before and after
+            // the write.
+            let below = pages[columns].album.title
+            let target = 25 * columns
+            let follows = pages[target + columns].album.title
+            let was = try run.slot(of: below, in: before)
+
+            var moved = pages.map(\.appearance)
+            let album = moved.remove(at: 0)
+            moved.insert(album, at: target)
+            albums.changeList(rows: moved)
+            try await run.handOn(read: answers.first.rawValue)
+            try await run.settled("every read of the write to answer")
+
+            let written = run.recording.passes()
+                .filter { $0.time > before.time }
+            for pass in written {
+                #expect(pass.detail == detail)
+                let kept =
+                    Self.frame(of: below, in: pass, of: run) == was
+                    && abs(pass.offset - before.offset) < 0.5
+                let followed =
+                    Self.frame(of: follows, in: pass, of: run) == was
+                #expect(
+                    kept || followed,
+                    "the detail has neither its old rows nor its new ones"
+                )
+            }
+            let after = try #require(written.last)
+            #expect(Self.frame(of: follows, in: after, of: run) == was)
+        }
+    }
+
+    @Test("A detail on top stays at its height as a write moves its album")
+    func aDetailOnTopFollowsItsAlbum() async throws {
+        let pages = Self.pages(0..<60)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages)
+        ) { run in
+            let columns = run.recording.cardRows()[0].count
+            let open = pages[0].album
+            try await AlbumDetailInteractionTests.openOnTop(
+                open.title,
+                past: 20,
+                in: run
+            )
+            let detail = try #require(run.recording.passes().last?.detail)
+            let albums = try #require(run.handle.albumArea)
+
+            var moved = pages.map(\.appearance)
+            let album = moved.remove(at: 0)
+            // Into the middle of the list, so that the grid can scroll the
+            // detail to where it stood.
+            moved.insert(album, at: 5 * columns)
+            albums.changeList(rows: moved)
+            try await run.settled("every read of the write to answer")
+
+            #expect(run.recording.passes().last?.detail == detail)
+            #expect(run.showsDetail(of: open.id))
+            #expect(try run.lists("\(open.title) Track 1"))
+        }
+    }
+
+    @Test(
+        "An album added near the start leaves the last album's detail where it stands",
+        arguments: First.allCases
+    )
+    func theLastAlbumsDetailStays(first: First) async throws {
+        let pages = Self.pages(0..<30)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages)
+        ) { run in
+            let columns = run.recording.cardRows()[0].count
+            // A full row and the last album, which an added one moves along
+            // the second row.
+            let rows = pages.prefix(columns + 1).map(\.appearance)
+            let albums = try #require(run.handle.albumArea)
+            albums.changeList(rows: rows)
+            try await run.settled("the grid to show the shorter list")
+            let last = try #require(rows.last).album.title
+            _ = try await run.click(card: last, then: .open)
+            // The first album stays on top from here.
+            try await run.scroll(by: 10)
+            let before = try #require(run.recording.passes().last)
+            let detail = try #require(before.detail)
+
+            var added = rows
+            added.insert(Self.added, at: 1)
+            albums.changeList(rows: added)
+            try await run.handOn(read: first.rawValue)
+            try await run.settled("every read of the write to answer")
+
+            for pass in run.recording.passes() where pass.time > before.time {
+                #expect(pass.detail == detail)
+            }
+            try expectDetail(under: last, in: run)
+        }
+    }
+
+    @Test(
+        "A detail that core stops placing goes, and the grid keeps its card where it stood"
+    )
+    func aDetailThatCantBePlacedLeavesTheGridOnItsCard() async throws {
+        let pages = Self.pages(0..<60)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: Self.handle(pages)
+        ) { run in
+            let rows = run.recording.cardRows()
+            try #require(rows.count >= 2, "\(rows.count) rows of cards")
+            let rowPitch = rows[1][0].frame.minY - rows[0][0].frame.minY
+            let columns = rows[0].count
+            // The first card of the fourth row.
+            let open = pages[3 * columns].album
+            try await run.scroll(by: 2 * rowPitch)
+            _ = try await run.click(card: open.title, then: .open)
+            let opened = try #require(run.recording.passes().last)
+            let card = try run.slot(of: open.title, in: opened)
+            let gap = try #require(opened.detail).minY - card.maxY
+            try await run.scroll(
+                by: try #require(opened.detail).minY - opened.visible.minY + 20
+            )
+            let detail = try #require(run.recording.passes().last?.detail)
+            // Where the card stands above the view, under which the detail is.
+            let above = detail.minY - gap - card.height
+
+            // Another album opens from elsewhere, and its page has yet to
+            // read.
+            run.app.line.hold(read: "AlbumHeadSubscription")
+            run.target.uiStore.selectAlbum(pages[1].album.id)
+            try await run.settled("core to be asked for the album")
+            #expect(run.recording.passes().last?.detail == detail)
+
+            let albums = try #require(run.handle.albumArea)
+            albums.failPlaces(
+                of: open.id,
+                BridgeError.Diagnostic(category: .database, detail: "locked")
+            )
+            try await run.settled("the unplaced detail to go") {
+                run.recording.passes().last?.detail == nil
+            }
+            // Fewer, wider columns, which bring the card into view from where
+            // it stands.
+            let frame = run.window.frame
+            run.window.setFrame(
+                CGRect(
+                    x: frame.minX,
+                    y: frame.minY,
+                    width: frame.width - 300,
+                    height: frame.height
+                ),
+                display: true
+            )
+            try await run.settled("the columns to change and come to rest") {
+                run.recording.cardRows().first?.count != columns
+                    && run.recording.passes().last?.motion == false
+            }
+            let kept = try run.slot(
+                of: open.title,
+                in: try #require(run.recording.passes().last)
+            )
+            #expect(abs(kept.minY - above) <= 1, "\(kept.minY), not \(above)")
+
+            try await run.handOn(read: "AlbumHeadSubscription")
+            try await run.settled("the next album's page to read")
+            let now = try run.slot(
+                of: open.title,
+                in: try #require(run.recording.passes().last)
+            )
+            #expect(now.minY == kept.minY)
+        }
+    }
+
+    /// The groups of artists A, B and C, in that order down the list, with
+    /// `counts` albums each.
+    private nonisolated static func artistSections(_ counts: [Int])
+        -> [BridgeLibraryBrowseSection]
+    {
+        var first = 0
+        return zip(["A", "B", "C"], counts)
+            .map { artist, count in
+                defer { first += count }
+                return .fixture(
+                    "artist-\(artist.lowercased())",
+                    title: "Artist \(artist)",
+                    firstPosition: UInt64(first),
+                    albumCount: UInt64(count)
+                )
+            }
     }
 }

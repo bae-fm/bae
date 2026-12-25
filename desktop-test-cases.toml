@@ -2306,6 +2306,15 @@ reason = "These check how the Mac's shots render AppKit windows on a display of 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::aScreenReaderOpensAndClosesACardWithCommandDown",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_screen_reader_opens_and_closes_a_card_with_ctrl_down",
+]
+reason = "The Mac's key that picks a card is Command, and the GPUI app's is Ctrl."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumCardInteractionTests.swift::commandClickPicksACard",
 ]
 gpui = [
@@ -2355,6 +2364,15 @@ gpui = [
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_open_album_moves_to_another_artists_group::as_the_rows_answer_first",
 ]
 reason = "The GPUI app checks the detail and the card shown open in two files."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests/AlbumDetailInteractionTests.swift::anOpenDetailIsReadAfterItsCardsRow",
+]
+gpui = [
+    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::an_open_detail_is_read_and_tabbed_to_after_its_cards_row",
+]
+reason = "A card of the Mac grid takes no keyboard focus, and the spec states Tab's order through the grid for Windows and Linux."
 
 [[pair]]
 mac = [
@@ -4962,26 +4980,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::a_stopped_restore_finishes_from_the_menu",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::an_open_of_a_stopped_reset_finishes_it",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_reset_tests.rs::cancel_leaves_the_reset_screen",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_press_opens_the_album_and_ends_the_picks",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::a_screen_reader_opens_and_closes_a_card_with_ctrl_down",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::an_album_of_two_artists_shows_open_on_one_card",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::an_album_opened_elsewhere_ends_the_picks",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::regrouping_with_an_album_open_scrolls_once",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::the_detail_stays_under_its_card_until_the_other_is_placed",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::the_open_card_closes_after_grouping",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_card_interaction_tests.rs::the_other_card_stays_closed_while_the_open_one_is_out_of_view",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_moves_with_its_rows::after_a_failed_read_answers",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_moves_with_its_rows::as_the_place_answers_first",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_moves_with_its_rows::as_the_rows_answer_first",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_on_top_follows_its_album",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_on_top_stays_there_as_the_columns_change::far_past_its_top",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_on_top_stays_there_as_the_columns_change::just_past_its_top",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_takes_its_row_once_it_has_read_its_album",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::a_detail_that_cant_be_placed_leaves_the_grid_on_its_card",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::an_open_detail_is_read_and_tabbed_to_after_its_cards_row",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_detail_open_before_stays_until_the_next_has_read",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_last_albums_detail_stays::as_its_place_answers_first",
-    "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_detail_interaction_tests.rs::the_last_albums_detail_stays::as_the_rows_answer_first",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_new_column_count_drawn_with_a_new_order_gives_no_place_back",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_stopped_short_tests.rs::a_width_change_before_a_new_order_gives_no_place_back",

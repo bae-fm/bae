@@ -71,6 +71,18 @@
             }
         }
 
+        /// Each open read of where a card of `albumId` is owes the failure
+        /// `error`.
+        public func failPlaces(of albumId: String, _ error: BridgeError) {
+            guard let listChange else {
+                preconditionFailure("The test supplied no list change.")
+            }
+            for (request, read) in listChange.placeReads.all
+            where request.albumId == albumId {
+                read.changed(to: .failure(error))
+            }
+        }
+
         /// Every open list, count and place read runs again and owes its
         /// answer, as a live query does after a write: a read that failed
         /// answers.
