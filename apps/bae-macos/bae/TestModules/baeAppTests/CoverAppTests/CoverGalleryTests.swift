@@ -160,9 +160,6 @@ struct CoverGalleryTests {
             [HostedCoverSheet.file("front.png", isCover: true)],
             holding: ["refreshReleaseCovers"]
         ) { sheet in
-            sheet.core.seedReleaseCoverRefreshFailure(
-                .Diagnostic(category: .network, detail: "offline")
-            )
             try await sheet.component.interact(
                 .coverSheet(.closeDuringLookup),
                 callNames: []
@@ -171,7 +168,11 @@ struct CoverGalleryTests {
             }
             #expect(try !sheet.shows("Change cover"))
 
-            #expect(sheet.answers.handOnHeld(call: "refreshReleaseCovers"))
+            #expect(
+                !sheet.answers.waitingCalls.contains {
+                    $0.name == "refreshReleaseCovers"
+                }
+            )
             try await sheet.component.settle()
             #expect(try !sheet.shows("Change cover"))
             #expect(sheet.uiStore.lastError == nil)

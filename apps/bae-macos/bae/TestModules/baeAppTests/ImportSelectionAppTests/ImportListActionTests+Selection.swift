@@ -376,9 +376,9 @@ extension ImportListActionTests {
                         run.target.uiStore.activeSection == .library
                     }
                     #expect(
-                        run.app.line.handOnHeld(
-                            call: "import.candidateSourceFolders"
-                        )
+                        !run.app.line.waitingCalls.contains {
+                            $0.name == "import.candidateSourceFolders"
+                        }
                     )
                     #expect(
                         run.app.line.handOnHeld(

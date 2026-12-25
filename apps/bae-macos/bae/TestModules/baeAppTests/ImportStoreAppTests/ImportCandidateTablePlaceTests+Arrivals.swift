@@ -313,8 +313,11 @@ extension ImportCandidateTablePlaceTests {
 
             try await Self.wheel(table, by: table.rect(ofRow: 0).height)
             try await list.settled(in: window)
-            try #require(line.handOnHeld(call: "importList.revealCandidate"))
-            try await list.settled(in: window)
+            #expect(
+                !line.waitingCalls.contains {
+                    $0.name == "importList.revealCandidate"
+                }
+            )
 
             #expect(Self.topRow(of: table) == 1)
             #expect(list.slot.place?.position == 1)

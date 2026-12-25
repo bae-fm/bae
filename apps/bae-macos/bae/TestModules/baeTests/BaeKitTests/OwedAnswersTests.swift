@@ -510,6 +510,22 @@ extension OwedAnswersTests {
         #expect(try await task.value == "listed")
     }
 
+    @Test("the app's cancel ends a read, which is no command")
+    func aCancelEndsACancellableRead() async throws {
+        let task = Task { [line] in
+            try await line.cancellableCall("listing", isCommand: false) {
+                "listed"
+            }
+        }
+        try await Wait.until { line.calls.all.count == 1 }
+
+        task.cancel()
+
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(line.waitingCalls.isEmpty)
+        #expect(line.uncountedCalls.all.isEmpty)
+    }
+
     @Test("a command that its task goes on after counts until it ends")
     func aCommandItsTaskGoesOnAfterCountsUntilItEnds() async throws {
         let unanswered = line.unanswered

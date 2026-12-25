@@ -238,8 +238,7 @@ extension ImportSelectionInteractionTests {
             ) {
                 try HostedInput.click(row: 4, in: table)
             }
-            try #require(run.app.line.handOnHeld(call: beside))
-            try await run.settled()
+            #expect(!run.app.line.waitingCalls.contains { $0.name == beside })
             #expect(table.selectedRowIndexes == [4])
             #expect(list.lastSelection(run) == [list.keys[4]])
             #expect(run.calls(beside).count == 1)
@@ -265,8 +264,7 @@ extension ImportSelectionInteractionTests {
             ) {
                 try run.key(.a, modifiers: .command)
             }
-            try #require(run.app.line.handOnHeld(call: beside))
-            try await run.settled()
+            #expect(!run.app.line.waitingCalls.contains { $0.name == beside })
             #expect(list.lastSelection(run) == Set(list.keys))
             #expect(table.selectedRowIndexes.contains(1))
             #expect(run.calls(beside).count == 1)

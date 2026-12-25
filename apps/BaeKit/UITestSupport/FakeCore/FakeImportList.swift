@@ -107,7 +107,7 @@
                 after: BridgeImportListRequest,
                 selected: [Data]
             ) async throws -> BridgeImportListViewChange {
-                try await line.call(
+                try await line.cancellableCall(
                     "importList.viewChange",
                     "\(FakeImportList.recorded(before)), \(FakeImportList.recorded(after)), \(selected.map { $0.base64EncodedString() })"
                 ) {
@@ -126,7 +126,7 @@
                 request: BridgeImportListRequest,
                 candidateKey: Data
             ) async throws -> UInt64? {
-                try await line.call(
+                try await line.cancellableCall(
                     "importList.candidatePosition",
                     "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
                 ) {
@@ -142,7 +142,7 @@
                 request: BridgeImportListRequest,
                 candidateKey: Data
             ) async throws -> BridgeImportListReveal? {
-                try await line.call(
+                try await line.cancellableCall(
                     "importList.revealCandidate",
                     "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
                 ) {
@@ -162,7 +162,7 @@
             public override func firstIdentifyingCandidate(
                 order: BridgeImportListOrder
             ) async throws -> Data? {
-                try await line.call(
+                try await line.cancellableCall(
                     "importList.firstIdentifyingCandidate",
                     "\(order)"
                 ) {
@@ -229,7 +229,7 @@
             public override func keys(request: BridgeImportListRequest)
                 async throws -> [Data]
             {
-                try await line.call(
+                try await line.cancellableCall(
                     "importList.keys",
                     FakeImportList.recorded(request)
                 ) {
@@ -245,8 +245,10 @@
                 let endpoints = [from, to].map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(endpoints.joined(separator: ", "))"
-                return try await line.call("importList.keysBetween", arguments)
-                {
+                return try await line.cancellableCall(
+                    "importList.keysBetween",
+                    arguments
+                ) {
                     try set(rangeKeys, for: "selecting a range")(
                         request,
                         from,
@@ -264,7 +266,7 @@
                 let from = keys.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(from), \(top), \(upward)"
-                return try await line.call(
+                return try await line.cancellableCall(
                     "importList.releaseBeside",
                     arguments
                 ) {
@@ -288,7 +290,7 @@
                 let held = anchor?.base64EncodedString() ?? "no anchor"
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(from), \(held), \(top), \(upward)"
-                return try await line.call(
+                return try await line.cancellableCall(
                     "importList.extendBeside",
                     arguments
                 ) {
@@ -331,7 +333,7 @@
                 let paths = selected.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(paths)"
-                return try await line.write(
+                return try await line.cancellableWrite(
                     "importList.combineSelection",
                     arguments
                 ) {
@@ -348,7 +350,7 @@
                 let paths = selected.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(paths)"
-                return try await line.write(
+                return try await line.cancellableWrite(
                     "importList.separateSelection",
                     arguments
                 ) {
@@ -375,7 +377,7 @@
                 let paths = selected.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(action), \(paths)"
-                return try await line.write(
+                return try await line.cancellableWrite(
                     "importList.runSelectionAction",
                     arguments
                 ) {

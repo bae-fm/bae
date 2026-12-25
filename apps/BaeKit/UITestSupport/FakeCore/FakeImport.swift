@@ -101,9 +101,6 @@
 
             private let pictureBytes: Data?
             private let releaseCoverRefresh = Recorded<String?>(nil)
-            /// How a lookup of a release's catalog pictures fails, when the
-            /// test says it does.
-            public let releaseCoverRefreshFailure = Recorded<BridgeError?>(nil)
 
             public init(line: OwedAnswers, pictureBytes: Data?) {
                 self.line = line
@@ -121,10 +118,10 @@
             public override func refreshReleaseCovers(releaseId: String)
                 async throws
             {
-                try await line.write("refreshReleaseCovers", releaseId) {
-                    if let failure = releaseCoverRefreshFailure.value {
-                        throw failure
-                    }
+                try await line.cancellableWrite(
+                    "refreshReleaseCovers",
+                    releaseId
+                ) {
                     guard releaseCoverRefresh.value == releaseId else {
                         throw line.fail(
                             "The test supplied no cover refresh answer for \(releaseId)."
@@ -154,9 +151,10 @@
                 image: BridgeRemoteImageSet,
                 slot: BridgePictureSlot
             ) async throws -> Data? {
-                try await line.read(
+                try await line.cancellableCall(
                     OwedAnswers.ImageFetch.fetchRemoteImageBytes.rawValue,
-                    Self.remoteImageArguments(image: image, slot: slot)
+                    Self.remoteImageArguments(image: image, slot: slot),
+                    isCommand: false
                 ) {
                     try pictureData(for: image.url)
                 }
@@ -167,9 +165,10 @@
                 slot: BridgePictureSlot,
                 turn: BridgePictureTurnSignal
             ) async throws -> Data {
-                try await line.read(
+                try await line.cancellableCall(
                     OwedAnswers.ImageFetch.picture.rawValue,
-                    "\(source), \(slot), \(turn.turn())"
+                    "\(source), \(slot), \(turn.turn())",
+                    isCommand: false
                 ) {
                     try pictureData(for: String(describing: source))
                 }
@@ -185,7 +184,7 @@
             }
 
             public override func addWatchedFolder(path: Data) async throws {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.addWatchedFolder",
                     path.base64EncodedString()
                 ) {}
@@ -226,7 +225,7 @@
             public override func candidateSourceFolders(key: Data) async throws
                 -> [Data]
             {
-                try await line.call(
+                try await line.cancellableCall(
                     "import.candidateSourceFolders",
                     key.base64EncodedString()
                 ) {
@@ -304,9 +303,10 @@
                 candidateKey: Data,
                 fileId: String
             ) async throws -> String {
-                try await line.read(
+                try await line.cancellableCall(
                     "import.readCandidateDocument",
-                    "\(candidateKey.base64EncodedString()), \(fileId)"
+                    "\(candidateKey.base64EncodedString()), \(fileId)",
+                    isCommand: false
                 ) {
                     guard let text = documents.value[fileId] else {
                         throw line.fail("The test gave no text for \(fileId).")
@@ -383,7 +383,7 @@
             public override func refreshCandidateCovers(candidateKey: Data)
                 async throws
             {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.refreshCandidateCovers",
                     candidateKey.base64EncodedString()
                 ) {
@@ -401,7 +401,7 @@
             public override func identifyAutomatically(candidateKey: Data)
                 async throws
             {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.identifyAutomatically",
                     candidateKey.base64EncodedString()
                 ) {}
@@ -628,7 +628,7 @@
             private func changeFolder(_ action: FolderAction, path: Data)
                 async throws
             {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.\(action.rawValue)",
                     path.base64EncodedString()
                 ) {
@@ -679,7 +679,9 @@
             }
 
             public override func cancelAllIdentification() async throws {
-                try await line.write("import.cancelAllIdentification") {}
+                try await line.cancellableWrite(
+                    "import.cancelAllIdentification"
+                ) {}
             }
 
             public override func cancelAllImports() {
@@ -735,7 +737,7 @@
             public override func retryCandidateSearch(candidateKey: Data)
                 async throws
             {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.retryCandidateSearch",
                     candidateKey.base64EncodedString()
                 ) {}
@@ -744,7 +746,7 @@
             public override func cancelCandidateIdentification(
                 candidateKey: Data
             ) async throws {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.cancelCandidateIdentification",
                     candidateKey.base64EncodedString()
                 ) {
@@ -757,13 +759,16 @@
             public override func autoIdentifyRelease(releaseId: String)
                 async throws
             {
-                try await line.write("import.autoIdentifyRelease", releaseId) {}
+                try await line.cancellableWrite(
+                    "import.autoIdentifyRelease",
+                    releaseId
+                ) {}
             }
 
             public override func endReleaseIdentification(releaseId: String)
                 async throws
             {
-                try await line.write(
+                try await line.cancellableWrite(
                     "import.endReleaseIdentification",
                     releaseId
                 ) {}

@@ -2201,6 +2201,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCallAnswersItsError",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCallIsCountedInTheFakesCount",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCallIsLogged",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCancelEndsACancellableRead",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCancelEndsAWaitingWrite",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCommandCountsBesideAWaitingRead",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/OwedAnswersTests.swift::aCommandCountsWithTheCommandItStarts",
