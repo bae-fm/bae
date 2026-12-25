@@ -15,6 +15,8 @@ struct InvalidCandidateRow: View {
     private var countsBody
 
     let invalid: BridgeInvalidCandidate
+    /// Show the folder in Finder.
+    let onReveal: () -> Void
     /// Read the folders a grouping took in as the releases they are again.
     let onSeparate: () -> Void
 
@@ -39,9 +41,7 @@ struct InvalidCandidateRow: View {
         .contentShape(Rectangle())
         .help(invalid.reason.localizedText)
         .macContextMenu {
-            MacMenuItem("Reveal in Finder") {
-                SystemActions.revealInFinder(folder: invalid.folderPath)
-            }
+            MacMenuItem("Reveal in Finder", action: onReveal)
             // An unreadable combined folder can only be separated from here.
             if invalid.separable {
                 MacMenuItem("Keep as separate releases", action: onSeparate)

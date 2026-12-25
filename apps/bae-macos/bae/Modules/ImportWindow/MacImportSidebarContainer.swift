@@ -199,6 +199,7 @@ extension MacImportSidebarContainer {
             },
             onCombineFolder: onCombineFolder,
             onSeparate: onSeparate,
+            onRevealFolder: { SystemActions.revealInFinder(folder: $0) },
             onShowInLibrary: onShowInLibrary,
             onPerform: onPerform,
             menuOffers: menuOffers(for:)

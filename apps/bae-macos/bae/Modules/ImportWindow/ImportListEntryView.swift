@@ -16,6 +16,8 @@ struct ImportListEntryActions {
     let onCombineFolder: (_ key: BridgeFolderReleaseDecisionKey) -> Void
     /// Read the release at `key` as the folders it is made of.
     let onSeparate: (_ key: Data) -> Void
+    /// Show the folder at `path` in Finder.
+    let onRevealFolder: (_ path: Data) -> Void
     /// Open the release this device imported from a Done row's files.
     let onShowInLibrary: (_ release: BridgeImportedRelease) -> Void
     /// Run one action a row's menu offers, for the row or the selection.
@@ -96,6 +98,7 @@ struct ImportListEntryView: View {
         case .invalid(_, let invalid):
             InvalidCandidateRow(
                 invalid: invalid,
+                onReveal: { actions.onRevealFolder(invalid.folderPath) },
                 onSeparate: { actions.onSeparate(invalid.candidateKey) }
             )
         }

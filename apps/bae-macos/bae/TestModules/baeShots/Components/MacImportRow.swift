@@ -244,6 +244,7 @@ extension ShotScene {
                 onSetGroupExpanded: { _, _ in },
                 onCombineFolder: { _ in },
                 onSeparate: { _ in },
+                onRevealFolder: { _ in },
                 onShowInLibrary: { _ in },
                 onPerform: { _ in },
                 menuOffers: { _ in .empty }
