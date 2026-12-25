@@ -44,15 +44,11 @@ struct AutocompleteTextField: View, @MainActor Equatable {
     private var isEnabled
 
     var body: some View {
-        // A hidden Text of the placeholder's font gives the box its height
+        // A hidden line of the placeholder's type gives the box its height
         // and the field the whole width it is offered; the editor fills the
         // box, so its text sits inside the chrome's padding, as in every
         // boxed field.
-        Text(verbatim: " ")
-            .font(Font(ThemeText.body.nsFont))
-            .lineLimit(1)
-            .hidden()
-            .frame(maxWidth: .infinity, alignment: .leading)
+        ThemeText.body.hiddenLine
             .modifier(FieldChrome(focused: focused, style: .boxed))
             .overlay {
                 InlineCompletionTextFieldNS(
