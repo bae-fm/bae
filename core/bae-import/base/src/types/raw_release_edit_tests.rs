@@ -311,6 +311,9 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
     ]));
     let renamed = || TrackChange::Title("Renamed".to_string());
     assert!(form.change_track("track-0", renamed()));
+    let artists_before_the_add = form.tracks[0].person_assignments.clone();
+    let guest = crate::Credited::plain(PersonAssignment::named("Guest Artist"));
+    assert!(form.change_track("track-0", TrackChange::Artists(crate::CreditsEdit::Add(guest))));
 
     assert_eq!(form.pressing.year, " 2001 ");
     assert_eq!(
@@ -322,7 +325,17 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         [Some("mb-label"), None]
     );
     assert_eq!(form.tracks[0].title, "Renamed");
-    assert_eq!(form.tracks[0].person_assignments, TrackPersonAssignments::AlbumPeople);
+    assert_eq!(artists_before_the_add, valid_form().tracks[0].person_assignments);
+    let TrackPersonAssignments::Explicit(artists) = &form.tracks[0].person_assignments else {
+        panic!("the track has artists of its own");
+    };
+    assert_eq!(
+        artists.iter().map(|credited| &credited.artist).collect::<Vec<_>>(),
+        [
+            &crate::Credited::plain(PersonAssignment::named("Artist Two")).artist,
+            &crate::Credited::plain(PersonAssignment::named("Guest Artist")).artist,
+        ]
+    );
     assert_eq!(
         form.tracks[0].file,
         Some(AudioFile::Standalone { file_id: "01.flac".to_string() }),
