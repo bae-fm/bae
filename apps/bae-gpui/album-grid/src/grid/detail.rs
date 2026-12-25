@@ -80,6 +80,8 @@ pub(super) struct ShownDetail {
     card: AlbumCard,
     /// Where the rows have that card.
     position: usize,
+    /// The artist in whose group they have it, none when the grid is flat.
+    section_id: Option<String>,
 }
 
 impl ShownDetail {
@@ -93,6 +95,10 @@ impl ShownDetail {
 
     pub(super) fn position(&self) -> usize {
         self.position
+    }
+
+    pub(super) fn section_id(&self) -> Option<&str> {
+        self.section_id.as_deref()
     }
 
     pub(super) fn scope(&self) -> &FocusHandle {
@@ -342,19 +348,22 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 _ => None,
             })
         };
+        // The artist of the group that the list's latest window has a row in.
+        let section_at = |position: usize| {
+            self.stores.list.read(cx).window_section_at(position).map(str::to_owned)
+        };
         if !self.waiting && open_shows {
             if let Some(position) = position_of(&card) {
-                return Some(ShownDetail { detail, card, position });
+                let section_id = section_at(position);
+                return Some(ShownDetail { detail, card, position, section_id });
             }
         }
-        let position = self.shown.as_ref().and_then(|shown| {
-            if self.waiting {
-                Some(shown.position)
-            } else {
-                position_of(&shown.card)
-            }
-        });
+        if self.waiting {
+            return self.shown.take();
+        }
+        let position = position_of(&self.shown.as_ref()?.card)?;
+        let section_id = section_at(position);
         let shown = self.shown.take()?;
-        Some(ShownDetail { position: position?, ..shown })
+        Some(ShownDetail { position, section_id, ..shown })
     }
 }

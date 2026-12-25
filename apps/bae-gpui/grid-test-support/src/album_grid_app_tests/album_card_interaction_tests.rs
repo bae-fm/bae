@@ -191,6 +191,34 @@ async fn an_album_of_two_artists_shows_open_on_one_card(_cx: &mut TestAppContext
     fixture.finish();
 }
 
+/// Core has yet to place the album's other card as the person presses it. The list's window
+/// marks the card's row before that, which moves the detail and the card shown open together.
+#[gpui::test]
+async fn the_detail_stays_under_its_card_until_the_other_is_placed(_cx: &mut TestAppContext) {
+    let mut fixture = grouped_by_artist(shared_by_two_artists()).await;
+    fixture.within(opening_budget("Press a card"), |fixture| {
+        fixture.click(ALBUM_1_BY_ARTIST_1);
+    });
+    let under_first = fixture.bounds("album-detail").expect("a detail shows");
+    // Turning the screen reader on draws the window, before the press's budget counts.
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_1]);
+    fixture.within(opening_budget("Press the album's other card"), |fixture| {
+        fixture.window.click(ALBUM_1_BY_ARTIST_2);
+        assert_eq!(fixture.bounds("album-detail"), Some(under_first));
+        fixture.assert_drew_open(&[ALBUM_1_BY_ARTIST_1]);
+        while fixture.line.hand_on("subscribe_list_view") {
+            fixture.window.visual.run_until_parked();
+        }
+        fixture.assert_drew_open(&[ALBUM_1_BY_ARTIST_2]);
+        fixture.settle();
+    });
+    let card = fixture.bounds(ALBUM_1_BY_ARTIST_2).expect("the other card is in view");
+    let under_second = fixture.bounds("album-detail").expect("a detail shows");
+    assert!(under_second.top() > under_first.top());
+    assert!(under_second.top() >= card.bottom());
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn the_open_card_follows_its_album_to_another_artist(_cx: &mut TestAppContext) {
     let mut fixture = grouped_by_artist(Albums::grouped(&[2, 1])).await;

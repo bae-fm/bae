@@ -12,7 +12,15 @@ impl GridFixture {
     /// Check that the window shows the cards `ids` as open and no other,
     /// which a screen reader reads.
     pub(crate) fn assert_shows_open(&mut self, ids: &[&'static str]) {
-        let open = self.cards_shown("expanded", "/element_id");
+        self.window.activate_accessibility();
+        self.settle();
+        self.assert_drew_open(ids);
+    }
+
+    /// [`Self::assert_shows_open`] of what the window drew last, handing on none of the answers
+    /// the fake owes. A screen reader has to be on since before that draw.
+    pub(crate) fn assert_drew_open(&mut self, ids: &[&'static str]) {
+        let open = self.cards_flagged("expanded", "/element_id");
         let wanted: Vec<_> =
             ids.iter().map(|id| format!("{:?}", gpui::ElementId::from(*id))).collect();
         assert_eq!(open, wanted);
@@ -105,6 +113,11 @@ impl GridFixture {
     fn cards_shown(&mut self, flag: &str, text: &str) -> Vec<String> {
         self.window.activate_accessibility();
         self.settle();
+        self.cards_flagged(flag, text)
+    }
+
+    /// [`Self::cards_shown`] in the window's last draw.
+    fn cards_flagged(&mut self, flag: &str, text: &str) -> Vec<String> {
         let tree = self.window.tree();
         let mut texts: Vec<_> = tree["nodes"]
             .as_object()

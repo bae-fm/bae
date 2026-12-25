@@ -77,7 +77,7 @@ pub(super) struct Frame {
     /// Whether the side pane was open beside these rows.
     pub side_pane_open: bool,
     pub cards: BTreeMap<usize, (AlbumCard, BridgeAlbumAppearance)>,
-    /// The artist whose group core places the open album's card in, when the
+    /// The artist in whose group the open album's card shows as open, when the
     /// grid groups by artist.
     pub open_section: Option<String>,
 }
@@ -219,6 +219,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.places.read(cx).answer(&self.open_request(order)?)?.as_ref().ok()?.as_ref()
     }
 
+    /// The group whose card of the open album shows as open: the one the album's drawn detail
+    /// stands in, or until the grid draws that detail, the one core places the card in.
+    fn open_section<'a>(&'a self, order: &AlbumOrder, cx: &'a gpui::App) -> Option<&'a str> {
+        let drawn =
+            self.shown.as_ref().filter(|shown| self.album.as_deref() == Some(shown.album_id()));
+        match drawn {
+            Some(drawn) => drawn.section_id(),
+            None => self.open_place(order, cx)?.section_id.as_deref(),
+        }
+    }
+
     /// The read of where the card under the drawn detail is in `order`.
     fn detail_request(&self, order: &AlbumOrder) -> Option<AlbumPlaceRequest> {
         Some(Self::place_request(order, self.shown.as_ref()?.card().clone()))
@@ -268,8 +279,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         }
         let Some(frame) = &self.frame else { return false };
         let order = &frame.listed.order;
-        let place = self.open_place(order, cx);
-        if frame.open_section.as_ref() != place.and_then(|place| place.section_id.as_ref()) {
+        if frame.open_section.as_deref() != self.open_section(order, cx) {
             return true;
         }
         // Another detail may show, or the drawn one moves.
@@ -485,9 +495,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if !self.waiting {
             self.follow_reveal(&order, &details, keeps_scroll, cx);
         }
-        let open_section = self.open_place(&order, cx).and_then(|place| place.section_id.clone());
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
         self.settle(height, detail.as_ref());
+        let open_section = self.open_section(&order, cx).map(str::to_owned);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.open_section = open_section;
         frame.side_pane_open = self.stores.side_pane.is_open();
