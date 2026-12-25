@@ -355,7 +355,7 @@ extension MacSettingsPeople {
             if let me = selfPerson {
                 PageLinkRow(
                     title: "Devices",
-                    value: deviceCount(me.membership),
+                    value: me.membership.deviceCountText,
                     action: { subpage = .devices }
                 )
             }
@@ -381,7 +381,7 @@ extension MacSettingsPeople {
                     title: displayName(person),
                     avatar: person.profile.map { Avatar(profile: $0, size: 28) }
                         ?? Avatar(initials: "", size: 28),
-                    value: roleAndDevices(member),
+                    value: member.roleAndDevicesText,
                     opens: store.selfIsAdmin,
                     action: { subpage = .person(memberId: member.id) }
                 )
@@ -423,19 +423,6 @@ extension MacSettingsPeople {
 
     private var others: [BridgeLibraryMember] {
         store.people?.others ?? []
-    }
-
-    private func deviceCount(_ member: BridgeMember) -> String {
-        // An Int makes the key "%lld devices", as the string catalog has it.
-        String(
-            localized: "\(Int(member.activeDeviceCount)) devices",
-            comment: "How many devices a person has in the library"
-        )
-    }
-
-    /// "Member · 1 device": a person's role and how many devices they have.
-    private func roleAndDevices(_ member: BridgeMember) -> String {
-        FactList.joined([member.role.label, deviceCount(member)])
     }
 
     // MARK: - A person

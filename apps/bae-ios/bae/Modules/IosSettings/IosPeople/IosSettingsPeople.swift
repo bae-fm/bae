@@ -159,7 +159,7 @@ private struct YouSection: View {
                 if let own {
                     IosRow(
                         Text("Devices"),
-                        value: Text("\(Int(own.membership.activeDeviceCount)) devices"),
+                        value: Text(verbatim: own.membership.deviceCountText),
                         press: .opens { open(.devices(adding: false)) }
                     )
                 }
@@ -224,12 +224,7 @@ private struct PeopleSection: View {
         let profile = person.profile
         return IosRow(
             profile.map { Text(verbatim: $0.name) } ?? Text("No name yet"),
-            subtitle: Text(
-                verbatim: FactList.joined([
-                    member.role.label,
-                    String(localized: "\(Int(member.activeDeviceCount)) devices"),
-                ])
-            ),
+            subtitle: Text(verbatim: member.roleAndDevicesText),
             lead: .avatar(
                 initials: profile?.initials ?? "",
                 picture: profile?.avatarVersion.map { (profile?.id ?? "", $0) }

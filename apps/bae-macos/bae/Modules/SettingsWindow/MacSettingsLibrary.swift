@@ -231,13 +231,8 @@ private struct PeopleAndDevicesValue: View {
     var body: some View {
         Group {
             if let people = membership.people {
-                Text(
-                    verbatim: FactList.joined([
-                        String(localized: "\(Int(people.members)) people"),
-                        String(localized: "\(Int(people.devices)) devices"),
-                    ])
-                )
-                .macRowValue()
+                Text(verbatim: people.countsText)
+                    .macRowValue()
             }
         }
         .countsLayout(countsBody)

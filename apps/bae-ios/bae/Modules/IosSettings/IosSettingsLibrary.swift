@@ -156,12 +156,7 @@ struct IosSettingsLibrary: View {
     /// "2 people · 3 devices", once the people have been read.
     private var peopleAndDevices: Text? {
         guard let people = membership.people else { return nil }
-        return Text(
-            verbatim: FactList.joined([
-                String(localized: "\(Int(people.members)) people"),
-                String(localized: "\(Int(people.devices)) devices"),
-            ])
-        )
+        return Text(verbatim: people.countsText)
     }
 
     @ViewBuilder

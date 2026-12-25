@@ -43,6 +43,7 @@ bae_swift_test_library(
         "MacMenuTests.swift",
         "MacNoticeHeightTests.swift",
         "MediaControlServiceTests.swift",
+        "MemberCountTextTests.swift",
         "MoveToThisMacWordsTests.swift",
         "NoticeSecondaryTextTests.swift",
         "OutboxStoreTests.swift",
