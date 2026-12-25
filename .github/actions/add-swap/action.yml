@@ -4,8 +4,8 @@ description: Give a Linux or Windows runner the memory that a release's link-tim
 runs:
   using: composite
   steps:
-    # Fat LTO optimizes the whole Rust graph in one process (bazel/release.bzl),
-    # which needs more than the runner's 16 GB. macOS adds swap files itself.
+    # Link-time optimization of the whole Rust graph in one process needs more
+    # than the runner's 16 GB (bazel/release.bzl). macOS adds swap files itself.
     - name: Add 32 GB of swap
       if: runner.os == 'Linux'
       shell: bash

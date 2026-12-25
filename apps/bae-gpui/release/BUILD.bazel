@@ -142,6 +142,10 @@ generated_files(
             "@platforms//os:windows": ["//bazel/deps:ffmpeg_dlls"],
             "//conditions:default": ["//bazel/deps:ffmpeg"],
         }) + ["//bazel/deps:libvips"],
+        lto = select({
+            "@platforms//os:linux": "thin",
+            "//conditions:default": "fat",
+        }),
         notices = [
             "//apps/bae-gpui/services:artwork_model_notices",
             "//bazel/deps:bundled_licenses",

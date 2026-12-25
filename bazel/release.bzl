@@ -12,11 +12,15 @@ Each setting, and why the release has it:
 - Fat LTO: rustc merges the Rust graph into one unit and optimizes it as a
   whole, which inlines across crates and drops the code that no exported
   function reaches. The Rust code is most of each app. The merged graph needs
-  more memory than GitHub's runners have, so the Linux, Android and Windows jobs
-  add swap (.github/actions/add-swap), and macOS adds its own.
-- Thin LTO for the Mac app: rustc optimizes each crate apart and inlines across
-  them from summaries. With fat LTO, GitHub's Mac runner took more than five
-  hours to build bae, and it stopped baeium at its limit of six hours for a job.
+  more memory than GitHub's runners have, so the Android and Windows jobs add
+  swap (.github/actions/add-swap), and macOS adds its own.
+- Thin LTO for the Mac and Linux apps: rustc optimizes each crate apart and
+  inlines across them from summaries. With fat LTO, GitHub's Mac runner took more
+  than five hours to build bae, and it stopped baeium at its limit of six hours
+  for a job. On Linux, fat LTO of baeium took 14 GB of the runner's 16 GB and
+  23 GB of swap for more than an hour, and GitHub lost runners that ran it. Thin
+  LTO takes 14 GB and 4 GB of swap for 15 minutes, so the Linux job adds swap
+  too.
 - One codegen unit: rustc splits no crate into parts that it optimizes apart.
 - No debug assertions in the third-party crates, which development turns on.
 - Line tables, and the debug info that clang and Swift write in this mode. The

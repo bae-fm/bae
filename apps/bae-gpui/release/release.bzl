@@ -13,7 +13,7 @@ load("//bazel:release.bzl", "RELEASE_INPUTS", "RELEASE_OUTPUTS", "release_settin
 _BRIDGE = "//bazel/config:bridge"
 
 def _release_transition_impl(settings, attr):
-    return release_settings(settings) | {_BRIDGE: attr.config}
+    return release_settings(settings, lto = attr.lto) | {_BRIDGE: attr.config}
 
 _release_transition = transition(
     implementation = _release_transition_impl,
@@ -88,6 +88,11 @@ lacks.""",
             doc = "The archives of the shared libraries that the program loads.",
             cfg = _release_transition,
             mandatory = True,
+        ),
+        "lto": attr.string(
+            doc = "The link-time optimization of the Rust code (//bazel:release.bzl).",
+            mandatory = True,
+            values = ["fat", "thin"],
         ),
         "notices": attr.label_list(
             doc = "The licence notices that each copy of the app carries.",
