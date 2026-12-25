@@ -172,7 +172,18 @@ fn every_state_shows_its_words_color_cause_and_fix() {
 
     let by_pass = |failure, named: Names| dropbox(failed_status(failure, named));
     let replaced = Some(F::ResetDevice(SyncResetCause::Replaced));
-    check(dropbox(needs_reset_state()), W::DeviceNeedsReset, T::Danger, None, replaced);
+    check(
+        dropbox(needs_reset_state()),
+        W::DeviceNeedsReset,
+        T::Danger,
+        Some(C::DeviceReplaced),
+        replaced.clone(),
+    );
+    let id_in_use = coven::SyncState::NeedsReset {
+        reason: coven::ResetReason::DeviceIdInUse,
+        unsent: coven::UnsentWork { writes: 0, files: 0 },
+    };
+    check(dropbox(id_in_use), W::DeviceNeedsReset, T::Danger, Some(C::DeviceReplaced), replaced);
     let member = coven::MemberId(uuid::Uuid::from_u128(7));
     let replaced_by = |by: Option<coven::ReplacingDevice>| {
         dropbox(coven::SyncState::NeedsReset {

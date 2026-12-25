@@ -101,6 +101,14 @@ fn a_full_disk_is_worded_for_the_computer() {
 }
 
 #[test]
+fn a_replaced_computer_is_said_to_be_replaced() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::DeviceReplaced),
+        "Another copy of bae replaced this computer in the library."
+    );
+}
+
+#[test]
 fn unreadable_keys_name_the_system_keyring() {
     assert_eq!(
         computer_line(BridgeSyncCause::DeviceKeysUnreadable),

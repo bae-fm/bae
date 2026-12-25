@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitViews
 import MacComponents
 import MacServices
+import SettingsWindow
 import SwiftUI
 
 /// The screen that offers resetting this device's copy of a library, from
@@ -54,10 +55,7 @@ public struct MacWelcomeReset: View {
             case .openFailed:
                 LoadError.damagedLibraryLine
             case .syncStopped(.replaced):
-                String(
-                    localized:
-                        "Another copy of bae replaced this Mac in the library."
-                )
+                BridgeSyncCause.deviceReplaced.macLine
             case .syncStopped(.dataDamaged):
                 localizedCoreString("core.sync.cause.data_damaged")
             }

@@ -7393,6 +7393,9 @@ storage* where the line names the place the library is kept.
     person: *An admin removed you from the library, so this Mac no longer
     syncs.* / *To reconnect, ask an admin to re-add you.* Both have *Remove
     from this Mac…* (on Android and iOS, *Remove from this device*).
+  - Device needs reset, when another copy of bae replaced this device: *Another
+    copy of bae replaced this device in the library.* (*this Mac* on a Mac,
+    *this computer* on Windows and Linux), with *Reset from cloud…*.
   - Device needs reset, when data in cloud storage is damaged, so that coven
     refuses a change from another device, or an upload or other work of this
     device: *Some of the library’s data in the cloud is damaged and cannot be
@@ -7671,24 +7674,26 @@ storage to load the library from, beside the failure, where the app shows it
 Before bae resets, a warning says
 that bae will discard edits on this device that haven't synced. bae warned
 the person before they chose, so bae shows nothing after; bae doesn't
-present coven's reset notice. When sync
-finds either, the screen says why and offers *Reset from cloud…*
-(on Windows and Linux it is titled "Device needs reset" and says "Another copy
-of bae replaced this computer in the library.", or for damaged data "Some
-of the library’s data in the cloud is damaged and cannot be used."; on a Mac it
-is titled "This device cannot sync." and says "Another copy of bae replaced this
+present coven's reset notice. When sync finds either, the Sync page says why
+on each platform and offers *Reset from cloud…*. On Android and iOS that
+button opens the alert below over the page. On macOS, Windows and Linux it
+opens a screen that says why and offers *Reset from cloud…* again (on Windows
+and Linux it is titled "Device needs reset" and says "Another copy of bae
+replaced this computer in the library.", or for damaged data "Some of the
+library’s data in the cloud is damaged and cannot be used."; on a Mac it is
+titled "This device cannot sync." and says "Another copy of bae replaced this
 Mac in the library.", or the same line for damaged data). On a Mac, Windows
-and Linux, the screen that a failed open's *Reset from cloud…* opens is titled
-"Could not open" and says "Something is wrong with this library’s data." Either
-way, *Reset from cloud…* opens an
-alert (a dialog on Android, a confirmation dialog on iOS), titled "Reset from cloud?", which gives the
-warning, with *Reset* and *Cancel*. Leaving the
-screen without resetting, by *Cancel* on a Mac, Back on Android or a swipe
-from the screen's leading edge on iOS, returns to
-the open library, to the Mac's library list, or on a phone with no library
-open, to onboarding. A reset that fails returns to that screen saying
-"Could not reset from cloud", with *Retry* when its category offers one (§9.6),
-which resets again without the warning the person already accepted. A reset
+and Linux, the screen that a failed open's *Reset from cloud…* opens is
+titled "Could not open" and says "Something is wrong with this library’s
+data." Either way, *Reset from cloud…* opens an alert (a dialog on Android, a
+confirmation dialog on iOS), titled "Reset from cloud?", which gives the
+warning, with *Reset* and *Cancel*. Leaving the screen without resetting, by
+*Cancel* on a Mac, Back on Android or a swipe from the screen's leading edge
+on iOS, returns to the open library, to the Mac's library list, or on a phone
+with no library open, to onboarding. A reset that fails shows the reset
+screen, saying "Could not reset from cloud", with *Retry* when its category
+offers one (§9.6), which resets again without the warning the person already
+accepted. A reset
 that fails because Dropbox or OneDrive refused the saved sign-in instead says
 that the device is signed out of that provider, such as "Signed out of
 Dropbox", and offers *Sign in again…*: it opens the provider's sign-in, then

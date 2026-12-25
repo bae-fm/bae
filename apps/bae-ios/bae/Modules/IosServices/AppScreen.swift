@@ -58,7 +58,7 @@ public enum Recovery {
     /// damaged and the library has storage, or because sync found another
     /// installation in this iPhone's place. Resetting loads the library from
     /// storage again under a new device id. The failure is why the open or
-    /// the last reset failed; none when sync found another installation.
+    /// the last reset failed; none when a reset failed with nothing to show.
     case resetOffered(libraryId: String, ScreenFailure?)
     /// Another of the person's devices made a new restore code, which
     /// replaced their keys, so this copy can't sync. The library is closed,

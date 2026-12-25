@@ -73,6 +73,18 @@ final class SettingsComponentTests: HostedTestCase {
         )
     }
 
+    /// The reset's question says what the reset costs, so the page's line is
+    /// where an iPhone says why sync stopped.
+    @MainActor
+    func testAReplacedDeviceSaysWhyItNeedsAReset() {
+        var shown = BridgeSyncShown.fixtureOffline
+        shown.cause = .deviceReplaced
+        XCTAssertEqual(
+            shown.iosCauseLine,
+            "Another copy of bae replaced this device in the library."
+        )
+    }
+
     @MainActor
     func testMoreMenuFitsTheRowsMinimumHeight() async throws {
         var rowHeight: CGFloat?

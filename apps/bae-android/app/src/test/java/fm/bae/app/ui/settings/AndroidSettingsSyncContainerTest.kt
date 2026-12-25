@@ -40,6 +40,7 @@ import uniffi.bae_bridge_shared.BridgeMessage
 import uniffi.bae_bridge_shared.BridgeMessageArg
 import uniffi.bae_bridge_shared.BridgeSyncCause
 import uniffi.bae_bridge_shared.BridgeSyncFix
+import uniffi.bae_bridge_shared.BridgeSyncResetCause
 import uniffi.bae_bridge_shared.BridgeSyncShown
 import uniffi.bae_bridge_shared.BridgeSyncTone
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
@@ -173,6 +174,24 @@ class AndroidSettingsSyncContainerTest {
         compose
             .onNodeWithText("Your changes stay on this device until you sign in to Dropbox again.")
             .assertExists()
+    }
+
+    /** A device that another copy of bae replaced says so beside the reset. */
+    @Test
+    fun aReplacedDeviceSaysWhyItNeedsAReset() {
+        val replaced =
+            BridgeSyncShown(
+                statusKey = "core.sync.status.device_needs_reset",
+                shortStatusKey = "core.sync.status.device_needs_reset",
+                tone = BridgeSyncTone.DANGER,
+                cause = BridgeSyncCause.DeviceReplaced,
+                fix = BridgeSyncFix.ResetDevice(BridgeSyncResetCause.REPLACED),
+                lastSynced = null,
+            )
+        compose.setContent { TestTheme { AndroidSyncStatus(line = SyncLine.Read(replaced), onFix = {}) } }
+
+        compose.onNodeWithText("Another copy of bae replaced this device in the library.").assertExists()
+        compose.onNodeWithText("Reset from cloud…").assertExists()
     }
 
     /** The provider's wait says who asked bae to slow down, and the line under it counts down to when sync resumes. */

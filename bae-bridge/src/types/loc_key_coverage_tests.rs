@@ -805,6 +805,7 @@ fn device_causes_are_the_platforms_to_word() {
         BridgeSyncCause::from_core(C::BaeProblemOnDevice),
         BridgeSyncCause::BaeProblemOnDevice
     );
+    assert_eq!(BridgeSyncCause::from_core(C::DeviceReplaced), BridgeSyncCause::DeviceReplaced);
     assert_eq!(
         BridgeSyncCause::from_core(C::EnterNewRestoreCode { device: None }),
         BridgeSyncCause::EnterNewRestoreCode { made_on: None }

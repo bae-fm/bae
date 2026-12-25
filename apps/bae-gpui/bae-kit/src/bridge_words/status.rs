@@ -102,6 +102,9 @@ impl SyncWords for BridgeSyncShown {
             BridgeSyncCause::DeviceDiskFull => {
                 text!(strings, Core, "ui.gpui.sync.cause.disk_full")
             }
+            BridgeSyncCause::DeviceReplaced => {
+                text!(strings, Core, "ui.gpui.sync.replaced_computer")
+            }
             BridgeSyncCause::DeviceKeysUnreadable => {
                 text!(strings, Core, "ui.gpui.sync.cause.keyring_locked")
             }

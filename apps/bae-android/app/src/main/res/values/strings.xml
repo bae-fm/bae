@@ -556,6 +556,7 @@
     <string name="sync_fix_sign_in">Sign in to %1$s</string>
     <string name="sync_fix_remove">Remove from this device</string>
     <string name="sync_cause_disk_full">This device is out of space. Free some up and bae will try again.</string>
+    <string name="sync_cause_device_replaced">Another copy of bae replaced this device in the library.</string>
     <string name="sync_cause_keys_unreadable">bae could not read its saved keys on this device.</string>
     <string name="sync_cause_bae_problem">bae ran into a problem on this device. If it does not clear, restart bae.</string>
     <string name="sync_cause_enter_new_restore_code">Enter the new restore code to restore the library on this device. The restore discards any changes this device has not sent.</string>

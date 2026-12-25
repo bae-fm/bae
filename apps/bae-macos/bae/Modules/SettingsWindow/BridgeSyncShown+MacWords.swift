@@ -23,6 +23,13 @@ extension BridgeSyncCause {
                 comment:
                     "Sync failed: the Mac's disk is full; bae retries once there is room."
             )
+        case .deviceReplaced:
+            String(
+                localized:
+                    "Another copy of bae replaced this Mac in the library.",
+                comment:
+                    "Sync page and reset screen, after another copy of bae took this Mac's place in the library."
+            )
         case .deviceKeysUnreadable:
             String(
                 localized: "The keychain is locked. Unlock it to keep syncing.",

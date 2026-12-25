@@ -75,6 +75,9 @@ pub enum SyncCauseLine {
     /// A file this device uploads is missing or changed since import; it
     /// stays in the way until it is back as it was.
     FileMissingOrChanged,
+    /// Another copy of bae replaced this device in the library, or uses its
+    /// device id.
+    DeviceReplaced,
     /// The disk on this device is full.
     DeviceDiskFull,
     /// The operating system refused bae a file it needs.
@@ -245,6 +248,7 @@ impl SyncStatusSnapshot {
                 reason: ResetReason::Replaced | ResetReason::DeviceIdInUse,
                 ..
             } => SyncShown::new(W::DeviceNeedsReset, T::Danger)
+                .because(SyncCauseLine::DeviceReplaced)
                 .fixed_by(SyncFix::ResetDevice(SyncResetCause::Replaced)),
             // A retry reads the same damaged bytes, so only a reset gets
             // past them.

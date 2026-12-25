@@ -12,9 +12,10 @@ pub enum BridgeSyncTone {
 /// Why a sync state is what it is. Most causes are a catalog message, whose
 /// arguments are the message's own; a cause that names a moment sync waits
 /// for also carries a countdown to it, the line under the message. The causes
-/// that name the device (its disk, its saved keys, its library, its restore
-/// from a new restore code, the changes it keeps) are worded by each platform
-/// in its own terms ("this Mac" and the keychain, "this device").
+/// that name the device (its disk, its saved keys, its library, its
+/// replacement, its restore from a new restore code, the changes it keeps) are
+/// worded by each platform in its own terms ("this Mac" and the keychain, "this
+/// device").
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSyncCause {
     Message {
@@ -27,6 +28,9 @@ pub enum BridgeSyncCause {
     DeviceKeysUnreadable,
     /// bae ran into a problem on this device that it retries by itself.
     BaeProblemOnDevice,
+    /// Another copy of bae replaced this device in the library, or uses its
+    /// device id.
+    DeviceReplaced,
     /// Another of the person's devices made a new restore code: entering it
     /// restores the library on this device, and the restore discards what
     /// this device has not sent.
@@ -156,6 +160,7 @@ impl BridgeSyncCause {
             C::FreeStorageSpace => plain("core.sync.cause.free_space"),
             C::FileMissingOrChanged => plain("core.sync.cause.file_changed"),
             C::DeviceDiskFull => return Self::DeviceDiskFull,
+            C::DeviceReplaced => return Self::DeviceReplaced,
             C::DeviceDiskDenied => plain("core.sync.cause.disk_denied"),
             C::DeviceKeysUnreadable => return Self::DeviceKeysUnreadable,
             C::BaeProblemOnDevice => return Self::BaeProblemOnDevice,

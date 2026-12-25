@@ -22,6 +22,12 @@ extension BridgeSyncCause {
                 comment:
                     "Sync failed: this iPhone's storage is full; bae retries once there is room."
             )
+        case .deviceReplaced:
+            String(
+                localized: "Another copy of bae replaced this device in the library.",
+                comment:
+                    "Sync page, after another copy of bae took this iPhone's place in the library."
+            )
         case .deviceKeysUnreadable:
             String(
                 localized: "bae could not read its saved keys on this device.",

@@ -175,7 +175,7 @@
       }
     },
     "Another copy of bae replaced this Mac in the library." : {
-      "comment" : "Reset screen, opened from the Sync page after another copy of bae took this Mac's place in the library",
+      "comment" : "Sync page and reset screen, after another copy of bae took this Mac's place in the library.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {

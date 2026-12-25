@@ -94,6 +94,10 @@ struct SyncStatusStoreTests {
                 == "There is no space left on this Mac. Free some space and bae will try again."
         )
         #expect(
+            BridgeSyncCause.deviceReplaced.macLine
+                == "Another copy of bae replaced this Mac in the library."
+        )
+        #expect(
             BridgeSyncCause.deviceKeysUnreadable.macLine
                 == "The keychain is locked. Unlock it to keep syncing."
         )

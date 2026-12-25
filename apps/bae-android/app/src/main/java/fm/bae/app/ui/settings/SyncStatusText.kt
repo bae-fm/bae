@@ -32,6 +32,10 @@ internal fun syncCauseText(
             context.getString(R.string.sync_cause_disk_full)
         }
 
+        BridgeSyncCause.DeviceReplaced -> {
+            context.getString(R.string.sync_cause_device_replaced)
+        }
+
         BridgeSyncCause.DeviceKeysUnreadable -> {
             context.getString(R.string.sync_cause_keys_unreadable)
         }

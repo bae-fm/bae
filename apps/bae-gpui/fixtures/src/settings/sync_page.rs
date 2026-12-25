@@ -171,7 +171,12 @@ fn stopped(status_key: &str, fix: BridgeSyncFix) -> FakeBridgeHost {
 /// A library in which another copy of bae replaced this computer.
 pub fn replaced() -> FakeBridgeHost {
     let cause = BridgeSyncResetCause::Replaced;
-    stopped("core.sync.status.device_needs_reset", BridgeSyncFix::ResetDevice { cause })
+    let shown = BridgeSyncShown {
+        cause: Some(BridgeSyncCause::DeviceReplaced),
+        fix: Some(BridgeSyncFix::ResetDevice { cause }),
+        ..sync_shown("core.sync.status.device_needs_reset", BridgeSyncTone::Danger)
+    };
+    stored(Some(s3_location()), Some(s3_key()), shown)
 }
 
 /// A library that damaged data in the cloud stopped.

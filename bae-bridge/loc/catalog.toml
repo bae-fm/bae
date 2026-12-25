@@ -58039,7 +58039,7 @@ nb = "Fjern fra denne datamaskinen…"
 fi = "Poista tältä tietokoneelta…"
 
 [messages."ui.gpui.sync.replaced_computer"]
-comment = "Reset screen on Windows and Linux, opened from the Sync page after another copy of bae took this computer's place in the library."
+comment = "Sync page and reset screen on Windows and Linux, after another copy of bae took this computer's place in the library."
 value = "Another copy of bae replaced this computer in the library."
 
 [messages."ui.gpui.sync.replaced_computer".translations]
