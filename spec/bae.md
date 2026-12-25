@@ -11294,9 +11294,9 @@ are modules of their own:
 Another folder uses a declaration only when the declaration is `public`.
 
 BaeKit, the Swift that the Mac and iPhone apps share, is split the same way:
-one module for each folder of `apps/BaeKit/Sources` but `BaeBridge`, the bridge's
-generated bindings. Each
-folder imports only folders above it in this list:
+one module for each folder of `apps/BaeKit/Sources`. Besides `BaeBridge`, the
+module of the bridge's generated bindings, each folder imports only folders above
+it in this list:
 
 | Folder | Contains |
 |---|---|
