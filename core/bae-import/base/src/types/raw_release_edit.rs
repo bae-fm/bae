@@ -57,8 +57,8 @@ impl RawReleaseEdit {
     }
 
     /// Put one album-level field edit in the form, as a draft takes it
-    /// ([`DraftFieldEdit`]). A refused change of the label or barcode rows
-    /// leaves the form as it was.
+    /// ([`DraftFieldEdit`]). At a refused change of the label or barcode rows,
+    /// the caller drops the form.
     pub fn set_field(
         &mut self,
         edit: DraftFieldEdit,

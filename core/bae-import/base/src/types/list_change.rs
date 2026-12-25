@@ -63,19 +63,15 @@ pub enum BarcodeChange {
 }
 
 impl LabelChange {
-    /// Make `changes` to `rows`, in order, as [`Self::apply`] makes each. A
-    /// refused one leaves `rows` as they were.
+    /// Make `changes` to `rows`, in order, as [`Self::apply`] makes each. At
+    /// a refused one, `rows` keep the changes before it, and the caller drops
+    /// them.
     pub fn apply_all(
         changes: Vec<Self>,
         rows: &mut Vec<RawLabelEdit>,
         new_id: &mut dyn FnMut() -> String,
     ) -> Result<(), PressingRowGone> {
-        let mut changed = rows.clone();
-        for change in changes {
-            change.apply(&mut changed, new_id)?;
-        }
-        *rows = changed;
-        Ok(())
+        changes.into_iter().try_for_each(|change| change.apply(rows, new_id))
     }
 
     /// Make this change to `rows`; `new_id` names an added row.
@@ -113,12 +109,7 @@ impl BarcodeChange {
         rows: &mut Vec<RawBarcodeEdit>,
         new_id: &mut dyn FnMut() -> String,
     ) -> Result<(), PressingRowGone> {
-        let mut changed = rows.clone();
-        for change in changes {
-            change.apply(&mut changed, new_id)?;
-        }
-        *rows = changed;
-        Ok(())
+        changes.into_iter().try_for_each(|change| change.apply(rows, new_id))
     }
 
     /// Make this change to `rows`; `new_id` names an added row.

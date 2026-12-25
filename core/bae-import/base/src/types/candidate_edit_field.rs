@@ -61,8 +61,8 @@ pub enum DraftFieldEdit {
 }
 
 impl DraftFieldEdit {
-    /// Put this edit in the draft; `new_id` names an added row. A refused
-    /// change of the label or barcode rows leaves the draft as it was.
+    /// Put this edit in the draft; `new_id` names an added row. At a refused
+    /// change of the label or barcode rows, the caller drops the draft.
     pub fn apply(
         self,
         draft: &mut CandidateDraft,
