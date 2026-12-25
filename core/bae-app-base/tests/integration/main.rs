@@ -6,7 +6,7 @@
 //! test that changes something process-wide or can take the process down runs
 //! its body in a process of its own (`own_process`). The playback CPU test is
 //! a binary of its own (`tests/test_playback_cpu.rs`): it reads the process's
-//! CPU time and runs in the release profile.
+//! CPU time and runs optimized, on this Mac.
 //!
 //! Run one area with a filter on its module: `builds bazel test
 //! //core/bae-app-base:test_integration --test_arg=test_members::`.

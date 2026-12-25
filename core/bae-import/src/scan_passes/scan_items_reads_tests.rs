@@ -88,16 +88,14 @@ impl crate::file_tag_reader::FileTagReader for PictureTagReader {
 /// What a pass over a watched root of `RELEASES` releases nothing in has
 /// changed costs, each release's tracks embedding a picture of
 /// [`PICTURE_BYTES`]: the time it takes and the statements it runs. A
-/// measurement, not a check. Run it in release with
+/// measurement, not a check. Run it optimized, on this Mac, with
 ///
 /// ```sh
-/// builds bazel test -c opt //core/bae-import:unit_tests \
-///   --test_arg=unchanged_rescan_cost --test_arg=--ignored --test_arg=--nocapture \
-///   --test_arg=--test-threads=1 \
-///   --test_output=all --nocache_test_results
+/// builds bazel run --config=perf //core/bae-import:unit_tests_binary -- \
+///   unchanged_rescan_cost --ignored --nocapture --test-threads=1
 /// ```
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn unchanged_rescan_cost() {
     const RELEASES: usize = 200;
     const RUNS: usize = 5;

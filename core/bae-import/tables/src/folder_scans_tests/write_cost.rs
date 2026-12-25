@@ -15,16 +15,14 @@ const CHUNK: u64 = 2_000;
 /// stores each folder it reads, reporting what each [`CHUNK`] of writes took
 /// and how long the folder took to reach each size. A write costs the same
 /// however many releases the folder holds, so the folder fills in time
-/// proportional to its size. Run it in release with
+/// proportional to its size. Run it optimized, on this Mac, with
 ///
 /// ```sh
-/// builds bazel test -c opt //core/bae-import/tables:unit_tests \
-///   --test_arg=scan_write_cost --test_arg=--ignored --test_arg=--nocapture \
-///   --test_arg=--test-threads=1 \
-///   --test_output=all --nocache_test_results --test_timeout=1800
+/// builds bazel run --config=perf //core/bae-import/tables:unit_tests -- \
+///   scan_write_cost --ignored --nocapture --test-threads=1
 /// ```
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn scan_write_cost() {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = ImportTables::new(db.clone());

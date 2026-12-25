@@ -1,7 +1,7 @@
 //! What the import list's reads cost: its windows at the top, middle and end
 //! of lists of each measured size, reached by scrolling, and what typing a
 //! search and opening a view at its first selected row cost.
-//! Measurements, not checks; each is ignored and run in release.
+//! Measurements, not checks; each is ignored and run optimized, on this Mac.
 
 use super::*;
 
@@ -60,16 +60,10 @@ pub(super) const SIZES: [u64; 3] = [20_000, 100_000, 500_000];
 
 /// What one window of the import list costs to read, at the top, the middle
 /// and the end of the list, at [`SIZES`], reached by scrolling through the
-/// list's live query. A measurement, not a check: run it in release with
-///
-/// ```sh
-/// builds bazel test -c opt //core/bae-import/list:unit_tests \
-///   --test_arg=import_list_window_cost --test_arg=--ignored --test_arg=--nocapture \
-///   --test_arg=--test-threads=1 \
-///   --test_output=all --nocache_test_results --test_timeout=1800
-/// ```
+/// list's live query. A measurement, not a check:
+/// `scripts/perf.sh run import-list-windows` runs it optimized, on this Mac.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn import_list_window_cost() {
     let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;
     let mut held = 0;
@@ -86,16 +80,10 @@ async fn import_list_window_cost() {
 
 /// [`import_list_window_cost`]'s reads of a text-filtered list alone, and
 /// what typing its search costs, each size grown in a store of its own. A
-/// measurement, not a check: run it in release with
-///
-/// ```sh
-/// builds bazel test -c opt //core/bae-import/list:unit_tests \
-///   --test_arg=import_list_search_window_cost --test_arg=--ignored --test_arg=--nocapture \
-///   --test_arg=--test-threads=1 \
-///   --test_output=all --nocache_test_results --test_timeout=1800
-/// ```
+/// measurement, not a check: `scripts/perf.sh run import-list-search` runs it
+/// optimized, on this Mac.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn import_list_search_window_cost() {
     for n in SIZES {
         let (db, tmp) = empty_db(crate::TEST_SCHEMA).await;

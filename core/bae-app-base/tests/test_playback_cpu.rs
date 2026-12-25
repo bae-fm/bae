@@ -21,16 +21,12 @@
 //! into a false regression against a full-speed decode.
 //!
 //! A measurement, so it never runs in the hook, CI or a normal test run: the
-//! machine's other work moves its readings. Run it on an otherwise idle
-//! machine, in the release profile, which measures the playback that ships:
-//!
-//!   builds bazel test -c opt //core/bae-app-base:test_test_playback_cpu \
-//!     --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_output=all --nocache_test_results
+//! machine's other work moves its readings. `scripts/perf.sh run playback-cpu`
+//! runs it optimized, on this Mac. Run it while the Mac is otherwise idle.
 //!
 //! Its own test binary, apart from the integration tests' (`tests/integration/`),
 //! so the process-wide getrusage reading takes no other test's work and the
-//! release build compiles only this; `#[serial]` keeps the two cases from
+//! optimized build compiles only this; `#[serial]` keeps the two cases from
 //! overlapping within it, so neither needs `--test-threads=1`.
 
 use bae_catalogs::discogs::models::DiscogsRelease;
@@ -502,7 +498,7 @@ fn playback_cpu_gate_requires_both_limits() {
 /// CUE/FLAC steady-state playback stays cheap (one big FLAC, sliced into tracks).
 #[tokio::test]
 #[serial]
-#[ignore = "a measurement, run on its own in the release profile"]
+#[ignore = "a measurement, run on its own, optimized, on this Mac"]
 async fn test_playback_cpu_cue_flac() {
     let mut fixture = PlaybackTestFixture::new(
         create_cue_flac_test_album(),
@@ -519,7 +515,7 @@ async fn test_playback_cpu_cue_flac() {
 /// MP3 per-track steady-state playback stays cheap.
 #[tokio::test]
 #[serial]
-#[ignore = "a measurement, run on its own in the release profile"]
+#[ignore = "a measurement, run on its own, optimized, on this Mac"]
 async fn test_playback_cpu_mp3() {
     let mut fixture = PlaybackTestFixture::new(
         create_mp3_test_album(),

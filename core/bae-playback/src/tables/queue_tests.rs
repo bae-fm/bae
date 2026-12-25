@@ -491,13 +491,8 @@ async fn the_queue_tables_hold_no_foreign_key_and_a_deleted_track_still_leaves()
 /// emptying, with and without a pre-update hook.
 /// Each line it prints is one measurement over `RUNS` runs: the fastest,
 /// which other work on the machine slows least, the median and every run.
-/// Ignored by default; run it in release with
-///
-/// ```sh
-/// builds bazel test -c opt //core/bae-playback:unit_tests \
-///   --test_arg=playback_queue_bench --test_arg=--ignored --test_arg=--nocapture \
-///   --test_output=all --nocache_test_results --test_timeout=1800
-/// ```
+/// Ignored by default: `scripts/perf.sh run playback-queue-fill` runs it
+/// optimized, on this Mac.
 mod playback_queue_bench {
     use super::*;
     use std::time::Instant;

@@ -2,14 +2,8 @@
 //! top, its middle and its end, at 20,000, 50,000 and 100,000 releases,
 //! reached by a jump and by scrolling, and, at 100,000, narrowed by a search
 //! that finds nearly every release and by one that finds few. A measurement,
-//! not a check: run it in release with
-//!
-//! ```sh
-//! builds bazel test -c opt //bae-bridge/transfers:unit_tests \
-//!   --test_arg=storage_list_cost --test_arg=--ignored --test_arg=--nocapture \
-//!   --test_arg=--test-threads=1 \
-//!   --test_output=all --nocache_test_results --test_timeout=1800
-//! ```
+//! not a check: `scripts/perf.sh run library-list-windows` runs it optimized,
+//! on this Mac, with the other library lists' windows.
 
 use super::order::{StorageList, StorageScope};
 use super::*;
@@ -158,7 +152,7 @@ async fn measure_storage_search(db: &Store, n: u64) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn storage_list_cost() {
     for n in SIZES {
         let (db, _copy) = SEEDS.seeded_copy(n).await;

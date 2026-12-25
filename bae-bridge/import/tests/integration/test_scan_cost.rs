@@ -3,19 +3,20 @@
 //! that grows with what the scan has already stored shows as later folders
 //! costing more than early ones. Each release folder holds one small FLAC,
 //! hard-linked from one copy, so reading the disk costs the same at every
-//! size and the growth left is bae's. Run explicitly, in the release profile:
+//! size and the growth left is bae's. Run explicitly, optimized, on this Mac:
+//! `scripts/perf.sh run scan` scans 1,000 and 5,000 folders, and
+//! `scripts/perf.sh run scan-10k` scans 10,000 flat folders, without and with
+//! the import list open. For other sizes, name them in `SCAN_SIZES`:
 //!
-//!   builds bazel test -c opt //bae-bridge/import:test_integration \
-//!     --test_arg=test_scan_cost:: --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_arg=--test-threads=1 \
-//!     --test_output=all --nocache_test_results --test_timeout=1800
+//!   builds bazel run --config=perf --run_env=SCAN_SIZES=5000,20000 \
+//!     //bae-bridge/import:test_integration -- test_scan_cost:: \
+//!     --ignored --nocapture --test-threads=1
 //!
 //! `flat_folders` lists every release folder at the top of the watched
 //! folder; `one_tree` puts them all below one top-level folder, ten to a
 //! subfolder; `flat_folders_with_the_list_open` scans with an import list
 //! open and reading its first page, as the import tab does. Each scans 1,000,
-//! 5,000, 10,000 and 20,000 folders, or the sizes `SCAN_SIZES` lists
-//! (`SCAN_SIZES=5000,20000`).
+//! 5,000, 10,000 and 20,000 folders, or the sizes `SCAN_SIZES` lists.
 
 use crate::TestImport;
 use bae_import::{ImportListView, ScanEvent};
@@ -175,7 +176,7 @@ async fn measure(shape: Shape, count: usize, list_open: bool) {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own in the release profile"]
+#[ignore = "a measurement, run on its own, optimized, on this Mac"]
 async fn flat_folders() {
     for count in sizes() {
         measure(Shape::Flat, count, false).await;
@@ -183,7 +184,7 @@ async fn flat_folders() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own in the release profile"]
+#[ignore = "a measurement, run on its own, optimized, on this Mac"]
 async fn one_tree() {
     for count in sizes() {
         measure(Shape::OneTree, count, false).await;
@@ -191,7 +192,7 @@ async fn one_tree() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "a measurement, run on its own in the release profile"]
+#[ignore = "a measurement, run on its own, optimized, on this Mac"]
 async fn flat_folders_with_the_list_open() {
     for count in sizes() {
         measure(Shape::Flat, count, true).await;

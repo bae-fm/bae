@@ -257,7 +257,7 @@ mod window_cost {
     };
 
     #[tokio::test]
-    #[ignore = "measurement: run in release with --ignored --nocapture"]
+    #[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
     async fn window_cost() {
         for n in SIZES {
             let (db, _tmp) = SEEDS.seeded_copy(n).await;

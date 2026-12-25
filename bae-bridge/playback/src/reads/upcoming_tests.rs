@@ -296,7 +296,7 @@ async fn the_session_up_next_list_is_planned_on_the_indexes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run in release with --ignored --nocapture"]
+#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
 async fn upcoming_queue_window_cost() {
     use bae_records::test_fixtures::bulk_library;
     use bae_store::test_fixtures::kept_store::KeptSeeds;

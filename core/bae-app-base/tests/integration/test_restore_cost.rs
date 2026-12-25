@@ -1,13 +1,12 @@
 //! What restoring a library on a new device costs locally with bae's own
 //! schema, triggers and SQL functions (`configure_store`), on in-memory
 //! storage, so every millisecond is coven's and bae's work, not the network.
-//! Run explicitly, in the release profile, with coven's timing lines:
+//! `scripts/perf.sh run library-restore` runs these measurements optimized, on
+//! this Mac. To read coven's timing lines as they print:
 //!
-//!   builds bazel test -c opt //core/bae-app-base:test_integration \
-//!     --test_env=RUST_LOG=info \
-//!     --test_arg=test_restore_cost:: --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_arg=--test-threads=1 \
-//!     --test_output=all --nocache_test_results
+//!   builds bazel run --config=perf --run_env=RUST_LOG=info \
+//!     //core/bae-app-base:test_integration_binary -- test_restore_cost:: \
+//!     --ignored --nocapture --test-threads=1
 //!
 //! The large library holds 3,000 albums of 13 tracks, written ten albums a
 //! write as the fixture writer seeds them, with a sync pass after each, as an
@@ -246,7 +245,7 @@ fn logs() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly in the release profile"]
+#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
 async fn a_library_restore_from_its_floor_costs() {
     logs();
     restore_cost(Library {
@@ -260,7 +259,7 @@ async fn a_library_restore_from_its_floor_costs() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly in the release profile"]
+#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
 async fn a_young_library_restore_costs() {
     logs();
     restore_cost(Library {
@@ -276,7 +275,7 @@ async fn a_young_library_restore_costs() {
 /// Ten albums with a long history of edits, as a development library has,
 /// restored with 100 ms per provider request.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly in the release profile"]
+#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
 async fn a_small_library_with_a_long_history_over_slow_storage_costs() {
     logs();
     restore_cost(Library {
@@ -291,7 +290,7 @@ async fn a_small_library_with_a_long_history_over_slow_storage_costs() {
 
 /// The same library past its floor, restoring from the snapshot.
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly in the release profile"]
+#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
 async fn a_small_library_from_its_floor_over_slow_storage_costs() {
     logs();
     restore_cost(Library {

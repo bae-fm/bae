@@ -1,11 +1,7 @@
 //! What creating a library costs locally — coven creating the store and
 //! running bae's schema — under the log subscriber the apps install, with one
-//! sink at debug as the macOS app's unified log takes. Run explicitly, in the
-//! release profile:
-//!
-//!   builds bazel test -c opt //core/bae-app-base:test_integration \
-//!     --test_arg=test_library_create_cost:: --test_arg=--ignored --test_arg=--nocapture \
-//!     --test_output=all --nocache_test_results
+//! sink at debug as the macOS app's unified log takes.
+//! `scripts/perf.sh run library-create` runs it optimized, on this Mac.
 //!
 //! Creates the library several times, each in a fresh directory, and prints
 //! each creation's time and the median.
@@ -17,7 +13,7 @@ use tracing_subscriber::filter::LevelFilter;
 const CREATIONS: usize = 5;
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "one timing measurement, run explicitly in the release profile"]
+#[ignore = "one timing measurement, run explicitly, optimized, on this Mac"]
 async fn creating_a_library_costs() {
     // The process's subscriber is set once, and an install after another
     // test's keeps that one: the measurement would then time its logging.
