@@ -10,6 +10,7 @@ use bae_gpui_bae_kit_views::{
     PopoverRequest, PresentationId, Presentations, SheetFace, SheetRequest, WindowAction,
 };
 use bae_gpui_components::{GpuiSearchField, GpuiSheet, SearchFieldKind, SheetLayout};
+use bae_gpui_document_viewer::GpuiDocumentViewer;
 use bae_gpui_form_fields::{EditorOptions, InputKind};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -347,6 +348,79 @@ async fn stacked_failure_alerts_stay_when_their_sheet_closes(_cx: &mut TestAppCo
     });
 
     assert!(!stage.is_open(sheet));
+    assert!(stage.is_open(first) && stage.is_open(second));
+    // The second is on top, so it has the keys.
+    stage.keys("enter");
+    assert!(stage.is_open(first) && !stage.is_open(second));
+    stage.keys("enter");
+    assert!(!stage.is_open(first));
+    assert_eq!(stage.answers(), ["remove", "remove"]);
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+/// Opens a document's viewer over the window, a sheet that shows one of the release's files.
+fn open_viewer(stage: &mut Fixture) -> PresentationId {
+    stage.update(|stage, window, cx| {
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        let theme = GpuiWindowTheme::fixed(theme, cx);
+        let strings = cx.new(|_| crate::test_strings::english());
+        let (name, text) = ("Notes.txt".into(), "Recorded in one take.".into());
+        let done = Rc::new(|_: &mut Window, _: &mut App| {});
+        GpuiDocumentViewer::present(&stage.stack, name, text, done, strings, theme, window, cx)
+    })
+}
+
+#[gpui::test]
+async fn a_failure_alert_outlives_its_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let viewer = open_viewer(&mut stage);
+    let failure = raise_alert(&mut stage, "Could not reach the cloud.", true);
+
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(viewer, window, cx))
+    });
+
+    assert!(!stage.is_open(viewer) && stage.is_open(failure));
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["remove"]);
+    assert!(!stage.is_open(failure));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_failure_alert_outlives_the_sheet_under_its_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let sheet = open_sheet(&mut stage, sheet_content);
+    let viewer = open_viewer(&mut stage);
+    let failure = raise_alert(&mut stage, "Could not reach the cloud.", true);
+
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(sheet, window, cx))
+    });
+
+    assert!(!stage.is_open(sheet) && !stage.is_open(viewer));
+    assert!(stage.is_open(failure));
+    stage.keys("enter");
+    assert_eq!(stage.answers(), ["remove"]);
+    assert!(!stage.is_open(failure));
+    assert!(stage.opener_is_focused());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn stacked_failure_alerts_outlive_their_layer(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open().await;
+    let viewer = open_viewer(&mut stage);
+    let first = raise_alert(&mut stage, "Could not reach the cloud.", true);
+    let second = raise_alert(&mut stage, "Could not play the file.", true);
+
+    stage.update(|stage, window, cx| {
+        stage.stack.update(cx, |stack, cx| stack.withdraw(viewer, window, cx))
+    });
+
+    assert!(!stage.is_open(viewer));
     assert!(stage.is_open(first) && stage.is_open(second));
     // The second is on top, so it has the keys.
     stage.keys("enter");

@@ -719,6 +719,20 @@ fn installed(
 }
 
 #[gpui::test]
+fn release_build(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    let (service, checks) = installed(installation, source);
+    let app = asking(installed_copy(service.clone()), cx);
+    // What the launch runs once the app's window has opened.
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+
+    assert_eq!(checks.load(Ordering::SeqCst), 1);
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+    assert!(app.notices(cx).is_empty(), "the launch's check asks the person nothing");
+}
+
+#[gpui::test]
 fn update_commands_share_one_check(cx: &mut TestAppContext) {
     let (_root, installation, source) = fixture();
     let (service, checks) = installed(installation, source);
