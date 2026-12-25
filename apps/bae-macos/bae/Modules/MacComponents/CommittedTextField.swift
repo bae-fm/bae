@@ -21,36 +21,147 @@ final class EditingCommitRequest {
 
     var hasWrites: Bool { !writes.isEmpty }
 
-    /// The answer once each write, or the write of later text that replaced
-    /// it, has its own.
-    func perform() async -> CommitAnswer {
-        await answer(of: writes.map(\.latest))
-    }
+    /// Each write's answer, or that of the write of later text that replaced
+    /// it.
+    var latestAnswers: [WriteAnswer] { writes.map(\.latest) }
 
-    /// The answer once core has answered the text of each write.
-    func performTexts() async -> CommitAnswer {
-        await answer(of: writes.map(\.text))
-    }
-
-    private func answer(
-        of answers: [Task<CommitAnswer, Never>]
-    ) async -> CommitAnswer {
-        var answer = CommitAnswer.stored
-        for written in answers {
-            let stored = await written.value
-            if stored == .notStored { answer = .notStored }
-        }
-        return answer
-    }
+    /// Core's answer to the text of each write.
+    var textAnswers: [WriteAnswer] { writes.map(\.text) }
 }
 
 /// A write a field or a command sent, and its two answers.
 struct SentWrite {
     /// Core's answer to the text sent.
-    let text: Task<CommitAnswer, Never>
+    let text: WriteAnswer
     /// That answer, or when a write of later text replaced this one before
     /// core answered it, the later write's.
-    let latest: Task<CommitAnswer, Never>
+    let latest: WriteAnswer
+}
+
+/// One answer of a write, and who waits for it.
+struct WriteAnswer {
+    let task: Task<CommitAnswer, Never>
+    let waits: AnswerWaits
+
+    /// Core's answer, once it has come.
+    var value: CommitAnswer {
+        get async { await task.value }
+    }
+
+    /// `stored` when each of `answers` is, once each has come.
+    @MainActor
+    static func all(_ answers: [WriteAnswer]) async -> CommitAnswer {
+        var all = CommitAnswer.stored
+        for answer in answers {
+            let stored = await answer.value
+            if stored == .notStored { all = .notStored }
+        }
+        return all
+    }
+}
+
+/// The commands that wait for one answer of a write. In a debug build such a
+/// command does not count while it waits (`UnansweredCommand`), unless it
+/// sent the write: its own write is part of it, and stops counting by itself
+/// while its call waits in a fake core. Whoever brings the answer ends the
+/// waits, so that the commands count again before they go on.
+@MainActor
+final class AnswerWaits {
+    #if DEBUG
+        private enum State {
+            case waiting([UnansweredCommand])
+            /// Later text replaced the write: who waited here waits for the
+            /// later write's answer.
+            case movedTo(AnswerWaits)
+            /// No command waits here any more: the answer has come, or a turn
+            /// of `SerialCommands` counts the command that asks for it.
+            case over
+        }
+
+        private var state = State.waiting([])
+        /// The command that sent the write. A command counts until it is
+        /// released, and a field keeps its latest write, so this is weak.
+        private weak var sender = UnansweredCommand.current
+    #endif
+
+    /// The waits for the answer of a write that the command running now sends.
+    init() {}
+
+    /// The waits for a turn of `SerialCommands` taken for a request, which
+    /// itself stops counting the command that asks for it.
+    static func countedByItsTurn() -> AnswerWaits {
+        let waits = AnswerWaits()
+        #if DEBUG
+            waits.state = .over
+        #endif
+        return waits
+    }
+
+    /// The command that runs now waits for the answer from now until it
+    /// comes.
+    func addCurrentCommand() {
+        #if DEBUG
+            if let command = UnansweredCommand.current { add(command) }
+        #endif
+    }
+
+    /// The answer has come.
+    func end() {
+        #if DEBUG
+            for command in close(as: .over) { stopWaiting(command) }
+        #endif
+    }
+
+    /// Later text replaced the write before its answer: who waits here goes
+    /// on waiting, for the answer `later` waits for.
+    func move(to later: AnswerWaits) {
+        #if DEBUG
+            for command in close(as: .movedTo(later)) {
+                // The new wait starts before the old one ends, so that the
+                // command does not count between them.
+                later.add(command)
+                stopWaiting(command)
+            }
+        #endif
+    }
+
+    #if DEBUG
+        private func add(_ command: UnansweredCommand) {
+            switch state {
+            case .waiting(let commands):
+                if command !== sender { command.changeWaits(by: 1) }
+                state = .waiting(commands + [command])
+            case .movedTo(let later):
+                later.add(command)
+            case .over:
+                break
+            }
+        }
+
+        private func stopWaiting(_ command: UnansweredCommand) {
+            if command !== sender { command.changeWaits(by: -1) }
+        }
+
+        /// Leaves `next` as the state, and returns who waited.
+        private func close(as next: State) -> [UnansweredCommand] {
+            defer { state = next }
+            guard case .waiting(let commands) = state else { return [] }
+            return commands
+        }
+    #endif
+}
+
+/// The writes one request asked for, and the wait for their answers, which
+/// `EditingCommitCommands.answer(of:)` ends.
+public struct SentEdits {
+    fileprivate let answers: [WriteAnswer]
+    fileprivate let all: Task<CommitAnswer, Never>
+
+    @MainActor
+    fileprivate init(waitingFor answers: [WriteAnswer]) {
+        self.answers = answers
+        all = Task { await WriteAnswer.all(answers) }
+    }
 }
 
 /// Commits and unfocuses active fields, waiting for their writes rather than
@@ -63,7 +174,9 @@ public final class EditingCommitCommands {
     fileprivate let requests = PassthroughSubject<EditingCommitRequest, Never>()
 
     public func commitActiveEdits() async -> CommitAnswer {
-        await request().perform()
+        let answers = request().latestAnswers
+        Self.waitAsCommand(for: answers)
+        return await WriteAnswer.all(answers)
     }
 
     /// Ask for the writes of the active field edits, without waiting for
@@ -71,36 +184,40 @@ public final class EditingCommitCommands {
     /// before this returns. Returns the wait for those answers, or nil when
     /// no field had a write to wait for.
     @discardableResult
-    public func sendActiveEdits() -> Task<CommitAnswer, Never>? {
+    public func sendActiveEdits() -> SentEdits? {
         let request = request()
         guard request.hasWrites else { return nil }
-        return Task { await request.perform() }
+        return SentEdits(waitingFor: request.latestAnswers)
     }
 
     /// `sendActiveEdits` whose wait ends once core has answered the texts sent
     /// now, whatever the person types after. A command that keeps later writes
     /// behind it waits for this one.
-    public func sendActiveTexts() -> Task<CommitAnswer, Never>? {
+    public func sendActiveTexts() -> SentEdits? {
         let request = request()
         guard request.hasWrites else { return nil }
-        return Task { await request.performTexts() }
+        return SentEdits(waitingFor: request.textAnswers)
     }
 
-    /// Waits for `write`, what `sendActiveEdits` or `sendActiveTexts`
-    /// returned, and answers
-    /// `stored` when no field had a write to wait for. A field may have sent
-    /// its write before the calling command, as when it lost the focus: that
-    /// write counts for itself, so the caller does not count while it waits.
-    public static func answer(
-        of write: Task<CommitAnswer, Never>?
-    ) async -> CommitAnswer {
-        guard let write else { return .stored }
-        #if DEBUG
-            let waiting = UnansweredCommand.current
-            waiting?.changeWaits(by: 1)
-            defer { waiting?.changeWaits(by: -1) }
-        #endif
-        return await write.value
+    /// Waits for `edits`, what `sendActiveEdits` or `sendActiveTexts`
+    /// returned, and answers `stored` when no field had a write to wait for.
+    ///
+    /// A write that the calling command sent is part of it: in a debug build
+    /// the command counts, except while the write's call waits in a fake core.
+    /// A field may have sent its write before the command, as when it lost the
+    /// focus, or later text may have replaced the command's write. While the
+    /// command waits for such a write it does not count, and it counts again
+    /// from core's answer on, before this returns. `commitActiveEdits` counts
+    /// its command the same way.
+    public static func answer(of edits: SentEdits?) async -> CommitAnswer {
+        guard let edits else { return .stored }
+        waitAsCommand(for: edits.answers)
+        return await edits.all.value
+    }
+
+    /// The command that runs now waits for `answers` from now on.
+    private static func waitAsCommand(for answers: [WriteAnswer]) {
+        for answer in answers { answer.waits.addCurrentCommand() }
     }
 
     private func request() -> EditingCommitRequest {
@@ -119,7 +236,11 @@ extension View {
     ) -> some View {
         onReceive(commands.requests) { request in
             for write in writes() {
-                request.append(SentWrite(text: write, latest: write))
+                let answer = WriteAnswer(
+                    task: write,
+                    waits: .countedByItsTurn()
+                )
+                request.append(SentWrite(text: answer, latest: answer))
             }
         }
     }
@@ -413,22 +534,35 @@ public struct CommittedTextField: View {
             return nil
         }
         let replacement = FieldWrites.Replacement()
+        let textWaits = AnswerWaits()
+        let latestWaits = AnswerWaits()
         let answerToText = changeTasks.start(counting: commandCount) {
             let answer = await onCommit(text)
-            if replacement.sent == nil { answered(answer) }
+            textWaits.end()
+            if let later = replacement.sent {
+                latestWaits.move(to: later.latest.waits)
+            }
+            else {
+                latestWaits.end()
+                answered(answer)
+            }
             return answer
         }
         let sent = SentWrite(
-            text: answerToText,
-            latest: Task {
-                let answer = await answerToText.value
-                // A replaced write answers as the one that replaced it does.
-                guard let later = replacement.sent else { return answer }
-                return await later.latest.value
-            }
+            text: WriteAnswer(task: answerToText, waits: textWaits),
+            latest: WriteAnswer(
+                task: Task {
+                    let answer = await answerToText.value
+                    // A replaced write answers as the one that replaced it
+                    // does.
+                    guard let later = replacement.sent else { return answer }
+                    return await later.latest.value
+                },
+                waits: latestWaits
+            )
         )
         replaced?.replacement.sent = sent
-        replaced?.sent.text.cancel()
+        replaced?.sent.text.task.cancel()
         // What this write sends replaces a value stored before it, so it
         // holds none back.
         writes.latest = FieldWrites.Write(

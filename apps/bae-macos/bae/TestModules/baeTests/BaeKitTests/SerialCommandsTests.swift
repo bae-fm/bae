@@ -1,5 +1,9 @@
 import BaeKitServices
+import BaeKitStore
+import FakeCore
 import Testing
+
+@testable import baeTestSupport
 
 /// The waits for a queue of commands that write one thing.
 @MainActor
@@ -65,5 +69,36 @@ struct SerialCommandsTests {
         await wait.value
         #expect(commands.hasUnended)
         ended()
+    }
+
+    /// A test's wait finds the app settled when no command counts, so a command
+    /// that waits for the queue's end counts again before the queue's last
+    /// command stops counting.
+    @Test("a command that waits for another's end counts before it goes on")
+    func aWaitingCommandCountsBeforeItGoesOn() async {
+        let count = UnansweredCount()
+        let commands = SerialCommands()
+        let (released, release) = AsyncStream.makeStream(of: Void.self)
+        commands.enqueue(counting: count) { for await _ in released {} }
+        let steps = CallLog<String>()
+        let wait = UnansweredCommand.task(counting: count) {
+            await commands.allEnded()
+            steps.record("went on")
+        }
+        // The wait has started, and only the queue's command counts.
+        await Task { @MainActor in }.value
+        #expect(count.commandsRunning == 1)
+        let countsBeforeItWentOn = CallLog<Int>()
+        count.afterEachChangeOfCommands {
+            if steps.all.isEmpty {
+                countsBeforeItWentOn.record(count.commandsRunning)
+            }
+        }
+
+        release.finish()
+        await wait.value
+
+        // The waiting command counts, and then the queue's command ends.
+        #expect(countsBeforeItWentOn.all == [2, 1])
     }
 }

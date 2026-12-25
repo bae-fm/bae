@@ -2,7 +2,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import FakeCore
-import Observation
 import SwiftUI
 import Testing
 
@@ -166,30 +165,16 @@ struct AddDevicePairingTests {
         )
         pairing.open(sync: sync, store: store, counting: line.unanswered)
         let endedAtNone = CallLog<[String]>()
-        Self.record(ended, eachTimeNoneRuns: line.unanswered, in: endedAtNone)
+        line.unanswered.afterEachChangeOfCommands {
+            if line.unanswered.commandsRunning == 0 {
+                endedAtNone.record(ended.all)
+            }
+        }
         pairing.close()
 
         try await Wait.until { !endedAtNone.all.isEmpty }
         // Nothing counts for the first time once the end call is made.
         #expect(endedAtNone.all == [[adding.id]])
-    }
-
-    /// Record in `log` what `ended` has each time a change of `count` leaves
-    /// no command running, which a wait that reads the count later can miss.
-    private static func record(
-        _ ended: CallLog<String>,
-        eachTimeNoneRuns count: UnansweredCount,
-        in log: CallLog<[String]>
-    ) {
-        withObservationTracking {
-            _ = count.commandsRunning
-        } onChange: {
-            // The count tells of a change on the main thread, once it is made.
-            MainActor.assumeIsolated {
-                if count.commandsRunning == 0 { log.record(ended.all) }
-                record(ended, eachTimeNoneRuns: count, in: log)
-            }
-        }
     }
 
     @Test("the start and the end of a pairing count from the press")

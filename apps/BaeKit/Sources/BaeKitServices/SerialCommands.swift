@@ -41,14 +41,24 @@ public final class KeyedSerialCommands<Key: Hashable> {
         let earlier = keys.map {
             self[$0].enqueue(counting: unanswered) {}
         }
+        #if DEBUG
+            let caller = UnansweredCommand.current
+            // What the turns below wait in: the call ends their waits itself,
+            // so that their commands count again before it has ended.
+            let turns = Waiting()
+            var workEnded = false
+        #endif
         let call = Task { () -> Set<Key> in
+            #if DEBUG
+                defer {
+                    workEnded = true
+                    turns.releaseAll()
+                }
+            #endif
             for turn in earlier { await turn.value }
             guard !Task.isCancelled else { return [] }
             return await work()
         }
-        #if DEBUG
-            let caller = UnansweredCommand.current
-        #endif
         // Taken before anything else runs, so that no command comes between
         // a key's two turns.
         for key in keys {
@@ -59,10 +69,11 @@ public final class KeyedSerialCommands<Key: Hashable> {
                 _ = self[key]
                     .enqueue(counting: unanswered, refusal: true) {
                         #if DEBUG
-                            let turn = UnansweredCommand.current
-                            let waiting = turn === caller ? nil : turn
-                            waiting?.changeWaits(by: 1)
-                            defer { waiting?.changeWaits(by: -1) }
+                            // A turn that runs as the caller's command goes
+                            // on counting: the work is part of that command.
+                            if UnansweredCommand.current !== caller {
+                                await turns.wait(unless: workEnded)
+                            }
                         #endif
                         return await call.value.contains(key)
                     }
