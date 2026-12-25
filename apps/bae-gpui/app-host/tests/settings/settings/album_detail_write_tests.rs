@@ -1,7 +1,8 @@
+use bae_gpui_app_test_support::click;
 use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{Modifiers, MouseButton, MouseUpEvent, PlatformInput, TestAppContext};
+use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::Settings;
 
@@ -61,16 +62,9 @@ async fn counts_from_the_press(_cx: &mut TestAppContext) {
 
     let more = settings.window.visual.debug_bounds("settings-detail-more");
     let at = more.expect("the pane draws More").center();
-    settings.window.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
-    // Dispatched in one update, so that the count is read before the app runs the write.
+    // Sent in one update, so that the count is read before the app runs the write.
     settings.window.visual.update(|window, cx| {
-        let release = MouseUpEvent {
-            position: at,
-            button: MouseButton::Left,
-            modifiers: Modifiers::none(),
-            click_count: 1,
-        };
-        window.dispatch_event(PlatformInput::MouseUp(release), cx);
+        click(at, MouseButton::Left, Modifiers::none(), 1, window, cx);
     });
     assert_eq!(unanswered(&settings), 1);
     settings.app.cx.run_until_parked();
@@ -91,8 +85,8 @@ async fn counts_from_the_press(_cx: &mut TestAppContext) {
     assert_eq!(settings.node_now("RadioButton", "Less")["aria"]["toggled"], "True");
 
     let budget = WorkBudget::discrete("counts_from_the_press").allow_draws(
-        6,
-        "each choice's press and release, and the settings' new value from each write",
+        5,
+        "More's click, Less's press and release, and the settings' new value from each write",
     );
     budget.check(&settings.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
     settings.finish();
