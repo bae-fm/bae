@@ -83,11 +83,19 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
         }
     }
 
+    /// Why reading the libraries failed, where no notice above says it: a
+    /// launch whose read failed says why under the tagline, so the list says
+    /// it no second time.
+    private var unstatedListingFailure: DisplayError? {
+        if loadError?.step == .libraryList { return nil }
+        return listings.localLibraries.failure
+    }
+
     /// Whether the libraries, or the restore codes under them, or the notice
     /// of a failed read of either, show: they are one column, a related gap
     /// apart.
     private var showsListings: Bool {
-        listings.localLibraries.failure != nil || !discoveredLibraries.isEmpty
+        unstatedListingFailure != nil || !discoveredLibraries.isEmpty
             || unreadableInstallation != nil
             || listings.savedCodes.list.failure != nil
             || listings.savedCodes.list.value?.hasEntries == true
@@ -164,7 +172,7 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
             }
             if showsListings {
                 VStack(spacing: ThemeSpace.related) {
-                    if let failure = listings.localLibraries.failure {
+                    if let failure = unstatedListingFailure {
                         MacNotice(
                             title: String(
                                 localized:

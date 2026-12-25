@@ -485,6 +485,9 @@ extension AppDelegate {
         switch failure.step {
         case .libraryList:
             loadError = nil
+            // As at launch, so that the welcome reads the libraries again as
+            // it comes back.
+            screen = .loading(.findingLibraries)
             loadInitialState()
         case .libraryOpen(let libraryId, _):
             openLocalLibrary(id: libraryId)
