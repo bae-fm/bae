@@ -47,13 +47,9 @@ final class StreamLabelNSView: TickingLabel {
 
     init(kind: StreamLabelKind, text: ThemeText) {
         self.kind = kind
-        let font = NSFont.monospacedDigitSystemFont(
-            ofSize: text.nsFont.pointSize,
-            weight: text.platformWeight
-        )
         super
             .init(
-                font: font,
+                font: text.tabularNSFont,
                 color: NSColor(Theme.textSecondary),
                 alignment: .left,
                 width: .widest(kind.widestText),

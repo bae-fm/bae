@@ -28,10 +28,7 @@ final class ProgressStripNSView: NSView {
         ticker = LineTicker(clock: clock)
         bar = PlaybackTrackNSView(accent: accent, clock: clock)
         bar.setAccessibilityLabel(String(localized: "Playback position"))
-        let font = NSFont.monospacedDigitSystemFont(
-            ofSize: ThemeText.fine.macOSSize,
-            weight: ThemeText.fine.platformWeight
-        )
+        let font = ThemeText.fine.tabularNSFont
         elapsedField = TickingLabel(
             font: font,
             color: NSColor(Theme.textSecondary),

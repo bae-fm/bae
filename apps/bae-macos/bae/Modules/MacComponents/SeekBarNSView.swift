@@ -71,10 +71,7 @@ public final class SeekBarNSView: NSView {
         self.clock = clock
         ticker = LineTicker(clock: clock)
 
-        let font = NSFont.monospacedDigitSystemFont(
-            ofSize: ThemeText.fine.macOSSize,
-            weight: ThemeText.fine.platformWeight
-        )
+        let font = ThemeText.fine.tabularNSFont
         let color = NSColor(Theme.textSecondary)
 
         // The leading label shows a minus sign for a countdown, and before

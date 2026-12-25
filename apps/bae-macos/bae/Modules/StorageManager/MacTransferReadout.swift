@@ -79,10 +79,7 @@ final class TransferReadoutNSView: NSView {
 
     init(tint: NSColor) {
         bar = ProgressTrackNSView(progress: 0, accent: tint)
-        let font = NSFont.monospacedDigitSystemFont(
-            ofSize: ThemeText.detail.nsFont.pointSize,
-            weight: ThemeText.detail.platformWeight
-        )
+        let font = ThemeText.detail.tabularNSFont
         // Each label takes half the line, which its constraints say.
         bytesField = TickingLabel(
             font: font,
