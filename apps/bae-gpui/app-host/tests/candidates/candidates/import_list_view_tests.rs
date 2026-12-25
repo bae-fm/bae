@@ -2,17 +2,21 @@
 
 use bae_gpui_app_host::import_fixtures::request;
 use bae_gpui_bae_kit::{BridgeImportListOrder, BridgeTriageTab};
-use bae_gpui_work_budgets::{import_list_tab, import_list_typing, import_list_view_change};
+use bae_gpui_work_budgets::{
+    import_list_open, import_list_tab, import_list_typing, import_list_view_change,
+};
 use gpui::TestAppContext;
 
-use super::sidebar_stage::{changes, found_releases, on_tab, page, releases, SidebarStage};
+use super::sidebar_stage::{
+    changes, found_releases, on_tab, page, release_key, releases, SidebarStage,
+};
 
 fn found(stage: &mut SidebarStage) -> [bool; 3] {
     ["Release 1", "Release 2", "Release 3"].map(|release| stage.lists(release))
 }
 
 #[gpui::test]
-async fn opens_import(_cx: &mut TestAppContext) {
+async fn the_list_opens_on_found(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
     assert_eq!(found(&mut stage), [true; 3]);
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
@@ -20,34 +24,51 @@ async fn opens_import(_cx: &mut TestAppContext) {
     stage.finish();
 }
 
-async fn shows_the_empty(tab: &'static str) {
+#[gpui::test]
+async fn opens_import(_cx: &mut TestAppContext) {
+    let mut stage = SidebarStage::under_the_section_tabs(found_releases()).await;
+    assert_eq!(found(&mut stage), [false; 3]);
+    let counts = stage.calls("subscribe_list_count");
+    assert_eq!(counts.len(), 1);
+    stage.counted(import_list_open(), |stage| stage.click("Import"));
+    assert_eq!(found(&mut stage), [true; 3]);
+    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+    assert_eq!(stage.calls("subscribe_list_count"), counts);
+    assert_eq!(stage.calls("view_change"), Vec::<String>::new());
+    stage.finish();
+}
+
+async fn shows_the_empty(name: &'static str, tab: BridgeTriageTab) {
     let mut stage = SidebarStage::open(found_releases()).await;
-    stage.counted(import_list_tab("choose a tab"), |stage| stage.click(tab));
+    stage.counted(import_list_tab("choose a tab"), |stage| stage.click(name));
     assert!(stage.lists("Nothing here yet"));
     assert!(!stage.lists("Release 1"));
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+    stage.assert_reads_rows(&on_tab(tab));
     stage.finish();
 }
 
 #[gpui::test]
 async fn shows_imported(_cx: &mut TestAppContext) {
-    shows_the_empty("Imported").await;
+    shows_the_empty("Imported", BridgeTriageTab::Done).await;
 }
 
 #[gpui::test]
 async fn shows_skipped(_cx: &mut TestAppContext) {
-    shows_the_empty("Skipped").await;
+    shows_the_empty("Skipped", BridgeTriageTab::Skipped).await;
 }
 
 #[gpui::test]
 async fn shows_found_again(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
     stage.click("Skipped");
+    assert!(stage.lists("Nothing here yet"));
     stage.counted(import_list_tab("choose Found"), |stage| {
         stage.click("Found");
     });
     assert_eq!(found(&mut stage), [true; 3]);
     assert!(!stage.lists("Nothing here yet"));
+    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
     stage.finish();
 }
 
@@ -57,7 +78,7 @@ async fn changes_order(_cx: &mut TestAppContext) {
     let mut reversed = request();
     reversed.view.order = BridgeImportListOrder::PathDescending;
     fixtures.pages.set(reversed.clone(), vec![Ok(page(releases(&[3, 2, 1]), (3, 0, 0)))]);
-    changes(&mut fixtures, request(), reversed, Vec::new());
+    changes(&mut fixtures, request(), reversed.clone(), Vec::new());
     let mut stage = SidebarStage::open(fixtures).await;
     stage.open_menu();
     stage.counted(import_list_view_change("change the order"), |stage| {
@@ -68,6 +89,12 @@ async fn changes_order(_cx: &mut TestAppContext) {
         painted.iter().find(|(shown, _)| shown == words).expect("the row shows").1.top()
     };
     assert!(top(&mut stage, "Release 3") < top(&mut stage, "Release 1"));
+    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+    let change = (request(), reversed.clone(), Vec::<Vec<u8>>::new());
+    assert_eq!(stage.calls("view_change"), [format!("{change:?}")]);
+    let asked = format!("{:?}", (reversed, release_key(1)));
+    let positions = stage.calls("candidate_position");
+    assert!(positions.contains(&asked), "{positions:?}");
     stage.finish();
 }
 

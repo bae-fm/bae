@@ -1,5 +1,5 @@
 //! A window that draws the import list's sidebar over a fake list and a fake importer, with the
-//! pane for several folders beside it where a test asks for one.
+//! pane for several folders beside it or the section tabs above it where a test asks for them.
 
 use std::{
     cell::{Cell, RefCell},
@@ -7,6 +7,7 @@ use std::{
     rc::Rc,
 };
 
+use bae_gpui::GpuiSectionTabs;
 use bae_gpui_app_host::{
     import_fixtures::request,
     list_parts::{self, ListParts},
@@ -42,7 +43,7 @@ use bae_gpui_services::{
     import_store::ImportStore,
     importer::ImporterWrites,
     settings_navigation::SettingsNavigation,
-    ui_store::UiStore,
+    ui_store::{MainSection, UiStore},
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
@@ -196,6 +197,18 @@ pub(super) fn skipped_folders() -> FakeImportListFixtures {
 
 type Sidebar = Entity<GpuiImportSidebar<FakeImages>>;
 type Pane = Entity<GpuiImportBulk>;
+/// The section tabs, and the store that says which section they chose.
+type Tabs = (Entity<GpuiSectionTabs>, Entity<UiStore>);
+
+/// What the window draws with the sidebar.
+#[derive(Clone, Copy, PartialEq)]
+enum With {
+    Nothing,
+    /// The pane for several folders, beside the list.
+    Pane,
+    /// The window's section tabs, above the list, which shows while their section is Import.
+    Tabs,
+}
 
 pub(super) struct SidebarStage {
     pub(super) app: FakeApp,
@@ -224,24 +237,34 @@ pub(super) struct SidebarStage {
 impl SidebarStage {
     /// A settled window over the sidebar of a list of `fixtures`.
     pub(super) async fn open(fixtures: FakeImportListFixtures) -> Self {
-        Self::open_with(fixtures, false).await
+        Self::open_with(fixtures, With::Nothing).await
     }
 
     /// [`Self::open`], with the pane for several folders beside the list.
     pub(super) async fn beside_the_pane(fixtures: FakeImportListFixtures) -> Self {
-        Self::open_with(fixtures, true).await
+        Self::open_with(fixtures, With::Pane).await
     }
 
-    async fn open_with(fixtures: FakeImportListFixtures, with_pane: bool) -> Self {
+    /// [`Self::open`], in a window that opens on the Library section, under the section tabs.
+    pub(super) async fn under_the_section_tabs(fixtures: FakeImportListFixtures) -> Self {
+        Self::open_with(fixtures, With::Tabs).await
+    }
+
+    async fn open_with(fixtures: FakeImportListFixtures, with: With) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let sidebar: Rc<RefCell<Option<Sidebar>>> = Rc::default();
         let pane: Rc<RefCell<Option<Pane>>> = Rc::default();
-        let (drawn, drawn_pane) = (sidebar.clone(), pane.clone());
+        let tabs: Rc<RefCell<Option<Tabs>>> = Rc::default();
+        let (drawn, drawn_pane, drawn_tabs) = (sidebar.clone(), pane.clone(), tabs.clone());
         let empty: Rc<Cell<bool>> = Rc::default();
         let drawn_empty = empty.clone();
         let (mut window, menus) = stage::stacked(&app, move |_, _, cx| {
+            let tabs = drawn_tabs.borrow().clone();
+            let section_shows = tabs
+                .as_ref()
+                .is_none_or(|(_, ui)| ui.read(cx).active_section() == MainSection::Importing);
             let list = div().w(px(420.)).h_full();
-            let list = match drawn.borrow().clone() {
+            let list = match drawn.borrow().clone().filter(|_| section_shows) {
                 Some(sidebar) if drawn_empty.get() => list.child(sidebar.read(cx).empty_state(cx)),
                 sidebar => list.children(sidebar),
             };
@@ -250,10 +273,17 @@ impl SidebarStage {
                 let pane = AnyView::from(pane).cached(StyleRefinement::default().size_full());
                 div().flex_1().h_full().child(pane)
             });
-            div().flex().size_full().child(list).children(pane).into_any_element()
+            let row = div().flex().size_full().child(list).children(pane);
+            match tabs {
+                Some((tabs, _)) => {
+                    let row = div().flex_1().min_h_0().child(row);
+                    div().flex().flex_col().size_full().child(tabs).child(row).into_any_element()
+                }
+                None => row.into_any_element(),
+            }
         })
         .await;
-        if with_pane {
+        if with == With::Pane {
             window.resize(size(px(1000.), px(600.)));
         }
 
@@ -344,8 +374,19 @@ impl SidebarStage {
                 config,
                 settings.clone(),
             );
-            let pane_parts =
-                with_pane.then_some((selection.clone(), commands, confirm, menus, strings, theme));
+            if with == With::Tabs {
+                let (section, theme, words) = (ui.clone(), theme.clone(), strings.clone());
+                let drawn = cx.new(|cx| GpuiSectionTabs::new(section, theme, words, cx));
+                *tabs.borrow_mut() = Some((drawn, ui.clone()));
+            }
+            let pane_parts = (with == With::Pane).then_some((
+                selection.clone(),
+                commands,
+                confirm,
+                menus,
+                strings,
+                theme,
+            ));
             (stores, actions, pane_parts)
         });
         slot.update(&mut app.cx, ImportListSlot::show);
@@ -540,6 +581,13 @@ impl SidebarStage {
     pub(super) fn keys(&mut self, keystrokes: &str) {
         self.window.visual.simulate_keystrokes(keystrokes);
         self.app.settle().unwrap();
+    }
+
+    /// Assert that the list's last read of rows is of `request`.
+    pub(super) fn assert_reads_rows(&self, request: &BridgeImportListRequest) {
+        let reads = self.calls("subscribe_list_view");
+        let last = reads.last().expect("the list reads rows");
+        assert!(last.starts_with(&format!("{request:?}, ")), "{last}");
     }
 
     /// Whether the window paints `text`.

@@ -40,6 +40,7 @@ async fn runs(
     stage.app.settle().unwrap();
     let call = (request(), action, keys);
     assert_eq!(stage.calls("run_selection_action"), [format!("{call:?}")]);
+    assert_eq!(stage.calls("selection_action_progress"), [""]);
     stage
 }
 
@@ -51,6 +52,7 @@ async fn skips_selection(_cx: &mut TestAppContext) {
     let tabs = stage.names("Tab");
     assert!(tabs.contains(&"Found, 0".to_owned()) && tabs.contains(&"Skipped, 2".to_owned()));
     assert!(stage.lists("Restore to pending"));
+    assert!(stage.names("Button").contains(&"Restore to pending 2".to_owned()));
     stage.finish();
 }
 
@@ -60,6 +62,7 @@ async fn identifies_selection(_cx: &mut TestAppContext) {
     let stop = BridgeCandidateAction::CancelIdentification;
     let mut stage = runs(identify, "Identify selected 2", &[1, 2], (2, 0, 0), stop).await;
     assert!(stage.lists("Stop identifying selected"));
+    assert!(stage.names("Button").contains(&"Stop identifying selected 2".to_owned()));
     stage.finish();
 }
 
@@ -69,5 +72,6 @@ async fn imports_selection(_cx: &mut TestAppContext) {
     let cancel = BridgeCandidateAction::CancelImport;
     let mut stage = runs(import, "Import 2", &[1, 2], (2, 0, 0), cancel).await;
     assert!(stage.lists("Cancel import of selected"));
+    assert!(stage.names("Button").contains(&"Cancel import of selected 2".to_owned()));
     stage.finish();
 }

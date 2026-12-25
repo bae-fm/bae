@@ -26,6 +26,7 @@ async fn menu_shows_found_counts(_cx: &mut TestAppContext) {
     for title in ["In progress (0)", "Identified (0)", "Unmatched (0)"] {
         assert!(!choosable(&mut stage, title), "{title}");
     }
+    assert_eq!(stage.calls("subscribe_filter_entries"), [""]);
     assert_eq!(stage.calls("view_change"), Vec::<String>::new());
     stage.keys("escape");
     stage.finish();
@@ -48,6 +49,8 @@ async fn filter_narrows_found_rows(_cx: &mut TestAppContext) {
     assert!(!stage.lists("Release 3"));
     assert!(stage.lists("1 of 3"));
     assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+    let counts = [format!("{:?}", request()), format!("{filtered:?}")];
+    assert_eq!(stage.calls("subscribe_list_count"), counts);
     let change = (request(), filtered, Vec::<Vec<u8>>::new());
     assert_eq!(stage.calls("view_change"), [format!("{change:?}")]);
     stage.finish();

@@ -30,11 +30,11 @@ async fn separates_broken_row(_cx: &mut TestAppContext) {
     stage.click("Skipped");
     stage.right_click("Combined folder");
 
-    stage.counted(answered("separate a row", 2), |stage| {
+    stage.counted(answered("separate a row", 4), |stage| {
         stage.click("Keep as separate releases");
+        stage.list.deliver(&skipped, page(vec![broken_folder(2), broken_folder(3)], (0, 0, 2)));
+        stage.app.settle().unwrap();
     });
-    stage.list.deliver(&skipped, page(vec![broken_folder(2), broken_folder(3)], (0, 0, 2)));
-    stage.app.settle().unwrap();
 
     assert!(!stage.lists("Combined folder"));
     assert!(stage.lists("Folder 2"));

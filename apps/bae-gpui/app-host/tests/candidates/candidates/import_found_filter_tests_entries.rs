@@ -51,6 +51,7 @@ async fn chooses(chosen: BridgePendingFilter) {
         stage.click("Needs you (4)");
     }
     stage.open_menu();
+    let asked = stage.calls("view_change").len();
     stage.counted(import_list_view_change("choose a filter"), |stage| stage.click(title));
     let listed: Vec<usize> =
         (1..=7).filter(|index| stage.lists(&format!("Release {index}"))).collect();
@@ -60,7 +61,7 @@ async fn chooses(chosen: BridgePendingFilter) {
         assert!(stage.lists(&format!("{} of 7", shown.len())));
     }
     let change = (filtered(from), filtered(chosen), Vec::<Vec<u8>>::new());
-    assert_eq!(stage.calls("view_change").last(), Some(&format!("{change:?}")));
+    assert_eq!(stage.calls("view_change")[asked..], [format!("{change:?}")]);
     stage.finish();
 }
 

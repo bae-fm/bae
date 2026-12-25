@@ -82,9 +82,19 @@ fn shows_members(stage: &mut SidebarStage, open: bool) {
     assert_eq!(stage.lists("Release 3"), open);
 }
 
-fn changed(stage: &SidebarStage, before: BridgeImportListRequest, after: BridgeImportListRequest) {
+/// The list reads the folds `after`, asked for in the one view change since the first `asked`.
+fn changed(
+    stage: &mut SidebarStage,
+    asked: usize,
+    before: BridgeImportListRequest,
+    after: BridgeImportListRequest,
+) {
+    assert_eq!(stage.calls("subscribe_list_count").last(), Some(&format!("{after:?}")));
+    stage.assert_reads_rows(&after);
     let change = (before, after, Vec::<Vec<u8>>::new());
-    assert_eq!(stage.calls("view_change").last(), Some(&format!("{change:?}")));
+    assert_eq!(stage.calls("view_change")[asked..], [format!("{change:?}")]);
+    assert!(stage.names("Tab").contains(&"Found, 3".to_owned()));
+    assert_eq!(stage.calls("candidate_position"), Vec::<String>::new());
     assert_eq!(stage.selected(), Vec::<String>::new());
 }
 
@@ -98,7 +108,7 @@ async fn collapses_group(_cx: &mut TestAppContext) {
     let mut stage = grouped().await;
     stage.counted(import_list_view_change("fold a group"), |stage| stage.click_named("Group 0"));
     shows_members(&mut stage, false);
-    changed(&stage, folded(false, false), folded(false, true));
+    changed(&mut stage, 0, folded(false, false), folded(false, true));
     stage.finish();
 }
 
@@ -106,9 +116,10 @@ async fn collapses_group(_cx: &mut TestAppContext) {
 async fn expands_group(_cx: &mut TestAppContext) {
     let mut stage = grouped().await;
     collapse_all(&mut stage);
+    let asked = stage.calls("view_change").len();
     stage.counted(import_list_view_change("open a group"), |stage| stage.click_named("Group 0"));
     shows_members(&mut stage, true);
-    changed(&stage, folded(true, false), folded(true, true));
+    changed(&mut stage, asked, folded(true, false), folded(true, true));
     stage.finish();
 }
 
@@ -118,7 +129,7 @@ async fn collapses_all_groups(_cx: &mut TestAppContext) {
     stage.open_menu();
     stage.counted(import_list_view_change("fold every group"), |stage| stage.click("Collapse all"));
     shows_members(&mut stage, false);
-    changed(&stage, folded(false, false), folded(true, false));
+    changed(&mut stage, 0, folded(false, false), folded(true, false));
     stage.finish();
 }
 
@@ -127,9 +138,10 @@ async fn expands_all_groups(_cx: &mut TestAppContext) {
     let mut stage = grouped().await;
     collapse_all(&mut stage);
     stage.open_menu();
+    let asked = stage.calls("view_change").len();
     stage.counted(import_list_view_change("open every group"), |stage| stage.click("Expand all"));
     shows_members(&mut stage, true);
-    changed(&stage, folded(true, false), folded(false, false));
+    changed(&mut stage, asked, folded(true, false), folded(false, false));
     stage.finish();
 }
 
