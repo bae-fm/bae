@@ -63,6 +63,7 @@ enum MacMenuTestWindow {
                 clock: DebounceClock(clock),
                 hosting: { $0 }
             ),
+            panel: { PointerAnsweringMenuPanel() },
             kind: .menu,
             onClose: onClose
         )
@@ -77,9 +78,40 @@ enum MacMenuTestWindow {
         return try #require(content.window).frame.insetBy(dx: room, dy: room)
     }
 
-    /// Clicks the middle of the open menu's line titled `title`, through the
-    /// application's events, which the menu watches for a click outside it.
-    static func click(_ title: String) throws {
+    /// The pointer comes onto the open menu from outside it, to the middle of
+    /// the line titled `title`.
+    static func enter(_ title: String) throws {
+        let line = try middle(of: title)
+        try HostedInput.hover(at: line.point, in: line.content, of: line.panel)
+    }
+
+    /// The pointer moves within the menu it entered to the middle of the line
+    /// titled `title`.
+    static func move(to title: String) throws {
+        let line = try middle(of: title)
+        try HostedInput.move(to: line.point, in: line.content, of: line.panel)
+    }
+
+    /// The pointer moves from the line titled `title` to the room beside its
+    /// menu's face, on no line.
+    static func moveOff(_ title: String) throws {
+        let line = try middle(of: title)
+        try HostedInput.move(
+            to: NSPoint(x: MacMenuMetrics.shadowRoom / 2, y: line.point.y),
+            in: line.content,
+            of: line.panel
+        )
+    }
+
+    /// Where an open menu's line is: its middle, in the coordinates of the
+    /// panel that draws it, with the panel and its content.
+    private struct LineMiddle {
+        let point: NSPoint
+        let content: NSView
+        let panel: NSWindow
+    }
+
+    private static func middle(of title: String) throws -> LineMiddle {
         let line = try #require(
             OpenMenu.line(title),
             "The menu shows \(OpenMenu.titles())"
@@ -87,12 +119,20 @@ enum MacMenuTestWindow {
         let content = try #require(line.accessibilityParent() as? NSView)
         let panel = try #require(content.window)
         let frame = line.accessibilityFrame()
-        try HostedInput.dispatchClick(
-            at: panel.convertPoint(
+        return LineMiddle(
+            point: panel.convertPoint(
                 fromScreen: NSPoint(x: frame.midX, y: frame.midY)
             ),
-            in: panel
+            content: content,
+            panel: panel
         )
+    }
+
+    /// Clicks the middle of the open menu's line titled `title`, through the
+    /// application's events, which the menu watches for a click outside it.
+    static func click(_ title: String) throws {
+        let line = try middle(of: title)
+        try HostedInput.dispatchClick(at: line.point, in: line.panel)
     }
 
     /// The titles of the open menus' highlighted lines.
@@ -100,4 +140,14 @@ enum MacMenuTestWindow {
         OpenMenu.titles()
             .filter { OpenMenu.line($0)?.isAccessibilitySelected() == true }
     }
+}
+
+/// A menu's panel that answers where the pointer is with the point its test
+/// sets, as `PointerOutsideWindow` does.
+private final class PointerAnsweringMenuPanel: MacMenuPanel,
+    PointerAnsweringWindow
+{
+    var pointer = NSPoint(x: -1, y: -1)
+
+    override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }

@@ -1,5 +1,11 @@
 import AppKit
 
+/// A window that answers where the pointer is with the point a test sets.
+@MainActor
+protocol PointerAnsweringWindow: NSWindow {
+    var pointer: NSPoint { get set }
+}
+
 /// A test's window, which answers that the pointer is outside it, and takes a
 /// new size with no animation.
 ///
@@ -13,7 +19,7 @@ import AppKit
 /// AppKit animates a zoom in as many steps as the Mac has time for, and the
 /// views lay out again at each step, so the work a test counts would follow
 /// the Mac's load.
-class PointerOutsideWindow: NSWindow {
+class PointerOutsideWindow: NSWindow, PointerAnsweringWindow {
     /// Where the window answers that the pointer is, in its coordinates.
     var pointer = NSPoint(x: -1, y: -1)
 

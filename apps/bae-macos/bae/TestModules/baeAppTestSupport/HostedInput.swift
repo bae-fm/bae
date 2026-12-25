@@ -528,7 +528,7 @@ extension HostedInput {
         in view: NSView,
         of window: NSWindow
     ) throws {
-        let pointed = try #require(window as? PointerOutsideWindow)
+        let pointed = try #require(window as? any PointerAnsweringWindow)
         pointed.pointer = point
         let areas = view.trackingAreas.filter {
             $0.options.contains(.mouseEnteredAndExited)
@@ -564,6 +564,22 @@ extension HostedInput {
                 )
                 view.mouseEntered(with: entered)
             }
+        }
+    }
+
+    /// The pointer moved on to `point`, in `window`'s coordinates, within
+    /// `view`, which it had entered (`hover`).
+    static func move(
+        to point: NSPoint,
+        in view: NSView,
+        of window: NSWindow
+    ) throws {
+        let pointed = try #require(window as? any PointerAnsweringWindow)
+        pointed.pointer = point
+        try autoreleasepool {
+            view.mouseMoved(
+                with: try mouseEvent(.mouseMoved, at: point, in: window)
+            )
         }
     }
 

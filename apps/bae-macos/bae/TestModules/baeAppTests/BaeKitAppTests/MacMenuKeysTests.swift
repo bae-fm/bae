@@ -162,6 +162,30 @@ struct MacMenuKeysTests {
     }
 
     @Test(
+        "closing a menu that is closed already changes nothing",
+        AppHost.foreground
+    )
+    func withdrawingAClosedMenuAgainChangesNothing() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var closes = 0
+        let session = try #require(
+            MacMenuTestWindow.present(over: window) { closes += 1 }
+        )
+        try HostedInput.dispatch(.escape, in: window)
+        try #require(closes == 1)
+
+        session.close(.byOpener)
+
+        #expect(closes == 1)
+        #expect(OpenMenu.lines() == nil)
+    }
+}
+
+/// When the pointer's rest on a line opens its submenu, and what that submenu
+/// highlights.
+extension MacMenuKeysTests {
+    @Test(
         "a submenu opens after the pointer rests on its line for 180 ms, and not when it leaves sooner",
         AppHost.foreground
     )
@@ -184,25 +208,24 @@ struct MacMenuKeysTests {
             )
         )
         defer { session.close(.byOpener) }
-        // The pointer's place is the system's, so the test says which line
-        // the menu hears it on: "More", line 0, and "Other", line 1.
-        session.hovered(0, inside: true, level: 0)
+        try MacMenuTestWindow.enter("More")
         await clock.untilSleeps(begun: 1)
-        session.hovered(0, inside: false, level: 0)
-        session.hovered(1, inside: true, level: 0)
+        try MacMenuTestWindow.move(to: "Other")
         clock.advance(by: .milliseconds(180))
         await session.hoverTask.latest?.value
+        #expect(MacMenuTestWindow.highlighted() == ["Other"])
         #expect(!OpenMenu.titles().contains("Inside"), "on another line")
 
-        session.hovered(1, inside: false, level: 0)
-        session.hovered(0, inside: true, level: 0)
+        try MacMenuTestWindow.move(to: "More")
         await clock.untilSleeps(begun: 2)
-        session.hovered(0, inside: false, level: 0)
+        try MacMenuTestWindow.moveOff("More")
+        #expect(MacMenuTestWindow.highlighted().isEmpty)
         clock.advance(by: .milliseconds(180))
         await session.hoverTask.latest?.value
         #expect(!OpenMenu.titles().contains("Inside"), "off the menu")
 
-        session.hovered(0, inside: true, level: 0)
+        try MacMenuTestWindow.move(to: "Other")
+        try MacMenuTestWindow.move(to: "More")
         await clock.untilSleeps(begun: 3)
         clock.advance(by: .milliseconds(179))
         #expect(clock.sleepsWaiting == 1, "the line still waits")
@@ -246,7 +269,7 @@ struct MacMenuKeysTests {
         )
         defer { session.close(.byOpener) }
 
-        session.hovered(0, inside: true, level: 0)
+        try MacMenuTestWindow.enter("More")
         await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(180))
         await session.hoverTask.latest?.value
@@ -266,25 +289,5 @@ struct MacMenuKeysTests {
 
         try HostedInput.dispatch(.return, in: window)
         #expect(answers == ["Inside"])
-    }
-
-    @Test(
-        "closing a menu that is closed already changes nothing",
-        AppHost.foreground
-    )
-    func withdrawingAClosedMenuAgainChangesNothing() throws {
-        let window = try MacMenuTestWindow.open()
-        defer { window.close() }
-        var closes = 0
-        let session = try #require(
-            MacMenuTestWindow.present(over: window) { closes += 1 }
-        )
-        try HostedInput.dispatch(.escape, in: window)
-        try #require(closes == 1)
-
-        session.close(.byOpener)
-
-        #expect(closes == 1)
-        #expect(OpenMenu.lines() == nil)
     }
 }

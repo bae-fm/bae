@@ -10,7 +10,17 @@ import BaeKitConcurrency
 
     /// A borderless panel. The root panel can take the keyboard when its
     /// parent does not have it.
-    private final class MacMenuPanel: MacTransientPanel {
+    class MacMenuPanel: MacTransientPanel {
+        /// An empty borderless panel that does not activate the app.
+        convenience init() {
+            self.init(
+                contentRect: .zero,
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+        }
+
         /// The panel keeps the frame the menu gave it. Its clear room for
         /// the shadow makes a tall menu's panel taller than the screen's
         /// visible frame, and AppKit would move the face with it.
@@ -120,6 +130,8 @@ import BaeKitConcurrency
         /// Installs what the content takes from the view that opened the
         /// menu: its window's work counter (`HostedWork`).
         private let hosting: @MainActor (AnyView) -> AnyView
+        /// Makes the panel of each level.
+        private let newPanel: @MainActor () -> MacMenuPanel
         private let colorScheme: ColorScheme
         private let kind: MacMenuKind
         private var levels: [OpenLevel] = []
@@ -141,6 +153,9 @@ import BaeKitConcurrency
             over parent: NSWindow,
             placement: MacMenuPlacement,
             origin: MacMenuOrigin,
+            panel: @escaping @MainActor () -> MacMenuPanel = {
+                MacMenuPanel()
+            },
             kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void = {}
         ) -> MacMenuSession? {
@@ -159,6 +174,7 @@ import BaeKitConcurrency
                 parent: parent,
                 screen: screen,
                 origin: origin,
+                panel: panel,
                 kind: kind,
                 onClose: onClose
             )
@@ -171,6 +187,7 @@ import BaeKitConcurrency
             parent: NSWindow,
             screen: NSScreen,
             origin: MacMenuOrigin,
+            panel: @escaping @MainActor () -> MacMenuPanel,
             kind: MacMenuKind,
             onClose: @escaping @MainActor () -> Void
         ) {
@@ -181,6 +198,7 @@ import BaeKitConcurrency
             self.clock = origin.clock
             self.hosting = origin.hosting
             self.kind = kind
+            self.newPanel = panel
             self.onClose = onClose
             let match = parent.effectiveAppearance.bestMatch(
                 from: [.aqua, .darkAqua]
@@ -289,12 +307,7 @@ import BaeKitConcurrency
 
         /// A clear panel around `host`, in the parent's appearance.
         private func makePanel(around host: MenuHostingView) -> MacMenuPanel {
-            let panel = MacMenuPanel(
-                contentRect: .zero,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
+            let panel = newPanel()
             panel.isReleasedWhenClosed = false
             panel.isOpaque = false
             panel.backgroundColor = .clear
