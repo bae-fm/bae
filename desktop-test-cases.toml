@@ -20,6 +20,60 @@
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_reveals_flash_draws_nothing_with_motion_off",
+]
+reason = "A revealed row does not flash on Windows and Linux when the person turned animations off, and the Mac's row flashes with either setting."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_row_scrolled_away_from_under_the_pointer_comes_back_unfilled",
+]
+reason = "GPUI drops the hover state of a row that it no longer draws, and the Mac keeps each row it built, which SwiftUI tells when the pointer leaves."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_cut_line_of_artists_ends_with_an_ellipsis",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_cut_line_of_artists_in_hebrew_keeps_the_first_name_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_cut_line_of_many_artists_is_cut_once",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_hebrew_line_cut_after_a_comma_ends_with_an_ellipsis_at_the_left",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_line_cut_after_a_comma_ends_with_an_ellipsis",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_long_single_artist_ends_with_an_ellipsis",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::arabic_starts_hebrew_artists_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::arabic_starts_latin_artists_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::english_starts_the_artists_at_the_left",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::hebrew_credit_names_that_wrap_start_each_line_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::hebrew_joining_words_read_from_right_to_left",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::hebrew_names_in_an_english_line_follow_each_other_to_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::hebrew_starts_hebrew_artists_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::hebrew_starts_latin_artists_at_the_right",
+]
+reason = "TextKit lays out a line of linked names on the Mac, cuts it and orders its letters, and the GPUI app places, cuts and orders each name itself."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::tab_reaches_the_artists_that_show",
+]
+reason = "A name in the Mac's line of linked names is a part of one text view that takes no keyboard focus, and each GPUI name is a link that Tab reaches."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::arabic_credits_start_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::arabic_details_start_works_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::english_credits_start_at_the_left",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::english_details_start_works_at_the_left",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::hebrew_credits_start_at_the_right",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs::hebrew_details_start_works_at_the_right",
+]
+reason = "SwiftUI mirrors the Mac's views in a right-to-left language, and each GPUI view sets the direction of its own parts."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_new_window_scale_measures_the_band_again",
+]
+reason = "The GPUI sheet draws its band at a height it measured and measures again at a new window scale, and SwiftUI measures the Mac's band."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_that_arrives_shows_in_an_open_menu",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::the_highlight_stays_on_its_line_as_a_folder_arrives",
 ]
@@ -1254,6 +1308,176 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumDetailOpensTests.swift::revealBuildsTheOpenDetailsUnbuiltRow",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_revealed_row_far_down_has_bounds_before_the_scroll_reaches_it",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_detail_opens_tests.rs::reveal_builds_the_open_details_unbuilt_row",
+]
+reason = "The GPUI app has a test of the row in its column and one of it in the grid's open detail, and the Mac's test opens the grid."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::deletingARelease",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_release_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_a_release",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::deletingTheAlbum",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::delete_album_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::deleting_the_album",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageChangeTests.swift::settingThePrimaryRelease",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::set_as_primary_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_change_tests.rs::setting_the_primary_release",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::exportOpensTheFolderPanel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::export_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::export_opens_the_folder_panel",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::manageStorageOpensTheSheet",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::manage_storage_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::manage_storage_opens_the_sheet",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageOutputTests.swift::saveAsOpensTheFolderPanel",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::save_as_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_output_tests.rs::save_as_opens_the_folder_panel",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePickingTests.swift::commandClickPicksTheTrack",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_picking_tests.rs::command_click_picks_the_track",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_reading_tests.rs::a_screen_reader_hears_the_picks_and_the_focused_row",
+]
+reason = "The Mac's test reads the picked rows as a screen reader hears them, which the GPUI app checks in a test of its own."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::addToQueuePutsTheAlbumLast",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::add_to_queue_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::add_to_queue_puts_the_album_last",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::playNextPutsTheAlbumFirst",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::play_next_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::play_next_puts_the_album_first",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::playPlaysTheAlbum",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::play_asks_to_play",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::play_plays_the_album",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPagePlaybackTests.swift::shufflePlaysTheAlbumShuffled",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::shuffle_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_playback_tests.rs::shuffle_plays_the_album_shuffled",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageRatingTests.swift::heartingTheAlbumDrawsAHeartOnce",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::add_heart_runs",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_rating_tests.rs::hearting_the_album_draws_a_heart_once",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageRatingTests.swift::ratingTheAlbumShowsItsStars",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::a_rating_chosen_from_the_rate_submenu_rates_the_album",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_rating_tests.rs::rating_the_album_shows_its_stars",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::artistInDetailsOpensTheirPage",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_name_closes_the_sheet_and_opens_its_person",
+    "apps/bae-gpui/grid-test-support/src/main_window/album_page_release_tests.rs::artist_in_details_opens_their_page",
+]
+reason = "The GPUI app has a test of the link in the sheet alone and one of it in the main window, and the Mac's test opens the main window."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::artistOnThePageOpensTheirPage",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::the_artist_opens_their_person",
+    "apps/bae-gpui/grid-test-support/src/main_window/album_page_release_tests.rs::artist_on_the_page_opens_their_page",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/AlbumPageReleaseTests.swift::pickingAReleaseShowsIt",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::a_release_segment_picks_its_release",
+    "apps/bae-gpui/grid-test-support/src/album_page/album_page_release_tests.rs::picking_a_release_shows_it",
+]
+reason = "The GPUI app has a test of the press in the header alone and one of it in the open page, and the Mac's test opens the page."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacMenuAccessibilityTests.swift::theLineUnderATitleIsTheLinesHelp",
 ]
 gpui = [
@@ -1822,6 +2046,16 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::opensEditRelease",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::edit_runs",
+    "apps/bae-gpui/app-host/tests/editor/editor/saved_release_interaction_tests.rs::opens_edit_release",
+]
+reason = "The GPUI app has a test of Edit in the album's menu and one of the editor that opens, and the Mac's test opens the editor from the menu."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorInteractionTests.swift::savesReleaseArtist",
 ]
 gpui = [
@@ -2280,8 +2514,51 @@ gpui = [
 ]
 reason = "One of the two GPUI tests starts the other in a display of its own."
 
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeWorkPageAppTests/WorkPageInteractionTests.swift::workInDetailsOpensItsPage",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_work_closes_the_sheet_and_opens_its_page",
+    "apps/bae-gpui/grid-test-support/src/library_view/work_page_interaction_tests.rs::work_in_details_opens_its_page",
+]
+reason = "The GPUI app has a test of the link in the sheet alone and one of it in the Library's view, and the Mac's test opens the main window."
+
 [[owed]]
 tests = [
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::resting_on_the_words_in_place_of_play_names_the_device",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs::the_album_menu_lists_its_entries_in_order",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_playback_tests.rs::the_lead_pauses_and_resumes_the_playing_track",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_reading_tests.rs::a_screen_reader_reads_each_column_from_its_first_track",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_hover_fills_the_row_after_50_ms_and_not_before",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_later_answer_whose_place_names_no_row_shows_a_failure",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_resize_builds_no_row_again",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_revealed_place_outside_the_column_shows_a_failure",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_reveals_flash_tints_the_row_and_fades_out",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs::a_scroll_of_a_long_side_builds_the_rows_it_lacks_and_no_built_one",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::closing_the_sheet_leaves_the_move_running",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::export_in_the_storage_sheet_asks_for_a_folder",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs::save_as_in_the_storage_sheet_asks_in_which_format",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_credit_name_that_wraps_opens_from_each_line",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_screen_reader_reads_the_artists_past_the_cut",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::a_wrapped_name_stays_underlined_under_the_pointer",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs::an_artist_cut_in_its_middle_opens_its_page",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_files_answer_renders_no_part_of_the_band",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_new_sort_sends_one_request_and_keeps_the_rows",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_release_that_left_the_library_says_so",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_screen_reader_reads_the_storage_sheet_in_order",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::a_second_press_on_a_heading_reverses_the_sort",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::done_closes_the_storage_sheet_and_its_reads",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::escape_closes_the_storage_sheet",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::retry_reads_the_files_again",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::scrolling_the_storage_sheets_files_reads_no_file",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::the_chips_progress_renders_the_chip_and_not_the_table",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_catalog_link_opens_the_catalog_page",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_failed_read_shows_its_error_in_details",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::a_screen_reader_hears_the_cover_the_head_the_sections_then_done",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::an_answer_for_an_earlier_release_changes_no_line",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::details_closes_when_its_release_leaves_the_library",
+    "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs::escape_closes_details",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_filter_that_hides_rows_marks_the_button",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_folder_being_refreshed_cannot_be_refreshed_again",
     "apps/bae-gpui/app-host/tests/candidates/candidates/candidate_list_menu_tests.rs::a_scanning_network_folders_line_says_both",
@@ -2587,127 +2864,6 @@ tests = [
 file = "apps/bae-gpui/app-host/tests/activity/activity/desktop_move_words.rs"
 tests = [
     "activity_line",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/album_header_tests.rs"
-tests = [
-    "a_rating_chosen_from_the_rate_submenu_rates_the_album",
-    "a_release_segment_picks_its_release",
-    "add_heart_runs",
-    "add_to_queue_runs",
-    "delete_album_runs",
-    "delete_release_runs",
-    "edit_runs",
-    "export_runs",
-    "manage_storage_runs",
-    "play_asks_to_play",
-    "play_next_runs",
-    "resting_on_the_words_in_place_of_play_names_the_device",
-    "save_as_runs",
-    "set_as_primary_runs",
-    "shuffle_runs",
-    "the_artist_opens_their_person",
-    "the_menu_lists_the_album_entries_in_the_mac_order",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_playback_tests.rs"
-tests = [
-    "the_lead_pauses_and_resumes_the_playing_track",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_reading_tests.rs"
-tests = [
-    "a_screen_reader_hears_the_picks_and_the_focused_row",
-    "a_screen_reader_reads_each_column_from_its_first_track",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_row_tests.rs"
-tests = [
-    "a_hover_fills_the_row_after_50_ms_and_not_before",
-    "a_later_answer_whose_place_names_no_row_shows_a_failure",
-    "a_resize_builds_no_row_again",
-    "a_revealed_place_outside_the_column_shows_a_failure",
-    "a_revealed_row_far_down_has_bounds_before_the_scroll_reaches_it",
-    "a_reveals_flash_draws_nothing_with_motion_off",
-    "a_reveals_flash_tints_the_row_and_fades_out",
-    "a_row_scrolled_away_from_under_the_pointer_comes_back_unfilled",
-    "a_scroll_of_a_long_side_builds_the_rows_it_lacks_and_no_built_one",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/album_page_storage_action_tests.rs"
-tests = [
-    "closing_the_sheet_leaves_the_move_running",
-    "export_asks_for_a_folder",
-    "save_as_asks_in_which_format",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/artist_direction_tests.rs"
-tests = [
-    "a_credit_name_that_wraps_opens_from_each_line",
-    "a_cut_line_of_artists_ends_with_an_ellipsis",
-    "a_cut_line_of_artists_in_hebrew_keeps_the_first_name_at_the_right",
-    "a_cut_line_of_many_artists_is_cut_once",
-    "a_hebrew_line_cut_after_a_comma_ends_with_an_ellipsis_at_the_left",
-    "a_line_cut_after_a_comma_ends_with_an_ellipsis",
-    "a_long_single_artist_ends_with_an_ellipsis",
-    "a_screen_reader_reads_the_artists_past_the_cut",
-    "a_wrapped_name_stays_underlined_under_the_pointer",
-    "an_artist_cut_in_its_middle_opens_its_page",
-    "arabic_starts_hebrew_artists_at_the_right",
-    "arabic_starts_latin_artists_at_the_right",
-    "english_starts_the_artists_at_the_left",
-    "hebrew_credit_names_that_wrap_start_each_line_at_the_right",
-    "hebrew_joining_words_read_from_right_to_left",
-    "hebrew_names_in_an_english_line_follow_each_other_to_the_right",
-    "hebrew_starts_hebrew_artists_at_the_right",
-    "hebrew_starts_latin_artists_at_the_right",
-    "tab_reaches_the_artists_that_show",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/credits_direction_tests.rs"
-tests = [
-    "arabic_credits_start_at_the_right",
-    "arabic_details_start_works_at_the_right",
-    "english_credits_start_at_the_left",
-    "english_details_start_works_at_the_left",
-    "hebrew_credits_start_at_the_right",
-    "hebrew_details_start_works_at_the_right",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs"
-tests = [
-    "a_files_answer_renders_no_part_of_the_band",
-    "a_new_sort_sends_one_request_and_keeps_the_rows",
-    "a_new_window_scale_measures_the_band_again",
-    "a_release_that_left_the_library_says_so",
-    "a_screen_reader_reads_the_sheet_in_order",
-    "a_second_press_on_a_heading_reverses_the_sort",
-    "done_closes_the_sheet_and_its_reads",
-    "escape_closes_the_sheet",
-    "retry_reads_the_files_again",
-    "scrolling_a_long_list_reads_no_file",
-    "the_chips_progress_renders_the_chip_and_not_the_table",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/album_page/album_page/release_details_tests.rs"
-tests = [
-    "a_catalog_link_opens_the_catalog_page",
-    "a_failed_read_shows_its_error_in_the_sheet",
-    "a_name_closes_the_sheet_and_opens_its_person",
-    "a_screen_reader_hears_the_cover_the_head_the_sections_then_done",
-    "a_work_closes_the_sheet_and_opens_its_page",
-    "an_answer_for_an_earlier_release_changes_no_line",
-    "done_and_escape_close_the_sheet",
-    "the_sheet_closes_when_its_release_leaves_the_library",
 ]
 
 [[uncompared]]

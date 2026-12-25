@@ -120,7 +120,7 @@ async fn resting_on_the_words_in_place_of_play_names_the_device(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn the_menu_lists_the_album_entries_in_the_mac_order(_cx: &mut TestAppContext) {
+async fn the_album_menu_lists_its_entries_in_order(_cx: &mut TestAppContext) {
     let mut stage = open(Album { rating: hearted_by_another, ..Album::default() }).await;
     let lines = menu_lines(&mut stage);
     let order = [

@@ -123,7 +123,7 @@ async fn move_to_this_mac_asks_for_a_folder(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn export_asks_for_a_folder(_cx: &mut TestAppContext) {
+async fn export_in_the_storage_sheet_asks_for_a_folder(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(LOCAL, &[])).await;
     sheet.click("Press Export", "storage-export");
     let panel = FilePanel::<PathBuf>::output_directory(None);
@@ -132,7 +132,7 @@ async fn export_asks_for_a_folder(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn save_as_asks_in_which_format(_cx: &mut TestAppContext) {
+async fn save_as_in_the_storage_sheet_asks_in_which_format(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(LOCAL, &[])).await;
     sheet.actions.stage.counted(storage_sheet_press("Press Save as"), |window| {
         window.click("storage-save-as");

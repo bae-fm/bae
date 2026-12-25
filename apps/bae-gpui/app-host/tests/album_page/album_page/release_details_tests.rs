@@ -27,7 +27,7 @@ async fn open_sheet_naming(musician: &str) -> Stage {
 }
 
 #[gpui::test]
-async fn the_sheet_closes_when_its_release_leaves_the_library(_cx: &mut TestAppContext) {
+async fn details_closes_when_its_release_leaves_the_library(_cx: &mut TestAppContext) {
     let answers = answering("release-1", vec![Some(details("Low Tide Hours", "Juno Vale")), None]);
     let mut stage = Stage::open(Album::default(), "release-1", answers).await;
     stage.window.app.host.line.hold("subscribe_release_details");
@@ -70,7 +70,7 @@ async fn wide_item_wraps_inside_the_row(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn done_and_escape_close_the_sheet(_cx: &mut TestAppContext) {
+async fn escape_closes_details(_cx: &mut TestAppContext) {
     let mut stage = open_sheet().await;
     stage.window.input("Done", |window| window.click("release-details-done"));
     assert!(!stage.shows("sheet"));
@@ -139,7 +139,7 @@ async fn a_catalog_link_opens_the_catalog_page(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failed_read_shows_its_error_in_the_sheet(_cx: &mut TestAppContext) {
+async fn a_failed_read_shows_its_error_in_details(_cx: &mut TestAppContext) {
     let mut answers = answering("release-1", Vec::new());
     let failure = BridgeError::internal("The release could not be read");
     answers.set("release-1".into(), vec![Err(failure)]);

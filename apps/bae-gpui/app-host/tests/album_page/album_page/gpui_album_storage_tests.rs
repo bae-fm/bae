@@ -151,7 +151,7 @@ async fn a_second_press_on_a_heading_reverses_the_sort(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn scrolling_a_long_list_reads_no_file(_cx: &mut TestAppContext) {
+async fn scrolling_the_storage_sheets_files_reads_no_file(_cx: &mut TestAppContext) {
     let files = (0..200).map(|number| file(&format!("{number:03}.log"))).collect();
     let mut sheet = Sheet::open_with(resting(), files, |_| {}).await;
     let before = sheet.actions.stage.app.host.line.calls().len();
@@ -195,7 +195,7 @@ const READS: [&str; 2] =
     ["subscribe_release_storage_band.cancel", "subscribe_release_files.cancel"];
 
 #[gpui::test]
-async fn done_closes_the_sheet_and_its_reads(_cx: &mut TestAppContext) {
+async fn done_closes_the_storage_sheet_and_its_reads(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(resting()).await;
     sheet.click("Press Done", "storage-done");
     assert!(!sheet.shows("sheet"));
@@ -204,7 +204,7 @@ async fn done_closes_the_sheet_and_its_reads(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn escape_closes_the_sheet(_cx: &mut TestAppContext) {
+async fn escape_closes_the_storage_sheet(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(resting()).await;
     sheet.actions.stage.input("Press Escape", |window| window.shortcut("escape"));
     assert!(!sheet.shows("sheet"));
@@ -214,7 +214,7 @@ async fn escape_closes_the_sheet(_cx: &mut TestAppContext) {
 /// A screen reader reads the sheet's parts in the order they show, and the keys start on Done
 /// and go on through the actions to the table's headings.
 #[gpui::test]
-async fn a_screen_reader_reads_the_sheet_in_order(_cx: &mut TestAppContext) {
+async fn a_screen_reader_reads_the_storage_sheet_in_order(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open_with(resting(), vec![file("a.log")], |_| {}).await;
     let window = &mut sheet.actions.stage;
     window.input.activate_accessibility();
