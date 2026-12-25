@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import StorageCells
 import SwiftUI
 
 /// A transfer that stopped, at the top of the Storage Manager's inspector:
@@ -116,9 +117,7 @@ struct MacFailedTransferRow: View {
         case .download(let op, let onRetry):
             if case .failed(let error) = op.state {
                 MacNotice(
-                    title: op.kind == .pin
-                        ? String(localized: "Could not pin")
-                        : String(localized: "Could not move to This Mac"),
+                    title: op.kind.failedLabel,
                     advice: nil,
                     error: DisplayError(line: error),
                     look: .quiet,

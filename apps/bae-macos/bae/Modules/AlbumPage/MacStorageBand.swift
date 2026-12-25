@@ -98,14 +98,14 @@ struct MacStorageBand: View {
     private var failure: some View {
         if case .failed(let error) = storage.downloadStatus {
             MacNotice(
-                title: String(localized: "Could not pin"),
+                title: BridgeDownloadKind.pin.failedLabel,
                 advice: nil,
                 error: DisplayError(line: error)
             )
         }
         if let error = storage.moveToThisDeviceError {
             MacNotice(
-                title: String(localized: "Could not move to This Mac"),
+                title: BridgeDownloadKind.moveToThisDevice.failedLabel,
                 advice: nil,
                 error: DisplayError(line: error)
             )

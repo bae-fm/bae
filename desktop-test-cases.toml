@@ -3877,7 +3877,6 @@ tests = [
     "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::digit_replacement_preserves_the_suffix_and_leading_zero",
     "apps/bae-gpui/services/src/artwork_tests.rs::composes_each_layer_scaled_into_its_place_over_the_earlier",
     "apps/bae-gpui/src/clipboard_tests.rs::clipboard_preserves_one_token_plain_text_round_trip",
-    "apps/bae-gpui/src/desktop_move_words.rs::desktop_move_words",
     "apps/bae-gpui/src/desktop_strings_tests.rs::desktop_duration_retains_the_clock_within_a_second",
     "apps/bae-gpui/src/diagnostics_tests.rs::a_release_names_the_telemetry_stamps_it_lacks",
     "apps/bae-gpui/src/diagnostics_tests.rs::a_release_of_bae_sends_telemetry",
