@@ -1,5 +1,6 @@
 mod lightbox;
 mod pick_list;
+mod picture_load;
 mod s3_key_fields;
 mod thumbnail_strip;
 
