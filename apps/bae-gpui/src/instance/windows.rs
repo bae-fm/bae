@@ -39,8 +39,10 @@ use windows_sys::Win32::{
 };
 
 use self::security::{
-    authenticate, current_sid, current_token, owned, verify_private, wide, PrivateAccess,
+    authenticate, current_sid, current_token, verify_private, wide, PrivateAccess,
 };
+use crate::windows_handle::owned;
+
 use super::{
     exchange_timeout, permission, remaining, try_exclusive_lock, wait_for_exclusive_lock,
     EXCHANGE_LIMIT,

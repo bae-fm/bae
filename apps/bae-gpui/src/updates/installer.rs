@@ -8,7 +8,7 @@ mod tests;
 use std::{
     ffi::OsString,
     fs, io,
-    os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle},
+    os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle},
     path::{Path, PathBuf},
 };
 
@@ -31,7 +31,7 @@ use super::{
     stage::{Attempt, ATTEMPT},
     UpdateError,
 };
-use crate::{diagnostics, instance::OpenRequest};
+use crate::{diagnostics, instance::OpenRequest, windows_handle::owned};
 
 /// The updater's file in a package folder.
 pub(super) const UPDATER: &str = "Update.exe";
@@ -54,16 +54,16 @@ impl Installer {
     /// Whether the process that the record names still runs.
     fn runs(&self) -> io::Result<bool> {
         let access = PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE;
-        let process = unsafe { OpenProcess(access, 0, self.process_id) };
-        if process.is_null() {
-            let error = io::Error::last_os_error();
+        let process = match owned(unsafe { OpenProcess(access, 0, self.process_id) }) {
+            Ok(process) => process,
             // No process has the id, or a process of another account has it now.
-            return match error.raw_os_error().map(|code| code as u32) {
-                Some(ERROR_INVALID_PARAMETER | ERROR_ACCESS_DENIED) => Ok(false),
-                _ => Err(error),
-            };
-        }
-        let process = unsafe { OwnedHandle::from_raw_handle(process) };
+            Err(error) => {
+                return match error.raw_os_error().map(|code| code as u32) {
+                    Some(ERROR_INVALID_PARAMETER | ERROR_ACCESS_DENIED) => Ok(false),
+                    _ => Err(error),
+                };
+            }
+        };
         if start_time(process.as_handle())? != self.started {
             return Ok(false);
         }

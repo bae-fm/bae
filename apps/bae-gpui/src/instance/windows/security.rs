@@ -2,13 +2,14 @@ use std::ffi::{c_void, OsStr};
 use std::io;
 use std::mem::{size_of, size_of_val};
 use std::os::windows::ffi::OsStrExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, OwnedHandle};
 use std::ptr::null_mut;
 
 use super::permission;
+use crate::windows_handle::owned;
 
 use windows_sys::Win32::{
-    Foundation::{LocalFree, HANDLE, INVALID_HANDLE_VALUE},
+    Foundation::{LocalFree, HANDLE},
     Security::{
         Authorization::{
             ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
@@ -33,15 +34,6 @@ pub(super) fn wide(value: &OsStr) -> io::Result<Vec<u16>> {
     }
     units.push(0);
     Ok(units)
-}
-
-/// Takes a handle returned by Win32 after checking both common failure values.
-pub(super) fn owned(handle: HANDLE) -> io::Result<OwnedHandle> {
-    if handle.is_null() || handle == INVALID_HANDLE_VALUE {
-        return Err(io::Error::last_os_error());
-    }
-    // The caller passes a newly acquired handle and gives up its ownership.
-    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
 struct LocalMemory(*mut c_void);
