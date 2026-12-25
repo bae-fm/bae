@@ -11,10 +11,10 @@ import SwiftUI
 /// its caller gives it, and the Add row only has words while there is
 /// something to add.
 ///
-/// The found rows are built as they come near the view. When rows come or go
-/// above the view, the top row stays where it was, as long as the caller marks
-/// each row `keptRow`, gives it the same id from one value to the next and
-/// advances `foundRevision`.
+/// The found rows are built as they come near the view. Once the person has
+/// scrolled them, rows that come or go above the view leave the top row where
+/// it was, as long as the caller marks each row `keptRow`, gives it the same
+/// id from one value to the next and advances `foundRevision`.
 ///
 /// It is the content of a `macPopover` that hangs from the middle of the
 /// bottom of what opens it. Its padding above the first row equals its
@@ -73,9 +73,6 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         self.found = found()
     }
 
-    @State
-    private var keptRows = KeptRows()
-
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             picked
@@ -91,7 +88,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
                 }
                 .scrollTargetLayout()
             }
-            .modifier(KeepsTopRow(rows: keptRows, revision: foundRevision))
+            .keepsTopRow(revision: foundRevision)
             if let note {
                 Text(verbatim: note)
                     .themeText(.body)

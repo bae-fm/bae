@@ -270,7 +270,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         }
         let offset = tableView.rect(ofRow: top).minY - clipView.bounds.minY
         tableView.noteHeightOfRows(withIndexesChanged: rows)
-        scroll(toY: tableView.rect(ofRow: top).minY - offset)
+        scrollView?
+            .scrollVertically(to: tableView.rect(ofRow: top).minY - offset)
     }
 
     /// Draw again the rows the table has made cells for whose item is no
@@ -702,7 +703,8 @@ extension ImportCandidateTableCoordinator {
         guard let tableView, row >= 0, row < tableView.numberOfRows else {
             return
         }
-        scroll(toY: tableView.rect(ofRow: row).minY + offset)
+        scrollView?
+            .scrollVertically(to: tableView.rect(ofRow: row).minY + offset)
     }
 
     /// Show `row` in the middle of the table: a reveal's row.
@@ -713,7 +715,8 @@ extension ImportCandidateTableCoordinator {
             row >= 0, row < tableView.numberOfRows
         else { return }
         let height = clipView.bounds.height
-        scroll(toY: tableView.rect(ofRow: row).midY - height / 2)
+        scrollView?
+            .scrollVertically(to: tableView.rect(ofRow: row).midY - height / 2)
     }
 
     /// Scroll as far as it takes to show the whole of `row` below the header
@@ -733,21 +736,11 @@ extension ImportCandidateTableCoordinator {
         let rect = tableView.rect(ofRow: row)
         let top = rect.minY - ImportCandidateTableLayout.headerRowHeight
         if top < clipView.bounds.minY {
-            scroll(toY: top)
+            scrollView?.scrollVertically(to: top)
         }
         else if rect.maxY > clipView.bounds.maxY {
-            scroll(toY: rect.maxY - clipView.bounds.height)
+            scrollView?.scrollVertically(to: rect.maxY - clipView.bounds.height)
         }
-    }
-
-    private func scroll(toY y: CGFloat) {
-        guard let tableView, let scrollView else { return }
-        let clipView = scrollView.contentView
-        let highest = max(tableView.bounds.height - clipView.bounds.height, 0)
-        let origin = NSPoint(x: 0, y: min(max(y, 0), highest))
-        guard origin != clipView.bounds.origin else { return }
-        clipView.scroll(to: origin)
-        scrollView.reflectScrolledClipView(clipView)
     }
 }
 

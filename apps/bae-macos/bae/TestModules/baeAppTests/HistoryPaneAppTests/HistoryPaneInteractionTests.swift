@@ -214,6 +214,50 @@ struct HistoryPaneInteractionTests {
         )
     }
 
+    @Test(
+        "A play that starts while the list is scrolled moves no row on screen"
+    )
+    func aPlayAboveMovesNoRowOnTheScreen() async throws {
+        let plays = (1...30).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays.dropFirst())) {
+            app,
+            run in
+            try await run.showHistory(listing: plays[1].track.display.title)
+            try await run.scrollHistory(to: 600)
+            let before = try run.placedPlays()
+            #expect(!before.isEmpty)
+            let height = try run.historyRowsHeight()
+
+            app.handle.publishHistory(plays)
+            try await run.settled("History to take the new play") {
+                try run.historyRowsHeight() > height
+            }
+
+            #expect(try run.placedPlays() == before)
+        }
+    }
+
+    @Test("A play above the first row of the list shows at the top")
+    func aPlayAboveTheFirstRowOfTheListShowsAtTheTop() async throws {
+        let plays = (1...30).map(Self.numberedPlay)
+        try await Self.open(history: Self.history(of: plays.dropFirst())) {
+            app,
+            run in
+            try await run.showHistory(listing: plays[1].track.display.title)
+            let height = try run.historyRowsHeight()
+
+            app.handle.publishHistory(plays)
+            try await run.settled("History to take the new play") {
+                try run.historyRowsHeight() > height
+            }
+
+            #expect(
+                try run.placedPlays().first?.title
+                    == plays[0].track.display.title
+            )
+        }
+    }
+
     private static func queueCall(
         _ line: String,
         as interaction: Interaction,
@@ -257,11 +301,12 @@ extension HistoryPaneInteractionTests {
     /// Opens the playback panes alone over the fake core and calls `body`
     /// with them.
     private static func open(
+        history: FakeHistory = historyFixture,
         playAnswer: BridgePlaybackValues? = nil,
         dayClock: DayClock = .system,
         _ body: (FakeApp, HarnessWindow) async throws -> Void
     ) async throws {
-        try await withApp(playAnswer: playAnswer) { app in
+        try await withApp(history: history, playAnswer: playAnswer) { app in
             try await HarnessWindow.open(on: app) {
                 PlaybackPanesScreen().environment(\.dayClock, dayClock)
             } _: { run in
@@ -288,16 +333,32 @@ extension HistoryPaneInteractionTests {
     }
 
     private static func withApp(
+        history: FakeHistory = historyFixture,
         playAnswer: BridgePlaybackValues? = nil,
         _ body: (FakeApp) async throws -> Void
     ) async throws {
         try await FakeApp.with(
             albums: albums,
             cover: FakeAlbumPage.runCover,
-            history: historyFixture,
+            history: history,
             playAnswer: playAnswer,
             body
         )
+    }
+
+    /// A play of one day, `number` places from the newest.
+    private static func numberedPlay(_ number: Int) -> BridgeHistoryPlay {
+        var play = historyFixture.plays[0]
+        play.id = "play-\(number)"
+        play.track.trackId = "track-\(number)"
+        play.track.display.title = "Numbered Track \(number)"
+        return play
+    }
+
+    private static func history(of plays: some Sequence<BridgeHistoryPlay>)
+        -> FakeHistory
+    {
+        FakeHistory(plays: Array(plays), people: historyFixture.people)
     }
 
     /// The request to show the newest play's track in its album.
@@ -314,6 +375,12 @@ extension HistoryPaneInteractionTests {
     private static func history(_ member: String?) -> RecordedCall {
         RecordedCall("listView.history", member ?? "everyone")
     }
+}
+
+/// A play History lists, and where its title's top stands in the window.
+private struct PlacedPlay: Equatable {
+    let title: String
+    let top: CGFloat
 }
 
 extension HarnessWindow {
@@ -349,6 +416,50 @@ extension HarnessWindow {
         try await settled("History to list the plays") {
             try playTitles() == FakeHistory.runTitles
         }
+    }
+
+    /// Opens the side pane on History, as the test's setup, and returns once
+    /// the pane lists the play of `title`.
+    fileprivate func showHistory(listing title: String) async throws {
+        target.uiStore.openSidePane(.history)
+        try await settled("History to list the play of \(title)") {
+            try lists(title)
+        }
+    }
+
+    /// The scroll view of History's plays.
+    private func historyScrollView() throws -> NSScrollView {
+        try #require(
+            window.contentView?.firstDescendant(ofType: NSScrollView.self),
+            "History has no scroll view"
+        )
+    }
+
+    /// The height of all of History's rows.
+    fileprivate func historyRowsHeight() throws -> CGFloat {
+        try #require(historyScrollView().documentView).frame.height
+    }
+
+    /// Scrolls History's plays to `offset`, as the test's setup.
+    fileprivate func scrollHistory(to offset: CGFloat) async throws {
+        let scroll = try historyScrollView()
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: offset))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await settled()
+    }
+
+    /// The plays whose titles are wholly on screen, top to bottom, each where
+    /// it stands.
+    fileprivate func placedPlays() throws -> [PlacedPlay] {
+        let scroll = try historyScrollView()
+        let content = try #require(window.contentView)
+        var view = scroll.convert(scroll.bounds, to: nil)
+        // The window's frames count from its bottom, the tree's from its top.
+        view.origin.y = content.frame.height - view.maxY
+        return try texts()
+            .filter { $0.text.contains(" Track ") && view.contains($0.frame) }
+            .sorted { $0.frame.midY < $1.frame.midY }
+            .map { PlacedPlay(title: $0.text, top: $0.frame.minY) }
     }
 
     /// The titles of the plays History lists, top to bottom.

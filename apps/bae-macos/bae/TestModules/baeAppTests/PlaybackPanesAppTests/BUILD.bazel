@@ -21,6 +21,7 @@ bae_swift_test_library(
         "QueueTableTests.swift",
         "QueueTableTests+Drags.swift",
         "QueueTableTests+Hosting.swift",
+        "QueueTableTests+Place.swift",
         "ReorderDragStepTests.swift",
         "SidePaneInteractionTests.swift",
     ],

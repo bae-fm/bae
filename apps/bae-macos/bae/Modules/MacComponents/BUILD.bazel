@@ -103,6 +103,7 @@ bae_swift_library(
         "NSAttributedString+AccessibilityWords.swift",
         "NSHostingView+Intrinsic.swift",
         "NSScrollView+ClipViewChanges.swift",
+        "NSScrollView+ScrollVertically.swift",
         "NSTableView+Presentation.swift",
         "OutputTarget.swift",
         "PictureTile.swift",

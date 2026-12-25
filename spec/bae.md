@@ -9654,33 +9654,35 @@ another while one of them moves can leave it moving at the earlier speed until
 it starts again.
 
 **Long lists.** The album grid, the artist and composer lists, a composer's
-page, the sections of a person's page, the download queue, the Storage manager,
-the phones' Releases page, an artist picker's search, the merge finder, the
-queue's upcoming tracks, History and the import list each sort by terms that
-end with a unique one, so every row has one place. A list reads its rows and
-the place of the first of them from one state of the library, so a change that
-moves rows and adds or removes others shows in one step. A list shows a
-placeholder at each place whose row it hasn't read yet. When rows come or go
-above the rows on screen, the list keeps the top row on screen where it was.
-When another order, a reopen or a jump changes the list, the list keeps drawing
-the rows it has until the new rows arrive, so the screen never empties. When a
-read of another order's rows or count fails, the album grid, the artist list
-and the composer list on a Mac, on Windows and on Linux keep the old order's
-rows, and the window's alert shows the failure. On the iPhone the list shows
-the failure in its place. On a Mac these three lists change to another order
-once the new order's rows and count have answered, and for the grid grouped by
-artist its artists' headings too. A list
-that replaces another opens with the screen size of the one it replaces, so the
-swap happens once the new rows fill the screen and no frame shows placeholder
-rows. §2.1 (*How the album grid moves*) states how the album grid on macOS
-keeps its place as its rows change. On Windows and Linux the laid-out rows set
-the window's visible range, including partially visible rows: the album grid's
-range is the positions of its cards in view, and counts no artist heading or
-open album. A jump requests the target's page and keeps that request while the
-target is still in range and its row has yet to arrive. The list keeps the top
-row's identity and offset when rows shift above it. If the row disappears, the
-list uses the current position. The import list's headers and broken folders
-keep their positions instead (§3.2). Before the artists or composers list has
+page, the sections of a person's page, the download queue, the Storage
+manager, the phones' Releases page, an artist picker's search, the merge
+finder, the queue's upcoming tracks, History and the import list each sort by
+terms that end with a unique one, so every row has one place. A list reads its
+rows and the place of the first of them from one state of the library, so a
+change that moves rows and adds or removes others shows in one step. A list
+shows a placeholder at each place whose row it hasn't read yet. When rows come
+or go above the rows on screen, the list keeps the top row on screen where it
+was. History, the queue and, on a Mac, an artist picker's search stay at their
+top while the person has them there, so a row that arrives above the first one
+shows. When another order, a reopen or a jump changes the list, the list keeps
+drawing the rows it has until the new rows arrive, so the screen never
+empties. When a read of another order's rows or count fails, the album grid,
+the artist list and the composer list on a Mac, on Windows and on Linux keep
+the old order's rows, and the window's alert shows the failure. On the iPhone
+the list shows the failure in its place. On a Mac these three lists change to
+another order once the new order's rows and count have answered, and for the
+grid grouped by artist its artists' headings too. A list that replaces another
+opens with the screen size of the one it replaces, so the swap happens once
+the new rows fill the screen and no frame shows placeholder rows. §2.1 (*How
+the album grid moves*) states how the album grid on macOS keeps its place as
+its rows change. On Windows and Linux the laid-out rows set the window's
+visible range, including partially visible rows: the album grid's range is the
+positions of its cards in view, and counts no artist heading or open album. A
+jump requests the target's page and keeps that request while the target is
+still in range and its row has yet to arrive. The list keeps the top row's
+identity and offset when rows shift above it. If the row disappears, the list
+uses the current position. The import list's headers and broken folders keep
+their positions instead (§3.2). Before the artists or composers list has
 counted its rows, it asks for the rows that cover its view at the scroll it
 keeps, and one more. It builds only the rows in view, and laying a row out to
 measure the rows asks for no picture. On Windows and Linux, an artists or

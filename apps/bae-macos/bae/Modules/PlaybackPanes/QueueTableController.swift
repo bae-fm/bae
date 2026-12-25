@@ -30,7 +30,8 @@ private struct HeldMove {
 }
 
 /// Owns the queue's table: it makes the rows from the lanes, applies a change
-/// of them as the table's own row insertions, removals and moves, holds the
+/// of them as the table's own row insertions, removals and moves, keeps the
+/// rows on screen where they are as rows come or go above them, holds the
 /// places of the context rows in view, and takes the drags that start in a row
 /// and the drops over the table.
 @MainActor
@@ -161,8 +162,10 @@ final class QueueTableController: NSObject {
 
     /// Brings the table's rows to the lanes: a row that left goes with the
     /// table's removal animation when the person removed it, the others with
-    /// none.
-    private func reconcile(reloading: Bool = false) {
+    /// none. The rows on screen stay where they are as rows come or go above
+    /// them. `dropped` says that the change shows where the person dropped a
+    /// row.
+    private func reconcile(reloading: Bool = false, dropped: Bool = false) {
         defer { holdRowsInView() }
         let (new, newLayout) = makeRows()
         let old = rows
@@ -183,22 +186,63 @@ final class QueueTableController: NSObject {
             refreshVisibleRows()
             return
         }
-        table.beginUpdates()
-        // The table applies each removal to the rows as the earlier ones left
-        // them, so the removals go from the last row to the first.
-        for case .remove(let offset, let row, _) in difference.removals
-            .reversed()
-        {
-            table.removeRows(
-                at: [offset],
-                withAnimation: isRemoving(row) ? [.slideUp, .effectFade] : []
+        keepingTopRow(through: difference, dropped: dropped) {
+            table.beginUpdates()
+            // The table applies each removal to the rows as the earlier ones
+            // left them, so the removals go from the last row to the first.
+            for case .remove(let offset, let row, _) in difference.removals
+                .reversed()
+            {
+                table.removeRows(
+                    at: [offset],
+                    withAnimation: isRemoving(row)
+                        ? [.slideUp, .effectFade] : []
+                )
+            }
+            for case .insert(let offset, _, _) in difference.insertions {
+                table.insertRows(at: [offset], withAnimation: [])
+            }
+            table.endUpdates()
+        }
+        refreshVisibleRows()
+    }
+
+    /// Makes `change` to the table's rows, which `difference` describes, and
+    /// keeps the rows on screen where they were as rows come or go above
+    /// them. The row kept is the top one, or, when the change takes it, the
+    /// nearest one above it that stays, so that the rows under it close up as
+    /// they do further down. A row the person dropped lands on screen, so a
+    /// drop keeps the row above the top one, and a row dropped at the top
+    /// shows there. The table at its top stays there, so that rows that come
+    /// above the first one show.
+    private func keepingTopRow(
+        through difference: CollectionDifference<QueueTableRow>,
+        dropped: Bool,
+        _ change: () -> Void
+    ) {
+        let top = scrollView.contentView.bounds.minY
+        let first =
+            top > 0
+            ? table.row(at: NSPoint(x: 0, y: top)) - (dropped ? 1 : 0) : -1
+        let kept = stride(from: first, through: 0, by: -1).lazy
+            .compactMap { old in
+                difference.offset(after: old).map { (old: old, new: $0) }
+            }
+            .first
+        // A row whose index stays has as many rows above it as before.
+        guard let kept, kept.old != kept.new else {
+            change()
+            return
+        }
+        let offset = table.rect(ofRow: kept.old).minY - top
+        // The rows on screen do not move, so nothing is left to animate.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            change()
+            scrollView.scrollVertically(
+                to: table.rect(ofRow: kept.new).minY - offset
             )
         }
-        for case .insert(let offset, _, _) in difference.insertions {
-            table.insertRows(at: [offset], withAnimation: [])
-        }
-        table.endUpdates()
-        refreshVisibleRows()
     }
 
     /// Moves the dragged row's index with the rows that the table removes and
@@ -216,22 +260,8 @@ final class QueueTableController: NSObject {
             dragged?.index = nil
             return
         }
-        var row = oldStart + index
-        var removedAbove = 0
-        for case .remove(let offset, _, _) in difference.removals {
-            if offset == row {
-                dragged?.index = nil
-                return
-            }
-            if offset < row { removedAbove += 1 }
-        }
-        row -= removedAbove
-        // The insertions come from the first row to the last.
-        for case .insert(let offset, _, _) in difference.insertions
-        where offset <= row {
-            row += 1
-        }
-        dragged?.index = row - start
+        dragged?.index = difference.offset(after: oldStart + index)
+            .map { $0 - start }
     }
 
     /// Asks the heights of the measured rows again, which depend on the
@@ -624,15 +654,37 @@ extension QueueTableController {
             case .entry(_, let source, _) = rows[lane.start + index]
         {
             let to = place > index ? place - 1 : place
-            rows.remove(at: lane.start + index)
-            rows.insert(
-                .entry(id, source: source, id: dragged.item.id),
-                at: lane.start + to
+            let row = QueueTableRow.entry(
+                id,
+                source: source,
+                id: dragged.item.id
             )
+            let move = [
+                CollectionDifference<QueueTableRow>.Change
+                    .remove(
+                        offset: lane.start + index,
+                        element: rows[lane.start + index],
+                        associatedWith: nil
+                    ),
+                .insert(
+                    offset: lane.start + to,
+                    element: row,
+                    associatedWith: nil
+                ),
+            ]
+            guard let difference = CollectionDifference(move) else {
+                preconditionFailure(
+                    "one removal and one insertion make a difference"
+                )
+            }
+            rows.remove(at: lane.start + index)
+            rows.insert(row, at: lane.start + to)
             self.dragged?.index = to
             held[id] = HeldMove(entries: entries, rows: Array(rows[range]))
             // The row moves to where it will stay: the table plays the move.
-            table.moveRow(at: lane.start + index, to: lane.start + to)
+            keepingTopRow(through: difference, dropped: true) {
+                table.moveRow(at: lane.start + index, to: lane.start + to)
+            }
             refreshVisibleRows()
             holdRowsInView()
         }
@@ -646,7 +698,7 @@ extension QueueTableController {
                 at: at
             )
             held[id] = HeldMove(entries: entries, rows: moved)
-            reconcile()
+            reconcile(dropped: true)
         }
     }
 
@@ -685,6 +737,23 @@ extension QueueTableController {
         // Each dropped string as it came: an album drag's payload, which the
         // receiver has core order, or a track's id.
         if !strings.isEmpty { actions?.onInsertTracks(strings, gap) }
+    }
+}
+
+extension CollectionDifference {
+    /// Where the element at `offset` of the collection the difference starts
+    /// from is once changed; nil when the difference removes it.
+    fileprivate func offset(after offset: Int) -> Int? {
+        var moved = offset
+        for case .remove(let at, _, _) in removals {
+            if at == offset { return nil }
+            if at < offset { moved -= 1 }
+        }
+        // The insertions come from the first element to the last.
+        for case .insert(let at, _, _) in insertions where at <= moved {
+            moved += 1
+        }
+        return moved
     }
 }
 

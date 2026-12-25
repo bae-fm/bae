@@ -98,6 +98,14 @@ public final class HistoryStore {
         active?.list.row(at: position)
     }
 
+    /// The rows the list's view last delivered.
+    public var delivered: ListViewDelivery<BridgeHistoryPlay>? {
+        active?.list.delivered
+    }
+
+    /// Advances when the plays on screen change (`PaginatedList`).
+    public var contentRevision: UInt64 { active?.list.contentRevision ?? 0 }
+
     public func hold(_ row: RowLoadID) async {
         await list(for: row.epoch)?.holdPage(containing: row.index)
     }

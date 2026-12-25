@@ -1,0 +1,226 @@
+import AppKit
+import BaeKit
+import Testing
+
+@testable import MacComponents
+@testable import MacServices
+@testable import PlaybackPanes
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+/// The rows on screen as rows come or go above them.
+extension QueueTableTests {
+    /// Playback takes the first entry of what's playing from while the list is
+    /// scrolled past it, and the rows on screen stay where they were.
+    @MainActor
+    @Test("a scrolled queue keeps its rows as playback takes the first")
+    func aScrolledQueueKeepsItsRowsAsPlaybackTakesTheFirst() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let context = Lane(Self.numberedEntries(60))
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: Lane([]),
+                context: context,
+                calls: calls,
+                recorder: recorder
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            // Part of the twentieth entry's row is above the screen.
+            try Self.scroll(table, toRow: 20, offset: 20)
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.placedEntries(of: table)
+            #expect(before.first == PlacedEntry(id: "entry-19", top: -20))
+
+            context.items.removeFirst()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try Self.placedEntries(of: table) == before)
+        }
+    }
+
+    /// At its top the table stays there, so that rows that come above the
+    /// first one show.
+    @MainActor
+    @Test("entries that come above a queue at its top show at the top")
+    func entriesAboveAQueueAtItsTopShow() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let manual = Lane([])
+        let entries = Self.numberedEntries(60)
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: manual,
+                context: Lane(Array(entries.dropFirst())),
+                calls: calls,
+                recorder: recorder
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+
+            manual.items = [entries[0]]
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(table.visibleRect.minY == 0)
+            #expect(
+                try Self.placedEntries(of: table).first?.id == entries[0].id
+            )
+        }
+    }
+
+    /// A dragged entry that scrolled off the top drops into the screen, and
+    /// core moves nothing: the entry goes back above the screen, and the rows
+    /// on screen stay where they were.
+    @MainActor
+    @Test("a refused move of a row above the screen keeps the rows on screen")
+    func aRefusedMoveOfARowAboveTheScreenKeepsTheRowsOnScreen() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let context = Lane(Self.numberedEntries(60))
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: Lane([]),
+                context: context,
+                calls: calls,
+                recorder: recorder
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            // A heading and the entries: the third entry is table row 3.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 3)
+            )
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.placedEntries(of: table)
+            #expect(before.first == PlacedEntry(id: "entry-40", top: 0))
+
+            // Between the entries 42 and 43.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 44).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+            let dropped = try Self.placedEntries(of: table)
+            #expect(dropped.first == before.first)
+            #expect(
+                dropped.prefix(5).map(\.id) == [
+                    "entry-40", "entry-41", "entry-42", "entry-2", "entry-43",
+                ]
+            )
+
+            // The write returns with the lane as it was.
+            calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(try Self.placedEntries(of: table) == before)
+        }
+    }
+
+    /// A row dropped at the top of a scrolled queue shows where it was
+    /// dropped, above the row that was on top.
+    @MainActor
+    @Test("a row dropped at the top of a scrolled queue shows there")
+    func aRowDroppedAtTheTopOfAScrolledQueueShowsThere() async throws {
+        let calls = Calls()
+        let recorder = MotionRecorder()
+        let context = Lane(Self.numberedEntries(60))
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: Lane([]),
+                context: context,
+                calls: calls,
+                recorder: recorder
+            ),
+            in: .stores,
+            size: Self.size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            // The entry 43, four rows down the screen.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 44)
+            )
+
+            Self.drop(payload, on: table, at: table.rect(ofRow: 41).minY + 2)
+            try await SnapshotTestSupport.settle(host)
+
+            let placed = try Self.placedEntries(of: table)
+            #expect(placed.first == PlacedEntry(id: "entry-43", top: 0))
+            #expect(placed.dropFirst().first?.id == "entry-40")
+            calls.releaseWrites()
+        }
+    }
+
+    /// `count` entries of one track, `entry-0` on.
+    static func numberedEntries(_ count: Int) -> [BridgeQueueEntry] {
+        let track = PreviewData.queueEntries[0].track
+        return (0..<count)
+            .map { BridgeQueueEntry(entryId: "entry-\($0)", track: track) }
+    }
+
+    /// An entry on screen, and where its row's top stands in the view.
+    struct PlacedEntry: Equatable {
+        let id: String
+        let top: CGFloat
+    }
+
+    /// The entries of the rows on screen, top to bottom, each where it
+    /// stands.
+    @MainActor
+    static func placedEntries(of table: NSTableView) throws -> [PlacedEntry] {
+        let clip = try #require(table.enclosingScrollView).contentView
+        let range = table.rows(in: table.visibleRect)
+        return try (range.location..<NSMaxRange(range))
+            .compactMap { row in
+                let cell = table.view(
+                    atColumn: 0,
+                    row: row,
+                    makeIfNecessary: false
+                )
+                guard
+                    case .entry(_, let item?)? = (cell as? QueueRowCell)?
+                        .shown?
+                        .content
+                else { return nil }
+                return PlacedEntry(
+                    id: item.id,
+                    top: table.rect(ofRow: row).minY - clip.bounds.minY
+                )
+            }
+    }
+
+    /// Scrolls the table's view until `offset` points of the row at `row` are
+    /// above its top edge.
+    @MainActor
+    static func scroll(
+        _ table: NSTableView,
+        toRow row: Int,
+        offset: CGFloat
+    ) throws {
+        let scrollView = try #require(table.enclosingScrollView)
+        scrollView.contentView.scroll(
+            to: NSPoint(x: 0, y: table.rect(ofRow: row).minY + offset)
+        )
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+}

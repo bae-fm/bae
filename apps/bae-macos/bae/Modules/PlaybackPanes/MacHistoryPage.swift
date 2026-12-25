@@ -142,7 +142,8 @@ struct HistoryEmpty: View {
 }
 
 /// History's plays as rows under their days' headings, each row on screen
-/// keeping the list loading it.
+/// keeping the list loading it. As plays come or go above the rows on screen,
+/// those stay where they are.
 private struct HistoryPlays: View {
     @CountsBody(HistoryPlays.self)
     private var countsBody
@@ -167,17 +168,23 @@ private struct HistoryPlays: View {
         let sizeWindow: (CGFloat, CGFloat) -> Void = { height, rowHeight in
             store.fit(height: height, rowHeight: rowHeight, for: epoch)
         }
+        // Read here, so that each delivery gives the rows their ids again.
+        let delivered = store.delivered
+        let places = ListPlace.places(in: epoch, count: positionCount) {
+            delivered?.row(at: $0)?.id
+        }
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
-                ForEach(0..<positionCount, id: \.self) { index in
-                    let rowID = RowLoadID(epoch: epoch, index: index)
-                    row(at: index)
-                        .readTaskOnAppearance(id: rowID) {
-                            await store.hold(rowID)
+                ForEach(places) { place in
+                    row(at: place.load.index)
+                        .keptRow(id: place.id)
+                        .readTaskOnAppearance(id: place.load) {
+                            await store.hold(place.load)
                         }
                         .measuresRow(into: fit, sizeWindow: sizeWindow)
                 }
             }
+            .scrollTargetLayout()
             // The margin holds the plays' times, which hang left of the
             // covers' edge.
             .padding(
@@ -188,6 +195,7 @@ private struct HistoryPlays: View {
             .padding(.bottom, ThemeSpace.section)
         }
         .scrollIndicators(.never)
+        .keepsTopRow(revision: { store.contentRevision })
         .measuresScreen(into: fit, sizeWindow: sizeWindow)
         .clearsPicksWhenShown()
         .countsLayout(countsBody)
@@ -211,7 +219,6 @@ private struct HistoryPlays: View {
                     timeWidth: Self.timeWidth,
                     tracks: tracks
                 )
-                .id(play.id)
             }
         }
         else {

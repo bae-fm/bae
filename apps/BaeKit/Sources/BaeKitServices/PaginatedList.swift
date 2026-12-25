@@ -758,3 +758,36 @@ public struct RowLoadID: Hashable, Sendable {
         self.index = index
     }
 }
+
+// MARK: - Row places
+
+/// A position of a list in a view that keeps its top row in place. The row is
+/// identified by the item there, so that the view can follow that item as
+/// others come and go above it.
+public struct ListPlace<Item: Hashable & Sendable>: Identifiable, Sendable {
+    public enum RowID: Hashable, Sendable {
+        case item(LoadEpoch, Item)
+        /// A position whose row the list hasn't read.
+        case unread(RowLoadID)
+    }
+
+    public let load: RowLoadID
+    public let id: RowID
+
+    /// The list's `count` positions, where `item` names what stands at a
+    /// position whose row the list has read.
+    public static func places(
+        in epoch: LoadEpoch,
+        count: Int,
+        item: @escaping (Int) -> Item?
+    ) -> LazyMapSequence<Range<Int>, ListPlace> {
+        (0..<count).lazy
+            .map { position in
+                let load = RowLoadID(epoch: epoch, index: position)
+                return ListPlace(
+                    load: load,
+                    id: item(position).map { .item(epoch, $0) } ?? .unread(load)
+                )
+            }
+    }
+}

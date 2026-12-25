@@ -272,15 +272,12 @@ private struct MacFoundPeople: View {
         let _ = countsBody
         // Read here, so that each delivery gives the rows their ids again.
         let delivered = list.delivered
-        let places = (0..<list.positionCount).lazy
-            .map { position -> FoundPlace in
-                let load = RowLoadID(epoch: list.loadEpoch, index: position)
-                return FoundPlace(
-                    load: load,
-                    id: delivered?.row(at: position)
-                        .map { .person(load.epoch, $0.id) } ?? .unread(load)
-                )
-            }
+        let places = ListPlace.places(
+            in: list.loadEpoch,
+            count: list.positionCount
+        ) {
+            delivered?.row(at: $0)?.id
+        }
         ForEach(places) { place in
             row(list.row(at: place.load.index))
                 .keptRow(id: place.id)
@@ -312,20 +309,6 @@ private struct MacFoundPeople: View {
             }
         )
     }
-}
-
-/// A position of the search's list. Its row is identified by the person there,
-/// so that the dropdown can keep that person in place when another arrives
-/// above them.
-private struct FoundPlace: Identifiable {
-    enum RowID: Hashable {
-        case person(LoadEpoch, String)
-        /// A position whose row the list hasn't read.
-        case unread(RowLoadID)
-    }
-
-    let load: RowLoadID
-    let id: RowID
 }
 
 extension BridgePersonStanding {
