@@ -97,7 +97,7 @@ public struct ResettingScreenContainer: View {
     }
 
     public var body: some View {
-        ResettingScreen(status: reset.status, steps: reset.steps)
+        ResettingScreen(status: reset.state?.status, steps: reset.steps)
             .countsLayout(countsBody)
     }
 }

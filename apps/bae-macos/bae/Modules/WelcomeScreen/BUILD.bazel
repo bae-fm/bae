@@ -26,6 +26,7 @@ bae_swift_library(
         "MacWelcomeLibraryDetails.swift",
         "MacWelcomeLibraryList.swift",
         "MacWelcomeOpening.swift",
+        "MacWelcomeOpeningContainer.swift",
         "MacWelcomeOpeningLibraryLocked.swift",
         "MacWelcomeReset.swift",
         "WelcomeView.swift",

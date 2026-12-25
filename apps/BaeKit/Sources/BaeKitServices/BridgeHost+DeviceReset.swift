@@ -126,10 +126,9 @@ extension BridgeCopyResetNotice {
 @MainActor
 @Observable
 public final class DeviceResetSteps {
-    /// Where the reset stands; nil until it says.
-    public var status: BridgeBootstrapStatus? { following.state?.status }
-    /// Whether the reset can still be cancelled: while it signs in.
-    public var cancellable: Bool { following.state?.cancellable == true }
+    /// Where the reset stands and whether it can still be cancelled, which it
+    /// can while it signs in; nil until it says.
+    public var state: BridgeBootstrapState? { following.state }
     /// The counted step the reset runs, for the line that draws it.
     public var steps: LatestSource<BridgeBootstrapStep> { following.steps }
     public var setup: BridgeLibrarySetup { following.setup }

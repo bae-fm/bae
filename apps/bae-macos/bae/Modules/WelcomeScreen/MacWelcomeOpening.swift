@@ -6,22 +6,19 @@ import MacComponents
 import SwiftUI
 
 /// A device reset the opening screen follows: the counted step it runs, where
-/// it stands, and whether Cancel can still stop it.
+/// it stands, and what Cancel calls while it can still be cancelled.
 public struct MacWelcomeOpeningReset {
     let steps: LatestSource<BridgeBootstrapStep>
-    let status: BridgeBootstrapStatus
-    let cancellable: Bool
+    let state: BridgeBootstrapState
     let onCancel: () -> Void
 
     public init(
         steps: LatestSource<BridgeBootstrapStep>,
-        status: BridgeBootstrapStatus,
-        cancellable: Bool,
+        state: BridgeBootstrapState,
         onCancel: @escaping () -> Void
     ) {
         self.steps = steps
-        self.status = status
-        self.cancellable = cancellable
+        self.state = state
         self.onCancel = onCancel
     }
 }
@@ -58,7 +55,7 @@ public struct MacWelcomeOpening<Leading: ProgressStep>: View {
                 MacProgressContainer(steps: opening, look: .stage) {
                     if let reset {
                         MacProgressContainer(steps: reset.steps, look: .stage) {
-                            BootstrapStatusView(status: reset.status)
+                            BootstrapStatusView(status: reset.state.status)
                         }
                     }
                     else {
@@ -67,7 +64,7 @@ public struct MacWelcomeOpening<Leading: ProgressStep>: View {
                 }
             }
             .frame(maxWidth: StepProgressLayout.width)
-            if let reset, reset.cancellable {
+            if let reset, reset.state.cancellable {
                 MacButton("Cancel", action: reset.onCancel)
             }
         }

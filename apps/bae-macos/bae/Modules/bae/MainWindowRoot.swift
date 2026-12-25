@@ -120,20 +120,11 @@ struct MainWindowRoot: View {
     private var detailContent: some View {
         switch appDelegate.screen {
         case .loading(let work):
-            MacWelcomeOpening(
+            MacWelcomeOpeningContainer(
                 title: work.title,
                 leading: appDelegate.closingSteps?.steps,
                 opening: appDelegate.openProgress?.steps,
-                reset: appDelegate.resetSteps.flatMap { reset in
-                    reset.status.map {
-                        MacWelcomeOpeningReset(
-                            steps: reset.steps,
-                            status: $0,
-                            cancellable: reset.cancellable,
-                            onCancel: reset.cancel
-                        )
-                    }
-                }
+                reset: appDelegate.resetSteps
             )
         case .home:
             MacMainWindowContainer()
@@ -238,20 +229,11 @@ struct MainWindowRoot: View {
         switch appDelegate.screen {
         case .loading(let work):
             Spacer()
-            MacWelcomeOpening(
+            MacWelcomeOpeningContainer(
                 title: work.title,
                 leading: appDelegate.setupSteps?.steps,
                 opening: appDelegate.openProgress?.steps,
-                reset: appDelegate.resetSteps.flatMap { reset in
-                    reset.status.map {
-                        MacWelcomeOpeningReset(
-                            steps: reset.steps,
-                            status: $0,
-                            cancellable: reset.cancellable,
-                            onCancel: reset.cancel
-                        )
-                    }
-                }
+                reset: appDelegate.resetSteps
             )
             Spacer()
         case .home:

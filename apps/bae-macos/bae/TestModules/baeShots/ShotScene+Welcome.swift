@@ -356,8 +356,10 @@ extension ShotScene {
                                     holding: .loading(progress: progress)
                                 )
                                 .only,
-                            status: .loading,
-                            cancellable: false,
+                            state: BridgeBootstrapState(
+                                status: .loading,
+                                cancellable: false
+                            ),
                             onCancel: {}
                         )
                     )
@@ -377,8 +379,10 @@ extension ShotScene {
                         opening: nil,
                         reset: MacWelcomeOpeningReset(
                             steps: LatestStream.bootstrapSteps().only,
-                            status: .signingIn(provider: .dropbox),
-                            cancellable: true,
+                            state: BridgeBootstrapState(
+                                status: .signingIn(provider: .dropbox),
+                                cancellable: true
+                            ),
                             onCancel: {}
                         )
                     )
