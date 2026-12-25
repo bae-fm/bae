@@ -3333,7 +3333,6 @@ tests = [
     "keyboard_focus_rings_a_round_button_with_an_outline",
     "named_choice_groups_expose_one_selected_child",
     "return_on_a_section_header_leaves_the_default_button_alone",
-    "switch_moves_once_per_activation_and_stops_requesting_frames",
 ]
 
 [[uncompared]]

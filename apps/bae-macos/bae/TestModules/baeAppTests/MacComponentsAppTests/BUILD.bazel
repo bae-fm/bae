@@ -8,6 +8,7 @@ bae_swift_test_library(
         "BoxedFieldFocusTests.swift",
         "BoxedFieldHeightTests.swift",
         "BoxedFieldOffTests.swift",
+        "ButtonsChoicesTests.swift",
         "CommittedTextFieldOffTests.swift",
         "CommittedTextFieldOffTests+Counts.swift",
         "CommittedTextFieldOffTests+Undo.swift",
