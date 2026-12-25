@@ -75,6 +75,7 @@ public struct MacPinField: View {
                     bugReporter: bugReports
                 )
                 .takesKeyboardWhenOn(focusesWhenOn ? focus : nil)
+                .onTurnedOff { focused = false }
             }
             if let error {
                 MacErrorLine(error)

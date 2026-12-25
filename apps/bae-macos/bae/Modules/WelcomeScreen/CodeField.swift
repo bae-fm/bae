@@ -43,6 +43,7 @@ struct CodeField: View {
             bugReporter: bugReports
         )
         .takesKeyboardWhenOn(focus)
+        .onTurnedOff { focused = false }
         .frame(
             maxWidth: .infinity,
             minHeight: Self.leastHeight,

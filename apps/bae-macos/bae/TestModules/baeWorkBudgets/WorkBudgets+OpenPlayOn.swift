@@ -27,7 +27,11 @@ extension WorkBudgets {
                     "ModalHosted": [.body: 6],
                     "PlaybackFailureAlert": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The PIN field turns off, then drops its focus ring.",
+                ["MacPinField": [.body: 2]]
+            ),
         ]
     )
 
@@ -40,7 +44,6 @@ extension WorkBudgets {
                     "MacButton": [.body: 6],
                     "MacMainWindow": [.body: 2],
                     "MacMainWindowContainer": [.body: 2],
-                    "MacPinField": [.body: 2],
                     "MacPlaybackCastCodeEntry": [.body: 3],
                     "MacPlaybackCastPin": [.body: 2],
                     "MacSheet": [.body: 3],
@@ -48,7 +51,11 @@ extension WorkBudgets {
                     "ModalHosted": [.body: 6],
                     "PlaybackFailureAlert": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "The PIN field turns off and drops its focus ring, then turns on and rings a box as it takes the keyboard back.",
+                ["MacPinField": [.body: 4]]
+            ),
         ]
     )
 
