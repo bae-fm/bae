@@ -27,7 +27,8 @@ extension CoverLightboxTests {
             try HostedInput.keyEquivalent(.space, in: host)
             _ = try await LayerPanels.top(modals)
 
-            read.values.fail(Self.offline)
+            read.values.owe(failure: Self.offline)
+            try await Wait.untilSettled(window: window, fake: answers)
 
             try await LayerPanels.closed(modals)
             try await expectReason(in: window)
@@ -40,7 +41,7 @@ extension CoverLightboxTests {
     )
     func aSecondFailedReadClosesTheLightbox() async throws {
         try await withFailingSheet { window, host, read in
-            read.values.fail(Self.offline)
+            read.values.owe(failure: Self.offline)
             try await Wait.untilSettled(window: window, fake: answers)
             try await expectReason(in: window)
             try HostedInput.keyEquivalent(.space, in: host)
@@ -71,8 +72,9 @@ extension CoverLightboxTests {
         )
     }
 
-    /// A read of a candidate's pictures that answers each request, until the
-    /// test fails it through `values` or sets the `refusal` it throws.
+    /// A read of a candidate's pictures that owes an answer to each request,
+    /// until the test fails it through `values` or sets the `refusal` it
+    /// throws.
     private struct FailingRead {
         let values:
             PullQueue<
@@ -85,7 +87,7 @@ extension CoverLightboxTests {
             KeyedDetailQuery(
                 setId: { [values, gallery, refusal] request in
                     if let error = refusal.value { throw error }
-                    values.deliver(
+                    values.owe(
                         KeyedDetailDelivery(
                             id: request,
                             value: gallery.shown(focus: request.focus)
