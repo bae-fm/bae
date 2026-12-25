@@ -3,7 +3,7 @@ use std::{rc::Rc, time::Duration};
 use bae_gpui_bae_kit::{diagnostics::debug_answered_field_gone, theme::GpuiWindowTheme};
 use bae_gpui_form_fields::{BoxedField, EditorEvent, EditorOptions, TextEditor};
 use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
-use futures_util::future::Shared;
+use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Context, Entity, Focusable, IntoElement, Render, Subscription, Task, Window};
 
 use crate::{EditingCommitCommands, WriteQueue};
@@ -123,7 +123,7 @@ impl CommittedTextField {
         cx: &mut Context<Self>,
     ) {
         cx.subscribe_in(commands.requests(), window, |field, _, request, window, cx| {
-            request.add(field.drain(window, cx));
+            request.add(field.drain(window, cx).shared());
         })
         .detach();
     }

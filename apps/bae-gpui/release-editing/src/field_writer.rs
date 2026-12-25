@@ -26,8 +26,9 @@ impl ReleaseFieldWriter {
         Self { apply: Rc::new(apply), writes: WriteQueue::default() }
     }
 
-    /// Has each commit request of `commands` also wait for the changes sent before it that the
-    /// form has not answered, for as long as the view that follows lives.
+    /// Has each commit request of `commands` also wait until the form has answered each change,
+    /// the ones sent while the request waits included, for the requests that arrive while the
+    /// view that follows lives.
     pub(crate) fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
         self.writes.follow(commands, cx);
     }

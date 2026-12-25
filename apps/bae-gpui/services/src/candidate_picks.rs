@@ -46,9 +46,6 @@ enum PickState {
         _steps: ScreenSubscription,
         /// Hears how the pick ended. A pick that is cancelled drops it unsent.
         ended: async_channel::Sender<Stored>,
-        /// Hear how this pick ends, or the pick that replaces it: a newer pick takes them
-        /// over. A pick that is cancelled drops them unsent.
-        followers: Vec<async_channel::Sender<Stored>>,
     },
     Failed(ReleaseSelectionFailure),
 }
@@ -212,20 +209,6 @@ impl<I: Importer> CandidatePicks<I> {
         }
     }
 
-    /// Answers how the candidate's running pick comes out, or the last of the picks that replace
-    /// it: stored when core stored that one, and at once when no pick runs. An import waits for
-    /// this, since a pick that was replaced answers before the pick that replaced it has.
-    pub fn newest_outcome(&mut self, key: &[u8], cx: &mut Context<Self>) -> Task<Stored> {
-        let Some(Pick { state: PickState::Applying { followers, .. }, .. }) =
-            self.picks.get_mut(key)
-        else {
-            return Task::ready(Ok(()));
-        };
-        let (follower, end) = async_channel::bounded(1);
-        followers.push(follower);
-        heard(end, cx)
-    }
-
     /// Cancel the candidate's pick when its folder now holds other audio than the person
     /// picked for.
     pub(crate) fn check_audio(&mut self, key: &[u8], audio: &str, cx: &mut Context<Self>) {
@@ -261,23 +244,14 @@ impl<I: Importer> CandidatePicks<I> {
                 tracing::debug!("The library closed before a metadata pick ended");
             }
         });
-        let followers = match self.picks.remove(&key) {
-            Some(Pick { state: PickState::Applying { ended, followers, .. }, .. }) => {
-                // The newer pick takes its place, so nothing refused it.
-                tell(&ended, Ok(()));
-                followers
-            }
-            Some(Pick { state: PickState::Failed(_), .. }) | None => Vec::new(),
-        };
+        if let Some(Pick { state: PickState::Applying { ended, .. }, .. }) = self.picks.remove(&key)
+        {
+            // The newer pick takes its place, so nothing refused it.
+            tell(&ended, Ok(()));
+        }
         let (ended, end) = async_channel::bounded(1);
-        let state = PickState::Applying {
-            release,
-            step: None,
-            _command: command,
-            _steps: steps,
-            ended,
-            followers,
-        };
+        let state =
+            PickState::Applying { release, step: None, _command: command, _steps: steps, ended };
         self.picks.insert(key, Pick { audio, state });
         cx.notify();
         heard(end, cx)
@@ -320,7 +294,7 @@ impl<I: Importer> CandidatePicks<I> {
         let Some(pick) = self.picks.get_mut(key) else {
             unreachable!("a pick's command ends with its pick")
         };
-        let PickState::Applying { release, ended, followers, .. } = &pick.state else {
+        let PickState::Applying { release, ended, .. } = &pick.state else {
             unreachable!("only a command that runs can end")
         };
         let release = release.clone();
@@ -328,9 +302,7 @@ impl<I: Importer> CandidatePicks<I> {
             Ok(BridgePaneOutcome::Done) => Ok(()),
             Ok(BridgePaneOutcome::Failed) | Err(_) => Err(FieldNotStored),
         };
-        for waiting in std::iter::once(ended).chain(followers) {
-            tell(waiting, stored);
-        }
+        tell(ended, stored);
         match answer {
             Ok(BridgePaneOutcome::Done) => {
                 self.picks.remove(key);

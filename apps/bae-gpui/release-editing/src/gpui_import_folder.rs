@@ -466,13 +466,10 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
         let shown = self.shown.as_mut().expect("an import is a shown candidate's");
         let (key, import) = (shown.reads.key.clone(), self.parts.host.import.clone());
         let services = &self.parts.mapping;
-        shown.import = Some(ImportMappingFlow::after_commit(
-            &shown.reads.key,
-            services,
-            window,
-            cx,
-            move |window, cx| import(key, window, cx),
-        ));
+        shown.import =
+            Some(ImportMappingFlow::after_commit(services, window, cx, move |window, cx| {
+                import(key, window, cx)
+            }));
     }
 
     /// A click on the cover opens its sheet, and a picture of this folder dropped on it becomes

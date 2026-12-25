@@ -1,5 +1,5 @@
 //! Import pressed in a found folder's pane while core owes the answer to a command that replaces
-//! the draft, a pick from Find online included.
+//! the draft, a pick from Find online included, and the changes made while that import waits.
 
 use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation, BridgeNeedsYouReason,
@@ -274,6 +274,77 @@ async fn an_import_waits_for_a_pick_that_core_then_refuses(_cx: &mut TestAppCont
     answer_owed_write(&mut stage, PICK);
 
     assert!(stage.imported.borrow().is_empty());
+    stage.finish();
+}
+
+/// Presses Import while core owes a field's write, then clears the metadata.
+fn import_and_clear(stage: &mut FolderStage) {
+    import_while_owed(stage, FIELD, change_the_album_title);
+    clear(stage);
+    assert!(stage.calls(CLEAR).is_empty());
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_clear_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold(CLEAR);
+    import_and_clear(&mut stage);
+
+    answer_owed_write(&mut stage, FIELD);
+    assert_eq!(stage.calls(CLEAR).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, CLEAR);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_change_made_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.refuse_next(CLEAR, unreadable());
+    import_and_clear(&mut stage);
+
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(stage.calls(CLEAR).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(stage.errors.borrow().len(), 1);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_text_typed_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.window.app.host.line.hold(FIELD);
+    import_while_owed(&mut stage, PICK, pick_and_go_back);
+    change_the_album_title(&mut stage);
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+
+    answer_owed_write(&mut stage, PICK);
+    assert_eq!(stage.calls(FIELD).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, FIELD);
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+/// The covers have their own queue, which has no write when Import is pressed.
+#[gpui::test]
+async fn an_import_waits_for_a_cover_dropped_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.hold("set_candidate_cover");
+    import_while_owed(&mut stage, FIELD, change_the_album_title);
+    take_the_picture(&mut stage);
+    drop_on_the_cover(&mut stage);
+
+    answer_owed_write(&mut stage, FIELD);
+    assert_eq!(stage.calls("set_candidate_cover").len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(&mut stage, "set_candidate_cover");
+
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();
 }
 

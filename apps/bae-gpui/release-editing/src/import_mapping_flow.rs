@@ -291,25 +291,19 @@ impl ImportMappingFlow {
         (refresh, save)
     }
 
-    /// Runs `then` once the field with the focus and the changes core has not answered are
-    /// stored, while the caller keeps the task. A pick that replaces the one running on the
-    /// candidate at `key` is waited for too. A refused one of them runs nothing.
+    /// Runs `then` once the field with the focus is stored and no change to the folder is
+    /// unanswered, the changes made while this waits included, while the caller keeps the task.
+    /// A refused one of them runs nothing.
     pub(crate) fn after_commit<I: Importer, P: PreviewAudio>(
-        key: &[u8],
         services: &ImportMappingServices<I, P>,
         window: &Window,
         cx: &mut App,
         then: impl FnOnce(&mut Window, &mut App) + 'static,
     ) -> Task<()> {
         let committed = (services.commit)(cx);
-        let picked = services.picks.update(cx, |picks, cx| picks.newest_outcome(key, cx));
         let mut sent = services.unanswered.command();
         window.spawn(cx, async move |cx| {
-            let stored = async move {
-                await_answer(committed).await?;
-                await_answer(picked).await
-            };
-            if sent.run(stored).await.is_ok() {
+            if sent.run(await_answer(committed)).await.is_ok() {
                 // A closed window has no pane left to act for.
                 if let Err(closed) = cx.update(then) {
                     tracing::debug!("No window to import in: {closed}");
@@ -425,8 +419,8 @@ impl ImportMappingFlow {
         cx: &mut App,
         send: impl FnOnce(&mut Window, &mut App) + 'static,
     ) {
-        // Asked only to send the field's text. The answer also waits for what the person types in
-        // that field next, which goes behind the change.
+        // Asked only to send the field's text. The answer waits until no change is unanswered, so
+        // a change that waited for it would wait for itself.
         drop(commit(cx));
         // The field takes the commit request before this runs.
         window.defer(cx, send);

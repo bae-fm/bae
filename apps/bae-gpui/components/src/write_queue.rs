@@ -5,7 +5,10 @@ use bae_gpui_services::commit_fields::{FieldNotStored, Stored};
 use futures_util::future::{FutureExt, Shared};
 use gpui::{App, Context, Task, Window};
 
-use crate::EditingCommitCommands;
+use crate::{
+    editing_commit_commands::{CommitRequest, WeakCommitRequest},
+    EditingCommitCommands,
+};
 
 /// Answers once each of `writes` has, in their order: whether core stored each.
 pub(crate) async fn all_stored(
@@ -24,6 +27,8 @@ pub struct WriteQueue {
     /// The writes that had not answered when the latest one was asked for, and that one, in
     /// their order.
     writes: Rc<RefCell<Vec<Shared<Task<Stored>>>>>,
+    /// The commit requests that wait until no write is unanswered.
+    requests: Rc<RefCell<Vec<WeakCommitRequest>>>,
 }
 
 impl WriteQueue {
@@ -58,6 +63,11 @@ impl WriteQueue {
         })
         .detach();
         self.writes.borrow_mut().push(task.clone());
+        self.requests.borrow_mut().retain(|request| {
+            let Some(request) = request.upgrade() else { return false };
+            request.add(task.clone());
+            true
+        });
         task
     }
 
@@ -97,15 +107,19 @@ impl WriteQueue {
         writes.iter().filter(|write| write.peek().is_none()).cloned().collect()
     }
 
-    /// Has each request of `commands` also wait for the writes that have not answered when the
-    /// request arrives, for as long as the view that follows lives.
+    /// Has `request` wait until this queue has no unanswered write: it gets the writes that
+    /// have not answered now, and each one asked for while it waits.
+    fn join(&self, request: &CommitRequest) {
+        for write in self.unanswered() {
+            request.add(write);
+        }
+        self.requests.borrow_mut().push(request.downgrade());
+    }
+
+    /// Has each request of `commands` also wait until this queue has no unanswered write, for
+    /// the requests that arrive while the view that follows lives.
     pub fn follow<T: 'static>(&self, commands: &EditingCommitCommands, cx: &mut Context<T>) {
         let queue = self.clone();
-        cx.subscribe(commands.requests(), move |_, _, request, cx| {
-            for write in queue.unanswered() {
-                request.add(cx.spawn(async move |_, _| write.await));
-            }
-        })
-        .detach();
+        cx.subscribe(commands.requests(), move |_, _, request, _| queue.join(request)).detach();
     }
 }
