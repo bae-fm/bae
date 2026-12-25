@@ -411,7 +411,7 @@ mod scenes {
     use bae_gpui_shot_staging::ShotStaging;
     use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
     use gpui::{
-        div, AnyElement, App, AppContext, FocusHandle, IntoElement, Keystroke, ParentElement,
+        div, AnyElement, App, AppContext, Div, FocusHandle, IntoElement, Keystroke, ParentElement,
         Styled, Window,
     };
 
@@ -677,11 +677,17 @@ mod scenes {
         focus
     }
 
+    /// A board's stand-in in the text of a board's page.
     pub(super) fn preview_slot(label: &'static str, cx: &App) -> AnyElement {
+        stand_in(GpuiThemeTextStyle::BODY.styled_div(true).py(ThemeSpace::GROUP), label, cx)
+    }
+
+    /// A board's stand-in on `base`, which sets what differs between boards:
+    /// its height, and its text where it does not take the text around it.
+    pub(super) fn stand_in(base: Div, label: &'static str, cx: &App) -> AnyElement {
         let theme = BaeShotLook::COMPONENT.theme();
-        let slot = GpuiThemeTextStyle::BODY
-            .styled_div(true)
-            .p(ThemeSpace::GROUP)
+        let slot = base
+            .px(ThemeSpace::GROUP)
             .border_1()
             .border_dashed()
             .rounded(ThemeRadius::CARD)

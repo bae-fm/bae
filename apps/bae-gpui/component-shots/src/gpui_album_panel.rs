@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_album_grid::{detail_back, detail_border};
 use bae_gpui_album_page::GpuiAlbumPanel;
-use bae_gpui_bae_kit::theme::ThemeSpace;
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::{focus, WindowAction};
 use bae_gpui_components::{Artwork, ArtworkShadow};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
@@ -13,7 +13,7 @@ use gpui::{
 
 use crate::{
     gpui_album_header::{page_header, settle_pointed_at, strings, Rating, Row},
-    scenes::{board_picture, component, preview, preview_slot, ComponentDraw},
+    scenes::{board_picture, component, preview, stand_in, ComponentDraw},
 };
 
 pub(super) const UNPLAYABLE_HOVERED: Scene<ComponentDraw> =
@@ -66,11 +66,13 @@ fn panel(row: Row, covered: bool, window: &mut Window, cx: &mut App) -> AnyEleme
     let header = page_header(row, window, cx);
     let strings = strings(window, cx);
     let close: WindowAction = Rc::new(|_, _| {});
+    // The board's stand-in for the tracks is as tall as one track row.
+    let row_tall = GpuiThemeTextStyle::BODY.styled_div(true).h(px(40.)).flex().items_center();
     let panel = GpuiAlbumPanel {
         cover: artwork.face(image, None, cx),
         open_pictures: close.clone(),
         header,
-        tracks: preview_slot("Tracks", cx),
+        tracks: stand_in(row_tall, "Tracks", cx),
         close,
         close_focus: &focus::kept_focus("album-panel-close", window, cx),
     }
