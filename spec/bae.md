@@ -8864,7 +8864,8 @@ moves them; with ALSA alone there is no default device to follow. On the
 desktop, when the device goes away and there is none to move to, playback
 stops and says the audio device isn't available, and a preview ends. A paused
 track that has not played since it loaded has no output open, so it stays paused
-and bae says nothing until the person plays.
+and bae says nothing until the person plays or a preview that paused playback
+ends.
 Unmuting restores the level last set; muting leaves the level shown where it
 was, beside the mute.
 
@@ -8892,8 +8893,8 @@ converts it to the device's; on Android AAudio's mixer does; on iOS the audio
 session does.
 
 **When the output won't start.** Playback that can't start its output — on
-this device or a receiver — stops and says why, except when the person resumes
-a paused track (below): the audio device was disconnected or isn't available,
+this device or a receiver — stops and says why, except when a paused track
+resumes (below): the audio device was disconnected or isn't available,
 it can't play the track's sample rate, the AirPlay speaker didn't accept the
 connection, or the AirPlay speaker no longer accepts this device. These are the
 device's or the speaker's doing. Any other failure is bae's own: it shows as an
@@ -8902,11 +8903,11 @@ error, is reported as a bug, and the log keeps the whole error with its causes.
 bae opens this device's output when a track starts to play. A library opens,
 and a track loads paused, with no output open, so on a computer with no sound
 output bae says so when the person plays. With no sound output, changes to the
-queue, the volume, mute, shuffle and repeat work and show no error. When the
-output won't open as the person resumes a paused track, bae says why, gives the
-speaker back, and leaves the track paused at its position; the next press tries
-again. Picking an AirPlay receiver over a paused track connects to it at the
-pick.
+queue, the volume, mute, shuffle and repeat work and show no error. A paused
+track resumes when the person plays it, or when a preview that paused playback
+ends. When the output won't open as it resumes, bae says why, gives the speaker
+back, and leaves the track paused at its position; the next press tries again.
+Picking an AirPlay receiver over a paused track connects to it at the pick.
 
 **Sharing the speaker.** Android lets one app play at a time, through audio
 focus. Every start of playback asks the system first — Play, playing a release
