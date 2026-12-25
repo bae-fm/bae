@@ -2,6 +2,34 @@ import AppKit
 import BaeKit
 import MacServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("PickedTracks")
+
+extension UiStore {
+    /// The modifiers of the click that taps the row of a track: the click's
+    /// own, not the keyboard's as the gesture ends. A tap with no current
+    /// event is a bug: this reports it, tells the person something went wrong
+    /// and returns nil.
+    @MainActor
+    public func clickModifiers(
+        tappingRowOf trackId: String,
+        reportingTo bugReports: BugReports
+    ) -> NSEvent.ModifierFlags? {
+        guard let click = NSApp.currentEvent else {
+            showError(
+                logger.reportBug(
+                    operation: "pick a track",
+                    detail:
+                        "a tap on the row of track \(trackId) has no current event",
+                    to: bugReports
+                )
+            )
+            return nil
+        }
+        return click.modifierFlags
+    }
+}
 
 extension View {
     /// Lets the person pick this row's track together with the other tracks
@@ -42,15 +70,8 @@ private struct PicksTrack: ViewModifier {
             .simultaneousGesture(
                 TapGesture()
                     .onEnded {
-                        // The click's own modifiers, not the keyboard's as
-                        // the gesture ends.
-                        guard let click = NSApp.currentEvent else {
-                            actions.reportPickBug(
-                                "a tap on the row of track \(trackId) has no current event"
-                            )
-                            return
-                        }
-                        let modifiers = click.modifierFlags
+                        guard let modifiers = actions.clickModifiers(trackId)
+                        else { return }
                         if modifiers.contains(.command) {
                             actions.picks.toggle(trackId)
                         }

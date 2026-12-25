@@ -5,9 +5,6 @@ import BaeKitStore
 import MacComponents
 import MacServices
 import SwiftUI
-import os.log
-
-private let logger = Logger.bae("ListedTracks")
 
 /// What a track's menu does with a track that a list other than the album
 /// page shows: the playlist page, the queue, History, search, a work's
@@ -28,9 +25,9 @@ public struct ListedTrackActions {
     /// Pick the rows of a list from the last pick to the row of the track,
     /// as core reads them from the list.
     let extendPicks: (BridgeTrackList, _ targetId: String) -> Void
-    /// Report a bug in picking tracks, and tell the person something went
-    /// wrong.
-    let reportPickBug: (_ detail: String) -> Void
+    /// The modifiers of the click that taps the row of the track, or nil
+    /// once a tap with no click is reported as a bug.
+    let clickModifiers: (_ trackId: String) -> NSEvent.ModifierFlags?
     /// Play the track's release from the track.
     let playRelease: (BridgeListedTrack) -> Void
     /// Open the track's album at the track.
@@ -59,7 +56,7 @@ public struct ListedTrackActions {
             playPicked: { _, _ in },
             picks: PickedTracks(),
             extendPicks: { _, _ in },
-            reportPickBug: { _ in },
+            clickModifiers: { _ in nil },
             playRelease: { _ in },
             goToAlbum: { _ in },
             rate: { _, _ in },
@@ -161,13 +158,10 @@ private struct InstallsListedTrackActions: ViewModifier {
                     onFailure: uiStore.showError
                 )
             },
-            reportPickBug: { detail in
-                uiStore.showError(
-                    logger.reportBug(
-                        operation: "pick a track",
-                        detail: detail,
-                        to: bugReports
-                    )
+            clickModifiers: {
+                uiStore.clickModifiers(
+                    tappingRowOf: $0,
+                    reportingTo: bugReports
                 )
             },
             playRelease: {

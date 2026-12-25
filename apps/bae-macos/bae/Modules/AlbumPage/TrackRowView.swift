@@ -5,11 +5,9 @@ import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import Combine
+import LibraryKit
 import MacServices
-import OSLog
 import SwiftUI
-
-private let logger = Logger.bae("TrackRow")
 
 /// One row in an album's track list: a `MacTrackRow` with its stars' slot
 /// that follows the pointer, flashes when a jump arrives at its track, plays on a double click
@@ -157,12 +155,12 @@ struct TrackRowView: View, @MainActor Equatable {
     private func handleTap(rowPicked: Bool) {
         guard let picking else { return }
         let picked = uiStore.pickedTracks
-        // The click's own modifiers, not the keyboard's as the gesture ends.
-        guard let click = NSApp.currentEvent else {
-            report("a tap on the row of track \(track.id) has no current event")
-            return
-        }
-        let modifiers = click.modifierFlags
+        guard
+            let modifiers = uiStore.clickModifiers(
+                tappingRowOf: track.id,
+                reportingTo: bugReports
+            )
+        else { return }
         if modifiers.contains(.command) {
             picked.set(track.id, picked: !rowPicked)
         }
@@ -172,18 +170,6 @@ struct TrackRowView: View, @MainActor Equatable {
         else {
             picked.clear()
         }
-    }
-
-    /// Report a bug in picking tracks, and tell the person something went
-    /// wrong.
-    private func report(_ detail: String) {
-        uiStore.showError(
-            logger.reportBug(
-                operation: "pick a track",
-                detail: detail,
-                to: bugReports
-            )
-        )
     }
 
     /// The track's Credits. The popover is hosted in a window of its own, so
