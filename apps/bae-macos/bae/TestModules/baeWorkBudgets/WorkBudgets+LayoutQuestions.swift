@@ -572,7 +572,9 @@ extension WorkBudgets {
         // Repeats count 172 or 180.
         .importList(.selectRow): 180,
         .importList(.selectNextRow): 69,
-        .importList(.selectPreviousRow): 0,
+        // Up from the bulk pane lays out the pane for nothing selected, which
+        // asks 4.
+        .importList(.selectPreviousRow): 4,
         .importList(.commandClickRow): 80,
         // Extending a range lays out the table's keyboard selection and the bulk pane.
         .importList(.shiftClickRow): 80,

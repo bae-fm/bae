@@ -21,10 +21,7 @@ extension ImportSelectionInteractionTests {
     func anArrowAfterTheRowScrollsAwayMovesFromIt() async throws {
         let list = ArrowList(releases: 200)
         try await list.open { run, table in
-            try HostedInput.click(row: 0, in: table)
-            try await run.settled("the first release to be selected") {
-                table.selectedRowIndexes == [0]
-            }
+            try await list.click(row: 0, run, table)
             table.scrollRowToVisible(150)
             try await run.settled("the first row to leave the window") {
                 table.selectedRowIndexes.isEmpty
@@ -76,10 +73,7 @@ extension ImportSelectionInteractionTests {
     func aHeldArrowMovesOneReleaseForEachAnswer() async throws {
         let list = ArrowList(releases: 5)
         try await list.open { run, table in
-            try HostedInput.click(row: 0, in: table)
-            try await run.settled("the first release to be selected") {
-                table.selectedRowIndexes == [0]
-            }
+            try await list.click(row: 0, run, table)
             run.app.line.hold(call: "importList.releaseBeside")
 
             for _ in 0..<3 {
@@ -114,10 +108,7 @@ extension ImportSelectionInteractionTests {
     func aShiftArrowBackTakesOutTheReleaseItLeaves() async throws {
         let list = ArrowList(releases: 5)
         try await list.open { run, table in
-            try HostedInput.click(row: 0, in: table)
-            try await run.settled("the first release to be selected") {
-                table.selectedRowIndexes == [0]
-            }
+            try await list.click(row: 0, run, table)
             for rows in [0...1, 0...2] {
                 try run.key(.downArrow, modifiers: .shift)
                 try await run.settled("the range to grow") {
@@ -137,10 +128,7 @@ extension ImportSelectionInteractionTests {
     func aShiftArrowKeepsASelectedReleaseThatLeftTheList() async throws {
         let list = ArrowList(releases: 3)
         try await list.open { run, table in
-            try HostedInput.click(row: 0, in: table)
-            try await run.settled("the first release to be selected") {
-                table.selectedRowIndexes == [0]
-            }
+            try await list.click(row: 0, run, table)
             for rows in [0...1, 0...2] {
                 try run.key(.downArrow, modifiers: .shift)
                 try await run.settled("the range to grow") {
@@ -157,6 +145,286 @@ extension ImportSelectionInteractionTests {
                 run.calls("importList.extendBeside").count == 3
             }
             #expect(list.lastSelection(run) == Set(list.keys))
+        }
+    }
+
+    @Test(
+        "A held arrow with Shift extends one release for each of core's answers"
+    )
+    func aHeldShiftArrowExtendsOneReleaseForEachAnsweredRead() async throws {
+        let list = ArrowList(releases: 5)
+        let extend = "importList.extendBeside"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            run.app.line.hold(call: extend)
+
+            for _ in 0..<3 {
+                try run.key(.downArrow, modifiers: .shift)
+            }
+            try await run.settled()
+            #expect(run.calls(extend).count == 1)
+            #expect(table.selectedRowIndexes == [0])
+
+            let over = try await run.overBudget(
+                .importList(.shiftArrowRow),
+                settling: "the range to reach the second release",
+                until: { table.selectedRowIndexes == [0, 1] }
+            ) {
+                try #require(run.app.line.handOnHeld(call: extend))
+            }
+            try #require(run.app.line.handOnHeld(call: extend))
+            try await run.settled("the range to reach the third release") {
+                table.selectedRowIndexes == [0, 1, 2]
+            }
+            #expect(run.calls(extend).count == 2)
+            #expect(list.lastSelection(run) == Set(list.keys[0...2]))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Shift with an arrow key selects the range its own read answered")
+    func aShiftArrowSelectsTheRangeItsOwnReadAnswered() async throws {
+        let list = ArrowList(releases: 5)
+        let extend = "importList.extendBeside"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            try run.key(.downArrow, modifiers: .shift)
+            try await run.settled("the range to grow") {
+                table.selectedRowIndexes == [0, 1]
+            }
+            run.app.line.hold(call: extend)
+            try run.key(.downArrow, modifiers: .shift)
+            try await run.settled()
+
+            list.answerExtensionsFromTheRowsShownNow(run)
+            try list.takeOut(2, run)
+            try await run.settled("the third release to leave the list") {
+                table.numberOfRows == 4
+            }
+            let over = try await run.overBudget(
+                .importList(.shiftArrowRow),
+                settling: "the range the read picked to be selected",
+                until: {
+                    list.lastSelection(run) == Set(list.keys[0...2])
+                }
+            ) {
+                try #require(run.app.line.handOnHeld(call: extend))
+            }
+            // The list no longer shows the third release, so the range's two
+            // other rows show selected.
+            #expect(table.selectedRowIndexes == [0, 1])
+            #expect(run.calls(extend).count == 2)
+            #expect(run.calls("importList.releaseBeside").isEmpty)
+            #expect(run.calls("importList.keysBetween").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A click while core reads drops the arrow key that waits")
+    func aPressOfARowDropsTheArrowThatWaits() async throws {
+        let list = ArrowList(releases: 5)
+        let beside = "importList.releaseBeside"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            run.app.line.hold(call: beside)
+            try run.key(.downArrow)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .importList(.selectRow),
+                settling: "the clicked release to be selected",
+                until: { table.selectedRowIndexes == [4] }
+            ) {
+                try HostedInput.click(row: 4, in: table)
+            }
+            try #require(run.app.line.handOnHeld(call: beside))
+            try await run.settled()
+            #expect(table.selectedRowIndexes == [4])
+            #expect(list.lastSelection(run) == [list.keys[4]])
+            #expect(run.calls(beside).count == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Command-A while core reads drops the arrow key that waits")
+    func selectAllDropsTheArrowOnItsWay() async throws {
+        let list = ArrowList(releases: 200)
+        let beside = "importList.releaseBeside"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            run.app.line.hold(call: beside)
+            try run.key(.downArrow)
+            try run.key(.downArrow)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .importList(.selectAll),
+                settling: "Select All to highlight the loaded rows",
+                until: { table.selectedRowIndexes.contains(1) }
+            ) {
+                try run.key(.a, modifiers: .command)
+            }
+            try #require(run.app.line.handOnHeld(call: beside))
+            try await run.settled()
+            #expect(list.lastSelection(run) == Set(list.keys))
+            #expect(table.selectedRowIndexes.contains(1))
+            #expect(run.calls(beside).count == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Down after Select All moves from the last selected release")
+    func anArrowAfterSelectAllMovesFromTheEndOfTheSelection() async throws {
+        try await arrowAfterSelectAll(
+            .downArrow,
+            .selectNextRow,
+            picks: 2,
+            upward: false
+        )
+    }
+
+    @Test("Up after Select All moves from the first selected release")
+    func anUpArrowAfterSelectAllMovesFromTheStartOfTheSelection()
+        async throws
+    {
+        try await arrowAfterSelectAll(
+            .upArrow,
+            .selectPreviousRow,
+            picks: 0,
+            upward: true
+        )
+    }
+
+    /// Selects three releases with Select All, then presses `key`, which
+    /// picks the release at `picks`.
+    private func arrowAfterSelectAll(
+        _ key: HostedInput.Key,
+        _ interaction: ImportListInteraction,
+        picks: Int,
+        upward: Bool
+    ) async throws {
+        let list = ArrowList(releases: 3)
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            try run.key(.a, modifiers: .command)
+            try await run.settled("every release to be selected") {
+                table.selectedRowIndexes == [0, 1, 2]
+            }
+
+            let over = try await run.overBudget(
+                .importList(interaction),
+                settling: "one release to be selected",
+                until: { table.selectedRowIndexes == [picks] }
+            ) {
+                try run.key(key)
+            }
+            let request = try run.importRequest()
+            let from = list.keys.map { $0.base64EncodedString() }
+            #expect(
+                run.calls("importList.releaseBeside")
+                    == ["\(request), \(from), 0, \(upward)"]
+            )
+            #expect(list.lastSelection(run) == [list.keys[picks]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// The key comes before the window draws the release that arrived above
+    /// the picked one.
+    @Test("Down moves from the picked release when a release arrives above it")
+    func anArrowMovesFromThePickedReleaseWhenARowArrivesAboveIt()
+        async throws
+    {
+        let list = ArrowList(releases: 3)
+        try await list.open { run, table in
+            try await list.click(row: 1, run, table)
+
+            try list.addOnTop("Release 004", run)
+            try run.key(.downArrow)
+            try await run.settled("the third release to be selected") {
+                table.selectedRowIndexes == [3]
+            }
+            let request = try run.importRequest()
+            let from = [list.keys[1].base64EncodedString()]
+            #expect(
+                run.calls("importList.releaseBeside")
+                    == ["\(request), \(from), 0, false"]
+            )
+            #expect(list.lastSelection(run) == [list.keys[2]])
+        }
+    }
+
+    @Test("Down picks the first release in view once the picked one is gone")
+    func anArrowWithThePickedReleaseGonePicksTheFirstInView() async throws {
+        let list = ArrowList(releases: 200)
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            try list.takeOut(0, run)
+            try await run.settled("the picked release to leave the list") {
+                table.numberOfRows == 199
+            }
+            let scrollView = try #require(table.enclosingScrollView)
+            let clip = scrollView.contentView
+            clip.scroll(to: NSPoint(x: 0, y: table.rect(ofRow: 5).minY))
+            scrollView.reflectScrolledClipView(clip)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .importList(.selectNextRow),
+                settling: "the first release in view to be selected",
+                until: { table.selectedRowIndexes == [5] }
+            ) {
+                try run.key(.downArrow)
+            }
+            let request = try run.importRequest()
+            let from = [list.keys[0].base64EncodedString()]
+            #expect(
+                run.calls("importList.releaseBeside")
+                    == ["\(request), \(from), 5, false"]
+            )
+            #expect(list.lastSelection(run) == [list.keys[6]])
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A selected folder stays selected when its import moves it away")
+    func selectedFolderStaysSelectedThroughItsImport() async throws {
+        let list = ArrowList(releases: 3)
+        try await list.open { run, table in
+            try await list.click(row: 1, run, table)
+
+            try list.takeOut(1, run)
+            try await run.settled("the second release to leave the list") {
+                table.numberOfRows == 2
+            }
+            #expect(try !run.lists("Release 002"))
+            #expect(table.selectedRowIndexes.isEmpty)
+            #expect(list.lastSelection(run) == [list.keys[1]])
+        }
+    }
+
+    @Test(
+        "Another folder's lookup does not redraw the pane of two selected folders"
+    )
+    func aLookupForAnotherFolderRendersNoPane() async throws {
+        let list = ArrowList(releases: 3)
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            try HostedInput.click(row: 1, in: table, modifiers: .command)
+            try await run.settled("two releases to be selected") {
+                table.selectedRowIndexes == [0, 1]
+            }
+            #expect(try run.lists("2 selected"))
+            try await run.settled()
+            let drawn = try run.viewWork.bodies(of: "MacImportBulk")
+
+            try list.startLookup(2, run)
+            try await run.settled()
+            #expect(try run.viewWork.bodies(of: "MacImportBulk") == drawn)
+            let queued = try run.nodes()
+                .contains { run.words($0).contains("Queued to identify") }
+            #expect(queued)
         }
     }
 }
@@ -213,6 +481,9 @@ private struct ArrowList {
             change: { _, _, _ in .init(opening: .top, left: []) }
         )
         let prepare = { (fake: FakeImport) in
+            fake.list.allKeys.change {
+                $0 = { _ in shown.value.compactMap(\.selectionKey) }
+            }
             fake.list.selectionSummary.change {
                 $0 = { selected in
                     .init(
@@ -243,6 +514,18 @@ private struct ArrowList {
         }
     }
 
+    /// Clicks the row at `row` and waits until the table highlights it alone.
+    func click(
+        row: Int,
+        _ run: HarnessWindow,
+        _ table: ImportCandidateTableView
+    ) async throws {
+        try HostedInput.click(row: row, in: table)
+        try await run.settled("the clicked release to be selected") {
+            table.selectedRowIndexes == [row]
+        }
+    }
+
     /// The keys of the selection core has last been told.
     func lastSelection(_ run: HarnessWindow) -> Set<Data> {
         Set(run.handle.fakeImport.list.selectionWrites.all.last ?? [])
@@ -251,6 +534,38 @@ private struct ArrowList {
     /// Takes the release at `index` out of the list.
     func takeOut(_ index: Int, _ run: HarnessWindow) throws {
         shown.change { $0.removeAll { $0.selectionKey == keys[index] } }
+        try publish(run)
+    }
+
+    /// Adds the release `title` at the top of the list.
+    func addOnTop(_ title: String, _ run: HarnessWindow) throws {
+        shown.change { $0.insert(ImportListFixture.item(title), at: 0) }
+        try publish(run)
+    }
+
+    /// Queues the lookup of the release at `index`, in a list with no group.
+    func startLookup(_ index: Int, _ run: HarnessWindow) throws {
+        shown.change { rows in
+            guard case .candidate(let key, var row, let group) = rows[index]
+            else { return }
+            row.live.identifying = .queued
+            rows[index] = .candidate(stableKey: key, row: row, group: group)
+        }
+        try publish(run)
+    }
+
+    /// Makes core answer the Shift presses it has not answered yet from the
+    /// rows shown now, as a read made before the list changes does.
+    func answerExtensionsFromTheRowsShownNow(_ run: HarnessWindow) {
+        let rows = shown.value
+        run.handle.fakeImport.list.extendBesideAnswer.change {
+            $0 = { _, from, anchor, top, upward in
+                Self.extend(rows, from, anchor, Int(top), upward)
+            }
+        }
+    }
+
+    private func publish(_ run: HarnessWindow) throws {
         let request = try run.importRequest()
         run.handle.fakeImport.list.publish(
             Self.answer(shown.value),
@@ -308,8 +623,13 @@ private struct ArrowList {
             .compactMap { position, item in
                 item.selectionKey.map { (position: position, key: $0) }
             }
+        // With several releases to move from, core moves from the last in the
+        // list going down and from the first going up.
+        let moving = releases.indices.filter {
+            from.contains(releases[$0].key)
+        }
         let picked: Int?
-        if let held = releases.firstIndex(where: { $0.key == from.first }) {
+        if let held = upward ? moving.first : moving.last {
             picked =
                 upward ? max(held - 1, 0) : min(held + 1, releases.count - 1)
         }

@@ -83,6 +83,101 @@ struct ImportSelectionTests {
         try await Wait.until { selection.keys == [shown, other] }
     }
 
+    /// How the pane draws them is the `import-bulk-selection` shot's.
+    @Test("The pane draws the selection's offers with their counts")
+    func selectionPaneRenders() {
+        let selection = PreviewData.selectedImportTabPair()
+        let counts = Dictionary(
+            uniqueKeysWithValues:
+                ImportCandidateActionOffer.selection(
+                    selection.summary
+                )
+                .map { ($0.action, $0.applicable) }
+        )
+        #expect(counts[.import] == 1)
+        #expect(counts[.skip] == 2)
+        #expect(counts[.restore] == nil)
+        #expect(counts[.combine] == 0)
+        #expect(counts[.revealFolder] == 2)
+    }
+}
+
+/// The bulk actions that run over the selection.
+@MainActor
+@Suite("Actions over the selection", .timeLimit(.minutes(1)))
+struct ImportSelectionActionTests {
+    @Test("An action before a list fails for each selected release")
+    func anActionBeforeAListAnswersEachSelectedRow() async throws {
+        let first = Data("/music/First".utf8)
+        let second = Data("/music/Second".utf8)
+        let selection = ImportSelection(
+            operations: .stub(run: { _, _, _, _ in
+                Issue.record("no list to act on")
+                return []
+            }),
+            onError: { Issue.record($0) }
+        )
+        selection.select([first, second])
+        let uiStore = UiStore()
+        var failed: Set<Data> = []
+        let started = selection.start(.skip, uiStore: uiStore) { _, run in
+            failed = await run()
+        }
+        try await #require(started).value
+        #expect(failed == [first, second])
+        #expect(uiStore.lastError != nil)
+    }
+
+    @Test("A second action asked for while one runs never reaches core")
+    func anActionAskedForWhileOneRunsAnswersEachSelectedRow() async throws {
+        let entered = AsyncStream<Void>.makeStream()
+        let release = AsyncStream<Void>.makeStream()
+        let sent = CallLog<[Data]>()
+        let album = Data("/music/Album".utf8)
+        let selection = ImportSelection.onList(
+            operations: .stub(run: { _, _, keys, _ in
+                sent.record(keys)
+                entered.continuation.yield(())
+                for await _ in release.stream { break }
+                return []
+            })
+        )
+        selection.select([album])
+        let started = selection.start(
+            .skip,
+            uiStore: UiStore(),
+            around: { _, run in _ = await run() }
+        )
+        let task = try #require(started)
+        var iterator = entered.stream.makeAsyncIterator()
+        await iterator.next()
+        let second = selection.start(
+            .skip,
+            uiStore: UiStore(),
+            around: { _, run in _ = await run() }
+        )
+        #expect(second == nil)
+        release.continuation.yield(())
+        await task.value
+        #expect(sent.all == [[album]])
+    }
+
+    @Test("An action that fails on no release shows no error")
+    func anActionWithNoFailedRowShowsNoError() async throws {
+        let selection = ImportSelection.onList(
+            operations: .stub(run: { _, _, _, _ in [] })
+        )
+        selection.select([Data("/music/Album".utf8)])
+        let uiStore = UiStore()
+        let started = selection.start(
+            .import,
+            uiStore: uiStore,
+            around: { _, run in _ = await run() }
+        )
+        try await #require(started).value
+        #expect(uiStore.lastError == nil)
+    }
+
     @Test("A running action can be cancelled and rejects a second one")
     func cancelRunningAction() async throws {
         let entered = AsyncStream<Void>.makeStream()
@@ -235,24 +330,6 @@ struct ImportSelectionTests {
         await task.value
         #expect(selection.running == nil)
         #expect(!selection.isRunning)
-    }
-
-    /// How the pane draws them is the `import-bulk-selection` shot's.
-    @Test("The pane draws the selection's offers with their counts")
-    func selectionPaneRenders() {
-        let selection = PreviewData.selectedImportTabPair()
-        let counts = Dictionary(
-            uniqueKeysWithValues:
-                ImportCandidateActionOffer.selection(
-                    selection.summary
-                )
-                .map { ($0.action, $0.applicable) }
-        )
-        #expect(counts[.import] == 1)
-        #expect(counts[.skip] == 2)
-        #expect(counts[.restore] == nil)
-        #expect(counts[.combine] == 0)
-        #expect(counts[.revealFolder] == 2)
     }
 }
 
@@ -441,6 +518,57 @@ struct ImportSelectionPickedTests {
         selection.selectAll()
         try await Wait.until { selection.keys.count == 2 }
         #expect(selection.picked == nil)
+    }
+
+    @Test("a click and a Command-click pick the release the keys move from")
+    func theArrowsMoveFromTheReleasePickedLast() {
+        let selection = ImportSelection.onList()
+        selection.edit(
+            .only([Self.first]),
+            pick: .click(pressed: Self.first, selected: [Self.first])
+        )
+        #expect(selection.picked?.cursor == Self.first)
+        selection.edit(
+            .adjust(add: [Self.second], remove: [], range: nil),
+            pick: .commandClick(pressed: Self.second)
+        )
+        #expect(selection.picked?.cursor == Self.second)
+        selection.edit(
+            .adjust(add: [], remove: [Self.first], range: nil),
+            pick: .commandClick(pressed: Self.first)
+        )
+        #expect(selection.keys == [Self.second])
+        #expect(selection.picked?.cursor == Self.first)
+        selection.select([Self.third])
+        #expect(selection.picked?.cursor == Self.third)
+    }
+
+    @Test("hiding the release picked last leaves the arrow keys on it")
+    func hidingTheReleasePickedLastKeepsItForTheArrows() async throws {
+        let selection = ImportSelection.onList(
+            operations: .stub(keysBetween: { _, _, _ in
+                [Self.second, Self.third]
+            })
+        )
+        selection.select([Self.first])
+        selection.edit(
+            .adjust(add: [Self.second], remove: [], range: nil),
+            pick: .commandClick(pressed: Self.second)
+        )
+        selection.edit(
+            .adjust(
+                add: [Self.third],
+                remove: [],
+                range: .init(from: Self.second, to: Self.third)
+            ),
+            pick: .shift(reached: Self.third)
+        )
+        try await Wait.until {
+            selection.keys == [Self.first, Self.second, Self.third]
+        }
+        selection.remove([Self.third])
+        #expect(selection.keys == [Self.first, Self.second])
+        #expect(selection.picked?.cursor == Self.third)
     }
 
     @Test("a change of view keeps the release picked last")

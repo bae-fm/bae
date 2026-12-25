@@ -568,6 +568,53 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "Keep as separate releases does nothing once another tab is picked"
+    )
+    func separatingAReleaseNoLongerSelectedCallsNothing() async throws {
+        let separate = "importList.separateSelection"
+        let summary = "ImportSelectionSubscription"
+        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+            fake in
+            let found = ImportPaneFixture.answer(
+                rows: [ImportListFixture.item(ImportPaneFixture.title)]
+            )
+            let skipped = ImportPaneFixture.answer(rows: [])
+            fake.list.fixture.change {
+                $0 = .init(
+                    summary: .init(hasWatchedFolders: true, hasGroups: false),
+                    entries: [],
+                    list: { request in
+                        request.view.tab == .skipped ? skipped : found
+                    },
+                    change: { _, _, selected in
+                        .init(opening: .top, left: selected)
+                    }
+                )
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                let button = try run.control(
+                    BridgeCandidateAction.separate.rowLabel
+                )
+                run.app.line.hold(read: summary)
+                try run.press("Skipped, 0", as: .tab)
+                try await run.settled("the tab to take the release out") {
+                    run.handle.fakeImport.list.selectionWrites.all.last == []
+                }
+                let over = try await run.overBudget(
+                    .importPane(.separateAfterFolderLeft)
+                ) {
+                    try HostedInput.press(button, in: run.window)
+                }
+                #expect(run.calls(separate).isEmpty, "\(run.calls(separate))")
+                #expect(run.app.line.handOn(read: summary))
+                try await run.settled()
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Import does not wait for another folder's write, nor its refusal")
     func anImportIgnoresAnotherFoldersWrite() async throws {
         try await Self.openInMainWindow(
