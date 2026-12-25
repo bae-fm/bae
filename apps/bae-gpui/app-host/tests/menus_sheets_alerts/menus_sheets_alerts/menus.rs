@@ -654,6 +654,55 @@ async fn a_filled_pop_ups_menu_mirrors_from_the_right(_cx: &mut TestAppContext) 
     check_pop_up_menu_edge(true, "ar", px(19.)).await;
 }
 
+mod a_menu_from_right_to_left_lines_up_with_the_right_edge {
+    use super::*;
+
+    /// The control that the menu opens beside.
+    fn control() -> Bounds<Pixels> {
+        Bounds::new(point(px(300.), px(200.)), size(px(120.), px(24.)))
+    }
+
+    /// An Arabic window with a menu of three lines open at `placement`.
+    async fn opened(placement: MenuPlacement) -> Fixture {
+        let mut stage = Fixture::open_in("ar").await;
+        let answers = stage.answers.clone();
+        stage.menu(lines(3, &answers), placement);
+        stage
+    }
+
+    #[gpui::test]
+    async fn below(_cx: &mut TestAppContext) {
+        let mut stage = opened(MenuPlacement::Below(control())).await;
+        assert_eq!(stage.bounds("menu-face-0").right(), control().right());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn under_trailing(_cx: &mut TestAppContext) {
+        let mut stage = opened(MenuPlacement::UnderTrailing(control())).await;
+        // The control's left edge is its trailing one.
+        assert_eq!(stage.bounds("menu-face-0").left(), control().left());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn over(_cx: &mut TestAppContext) {
+        let placement = MenuPlacement::Over { anchor: control(), inset: px(0.), chosen: Some(1) };
+        let mut stage = opened(placement).await;
+        // The chosen line's words end where the control's do.
+        let words = painted_words(&mut stage.layers.component.input, "Line 1");
+        assert_eq!(words.right(), control().right());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn at(_cx: &mut TestAppContext) {
+        let mut stage = opened(MenuPlacement::At(point(px(700.), px(300.)))).await;
+        assert_eq!(stage.bounds("menu-face-0").right(), px(700.));
+        stage.finish();
+    }
+}
+
 /// Where the window paints `words`.
 fn painted_words(window: &mut HarnessWindow, words: &'static str) -> Bounds<Pixels> {
     let painted = window.painted_texts().into_iter().rfind(|(text, _)| text == words);

@@ -3901,7 +3901,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesItsLayer",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetUnderItsLayer",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::stackedFailureAlertsOutliveTheirLayer",
-    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuScrollTests.swift::aMenuFromRightToLeftLinesUpWithTheRightEdge",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveOfAnUnreadRow",
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::aRefusedFieldTextAfterClosingShowsAnAlert",
     "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::commonSubscriptionsReadNoName",

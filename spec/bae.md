@@ -301,8 +301,10 @@ screens with the same layout, colours and controls, with these differences:
   When a sheet opens another sheet or an alert, bae dims the covered sheet and
   keeps the window's existing dimming.
 - A menu or popover opens beside the control it belongs to and stays inside
-  the window. It opens above the control when there is no room below. A press
-  outside closes it and does nothing else. It also closes when the window
+  the window. It opens above the control when there is no room below. A menu
+  that a right click opens has its corner at the pointer and runs from there in
+  the reading direction: to the right in English, and to the left in Arabic and
+  Hebrew. A press outside closes it and does nothing else. It also closes when the window
   stops being active or changes size, and when the control leaves the window.
   Escape closes a popover, and closes a menu one submenu at a time. While a
   sheet or an alert is open, the window behind it takes no click and no key.

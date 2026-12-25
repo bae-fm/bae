@@ -568,8 +568,12 @@ impl GpuiMenu {
                     };
                     anchored.anchor(corner).position(point(edge, anchor.center().y - middle))
                 }
-                // The default fit opens the menu upward where it has no room below.
-                MenuPlacement::At(pointer) => gpui::anchored().position(pointer),
+                // The menu opens from the pointer in the reading direction. The default fit opens
+                // it upward where it has no room below.
+                MenuPlacement::At(pointer) => {
+                    let corner = if rtl { Anchor::TopRight } else { Anchor::TopLeft };
+                    gpui::anchored().anchor(corner).position(pointer)
+                }
             }
         };
         deferred(anchored.child(face)).with_priority(depth + 1).into_any_element()
