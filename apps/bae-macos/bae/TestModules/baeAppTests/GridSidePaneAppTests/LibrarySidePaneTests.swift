@@ -87,18 +87,19 @@ struct LibrarySidePaneTests {
                 pagesAlbumGrid: true
             )
         ) { run in
-            let line = try #require(run.fake).line
+            let farDown = Set(
+                albums.dropFirst(200).map(\.appearance.album.title)
+            )
             let queue = try run.control("Queue")
             run.window.layoutIfNeeded()
             var mark = 0
             @MainActor
             func askedRows() throws -> [ClosedRange<Int>] {
-                try line.calls.all.dropFirst(mark)
-                    .filter { $0.name == "listView.setVisible" }
-                    .map { call in
-                        let ends = call.arguments.split(separator: ", ")
+                try run.calls("listView.setVisible").dropFirst(mark)
+                    .map { arguments in
+                        let ends = arguments.split(separator: ", ")
                             .compactMap { Int($0) }
-                        try #require(ends.count == 2, "\(call.arguments)")
+                        try #require(ends.count == 2, "\(arguments)")
                         return ends[0]...ends[1]
                     }
             }
@@ -109,7 +110,7 @@ struct LibrarySidePaneTests {
                     run.recording.passes().last?.motion == true
                 }
                 let pass = try #require(run.recording.passes().last)
-                mark = line.calls.all.count
+                mark = run.calls("listView.setVisible").count
                 run.viewWork.startInteraction()
                 try await run.scrollWheel(
                     by: (pass.content - pass.visible.height) * 0.7
@@ -119,12 +120,16 @@ struct LibrarySidePaneTests {
                     try askedRows().contains { $0.upperBound >= 200 }
                 }
             }
-            try await run.settled("the grid to draw the rows far down")
-            let over = WorkBudgets.overBudget(
+            // A placeholder is no card, so the rows far down have arrived.
+            try await run.settled("the grid to show the albums far down") {
+                let shown = run.recording.cardRows().joined()
+                return !shown.isEmpty
+                    && shown.allSatisfy { farDown.contains($0.title) }
+            }
+            WorkBudgets.expectWithin(
                 .scrollAlbumGridFarAsSidePaneOpens,
                 counter: run.viewWork
             )
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             let wide = try askedRows().filter { $0.count > 100 }
             #expect(wide.isEmpty, "the grid asked for rows \(wide)")
         }
