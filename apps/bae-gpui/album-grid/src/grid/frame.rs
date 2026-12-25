@@ -420,8 +420,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// The positions the view in `area` is to show of `rows`, in another order
     /// than the drawn ones, with the anchor where `carried` takes it, while
-    /// the list's window lacks one of their rows. None once it has them all,
-    /// or while a read of the list has failed and hasn't answered since.
+    /// the list's window lacks one of their rows. None once it has them all.
+    /// A failed read of the list does not end the wait.
     fn unread_rows(
         &self,
         rows: &BridgeAlbumGridRows,
@@ -430,9 +430,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &gpui::App,
     ) -> Option<Range<usize>> {
         let list = self.stores.list.read(cx);
-        if list.read_error().is_some() {
-            return None;
-        }
         let at = match carried {
             BridgeAlbumGridCarry::Move(at) => Some(at),
             BridgeAlbumGridCarry::Keep => self.anchor.as_ref().map(|kept| kept.at),

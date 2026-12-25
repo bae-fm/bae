@@ -301,3 +301,30 @@ async fn grouping_when_the_place_read_fails(_cx: &mut TestAppContext) {
     assert_eq!(fixture.top_of(grouped), top);
     fixture.finish();
 }
+
+/// A sort whose rows' read fails at the new place of the card on top. The new list's first
+/// window, read from its top, has that card and not the rest of the screen there, so the grid
+/// keeps the drawn rows until a later read of the rest answers.
+#[gpui::test]
+async fn sorting_keeps_the_drawn_rows_while_the_rows_read_fails(_cx: &mut TestAppContext) {
+    const ON_TOP: &str = "album-card-album-10-";
+    let mut fixture = GridFixture::open(Albums::flat(27)).await;
+    while fixture.bounds(ON_TOP).is_none() {
+        fixture.scroll(300.);
+    }
+    let top = fixture.top_of(ON_TOP);
+    fixture.scroll(f32::from(top) + 10.);
+    let drawn = fixture.bounds(ON_TOP).expect("the card on top shows");
+
+    fixture.ask_to_sort(BridgeSortDirection::Ascending);
+    // The saved sort has opened the new list, whose first window is owed before the reads fail.
+    fixture.fail_new_list_reads();
+    fixture.settle();
+
+    assert_eq!(fixture.bounds(ON_TOP), Some(drawn));
+    // The albums' next change answers the reads again.
+    fixture.change(Albums::flat(27));
+    assert_eq!(fixture.top_of(ON_TOP), drawn.origin.y);
+    assert!(leads(&mut fixture, "album-card-album-12-", ON_TOP));
+    fixture.finish();
+}

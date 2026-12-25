@@ -508,6 +508,15 @@ impl GridFixture {
         self.settle();
     }
 
+    /// Run the app until it waits for the fake's answers, and fail core's reads of the list
+    /// that are made from then on, until the albums next change. The answers already owed
+    /// stand.
+    pub(crate) fn fail_new_list_reads(&mut self) {
+        self.app.cx.run_until_parked();
+        let failure = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+        self.listing.fail_lists(Some(failure));
+    }
+
     /// Fail core's reads of where a card of `album` is, the open ones included.
     pub(crate) fn fail_places(&mut self, album: &str) {
         self.listing.fail_places(album);
