@@ -1,0 +1,142 @@
+import AppKit
+import SwiftUI
+import Testing
+
+@testable import BaeKit
+@testable import BaeKitViews
+@testable import ShotsHarness
+@testable import baeAppHost
+@testable import baeAppTestSupport
+
+/// What a click and the keys do in bae's menu, and what closes it.
+@MainActor
+@Suite("bae's menu to the pointer and the keys")
+struct MacMenuKeysTests {
+    @Test(
+        "a click on a line runs the line once and closes the menu",
+        AppHost.foreground
+    )
+    func aClickOnALineAnswersAndGivesTheFocusBack() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var answers: [String] = []
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                ["First", "Second"]
+                    .map { title in
+                        .item(
+                            MacMenuItem(verbatim: title) {
+                                answers.append(title)
+                            }
+                        )
+                    }
+            )
+        )
+        defer { session.close(.byOpener) }
+
+        try MacMenuTestWindow.click("Second")
+
+        #expect(answers == ["Second"])
+        #expect(OpenMenu.lines() == nil)
+    }
+
+    @Test(
+        "a menu closes when its window changes size, and runs nothing",
+        AppHost.foreground
+    )
+    func aMenuClosesWhenItsWindowChangesSize() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var answers: [String] = []
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                [.item(MacMenuItem(verbatim: "First") { answers.append("") })]
+            )
+        )
+        defer { session.close(.byOpener) }
+        try #require(OpenMenu.lines() != nil)
+
+        window.setContentSize(NSSize(width: 500, height: 300))
+
+        #expect(OpenMenu.lines() == nil)
+        #expect(answers.isEmpty)
+    }
+
+    @Test(
+        "Up and Down pass the lines that are off and wrap, and Escape closes the whole menu",
+        AppHost.foreground
+    )
+    func keyboardWrapsSkipsAndEscapeClosesTheWholeMenu() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var answers: [String] = []
+        let answer = { (title: String) in
+            MacMenuEntry.item(
+                MacMenuItem(verbatim: title) { answers.append(title) }
+            )
+        }
+        let session = try #require(
+            MacMenuTestWindow.present(
+                over: window,
+                [
+                    answer("First"),
+                    .item(
+                        MacMenuItem(verbatim: "Off", disabled: true) {
+                            answers.append("Off")
+                        }
+                    ),
+                    .divider,
+                    .submenu("More", [answer("Inside")], nil),
+                ]
+            )
+        )
+        defer { session.close(.byOpener) }
+
+        try HostedInput.dispatch(.downArrow, in: window)
+        #expect(MacMenuTestWindow.highlighted() == ["First"])
+        try HostedInput.dispatch(.upArrow, in: window)
+        #expect(
+            MacMenuTestWindow.highlighted() == ["More"],
+            "Up wraps past the first line"
+        )
+        try HostedInput.dispatch(.downArrow, in: window)
+        #expect(
+            MacMenuTestWindow.highlighted() == ["First"],
+            "Down wraps past the last line"
+        )
+        try HostedInput.dispatch(.downArrow, in: window)
+        #expect(
+            MacMenuTestWindow.highlighted() == ["More"],
+            "Down passes the line that is off"
+        )
+        try HostedInput.dispatch(.rightArrow, in: window)
+        #expect(OpenMenu.titles().contains("Inside"))
+
+        try HostedInput.dispatch(.escape, in: window)
+
+        #expect(OpenMenu.lines() == nil)
+        #expect(answers.isEmpty)
+    }
+
+    @Test(
+        "closing a menu that is closed already changes nothing",
+        AppHost.foreground
+    )
+    func withdrawingAClosedMenuAgainChangesNothing() throws {
+        let window = try MacMenuTestWindow.open()
+        defer { window.close() }
+        var closes = 0
+        let session = try #require(
+            MacMenuTestWindow.present(over: window) { closes += 1 }
+        )
+        try HostedInput.dispatch(.escape, in: window)
+        try #require(closes == 1)
+
+        session.close(.byOpener)
+
+        #expect(closes == 1)
+        #expect(OpenMenu.lines() == nil)
+    }
+}

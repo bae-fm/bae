@@ -39,6 +39,43 @@ extension NSBitmapImageRep {
         return lines
     }
 
+    /// Each run of columns of pixels that draw something, from the left: its
+    /// columns, and the rows that its drawing spans.
+    func inkedColumns() throws
+        -> [(columns: ClosedRange<Int>, rows: ClosedRange<Int>)]
+    {
+        let background = try color(column: 0, row: 0)
+        var runs: [(columns: ClosedRange<Int>, rows: ClosedRange<Int>)] = []
+        var previousInked = false
+        for column in 0..<pixelsWide {
+            let inked = try (0..<pixelsHigh)
+                .filter { row in
+                    try color(column: column, row: row)
+                        .differs(from: background)
+                }
+            guard let first = inked.first, let last = inked.last else {
+                previousInked = false
+                continue
+            }
+            if previousInked, let run = runs.popLast() {
+                runs.append(
+                    (
+                        run.columns.lowerBound...column,
+                        min(
+                            run.rows.lowerBound,
+                            first
+                        )...max(run.rows.upperBound, last)
+                    )
+                )
+            }
+            else {
+                runs.append((column...column, first...last))
+            }
+            previousInked = true
+        }
+        return runs
+    }
+
     private func color(column: Int, row: Int) throws -> NSColor {
         try #require(colorAt(x: column, y: row)?.usingColorSpace(.sRGB))
     }

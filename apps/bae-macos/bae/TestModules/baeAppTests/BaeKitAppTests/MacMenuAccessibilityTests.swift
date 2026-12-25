@@ -20,8 +20,8 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aPointOnALineIsTheLine() throws {
-        let window = try Self.openWindow()
-        let session = try #require(Self.present(over: window))
+        let window = try MacMenuTestWindow.open()
+        let session = try #require(MacMenuTestWindow.present(over: window))
         defer {
             session.close(.byOpener)
             window.close()
@@ -52,8 +52,8 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func eachLineIsWhereTheMenuDrawsIt() throws {
-        let window = try Self.openWindow()
-        let session = try #require(Self.present(over: window))
+        let window = try MacMenuTestWindow.open()
+        let session = try #require(MacMenuTestWindow.present(over: window))
         defer {
             session.close(.byOpener)
             window.close()
@@ -89,9 +89,9 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func theLineUnderATitleIsTheLinesHelp() throws {
-        let window = try Self.openWindow()
+        let window = try MacMenuTestWindow.open()
         let session = try #require(
-            Self.present(
+            MacMenuTestWindow.present(
                 over: window,
                 [
                     .item(
@@ -124,8 +124,8 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aMenuStaysOpenWhileItsWindowTakesTheKeysBack() async throws {
-        let window = try Self.openWindow()
-        let other = try Self.openWindow(x: 700)
+        let window = try MacMenuTestWindow.open()
+        let other = try MacMenuTestWindow.open(x: 700)
         defer {
             window.close()
             other.close()
@@ -134,7 +134,7 @@ struct MacMenuAccessibilityTests {
         // keys, and the window then takes them from it, as a late activation
         // that restores the window does.
         try await KeyFocusScope.makeKey(other)
-        let session = try #require(Self.present(over: window))
+        let session = try #require(MacMenuTestWindow.present(over: window))
         defer { session.close(.byOpener) }
         try await KeyFocusScope.makeKey(window)
         #expect(
@@ -148,14 +148,14 @@ struct MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aMenuClosesWhenAnotherWindowTakesTheKeys() async throws {
-        let window = try Self.openWindow()
-        let other = try Self.openWindow(x: 700)
+        let window = try MacMenuTestWindow.open()
+        let other = try MacMenuTestWindow.open(x: 700)
         defer {
             window.close()
             other.close()
         }
         try await KeyFocusScope.makeKey(window)
-        let session = try #require(Self.present(over: window))
+        let session = try #require(MacMenuTestWindow.present(over: window))
         defer { session.close(.byOpener) }
         #expect(OpenMenu.lines() != nil)
         try await KeyFocusScope.makeKey(other)
@@ -250,9 +250,9 @@ extension MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func aSubmenuFromRightToLeftOpensAtTheLeft() throws {
-        let window = try Self.openWindow(x: 700)
+        let window = try MacMenuTestWindow.open(x: 700)
         let session = try #require(
-            Self.present(
+            MacMenuTestWindow.present(
                 over: window,
                 Self.linesWithSubmenu,
                 layoutDirection: .rightToLeft
@@ -265,8 +265,8 @@ extension MacMenuAccessibilityTests {
 
         try OpenMenu.press("More")
 
-        let parent = try Self.face(listing: "More")
-        let submenu = try Self.face(listing: "Inside")
+        let parent = try MacMenuTestWindow.face(listing: "More")
+        let submenu = try MacMenuTestWindow.face(listing: "Inside")
         #expect(
             submenu.maxX == parent.minX + 4,
             "the submenu is at \(submenu), its parent at \(parent)"
@@ -278,9 +278,9 @@ extension MacMenuAccessibilityTests {
         AppHost.foreground
     )
     func theLeftKeyOpensASubmenuFromRightToLeft() throws {
-        let window = try Self.openWindow(x: 700)
+        let window = try MacMenuTestWindow.open(x: 700)
         let session = try #require(
-            Self.present(
+            MacMenuTestWindow.present(
                 over: window,
                 Self.linesWithSubmenu,
                 layoutDirection: .rightToLeft
@@ -300,71 +300,13 @@ extension MacMenuAccessibilityTests {
     }
 }
 
-/// The window each test opens its menu over, and the menu.
+/// What the tests of a submenu open.
 extension MacMenuAccessibilityTests {
-    /// A titled window shown `x` points from the leased display's left edge,
-    /// for a menu to open over. The test
-    /// closes it and then lets it go: a window that released itself on
-    /// close would be released a second time, which crashes the test host.
-    private static func openWindow(x: CGFloat = 200) throws -> NSWindow {
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.isReleasedWhenClosed = false
-        window.animationBehavior = .none
-        try LeasedDisplay.put(
-            window,
-            at: .at { NSPoint(x: $0.minX + x, y: $0.minY + 200) }
-        )
-        window.makeKeyAndOrderFront(nil)
-        return window
-    }
-
     /// A line that opens a submenu of one line.
     private static var linesWithSubmenu: [MacMenuEntry] {
         MacMenuSubmenu(verbatim: "More") {
             MacMenuItem(verbatim: "Inside") {}
         }
         .entries
-    }
-
-    /// The face of the open menu that lists `title`, on the screen, inside
-    /// the room its panel keeps for the shadow.
-    private static func face(listing title: String) throws -> NSRect {
-        let line = try #require(OpenMenu.line(title))
-        let content = try #require(line.accessibilityParent() as? NSView)
-        let room = MacMenuMetrics.shadowRoom
-        return try #require(content.window).frame.insetBy(dx: room, dy: room)
-    }
-
-    /// Opens a menu of `entries`, two one-line items unless given, over
-    /// `window`.
-    private static func present(
-        over window: NSWindow,
-        _ entries: [MacMenuEntry] = [
-            .item(MacMenuItem(verbatim: "First") {}),
-            .item(MacMenuItem(verbatim: "Second") {}),
-        ],
-        layoutDirection: LayoutDirection = .leftToRight
-    ) -> MacMenuSession? {
-        MacMenuSession.present(
-            entries,
-            over: window,
-            placement: .at(
-                NSPoint(x: window.frame.minX + 100, y: window.frame.minY + 250)
-            ),
-            origin: MacMenuOrigin(
-                appearance: HostedAppearance(
-                    tone: .standard,
-                    accent: .standard
-                ),
-                layoutDirection: layoutDirection,
-                hosting: { $0 }
-            ),
-            kind: .menu
-        )
     }
 }

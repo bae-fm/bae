@@ -92,6 +92,16 @@ enum HostedInput {
         }
     }
 
+    /// A click at `point` in `window`'s coordinates through AppKit's
+    /// application-level routing, which the application's event monitors see.
+    static func dispatchClick(at point: NSPoint, in window: NSWindow) throws {
+        try autoreleasepool {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSApp.sendEvent(try mouseEvent(type, at: point, in: window))
+            }
+        }
+    }
+
     /// A click at `point` in `view`'s own coordinates.
     static func click(
         at point: NSPoint,
@@ -157,6 +167,7 @@ enum HostedInput {
     /// The keys the tests press: what each types and which key it is.
     enum Key {
         case `return`, escape, space, leftArrow, rightArrow, downArrow, upArrow
+        case end
         /// The keys the main menu's shortcuts and the search field are sent.
         case a, l, s, one, two, comma, slash, delete, forwardDelete, tab
 
@@ -185,6 +196,11 @@ enum HostedInput {
                     utf16CodeUnits: [UInt16(NSUpArrowFunctionKey)],
                     count: 1
                 )
+            case .end:
+                String(
+                    utf16CodeUnits: [UInt16(NSEndFunctionKey)],
+                    count: 1
+                )
             case .a: "a"
             case .l: "l"
             case .s: "s"
@@ -208,6 +224,7 @@ enum HostedInput {
             case .rightArrow: 124
             case .downArrow: 125
             case .upArrow: 126
+            case .end: 119
             case .a: 0
             case .l: 37
             case .s: 1

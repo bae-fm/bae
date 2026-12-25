@@ -718,6 +718,13 @@ reason = "The GPUI app withdraws a window's sheets and alerts in one call, and S
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_filled_pop_ups_menu_lies_where_its_board_sets_it",
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_filled_pop_ups_menu_mirrors_from_the_right",
+]
+reason = "The Mac's one filled pop-up button is AppKit's NSPopUpButton in the save panel, and AppKit places its menu."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_pop_up_button",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_screen_reader_opens_and_closes_a_submenu",
 ]
@@ -2605,6 +2612,15 @@ gpui = [
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::an_item_describes_its_second_line_and_its_keys",
 ]
 reason = "The Mac's name names the accessibility help of a menu line, which a GPUI menu line has as its description."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/MacMenuKeysTests.swift::keyboardWrapsSkipsAndEscapeClosesTheWholeMenu",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
+]
+reason = "Escape closes a whole Mac menu, and on Windows and Linux one submenu at a time."
 
 [[pair]]
 mac = [
@@ -4696,19 +4712,8 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::previous_track_in_the_menu_skips_back",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::restore_on_launch_in_the_menu_marks_and_saves_the_choice",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/layers.rs::withdrawing_a_closed_menu_again_changes_nothing",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_click_on_a_line_answers_and_gives_the_focus_back",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_filled_pop_ups_menu_lies_where_its_board_sets_it",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_filled_pop_ups_menu_mirrors_from_the_right",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_long_submenu_at_a_lower_corner_stays_in_the_window",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_menu_closes_when_its_window_changes_size",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_plain_pop_ups_menu_lies_where_its_board_sets_it",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_plain_pop_ups_menu_mirrors_from_the_right",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_submenu_opens_after_the_pointer_rests_on_it",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::a_submenu_the_pointer_opens_highlights_no_line_until_a_key",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::an_inline_menu_reads_from_the_right",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::keyboard_wraps_skips_and_escape_closes_one_level",
-    "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::menu_keeps_current_row_visible",
     "apps/bae-gpui/app-host/tests/menus_sheets_alerts/menus_sheets_alerts/menus.rs::type_to_select_forgets_its_prefix_after_a_pause",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_scroll_loads_the_pictures_near_the_view",
