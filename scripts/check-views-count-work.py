@@ -113,6 +113,9 @@ BODY_ONLY = {
         ONE_COUNTED_VIEW
     ),
     f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
+    f"{APP}WelcomeScreen/WelcomeListingsScope.swift:WelcomeListingsScope": (
+        ONE_COUNTED_VIEW
+    ),
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"

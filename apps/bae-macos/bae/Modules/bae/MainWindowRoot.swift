@@ -60,10 +60,13 @@ struct MainWindowRoot: View {
                 .layerEnvironment { appService.installEnvironment($0) }
             }
             else {
-                MacWelcomeWindow(size: Self.setupSize(of: appDelegate)) {
-                    // A stack lets loading center its spinner with Spacers.
-                    VStack(spacing: 0) {
-                        bootstrapContent
+                WelcomeListingsScope {
+                    MacWelcomeWindow(size: Self.setupSize(of: appDelegate)) {
+                        // A stack lets loading center its spinner with
+                        // Spacers.
+                        VStack(spacing: 0) {
+                            bootstrapContent
+                        }
                     }
                 }
             }
@@ -204,7 +207,9 @@ struct MainWindowRoot: View {
                     set: { appDelegate.showAddLibrarySheet = $0 }
                 )
             ) {
-                welcomeView(loadError: nil, launchProblems: .none)
+                WelcomeListingsScope {
+                    welcomeView(loadError: nil, launchProblems: .none)
+                }
             }
             .sheet(
                 item: Binding(

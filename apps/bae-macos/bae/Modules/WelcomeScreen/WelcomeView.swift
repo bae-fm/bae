@@ -74,10 +74,10 @@ public struct WelcomeView: View {
     @State
     private var resumed = false
     /// Libraries on this Mac and the restore codes saved for others, which
-    /// the first screen shows. They outlast each code screen that takes the
-    /// first screen's place.
-    @State
-    private var listings = WelcomeListings()
+    /// the first screen shows. A `WelcomeListingsScope` around this view
+    /// keeps them, so they outlast it.
+    @Environment(WelcomeListings.self)
+    private var listings
 
     public init(
         scannerCamera: @escaping ScannerCamera,

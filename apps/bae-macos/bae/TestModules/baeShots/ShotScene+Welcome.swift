@@ -735,6 +735,7 @@ extension ShotScene {
         }
         .environment(reads.setup)
         .environment(PreviewData.welcomeRemovals())
+        .environment(WelcomeListings())
         return ShotStage(dialog(reads, AnyView(window))) {
             reads.answered == reads.reads + extraReads
         }

@@ -675,10 +675,12 @@ extension WelcomeInteractionTests {
     /// press.
     private static func cancelSignIn(
         _ interaction: Interaction,
-        in welcome: WelcomeWindow
+        in welcome: WelcomeWindow,
+        afterPress: () async throws -> Void = {}
     ) async throws {
         try await welcome.count(interaction, whileLoading: true) {
             try welcome.press("Cancel")
+            try await afterPress()
         } until: {
             try welcome.control("Sign in again…") != nil
         }
@@ -750,10 +752,21 @@ extension WelcomeInteractionTests {
                     holding: "confirmDeviceResetSignedIn",
                     in: welcome
                 )
+                let line = welcome.host.line
+                line.hold(call: "listLibraries")
                 try await Self.cancelSignIn(
                     .cancelSignInOnWelcome,
                     in: welcome
-                )
+                ) {
+                    try await welcome.held("listLibraries")
+                    try await welcome.settle()
+                    #expect(try welcome.shows("Your libraries"))
+                    #expect(
+                        try welcome.libraryRow(Self.syncedLibrary.title) != nil
+                    )
+                    #expect(try welcome.control("Sign in again…") != nil)
+                    try #require(line.handOnHeld(call: "listLibraries"))
+                }
             }
             #expect(try welcome.shows("Your libraries"))
             #expect(try welcome.shows("Could not reset from cloud"))

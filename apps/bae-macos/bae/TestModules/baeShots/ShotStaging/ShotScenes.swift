@@ -36,6 +36,7 @@ enum ShotScenes {
         }
         .environment(setup)
         .environment(removals)
+        .environment(WelcomeListings())
     }
 
     /// The welcome window's content alone, with `restoreCodes` after the

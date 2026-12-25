@@ -18,6 +18,7 @@ extension WorkBudgets {
             (
                 "the welcome window and its progress screen change from resetting to signing in to opening",
                 [
+                    "WelcomeListingsScope": [.body: 2],
                     "MacWelcomeWindow": [.body: 2],
                     "MacWelcomeOpeningContainer": [.body: 3],
                     "MacWelcomeOpening": [.body: 3],
@@ -53,28 +54,5 @@ extension WorkBudgets {
     static let signInAgainOnWelcomeExceptions = exceptions(
         of: .signInAgainOnWelcome,
         signInAgainBodies
-    )
-
-    /// Cancel on the welcome's sign-in brings the welcome's first screen back
-    /// with the reset's notice.
-    static let cancelSignInOnWelcomeExceptions = exceptions(
-        of: .cancelSignInOnWelcome,
-        [
-            (
-                "the welcome's first screen comes back with the listings the window keeps, then draws again as the listings it reads on each appearance answer",
-                [
-                    "LibraryRow": [.body: 2],
-                    "MacButton": [.body: 8],
-                    "MacIconButton": [.body: 2],
-                    "MacItem": [.body: 2],
-                    "MacMenuOpener": [.body: 4],
-                    "MacMoreMenu": [.body: 2],
-                    "MacNotice": [.body: 2],
-                    "MacSheetFooter": [.body: 2],
-                    "MacWelcomeHome": [.body: 3],
-                    "MacWelcomeLibraryList": [.body: 2],
-                ]
-            )
-        ]
     )
 }

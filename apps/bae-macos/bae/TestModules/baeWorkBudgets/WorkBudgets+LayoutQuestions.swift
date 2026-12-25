@@ -272,7 +272,9 @@ extension WorkBudgets {
         .retryBusyWelcomeLibrary: 1253,
         .showWelcomeOpenFailureDetails: 12,
         .cancelSignInOnResetScreen: 74,
-        .cancelSignInOnWelcome: 212,
+        // The welcome comes back with its library list in its first draw, and
+        // lays out the whole first screen at once.
+        .cancelSignInOnWelcome: 233,
         .cancelSignInOnUnfinishedReset: 80,
         // AppKit places the title-bar controls as the library window opens.
         .signInAgainOnResetScreen: 764,

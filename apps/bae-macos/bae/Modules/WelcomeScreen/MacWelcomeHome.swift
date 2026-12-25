@@ -44,9 +44,9 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     let restoreCodes: (SavedRestoreCodes, _ disabled: Bool) -> RestoreCodes
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
-    /// Libraries on this Mac and the restore codes saved for others, which
-    /// the welcome window keeps while a code screen takes the first screen's
-    /// place, so the first screen draws them as it comes back. Each
+    /// Libraries on this Mac and the restore codes saved for others, which a
+    /// `WelcomeListingsScope` keeps while another screen takes the first
+    /// screen's place, so the first screen draws them as it comes back. Each
     /// appearance reads them again.
     let listings: WelcomeListings
 
