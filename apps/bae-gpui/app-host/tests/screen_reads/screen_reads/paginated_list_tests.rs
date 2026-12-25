@@ -410,6 +410,72 @@ fn replacing_list_opens_with_the_old_screen(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn replacement_outlasts_a_view_failure(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 1);
+    test.settle(cx);
+    let (replacement, queries) = Probe::new(&test.line);
+    test.list.update(cx, |list, cx| list.replace(queries, cx));
+
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    replacement.count().owe(Ok(LibraryListCount { rows: 1, items: 1, extra: () }));
+    test.deliver_one(cx);
+    replacement.rows().owe(Err(error.clone()));
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert!(list.initial_error().is_none());
+        assert_eq!(list.replacement_error(), Some(&error));
+        assert_eq!(list.row(0), Some(&"a0000"));
+    });
+
+    replacement.rows().owe(Ok(ListViewDelivery {
+        start: 0,
+        rows: vec!["new"],
+        marked: Vec::new(),
+        groups: Vec::new(),
+    }));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"new"));
+        assert_eq!(list.replacement_error(), None);
+    });
+}
+
+#[gpui::test]
+fn replacement_outlasts_a_count_failure(cx: &mut TestAppContext) {
+    let test = TestList::new(cx);
+    test.open(cx);
+    test.probe.deliver(vec!["a0000"], 1);
+    test.settle(cx);
+    let (replacement, queries) = Probe::new(&test.line);
+    test.list.update(cx, |list, cx| list.replace(queries, cx));
+
+    let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "locked");
+    replacement.rows().owe(Ok(ListViewDelivery {
+        start: 0,
+        rows: vec!["new"],
+        marked: Vec::new(),
+        groups: Vec::new(),
+    }));
+    test.deliver_one(cx);
+    replacement.count().owe(Err(error.clone()));
+    test.deliver_one(cx);
+    test.list.read_with(cx, |list, _| {
+        assert!(list.initial_error().is_none());
+        assert_eq!(list.replacement_error(), Some(&error));
+        assert_eq!(list.row(0), Some(&"a0000"));
+    });
+
+    replacement.count().owe(Ok(LibraryListCount { rows: 1, items: 1, extra: () }));
+    test.settle(cx);
+    test.list.read_with(cx, |list, _| {
+        assert_eq!(list.row(0), Some(&"new"));
+        assert_eq!(list.replacement_error(), None);
+    });
+}
+
+#[gpui::test]
 fn replaced_view_draws_nothing(cx: &mut TestAppContext) {
     let test = TestList::new(cx);
     test.open(cx);
