@@ -10,8 +10,8 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, GpuiErrorDetailsText};
 use bae_gpui_components::SelectableText;
 use gpui::{
-    px, rgb, size, AppContext, Context, HighlightStyle, Hsla, IntoElement, ParentElement, Render,
-    SharedString, Styled, StyledText, TestAppContext, Window,
+    div, px, rgb, size, AppContext, Context, HighlightStyle, Hsla, IntoElement, ParentElement,
+    Render, SharedString, Styled, StyledText, TestAppContext, Window,
 };
 
 use crate::{
@@ -128,13 +128,14 @@ struct Selectable(SharedString);
 impl Render for Selectable {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        SelectableText {
+        let words = SelectableText {
             id: "words".into(),
             text: self.0.clone(),
             cut: None,
             single_line: true,
             theme: dark_theme(AccentChoice::Orchid),
-        }
+        };
+        ViewWorkCounter::root(div().child(words), cx)
     }
 }
 
@@ -145,8 +146,9 @@ async fn copying_a_translated_text_leaves_the_marks_out(_cx: &mut TestAppContext
     assert!(note.starts_with('\u{2067}'), "{note:?}");
     let text = SharedString::from(note.clone());
     let mut window = ComponentWindow::open(move |_, _| Selectable(text)).await;
-    window.input.click("words");
-    window.input.shortcut("ctrl-a ctrl-c");
+    window.input("Focus the words", |window| window.click("words"));
+    window.input("Select the whole text", |window| window.shortcut("ctrl-a"));
+    window.input("Copy the selection", |window| window.shortcut("ctrl-c"));
     let copied = window.input.visual.read_from_clipboard().and_then(|item| item.text());
     assert_eq!(copied.as_deref(), Some(note.trim_matches(['\u{2067}', '\u{2069}'])));
     window.finish();
