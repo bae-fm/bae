@@ -129,8 +129,9 @@ extension ShotScene {
     {
         ["front.jpg", "back.jpg", "booklet.jpg", "disc.jpg"]
             .map {
-                boardPicture(
-                    file: $0,
+                BridgeReleasePicture.releaseFile(
+                    id: $0,
+                    name: $0,
                     releaseId: "rel-board-0",
                     isCover: cover == .file(fileId: $0)
                 )

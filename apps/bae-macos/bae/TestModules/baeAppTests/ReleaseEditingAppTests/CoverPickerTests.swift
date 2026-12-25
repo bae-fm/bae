@@ -7,6 +7,7 @@ import FakeCore
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import ImportConfirmation
 @testable import MacComponents
 @testable import MacServices
@@ -104,7 +105,7 @@ struct CoverPickerTests {
                 owner: .release(
                     id: releaseId,
                     open: {
-                        .fixedGallery(gallery(of: .embedded, pictures))
+                        .fixedGallery(.oneGroup(.embedded, pictures))
                     }
                 ),
                 lightboxLoad: LightboxImageLoad(),
@@ -164,42 +165,16 @@ struct CoverPickerTests {
         of releaseId: String,
         _ images: [BridgeFile]
     ) -> BridgeReleaseGallery {
-        gallery(
-            of: .releaseFiles,
+        .oneGroup(
+            .releaseFiles,
             images.map {
-                BridgeReleasePicture(
-                    key: .file(fileId: $0.id),
-                    image: .releaseImage(
-                        releaseId: releaseId,
-                        source: .releaseFile(fileId: $0.id)
-                    ),
-                    name: .file(name: $0.originalFilename),
-                    choice: .offered(selection: .releaseImage(fileId: $0.id))
+                .releaseFile(
+                    id: $0.id,
+                    name: $0.originalFilename,
+                    releaseId: releaseId,
+                    isCover: false
                 )
             }
-        )
-    }
-
-    /// A release's gallery of one group, of `kind`.
-    private func gallery(
-        of kind: BridgeGalleryGroupKind,
-        _ pictures: [BridgeReleasePicture]
-    ) -> BridgeReleaseGallery {
-        BridgeReleaseGallery(
-            groups: [
-                BridgeReleasePictureGroup(
-                    kind: kind,
-                    count: UInt32(pictures.count),
-                    waiting: false,
-                    pictures: pictures
-                )
-            ],
-            pending: [],
-            catalogLinked: true,
-            waiting: false,
-            cover: nil,
-            showsStrip: pictures.count > 1,
-            shown: nil
         )
     }
 

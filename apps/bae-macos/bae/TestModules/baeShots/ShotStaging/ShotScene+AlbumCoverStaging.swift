@@ -1,6 +1,7 @@
 import BaeKit
 import SwiftUI
 
+@testable import Fixtures
 @testable import ImportConfirmation
 @testable import MacComponents
 @testable import MacServices
@@ -24,8 +25,9 @@ extension ShotScene {
         listed: Bool = true
     ) -> BridgeReleaseGallery {
         let files = fileNames.map {
-            boardPicture(
-                file: $0,
+            BridgeReleasePicture.releaseFile(
+                id: $0,
+                name: $0,
                 releaseId: releaseId,
                 isCover: cover == .file(fileId: $0)
             )
@@ -89,25 +91,6 @@ extension ShotScene {
                         source: .discogs
                     )
                 )
-        )
-    }
-
-    /// The picture core reads for the image file `name` in the folder of the
-    /// release `releaseId`; `isCover` says the release's cover is the file.
-    static func boardPicture(
-        file name: String,
-        releaseId: String,
-        isCover: Bool
-    ) -> BridgeReleasePicture {
-        BridgeReleasePicture(
-            key: .file(fileId: name),
-            image: .releaseImage(
-                releaseId: releaseId,
-                source: .releaseFile(fileId: name)
-            ),
-            name: .file(name: name),
-            choice: isCover
-                ? .cover : .offered(selection: .releaseImage(fileId: name))
         )
     }
 }

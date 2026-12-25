@@ -49,7 +49,9 @@ struct HostedCoverSheet {
     ) async throws {
         let answers = OwedAnswers()
         for name in holding { answers.hold(call: name) }
-        let gallery = Recorded(Self.gallery(pictures))
+        let gallery = Recorded(
+            BridgeReleaseGallery.oneGroup(.releaseFiles, pictures)
+        )
         let core = try fakeCore(answers, gallery: gallery)
 
         let editor = ReleaseEditor(
@@ -128,46 +130,18 @@ struct HostedCoverSheet {
     static func file(_ name: String, isCover: Bool = false)
         -> BridgeReleasePicture
     {
-        BridgeReleasePicture(
-            key: .file(fileId: name),
-            image: .releaseImage(
-                releaseId: releaseId,
-                source: .releaseFile(fileId: name)
-            ),
-            name: .file(name: name),
-            choice: isCover
-                ? .cover : .offered(selection: .releaseImage(fileId: name))
-        )
-    }
-
-    /// The release's pictures as core reads them: `pictures`, its image files.
-    private static func gallery(_ pictures: [BridgeReleasePicture])
-        -> BridgeReleaseGallery
-    {
-        BridgeReleaseGallery(
-            groups: pictures.isEmpty
-                ? []
-                : [
-                    BridgeReleasePictureGroup(
-                        kind: .releaseFiles,
-                        count: UInt32(pictures.count),
-                        waiting: false,
-                        pictures: pictures
-                    )
-                ],
-            pending: [],
-            catalogLinked: true,
-            waiting: false,
-            cover: nil,
-            showsStrip: pictures.count > 1,
-            shown: nil
+        .releaseFile(
+            id: name,
+            name: name,
+            releaseId: releaseId,
+            isCover: isCover
         )
     }
 
     /// The release's pictures become `pictures`, which the sheet's read
     /// answers.
     func change(to pictures: [BridgeReleasePicture]) throws {
-        gallery.change { $0 = Self.gallery(pictures) }
+        gallery.change { $0 = .oneGroup(.releaseFiles, pictures) }
         try #require(core.albumArea).galleryChanged()
     }
 
