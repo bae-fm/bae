@@ -30,6 +30,7 @@ use bae_gpui_release_editing::{
     ShowFolder,
 };
 use bae_gpui_services::{
+    app_error_alert::ShowWordedError,
     candidate_action_label::CandidateActionLabel,
     candidate_picks::CandidatePicks,
     commit_fields::CommitFields,
@@ -647,10 +648,8 @@ fn open_document<I: Importer>(
     })
 }
 
-type ReportError = Rc<dyn Fn(DisplayError, &mut App)>;
-
 /// Tells the person about a failed call of the pane, in the window `window`.
-fn report_in(window: WindowId, ui: &Entity<UiStore>) -> ReportError {
+fn report_in(window: WindowId, ui: &Entity<UiStore>) -> ShowWordedError {
     let ui = ui.clone();
     Rc::new(move |error, cx| {
         ui.update(cx, |ui, cx| ui.show_error(window, error, None, cx));

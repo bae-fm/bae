@@ -4,13 +4,13 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::{DisplayError, LocalizedFailure},
-    strings::Strings,
-    text, BridgeCoverSelection, BridgeError, BridgePaneOutcome,
+    bridge_words::LocalizedFailure, strings::Strings, text, BridgeCoverSelection, BridgeError,
+    BridgePaneOutcome,
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
 use bae_gpui_services::{
+    app_error_alert::ShowWordedError,
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
     commit_fields::{CommitFields, FieldNotStored, Stored},
@@ -37,9 +37,6 @@ type CoverRefresh = Rc<dyn Fn() -> ImportAnswer<()>>;
 /// Stores the cover the person picks for a candidate.
 type CoverSave = Rc<dyn Fn(BridgeCoverSelection) -> ImportAnswer<()>>;
 
-/// Tells the person about a failure.
-type ReportError = Rc<dyn Fn(DisplayError, &mut App)>;
-
 /// The services the import editor's actions drive.
 pub struct ImportMappingServices<I: Importer, P: PreviewAudio> {
     importer: Arc<I>,
@@ -55,7 +52,7 @@ pub struct ImportMappingServices<I: Importer, P: PreviewAudio> {
     /// Shows the folder's images in the lightbox at the image the person clicked.
     open_images: OpenImagesOfCandidate,
     /// Tells the person about a failed call, in words the flow chose around core's.
-    on_error: ReportError,
+    on_error: ShowWordedError,
     strings: Entity<Strings>,
     unanswered: UnansweredCount,
 }
@@ -69,7 +66,7 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
         preview_audio: Arc<P>,
         open_document: OpenDocumentOfCandidate,
         open_images: OpenImagesOfCandidate,
-        on_error: ReportError,
+        on_error: ShowWordedError,
         strings: Entity<Strings>,
         unanswered: UnansweredCount,
     ) -> Self {
