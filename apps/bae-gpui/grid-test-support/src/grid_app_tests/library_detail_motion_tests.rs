@@ -45,13 +45,13 @@ in_both_windows! {
 async fn scrolled_to(size: (f32, f32), place: Place) -> GridFixture {
     let mut fixture = GridFixture::open(Albums::flat(40)).await;
     fixture.resize(size.0, size.1);
-    if !matches!(place, Place::Top) {
-        fixture.scroll(FAR);
-        let end = f32::from(fixture.offset());
-        match place {
-            Place::Top | Place::End => {}
-            Place::Middle => fixture.scroll(-end / 2.),
-            Place::ShortOfEnd => fixture.scroll(-13.),
+    match place {
+        Place::Top => {}
+        Place::Middle => fixture.scroll_to_the_middle(),
+        Place::End => fixture.scroll(FAR),
+        Place::ShortOfEnd => {
+            fixture.scroll(FAR);
+            fixture.scroll(-13.);
         }
     }
     fixture.allow_motion();

@@ -184,6 +184,13 @@ impl GridFixture {
         }
     }
 
+    /// Scroll the grid from its top to the middle of the way to its end.
+    pub(crate) fn scroll_to_the_middle(&mut self) {
+        self.scroll(FAR);
+        let end = f32::from(self.offset());
+        self.scroll(-end / 2.);
+    }
+
     /// The frames of a motion, more of them than the slowest spring takes. The
     /// grid scrolls inside its content in each.
     pub(crate) fn motion(&mut self) -> Vec<BridgeAlbumGridFrame> {

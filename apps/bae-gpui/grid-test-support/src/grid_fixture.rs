@@ -295,6 +295,20 @@ impl GridFixture {
 
     /// `range` is what core answers a shift-click's range with.
     pub(crate) async fn open_ranging(albums: Albums, range: Vec<String>) -> Self {
+        Self::open_scripted(albums, range, |_| {}).await
+    }
+
+    /// Open the grid over `albums`, on a fake library whose lists read a screen of rows around
+    /// those on screen, as core's do.
+    pub(crate) async fn open_reading_around(albums: Albums) -> Self {
+        Self::open_scripted(albums, Vec::new(), |fake| fake.browse.screens_around = 1).await
+    }
+
+    async fn open_scripted(
+        albums: Albums,
+        range: Vec<String>,
+        script: impl FnOnce(&mut FakeLibrary),
+    ) -> Self {
         let commands = Rc::new(RefCell::new(Vec::new()));
         let details = TestDetails::default();
         let (picked, asked) = (commands.clone(), details.clone());
@@ -306,7 +320,7 @@ impl GridFixture {
                 |error| panic!("{error}"),
             )
         };
-        let mut fixture = Self::open_hosting(albums, range, |_| {}, host).await;
+        let mut fixture = Self::open_hosting(albums, range, script, host).await;
         fixture.commands = commands;
         fixture.details = details;
         fixture
@@ -768,25 +782,20 @@ impl GridFixture {
         self.settle();
     }
 
-    /// Sort the albums the other way up, as the library's heading does.
-    pub(crate) fn reverse_sort(&mut self) {
+    /// Ask for the albums sorted in `direction`, as the library's heading does. The answers
+    /// wait for the test to hand them on.
+    pub(crate) fn ask_to_sort(&mut self, direction: BridgeSortDirection) {
         let slot = self.slot.clone();
         self.app.cx.update(|cx| {
             slot.update(cx, |slot, cx| {
                 slot.edit_sort(
-                    |sort| {
-                        sort.set_direction(
-                            BridgeSortField::DateAdded,
-                            BridgeSortDirection::Ascending,
-                        )
-                    },
+                    |sort| sort.set_direction(BridgeSortField::DateAdded, direction),
                     |error, _| panic!("{error}"),
                     cx,
                 )
                 .expect("the grid sorts by date added");
             })
         });
-        self.settle();
     }
 
     /// Turn grouping by artist on or off, as the library's heading does.
