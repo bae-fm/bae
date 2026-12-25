@@ -30,8 +30,8 @@ extension WorkBudgets {
         // The card grows by the hint, which lays out the box and the buttons.
         .sidePause(.clearKeepPausing): 41,
         .sidePause(.clickScrim): 0,
-        // A second that changes the line's width lays the line out again.
-        .sidePause(.countDown): 34,
+        // The countdown's line is a label that ticks, which keeps its size.
+        .sidePause(.countDown): 0,
         // The zoomed picture is an AppKit view, so moving it asks SwiftUI
         // nothing.
         .dragZoomedPicture: 0,

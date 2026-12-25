@@ -40,7 +40,12 @@ extension BridgeCountdown {
     /// left, formatted against the current locale so the seconds take its
     /// plural form.
     public func line(at now: Date) -> String {
-        localizedCoreString(key, secondsLeft(at: now))
+        line(secondsLeft: secondsLeft(at: now))
+    }
+
+    /// The countdown's line with `seconds` left.
+    func line(secondsLeft seconds: Int) -> String {
+        localizedCoreString(key, seconds)
     }
 
     /// Whole seconds from `now` until the moment, rounded up so the line
