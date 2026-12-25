@@ -102,6 +102,18 @@ fn empty_library_offers_import_and_a_discogs_key(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn a_screen_reader_reads_the_empty_librarys_title_and_description(cx: &mut TestAppContext) {
+    let mut shown = nothing_imported(cx);
+    shown.window.activate_accessibility();
+    shown.window.visual.run_until_parked();
+    let read = shown.window.read_aria();
+    let labels: Vec<_> = read.iter().filter(|aria| aria["role"] == "Label").collect();
+    let texts: Vec<_> = labels.iter().map(|aria| aria["value"].as_str()).collect();
+    assert_eq!(texts, [Some("No albums"), Some("Import some music to get started")], "{read:?}");
+    shown.close();
+}
+
+#[gpui::test]
 fn import_folder_presents_the_folder_picker(cx: &mut TestAppContext) {
     let mut shown = nothing_imported(cx);
     shown.press("import-folder", cx);

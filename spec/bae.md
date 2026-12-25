@@ -815,7 +815,8 @@ albums*, *No artists* or *No composers* over *Import some music to get started*,
 with *Import folder…* and, while bae can't ask Discogs, *Add Discogs key…*,
 which opens the Import settings. When the library has albums but no credits for
 a view, the view shows *No artist credits in your library* or *No composer
-credits in your library* alone. Both use the standard empty-pane layout. Until
+credits in your library* alone. Both use the standard empty-pane layout, whose
+title and line screen readers read as two texts. Until
 bae has counted the albums, the artists and composers views show *No artists*
 or *No composers* alone. With a list and no selection,
 the detail pane uses the same layout to show the view's name.
