@@ -132,10 +132,18 @@ struct MacImportSidebarTests {
     func aPressOnARowThatMovedSelectsTheReleaseThePersonSaw() async throws {
         try await Self.openSecondTable { second in
             try await second.moveTheRowsDown()
-            try HostedInput.click(row: 0, in: second.table)
+            let screen = try ImportListFixture.table(in: second.run)
+            let over = try await second.run.overBudget(
+                .importList(.clickMovedRow)
+            ) {
+                try HostedInput.click(row: 0, in: second.table)
+            }
 
+            // The arriving release is above it on the screen.
+            #expect(screen.selectedRowIndexes == [1])
             let seen = [ImportListFixture.key(for: "Release 01")]
             #expect(second.selectionWrites.last == seen)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

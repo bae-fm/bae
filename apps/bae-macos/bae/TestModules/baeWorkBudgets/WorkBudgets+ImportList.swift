@@ -69,6 +69,8 @@ enum ImportListInteraction: Hashable {
     case typeUnmatchedLetters
     /// The first letters of a release's name, typed in the list.
     case typeReleaseName
+    /// A click on a row the list moved before the table drew the change.
+    case clickMovedRow
     /// A Shift-click in a list whose picked release scrolled out of view.
     case shiftClickFromRowScrolledAway
     /// A navigation asks for a release of the list.
