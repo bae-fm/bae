@@ -23,8 +23,8 @@ use bae_gpui_bae_kit_views::{
     GlideFrames,
 };
 use gpui::{
-    canvas, div, fill, point, prelude::FluentBuilder, size, App, Bounds, ContentMask, Context, Div,
-    Empty, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
+    canvas, div, fill, point, prelude::FluentBuilder, px, size, App, Bounds, ContentMask, Context,
+    Div, Empty, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role,
     SharedString, StatefulInteractiveElement, Styled, Subscription, Window,
 };
 
@@ -346,7 +346,7 @@ impl Render for GpuiStorageChip {
                 let now = cx.background_executor().now();
                 let fraction = self.glide.sample(now, reduced);
                 let moving = self.glide.is_moving(now, reduced);
-                let right_to_left = TextDirection::translated(strings).is_rtl();
+                let direction = TextDirection::translated(strings);
                 let color = theme.accent().opacity(ThemeOpacity::TINT_STRONG);
                 let frames = self.frames.clone();
                 let chip = cx.weak_entity();
@@ -355,10 +355,8 @@ impl Render for GpuiStorageChip {
                     move |bounds, (), window, cx| {
                         if let Some(fraction) = fraction {
                             let width = bounds.size.width * fraction;
-                            let left = match right_to_left {
-                                true => bounds.right() - width,
-                                false => bounds.left(),
-                            };
+                            let left = bounds.left()
+                                + direction.left_edge(px(0.), width, bounds.size.width);
                             let shown = Bounds::new(
                                 point(left, bounds.top()),
                                 size(width, bounds.size.height),

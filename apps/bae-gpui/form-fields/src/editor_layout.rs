@@ -291,7 +291,8 @@ impl EditorLayout {
 
         // In a right-to-left translation each row that has room is at the field's right edge.
         // A wider one keeps the left edge, and the field scrolls to show it.
-        let at_right = editor.direction(cx).is_rtl();
+        let direction = editor.direction(cx);
+        let at_right = direction.is_rtl();
         let wraps = editor.wraps();
         if at_right {
             for row in &mut rows {
@@ -304,7 +305,7 @@ impl EditorLayout {
         let viewport = bounds.intersect(&window.content_mask().bounds);
         let pin = editor.pin_cells().map(|cells| {
             let group = pin_cells::CELL_STEP * (cells - 1) + pin_cells::CELL_WIDTH;
-            let left = if at_right { bounds.size.width - group } else { px(0.) };
+            let left = direction.left_edge(px(0.), group, bounds.size.width);
             PinBoxes { cells, filled: editor.text().len(), left }
         });
         let mut layout = Self {
