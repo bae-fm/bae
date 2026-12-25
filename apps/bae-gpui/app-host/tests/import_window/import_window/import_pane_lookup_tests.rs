@@ -227,7 +227,7 @@ async fn import_waits_for_a_removal(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
+async fn an_import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
     let mut stage = removes_a_label_and_imports().await;
     let refusal = BridgeError::config("The disk is full");
     stage.app.host.line.refuse_next("change_candidate_labels", refusal);
@@ -295,7 +295,7 @@ const ROW_GONE: &str =
     "Could not save that change: That row no longer exists, so bae did not save your text.";
 
 #[gpui::test]
-async fn import_stops_at_text_of_a_removed_label(_cx: &mut TestAppContext) {
+async fn an_import_stops_at_text_of_a_removed_label(_cx: &mut TestAppContext) {
     let mut stage = types_over_the_second_label().await;
     stage.app.host.line.hold("change_candidate_labels");
     stage.click("Import", "release-editor-identify-import", 0);
@@ -313,7 +313,7 @@ async fn import_stops_at_text_of_a_removed_label(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppContext) {
+async fn the_text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppContext) {
     let mut stage = types_over_the_second_label().await;
     stage.app.host.line.refuse_next("change_candidate_labels", second_label_gone());
 
@@ -370,7 +370,7 @@ async fn a_resize_of_the_split_sends_no_read(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn import_runs_after_removing_the_typed_label(_cx: &mut TestAppContext) {
+async fn an_import_runs_after_removing_the_typed_label(_cx: &mut TestAppContext) {
     let mut stage = showing_labels(&[label(1, "Label A")]).await;
     type_over_label(&mut stage, "label-name-0");
     stage.app.host.line.hold("change_candidate_labels");

@@ -24,14 +24,18 @@ fn draws_its_found_row(done: BridgeTriageRow) {
     );
 }
 
-#[test]
-fn a_done_row_draws_its_found_row_from_a_catalog() {
-    draws_its_found_row(done_imported_row());
-}
+mod a_done_row_draws_its_found_row {
+    use super::*;
 
-#[test]
-fn a_done_row_draws_its_found_row_from_tags() {
-    draws_its_found_row(done_from_tags_row());
+    #[test]
+    fn from_a_catalog() {
+        draws_its_found_row(done_imported_row());
+    }
+
+    #[test]
+    fn from_tags() {
+        draws_its_found_row(done_from_tags_row());
+    }
 }
 
 #[test]
@@ -57,14 +61,18 @@ fn reserves_room_for(state: BridgeTriageStateLine) {
     assert!(ImportCandidateTableLayout::height_for_row(&row) > without);
 }
 
-#[test]
-fn rows_with_status_reserve_room_queued_to_upload() {
-    reserves_room_for(BridgeTriageStateLine::QueuedToUpload);
-}
+mod rows_with_status_reserve_room {
+    use super::*;
 
-#[test]
-fn rows_with_status_reserve_room_with_a_failure() {
-    reserves_room_for(failure("Failed to store a lookup result"));
+    #[test]
+    fn queued_to_upload() {
+        reserves_room_for(BridgeTriageStateLine::QueuedToUpload);
+    }
+
+    #[test]
+    fn with_a_failure() {
+        reserves_room_for(failure("Failed to store a lookup result"));
+    }
 }
 
 /// The arrow of a catalog's record is taller than the title's words, so a row that has it and

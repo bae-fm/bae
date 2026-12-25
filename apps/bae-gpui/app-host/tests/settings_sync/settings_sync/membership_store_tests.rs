@@ -219,7 +219,7 @@ fn a_covered_page_stops_its_reads_and_keeps_what_they_read(cx: &mut TestAppConte
 }
 
 #[gpui::test]
-fn retry_reads_again_and_clears_the_failure(cx: &mut TestAppContext) {
+fn retry_reads_again(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let failure = BridgeError::internal("The person could not be read");
     let mut reads = FakeMemberReads::default();

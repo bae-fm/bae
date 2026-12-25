@@ -44,26 +44,56 @@ async fn changed_from_its_row(action: BridgeCandidateAction, refused: &[&[u8]]) 
     stage
 }
 
-#[gpui::test]
-async fn an_import_waits_for_a_clear_run_from_the_folders_row(_cx: &mut TestAppContext) {
-    let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[]).await;
+mod an_import_waits_for_a_list_action {
+    use super::*;
 
-    answer(&mut stage);
+    #[gpui::test]
+    async fn clear_metadata(_cx: &mut TestAppContext) {
+        let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[]).await;
 
-    assert_eq!(stage.calls("start_import"), [key()]);
-    stage.finish();
+        answer(&mut stage);
+
+        assert_eq!(stage.calls("start_import"), [key()]);
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn reset_to_file_metadata(_cx: &mut TestAppContext) {
+        let mut stage = changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[]).await;
+
+        stage.counted(import_command_answer("core answers the reset"), answer);
+
+        assert_eq!(stage.calls("start_import"), [key()]);
+        stage.finish();
+    }
 }
 
-#[gpui::test]
-async fn a_clear_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContext) {
-    let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[FIRST]).await;
+mod an_import_after_a_refused_list_action_sends_nothing {
+    use super::*;
 
-    answer(&mut stage);
+    #[gpui::test]
+    async fn clear_metadata(_cx: &mut TestAppContext) {
+        let mut stage = changed_from_its_row(BridgeCandidateAction::ClearMetadata, &[FIRST]).await;
 
-    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
-    // The window's alert says why the import did not start.
-    assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
-    stage.finish();
+        answer(&mut stage);
+
+        assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+        // The window's alert says why the import did not start.
+        assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn reset_to_file_metadata(_cx: &mut TestAppContext) {
+        let mut stage =
+            changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[FIRST]).await;
+
+        stage.counted(import_command_answer("core fails the reset"), answer);
+
+        assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+        assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
+        stage.finish();
+    }
 }
 
 /// The section after the person cleared both folders and then pressed *Import* in the pane of
@@ -101,7 +131,7 @@ async fn a_clear_refused_for_the_other_folder_leaves_the_import(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn a_row_clear_after_a_refused_field_sends_nothing(_cx: &mut TestAppContext) {
+async fn a_selection_action_that_may_not_start_sends_nothing(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::listing_first(&[]).await;
     stage.select(&[FIRST]);
     stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
@@ -149,28 +179,6 @@ async fn a_rows_import_sends_the_text_typed_while_it_waits_for_another_folders_f
     assert_eq!(stage.calls(RUN), Vec::<String>::new());
     stage.settle();
     assert_eq!(stage.calls(RUN).len(), 1);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn an_import_waits_for_a_reset_run_from_the_folders_row(_cx: &mut TestAppContext) {
-    let mut stage = changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[]).await;
-
-    stage.counted(import_command_answer("core answers the reset"), answer);
-
-    assert_eq!(stage.calls("start_import"), [key()]);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_reset_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContext) {
-    let mut stage =
-        changed_from_its_row(BridgeCandidateAction::ResetToFileMetadata, &[FIRST]).await;
-
-    stage.counted(import_command_answer("core fails the reset"), answer);
-
-    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
-    assert_eq!(stage.error(), Some("Folder: The import could not be completed.".into()));
     stage.finish();
 }
 

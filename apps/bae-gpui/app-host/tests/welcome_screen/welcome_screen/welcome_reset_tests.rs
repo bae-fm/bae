@@ -208,7 +208,7 @@ async fn cancel_gives_up_a_reset_s_sign_in_and_shows_its_failure_again(_cx: &mut
 }
 
 #[gpui::test]
-async fn cancel_gives_up_the_sign_in_of_an_unfinished_reset(_cx: &mut TestAppContext) {
+async fn cancelling_a_sign_in_of_an_unfinished_reset(_cx: &mut TestAppContext) {
     let host = stopped(BridgeReplacedBy::Reset);
     host.bootstrap.answer(Err(signed_out_of_dropbox()));
     let mut app = welcome(host).await;

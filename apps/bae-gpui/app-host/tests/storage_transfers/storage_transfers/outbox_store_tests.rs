@@ -61,7 +61,7 @@ fn bar(bytes_done: u64) -> BridgeUploadBar {
 }
 
 #[gpui::test]
-fn only_a_changed_upload_pause_tells_observers(cx: &mut TestAppContext) {
+fn uploads_paused_follows_each_delivery(cx: &mut TestAppContext) {
     let test = TestOutbox::new(cx, |_| {});
     let told = Rc::new(Cell::new(0));
     let count = told.clone();

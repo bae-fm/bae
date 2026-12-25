@@ -250,7 +250,7 @@ async fn an_unlink_behind_a_refused_pick_sends_nothing(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn an_import_waits_for_the_newer_of_two_picks(_cx: &mut TestAppContext) {
+async fn an_import_waits_for_the_pick_that_replaced_a_refused_one(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
     // The first pick's refusal, which the newer pick leaves nobody waiting for.
     stage.importer.outcomes.lock().unwrap().push_back(Err(unreadable()));
@@ -285,7 +285,7 @@ fn pick_import_and_pick_another(stage: &mut FolderStage) {
 }
 
 #[gpui::test]
-async fn an_import_waits_for_a_pick_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+async fn an_import_follows_a_pick_made_while_it_waits(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
     pick_import_and_pick_another(&mut stage);
 
@@ -325,68 +325,104 @@ fn answer_the_field_and_then(stage: &mut FolderStage, name: &str) {
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
 }
 
-#[gpui::test]
-async fn an_import_waits_for_a_clear_made_after_it_was_pressed(_cx: &mut TestAppContext) {
-    let mut stage = FolderStage::showing_a_draft().await;
-    stage.window.app.host.line.hold(CLEAR);
-    import_and_make(&mut stage, CLEAR, clear);
+mod an_import_waits_for_a_later_change {
+    use super::*;
 
-    answer_the_field_and_then(&mut stage, CLEAR);
+    #[gpui::test]
+    async fn clear_metadata(_cx: &mut TestAppContext) {
+        let mut stage = FolderStage::showing_a_draft().await;
+        stage.window.app.host.line.hold(CLEAR);
+        import_and_make(&mut stage, CLEAR, clear);
 
-    stage.finish();
+        answer_the_field_and_then(&mut stage, CLEAR);
+
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn the_unlink(_cx: &mut TestAppContext) {
+        let mut stage = linked().await;
+        stage.window.app.host.line.hold(UNLINK);
+        import_and_make(&mut stage, UNLINK, unlink);
+
+        answer_the_field_and_then(&mut stage, UNLINK);
+
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn sheet_audio(_cx: &mut TestAppContext) {
+        let mut stage = over_an_unbound_sheet().await;
+        stage.window.app.host.line.hold("set_sheet_binding");
+        import_and_make(&mut stage, "set_sheet_binding", bind_the_sheet);
+
+        answer_the_field_and_then(&mut stage, "set_sheet_binding");
+
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn unsent_title(_cx: &mut TestAppContext) {
+        let mut stage = over(sheet_sides()).await;
+        stage.window.app.host.line.hold(FIELD);
+        import_while_owed(&mut stage, "set_sheet_place", place_the_sheet);
+        change_the_album_title(&mut stage);
+        assert!(stage.calls(FIELD).is_empty());
+
+        answer_owed_write(&mut stage, "set_sheet_place");
+        assert_eq!(stage.calls(FIELD).len(), 1);
+        assert!(stage.imported.borrow().is_empty());
+        answer_owed_write(&mut stage, FIELD);
+
+        assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn typed_title(_cx: &mut TestAppContext) {
+        let mut stage = searching().await;
+        import_and_type_a_title(&mut stage);
+
+        answer_owed_write(&mut stage, PICK);
+        assert_eq!(stage.calls(FIELD).len(), 1);
+        assert!(stage.imported.borrow().is_empty());
+        answer_owed_write(&mut stage, FIELD);
+
+        assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+        stage.finish();
+    }
 }
 
-#[gpui::test]
-async fn an_import_waits_for_an_unlink_made_after_it_was_pressed(_cx: &mut TestAppContext) {
-    let mut stage = linked().await;
-    stage.window.app.host.line.hold(UNLINK);
-    import_and_make(&mut stage, UNLINK, unlink);
+mod an_import_after_a_refused_later_change_sends_nothing {
+    use super::*;
 
-    answer_the_field_and_then(&mut stage, UNLINK);
+    #[gpui::test]
+    async fn clear_metadata(_cx: &mut TestAppContext) {
+        let mut stage = FolderStage::showing_a_draft().await;
+        stage.window.app.host.line.refuse_next(CLEAR, unreadable());
+        import_and_make(&mut stage, CLEAR, clear);
 
-    stage.finish();
-}
+        answer_owed_write(&mut stage, FIELD);
 
-#[gpui::test]
-async fn an_import_waits_for_a_sheets_audio_made_after_it_was_pressed(_cx: &mut TestAppContext) {
-    let mut stage = over_an_unbound_sheet().await;
-    stage.window.app.host.line.hold("set_sheet_binding");
-    import_and_make(&mut stage, "set_sheet_binding", bind_the_sheet);
+        assert_eq!(stage.calls(CLEAR).len(), 1);
+        assert!(stage.imported.borrow().is_empty());
+        assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
+        stage.finish();
+    }
 
-    answer_the_field_and_then(&mut stage, "set_sheet_binding");
+    #[gpui::test]
+    async fn typed_title(_cx: &mut TestAppContext) {
+        let mut stage = searching().await;
+        stage.window.app.host.line.refuse_next(FIELD, unreadable());
+        import_and_type_a_title(&mut stage);
 
-    stage.finish();
-}
+        answer_owed_write(&mut stage, PICK);
+        answer_owed_write(&mut stage, FIELD);
 
-#[gpui::test]
-async fn an_import_waits_for_an_unsent_title_made_after_it_was_pressed(_cx: &mut TestAppContext) {
-    let mut stage = over(sheet_sides()).await;
-    stage.window.app.host.line.hold(FIELD);
-    import_while_owed(&mut stage, "set_sheet_place", place_the_sheet);
-    change_the_album_title(&mut stage);
-    assert!(stage.calls(FIELD).is_empty());
-
-    answer_owed_write(&mut stage, "set_sheet_place");
-    assert_eq!(stage.calls(FIELD).len(), 1);
-    assert!(stage.imported.borrow().is_empty());
-    answer_owed_write(&mut stage, FIELD);
-
-    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_refused_change_made_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
-    let mut stage = FolderStage::showing_a_draft().await;
-    stage.window.app.host.line.refuse_next(CLEAR, unreadable());
-    import_and_make(&mut stage, CLEAR, clear);
-
-    answer_owed_write(&mut stage, FIELD);
-
-    assert_eq!(stage.calls(CLEAR).len(), 1);
-    assert!(stage.imported.borrow().is_empty());
-    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
-    stage.finish();
+        assert!(stage.imported.borrow().is_empty());
+        assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
+        stage.finish();
+    }
 }
 
 /// Presses Import while core owes a pick's answer, then types a title and sends it with Return.
@@ -394,34 +430,6 @@ fn import_and_type_a_title(stage: &mut FolderStage) {
     stage.window.app.host.line.hold(FIELD);
     import_while_owed(stage, PICK, pick_and_go_back);
     type_an_album_title(stage);
-}
-
-#[gpui::test]
-async fn an_import_waits_for_text_typed_after_it_was_pressed(_cx: &mut TestAppContext) {
-    let mut stage = searching().await;
-    import_and_type_a_title(&mut stage);
-
-    answer_owed_write(&mut stage, PICK);
-    assert_eq!(stage.calls(FIELD).len(), 1);
-    assert!(stage.imported.borrow().is_empty());
-    answer_owed_write(&mut stage, FIELD);
-
-    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn a_refused_title_typed_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
-    let mut stage = searching().await;
-    stage.window.app.host.line.refuse_next(FIELD, unreadable());
-    import_and_type_a_title(&mut stage);
-
-    answer_owed_write(&mut stage, PICK);
-    answer_owed_write(&mut stage, FIELD);
-
-    assert!(stage.imported.borrow().is_empty());
-    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
-    stage.finish();
 }
 
 /// Removes the album's first credit in its picker.
@@ -447,7 +455,7 @@ async fn an_import_stops_at_a_refused_credit_removal(_cx: &mut TestAppContext) {
 
 /// The covers have their own queue, which has no write when Import is pressed.
 #[gpui::test]
-async fn an_import_waits_for_a_cover_dropped_after_it_was_pressed(_cx: &mut TestAppContext) {
+async fn the_wait_lasts_for_a_change_made_meanwhile(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.hold("set_candidate_cover");
     import_while_owed(&mut stage, FIELD, change_the_album_title);

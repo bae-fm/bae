@@ -146,18 +146,22 @@ async fn turned_mcp_switch_draws_the_choice_once(chosen: bool, budget: WorkBudge
     settings.finish();
 }
 
-#[gpui::test]
-async fn a_turned_mcp_switch_draws_the_choice_once_on(_cx: &mut TestAppContext) {
-    let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_on")
-        .allow_draws(6, "the press, the release, the save's answers and the new status");
-    turned_mcp_switch_draws_the_choice_once(true, budget).await;
-}
+mod a_turned_mcp_switch_draws_the_choice_once {
+    use super::*;
 
-#[gpui::test]
-async fn a_turned_mcp_switch_draws_the_choice_once_off(_cx: &mut TestAppContext) {
-    let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_off")
-        .allow_draws(6, "the press, the release, the save's answers and the new status");
-    turned_mcp_switch_draws_the_choice_once(false, budget).await;
+    #[gpui::test]
+    async fn on(_cx: &mut TestAppContext) {
+        let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_on")
+            .allow_draws(6, "the press, the release, the save's answers and the new status");
+        turned_mcp_switch_draws_the_choice_once(true, budget).await;
+    }
+
+    #[gpui::test]
+    async fn off(_cx: &mut TestAppContext) {
+        let budget = WorkBudget::discrete("a_turned_mcp_switch_draws_the_choice_once_off")
+            .allow_draws(6, "the press, the release, the save's answers and the new status");
+        turned_mcp_switch_draws_the_choice_once(false, budget).await;
+    }
 }
 
 #[gpui::test]

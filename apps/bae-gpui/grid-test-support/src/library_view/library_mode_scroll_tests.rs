@@ -107,15 +107,20 @@ async fn expanded_after_the_artists(
     stage.close();
 }
 
-#[gpui::test]
-async fn heading_expands_over_a_view_with_no_list_empty(cx: &mut TestAppContext) {
-    let fixture = Fixture { composers: Vec::new(), ..Fixture::default() };
-    expanded_after_the_artists(fixture, false, "No composer credits in your library", cx).await;
-}
+mod heading_expands_over_a_view_with_no_list {
+    use super::*;
 
-#[gpui::test]
-async fn heading_expands_over_a_view_with_no_list_unreadable(cx: &mut TestAppContext) {
-    expanded_after_the_artists(Fixture::default(), true, "Could not read your library", cx).await;
+    #[gpui::test]
+    async fn empty(cx: &mut TestAppContext) {
+        let fixture = Fixture { composers: Vec::new(), ..Fixture::default() };
+        expanded_after_the_artists(fixture, false, "No composer credits in your library", cx).await;
+    }
+
+    #[gpui::test]
+    async fn unreadable(cx: &mut TestAppContext) {
+        expanded_after_the_artists(Fixture::default(), true, "Could not read your library", cx)
+            .await;
+    }
 }
 
 /// Show the albums, which have no grid, after a scroll of the artists.
@@ -133,21 +138,25 @@ fn expanded_over_albums(mut stage: LibraryStage, expanded: gpui::Pixels, words: 
     stage.close();
 }
 
-#[gpui::test]
-async fn heading_expands_over_albums_with_no_grid_empty(cx: &mut TestAppContext) {
-    let fixture = Fixture { albums: 0, ..Fixture::default() };
-    let mut stage = LibraryStage::open(fixture, cx).await;
-    let expanded = stage.heading();
-    expanded_over_albums(stage, expanded, "No albums");
-}
+mod heading_expands_over_albums_with_no_grid {
+    use super::*;
 
-#[gpui::test]
-async fn heading_expands_over_albums_with_no_grid_unreadable(cx: &mut TestAppContext) {
-    let fixture = Fixture { lists_fail: true, ..Fixture::default() };
-    let mut stage = LibraryStage::open(fixture, cx).await;
-    let expanded = stage.heading();
-    stage.fail_lists(false);
-    expanded_over_albums(stage, expanded, "Could not read your library");
+    #[gpui::test]
+    async fn empty(cx: &mut TestAppContext) {
+        let fixture = Fixture { albums: 0, ..Fixture::default() };
+        let mut stage = LibraryStage::open(fixture, cx).await;
+        let expanded = stage.heading();
+        expanded_over_albums(stage, expanded, "No albums");
+    }
+
+    #[gpui::test]
+    async fn unreadable(cx: &mut TestAppContext) {
+        let fixture = Fixture { lists_fail: true, ..Fixture::default() };
+        let mut stage = LibraryStage::open(fixture, cx).await;
+        let expanded = stage.heading();
+        stage.fail_lists(false);
+        expanded_over_albums(stage, expanded, "Could not read your library");
+    }
 }
 
 #[gpui::test]

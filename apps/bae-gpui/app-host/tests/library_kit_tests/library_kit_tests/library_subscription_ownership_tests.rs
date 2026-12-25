@@ -95,7 +95,7 @@ impl Projection {
 }
 
 #[gpui::test]
-fn query_change_keeps_the_answer_until_the_next(cx: &mut TestAppContext) {
+fn query_change_keeps_previous_results(cx: &mut TestAppContext) {
     let page = Projection::new(cx);
     page.type_query(" first ", cx);
     Projection::advance(cx, 299);
@@ -136,7 +136,7 @@ fn a_failed_query_keeps_the_answer_before_it(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_failure_stays_with_its_query(cx: &mut TestAppContext) {
+fn failure_stays_with_its_query(cx: &mut TestAppContext) {
     let page = Projection::new(cx);
     page.type_query("first", cx);
     Projection::advance(cx, 300);

@@ -52,42 +52,50 @@ macro_rules! field_name_is_translated {
     )+};
 }
 
-field_name_is_translated! {
-    the_album_title_field_name_is_translated: BridgeSortField::Title,
-    the_album_artist_field_name_is_translated: BridgeSortField::Artist,
-    the_year_field_name_is_translated: BridgeSortField::Year,
-    the_date_added_field_name_is_translated: BridgeSortField::DateAdded,
-    the_composer_name_field_name_is_translated: BridgeComposerSortField::Name,
-    the_work_count_field_name_is_translated: BridgeComposerSortField::WorkCount,
-    the_linked_release_count_field_name_is_translated: BridgeComposerSortField::LinkedReleaseCount,
-    the_artist_name_field_name_is_translated: BridgeArtistSortField::Name,
-    the_album_count_field_name_is_translated: BridgeArtistSortField::AlbumCount,
+mod every_field_name_is_translated {
+    use super::*;
+
+    field_name_is_translated! {
+        album_title: BridgeSortField::Title,
+        album_artist: BridgeSortField::Artist,
+        year: BridgeSortField::Year,
+        date_added: BridgeSortField::DateAdded,
+        composer_name: BridgeComposerSortField::Name,
+        work_count: BridgeComposerSortField::WorkCount,
+        linked_release_count: BridgeComposerSortField::LinkedReleaseCount,
+        artist_name: BridgeArtistSortField::Name,
+        album_count: BridgeArtistSortField::AlbumCount,
+    }
 }
 
-#[gpui::test]
-async fn the_pill_names_its_field_and_direction_descending(_cx: &mut TestAppContext) {
-    let mut window = sort_row("en-US").await;
-    let buttons = names(&mut window, "Button");
-    assert!(buttons.iter().any(|name| name == "Descending"), "{buttons:?}");
-    // Each button's help tag says what a press does, which its name leaves out.
-    let field = window.component.input.accessible_node("Button", "Date added");
-    assert_eq!(field["aria"]["description"], "Change sort field", "{field}");
-    let arrow = window.component.input.accessible_node("Button", "Descending");
-    assert_eq!(arrow["aria"]["description"], "Sort ascending", "{arrow}");
-    press(&mut window, "sort-field-dateAdded");
-    let listed = names(&mut window, "MenuItemRadio");
-    assert_eq!(listed, ["Title", "Artist", "Year", "Date added"]);
-    window.close();
-}
+mod the_pill_names_its_field_and_direction {
+    use super::*;
 
-#[gpui::test]
-async fn the_pill_names_its_field_and_direction_ascending(_cx: &mut TestAppContext) {
-    let mut window = sort_row("en-US").await;
-    press(&mut window, "sort-direction-dateAdded");
-    assert_eq!(terms(&window), [("dateAdded", true)]);
-    let buttons = names(&mut window, "Button");
-    assert!(buttons.iter().any(|name| name == "Ascending"), "{buttons:?}");
-    window.close();
+    #[gpui::test]
+    async fn descending(_cx: &mut TestAppContext) {
+        let mut window = sort_row("en-US").await;
+        let buttons = names(&mut window, "Button");
+        assert!(buttons.iter().any(|name| name == "Descending"), "{buttons:?}");
+        // Each button's help tag says what a press does, which its name leaves out.
+        let field = window.component.input.accessible_node("Button", "Date added");
+        assert_eq!(field["aria"]["description"], "Change sort field", "{field}");
+        let arrow = window.component.input.accessible_node("Button", "Descending");
+        assert_eq!(arrow["aria"]["description"], "Sort ascending", "{arrow}");
+        press(&mut window, "sort-field-dateAdded");
+        let listed = names(&mut window, "MenuItemRadio");
+        assert_eq!(listed, ["Title", "Artist", "Year", "Date added"]);
+        window.close();
+    }
+
+    #[gpui::test]
+    async fn ascending(_cx: &mut TestAppContext) {
+        let mut window = sort_row("en-US").await;
+        press(&mut window, "sort-direction-dateAdded");
+        assert_eq!(terms(&window), [("dateAdded", true)]);
+        let buttons = names(&mut window, "Button");
+        assert!(buttons.iter().any(|name| name == "Ascending"), "{buttons:?}");
+        window.close();
+    }
 }
 
 /// The boxes of the date pill's menu button and of the chevron in it.

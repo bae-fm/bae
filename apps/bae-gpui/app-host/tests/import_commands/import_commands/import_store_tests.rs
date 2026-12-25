@@ -93,14 +93,18 @@ fn assert_pane_moves_land(opens_on: BridgeMetadataPresentation, cx: &mut TestApp
     assert_eq!(stands(cx), (BridgeMetadataPresentation::FindOnline, FindOnlineSection::Search));
 }
 
-#[gpui::test]
-fn a_pane_move_lands_the_same_whatever_the_read_opens_on_the_draft(cx: &mut TestAppContext) {
-    assert_pane_moves_land(BridgeMetadataPresentation::Draft, cx);
-}
+mod a_pane_move_lands_the_same_whatever_the_read_opens_on {
+    use super::*;
 
-#[gpui::test]
-fn a_pane_move_lands_the_same_whatever_the_read_opens_on_find_online(cx: &mut TestAppContext) {
-    assert_pane_moves_land(BridgeMetadataPresentation::FindOnline, cx);
+    #[gpui::test]
+    fn the_draft(cx: &mut TestAppContext) {
+        assert_pane_moves_land(BridgeMetadataPresentation::Draft, cx);
+    }
+
+    #[gpui::test]
+    fn find_online(cx: &mut TestAppContext) {
+        assert_pane_moves_land(BridgeMetadataPresentation::FindOnline, cx);
+    }
 }
 
 #[gpui::test]

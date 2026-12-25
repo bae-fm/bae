@@ -54,7 +54,7 @@ async fn the_cards_start_at_the_left_in_english(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn the_first_card_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_first_card_is_at_the_right(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     let (first, second) = (bounds(&mut fixture, FIRST), bounds(&mut fixture, SECOND));
     assert_eq!(first.top(), second.top());
@@ -75,7 +75,7 @@ async fn tab_goes_from_the_first_card_to_the_next_in_hebrew(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
-async fn a_cards_words_start_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+async fn a_cards_words_start_at_the_right(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     assert_eq!(first_cards_alignments(&mut fixture), aligned(TextAlign::Right));
     fixture.finish();
@@ -91,7 +91,7 @@ async fn a_cards_options_are_at_the_covers_left_in_hebrew(_cx: &mut TestAppConte
 }
 
 #[gpui::test]
-async fn a_click_selects_the_card_under_it_in_hebrew(_cx: &mut TestAppContext) {
+async fn a_click_selects_the_card_under_it(_cx: &mut TestAppContext) {
     let mut fixture = grid_in("he").await;
     fixture.within(opening_budget("Press a card"), |fixture| fixture.click(FIRST));
     fixture.assert_shows_open(&[FIRST]);

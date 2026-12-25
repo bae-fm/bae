@@ -108,14 +108,18 @@ async fn mounted_bar_and_clock_modes(show_remaining: bool) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn mounted_bar_and_clock_modes_elapsed(_cx: &mut TestAppContext) {
-    mounted_bar_and_clock_modes(false).await;
-}
+mod mounted_bar_and_clock_modes {
+    use super::*;
 
-#[gpui::test]
-async fn mounted_bar_and_clock_modes_remaining(_cx: &mut TestAppContext) {
-    mounted_bar_and_clock_modes(true).await;
+    #[gpui::test]
+    async fn elapsed(_cx: &mut TestAppContext) {
+        mounted_bar_and_clock_modes(false).await;
+    }
+
+    #[gpui::test]
+    async fn remaining(_cx: &mut TestAppContext) {
+        mounted_bar_and_clock_modes(true).await;
+    }
 }
 
 #[gpui::test]
@@ -357,14 +361,18 @@ async fn time_follows_drag(show_remaining: bool) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn time_follows_drag_elapsed(_cx: &mut TestAppContext) {
-    time_follows_drag(false).await;
-}
+mod time_follows_drag {
+    use super::*;
 
-#[gpui::test]
-async fn time_follows_drag_remaining(_cx: &mut TestAppContext) {
-    time_follows_drag(true).await;
+    #[gpui::test]
+    async fn elapsed(_cx: &mut TestAppContext) {
+        time_follows_drag(false).await;
+    }
+
+    #[gpui::test]
+    async fn remaining(_cx: &mut TestAppContext) {
+        time_follows_drag(true).await;
+    }
 }
 
 #[gpui::test]

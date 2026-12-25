@@ -476,7 +476,7 @@ async fn the_left_key_shows_the_next_picture_in_hebrew(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn the_left_key_shows_the_previous_picture_in_english(_cx: &mut TestAppContext) {
+async fn left_goes_to_the_previous_picture_from_left_to_right(_cx: &mut TestAppContext) {
     assert_eq!(shown_by_left_then_right("en").await, ["back", "front"]);
 }
 

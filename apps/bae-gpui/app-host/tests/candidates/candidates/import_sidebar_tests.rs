@@ -27,7 +27,7 @@ async fn a_reveal_selects_its_folder(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn add_discogs_key_opens_the_import_settings(_cx: &mut TestAppContext) {
+async fn pressing_it_opens_import_settings(_cx: &mut TestAppContext) {
     let mut stage = SidebarStage::open(found_releases()).await;
     stage.show_empty_state();
     stage.counted(import_list_add_discogs_key(), |stage| {

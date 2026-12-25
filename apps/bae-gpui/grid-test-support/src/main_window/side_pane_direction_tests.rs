@@ -33,16 +33,35 @@ async fn the_side_pane_opens_at_the_right_in_english(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn the_side_pane_opens_at_the_left_in_hebrew(_cx: &mut TestAppContext) {
-    let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
-    fixture.read_in("he");
-    open_beside_a_panel(&mut fixture);
-    fixture.settle();
-    let (pane, section) = pane_and_section(&mut fixture);
-    assert_eq!((pane.left(), pane.size.width), (px(0.), SIDE_PANE_WIDTH));
-    assert_eq!((section.left(), section.right()), (pane.right(), px(WIDE.0)));
-    fixture.finish();
+mod the_pane_is_at_the_left {
+    use super::*;
+
+    #[gpui::test]
+    async fn open(_cx: &mut TestAppContext) {
+        let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
+        fixture.read_in("he");
+        open_beside_a_panel(&mut fixture);
+        fixture.settle();
+        let (pane, section) = pane_and_section(&mut fixture);
+        assert_eq!((pane.left(), pane.size.width), (px(0.), SIDE_PANE_WIDTH));
+        assert_eq!((section.left(), section.right()), (pane.right(), px(WIDE.0)));
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn closed(_cx: &mut TestAppContext) {
+        let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
+        fixture.read_in("he");
+        fixture.show_parts(|parts| parts.other_section_shown = true);
+        fixture.settle();
+        assert_no_pane(&mut fixture);
+        toggle(&mut fixture, true);
+        fixture.settle();
+        toggle(&mut fixture, false);
+        fixture.settle();
+        assert_no_pane(&mut fixture);
+        fixture.finish();
+    }
 }
 
 /// The window draws no pane, and the section beside it takes the whole window.
@@ -54,24 +73,7 @@ fn assert_no_pane(fixture: &mut GridFixture) {
 }
 
 #[gpui::test]
-async fn a_closed_side_pane_leaves_the_window_in_hebrew(_cx: &mut TestAppContext) {
-    let mut fixture = still_main_window(Albums::flat(40), WIDE).await;
-    fixture.read_in("he");
-    fixture.show_parts(|parts| parts.other_section_shown = true);
-    fixture.settle();
-    assert_no_pane(&mut fixture);
-    toggle(&mut fixture, true);
-    fixture.settle();
-    toggle(&mut fixture, false);
-    fixture.settle();
-    assert_no_pane(&mut fixture);
-    fixture.finish();
-}
-
-#[gpui::test]
-async fn a_section_keeps_the_windows_right_edge_as_the_pane_turns_in_hebrew(
-    _cx: &mut TestAppContext,
-) {
+async fn import_keeps_the_right_edge_while_the_pane_slides(_cx: &mut TestAppContext) {
     let mut fixture = main_window(WIDE, 60).await;
     fixture.read_in("he");
     fixture.show_parts(|parts| parts.other_section_shown = true);
@@ -113,7 +115,7 @@ async fn the_side_pane_slides_in_from_the_left_in_hebrew(_cx: &mut TestAppContex
 /// The first card is at the right of its row. The pane takes the left of the window and gives
 /// it back without a card jumping, and the heading's right edge stays with the first column.
 #[gpui::test]
-async fn no_card_jumps_as_the_pane_turns_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_heading_stays_in_line_with_the_first_column(_cx: &mut TestAppContext) {
     let mut fixture = main_window(WIDE, 60).await;
     let first = fixture.rows()[0][0];
     fixture.read_in("he");
@@ -183,12 +185,12 @@ async fn cards_follow_the_pane_in_the_middle(detail_open: bool) {
 }
 
 #[gpui::test]
-async fn no_card_jumps_in_the_middle_in_hebrew(_cx: &mut TestAppContext) {
+async fn no_card_jumps_as_the_pane_opens(_cx: &mut TestAppContext) {
     cards_follow_the_pane_in_the_middle(false).await;
 }
 
 #[gpui::test]
-async fn no_card_jumps_with_a_detail_open_in_hebrew(_cx: &mut TestAppContext) {
+async fn no_card_jumps_with_a_detail_open(_cx: &mut TestAppContext) {
     cards_follow_the_pane_in_the_middle(true).await;
 }
 

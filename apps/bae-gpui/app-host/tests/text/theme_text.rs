@@ -37,19 +37,23 @@ fn assert_lines_take_the_roles_line_height(role: &'static GpuiThemeTextStyle) {
     assert_eq!(heights, [1, 2, 3, 4].map(|lines| line * lines));
 }
 
-#[test]
-fn lines_are_the_roles_height_in_detail() {
-    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::DETAIL);
-}
+mod lines_are_the_roles_height {
+    use super::*;
 
-#[test]
-fn lines_are_the_roles_height_in_body() {
-    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::BODY);
-}
+    #[test]
+    fn in_detail() {
+        assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::DETAIL);
+    }
 
-#[test]
-fn lines_are_the_roles_height_in_strong() {
-    assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::STRONG);
+    #[test]
+    fn in_body() {
+        assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::BODY);
+    }
+
+    #[test]
+    fn in_strong() {
+        assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::STRONG);
+    }
 }
 
 fn assert_baseline(role: &'static GpuiThemeTextStyle, baseline: f32) {
@@ -70,20 +74,24 @@ macro_rules! baselines {
     )*};
 }
 
-baselines! {
-    display_baseline_is_the_boards: DISPLAY at 43.5,
-    hero_baseline_is_the_boards: HERO at 28.5,
-    title_baseline_is_the_boards: TITLE at 21.0,
-    figure_baseline_is_the_boards: FIGURE at 21.0,
-    heading_baseline_is_the_boards: HEADING at 15.0,
-    content_title_baseline_is_the_boards: CONTENT_TITLE at 16.0,
-    row_title_baseline_is_the_boards: ROW_TITLE at 12.5,
-    strong_baseline_is_the_boards: STRONG at 12.5,
-    body_baseline_is_the_boards: BODY at 12.5,
-    detail_baseline_is_the_boards: DETAIL at 11.0,
-    cell_baseline_is_the_boards: CELL at 11.0,
-    fine_baseline_is_the_boards: FINE at 10.0,
-    chip_baseline_is_the_boards: CHIP at 10.0,
-    eyebrow_baseline_is_the_boards: EYEBROW at 11.0,
-    mono_baseline_is_the_boards: MONO at 11.5,
+mod baseline_is_the_browsers {
+    use super::*;
+
+    baselines! {
+        display: DISPLAY at 43.5,
+        hero: HERO at 28.5,
+        title: TITLE at 21.0,
+        figure: FIGURE at 21.0,
+        heading: HEADING at 15.0,
+        content_title: CONTENT_TITLE at 16.0,
+        row_title: ROW_TITLE at 12.5,
+        strong: STRONG at 12.5,
+        body: BODY at 12.5,
+        detail: DETAIL at 11.0,
+        cell: CELL at 11.0,
+        fine: FINE at 10.0,
+        chip: CHIP at 10.0,
+        eyebrow: EYEBROW at 11.0,
+        mono: MONO at 11.5,
+    }
 }

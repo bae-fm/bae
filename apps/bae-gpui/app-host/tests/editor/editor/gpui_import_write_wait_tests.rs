@@ -19,7 +19,7 @@ use super::{
 use crate::test_strings::strings_in;
 
 #[gpui::test]
-async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestAppContext) {
+async fn an_import_waits_for_the_field_to_be_stored(_cx: &mut TestAppContext) {
     let mut stage = over(one_side(vec![track_row(1)])).await;
     for _ in 0..2 {
         stage.importer.failures.lock().unwrap().push_back(unreadable());
@@ -309,7 +309,7 @@ async fn leaving_a_folder_whose_cover_is_owed() -> FolderStage {
 }
 
 #[gpui::test]
-async fn an_import_does_not_wait_for_another_folders_cover(_cx: &mut TestAppContext) {
+async fn an_import_ignores_another_folders_write(_cx: &mut TestAppContext) {
     let mut stage = leaving_a_folder_whose_cover_is_owed().await;
 
     stage.window.input("Import", |input| input.click("release-editor-identify-import"));

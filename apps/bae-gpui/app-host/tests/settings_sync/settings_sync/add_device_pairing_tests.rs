@@ -115,7 +115,7 @@ fn code_once_started(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_read_that_cannot_start_shows_why(cx: &mut TestAppContext) {
+fn read_that_cannot_start_shows_why(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     let failure = BridgeError::internal("The status cannot be followed");
     test.line.refuse_next("follow_add_device", failure.clone());
@@ -257,7 +257,7 @@ fn request_shows_in_its_own_pairing(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn add_answers_its_own_request(cx: &mut TestAppContext) {
+fn add_answers_the_request_of_its_own_sheet(cx: &mut TestAppContext) {
     let test = PairingTest::new(cx);
     test.open(cx);
     test.wait(cx);

@@ -237,7 +237,7 @@ fn gain_an_album_before_the_rows(fixture: &mut GridFixture) {
 }
 
 #[gpui::test]
-async fn a_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
+async fn a_width_change_while_the_grid_waits_keeps_the_place(_cx: &mut TestAppContext) {
     let (mut fixture, top) = grouped_at_end().await;
     fixture.resize(NARROW, SHORT);
     assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));

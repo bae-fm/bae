@@ -33,22 +33,46 @@ fn answer_applied(stage: &mut FolderStage) {
     assert!(!stage.fills("T"));
 }
 
-#[gpui::test]
-async fn applying_metadata_replaces_the_focused_field_from_the_files(_cx: &mut TestAppContext) {
-    let mut stage = typing_a_title().await;
+mod applying_metadata_replaces_the_focused_field {
+    use super::*;
 
-    stage
-        .window
-        .input("Open the Metadata menu", |input| input.click("release-editor-identify-metadata"));
-    stage.window.input("Reset to file metadata", |input| input.click("menu-line-0"));
-    stage.confirm();
+    #[gpui::test]
+    async fn from_the_files(_cx: &mut TestAppContext) {
+        let mut stage = typing_a_title().await;
 
-    assert_eq!(
-        writes(&stage, "read_candidate_file_tags"),
-        ["set_candidate_edit_field", "read_candidate_file_tags"]
-    );
-    answer_applied(&mut stage);
-    stage.finish();
+        stage.window.input("Open the Metadata menu", |input| {
+            input.click("release-editor-identify-metadata")
+        });
+        stage.window.input("Reset to file metadata", |input| input.click("menu-line-0"));
+        stage.confirm();
+
+        assert_eq!(
+            writes(&stage, "read_candidate_file_tags"),
+            ["set_candidate_edit_field", "read_candidate_file_tags"]
+        );
+        answer_applied(&mut stage);
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn from_a_pick(_cx: &mut TestAppContext) {
+        let mut stage = typing_a_title().await;
+
+        stage.open_find_online("Search", "release-editor-identify-search");
+        stage.window.input("Back to identification", |input| input.click("find-online-automatic"));
+        stage.pick_a_pressing();
+
+        assert_eq!(
+            writes(&stage, "select_candidate_release"),
+            ["set_candidate_edit_field", "select_candidate_release"]
+        );
+        let head = Reads::draft(FIRST, "", BridgeMetadataPresentation::Draft).head;
+        stage.window.app.counted(WorkBudget::discrete("The pick is stored"), |_| {
+            stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+        });
+        answer_applied(&mut stage);
+        stage.finish();
+    }
 }
 
 /// Find online takes the release card's place in the editor, on a card as that one is.
@@ -67,25 +91,5 @@ async fn find_online_has_a_card_of_its_own(_cx: &mut TestAppContext) {
     });
 
     assert!(carded, "Find online stands on no card");
-    stage.finish();
-}
-
-#[gpui::test]
-async fn applying_metadata_replaces_the_focused_field_from_a_pick(_cx: &mut TestAppContext) {
-    let mut stage = typing_a_title().await;
-
-    stage.open_find_online("Search", "release-editor-identify-search");
-    stage.window.input("Back to identification", |input| input.click("find-online-automatic"));
-    stage.pick_a_pressing();
-
-    assert_eq!(
-        writes(&stage, "select_candidate_release"),
-        ["set_candidate_edit_field", "select_candidate_release"]
-    );
-    let head = Reads::draft(FIRST, "", BridgeMetadataPresentation::Draft).head;
-    stage.window.app.counted(WorkBudget::discrete("The pick is stored"), |_| {
-        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
-    });
-    answer_applied(&mut stage);
     stage.finish();
 }

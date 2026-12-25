@@ -112,7 +112,7 @@ async fn a_leaving_cards_words_take_its_width(_cx: &mut TestAppContext) {
 /// A card that a scroll brings into view while the cards move stands as far
 /// from the others as it did before the change.
 #[gpui::test]
-async fn scroll_during_a_motion_keeps_the_cards_together(_cx: &mut TestAppContext) {
+async fn a_card_built_during_the_motion_joins_it(_cx: &mut TestAppContext) {
     /// The first card of the fourth row of three, which only the scroll brings
     /// near the view.
     const LATE: &str = "album-card-album-10-";

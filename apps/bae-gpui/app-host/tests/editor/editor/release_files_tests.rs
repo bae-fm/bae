@@ -194,30 +194,34 @@ async fn a_row_with_a_play_button_keeps_its_own_height(_cx: &mut TestAppContext)
     fixture.finish();
 }
 
-/// A document's row is a button named by the file, which also shows the file's size.
-#[gpui::test]
-async fn a_row_that_opens_describes_its_size(_cx: &mut TestAppContext) {
-    let files = vec![file("a.log", BridgeMappingRole::Document)];
-    let mut fixture = open(files, Files::skipped_folder).await;
-    fixture.input.activate_accessibility();
-    fixture.app.settle().unwrap();
-    let row = fixture.input.accessible_node("Button", "a.log");
-    assert_eq!(row["aria"]["description"], "4 KB", "{row}");
-    fixture.finish();
-}
+mod the_button_reads_the_damage_and_the_size {
+    use super::*;
 
-/// A damaged picture's row opens nothing, so a screen reader reads its texts, which say why the
-/// file is damaged and its size.
-#[gpui::test]
-async fn a_damaged_pictures_row_reads_why_and_its_size(_cx: &mut TestAppContext) {
-    let mut scan = file("scan.png", BridgeMappingRole::DamagedImage);
-    scan.size = 6_000;
-    let mut fixture = open(vec![scan], Files::skipped_folder).await;
-    let texts = field_values(&mut fixture);
-    assert_eq!(texts, ["Files", "scan.png", "Damaged image, not used as artwork", "6 KB"]);
-    let read = fixture.input.read_in_order();
-    assert!(!read.iter().any(|node| node["aria"]["role"] == "Button"), "{read:?}");
-    fixture.finish();
+    /// A document's row is a button named by the file, which also shows the file's size.
+    #[gpui::test]
+    async fn undamaged(_cx: &mut TestAppContext) {
+        let files = vec![file("a.log", BridgeMappingRole::Document)];
+        let mut fixture = open(files, Files::skipped_folder).await;
+        fixture.input.activate_accessibility();
+        fixture.app.settle().unwrap();
+        let row = fixture.input.accessible_node("Button", "a.log");
+        assert_eq!(row["aria"]["description"], "4 KB", "{row}");
+        fixture.finish();
+    }
+
+    /// A damaged picture's row opens nothing, so a screen reader reads its texts, which say why the
+    /// file is damaged and its size.
+    #[gpui::test]
+    async fn damaged(_cx: &mut TestAppContext) {
+        let mut scan = file("scan.png", BridgeMappingRole::DamagedImage);
+        scan.size = 6_000;
+        let mut fixture = open(vec![scan], Files::skipped_folder).await;
+        let texts = field_values(&mut fixture);
+        assert_eq!(texts, ["Files", "scan.png", "Damaged image, not used as artwork", "6 KB"]);
+        let read = fixture.input.read_in_order();
+        assert!(!read.iter().any(|node| node["aria"]["role"] == "Button"), "{read:?}");
+        fixture.finish();
+    }
 }
 
 #[gpui::test]

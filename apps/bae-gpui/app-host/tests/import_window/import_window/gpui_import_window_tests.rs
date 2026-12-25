@@ -308,7 +308,7 @@ async fn separates_no_folder_while_the_next_selection_is_read(_cx: &mut TestAppC
 }
 
 #[gpui::test]
-async fn separates_nothing_once_another_folder_is_picked(_cx: &mut TestAppContext) {
+async fn separate_does_nothing_once_another_folder_is_picked(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::open().await;
     stage.select(&[FIRST]);
     stage.answer(combined_draft());

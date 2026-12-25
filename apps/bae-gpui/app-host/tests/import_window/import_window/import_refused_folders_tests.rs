@@ -120,9 +120,7 @@ fn both_keys() -> Vec<Vec<u8>> {
 }
 
 #[gpui::test]
-async fn a_selections_import_selects_the_folder_whose_change_core_refused(
-    _cx: &mut TestAppContext,
-) {
+async fn a_refused_change_shows_its_folder(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Import]).await;
     send_title(&mut stage, FIRST);
     stage.select(&[FIRST, SECOND]);
@@ -138,7 +136,7 @@ async fn a_selections_import_selects_the_folder_whose_change_core_refused(
 }
 
 #[gpui::test]
-async fn a_selections_import_selects_both_refused_folders_and_says_so(_cx: &mut TestAppContext) {
+async fn refused_changes_to_two_folders_show_both(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Import]).await;
     send_title(&mut stage, FIRST);
     send_title(&mut stage, SECOND);
@@ -155,9 +153,7 @@ async fn a_selections_import_selects_both_refused_folders_and_says_so(_cx: &mut 
 }
 
 #[gpui::test]
-async fn a_clear_over_a_selection_that_a_refused_change_stops_says_that_no_folder_changed(
-    _cx: &mut TestAppContext,
-) {
+async fn a_stopped_selection_command_says_so(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::ClearMetadata]).await;
     send_title(&mut stage, FIRST);
     stage.select(&[FIRST, SECOND]);
@@ -193,7 +189,7 @@ async fn a_cancelled_clear_counts_as_no_refusal(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_cancelled_skip_leaves_the_rows_selected(_cx: &mut TestAppContext) {
+async fn a_cancelled_skip_leaves_the_selection(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Skip]).await;
     send_title(&mut stage, FIRST);
     stage.select(&[FIRST, SECOND]);
@@ -226,9 +222,7 @@ async fn refuses_another_folders_field_under_a_row_action(action: BridgeCandidat
 }
 
 #[gpui::test]
-async fn a_rows_skip_does_nothing_when_core_refuses_another_folders_field(
-    _cx: &mut TestAppContext,
-) {
+async fn a_refused_field_stops_another_folders_command(_cx: &mut TestAppContext) {
     refuses_another_folders_field_under_a_row_action(BridgeCandidateAction::Skip).await;
 }
 
@@ -240,9 +234,7 @@ async fn a_rows_import_does_nothing_when_core_refuses_another_folders_field(
 }
 
 #[gpui::test]
-async fn an_import_sends_nothing_behind_a_rows_clear_that_another_folders_field_stopped(
-    _cx: &mut TestAppContext,
-) {
+async fn an_import_after_a_stopped_list_command_sends_nothing(_cx: &mut TestAppContext) {
     let mut stage = SectionStage::listing_first(&[]).await;
     type_title(&mut stage, SECOND);
     stage.confirm_from_the_row_menu();

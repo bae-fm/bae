@@ -79,19 +79,23 @@ async fn browse(opening: Opening) {
     sheet.finish();
 }
 
-#[gpui::test]
-async fn browse_without_saving_from_the_preview(_cx: &mut TestAppContext) {
-    browse(Opening::Preview).await;
-}
+mod browse_without_saving {
+    use super::*;
 
-#[gpui::test]
-async fn browse_without_saving_from_a_thumbnail(_cx: &mut TestAppContext) {
-    browse(Opening::Thumbnail).await;
-}
+    #[gpui::test]
+    async fn from_the_preview(_cx: &mut TestAppContext) {
+        browse(Opening::Preview).await;
+    }
 
-#[gpui::test]
-async fn browse_without_saving_with_space(_cx: &mut TestAppContext) {
-    browse(Opening::Space).await;
+    #[gpui::test]
+    async fn from_a_thumbnail(_cx: &mut TestAppContext) {
+        browse(Opening::Thumbnail).await;
+    }
+
+    #[gpui::test]
+    async fn with_space(_cx: &mut TestAppContext) {
+        browse(Opening::Space).await;
+    }
 }
 
 /// The sheet's first keys go to the gallery, so an arrow browses it with nothing pressed first.

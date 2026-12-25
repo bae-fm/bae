@@ -439,7 +439,7 @@ fn quit_with(reports: Arc<QuitReports>) -> bool {
 }
 
 #[test]
-fn a_quit_sends_the_buffered_telemetry() {
+fn quit_sends_buffered_telemetry() {
     let reports = Arc::new(QuitReports { send: || Ok(()), telemetry_flushes: AtomicUsize::new(0) });
     quit_with(reports.clone());
     assert_eq!(reports.telemetry_flushes.load(Ordering::Relaxed), 1);

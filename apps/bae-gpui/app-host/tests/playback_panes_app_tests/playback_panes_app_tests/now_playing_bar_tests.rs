@@ -397,7 +397,7 @@ async fn the_queues_badge_is_at_its_right_corner_in_english(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
-async fn the_transport_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_transport_keeps_its_order_from_right_to_left(_cx: &mut TestAppContext) {
     let mut stage = bar_in_hebrew().await;
     let hebrew = strings_in("he");
     // The track plays, so the play button pauses.

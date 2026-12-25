@@ -263,7 +263,7 @@ async fn the_dots_of_a_password_start_at_the_right(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn the_boxes_of_a_pin_keep_their_order_at_the_right(_cx: &mut TestAppContext) {
+async fn a_pin_reads_left_to_right_in_a_right_to_left_layout(_cx: &mut TestAppContext) {
     let mut field = Field::open_in("he", InputKind::Digits(4), "1234").await;
     let editor = field.editor.clone();
     field.base.input.visual.update(|_, cx| {

@@ -107,7 +107,7 @@ fn back_from_see_all_shows_the_page(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_new_name_shows_over_the_whole_list(cx: &mut TestAppContext) {
+fn new_name_shows_over_the_whole_list(cx: &mut TestAppContext) {
     let mut stage = albums_stage(cx);
     stage.press(Role::Link, "See all", cx);
     stage.work.take();

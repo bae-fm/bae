@@ -402,7 +402,7 @@ async fn left_shows_the_next_cover_in_hebrew(_cx: &mut TestAppContext) {
 
 /// A picture from the audio's tags says under its name how many files have it.
 #[gpui::test]
-async fn a_tile_describes_its_count_line(_cx: &mut TestAppContext) {
+async fn tile_reads_its_count_line(_cx: &mut TestAppContext) {
     let mut embedded = file("back", false);
     embedded.picture.name =
         BridgePictureName::Embedded { picture_type: BridgeCoverImageType::Back, file_count: 12 };

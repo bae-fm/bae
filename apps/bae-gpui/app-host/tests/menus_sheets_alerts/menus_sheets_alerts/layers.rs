@@ -607,7 +607,7 @@ async fn a_popover_closes_on_escape_and_an_outside_press(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
-async fn a_popovers_arrow_is_near_its_left_edge_from_the_right(_cx: &mut TestAppContext) {
+async fn the_arrow_points_at_its_control_from_right_to_left(_cx: &mut TestAppContext) {
     // The boards set the arrow 40 points from the trailing edge, which is the
     // left one in Arabic.
     let mut stage = Fixture::open_in("ar").await;

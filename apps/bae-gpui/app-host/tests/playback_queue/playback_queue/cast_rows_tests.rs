@@ -402,7 +402,7 @@ async fn details_close_when_the_receiver_leaves_the_list(_cx: &mut TestAppContex
 }
 
 #[gpui::test]
-async fn details_wrap_a_long_model_and_address(_cx: &mut TestAppContext) {
+async fn a_long_model_is_shown_whole(_cx: &mut TestAppContext) {
     let model = "A model name that goes on much longer than the details box is wide";
     let address = "a-receiver-with-a-long-host-name.on-a-network-with-a-long-name.example";
     let mut long = kitchen();

@@ -77,12 +77,16 @@ fn assert_an_open_field_follows_the_theme(selected: bool) {
     assert_eq!(painted(light, dark_orchid, selected), fresh);
 }
 
-#[test]
-fn an_open_field_follows_the_theme() {
-    assert_an_open_field_follows_the_theme(false);
-}
+mod a_field_being_edited_takes_a_new_accent {
+    use super::*;
 
-#[test]
-fn an_open_field_with_selected_text_follows_the_theme() {
-    assert_an_open_field_follows_the_theme(true);
+    #[test]
+    fn caret() {
+        assert_an_open_field_follows_the_theme(false);
+    }
+
+    #[test]
+    fn selected_text() {
+        assert_an_open_field_follows_the_theme(true);
+    }
 }

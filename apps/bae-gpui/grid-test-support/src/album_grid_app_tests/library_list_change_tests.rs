@@ -306,7 +306,7 @@ async fn grouping_when_the_place_read_fails(_cx: &mut TestAppContext) {
 /// window, read from its top, has that card and not the rest of the screen there, so the grid
 /// keeps the drawn rows until a later read of the rest answers.
 #[gpui::test]
-async fn sorting_keeps_the_drawn_rows_while_the_rows_read_fails(_cx: &mut TestAppContext) {
+async fn sorting_while_the_rows_read_fails(_cx: &mut TestAppContext) {
     const ON_TOP: &str = "album-card-album-10-";
     let mut fixture = GridFixture::open(Albums::flat(27)).await;
     while fixture.bounds(ON_TOP).is_none() {

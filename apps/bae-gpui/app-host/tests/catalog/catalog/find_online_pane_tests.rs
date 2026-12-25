@@ -293,22 +293,26 @@ fn paints_the_failures_words(stage: &mut BrowserStage) -> bool {
     stage.window.input.painted_words().iter().any(|words| words.contains("disk"))
 }
 
-#[gpui::test]
-async fn a_failed_text_read_shows_no_error_words_on_automatic(_cx: &mut TestAppContext) {
-    let mut stage = after_a_failed_text_read().await;
+mod a_failed_text_read_shows_no_error_words {
+    use super::*;
 
-    assert_eq!(stage.times_painted("Could not identify this folder."), 1);
-    assert!(!paints_the_failures_words(&mut stage));
-    stage.finish();
-}
+    #[gpui::test]
+    async fn on_automatic(_cx: &mut TestAppContext) {
+        let mut stage = after_a_failed_text_read().await;
 
-#[gpui::test]
-async fn a_failed_text_read_shows_no_error_words_on_search(_cx: &mut TestAppContext) {
-    let mut stage = after_a_failed_text_read().await;
+        assert_eq!(stage.times_painted("Could not identify this folder."), 1);
+        assert!(!paints_the_failures_words(&mut stage));
+        stage.finish();
+    }
 
-    stage.press("Open Search", "find-online-search");
+    #[gpui::test]
+    async fn on_search(_cx: &mut TestAppContext) {
+        let mut stage = after_a_failed_text_read().await;
 
-    assert!(stage.has("search-artist"));
-    assert!(!paints_the_failures_words(&mut stage));
-    stage.finish();
+        stage.press("Open Search", "find-online-search");
+
+        assert!(stage.has("search-artist"));
+        assert!(!paints_the_failures_words(&mut stage));
+        stage.finish();
+    }
 }

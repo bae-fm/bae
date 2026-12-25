@@ -136,7 +136,7 @@ async fn a_grouped_grid_rests_until_its_groups_answer(_cx: &mut TestAppContext) 
 /// under the groups it has. Each of the shared album's two cards is still a
 /// card of its own, so the pointer over one of them draws the grid no further.
 #[gpui::test]
-async fn a_grouped_grid_with_a_failed_read_rests_until_its_groups_answer(_cx: &mut TestAppContext) {
+async fn a_shared_album_keeps_both_cards_after_a_failed_read(_cx: &mut TestAppContext) {
     let mut fixture = album_seven_on_top().await;
     fixture.fail_list_reads();
     let added = sharing_album_seven(&[100, 1, 2, 3, 4, 5, 6, 7]);
@@ -248,18 +248,18 @@ async fn the_album_on_top_leaves(first: First) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn the_album_on_top_leaves_and_the_offset_stays_as_the_rows_answer_first(
-    _cx: &mut TestAppContext,
-) {
-    the_album_on_top_leaves(First::Rows).await;
-}
+mod the_album_on_top_leaves_and_the_offset_stays {
+    use super::*;
 
-#[gpui::test]
-async fn the_album_on_top_leaves_and_the_offset_stays_as_the_groups_answer_first(
-    _cx: &mut TestAppContext,
-) {
-    the_album_on_top_leaves(First::Groups).await;
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        the_album_on_top_leaves(First::Rows).await;
+    }
+
+    #[gpui::test]
+    async fn as_the_groups_answer_first(_cx: &mut TestAppContext) {
+        the_album_on_top_leaves(First::Groups).await;
+    }
 }
 
 /// Give the first artist eight more albums, with `first` answering first.
@@ -271,14 +271,18 @@ async fn eight_albums_arrive_above(first: First) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn albums_arrive_above_the_album_on_top_as_the_rows_answer_first(_cx: &mut TestAppContext) {
-    eight_albums_arrive_above(First::Rows).await;
-}
+mod albums_arrive_above_the_album_on_top {
+    use super::*;
 
-#[gpui::test]
-async fn albums_arrive_above_the_album_on_top_as_the_groups_answer_first(_cx: &mut TestAppContext) {
-    eight_albums_arrive_above(First::Groups).await;
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        eight_albums_arrive_above(First::Rows).await;
+    }
+
+    #[gpui::test]
+    async fn as_the_groups_answer_first(_cx: &mut TestAppContext) {
+        eight_albums_arrive_above(First::Groups).await;
+    }
 }
 
 #[gpui::test]
@@ -333,12 +337,16 @@ async fn the_album_on_top_moves(first: First) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn the_album_on_top_moves_down_as_the_rows_answer_first(_cx: &mut TestAppContext) {
-    the_album_on_top_moves(First::Rows).await;
-}
+mod the_album_on_top_moves_down {
+    use super::*;
 
-#[gpui::test]
-async fn the_album_on_top_moves_down_as_the_groups_answer_first(_cx: &mut TestAppContext) {
-    the_album_on_top_moves(First::Groups).await;
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        the_album_on_top_moves(First::Rows).await;
+    }
+
+    #[gpui::test]
+    async fn as_the_groups_answer_first(_cx: &mut TestAppContext) {
+        the_album_on_top_moves(First::Groups).await;
+    }
 }

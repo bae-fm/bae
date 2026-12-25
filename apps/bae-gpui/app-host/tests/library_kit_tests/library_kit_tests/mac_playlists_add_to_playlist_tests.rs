@@ -98,22 +98,27 @@ fn assert_says_a_read_failed(choices: &TrackPlaylistChoices, cx: &mut TestAppCon
     assert_eq!(*shown.borrow(), [DisplayError::new("database is locked".into())]);
 }
 
-#[gpui::test]
-fn says_that_a_first_read_failed_of_the_playlists(cx: &mut TestAppContext) {
-    let choices = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true));
-    assert_says_a_read_failed(&choices, cx);
-}
+mod says_that_a_first_read_failed {
+    use super::*;
 
-#[gpui::test]
-fn says_that_a_first_read_failed_of_whether_there_are_playlists(cx: &mut TestAppContext) {
-    let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true));
-    assert_says_a_read_failed(&choices, cx);
-}
+    #[gpui::test]
+    fn of_the_playlists(cx: &mut TestAppContext) {
+        let choices = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true));
+        assert_says_a_read_failed(&choices, cx);
+    }
 
-#[gpui::test]
-fn says_that_a_first_read_failed_of_the_permission(cx: &mut TestAppContext) {
-    let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed());
-    assert_says_a_read_failed(&choices, cx);
+    #[gpui::test]
+    fn of_whether_there_are_playlists(cx: &mut TestAppContext) {
+        let choices =
+            TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true));
+        assert_says_a_read_failed(&choices, cx);
+    }
+
+    #[gpui::test]
+    fn of_the_permission(cx: &mut TestAppContext) {
+        let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed());
+        assert_says_a_read_failed(&choices, cx);
+    }
 }
 
 #[gpui::test]

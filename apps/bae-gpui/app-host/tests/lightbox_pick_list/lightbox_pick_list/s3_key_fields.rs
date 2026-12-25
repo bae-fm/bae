@@ -131,20 +131,24 @@ impl Fixture {
     }
 }
 
-#[gpui::test]
-async fn empty_id_takes_the_keys_first(_cx: &mut TestAppContext) {
-    let mut fixture = Fixture::open("", "").await;
-    fixture.input("Type into the access key ID", |window| window.type_text("A"));
-    assert_eq!(fixture.typed(), ("A".into(), String::new()));
-    fixture.finish();
-}
+mod the_empty_key_field_takes_the_keyboard {
+    use super::*;
 
-#[gpui::test]
-async fn secret_takes_the_keys_once_the_id_is_filled(_cx: &mut TestAppContext) {
-    let mut fixture = Fixture::open(ACCESS_KEY, "").await;
-    fixture.input("Type into the secret access key", |window| window.type_text("s"));
-    assert_eq!(fixture.typed(), (ACCESS_KEY.into(), "s".into()));
-    fixture.finish();
+    #[gpui::test]
+    async fn the_id_first(_cx: &mut TestAppContext) {
+        let mut fixture = Fixture::open("", "").await;
+        fixture.input("Type into the access key ID", |window| window.type_text("A"));
+        assert_eq!(fixture.typed(), ("A".into(), String::new()));
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn the_secret_once_the_id_is_filled(_cx: &mut TestAppContext) {
+        let mut fixture = Fixture::open(ACCESS_KEY, "").await;
+        fixture.input("Type into the secret access key", |window| window.type_text("s"));
+        assert_eq!(fixture.typed(), (ACCESS_KEY.into(), "s".into()));
+        fixture.finish();
+    }
 }
 
 #[gpui::test]

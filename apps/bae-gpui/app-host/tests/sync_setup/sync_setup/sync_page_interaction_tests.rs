@@ -211,35 +211,41 @@ async fn show_shows_the_restore_code(_cx: &mut TestAppContext) {
     page.finish();
 }
 
-#[gpui::test]
-async fn update_is_off_in_a_development_build(_cx: &mut TestAppContext) {
-    let mut page = Page::open(fixture::newer_library()).await;
+mod update_needed_names_the_other_device_and_offers_update {
+    use super::*;
 
-    assert!(page.says("Another device uses a newer bae. Update this one to keep syncing with it."));
-    assert!(!enabled(&mut page.window, "Update…"));
-    page.finish();
-}
+    #[gpui::test]
+    async fn off_in_a_development_build(_cx: &mut TestAppContext) {
+        let mut page = Page::open(fixture::newer_library()).await;
 
-#[gpui::test]
-async fn update_checks_for_updates_by_press_and_keyboard(_cx: &mut TestAppContext) {
-    let opened = Rc::new(RefCell::new(Vec::new()));
-    let recorded = opened.clone();
-    let app = FakeApp::open_updating(fixture::newer_library(), |cx| {
-        release_page_check_for_test(recorded, cx)
-    })
-    .await;
-    let mut page = Page::over(app);
-    page.click("library-sync");
+        assert!(
+            page.says("Another device uses a newer bae. Update this one to keep syncing with it.")
+        );
+        assert!(!enabled(&mut page.window, "Update…"));
+        page.finish();
+    }
 
-    let calls = page.press(budgets::sync_page_update(), "sync-fix");
+    #[gpui::test]
+    async fn by_press_and_keyboard(_cx: &mut TestAppContext) {
+        let opened = Rc::new(RefCell::new(Vec::new()));
+        let recorded = opened.clone();
+        let app = FakeApp::open_updating(fixture::newer_library(), |cx| {
+            release_page_check_for_test(recorded, cx)
+        })
+        .await;
+        let mut page = Page::over(app);
+        page.click("library-sync");
 
-    assert_eq!(calls, []);
-    assert_eq!(opened.borrow().len(), 1);
-    page.window.visual.update(|window, _| window.activate_window());
-    tab_to(&mut page.app, &mut page.window, "Update…");
-    page.app.counted(budgets::sync_page_update(), |_| page.window.press_space());
-    assert_eq!(opened.borrow().len(), 2);
-    page.finish();
+        let calls = page.press(budgets::sync_page_update(), "sync-fix");
+
+        assert_eq!(calls, []);
+        assert_eq!(opened.borrow().len(), 1);
+        page.window.visual.update(|window, _| window.activate_window());
+        tab_to(&mut page.app, &mut page.window, "Update…");
+        page.app.counted(budgets::sync_page_update(), |_| page.window.press_space());
+        assert_eq!(opened.borrow().len(), 2);
+        page.finish();
+    }
 }
 
 #[gpui::test]

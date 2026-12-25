@@ -80,7 +80,7 @@ fn start_closing_the_library(app: &mut FakeApp) {
 }
 
 #[gpui::test]
-async fn a_folder_waits_for_the_opening_library(_cx: &mut TestAppContext) {
+async fn folder_waits_for_the_opening_library(_cx: &mut TestAppContext) {
     let mut app = opening_app(FakeLibrary::new("library-1")).await;
     let folder = LaunchFolder::new();
     folder.open(&mut app);
@@ -98,7 +98,7 @@ async fn a_folder_waits_for_the_opening_library(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_folder_of_a_failed_opening_is_reported(_cx: &mut TestAppContext) {
+async fn folder_of_a_failed_opening_is_reported(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("busy-library");
     library.open = Err(BridgeOpenError::Failed { error: busy() });
     let mut app = opening_app(library).await;
@@ -112,7 +112,7 @@ async fn a_folder_of_a_failed_opening_is_reported(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_folder_on_the_welcome_is_reported(_cx: &mut TestAppContext) {
+async fn folder_on_the_welcome_is_reported(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     app.settle().unwrap();
 
@@ -124,7 +124,7 @@ async fn a_folder_on_the_welcome_is_reported(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_folder_of_a_closing_library_is_reported(_cx: &mut TestAppContext) {
+async fn folder_of_a_closing_library_is_reported(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().unwrap();
 
@@ -138,7 +138,7 @@ async fn a_folder_of_a_closing_library_is_reported(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_folder_of_a_failed_close_is_reported(_cx: &mut TestAppContext) {
+async fn folder_of_a_failed_close_is_reported(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("unclosable");
     library.close = Err(busy());
     let mut app = FakeApp::open(FakeBridgeHost::with_library(library)).await;

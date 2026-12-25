@@ -251,14 +251,18 @@ async fn focus_a_name_field(field: &'static str, label: &str) {
     settings.finish();
 }
 
-#[gpui::test]
-async fn focusing_a_name_field_settles_layout_file(_cx: &mut TestAppContext) {
-    focus_a_name_field("save-name-file", "File name").await;
-}
+mod focusing_a_name_field_settles_layout {
+    use super::*;
 
-#[gpui::test]
-async fn focusing_a_name_field_settles_layout_folder(_cx: &mut TestAppContext) {
-    focus_a_name_field("save-name-folder", "Folder name").await;
+    #[gpui::test]
+    async fn file(_cx: &mut TestAppContext) {
+        focus_a_name_field("save-name-file", "File name").await;
+    }
+
+    #[gpui::test]
+    async fn folder(_cx: &mut TestAppContext) {
+        focus_a_name_field("save-name-folder", "Folder name").await;
+    }
 }
 
 #[gpui::test]

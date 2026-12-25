@@ -165,29 +165,30 @@ fn with_an_album_added(count: usize) -> Albums {
     added
 }
 
-/// An album added before the open one moves its card. The grid keeps the
-/// detail under that card as the list and core's place of the card answer the
-/// write, in either order.
-#[gpui::test]
-async fn an_album_added_before_the_last_card_of_a_row_as_the_rows_answer_first(
-    _cx: &mut TestAppContext,
-) {
-    const CARD: &str = "album-card-album-3-";
-    let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
-    fixture.change_by_steps(with_an_album_added(8), |fixture| assert_detail_under(fixture, CARD));
-    fixture.finish();
-}
+mod an_album_added_before_the_last_card_of_a_row {
+    use super::*;
 
-#[gpui::test]
-async fn an_album_added_before_the_last_card_of_a_row_as_the_place_answers_first(
-    _cx: &mut TestAppContext,
-) {
-    const CARD: &str = "album-card-album-3-";
-    let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
-    fixture.change_place_first(with_an_album_added(8), |fixture| {
-        assert_detail_under(fixture, CARD);
-    });
-    fixture.finish();
+    /// An album added before the open one moves its card. The grid keeps the
+    /// detail under that card as the list and core's place of the card answer the
+    /// write, in either order.
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        const CARD: &str = "album-card-album-3-";
+        let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
+        fixture
+            .change_by_steps(with_an_album_added(8), |fixture| assert_detail_under(fixture, CARD));
+        fixture.finish();
+    }
+
+    #[gpui::test]
+    async fn as_the_place_answers_first(_cx: &mut TestAppContext) {
+        const CARD: &str = "album-card-album-3-";
+        let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
+        fixture.change_place_first(with_an_album_added(8), |fixture| {
+            assert_detail_under(fixture, CARD);
+        });
+        fixture.finish();
+    }
 }
 
 /// Check that the detail never moves through a write that keeps `card` in its
@@ -322,25 +323,23 @@ async fn the_open_album_moves_there_and_back(first: First) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn the_open_album_moves_to_another_artists_group_as_the_rows_answer_first(
-    _cx: &mut TestAppContext,
-) {
-    the_open_album_moves_there_and_back(First::Rows).await;
-}
+mod the_open_album_moves_to_another_artists_group {
+    use super::*;
 
-#[gpui::test]
-async fn the_open_album_moves_to_another_artists_group_as_the_groups_answer_first(
-    _cx: &mut TestAppContext,
-) {
-    the_open_album_moves_there_and_back(First::Groups).await;
-}
+    #[gpui::test]
+    async fn as_the_rows_answer_first(_cx: &mut TestAppContext) {
+        the_open_album_moves_there_and_back(First::Rows).await;
+    }
 
-#[gpui::test]
-async fn the_open_album_moves_to_another_artists_group_as_the_place_answers_first(
-    _cx: &mut TestAppContext,
-) {
-    the_open_album_moves_there_and_back(First::Place).await;
+    #[gpui::test]
+    async fn as_the_groups_answer_first(_cx: &mut TestAppContext) {
+        the_open_album_moves_there_and_back(First::Groups).await;
+    }
+
+    #[gpui::test]
+    async fn as_the_place_answers_first(_cx: &mut TestAppContext) {
+        the_open_album_moves_there_and_back(First::Place).await;
+    }
 }
 
 /// While the card of an album that moves far down the list is in view, its

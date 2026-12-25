@@ -345,14 +345,16 @@ async fn a_second_removal_keeps_the_first(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn text_being_typed_in_a_removed_track_is_refused(_cx: &mut TestAppContext) {
+async fn the_title_being_typed_in_a_removed_track_is_refused(_cx: &mut TestAppContext) {
     let mut unnamed = track_row(2);
     unnamed.track.title = String::new();
     title_typed_in_a_row_that_goes_is_refused(unnamed, vec![track_row(1)]).await;
 }
 
 #[gpui::test]
-async fn text_being_typed_in_a_row_that_takes_other_audio_is_refused(_cx: &mut TestAppContext) {
+async fn the_title_being_typed_in_a_row_that_takes_other_audio_is_refused(
+    _cx: &mut TestAppContext,
+) {
     let playing = |file_id: &str| {
         let mut row = track_row(2);
         row.track.title = String::new();

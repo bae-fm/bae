@@ -30,12 +30,16 @@ async fn check_growth(frame: Duration, draws: usize) {
     stage.finish();
 }
 
-#[gpui::test]
-async fn held_stretches_glide_their_growth_at_60_hz(_cx: &mut TestAppContext) {
-    check_growth(Duration::from_nanos(16_666_667), HELD_STRETCH_GLIDE_AT_60_HZ_DRAWS).await;
-}
+mod held_stretches_glide_their_growth {
+    use super::*;
 
-#[gpui::test]
-async fn held_stretches_glide_their_growth_at_120_hz(_cx: &mut TestAppContext) {
-    check_growth(Duration::from_nanos(8_333_334), HELD_STRETCH_GLIDE_AT_120_HZ_DRAWS).await;
+    #[gpui::test]
+    async fn at_60_hz(_cx: &mut TestAppContext) {
+        check_growth(Duration::from_nanos(16_666_667), HELD_STRETCH_GLIDE_AT_60_HZ_DRAWS).await;
+    }
+
+    #[gpui::test]
+    async fn at_120_hz(_cx: &mut TestAppContext) {
+        check_growth(Duration::from_nanos(8_333_334), HELD_STRETCH_GLIDE_AT_120_HZ_DRAWS).await;
+    }
 }

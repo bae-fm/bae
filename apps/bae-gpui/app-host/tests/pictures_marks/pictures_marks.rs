@@ -328,7 +328,7 @@ const CATALOGS_WITH_MARKS: [BridgeCatalog; 4] = [
 ];
 
 #[test]
-fn a_catalog_with_a_mark_has_one_of_its_own() {
+fn each_marked_catalog_has_its_own_mark() {
     let kinds: HashSet<_> = CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().collect();
     assert_eq!(kinds.len(), CATALOGS_WITH_MARKS.len());
     assert!(!kinds.contains(&SiteMarkKind::Website));
@@ -561,14 +561,18 @@ async fn logo_reads_as_one_image(cx: &mut TestAppContext, bob: bool) {
     assert_eq!(bounds.size.width, px(120.));
 }
 
-#[gpui::test]
-async fn one_image_names_the_sheep_and_the_word_of_a_bobbing_logo(cx: &mut TestAppContext) {
-    logo_reads_as_one_image(cx, true).await;
-}
+mod one_image_names_the_sheep_and_the_word {
+    use super::*;
 
-#[gpui::test]
-async fn one_image_names_the_sheep_and_the_word_of_a_still_logo(cx: &mut TestAppContext) {
-    logo_reads_as_one_image(cx, false).await;
+    #[gpui::test]
+    async fn of_a_bobbing_logo(cx: &mut TestAppContext) {
+        logo_reads_as_one_image(cx, true).await;
+    }
+
+    #[gpui::test]
+    async fn of_a_still_logo(cx: &mut TestAppContext) {
+        logo_reads_as_one_image(cx, false).await;
+    }
 }
 
 #[gpui::test]

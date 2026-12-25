@@ -84,7 +84,7 @@ async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
 
 /// A sync pass applies a rename after core has answered it, and applies other computers' renames.
 #[gpui::test]
-async fn a_name_that_a_sync_applies_reads_the_libraries_again(_cx: &mut TestAppContext) {
+async fn a_name_that_a_sync_brings_reads_the_libraries_again(_cx: &mut TestAppContext) {
     let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
     app.settle().expect("the library opens");
     let reads = app.host.line.call_count("list_libraries");

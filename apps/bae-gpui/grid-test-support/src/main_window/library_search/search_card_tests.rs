@@ -67,18 +67,46 @@ async fn a_rated_track_is_one_button_that_says_its_rating(_cx: &mut TestAppConte
     app.finish();
 }
 
-#[gpui::test]
-async fn press_on_an_album_outside_hides_the_card_and_opens_it(_cx: &mut TestAppContext) {
-    let mut app = open(|_| {}).await;
-    let tile = at(&mut app, FIRST_ALBUM);
-    search(&mut app, QUERY, album_found().results());
-    app.counted(open_search_album(), |app| {
-        click(&mut app.window, tile);
-        answer_album_page(app, 1, None);
-    });
-    assert!(!draws(&mut app, ROW));
-    assert!(shows_open_album(&mut app, FIRST_ALBUM));
-    app.finish();
+mod only_a_click_outside_hides_the_results {
+    use super::*;
+
+    #[gpui::test]
+    async fn on_an_album_outside(_cx: &mut TestAppContext) {
+        let mut app = open(|_| {}).await;
+        let tile = at(&mut app, FIRST_ALBUM);
+        search(&mut app, QUERY, album_found().results());
+        app.counted(open_search_album(), |app| {
+            click(&mut app.window, tile);
+            answer_album_page(app, 1, None);
+        });
+        assert!(!draws(&mut app, ROW));
+        assert!(shows_open_album(&mut app, FIRST_ALBUM));
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn on_a_heading_in_the_card(_cx: &mut TestAppContext) {
+        let mut app = open(|_| {}).await;
+        search(&mut app, QUERY, album_found().results());
+        // The card paints over the window, so its heading, which is as wide as the card, comes last.
+        let heading = bounds_of(&mut app, "Albums");
+        let heading = point(heading.left() + ThemeSpace::RELATED, heading.center().y);
+        // Left of the field, where the card alone keeps a press.
+        assert!(heading.x < field_bounds(&mut app).left());
+        click_keeping_results(&mut app, heading, click_in_search_results());
+        app.finish();
+    }
+
+    #[gpui::test]
+    async fn on_the_fields_edge(_cx: &mut TestAppContext) {
+        let mut app = open(|_| {}).await;
+        search(&mut app, QUERY, album_found().results());
+        let field = field_bounds(&mut app);
+        // On the magnifying glass before the field's text, above the card.
+        let glass = point(field.left() - ThemeSpace::RELATED - px(4.), field.center().y);
+        click_keeping_results(&mut app, glass, click_search_field_with_results());
+        app.finish();
+    }
 }
 
 /// Presses `position` while the card shows the results, and expects them to stay and core to get
@@ -91,31 +119,7 @@ fn click_keeping_results(app: &mut FakeApp, position: Point<Pixels>, budget: Wor
 }
 
 #[gpui::test]
-async fn a_click_on_a_heading_in_the_card_keeps_the_results(_cx: &mut TestAppContext) {
-    let mut app = open(|_| {}).await;
-    search(&mut app, QUERY, album_found().results());
-    // The card paints over the window, so its heading, which is as wide as the card, comes last.
-    let heading = bounds_of(&mut app, "Albums");
-    let heading = point(heading.left() + ThemeSpace::RELATED, heading.center().y);
-    // Left of the field, where the card alone keeps a press.
-    assert!(heading.x < field_bounds(&mut app).left());
-    click_keeping_results(&mut app, heading, click_in_search_results());
-    app.finish();
-}
-
-#[gpui::test]
-async fn a_click_on_the_fields_edge_keeps_the_results(_cx: &mut TestAppContext) {
-    let mut app = open(|_| {}).await;
-    search(&mut app, QUERY, album_found().results());
-    let field = field_bounds(&mut app);
-    // On the magnifying glass before the field's text, above the card.
-    let glass = point(field.left() - ThemeSpace::RELATED - px(4.), field.center().y);
-    click_keeping_results(&mut app, glass, click_search_field_with_results());
-    app.finish();
-}
-
-#[gpui::test]
-async fn a_click_on_the_fields_end_keeps_the_results_in_hebrew(_cx: &mut TestAppContext) {
+async fn click_on_the_fields_end_keeps_the_results_from_right_to_left(_cx: &mut TestAppContext) {
     let mut app = open_in("he", |_| {}).await;
     search(&mut app, QUERY, album_found().results());
     let field = field_bounds(&mut app);
@@ -127,7 +131,7 @@ async fn a_click_on_the_fields_end_keeps_the_results_in_hebrew(_cx: &mut TestApp
 }
 
 #[gpui::test]
-async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppContext) {
+async fn typing_on_shows_the_hidden_results_again(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     let before = at(&mut app, FIRST_ALBUM).y;
     search(&mut app, QUERY, album_found().results());
@@ -142,7 +146,7 @@ async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
-async fn typing_back_to_the_answered_text_shows_the_hidden_card(_cx: &mut TestAppContext) {
+async fn deleting_a_typed_letter_shows_the_hidden_results_again(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     search(&mut app, QUERY, album_found().results());
     app.counted(dismiss_search(), |app| app.window.wheel(IN_GRID, point(0., -2.)));
@@ -157,9 +161,7 @@ async fn typing_back_to_the_answered_text_shows_the_hidden_card(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn an_answer_for_other_text_shows_no_card_until_the_text_is_its_own(
-    _cx: &mut TestAppContext,
-) {
+async fn returning_to_the_standing_query_shows_its_answer(_cx: &mut TestAppContext) {
     let mut app = open(|_| {}).await;
     search(&mut app, QUERY, album_found().results());
     app.counted(dismiss_search(), |app| app.window.wheel(IN_GRID, point(0., -2.)));
@@ -227,7 +229,7 @@ async fn an_answer_after_escape_waits_for_the_field(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn an_answer_after_a_press_outside_waits_for_the_field(_cx: &mut TestAppContext) {
+async fn late_results_wait_for_the_keyboard(_cx: &mut TestAppContext) {
     let press = |app: &mut FakeApp| {
         app.counted(dismiss_search_from_field(), |app| click(&mut app.window, IN_MARGIN));
     };

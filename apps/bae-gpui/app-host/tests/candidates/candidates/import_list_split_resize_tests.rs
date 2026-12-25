@@ -138,7 +138,7 @@ async fn drag_asks_for_nothing(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn the_list_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+async fn the_list_is_at_the_right(_cx: &mut TestAppContext) {
     let mut split = split("he").await;
 
     let (list, pane) = sides(&mut split);
@@ -149,7 +149,7 @@ async fn the_list_is_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn dragging_the_divider_left_widens_the_list_in_hebrew(_cx: &mut TestAppContext) {
+async fn dragging_the_divider_left_widens_the_list(_cx: &mut TestAppContext) {
     let mut split = split("he").await;
 
     let stops = [(765., 435.), (0., 460.), (1200., 410.)];

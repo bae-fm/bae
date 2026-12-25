@@ -185,7 +185,7 @@ async fn destructive_default_does_not_answer_on_return(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn a_long_message_scrolls_above_the_alerts_buttons(_cx: &mut TestAppContext) {
+async fn a_long_message_keeps_the_buttons_on_screen(_cx: &mut TestAppContext) {
     let app = FakeApp::open(FakeBridgeHost::empty_device()).await;
     let (_, mut window, counter) =
         open_alert(&app, AlertButtonRole::Action, "OK", long_message()).await;

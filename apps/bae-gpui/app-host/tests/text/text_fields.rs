@@ -437,14 +437,18 @@ async fn assert_turning_a_field_off_sends_what_was_typed(input: InputKind) {
     fixture.finish();
 }
 
-#[gpui::test]
-async fn turning_off_sends_what_was_typed_in_a_text_field(_cx: &mut TestAppContext) {
-    assert_turning_a_field_off_sends_what_was_typed(InputKind::Text).await;
-}
+mod turning_off_sends_what_was_typed {
+    use super::*;
 
-#[gpui::test]
-async fn turning_off_sends_what_was_typed_in_a_secret_field(_cx: &mut TestAppContext) {
-    assert_turning_a_field_off_sends_what_was_typed(InputKind::Secret).await;
+    #[gpui::test]
+    async fn in_a_text_field(_cx: &mut TestAppContext) {
+        assert_turning_a_field_off_sends_what_was_typed(InputKind::Text).await;
+    }
+
+    #[gpui::test]
+    async fn in_a_secret_field(_cx: &mut TestAppContext) {
+        assert_turning_a_field_off_sends_what_was_typed(InputKind::Secret).await;
+    }
 }
 
 async fn assert_a_commit_request_waits_for_a_turned_off_field(input: InputKind) {
@@ -466,14 +470,18 @@ async fn assert_a_commit_request_waits_for_a_turned_off_field(input: InputKind) 
     fixture.finish();
 }
 
-#[gpui::test]
-async fn a_commit_request_waits_for_a_turned_off_field_of_text(_cx: &mut TestAppContext) {
-    assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Text).await;
-}
+mod a_commit_request_waits_for_a_turned_off_field {
+    use super::*;
 
-#[gpui::test]
-async fn a_commit_request_waits_for_a_turned_off_field_of_a_secret(_cx: &mut TestAppContext) {
-    assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Secret).await;
+    #[gpui::test]
+    async fn of_text(_cx: &mut TestAppContext) {
+        assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Text).await;
+    }
+
+    #[gpui::test]
+    async fn of_a_secret(_cx: &mut TestAppContext) {
+        assert_a_commit_request_waits_for_a_turned_off_field(InputKind::Secret).await;
+    }
 }
 
 /// Waits out the pause after an edit, and shows the field what the store then has.
@@ -674,12 +682,16 @@ fn assert_a_turned_off_field_dims_as_a_whole(input: InputKind) {
     assert_eq!(off, dimmed);
 }
 
-#[test]
-fn dims_as_a_whole_text() {
-    assert_a_turned_off_field_dims_as_a_whole(InputKind::Text);
-}
+mod dims_as_a_whole {
+    use super::*;
 
-#[test]
-fn dims_as_a_whole_secret() {
-    assert_a_turned_off_field_dims_as_a_whole(InputKind::Secret);
+    #[test]
+    fn text() {
+        assert_a_turned_off_field_dims_as_a_whole(InputKind::Text);
+    }
+
+    #[test]
+    fn secret() {
+        assert_a_turned_off_field_dims_as_a_whole(InputKind::Secret);
+    }
 }
