@@ -10,8 +10,9 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use gpui::{
-    accesskit::Rect, div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, Focusable,
-    IntoElement, Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
+    accesskit::Rect, div, px, AppContext, Bounds, Context, Div, Entity, EntityInputHandler,
+    Focusable, IntoElement, LayoutDirection, Modifiers, ParentElement, Pixels, Render, Styled,
+    TestAppContext, Window,
 };
 
 use crate::{
@@ -99,6 +100,13 @@ fn assert_boxes_match(read: &[Rect], painted: &[Bounds<Pixels>]) {
     }
 }
 
+/// Keeps `field`'s box at the window's left in each language, so that its edges are at the same
+/// places. What is in the box is laid out from the side that the app's translation reads from.
+pub(crate) fn at_the_left(field: Div) -> Div {
+    let window = div().flex().flex_col().size_full();
+    window.layout_direction(LayoutDirection::LeftToRight).child(field)
+}
+
 pub(crate) struct EditorWindow {
     editor: Entity<TextEditor>,
 }
@@ -106,7 +114,7 @@ pub(crate) struct EditorWindow {
 impl Render for EditorWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        ViewWorkCounter::root(div().p_4().w(px(400.)).child(self.editor.clone()), cx)
+        ViewWorkCounter::root(at_the_left(div().p_4().w(px(400.)).child(self.editor.clone())), cx)
     }
 }
 

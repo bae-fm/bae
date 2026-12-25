@@ -16,6 +16,7 @@ use gpui::{
 
 use crate::{
     component_window::dark_theme,
+    field_reading::at_the_left,
     painted_scene::{Painted, PaintedQuad, PaintedSprite, Painter, SCALE},
     painted_texts::{
         assert_card_title_cut, assert_one_line_cut, body, just_wide_enough, paint, OneLine,
@@ -420,7 +421,7 @@ pub(crate) struct NarrowField(pub(crate) Entity<TextEditor>);
 impl Render for NarrowField {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        div().w(px(100.)).child(self.0.clone())
+        at_the_left(div().w(px(100.)).child(self.0.clone()))
     }
 }
 
