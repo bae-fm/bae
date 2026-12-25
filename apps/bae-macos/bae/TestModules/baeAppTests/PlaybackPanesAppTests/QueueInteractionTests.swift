@@ -408,10 +408,7 @@ extension QueueInteractionTests {
         #expect(table.draggingUpdated(drag) == .move)
         // The insertion line shows at the gap the pointer is over.
         let insertionLine = try #require(
-            table.subviews.first {
-                $0 is QueueRowHostingView && !$0.isHidden
-                    && $0.frame.height == 2
-            }
+            QueueTableTests.insertionLine(of: table)
         )
         #expect(insertionLine.frame.midY == table.rect(ofRow: 3).minY)
         #expect(

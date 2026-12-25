@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import SwiftUI
 import Testing
@@ -196,22 +197,126 @@ extension QueueTableTests {
     }
 
     /// Drops the drag that carries `payload` at `y` in the table's own
-    /// coordinates, as AppKit hands it to the table's drop destination.
+    /// coordinates, as AppKit hands it to the table's drop destination, which
+    /// takes it as `operation`.
     @MainActor
     static func drop(
         _ payload: String,
         on table: QueueNSTableView,
-        at y: CGFloat
+        at y: CGFloat,
+        as operation: NSDragOperation = .move
     ) {
-        let drag = Self.queueDrag(
-            payload: payload,
-            at: table.convert(NSPoint(x: 100, y: y), to: nil)
+        let drag = queueDrag(payload: payload, at: point(in: table, at: y))
+        #expect(offer(drag, to: table, as: operation))
+    }
+
+    /// Hands `drag` to the table's own drop destination, which asks the
+    /// controller where it may drop and answers `operation`, and returns
+    /// whether the table took the drop.
+    @MainActor
+    static func offer(
+        _ drag: FakeDrag,
+        to table: QueueNSTableView,
+        as operation: NSDragOperation
+    ) -> Bool {
+        #expect(table.draggingEntered(drag) == operation)
+        #expect(table.draggingUpdated(drag) == operation)
+        return table.performDragOperation(drag)
+    }
+
+    /// The point of the window at `y` in the table's own coordinates.
+    @MainActor
+    static func point(in table: NSTableView, at y: CGFloat) -> NSPoint {
+        table.convert(NSPoint(x: 100, y: y), to: nil)
+    }
+
+    /// A drag of the tracks `trackIds` from elsewhere in bae, over the table
+    /// at `y`.
+    @MainActor
+    static func trackDrag(
+        _ trackIds: [String],
+        over table: NSTableView,
+        at y: CGFloat
+    ) -> FakeDrag {
+        FakeDrag(
+            payloads: trackIds,
+            type: .string,
+            operations: [.copy],
+            at: point(in: table, at: y)
         )
-        // The table's own drag destination takes the drag: it asks the
-        // controller where the row may drop.
-        #expect(table.draggingEntered(drag) == .move)
-        #expect(table.draggingUpdated(drag) == .move)
-        #expect(table.performDragOperation(drag))
+    }
+
+    /// The line that shows where a drag would land, nil while none shows.
+    @MainActor
+    static func insertionLine(of table: NSTableView) -> NSView? {
+        table.subviews.first {
+            $0 is QueueRowHostingView && !$0.isHidden && $0.frame.height == 2
+        }
+    }
+
+    /// Moves the pointer to the middle of the row at `row`.
+    @MainActor
+    static func hover(row: Int, of table: NSTableView) throws {
+        let cell = try #require(
+            table.view(atColumn: 0, row: row, makeIfNecessary: false)
+                as? QueueRowCell,
+            "the table has a cell at row \(row)"
+        )
+        let rect = table.rect(ofRow: row)
+        try HostedInput.hover(
+            at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil),
+            in: cell.host,
+            of: try #require(table.window)
+        )
+    }
+
+    /// The middle of each Remove from queue button that `window` lists, in the
+    /// window's coordinates.
+    @MainActor
+    static func removeButtons(in window: NSWindow) throws -> [NSPoint] {
+        try AccessibilityTree.read(of: window, subject: "the queue").nodes
+            .filter {
+                $0.role == NSAccessibility.Role.button.rawValue
+                    && $0.names.contains(
+                        String(localized: "Remove from queue")
+                    )
+            }
+            .map { $0.center(in: window) }
+    }
+
+    /// Hosts the table of a queue with the manual lane `manual` over the
+    /// context lane `context`, once it has settled.
+    @MainActor
+    static func withLaneTable(
+        manual: Lane,
+        context: Lane? = nil,
+        calls: Calls,
+        commands: UnansweredCount? = nil,
+        _ test:
+            @MainActor (
+                _ table: QueueNSTableView,
+                _ host: HostedView<AnyView>,
+                _ recorder: MotionRecorder
+            ) async throws -> Void
+    ) async throws {
+        let recorder = MotionRecorder()
+        try await AppHostedWindow.with(
+            LaneTable(
+                lane: manual,
+                context: context,
+                calls: calls,
+                recorder: recorder
+            )
+            .environment(\.commandCount, commands),
+            in: .stores,
+            size: size
+        ) { _, host in
+            try await SnapshotTestSupport.settle(host)
+            let table = try #require(
+                host.firstDescendant(ofType: QueueNSTableView.self)
+            )
+            try await test(table, host, recorder)
+        }
     }
 
     // MARK: - Helpers

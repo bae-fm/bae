@@ -204,40 +204,130 @@ extension QueueTableTests {
         }
     }
 
+    /// Playback takes the first entry under a drag of an entry that has
+    /// scrolled off the top, and the drop still shows its move.
+    @MainActor
+    @Test("a drop shows its move after playback passes the row off screen")
+    func aDropShowsItsMoveAfterPlaybackPassesTheRowOffScreen() async throws {
+        let calls = Calls()
+        let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
+            // A heading and the entries: the third entry is table row 3.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 3)
+            )
+            try Self.scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            context.items.removeFirst()
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.placedEntries(of: table)
+            #expect(before.first == PlacedEntry(id: "entry-40", top: 0))
+
+            // Between the entries 43 and 44.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 44).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.between(
+                above: "entry-43",
+                below: "entry-44"
+            )
+            #expect(calls.reorders.all == ["entry-2 \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            let dropped = try Self.placedEntries(of: table)
+            #expect(dropped.first == before.first)
+            #expect(
+                dropped.prefix(6).map(\.id) == [
+                    "entry-40", "entry-41", "entry-42", "entry-43", "entry-2",
+                    "entry-44",
+                ]
+            )
+
+            // Core's rows arrive in the new order before its write returns.
+            var order = context.items
+            let moved = order.remove(at: 1)
+            #expect(moved.id == "entry-2")
+            order.insert(moved, at: 42)
+            context.items = order
+            try await SnapshotTestSupport.settle(host)
+            await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(try Self.placedEntries(of: table) == dropped)
+        }
+    }
+
+    /// The person scrolls past the drop while the write is out, with the
+    /// pointer over a row: the move's return moves no row on screen and
+    /// leaves Remove where it was.
+    @MainActor
+    @Test(
+        "a move that returns after a scroll past the drop keeps the rows",
+        AppHost.foreground
+    )
+    func aMoveThatReturnsAfterAScrollPastTheDropKeepsTheRowsAndTheHover()
+        async throws
+    {
+        let calls = Calls()
+        let context = Lane(Self.numberedEntries(60))
+        try await Self.withContextQueue(context, calls: calls) {
+            table,
+            host,
+            _ in
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 1)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            context.items.swapAt(0, 1)
+            try await SnapshotTestSupport.settle(host)
+            try Self.scroll(table, toRow: 7, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            try Self.hover(row: 9, of: table)
+            try await SnapshotTestSupport.settle(host)
+            let window = try #require(table.window)
+            let rows = try Self.placedEntries(of: table)
+            let remove = try Self.removeButtons(in: window)
+            #expect(remove.count == 1)
+
+            await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try Self.placedEntries(of: table) == rows)
+            #expect(try Self.removeButtons(in: window) == remove)
+        }
+    }
+
     /// Shows the queue with `context` as its only lane with entries, settled,
     /// and runs `body` with its table.
     @MainActor
     private static func withContextQueue(
         _ context: Lane,
         calls: Calls,
-        _ body: (
-            QueueNSTableView, HostedView<AnyView>, MotionRecorder
-        ) async throws -> Void
+        _ body:
+            @MainActor (
+                QueueNSTableView, HostedView<AnyView>, MotionRecorder
+            ) async throws -> Void
     ) async throws {
-        let recorder = MotionRecorder()
-        try await AppHostedWindow.with(
-            LaneTable(
-                lane: Lane([]),
-                context: context,
-                calls: calls,
-                recorder: recorder
-            ),
-            in: .stores,
-            size: Self.size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
-            try await body(table, host, recorder)
-        }
+        try await withLaneTable(
+            manual: Lane([]),
+            context: context,
+            calls: calls,
+            body
+        )
     }
 
-    /// `count` entries of one track, `entry-0` on.
-    static func numberedEntries(_ count: Int) -> [BridgeQueueEntry] {
+    /// `count` entries of one track, `entry-0` on, or numbered so after
+    /// `prefix`.
+    static func numberedEntries(
+        _ count: Int,
+        prefix: String = "entry"
+    ) -> [BridgeQueueEntry] {
         let track = PreviewData.queueEntries[0].track
         return (0..<count)
-            .map { BridgeQueueEntry(entryId: "entry-\($0)", track: track) }
+            .map {
+                BridgeQueueEntry(entryId: "\(prefix)-\($0)", track: track)
+            }
     }
 
     /// An entry on screen, and where its row's top stands in the view.

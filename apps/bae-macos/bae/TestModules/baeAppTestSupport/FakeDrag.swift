@@ -3,7 +3,7 @@ import Testing
 
 @testable import baeTestSupport
 
-/// A drag of a string over a point of a window, which a view's drop methods
+/// A drag of strings over a point of a window, which a view's drop methods
 /// read as a drag session.
 final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     let pasteboard = NSPasteboard(
@@ -15,8 +15,25 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
     /// A drag of `payload` as `type`, whose source allows `operations`, at
     /// `location` in the window.
     @MainActor
-    init(
+    convenience init(
         payload: String,
+        type: NSPasteboard.PasteboardType,
+        operations: NSDragOperation,
+        at location: NSPoint
+    ) {
+        self.init(
+            payloads: [payload],
+            type: type,
+            operations: operations,
+            at: location
+        )
+    }
+
+    /// A drag of an item for each of `payloads`, as `init(payload:)` drags
+    /// one.
+    @MainActor
+    init(
+        payloads: [String],
         type: NSPasteboard.PasteboardType,
         operations: NSDragOperation,
         at location: NSPoint
@@ -24,8 +41,13 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
         self.location = location
         self.operations = operations
         super.init()
-        pasteboard.declareTypes([type], owner: nil)
-        #expect(pasteboard.setString(payload, forType: type))
+        let items = payloads.map { payload in
+            let item = NSPasteboardItem()
+            #expect(item.setString(payload, forType: type))
+            return item
+        }
+        pasteboard.clearContents()
+        #expect(pasteboard.writeObjects(items))
     }
 
     /// Drops the drag on the frontmost view of `window` under it that takes a

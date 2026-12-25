@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitStore
+import FakeCore
 import Testing
 
 @testable import MacComponents
@@ -458,24 +459,220 @@ extension QueueTableTests {
             ) async throws -> Void
     ) async throws {
         let calls = Calls()
-        let recorder = MotionRecorder()
         let items = Array(PreviewData.queueEntries.prefix(4))
         let context = Lane(items)
-        try await AppHostedWindow.with(
-            LaneTable(
-                lane: Lane([]),
-                context: context,
-                calls: calls,
-                recorder: recorder
-            ),
-            in: .stores,
-            size: size
-        ) { _, host in
-            try await SnapshotTestSupport.settle(host)
-            let table = try #require(
-                host.firstDescendant(ofType: QueueNSTableView.self)
-            )
+        try await withLaneTable(
+            manual: Lane([]),
+            context: context,
+            calls: calls
+        ) { table, host, recorder in
             try await test(table, host, context, calls, recorder, items)
+        }
+    }
+}
+
+extension QueueTableTests {
+    /// The gaps above and below the dragged row are its own place, so no line
+    /// shows there and a drop on either sends no move.
+    @MainActor
+    @Test("a drop beside its own place sends nothing")
+    func aDropBesideItsOwnPlaceSendsNothing() async throws {
+        let calls = Calls()
+        let items = Array(PreviewData.queueEntries.prefix(3))
+        try await Self.withLaneTable(manual: Lane(items), calls: calls) {
+            table,
+            host,
+            _ in
+            // A heading and three rows: the second entry is table row 2.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 2)
+            )
+            let above = Self.queueDrag(
+                payload: payload,
+                at: Self.point(in: table, at: table.rect(ofRow: 2).minY + 2)
+            )
+            #expect(!Self.offer(above, to: table, as: .move))
+            let below = Self.queueDrag(
+                payload: payload,
+                at: Self.point(in: table, at: table.rect(ofRow: 3).minY + 2)
+            )
+            #expect(table.draggingEntered(below) == .move)
+            #expect(Self.insertionLine(of: table) == nil)
+            #expect(!table.performDragOperation(below))
+            try await SnapshotTestSupport.settle(host)
+            #expect(calls.reorders.all.isEmpty)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3)
+                    == items.map(\.id)
+            )
+        }
+    }
+
+    /// The lane shrinks under the drag, and a drop past its end shows the
+    /// dragged row there until the write returns.
+    @MainActor
+    @Test("a drop past the end of a shrunk lane shows the dragged row")
+    func aDropPastTheEndOfAShrunkLaneShowsTheDraggedRow() async throws {
+        let calls = Calls()
+        let items = Array(PreviewData.queueEntries.prefix(3))
+        let manual = Lane(items)
+        try await Self.withLaneTable(manual: manual, calls: calls) {
+            table,
+            host,
+            _ in
+            // A heading and three rows: the third entry is table row 3.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 3)
+            )
+            manual.items = [items[0]]
+            try await SnapshotTestSupport.settle(host)
+            // Below the only row left.
+            Self.drop(payload, on: table, at: table.rect(ofRow: 1).maxY - 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.below(entryId: items[0].id)
+            #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 3)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...2) == [
+                    items[0].id, items[2].id,
+                ]
+            )
+            await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 2)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...1) == [items[0].id]
+            )
+        }
+    }
+
+    /// Core refuses the move, so the row goes back where it was and the app
+    /// says why.
+    @MainActor
+    @Test(
+        "a refused move puts the row back and says why",
+        AppHost.foreground
+    )
+    func aRefusedMovePutsTheRowBack() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .database,
+            detail: "Test move refusal"
+        )
+        let items = Array(PreviewData.queueEntries.prefix(3))
+        try await PlaybackInteractionWindow.open(
+            upNext: items,
+            pane: .queue
+        ) { playback, run, line in
+            // The harness's window takes the app's alert as the main window.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            try await run.withKeyFocus {
+                let table = try #require(
+                    run.window.contentView?
+                        .firstDescendant(ofType: QueueNSTableView.self)
+                )
+                playback.reorderRefusal = refusal
+                line.hold(call: "reorderEntry")
+                let payload = try #require(
+                    try Self.startDrag(of: table, row: 1)
+                )
+                Self.drop(
+                    payload,
+                    on: table,
+                    at: table.rect(ofRow: 3).minY + 2
+                )
+                #expect(
+                    try Self.shownEntries(of: table, rows: 1...3) == [
+                        items[1].id, items[0].id, items[2].id,
+                    ]
+                )
+                try await run.settled("core to receive the move") {
+                    !run.calls("reorderEntry").isEmpty
+                }
+                #expect(line.handOnHeld(call: "reorderEntry"))
+                try await run.settled("the alert to show") {
+                    run.window.attachedSheet != nil
+                }
+                #expect(
+                    try Self.shownEntries(of: table, rows: 1...3)
+                        == items.map(\.id)
+                )
+                let alert = try #require(run.window.attachedSheet)
+                let why = try #require(DisplayError(refusal)).line
+                let words = try run.alertWords(in: alert)
+                #expect(words.contains { $0.contains(why) }, "\(words)")
+                try run.press(
+                    try await run.layerControl(named: "OK", "the alert's OK")
+                )
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    /// Two entries of one track are two rows, and the dragged one moves.
+    @MainActor
+    @Test("a track queued twice moves by its own entry")
+    func aTrackQueuedTwiceMovesByItsOwnEntry() async throws {
+        let calls = Calls()
+        var items = Array(PreviewData.queueEntries.prefix(2))
+        items.append(
+            BridgeQueueEntry(entryId: "e-01 again", track: items[0].track)
+        )
+        try await Self.withLaneTable(manual: Lane(items), calls: calls) {
+            table,
+            _,
+            _ in
+            // A heading and three rows: the third entry is table row 3.
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 3)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 1).minY + 2)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3) == [
+                    items[2].id, items[0].id, items[1].id,
+                ]
+            )
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            let gap = BridgeQueueGap.above(entryId: items[0].id)
+            #expect(calls.reorders.all == ["\(items[2].id) \(gap)"])
+            await calls.releaseWrites()
+        }
+    }
+
+    /// Core takes a row while the move is out: the lane keeps the rows as the
+    /// drop left them until the move returns.
+    @MainActor
+    @Test("rows that change during a move show when it returns")
+    func rowsThatChangeDuringAMoveShowWhenItReturns() async throws {
+        let calls = Calls()
+        let items = Array(PreviewData.queueEntries.prefix(4))
+        let manual = Lane(items)
+        try await Self.withLaneTable(manual: manual, calls: calls) {
+            table,
+            host,
+            _ in
+            let payload = try #require(
+                try Self.startDrag(of: table, row: 1)
+            )
+            Self.drop(payload, on: table, at: table.rect(ofRow: 3).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            manual.items = [items[0], items[2], items[3]]
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 5)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...4) == [
+                    items[1].id, items[0].id, items[2].id, items[3].id,
+                ]
+            )
+            await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+            #expect(table.numberOfRows == 4)
+            #expect(
+                try Self.shownEntries(of: table, rows: 1...3)
+                    == manual.items.map(\.id)
+            )
         }
     }
 }

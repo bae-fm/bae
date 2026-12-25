@@ -205,6 +205,8 @@ extension WorkBudgets {
         removeQueuedEntryExceptions,
         removeHoveredQueueEntryExceptions,
         clearUpNextExceptions,
+        dropTracksOnEmptyQueueExceptions,
+        showUpcomingFailureDetailsExceptions,
         turnOnQueueShuffleExceptions,
         turnOffQueueShuffleExceptions,
         browsePersonSourcesExceptions,

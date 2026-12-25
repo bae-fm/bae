@@ -599,6 +599,14 @@ enum Interaction: Hashable, Sendable {
     case removeHoveredQueueEntry
     /// Drag a queued track to a new place in Up next.
     case reorderQueuedEntry
+    /// Drop dragged tracks on the queue that says it is empty.
+    case dropTracksOnEmptyQueue
+    /// Click Details where the queue says it couldn't read the rest of what's
+    /// playing from.
+    case showUpcomingFailureDetails
+    /// Click Retry where the queue says it couldn't read the rest of what's
+    /// playing from.
+    case retryUpcoming
     /// Press Clear in Up next.
     case clearUpNext
     /// Press Clear in the queue’s Playing from section.
@@ -940,6 +948,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
             addToQueueFromHistoryMenuTurns,
             retryFailedHistoryTurns,
             playQueuedEntryTurns,
+            dropTracksOnEmptyQueueTurns,
             browsePersonSourcesTurns,
             pickKeptPictureTurns,
             pickSourcePictureTurns,

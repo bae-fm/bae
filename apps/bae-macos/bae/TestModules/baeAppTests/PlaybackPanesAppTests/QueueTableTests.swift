@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -12,6 +13,7 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 @Suite("The queue's table")
 struct QueueTableTests {
@@ -267,6 +269,198 @@ struct QueueTableTests {
             )
             #expect(try Self.bodies(recorder) == before)
             await calls.releaseWrites()
+        }
+    }
+}
+
+extension QueueTableTests {
+    /// A rating that arrives draws its row again, and no other row or
+    /// heading.
+    @MainActor
+    @Test("a heart that arrives runs its row alone")
+    func aHeartRendersOnlyItsRow() async throws {
+        let items = PreviewData.queueEntries.prefix(3)
+            .map { entry in
+                var entry = entry
+                entry.track.rating = .heart(hearted: false)
+                return entry
+            }
+        let manual = Lane(items)
+        try await Self.withLaneTable(manual: manual, calls: Calls()) {
+            table,
+            host,
+            recorder in
+            let before = try Self.bodies(recorder)
+            let rows = try recorder.viewWork.bodies(of: "MacQueueRow")
+
+            manual.items[1].track.rating = .heart(hearted: true)
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try Self.bodies(recorder) == [before[0] + 1, before[1]])
+            #expect(
+                try recorder.viewWork.bodies(of: "MacQueueRow") == rows + 1
+            )
+            let window = try #require(table.window)
+            let hearts =
+                try AccessibilityTree.read(
+                    of: window,
+                    subject: "the queue"
+                )
+                .nodes
+                .filter {
+                    $0.names.contains(String(localized: "Hearted"))
+                }
+                .map { table.convert($0.center(in: window), from: nil) }
+            #expect(hearts.count == 1)
+            #expect(hearts.allSatisfy(table.rect(ofRow: 2).contains))
+        }
+    }
+
+    /// The pointer's move from a row to the next draws those two rows again,
+    /// and shows Remove on the row it entered alone.
+    @MainActor
+    @Test(
+        "a hover runs the row left and the row entered",
+        AppHost.foreground
+    )
+    func aHoverRendersTheRowLeftAndTheRowEntered() async throws {
+        let manual = Lane(Array(PreviewData.queueEntries.prefix(3)))
+        try await Self.withLaneTable(manual: manual, calls: Calls()) {
+            table,
+            host,
+            recorder in
+            // A heading and three rows.
+            try Self.hover(row: 1, of: table)
+            try await SnapshotTestSupport.settle(host)
+            let before = try Self.bodies(recorder)
+            let rows = try recorder.viewWork.bodies(of: "MacQueueRow")
+
+            try Self.hover(row: 2, of: table)
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(
+                try recorder.viewWork.bodies(of: "MacQueueRow") == rows + 2
+            )
+            #expect(try Self.bodies(recorder) == before)
+            let removes =
+                try Self.removeButtons(
+                    in: try #require(table.window)
+                )
+                .map { table.convert($0, from: nil) }
+            #expect(removes.count == 1)
+            #expect(removes.allSatisfy(table.rect(ofRow: 2).contains))
+        }
+    }
+
+    /// The read of what's playing from stopped, and Details says why.
+    @MainActor
+    @Test(
+        "Details on a failed read of Playing from opens its causes",
+        AppHost.foreground
+    )
+    func detailsOpensWhyTheReadFailed() async throws {
+        try await Self.withFailedUpcomingRead { _, run in
+            try await run.withKeyFocus {
+                let details = try run.middle(of: "Details")
+                let over = try await run.overBudget(
+                    .showUpcomingFailureDetails
+                ) {
+                    try await run.pressAndRelease(at: details)
+                    try await run.settled("Details to open the alert") {
+                        run.window.attachedSheet != nil
+                    }
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                let alert = try #require(run.window.attachedSheet)
+                let words = try run.alertWords(in: alert)
+                #expect(
+                    words.contains { $0.contains(Self.readFailure) },
+                    "\(words)"
+                )
+                try run.press(
+                    try await run.layerControl(named: "OK", "the alert's OK")
+                )
+                try await run.settled("the alert to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    /// Retry opens the read again, which shows what it reads and takes the
+    /// failure away.
+    @MainActor
+    @Test(
+        "Retry on a failed read of Playing from reads it again",
+        AppHost.foreground
+    )
+    func retryReadsWhatIsPlayingFromAgain() async throws {
+        try await Self.withFailedUpcomingRead { playback, run in
+            let reads = run.calls("subscribeUpcomingCount").count
+            let read = Self.upcomingEntries(4..<6)
+            playback.upcoming = read
+            try await run.withKeyFocus {
+                let retry = try run.middle(of: "Retry")
+                let over = try await run.overBudget(.retryUpcoming) {
+                    try await run.pressAndRelease(at: retry)
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+            #expect(run.calls("subscribeUpcomingCount").count == reads + 1)
+            for entry in read {
+                #expect(try run.lists(entry.track.display.title))
+            }
+            #expect(
+                try !run.lists(
+                    localizedCoreString("ui.queue.upcoming_failed")
+                )
+            )
+        }
+    }
+
+    private static let readFailure = "Test read failure"
+
+    /// An entry of what's playing from for each of the fixture's tracks at
+    /// `tracks`.
+    @MainActor
+    private static func upcomingEntries(_ tracks: Range<Int>)
+        -> [BridgeQueueEntry]
+    {
+        tracks.map {
+            BridgeQueueEntry(
+                entryId: "c\($0)",
+                track: PlaybackInteractionWindow.queueTrack($0)
+            )
+        }
+    }
+
+    /// Opens the queue pane on four tracks of what's playing from, of which
+    /// core read two before its read stopped, and runs `body` with it.
+    @MainActor
+    private static func withFailedUpcomingRead(
+        _ body: (FakePlayback, HarnessWindow) async throws -> Void
+    ) async throws {
+        let upcoming = upcomingEntries(0..<4)
+        try await PlaybackInteractionWindow.open(
+            upcoming: upcoming,
+            pane: .queue
+        ) { playback, run, _ in
+            playback.oweUpcomingRows(Array(upcoming.prefix(2)))
+            playback.failUpcomingRows(
+                BridgeError.Diagnostic(
+                    category: .databaseBusy,
+                    detail: readFailure
+                )
+            )
+            try await run.settled()
+            #expect(
+                try run.lists(
+                    localizedCoreString("ui.queue.upcoming_failed")
+                )
+            )
+            #expect(try run.lists(upcoming[1].track.display.title))
+            #expect(try !run.lists(upcoming[2].track.display.title))
+            try await body(playback, run)
         }
     }
 }

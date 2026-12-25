@@ -77,6 +77,7 @@ final class FakeApp {
         seed: LibrarySessionSeed? = nil,
         playlists: FakePlaylistState? = nil,
         playAnswer: BridgePlaybackValues? = nil,
+        albumTrackIds: [String]? = nil,
         prepare: (FakeApp) -> Void = { _ in },
         _ body: (FakeApp) async throws -> Result
     ) async throws -> Result {
@@ -90,6 +91,7 @@ final class FakeApp {
             people: people,
             playAnswer: playAnswer,
             coverBytes: cover,
+            albumTrackIds: albumTrackIds,
             albumChange: albumChange,
             gallery: gallery,
             history: history,

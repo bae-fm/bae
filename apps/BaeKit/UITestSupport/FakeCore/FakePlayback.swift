@@ -17,6 +17,8 @@
         private let line: OwedAnswers
         /// The tracks the queue plays from, after the one playing.
         public var upcoming: [BridgeQueueEntry] = []
+        /// Why core refuses each reorder, once a test sets it.
+        public var reorderRefusal: (any Error)?
         private let upcomingViews = CallLog<FakeUpcomingView>()
         private let upcomingCounts = CallLog<FakeUpcomingCount>()
         private let casting: FakeCastPlayback
@@ -240,9 +242,7 @@
             entryId: String,
             gap: BridgeQueueGap
         ) async throws -> UInt64? {
-            try await line.write(.reorderEntry, "\(entryId), \(gap)") {
-                0
-            }
+            try await reorder(entryId, gap)
         }
 
         public override func clearUpNext() async throws {
@@ -434,6 +434,12 @@
             if countChanged { oweUpcomingCount(rows.count) }
         }
 
+        /// The next pull of each view of the upcoming tracks answers that its
+        /// read failed with `error`.
+        public func failUpcomingRows(_ error: any Error) {
+            for read in upcomingViews.all { read.owe(failure: error) }
+        }
+
         private func upcomingView(shuffled: Bool) -> FakeUpcomingView {
             let read = FakeUpcomingView(
                 line: line,
@@ -452,6 +458,16 @@
             )
             upcomingCounts.record(read)
             return read
+        }
+
+        /// Answers a reorder, which core refuses once a test sets why.
+        private func reorder(_ entryId: String, _ gap: BridgeQueueGap)
+            async throws -> UInt64
+        {
+            try await line.write(.reorderEntry, "\(entryId), \(gap)") {
+                if let reorderRefusal { throw reorderRefusal }
+                return 0
+            }
         }
 
         private func queuePicked(

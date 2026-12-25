@@ -35,6 +35,10 @@
             values.owe(BridgeUpcomingView(start: 0, rows: rows))
         }
 
+        /// The next pull answers that the read failed with `error`, when the
+        /// test hands it on.
+        func owe(failure error: any Error) { values.owe(failure: error) }
+
         override func setVisible(first: UInt64, last: UInt64) {
             line.record("upcomingView.setVisible", "\(first), \(last)")
         }
