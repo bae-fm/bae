@@ -25,6 +25,12 @@ struct IosAlertWords {
             ?? smallest
     }
 
+    /// The width of the longest of the words between which a line may break,
+    /// at the text size `size`.
+    func longestWordWidth(at size: DynamicTypeSize) -> CGFloat {
+        pieces.reduce(0) { longest, piece in max(longest, piece.width(at: size)) }
+    }
+
     /// The words between which a line may break: at spaces, after a hyphen or
     /// a link's slash, and in Chinese, Japanese and Thai also between the
     /// system's words within a run of characters. A Korean word stays whole,
@@ -64,10 +70,15 @@ struct IosAlertWords {
 
     /// Whether the text is no wider than its line at the text size `size`.
     private func fits(at size: DynamicTypeSize) -> Bool {
+        width(at: size) <= lineWidth
+    }
+
+    /// The width of the text on one line at the text size `size`.
+    private func width(at size: DynamicTypeSize) -> CGFloat {
         let traits = UITraitCollection(
             preferredContentSizeCategory: UIContentSizeCategory(size)
         )
-        let font = role.uiFont(compatibleWith: traits)
-        return (text as NSString).size(withAttributes: [.font: font]).width <= lineWidth
+        let font = role.swiftUIFont(compatibleWith: traits)
+        return (text as NSString).size(withAttributes: [.font: font]).width
     }
 }

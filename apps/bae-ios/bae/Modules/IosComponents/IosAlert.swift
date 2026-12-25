@@ -95,15 +95,16 @@ public struct IosAlert<Content: View>: View {
     }
 
     private var panel: some View {
-        VStack(spacing: 0) {
+        let textSize = textSize
+        return VStack(spacing: 0) {
             // The words take the height that the buttons leave, and scroll
             // when they are taller. Words that fit are asked at one height,
             // their own, which asks them fewer layout questions.
             ViewThatFits(in: .vertical) {
-                words.fixedSize(horizontal: false, vertical: true)
+                words(at: textSize).fixedSize(horizontal: false, vertical: true)
                 // A scroll view that meets the safe area's edge draws on
                 // past it, above the alert, unless clipped.
-                ScrollView { words }
+                ScrollView { words(at: textSize) }
                     .clipped()
             }
             Rectangle()
@@ -140,12 +141,21 @@ public struct IosAlert<Content: View>: View {
         dynamicTypeSize.isAccessibilitySize ? 320 : 270
     }
 
+    private var titleWords: IosAlertWords {
+        IosAlertWords(text: title, role: .heading, lineWidth: width - 2 * ThemeSpace.edge)
+    }
+
+    private var messageWords: IosAlertWords? {
+        message.map { message in
+            IosAlertWords(text: message, role: .detail, lineWidth: width - 2 * ThemeSpace.edge)
+        }
+    }
+
     /// The size the alert draws its text at.
     private var textSize: DynamicTypeSize {
-        let lineWidth = width - 2 * ThemeSpace.edge
-        var words = [IosAlertWords(text: title, role: .heading, lineWidth: lineWidth)]
-        if let message {
-            words.append(IosAlertWords(text: message, role: .detail, lineWidth: lineWidth))
+        var words = [titleWords]
+        if let messageWords {
+            words.append(messageWords)
         }
         words += buttons.map { button in
             IosAlertWords(
@@ -157,15 +167,18 @@ public struct IosAlert<Content: View>: View {
         return IosAlertWords.textSize(keepingWhole: words, upTo: dynamicTypeSize)
     }
 
-    private var words: some View {
+    /// The title, the message and the content, drawn at the text size `size`.
+    private func words(at size: DynamicTypeSize) -> some View {
         VStack(spacing: ThemeSpace.line) {
-            BalancedLines {
+            BalancedLines(longestWordWidth: titleWords.longestWordWidth(at: size)) {
                 Text(verbatim: title)
-                    .themeText(.heading)
+                    .themeText(titleWords.role)
                     .accessibilityAddTraits(.isHeader)
             }
-            if let message {
-                BalancedLines { Text(verbatim: message).themeText(.detail) }
+            if let messageWords {
+                BalancedLines(longestWordWidth: messageWords.longestWordWidth(at: size)) {
+                    Text(verbatim: messageWords.text).themeText(messageWords.role)
+                }
             }
             content
         }

@@ -252,13 +252,13 @@ extension Font.Weight {
             UIFontMetrics(forTextStyle: uiTextStyle).scaledFont(for: largeFont)
         }
 
-        /// `uiFont` at `traits`' text size.
-        public func uiFont(compatibleWith traits: UITraitCollection) -> UIFont {
-            UIFontMetrics(forTextStyle: uiTextStyle)
-                .scaledFont(
-                    for: largeFont,
-                    compatibleWith: traits
-                )
+        /// The font SwiftUI draws the role's text in at `traits`' text size:
+        /// its Dynamic Type style's size there. At some sizes it is larger
+        /// than `uiFont`, which `UIFontMetrics` scales from the default size.
+        public func swiftUIFont(compatibleWith traits: UITraitCollection)
+            -> UIFont
+        {
+            font(ofSize: styleSize(at: traits))
         }
 
         /// The height of one line of the role at the person's text size, as
@@ -279,7 +279,10 @@ extension Font.Weight {
             pixelLength: CGFloat
         ) -> (betweenLines: CGFloat, aroundWords: CGFloat) {
             let metrics = UIFontMetrics(forTextStyle: uiTextStyle)
-            let font = uiFont(compatibleWith: traits)
+            let font = metrics.scaledFont(
+                for: largeFont,
+                compatibleWith: traits
+            )
             let line = metrics.scaledValue(for: iOSLine, compatibleWith: traits)
             let rounded =
                 (font.lineHeight / pixelLength).rounded(.up) * pixelLength
@@ -291,23 +294,31 @@ extension Font.Weight {
 
         /// The role's font at the default (Large) text size.
         private var largeFont: UIFont {
-            let style = uiTextStyle
-            let size =
-                UIFont.preferredFont(
-                    forTextStyle: style,
-                    compatibleWith: UITraitCollection(
-                        preferredContentSizeCategory: .large
-                    )
+            font(
+                ofSize: styleSize(
+                    at: UITraitCollection(preferredContentSizeCategory: .large)
                 )
-                .pointSize
-            let font =
-                monospaced
+            )
+        }
+
+        /// The point size of the role's Dynamic Type style at `traits`' text
+        /// size.
+        private func styleSize(at traits: UITraitCollection) -> CGFloat {
+            UIFont.preferredFont(
+                forTextStyle: uiTextStyle,
+                compatibleWith: traits
+            )
+            .pointSize
+        }
+
+        /// The role's weight and design at `size` points.
+        private func font(ofSize size: CGFloat) -> UIFont {
+            monospaced
                 ? UIFont.monospacedSystemFont(
                     ofSize: size,
                     weight: platformWeight
                 )
                 : UIFont.systemFont(ofSize: size, weight: platformWeight)
-            return font
         }
 
         private var uiTextStyle: UIFont.TextStyle {

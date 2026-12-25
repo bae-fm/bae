@@ -120,6 +120,29 @@ final class IosAlertTests: HostedTestCase {
         XCTAssertEqual(long.height, short.height)
     }
 
+    /// The title's lines are balanced, so they are narrower than the alert
+    /// offers, and still as wide as its longest word.
+    @MainActor
+    func testATitlesLongWordStaysWhole() async throws {
+        try skipWhereNoTextScales()
+
+        let title = "Да спре ли възпроизвеждането на Sonos?"
+        let (screen, _) = try await stackedAlert(
+            title: title,
+            buttons: ["Remove", "OK", "Cancel"],
+            at: .accessibility1
+        )
+
+        let word = UIHostingController(
+            rootView: Text(verbatim: "възпроизвеждането")
+                .themeText(.heading)
+                .dynamicTypeSize(.accessibility1)
+        )
+        .sizeThatFits(in: CGSize(width: 1000, height: 1000))
+        let heading = try await screen.element(.text(title)).frame
+        XCTAssertGreaterThanOrEqual(heading.width, word.width)
+    }
+
     @MainActor
     func testShortWordsKeepTheLargestTextSizeInAWiderAlert() async throws {
         let (screen, textSizes) = try await stackedAlert(
@@ -149,13 +172,14 @@ final class IosAlertTests: HostedTestCase {
     /// content at.
     @MainActor
     private func stackedAlert(
+        title: String = "Remove this library?",
         buttons: [String],
         at size: DynamicTypeSize
     ) async throws -> (HostedScreen, () -> [DynamicTypeSize]) {
         var drawn: [DynamicTypeSize] = []
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
-                "Remove this library?",
+                title,
                 isPresented: .constant(true),
                 buttons: buttons.map { IosAlertButton($0) }
             ) {
@@ -190,12 +214,12 @@ final class IosAlertTests: HostedTestCase {
         XCTAssertEqual(textSize(of: "Cancel", lineWidth: 370), .accessibility5)
     }
 
-    /// The word is wider than the line at the two largest sizes.
+    /// The word is wider than the line at the three largest sizes.
     @MainActor
     func testAWordTooWideShrinksTheTextToTheLargestSizeItFits() throws {
         try skipWhereNoTextScales()
 
-        XCTAssertEqual(textSize(of: "Възпроизвеждане", lineWidth: 320), .accessibility3)
+        XCTAssertEqual(textSize(of: "Възпроизвеждане", lineWidth: 320), .accessibility2)
     }
 
     @MainActor
