@@ -12,7 +12,7 @@ import Testing
 @testable import baeGalleryTestSupport
 @testable import baeTestSupport
 
-/// The Change cover sheet's list of pictures (spec §4.1).
+/// The Change cover sheet's list of pictures (spec §3.7).
 @MainActor
 @Suite("Cover gallery")
 struct CoverGalleryTests {
