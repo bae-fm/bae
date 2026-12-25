@@ -24,6 +24,7 @@ bae_swift_test_library(
         "MacDisclosureTests.swift",
         "MacLightboxKeyTests.swift",
         "MacLightboxTests.swift",
+        "MacPeoplePickerTests.swift",
         "MacPickListTests.swift",
         "MacPortFieldTests.swift",
         "MacRecordLinksTests.swift",

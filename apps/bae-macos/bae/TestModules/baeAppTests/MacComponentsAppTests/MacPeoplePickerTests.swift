@@ -1,0 +1,113 @@
+import AppKit
+import BaeKit
+import BaeKitServices
+import BaeKitStore
+import BaeKitViews
+import FakeCore
+import SwiftUI
+import Testing
+
+@testable import ReleaseEditing
+@testable import ShotsHarness
+@testable import baeAppTestSupport
+@testable import baeTestSupport
+
+/// The artist dropdown's found people (spec §9.2, *Long lists*): a person who
+/// arrives above them leaves them where they were.
+@MainActor
+@Suite("People picker")
+struct MacPeoplePickerTests {
+    private static let size = NSSize(width: 360, height: 480)
+
+    private static func person(_ number: Int) -> BridgeArtistSearchResult {
+        BridgeArtistSearchResult(
+            artist: BridgeExistingPerson(
+                personId: "person-\(number)",
+                name: "Person \(number)",
+                sortName: nil,
+                musicbrainzArtistId: nil,
+                discogsArtistId: nil
+            ),
+            image: nil,
+            matchedOtherName: nil,
+            says: nil
+        )
+    }
+
+    /// The top of the row named `name` in the window, or nil while no row
+    /// has that name.
+    private func top(of name: String, in window: NSWindow) throws -> CGFloat? {
+        try AccessibilityTree.read(of: window, subject: "the picker").nodes
+            .first { $0.controlName == name }
+            .map { $0.center(in: window).y }
+    }
+
+    /// The artist picker over `handle`, with "Person" typed.
+    private func peoplePicker(
+        over handle: FakeAppHandle,
+        clock: ManualClock
+    ) -> some View {
+        let library = Library(
+            handle: handle,
+            unanswered: nil,
+            bugReporter: RecordingBugReporter()
+        )
+        return MacPeoplePicker(
+            field: nil,
+            artistSearch: library.artistSearch,
+            query: "Person",
+            onChange: { _ in },
+            onClose: {}
+        )
+        .environment(\.debounceClock, DebounceClock(clock))
+        .environment(PersonSources(handle: handle, unanswered: nil))
+        .environment(ImageStore(fetchLibraryImageBytes: { _, _ in nil }))
+        .frame(
+            width: Self.size.width,
+            height: Self.size.height,
+            alignment: .top
+        )
+    }
+
+    @Test("a person who arrives above the picker's rows leaves them still")
+    func aPersonWhoArrivesAboveLeavesThePickersRowsStill() async throws {
+        let found = (0..<200).map(Self.person)
+        var people = FakePeopleState()
+        people.artistMatches = ["Person": found]
+        people.catalogPeople = ["Person": .success(.searching)]
+        let line = OwedAnswers()
+        let handle = FakeAppHandle(line: line, people: people)
+        let clock = ManualClock()
+        try await SnapshotTestSupport.withHostedWindow(
+            peoplePicker(over: handle, clock: clock),
+            size: Self.size,
+            fake: line
+        ) { window, host in
+            // The search's pause and the catalogs', whose answer is the
+            // loading row.
+            await clock.untilSleeps(begun: 2)
+            clock.advance(by: .milliseconds(500))
+            try await Wait.untilSettled(window: window, fake: line) {
+                try top(of: "Person 0", in: window) != nil
+            }
+            let scroll = try #require(
+                host.firstDescendant(ofType: NSScrollView.self)
+            )
+            // The library's people arrived above the catalogs' loading row,
+            // and the list still shows the first of them.
+            #expect(scroll.contentView.bounds.origin.y == 0)
+            #expect(try top(of: "Person 199", in: window) == nil)
+            try await scroll.scroll(to: 300, settling: host)
+            try await Wait.untilSettled(window: window, fake: line)
+            let before = try #require(try top(of: "Person 8", in: window))
+            let height = try #require(scroll.documentView).frame.height
+            handle.fakePeople.publishArtistMatches(
+                [Self.person(200)] + found,
+                for: "Person"
+            )
+            try await Wait.untilSettled(window: window, fake: line)
+            #expect(try #require(scroll.documentView).frame.height > height)
+            #expect(try top(of: "Person 8", in: window) == before)
+        }
+    }
+}
