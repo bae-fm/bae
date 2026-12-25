@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "AlbumDragPayloadTests.swift",
         "AlbumGridSelectionTests.swift",
+        "BrowseListSlotReplacementTests.swift",
         "BrowseListSlotSortTests.swift",
         "DesktopSubscriptionsTests.swift",
         "FindOnlineSourceSwitchTests.swift",

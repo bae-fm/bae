@@ -57,6 +57,7 @@ private final class ProbeList: @unchecked Sendable {
     private var open: [View] = []
     private let counts = Feed<LibraryListCount>()
     private var countHeld = false
+    private var viewsHeld = false
 
     init(_ ids: [String]) {
         albums = ids.map { makeBridgeAlbum(id: $0) }
@@ -67,6 +68,15 @@ private final class ProbeList: @unchecked Sendable {
     /// Answer no count until `releaseCount`: the view answers while the list
     /// still waits for the count.
     func holdCount() { lock.withLock { countHeld = true } }
+
+    /// Answer no view until `releaseViews`.
+    func holdViews() { lock.withLock { viewsHeld = true } }
+
+    /// Answer the views that wait.
+    func releaseViews() {
+        lock.withLock { viewsHeld = false }
+        for view in views where !view.stopped { place(view) }
+    }
 
     /// Fail the count read with `error`.
     func failCount(_ error: any Error) { counts.fail(error) }
@@ -110,7 +120,7 @@ private final class ProbeList: @unchecked Sendable {
 
     /// Place `view`'s window around the rows on screen, as core does.
     private func place(_ view: View) {
-        lock.withLock {
+        let held = lock.withLock {
             let shown = view.shown
             let window = FixedWindow(
                 first: shown.lowerBound,
@@ -119,8 +129,9 @@ private final class ProbeList: @unchecked Sendable {
             let start = min(window.start, albums.count)
             view.from = start == 0 ? nil : albums[start].id
             view.limit = window.limit
+            return viewsHeld
         }
-        deliver(to: view)
+        if !held { deliver(to: view) }
     }
 
     /// The window's rows as they stand: from the row at its first row's id.
@@ -594,6 +605,96 @@ extension PaginatedListTests {
         probe.releaseCount()
         await command.value
         #expect(unanswered.commandsRunning == 0)
+        list.cancel()
+    }
+}
+
+/// A load of a list that replaces one the person still sees.
+extension PaginatedListTests {
+    @MainActor
+    @Test(
+        "a replacement load whose view fails before it answers reports the failure and returns once the view answers"
+    )
+    func replacementOutlastsAViewFailure() async throws {
+        let probe = ProbeList(ids(0...9))
+        probe.holdViews()
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        let loading = Task {
+            await list.loadReplacement()
+            return (failed: list.readFailed, first: list.idAt(0))
+        }
+        try await Wait.until { list.count != nil }
+
+        probe.failViews(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { !failures.reportedFailures().isEmpty }
+        #expect(list.initialLoadError == nil)
+
+        probe.releaseViews()
+        let returned = await loading.value
+        #expect(!returned.failed)
+        #expect(returned.first == "a0000")
+        list.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "a replacement load whose count fails before it answers reports the failure and returns once the count answers"
+    )
+    func replacementOutlastsACountFailure() async throws {
+        let probe = ProbeList(ids(0...9))
+        probe.holdCount()
+        let failures = FailureRecorder()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { failures.record($0) }
+        )
+        let loading = Task {
+            await list.loadReplacement()
+            return (failed: list.readFailed, rows: list.count?.rows)
+        }
+        try await Wait.until { list.row(at: 0) != nil }
+
+        probe.failCount(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { !failures.reportedFailures().isEmpty }
+        #expect(list.initialLoadError == nil)
+
+        probe.releaseCount()
+        let returned = await loading.value
+        #expect(!returned.failed)
+        #expect(returned.rows == 10)
+        list.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "cancel ends a replacement load, and the next initial load's failure is the list's first"
+    )
+    func initialLoadAfterAReplacementFailsTheList() async throws {
+        let probe = ProbeList(ids(0...9))
+        probe.holdViews()
+        let list = PaginatedList(
+            queries: probe.queries,
+            onError: { Issue.record("List failed: \($0)") }
+        )
+        let loading = Task { await list.loadReplacement() }
+        // The count answers, after the list opened its view.
+        try await Wait.until { list.count != nil }
+        list.cancel()
+        await loading.value
+
+        list.startInitialLoad()
+        probe.failViews(
+            BridgeError.Diagnostic(category: .database, detail: "locked")
+        )
+        try await Wait.until { list.initialLoadError != nil }
         list.cancel()
     }
 }

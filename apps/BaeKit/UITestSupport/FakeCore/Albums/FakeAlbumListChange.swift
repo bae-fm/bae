@@ -36,7 +36,7 @@
                 preconditionFailure("The test supplied no list change.")
             }
             listChange.deleted.change { $0.insert(albumId) }
-            oweListReads(listChange)
+            rerunListReads()
         }
 
         /// A write left the grid with `rows` and, grouped by artist,
@@ -55,7 +55,7 @@
                     sections: sections
                 )
             }
-            oweListReads(listChange)
+            rerunListReads()
             for read in listChange.sectionReads.all {
                 read.owe(Result { try groupedSections })
             }
@@ -71,7 +71,13 @@
             }
         }
 
-        private func oweListReads(_ listChange: FakeAlbumListChange) {
+        /// Every open list, count and place read runs again and owes its
+        /// answer, as a live query does after a write: a read that failed
+        /// answers.
+        public func rerunListReads() {
+            guard let listChange else {
+                preconditionFailure("The test supplied no list change.")
+            }
             for (list, read) in listChange.listReads.all {
                 read.owe(Result { try rows(for: list) })
             }

@@ -1141,7 +1141,11 @@ stands on screen. Grouped by artist, the grid keeps that album's card in the
 same artist's group, or else its first card. When the open album's detail is on
 top, the grid keeps the detail where it stands. The grid keeps drawing the old
 order until it can draw the new one this way with the rows on screen read, and
-then draws the new order in one frame.
+then draws the new order in one frame. Wherever the grid stands, when a read of
+the new order fails, the grid keeps drawing the old order and the window's
+alert shows the failure. The grid draws the new order once its reads answer.
+When core refuses the new order's request, the grid keeps drawing the
+old order until the person picks an order again.
 When the new order doesn't hold the album on top, the grid stays at
 the same scroll offset. When core can't place the album on top in the new order,
 the grid shows the failure and keeps that album's place in the list. When albums
@@ -1236,13 +1240,16 @@ that the detail moves together with its rows, and an album that the person opens
 in that time shows its detail with the new rows. Whether or not an album is open,
 the desktop grids keep drawing the rows they have while the rows and the artists'
 groups come from different states of the library, so that each card stays under
-its own artist. With no album open, the flat grid doesn't wait for its count,
-which moves no card there. While a read of the list has failed and hasn't
-answered since, the grid doesn't wait: the grid draws the window's new rows under
+its own artist. With no album open, a change of the library in the order the
+flat grid draws doesn't wait for the grid's count, which moves no card there.
+While a read of the drawn order's list has failed and hasn't answered since, a
+change in that order doesn't wait: the grid draws the window's new rows under
 the groups it has, and shows no detail that it would otherwise wait to place.
 Each card then still belongs to the artist whose group the window says its row is
 in, and an open detail stays with its card, so an album that two artists share
-keeps both of its cards. When core's read of the open album's place fails, the
+keeps both of its cards. Before the Mac grid draws another order, it waits for
+that order's rows, count and artists' groups, also after one of those reads
+failed. When core's read of the open album's place fails, the
 Mac grid shows the failure, and shows no detail for that album until the read
 answers. A write that moves the entry, such as a new title under a title sort,
 keeps the detail with it. Revealing an album opens it
@@ -9509,7 +9516,13 @@ moves rows and adds or removes others shows in one step. A list shows a
 placeholder at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was.
 When another order, a reopen or a jump changes the list, the list keeps drawing
-the rows it has until the new rows arrive, so the screen never empties. A list
+the rows it has until the new rows arrive, so the screen never empties. When a
+read of another order's rows or count fails, the album grid, the artist list
+and the composer list on a Mac, on Windows and on Linux keep the old order's
+rows, and the window's alert shows the failure. On the iPhone the list shows
+the failure in its place. On a Mac these three lists change to another order
+once the new order's rows and count have answered, and for the grid grouped by
+artist its artists' headings too. A list
 that replaces another opens with the screen size of the one it replaces, so the
 swap happens once the new rows fill the screen and no frame shows placeholder
 rows. §2.1 (*How the album grid moves*) states how the album grid on macOS
@@ -11469,7 +11482,9 @@ saving settings, recorded storage, uploads, downloads, watched folders, imports,
 exports or Subsonic server status fails, the window that opened the library also
 shows the error in its alert. The window does the same when the album list, the
 artists list or the composers list fails to read after its first answer, and
-GPUI's window does so when History's plays fail to read after they show. The
+GPUI's window does so when History's plays fail to read after they show. A
+failed read of another order, while the list shows an order, is a later
+failure, which the window's alert shows. The
 album grid and those two lists show a failed first read in their own place, with
 no alert: *Could not read your library*, with *Details* for the causes and
 *Retry* when the same read can get past the failure. On macOS, Windows and Linux the window also shows in

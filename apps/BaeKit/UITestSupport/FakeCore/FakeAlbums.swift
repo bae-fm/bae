@@ -418,6 +418,9 @@
         /// What a read of an album's place fails with, when a test sets it:
         /// reads that open from then on fail.
         public let placeFailure = Recorded<BridgeError?>(nil)
+        /// What a read of a list's count fails with, when a test sets it:
+        /// reads that open from then on fail.
+        public let countFailure = Recorded<BridgeError?>(nil)
         private enum Change {
             case rating(BridgeAlbumRating)
             case trackRating(BridgeTrackRating)
@@ -529,7 +532,10 @@
             let read = FakeAlbumsListCount(
                 line: line,
                 arguments: .of("\(list)"),
-                result: Result { try count(for: list) }
+                result: Result {
+                    if let failure = countFailure.value { throw failure }
+                    return try count(for: list)
+                }
             )
             listChange?.countReads.record((list, read))
             return read

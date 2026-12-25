@@ -11,8 +11,10 @@ private let logger = Logger.bae("BrowseListSlot")
 /// when asked, and stops reading when the slot replaces it.
 @MainActor
 public protocol WarmList: AnyObject {
+    var initialLoadError: DisplayError? { get }
     func replace(_ old: Self?)
     func loadInitial() async
+    func loadReplacement() async
     func cancel()
 }
 
@@ -37,9 +39,12 @@ public final class BrowseListSlot<
         public let sortCriteria: [Criterion]
     }
 
-    /// The list the slot shows, once its first rows have arrived. Its
-    /// criteria differ from `sortCriteria` until the list the new criteria
-    /// make replaces it.
+    /// The list the slot shows. The first list shows once its first rows have
+    /// arrived or its first read has failed, and so does a list that follows
+    /// one whose first read failed. A list that replaces one with no such
+    /// failure shows once its rows, count and headings have answered with no
+    /// read failed. Its criteria differ from `sortCriteria` until the list the
+    /// new criteria make replaces it.
     public private(set) var shown: Shown?
     /// The sort criteria the person chose, which the next list reads.
     public private(set) var sortCriteria: [Criterion]
@@ -184,7 +189,12 @@ public final class BrowseListSlot<
         let criteria = sortCriteria
         let newList = makeList(criteria)
         newList.replace(list)
-        await newList.loadInitial()
+        if let list, list.initialLoadError == nil {
+            await newList.loadReplacement()
+        }
+        else {
+            await newList.loadInitial()
+        }
         guard !Task.isCancelled else {
             newList.cancel()
             return

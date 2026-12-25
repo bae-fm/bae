@@ -82,7 +82,8 @@ enum GridLibraryFixture {
         albumRange: [String]? = nil,
         orderedReleaseIds: [String]? = nil,
         albumTrackIds: [String]? = nil,
-        playAnswer: BridgePlaybackValues? = nil
+        playAnswer: BridgePlaybackValues? = nil,
+        browseFailure: (@Sendable (BridgeAlbumsList) -> BridgeError?)? = nil
     ) throws -> FakeAppHandle {
         let rows = albums.map(\.appearance)
         let (grouped, sections) = artistGroups(rows)
@@ -120,6 +121,7 @@ enum GridLibraryFixture {
                 composers: people.composers
             ),
             albumSections: sections,
+            browseFailure: browseFailure,
             people: people,
             playAnswer: playAnswer,
             coversById: try covers.get(),

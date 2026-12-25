@@ -68,7 +68,8 @@ where Row.ID: Sendable {
     /// failed before both delivered. The grid that shows the list shows an
     /// error and Retry instead of the empty-library placeholder: a failed
     /// first read is not an empty library. A later failure keeps what is on
-    /// screen and goes to `onError`.
+    /// screen and goes to `onError`, and so does each failure of a list that
+    /// `loadReplacement` opened.
     public private(set) var initialLoadError: DisplayError?
 
     /// This list's `LoadEpoch`. A row puts it in its `RowLoadID` for
@@ -131,6 +132,10 @@ where Row.ID: Sendable {
     /// The tasks waiting for every read of the list to answer.
     @ObservationIgnored
     private let answersWaiting = Waiting()
+    /// The tasks waiting for every read of the list to answer with none
+    /// failed.
+    @ObservationIgnored
+    private let replacementWaiting = Waiting()
     /// Whether the headings opened last have answered, with headings or a
     /// failure; true for a list without headings.
     @ObservationIgnored
@@ -140,12 +145,10 @@ where Row.ID: Sendable {
     private var firstAnswered = false
     @ObservationIgnored
     private var cancelled = false
-    /// Whether the first rows and the count have both delivered since
-    /// `loadInitial` last opened the list. Until they have, a failed read is
-    /// the first read's failure; after, the list keeps its rows, also through
-    /// a `reopen`, and sends the failure to `onError`.
+    /// What the list's first read is for, which says where a failed read
+    /// goes.
     @ObservationIgnored
-    private var firstReadAnswered = false
+    private var firstRead = FirstRead.shown
 
     /// How many rows the screen fits; nil until the screen measures itself
     /// with `fit`. The list opens its view with that many rows on screen,
@@ -480,8 +483,23 @@ extension PaginatedList {
     /// Start the count and row reads, including on Retry. The owner stops
     /// both with `cancel()` when the list leaves the screen.
     public func startInitialLoad() {
+        start(.shown)
+    }
+
+    /// `loadInitial` for a list that replaces one the person still sees: wait
+    /// until the rows, the count and any headings have answered, with no read
+    /// failed and unanswered since. A read that fails before then goes to
+    /// `onError` and sets no `initialLoadError`. A cancelled task or
+    /// `cancel()` ends the wait.
+    public func loadReplacement() async {
+        guard !Task.isCancelled else { return }
+        start(.replacement)
+        await replacementWaiting.wait(unless: canReplace)
+    }
+
+    private func start(_ read: FirstRead) {
         cancelled = false
-        firstReadAnswered = false
+        firstRead = read
         opening = 0
         openReads(at: visible)
     }
@@ -532,13 +550,16 @@ extension PaginatedList {
     /// The view or the count delivered: resume every task whose row is now
     /// there or past the list's end.
     private func settled() {
-        firstReadAnswered = firstReadAnswered || (firstAnswered && count != nil)
+        if firstAnswered && count != nil { firstRead = .answered }
         rowWaiting.release(where: isSatisfied)
         if firstAnswered || initialLoadError != nil {
             firstAnswerWaiting.releaseAll()
         }
         if hasAnswered {
             answersWaiting.releaseAll()
+        }
+        if canReplace {
+            replacementWaiting.releaseAll()
         }
     }
 
@@ -549,10 +570,17 @@ extension PaginatedList {
             || (firstAnswered && count != nil && sectionsAnswered)
     }
 
+    /// Whether every read of the list has answered and none has a failure
+    /// outstanding, so the list can take the place of another.
+    private var canReplace: Bool {
+        hasAnswered && readError == nil
+    }
+
     private func resolveAllWaiters() {
         rowWaiting.releaseAll()
         firstAnswerWaiting.releaseAll()
         answersWaiting.releaseAll()
+        replacementWaiting.releaseAll()
     }
 
     // MARK: - Failures
@@ -560,13 +588,14 @@ extension PaginatedList {
     private func failed(_ read: ListRead, _ error: any Error) {
         guard let failure = DisplayError(error) else { return }
         failures.fail(error, in: read)
-        if !firstReadAnswered {
+        switch firstRead {
+        case .shown:
             initialLoadError = failure
             rowWaiting.releaseAll()
             settled()
-            return
+        case .replacement, .answered:
+            onError(error)
         }
-        onError(error)
     }
 
     private func forgetFailedReads() {
@@ -670,6 +699,19 @@ extension PaginatedList {
                 (position: delivered.start + $0, id: $1.id)
             }
     }
+}
+
+/// What a list's first read is for, until its first rows and count have both
+/// delivered.
+private enum FirstRead {
+    /// The screen shows the list: a failed read is `initialLoadError`.
+    case shown
+    /// The list replaces one the person still sees: a failed read goes to
+    /// `onError`.
+    case replacement
+    /// Both have delivered: the list keeps its rows, also through a `reopen`,
+    /// and a failed read goes to `onError`.
+    case answered
 }
 
 /// One of the list's live reads, in the order their failures show.

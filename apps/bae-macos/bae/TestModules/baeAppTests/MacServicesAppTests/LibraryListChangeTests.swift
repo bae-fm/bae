@@ -1,9 +1,11 @@
 import BaeKit
+import BaeKitStore
 import FakeCore
 import Foundation
 import MacServices
 import Testing
 
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -87,78 +89,6 @@ struct LibraryListChangeTests {
             )
             #expect(change.passes.map(\.offset).allSatisfy { $0 == 0 })
         }
-    }
-
-    @Test("Grouping when core can't place the card on top says why")
-    func groupingWhenThePlaceReadFails() async throws {
-        try await GridWindow.openFake(.landscape, hosting: .library) { run in
-            // Few enough rows that the card on top has the same position in
-            // the grouped list: the first artist's albums start both.
-            try await run.scroll(by: 400)
-            let anchor = try #require(run.recording.passes().last).anchor
-            let top = try #require(
-                run.recording.albumIds()
-                    .first { "album \($0.value)" == anchor }
-            )
-            let albums = try #require(run.handle.albumArea)
-            let failure = BridgeError.Diagnostic(
-                category: .database,
-                detail: "Core could not read the album's place."
-            )
-            albums.placeFailure.change { $0 = failure }
-            // The app's alert shows in the window that is the main one.
-            run.window.identifier = ErrorAlertWindow.main.identifier
-            let made = run.handle.line.calls.all.count
-            // The alert takes the Mac's key focus.
-            try await run.withKeyFocus {
-                try await Self.expectTheCardToStayThroughGrouping(
-                    top.key,
-                    in: run
-                )
-                try await run.settled("the alert to show") {
-                    run.questionPanel != nil
-                }
-                // The grid asked core to place the card in the grouped list,
-                // and shows the person why it couldn't.
-                #expect(
-                    run.handle.line.calls.all.dropFirst(made)
-                        .contains {
-                            $0.name == "subscribeAlbumPlace"
-                                && $0.arguments.contains("\(top.value), true,")
-                        }
-                )
-                let shown = try #require(run.target.uiStore.error(in: .main))
-                #expect(shown.error == DisplayError(failure))
-                let alert = try #require(run.questionPanel)
-                HostedInput.press(try run.button("OK", of: alert))
-                try await run.settled("the alert to close") {
-                    run.questionPanel == nil
-                }
-            }
-        }
-    }
-
-    /// Turns on Group by artist and checks that the card titled `title`
-    /// keeps its height on screen on every pass.
-    private static func expectTheCardToStayThroughGrouping(
-        _ title: String,
-        in run: GridWindow
-    ) async throws {
-        let before = try #require(run.recording.passes().last)
-        let change = try await run.change(
-            // Headings make the grouped content taller.
-            until: { [content = before.content] pass in
-                abs(pass.content - content) > 1
-            },
-            perform: { try run.press("Group by artist", as: .checkBox) }
-        )
-        let height = try run.slot(of: title, in: before).minY
-        let moved = try change.passes
-            .filter {
-                abs(try run.slot(of: title, in: $0).minY - height) >= 0.5
-            }
-            .map(\.offset)
-        #expect(moved.isEmpty, "moved at offsets \(moved)")
     }
 
     private func prepared(
@@ -275,5 +205,178 @@ struct LibraryListChangeTests {
             }
         }
         return found.map { "\(step) \($0)" }
+    }
+}
+
+/// What the grid does when a read of the list it changes to fails.
+extension LibraryListChangeTests {
+    @Test("Grouping when core can't place the card on top says why")
+    func groupingWhenThePlaceReadFails() async throws {
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            // Few enough rows that the card on top has the same position in
+            // the grouped list: the first artist's albums start both.
+            try await run.scroll(by: 400)
+            let anchor = try #require(run.recording.passes().last).anchor
+            let top = try #require(
+                run.recording.albumIds()
+                    .first { "album \($0.value)" == anchor }
+            )
+            let albums = try #require(run.handle.albumArea)
+            let failure = BridgeError.Diagnostic(
+                category: .database,
+                detail: "Core could not read the album's place."
+            )
+            albums.placeFailure.change { $0 = failure }
+            // The app's alert shows in the window that is the main one.
+            run.window.identifier = ErrorAlertWindow.main.identifier
+            let made = run.handle.line.calls.all.count
+            // The alert takes the Mac's key focus.
+            try await run.withKeyFocus {
+                try await Self.expectTheCardToStayThroughGrouping(
+                    top.key,
+                    in: run
+                )
+                try await run.settled("the alert to show") {
+                    run.questionPanel != nil
+                }
+                // The grid asked core to place the card in the grouped list,
+                // and shows the person why it couldn't.
+                #expect(
+                    run.handle.line.calls.all.dropFirst(made)
+                        .contains {
+                            $0.name == "subscribeAlbumPlace"
+                                && $0.arguments.contains("\(top.value), true,")
+                        }
+                )
+                let shown = try #require(run.target.uiStore.error(in: .main))
+                #expect(shown.error == DisplayError(failure))
+                let alert = try #require(run.questionPanel)
+                HostedInput.press(try run.button("OK", of: alert))
+                try await run.settled("the alert to close") {
+                    run.questionPanel == nil
+                }
+            }
+        }
+    }
+
+    @Test("Sorting keeps the old order while the new order's rows fail")
+    func sortingWhileTheRowsReadFails() async throws {
+        let failure = Recorded<BridgeError?>(nil)
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                change: .list,
+                browseFailure: { _ in failure.value }
+            )
+        ) { run in
+            try await resortWhileAReadFails(run, failure: failure) {
+                try run.press("Descending")
+            }
+        }
+    }
+
+    @Test("Sorting keeps the old order while the new order's count fails")
+    func sortingWhileTheCountReadFails() async throws {
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: try GridLibraryFixture.handle(
+                albums: GridLibraryFixture.albums,
+                change: .list
+            )
+        ) { run in
+            let albums = try #require(run.handle.albumArea)
+            try await resortWhileAReadFails(
+                run,
+                failure: albums.countFailure
+            ) {
+                let line = run.handle.line
+                let made = line.calls.all.count
+                try run.press("Descending")
+                try await Wait.until("the new order's reads to wait") {
+                    line.calls.all.dropFirst(made)
+                        .contains { $0.name == "subscribeListView" }
+                        && line.owedBeforePull == 0
+                }
+                // The rows answer before the count, so the count fails for a
+                // list that has rows.
+                try await run.handOn(read: "AlbumsListViewSubscription")
+            }
+        }
+    }
+
+    /// With a detail open in the middle of the list, sets `failure` and picks
+    /// the other direction with `pick`. The grid keeps drawing the old order
+    /// and the window's alert shows why. Then the failed read answers, and the
+    /// grid draws the new order with the detail where it stood.
+    private func resortWhileAReadFails(
+        _ run: GridWindow,
+        failure: Recorded<BridgeError?>,
+        pick: () async throws -> Void
+    ) async throws {
+        try await prepared(run, at: .middle, open: true)
+        let albums = try #require(run.handle.albumArea)
+        let opened = try #require(run.target.uiStore.selectedAlbumId)
+        let before = try #require(run.recording.passes().last)
+        let top = GridMotionChecks.topRow(before)
+        let busy = BridgeError.Diagnostic(
+            category: .databaseBusy,
+            detail: "The library file is busy."
+        )
+        // The app's alert shows in the window that is the main one.
+        run.window.identifier = ErrorAlertWindow.main.identifier
+        failure.change { $0 = busy }
+        // The alert takes the Mac's key focus.
+        try await run.withKeyFocus {
+            try await pick()
+            try await run.settled("the alert to show") {
+                run.questionPanel != nil
+            }
+            let shown = try #require(run.target.uiStore.error(in: .main))
+            #expect(shown.error == DisplayError(busy))
+            #expect(try !run.lists("Could not read your library"))
+            #expect(run.showsDetail(of: opened))
+            let kept = try #require(run.recording.passes().last)
+            #expect(kept.offset == before.offset)
+            #expect(GridMotionChecks.topRow(kept) == top)
+            let alert = try #require(run.questionPanel)
+            HostedInput.press(try run.button("OK", of: alert))
+            try await run.settled("the alert to close") {
+                run.questionPanel == nil
+            }
+        }
+        failure.change { $0 = nil }
+        let change = try await run.change(
+            until: { GridMotionChecks.topRow($0) != top },
+            perform: { albums.rerunListReads() }
+        )
+        let found = Self.problems("sort", change, before: before)
+        #expect(found.isEmpty, "\(found.prefix(8).joined(separator: " / "))")
+        #expect(run.showsDetail(of: opened))
+    }
+
+    /// Turns on Group by artist and checks that the card titled `title`
+    /// keeps its height on screen on every pass.
+    private static func expectTheCardToStayThroughGrouping(
+        _ title: String,
+        in run: GridWindow
+    ) async throws {
+        let before = try #require(run.recording.passes().last)
+        let change = try await run.change(
+            // Headings make the grouped content taller.
+            until: { [content = before.content] pass in
+                abs(pass.content - content) > 1
+            },
+            perform: { try run.press("Group by artist", as: .checkBox) }
+        )
+        let height = try run.slot(of: title, in: before).minY
+        let moved = try change.passes
+            .filter {
+                abs(try run.slot(of: title, in: $0).minY - height) >= 0.5
+            }
+            .map(\.offset)
+        #expect(moved.isEmpty, "moved at offsets \(moved)")
     }
 }
