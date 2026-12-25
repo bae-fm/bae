@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeAlbumGridRect, BridgeAlbumGridSpring,
 };
 use bae_gpui_components::spring_config;
-use gpui::{Bounds, Pixels, SpringState};
+use gpui::{px, Bounds, Pixels, SpringState};
 
 use crate::grid_fixture::GridFixture;
 
