@@ -189,7 +189,8 @@
     }
     var spinner = Spinner('bae-m', 16);
     function Menu(props) {
-      return h('div', { className: 'bae-m-menu', role: 'menu' }, props.children);
+      // The Windows and Linux app draws its menus inside its window, so a menu there is at most as tall as the window leaves it. macOS draws a menu in a panel of its own.
+      return h('div', { className: 'bae-m-menu', role: 'menu' }, P === GPUI ? h('div', { className: 'bae-g-menu-lines' }, props.children) : props.children);
     }
     // `divider`: a line between groups of items, as NSMenu's separator item. `off`: an item that can't be chosen now, greyed, as NSMenu disables one.
     // One line of a MacMenu: an item (checked, highlighted, off), a `heading` over a group of items, a `divider`, or a `submenu`, whose › opens more items and which may carry an `accessory` before the ›: `problem` (a red ! in a circle, for a folder whose scan failed or that bae is not watching), `scanning` (a spinner) or `network` (SF Symbols' network), with `help` as its hover text. `shortcut`: the keys that do the same as picking the item, at the line's end, as a menu bar's menu shows them.

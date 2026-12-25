@@ -4,4 +4,6 @@
 
 macOS draws this control; the Windows and Linux app draws the same picture of it itself.
 
+The app draws a menu inside its window. A menu taller than the window stays `space-inline` from the window's top and bottom and scrolls its lines, so it can show part of a line at its foot.
+
 **In the code:** Windows and Linux: `apps/bae-gpui/bae-kit-views/src/menu_view.rs`.

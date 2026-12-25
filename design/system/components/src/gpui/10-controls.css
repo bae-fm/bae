@@ -55,6 +55,8 @@
 .bae-g.bae-m-popupbutton-native { background: var(--control); color: var(--text-primary); }
 /* The pop-up positions the checked item over the control by counting control-height rows. */
 .bae-g.bae-m-menu-item { box-sizing: border-box; min-height: var(--size-control); }
+/* A menu taller than the window stays --space-inline from the window's top and bottom and shows the lines that fit between its paddings. The app scrolls the rest. */
+.bae-g-menu-lines { max-height: calc(100vh - 2 * var(--space-inline) - 2 * var(--space-compact)); overflow: hidden; }
 .bae-g.bae-m-modalhead, .bae-g.bae-m-popover { text-align: start; }
 .bae-g.bae-m-popover { font-family: var(--font-sans); }
 .bae-g-menubar { display: flex; flex: none; align-items: center; height: calc(var(--size-control) + 2 * var(--space-inline)); padding: 0 var(--space-inline); color: var(--text-primary); font: var(--type-body-weight) var(--type-body-size)/var(--type-body-line-height) var(--font-sans); }
