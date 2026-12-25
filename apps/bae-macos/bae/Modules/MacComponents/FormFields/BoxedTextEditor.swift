@@ -16,12 +16,6 @@ public struct BoxedTextEditor: NSViewRepresentable {
         case secret
     }
 
-    /// The insets of a body line in a frame as tall as the line: the cell
-    /// draws that line a point below where `Text` draws it in the same frame
-    /// (`InsetCell.inset`), so the cell's frame starts a point above the
-    /// field's.
-    public static let bodyLineInsets = NSSize(width: 0, height: -1)
-
     @Binding
     var text: String
     var kind: Kind

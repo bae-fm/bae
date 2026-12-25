@@ -68,8 +68,7 @@ public struct MacSearchField: View, @MainActor Equatable {
             // field to assistive technology.
             BoxedTextEditor(
                 text: edits.binding,
-                textColor: NSColor(textColor),
-                insets: BoxedTextEditor.bodyLineInsets
+                textColor: NSColor(textColor)
             )
             .onFieldEscape(onEscape)
             .focused(focused)

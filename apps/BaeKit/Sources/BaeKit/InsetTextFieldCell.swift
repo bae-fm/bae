@@ -33,18 +33,19 @@
         /// rounded to a whole point: a shift of 0.09 points moved the title's
         /// ink by half a point, which the board does not have.
         ///
-        /// With no vertical inset, a frame taller than the line is a box of one
-        /// line, and the line sits in its middle. The cell draws its line a point
-        /// below where `Text` draws it in the same frame, so the cell's frame
-        /// starts a point above the middle.
+        /// With no vertical inset, a frame as tall as the line is the frame of
+        /// that `Text`, and the cell draws in it as it is. A taller frame is a
+        /// box of one line, and the line sits in its middle. The cell draws its
+        /// line a point below where `Text` draws it in the same frame, so the
+        /// cell's frame starts a point above the middle.
         public func inset(_ rect: NSRect, in view: NSView) -> NSRect {
             var inset = rect.insetBy(dx: insets.width, dy: insets.height)
             if let font {
                 let line = font.ascender - font.descender + font.leading
                 var down = (line.rounded(.up) - line).rounded()
                 let spare = inset.height - line.rounded(.up)
-                if insets.height == 0, spare > 0 {
-                    down += spare / 2 - 1
+                if insets.height == 0, spare >= 0 {
+                    down = spare > 0 ? down + spare / 2 - 1 : 0
                     inset.size.height -= spare
                 }
                 inset.origin.y += view.isFlipped ? down : -down

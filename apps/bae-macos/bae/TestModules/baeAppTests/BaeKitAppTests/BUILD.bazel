@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AccentTextSelectionTests.swift",
         "AppearanceRenderingTests.swift",
         "HostedWindowReleaseTests.swift",
+        "InsetTextFieldCellTests.swift",
         "LogoMotionTests.swift",
         "LogoTests.swift",
         "MacAlertAccessibilityTests.swift",

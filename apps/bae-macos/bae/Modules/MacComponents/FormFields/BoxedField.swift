@@ -53,7 +53,6 @@ public struct BoxedField<Focus: Hashable>: View {
             text: text.binding,
             kind: secret ? .secret : .plain(),
             placeholder: placeholder.map { String(localized: $0) },
-            insets: BoxedTextEditor.bodyLineInsets,
             contentType: contentType
         )
     }
