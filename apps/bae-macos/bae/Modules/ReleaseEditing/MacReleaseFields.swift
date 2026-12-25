@@ -72,6 +72,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                         media: values.pressing.facts.media,
                         isEmpty: values.pressing.mediaIsEmpty,
                         offered: pressingOffers.media,
+                        changeTasks: writer.changeTasks,
                         write: writer.setPressingFact
                     )
                     .valueCell()
@@ -81,6 +82,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     rowLabel(String(localized: "Country"))
                     ReleaseAreaPicker(
                         area: values.pressing.facts.area,
+                        changeTasks: writer.changeTasks,
                         write: writer.setPressingFact
                     )
                     .accessibilityLabel(String(localized: "Country"))
@@ -91,6 +93,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     rowLabel(String(localized: "Status"))
                     OptionalFactPicker.status(
                         values.pressing.facts.status,
+                        changeTasks: writer.changeTasks,
                         write: writer.setPressingFact
                     )
                     .accessibilityLabel(String(localized: "Status"))
@@ -100,6 +103,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                     rowLabel(String(localized: "Packaging"))
                     OptionalFactPicker.packaging(
                         values.pressing.facts.packaging,
+                        changeTasks: writer.changeTasks,
                         write: writer.setPressingFact
                     )
                     .accessibilityLabel(String(localized: "Packaging"))
@@ -111,6 +115,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
                         details: values.pressing.facts.discogsDetails,
                         isEmpty: values.pressing.discogsDetailsAreEmpty,
                         offered: pressingOffers.discogsDetails,
+                        changeTasks: writer.changeTasks,
                         write: writer.setPressingFact
                     )
                     .valueCell()
@@ -151,6 +156,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
             placeholderRole: .emptyMark,
             editingCommands: editingCommands,
             removal: removal,
+            changeTasks: writer.changeTasks,
             onCommit: onCommit
         )
         .valueCell()
@@ -246,12 +252,12 @@ extension MacReleaseFields {
         _ id: String,
         _ remove: @escaping @MainActor () async -> CommitAnswer
     ) {
-        UnansweredCommand.task(counting: commandCount) {
+        writer.changeTasks.start(counting: commandCount) {
             removals.send(id)
             // Tasks whose closures name the main actor, as those of
             // `UnansweredCommand.task` do, start in the order they are made, so
             // the removal's starts after that of the field's write, made above.
-            UnansweredCommand.task(counting: commandCount) {
+            writer.changeTasks.start(counting: commandCount) {
                 _ = await remove()
             }
         }
@@ -268,7 +274,7 @@ extension MacReleaseFields {
 
     private var addLabel: some View {
         Button {
-            UnansweredCommand.task(counting: commandCount) {
+            writer.changeTasks.start(counting: commandCount) {
                 await sendLabel(.add)
             }
         } label: {
@@ -333,7 +339,7 @@ extension MacReleaseFields {
 
     private var addBarcode: some View {
         Button {
-            UnansweredCommand.task(counting: commandCount) {
+            writer.changeTasks.start(counting: commandCount) {
                 await sendBarcode(.add)
             }
         } label: {

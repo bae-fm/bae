@@ -119,5 +119,6 @@ func inertMappingActions() -> ImportMappingActions {
         preview: { _ in },
         stopPreview: {},
         editTrack: { _, _ in .stored },
+        changeTasks: .uncounted
     )
 }

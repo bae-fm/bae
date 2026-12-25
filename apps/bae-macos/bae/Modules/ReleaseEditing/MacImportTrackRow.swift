@@ -31,7 +31,8 @@ struct MacImportTrackRow: View {
                 position: row.position,
                 artistSearch: artistSearch,
                 artistEditable: row.artistEditable,
-                onChange: { await actions.editTrack(row.track, $0) }
+                onChange: { await actions.editTrack(row.track, $0) },
+                changeTasks: actions.changeTasks
             )
         }
         .padding(.vertical, ThemeSpace.compact)

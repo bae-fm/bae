@@ -21,6 +21,8 @@ struct MediaCountsEditor: View {
     let isEmpty: Bool
     /// The media the pressing does not hold yet, as core offers them.
     let offered: [BridgeMedium]
+    /// Starts the task of each choice's write.
+    let changeTasks: ChangeTasks
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
     var body: some View {
@@ -59,7 +61,7 @@ struct MediaCountsEditor: View {
     /// Sends the one medium's new count, with zero removing it, for core to
     /// apply to the media it holds.
     private func commit(_ medium: BridgeMedium, count: UInt32) {
-        UnansweredCommand.task(counting: commandCount) {
+        changeTasks.start(counting: commandCount) {
             await write(
                 .mediumCount(
                     mediaCount: BridgeMediaCount(medium: medium, count: count)

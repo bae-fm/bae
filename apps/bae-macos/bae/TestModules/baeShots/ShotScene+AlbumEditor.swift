@@ -425,6 +425,7 @@ extension ShotScene {
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 counting: nil,
+                changeTasks: .uncounted,
                 onFindRelease: {},
                 refreshCovers: {},
                 onSelect: { _ in },

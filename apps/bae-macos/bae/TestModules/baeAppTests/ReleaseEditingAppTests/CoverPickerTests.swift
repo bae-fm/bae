@@ -58,6 +58,7 @@ struct CoverPickerTests {
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 counting: nil,
+                changeTasks: .uncounted,
                 refreshCovers: {},
                 onSelect: { recorder.select($0) },
                 onDone: {}
@@ -108,6 +109,7 @@ struct CoverPickerTests {
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 counting: nil,
+                changeTasks: .uncounted,
                 refreshCovers: {},
                 onSelect: { _ in },
                 onDone: {}

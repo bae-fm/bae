@@ -19,6 +19,8 @@ struct OptionalFactPicker<Value: Equatable>: View {
     let text: (Value) -> String
     /// The edit that sets the fact to a value, or to not stated.
     let edit: (Value?) -> BridgePressingFactEdit
+    /// Starts the task of each choice's write.
+    let changeTasks: ChangeTasks
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
     var body: some View {
@@ -47,7 +49,7 @@ struct OptionalFactPicker<Value: Equatable>: View {
 
     private func choose(_ value: Value?) {
         let edit = edit(value)
-        UnansweredCommand.task(counting: commandCount) { await write(edit) }
+        changeTasks.start(counting: commandCount) { await write(edit) }
     }
 }
 
@@ -55,6 +57,7 @@ extension OptionalFactPicker where Value == BridgeReleaseStatus {
     /// How official the release is.
     static func status(
         _ status: BridgeReleaseStatus?,
+        changeTasks: ChangeTasks,
         write: @escaping @MainActor (BridgePressingFactEdit) async -> Void
     ) -> Self {
         Self(
@@ -62,6 +65,7 @@ extension OptionalFactPicker where Value == BridgeReleaseStatus {
             options: bridgeReleaseStatuses(),
             text: { localizedCoreString(bridgeReleaseStatusKey(status: $0)) },
             edit: { .status(status: $0) },
+            changeTasks: changeTasks,
             write: write
         )
     }
@@ -71,6 +75,7 @@ extension OptionalFactPicker where Value == BridgePackaging {
     /// What the release is sold in.
     static func packaging(
         _ packaging: BridgePackaging?,
+        changeTasks: ChangeTasks,
         write: @escaping @MainActor (BridgePressingFactEdit) async -> Void
     ) -> Self {
         Self(
@@ -78,6 +83,7 @@ extension OptionalFactPicker where Value == BridgePackaging {
             options: bridgePackagings(),
             text: { localizedCoreString(bridgePackagingKey(packaging: $0)) },
             edit: { .packaging(packaging: $0) },
+            changeTasks: changeTasks,
             write: write
         )
     }

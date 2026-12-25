@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import SwiftUI
 import os.log
@@ -16,9 +17,13 @@ final class CoverPickerState {
     /// picker.
     @ObservationIgnored
     private let unanswered: UnansweredCount?
+    /// Starts each save's task, a change to the cover.
+    @ObservationIgnored
+    private let changeTasks: ChangeTasks
 
-    init(counting unanswered: UnansweredCount?) {
+    init(counting unanswered: UnansweredCount?, changeTasks: ChangeTasks) {
         self.unanswered = unanswered
+        self.changeTasks = changeTasks
     }
 
     /// Save the cover with `apply`, then run `onSaved`. `report` gets why a
@@ -33,7 +38,7 @@ final class CoverPickerState {
         guard !isSaving else { return }
         isSaving = true
         error = nil
-        UnansweredCommand.task(counting: unanswered) { [self] in
+        changeTasks.start(counting: unanswered) { [self] in
             defer { isSaving = false }
             do {
                 try await apply()

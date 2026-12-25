@@ -266,7 +266,8 @@ extension ShotScene {
                     stopPreview: {},
                     playTrack: { _ in }
                 ),
-            editTrack: mapping.trackTable.editTrack
+            editTrack: mapping.trackTable.editTrack,
+            changeTasks: .uncounted
         )
         return ReleaseEditorTracks(
             images: { art.map { [ImportImage($0, open: { _ in })] } },

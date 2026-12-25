@@ -7,21 +7,6 @@ import BaeKitStore
 @MainActor
 public final class KeyedSerialCommands<Key: Hashable> {
     private var commands: [Key: SerialCommands] = [:]
-    /// The expected commands that have yet to take their turns.
-    private var expected: [ExpectedCommand: Expected] = [:]
-    /// How many commands have been expected, which names each one.
-    private var expectations = 0
-
-    /// A command recorded by `expect` before it takes its turns.
-    public struct ExpectedCommand: Hashable, Sendable {
-        fileprivate let number: Int
-    }
-
-    private struct Expected {
-        let keys: Set<Key>
-        /// The waits for the command to take its turns.
-        var waits: [CheckedContinuation<Void, Never>] = []
-    }
 
     public nonisolated init() {}
 
@@ -33,35 +18,22 @@ public final class KeyedSerialCommands<Key: Hashable> {
         return new
     }
 
-    /// Records a command that writes `keys` and takes its turns only after
-    /// work of its own, such as sending a field's text first: from this call
-    /// on, the keys have a command that has not ended. `perform` takes the
-    /// turns of a command passed to it. A command that takes none is passed
-    /// to `withdraw`.
-    public func expect(over keys: Set<Key>) -> ExpectedCommand {
-        expectations += 1
-        let command = ExpectedCommand(number: expectations)
-        expected[command] = Expected(keys: keys)
-        return command
-    }
-
-    /// Stop expecting `command`. A command that took its turns, or was
-    /// withdrawn before, is expected no longer.
-    public func withdraw(_ command: ExpectedCommand) {
-        for wait in expected.removeValue(forKey: command)?.waits ?? [] {
-            wait.resume()
-        }
+    /// `SerialCommands.press` of each of `keys`: a change made to them, which
+    /// takes its turns only later.
+    public func press(
+        over keys: some Collection<Key>
+    ) -> @MainActor @Sendable () -> Void {
+        let ends = keys.map { self[$0].press() }
+        return { for end in ends { end() } }
     }
 
     /// Runs `work`, one call that writes each of `keys`, as a command of each
     /// of them: it starts once their commands asked for before this call have
     /// ended, and those asked for after it wait until it ends. Each key that
     /// `work` answers with counts a failure. A cancel of the caller cancels
-    /// the work, and work that has not started then does not run. `command`
-    /// is the one `expect` recorded for this call, if it did.
+    /// the work, and work that has not started then does not run.
     public func perform(
         over keys: some Collection<Key>,
-        as command: ExpectedCommand? = nil,
         counting unanswered: UnansweredCount?,
         _ work: @escaping @MainActor () async -> Set<Key>
     ) async where Key: Sendable {
@@ -82,7 +54,6 @@ public final class KeyedSerialCommands<Key: Hashable> {
                     await call.value.contains(key)
                 }
         }
-        if let command { withdraw(command) }
         await withTaskCancellationHandler {
             _ = await call.value
         } onCancel: {
@@ -96,39 +67,19 @@ public final class KeyedSerialCommands<Key: Hashable> {
         keys.reduce(0) { $0 + (commands[$1]?.failures ?? 0) }
     }
 
-    /// Whether a command of one of `keys` has not ended, an expected one
+    /// Whether a command of one of `keys` has not ended, a pressed one
     /// included.
     public func hasUnended(of keys: some Sequence<Key>) -> Bool {
         keys.contains { commands[$0]?.hasUnended == true }
-            || expectedCommand(of: keys) != nil
     }
 
     /// Returns once no command of `keys` is left that has not ended, those
-    /// asked for or expected while this waits included, or once the calling
-    /// task is cancelled and the turn it waits for has come.
-    public func allEnded(
-        of keys: some Sequence<Key>,
-        counting unanswered: UnansweredCount?
-    ) async {
+    /// pressed or asked for while this waits included, or once the calling
+    /// task is cancelled.
+    public func allEnded(of keys: some Sequence<Key>) async {
         while hasUnended(of: keys), !Task.isCancelled {
-            while let command = expectedCommand(of: keys) {
-                await withCheckedContinuation {
-                    expected[command]?.waits.append($0)
-                }
-            }
-            for key in keys {
-                await commands[key]?.allEnded(counting: unanswered)
-            }
+            for key in keys { await commands[key]?.allEnded() }
         }
-    }
-
-    /// An expected command of one of `keys`, if there is one.
-    private func expectedCommand(
-        of keys: some Sequence<Key>
-    ) -> ExpectedCommand? {
-        guard !expected.isEmpty else { return nil }
-        let keys = Set(keys)
-        return expected.first { !$0.value.keys.isDisjoint(with: keys) }?.key
     }
 
     /// Returns once the commands asked for before this call have ended, those
@@ -151,11 +102,13 @@ public final class KeyedSerialCommands<Key: Hashable> {
 }
 
 /// Commands sent one at a time, in the order the person asked for them. A
-/// command that waits its turn is part of the one before it: the two count
-/// once, from the first press until the last command ends, and not while a call
-/// of either waits in a fake core, since the later one can do nothing until
-/// that answer comes. So a command that asks for work here from a task it
-/// counts in stops counting on its own until that work ends.
+/// command has not ended from its press, or from the call that asks for its
+/// turn when nothing recorded a press. A command that waits its turn is part of
+/// the one before it: the two count once (`UnansweredCommand`), from the first
+/// press until the last command ends, and not while a call of either waits in a
+/// fake core, since the later one can do nothing until that answer comes. So a
+/// command that asks for work here from a task it counts in stops counting on
+/// its own until that work ends.
 @MainActor
 public final class SerialCommands {
     private let tasks = SerialTasks()
@@ -165,21 +118,37 @@ public final class SerialCommands {
     /// have answered it, so that what waits for the commands before it can
     /// tell whether one of them did.
     public private(set) var failures = 0
-    /// How many commands asked for have not ended.
+    /// How many presses and commands asked for have not ended. A change that
+    /// was pressed counts twice once it asks for its turn.
     private var unended = 0
+    /// The waits for `unended` to reach zero.
+    private let waiting = Waiting()
 
     public nonisolated init() {}
 
-    /// Whether a command asked for has not ended.
+    /// Whether a command pressed or asked for has not ended.
     public var hasUnended: Bool { unended > 0 }
 
-    /// Returns once no command is left that has not ended, those asked for
-    /// while this waits included: it takes a turn again until no command is
-    /// behind its own. A cancel of the caller keeps it from taking another.
-    public func allEnded(counting unanswered: UnansweredCount?) async {
+    /// Counts a change the person made as a command that has not ended, from
+    /// this call until the returned closure is called: a change that takes its
+    /// turn only after work of its own.
+    public func press() -> @MainActor @Sendable () -> Void {
+        unended += 1
+        return { self.commandEnded() }
+    }
+
+    /// Returns once no command is left that has not ended, those pressed or
+    /// asked for while this waits included, or once the calling task is
+    /// cancelled. Takes no turn.
+    public func allEnded() async {
         while hasUnended, !Task.isCancelled {
-            await turn(counting: unanswered) {}.value
+            await waiting.wait(unless: !hasUnended)
         }
+    }
+
+    private func commandEnded() {
+        unended -= 1
+        if unended == 0 { waiting.releaseAll() }
     }
 
     /// `enqueue` of work that may fail: returns once `work` has ended with
@@ -253,15 +222,15 @@ public final class SerialCommands {
         unended += 1
         return turn(counting: unanswered) {
             let value = await work()
-            self.unended -= 1
+            self.commandEnded()
             return value
         }
     }
 
     /// Run `work` in a turn of its own behind the commands asked for before,
     /// as `enqueue` does, but not as a command that has not ended: what waits
-    /// for the commands takes such turns, so one wait never waits for
-    /// another's.
+    /// for the commands asked for before a call takes such turns, so one wait
+    /// never waits for another's.
     fileprivate func turn<Value: Sendable>(
         counting unanswered: UnansweredCount?,
         _ work: @escaping @MainActor () async -> Value

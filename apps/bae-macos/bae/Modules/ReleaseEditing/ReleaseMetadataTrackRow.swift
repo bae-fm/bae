@@ -31,6 +31,8 @@ struct ReleaseMetadataTrackRow: View {
     /// Whether the artist field takes artists; it is off when not.
     let artistEditable: Bool
     let onChange: @MainActor (BridgeTrackChange) async -> CommitAnswer
+    /// Starts the task of each of the row's changes.
+    let changeTasks: ChangeTasks
 
     @ViewBuilder
     var body: some View {
@@ -47,6 +49,7 @@ struct ReleaseMetadataTrackRow: View {
                 value: title,
                 name: localizedCoreString("ui.import.mapping.column.title"),
                 editingCommands: editingCommands,
+                changeTasks: changeTasks,
                 onCommit: { await onChange(.title(title: $0)) },
             )
             .frame(maxWidth: .infinity)
@@ -67,7 +70,7 @@ struct ReleaseMetadataTrackRow: View {
             width: .column,
             artistSearch: artistSearch,
             onChange: { edit in
-                UnansweredCommand.task(counting: commandCount) {
+                changeTasks.start(counting: commandCount) {
                     await onChange(.artists(edit: edit))
                 }
             },

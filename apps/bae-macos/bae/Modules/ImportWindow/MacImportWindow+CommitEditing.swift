@@ -40,14 +40,12 @@ extension MacImportWindow {
 
     /// Store the field with the focus and end its editing, then run `change`,
     /// one call that writes the drafts of `candidateKeys` and answers with
-    /// those core failed on. `command` is the record of `change` made at the
-    /// press. `change` takes its place among each folder's draft writes: it
-    /// runs after those asked for before this call, and not at all when core
-    /// refused one of them or the field's text, and those asked for while it
-    /// runs, an import's wait included, come after it.
+    /// those core failed on. `change` takes its place among each folder's draft
+    /// writes: it runs after those asked for before this call, and not at all
+    /// when core refused one of them or the field's text, and those asked for
+    /// while it runs come after it.
     func changeDrafts(
         of candidateKeys: Set<Data>,
-        as command: KeyedSerialCommands<Data>.ExpectedCommand?,
         with change: @escaping @MainActor () async -> Set<Data>
     ) async {
         let writes = importer.draftWrites
@@ -62,7 +60,6 @@ extension MacImportWindow {
         await Task { @MainActor in }.value
         await writes.perform(
             over: candidateKeys,
-            as: command,
             counting: importer.unanswered
         ) {
             let text = await EditingCommitCommands.answer(of: field)

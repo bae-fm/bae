@@ -13,6 +13,8 @@ struct ReleaseAreaPicker: View {
     private var commandCount
 
     let area: BridgeReleaseArea?
+    /// Starts the task of each choice's write.
+    let changeTasks: ChangeTasks
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
     /// Countries and regions, each sorted by its name in the reader's
@@ -72,7 +74,7 @@ struct ReleaseAreaPicker: View {
     }
 
     private func choose(_ area: BridgeReleaseArea?) {
-        UnansweredCommand.task(counting: commandCount) {
+        changeTasks.start(counting: commandCount) {
             await write(.area(area: area))
         }
     }

@@ -155,11 +155,14 @@ extension MacImportWindow {
         let key = candidate.key
         return DraftAlbumActions(
             pick: { pick in
-                UnansweredCommand.task(counting: importer.unanswered) {
-                    await saveCandidateEdit(key) {
-                        try await importer.setCandidateAlbum(key, pick)
+                importer.draftChangeTasks(of: key)
+                    .start(
+                        counting: importer.unanswered
+                    ) {
+                        await saveCandidateEdit(key) {
+                            try await importer.setCandidateAlbum(key, pick)
+                        }
                     }
-                }
             },
             search: releaseEditor.albumSearch
         )
@@ -170,6 +173,7 @@ extension MacImportWindow {
     private func editActions(for candidate: Candidate) -> ReleaseFieldWriter {
         let key = candidate.key
         return ReleaseFieldWriter(
+            changeTasks: importer.draftChangeTasks(of: key),
             setField: { field, value in
                 await saveCandidateEdit(key) {
                     try await importer.setCandidateEditField(key, field, value)
@@ -256,6 +260,7 @@ extension MacImportWindow {
                 ),
                 lightboxLoad: LightboxImageLoad(),
                 counting: importer.unanswered,
+                changeTasks: importer.coverChangeTasks(of: key),
                 onFindRelease: {
                     close()
                     movePane(.findOnline, forKey: key)
@@ -282,20 +287,25 @@ extension MacImportWindow {
         _ selection: BridgeCoverSelection,
         forKey key: Data
     ) {
-        UnansweredCommand.task(counting: importer.unanswered) {
-            do {
-                try await importer.setCandidateCover(key, selection)
-            }
-            catch is CancellationError {}
-            catch {
-                if let failure = DisplayError(error)?
-                    .rewording({
-                        String(localized: "Could not change the cover: \($0)")
-                    })
-                {
-                    uiStore.showError(failure)
+        importer.coverChangeTasks(of: key)
+            .start(
+                counting: importer.unanswered
+            ) {
+                do {
+                    try await importer.setCandidateCover(key, selection)
+                }
+                catch is CancellationError {}
+                catch {
+                    if let failure = DisplayError(error)?
+                        .rewording({
+                            String(
+                                localized: "Could not change the cover: \($0)"
+                            )
+                        })
+                    {
+                        uiStore.showError(failure)
+                    }
                 }
             }
-        }
     }
 }

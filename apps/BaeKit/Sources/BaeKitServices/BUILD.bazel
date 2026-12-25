@@ -31,6 +31,7 @@ baekit_swift_library(
         "Cast.swift",
         "CastStart.swift",
         "CastStore.swift",
+        "ChangeTasks.swift",
         "CommandAnswer.swift",
         "CommonSubscriptions.swift",
         "ConfigStore.swift",

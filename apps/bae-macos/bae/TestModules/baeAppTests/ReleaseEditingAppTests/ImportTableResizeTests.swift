@@ -97,7 +97,8 @@ struct ImportTableResizeTests {
                 stopPreview: {},
                 playTrack: { _ in }
             ),
-            editTrack: { await session.updateTrack($0, $1) }
+            editTrack: { await session.updateTrack($0, $1) },
+            changeTasks: .uncounted
         )
     }
 }

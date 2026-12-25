@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 import MacServices
 
@@ -18,6 +19,8 @@ public struct ImportMappingActions {
     /// it, and answer whether core stored it.
     let editTrack:
         @MainActor (BridgeRawTrackEdit, BridgeTrackChange) async -> CommitAnswer
+    /// Starts the task of each change the person makes to a row's track.
+    let changeTasks: ChangeTasks
 }
 
 extension ImportMappingActions {
@@ -27,7 +30,8 @@ extension ImportMappingActions {
         ReleaseTrackTableActions(
             sheetCaption: sheetCaption,
             audition: audition,
-            editTrack: editTrack
+            editTrack: editTrack,
+            changeTasks: changeTasks
         )
     }
 

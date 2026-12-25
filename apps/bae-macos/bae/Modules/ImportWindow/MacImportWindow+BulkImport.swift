@@ -27,16 +27,23 @@ extension MacImportWindow {
         }
         // One run over the selection at a time; the pane shows it running.
         guard !importSelection.isRunning else { return }
-        let draftCommand = expectedDraftCommand(for: offer)
         let taskKey = ImportTaskKey.selectionAction
         candidateMutationTasks[taskKey]?.cancel()
-        candidateMutationTasks[taskKey] = UnansweredCommand.task(
-            counting: importer.unanswered
-        ) {
-            defer { candidateMutationTasks[taskKey] = nil }
+        switch offer.action {
+        case .resetToFileMetadata, .clearMetadata:
+            // These write the draft of each folder, so the run starts at the
+            // press, and each folder records the change from it.
+            candidateMutationTasks[taskKey] = nil
             if let key = offer.rowKey { listSlot.selectOnly(key) }
-            switch offer.action {
-            case .combine:
+            let ended = importer.draftWrites.press(over: importSelection.keys)
+            importSelection.start(offer.action, uiStore: uiStore) {
+                keys,
+                run in
+                defer { ended() }
+                await changeDrafts(of: keys, with: run)
+            }
+        case .combine:
+            startSelectionTask(of: offer) {
                 let selected = importSelection.keys
                 guard await commitAndEndEditing(over: selected) == .stored
                 else { return }
@@ -46,9 +53,11 @@ extension MacImportWindow {
                     uiStore: uiStore
                 )
                 .run()
-            case .revealFolder:
-                revealSelectionSources()
-            case .import:
+            }
+        case .revealFolder:
+            startSelectionTask(of: offer) { revealSelectionSources() }
+        case .import:
+            startSelectionTask(of: offer) {
                 importSelection.start(offer.action, uiStore: uiStore) {
                     keys,
                     run in
@@ -56,20 +65,10 @@ extension MacImportWindow {
                     else { return }
                     _ = await run()
                 }
-            case .resetToFileMetadata, .clearMetadata:
-                // These write the draft of each folder.
-                let started = importSelection.start(
-                    offer.action,
-                    uiStore: uiStore
-                ) {
-                    await changeDrafts(of: $0, as: draftCommand, with: $1)
-                }
-                // Another run started first, so this one takes no turn.
-                if started == nil, let draftCommand {
-                    importer.draftWrites.withdraw(draftCommand)
-                }
-            case .identify, .cancelIdentification, .cancelImport,
-                .retryIdentification, .separate, .skip, .restore:
+            }
+        case .identify, .cancelIdentification, .cancelImport,
+            .retryIdentification, .separate, .skip, .restore:
+            startSelectionTask(of: offer) {
                 importSelection.start(offer.action, uiStore: uiStore) {
                     keys,
                     run in
@@ -81,21 +80,19 @@ extension MacImportWindow {
         }
     }
 
-    /// Records a command of `offer` that writes drafts, at the press: it takes
-    /// its turns among the folders' writes after other work, and an import
-    /// pressed meanwhile waits for it.
-    private func expectedDraftCommand(
-        for offer: ImportCandidateActionOffer
-    ) -> KeyedSerialCommands<Data>.ExpectedCommand? {
-        switch offer.action {
-        case .resetToFileMetadata, .clearMetadata:
-            importer.draftWrites.expect(
-                over: offer.rowKey.map { [$0] } ?? importSelection.keys
-            )
-        case .import, .identify, .cancelIdentification, .cancelImport,
-            .retryIdentification, .combine, .separate, .skip, .restore,
-            .revealFolder:
-            nil
+    /// Run `action`, what `offer` does, in the selection action's task, once
+    /// the row it names is the selection.
+    private func startSelectionTask(
+        of offer: ImportCandidateActionOffer,
+        _ action: @escaping @MainActor () async -> Void
+    ) {
+        let taskKey = ImportTaskKey.selectionAction
+        candidateMutationTasks[taskKey] = UnansweredCommand.task(
+            counting: importer.unanswered
+        ) {
+            defer { candidateMutationTasks[taskKey] = nil }
+            if let key = offer.rowKey { listSlot.selectOnly(key) }
+            await action()
         }
     }
 

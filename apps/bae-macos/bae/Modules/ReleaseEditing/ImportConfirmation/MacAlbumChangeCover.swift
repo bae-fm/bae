@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import BaeKitViews
 import MacComponents
@@ -34,6 +35,7 @@ public struct MacAlbumChangeCover: View {
         opensOn focus: BridgeCoverKey? = nil,
         lightboxLoad: LightboxImageLoad,
         counting unanswered: UnansweredCount?,
+        changeTasks: ChangeTasks,
         onFindRelease: (() -> Void)? = nil,
         refreshCovers: @escaping () async throws -> Void,
         onSelect: @escaping (BridgeCoverSelection) async throws -> Void,
@@ -44,7 +46,12 @@ public struct MacAlbumChangeCover: View {
         self.onSelect = onSelect
         self.onDone = onDone
         opensOnLightbox = focus != nil
-        _state = State(initialValue: CoverPickerState(counting: unanswered))
+        _state = State(
+            initialValue: CoverPickerState(
+                counting: unanswered,
+                changeTasks: changeTasks
+            )
+        )
         let covers = CoverGalleryState(
             owner: owner,
             focus: focus,

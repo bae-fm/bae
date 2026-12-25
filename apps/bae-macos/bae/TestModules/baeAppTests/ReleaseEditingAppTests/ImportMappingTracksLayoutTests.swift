@@ -348,6 +348,7 @@ extension ImportMappingTracksLayoutTests {
                 MainActor.assumeIsolated { recorder.stops += 1 }
             },
             editTrack: { _, _ in .stored },
+            changeTasks: .uncounted
         )
     }
 }

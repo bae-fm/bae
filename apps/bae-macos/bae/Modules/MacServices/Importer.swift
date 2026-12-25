@@ -500,26 +500,33 @@ extension Importer {
             + coverWrites.failures(of: candidateKeys)
     }
 
-    /// Returns once no change to a draft or a cover of `candidateKeys` waits
-    /// for core's answer, those the person makes while this waits included,
-    /// or once the calling task is cancelled. Call it from a task.
+    /// The tasks of the changes to the draft of `candidateKey`, each recorded
+    /// in its draft writes from the press.
+    @MainActor
+    public func draftChangeTasks(of candidateKey: Data) -> ChangeTasks {
+        let writes = draftWrites
+        return ChangeTasks { writes.press(over: [candidateKey]) }
+    }
+
+    /// The tasks of the changes to the cover of `candidateKey`, each recorded
+    /// in its cover writes from the press.
+    @MainActor
+    public func coverChangeTasks(of candidateKey: Data) -> ChangeTasks {
+        let writes = coverWrites
+        return ChangeTasks { writes.press(over: [candidateKey]) }
+    }
+
+    /// Returns once no change to a draft or a cover of `candidateKeys` is left
+    /// that has not ended, each counted from the person's press, those made
+    /// while this waits included, or once the calling task is cancelled.
     @MainActor
     public func changesAnswered(for candidateKeys: Set<Data>) async {
         repeat {
-            // A task made now runs after those made before it, in which the
-            // person's commands take their turns. Its closure names the main
-            // actor: otherwise Swift promises no order for the starts of two
-            // tasks.
-            await Task { @MainActor in }.value
-            await draftWrites.allEnded(
-                of: candidateKeys,
-                counting: unanswered
-            )
-            await coverWrites.allEnded(
-                of: candidateKeys,
-                counting: unanswered
-            )
-        } while draftWrites.hasUnended(of: candidateKeys) && !Task.isCancelled
+            await draftWrites.allEnded(of: candidateKeys)
+            await coverWrites.allEnded(of: candidateKeys)
+        }
+        while (draftWrites.hasUnended(of: candidateKeys)
+            || coverWrites.hasUnended(of: candidateKeys)) && !Task.isCancelled
     }
 
     /// Record one album-level metadata field as the user left it.

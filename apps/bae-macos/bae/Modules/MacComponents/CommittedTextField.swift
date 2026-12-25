@@ -172,6 +172,8 @@ public struct CommittedTextField: View {
     /// with the focus sends the text it has not sent, so that core has it
     /// before the row's removal.
     var removal: AnyPublisher<Void, Never>?
+    /// Starts the task of each write of the typed value.
+    var changeTasks: ChangeTasks = .uncounted
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -191,6 +193,7 @@ public struct CommittedTextField: View {
         savesOnlyWhenFinished: Bool = false,
         editingCommands: EditingCommitCommands? = nil,
         removal: AnyPublisher<Void, Never>? = nil,
+        changeTasks: ChangeTasks = .uncounted,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         self.placeholder = placeholder
@@ -207,6 +210,7 @@ public struct CommittedTextField: View {
         self.savesOnlyWhenFinished = savesOnlyWhenFinished
         self.editingCommands = editingCommands
         self.removal = removal
+        self.changeTasks = changeTasks
         self.onCommit = onCommit
         // The field shows the stored value from its first body run, so
         // that it does not run again to replace an empty draft as it appears.
@@ -375,7 +379,7 @@ public struct CommittedTextField: View {
             return nil
         }
         let replacement = FieldWrites.Replacement()
-        let task = UnansweredCommand.task(counting: commandCount) {
+        let task = changeTasks.start(counting: commandCount) {
             let answer = await onCommit(text)
             // A replaced write answers as the one that replaced it does.
             if let later = replacement.task { return await later.value }

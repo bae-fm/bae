@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitViews
 import Combine
 import FormFields
@@ -29,6 +30,8 @@ struct MacInlineField: View {
     var editingCommands: EditingCommitCommands?
     /// As `CommittedTextField` takes it.
     var removal: AnyPublisher<Void, Never>?
+    /// Starts the task of each write of the typed value.
+    var changeTasks: ChangeTasks = .uncounted
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -61,6 +64,7 @@ struct MacInlineField: View {
             placeholderRole: placeholderRole,
             editingCommands: editingCommands,
             removal: removal,
+            changeTasks: changeTasks,
             onCommit: onCommit
         )
     }

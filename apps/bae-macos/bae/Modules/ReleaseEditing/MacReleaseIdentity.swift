@@ -112,6 +112,7 @@ private struct AlbumField: View, @MainActor Equatable {
             role: role,
             textColor: textColor,
             editingCommands: editingCommands,
+            changeTasks: writer.changeTasks,
             onCommit: { await writer.setField(field, $0) }
         )
     }
@@ -145,7 +146,7 @@ private struct AlbumArtistLine: View, @MainActor Equatable {
             placeholder: String(localized: "Album artist"),
             artistSearch: artistSearch,
             onChange: { edit in
-                UnansweredCommand.task(counting: commandCount) {
+                writer.changeTasks.start(counting: commandCount) {
                     await writer.editAlbumPeople(edit)
                 }
             },

@@ -113,7 +113,7 @@ public enum ImportMappingFlow {
     /// stated on the pane, from what core stored. The draft stays as it is.
     @MainActor
     public static func unlink(key: Data, services: ImportMappingServices) {
-        start(services) {
+        start(key, services) {
             do {
                 _ = try await services.importer.writeDraft(
                     key,
@@ -133,7 +133,7 @@ public enum ImportMappingFlow {
         services: ImportMappingServices,
         operation: @escaping @MainActor () async throws -> Void
     ) {
-        start(services) {
+        start(key, services) {
             do {
                 _ = try await services.importer.writeDraft(
                     key,
@@ -191,6 +191,7 @@ extension ImportMappingFlow {
                     services: services
                 )
             },
+            changeTasks: services.importer.draftChangeTasks(of: key)
         )
     }
 
@@ -198,13 +199,15 @@ extension ImportMappingFlow {
     /// the pane takes it back, so the work runs to completion on its own; the
     /// reads it triggers are held on the candidate, where a second pick cancels
     /// the first. The importer counts it among its unanswered commands until
-    /// it ends.
+    /// it ends, and among the changes to the draft of `key`.
     @MainActor
     private static func start(
+        _ key: Data,
         _ services: ImportMappingServices,
         _ work: @escaping @MainActor () async -> Void
     ) {
-        UnansweredCommand.task(counting: services.importer.unanswered, work)
+        services.importer.draftChangeTasks(of: key)
+            .start(counting: services.importer.unanswered, work)
     }
 
     @MainActor
@@ -213,7 +216,7 @@ extension ImportMappingFlow {
         services: ImportMappingServices
     ) -> (String, String, String?) -> Void {
         { sheetFileId, fileReference, audioFileId in
-            start(services) {
+            start(key, services) {
                 await bindSheet(
                     key: key,
                     sheetFileId: sheetFileId,
@@ -231,7 +234,7 @@ extension ImportMappingFlow {
         services: ImportMappingServices
     ) -> (String, BridgeSheetPlace) -> Void {
         { sheetFileId, place in
-            start(services) {
+            start(key, services) {
                 await setSheetPlace(
                     key: key,
                     sheetFileId: sheetFileId,

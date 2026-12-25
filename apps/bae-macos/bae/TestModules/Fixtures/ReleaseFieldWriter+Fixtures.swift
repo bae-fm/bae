@@ -13,6 +13,7 @@ extension ReleaseFieldWriter {
             ) async -> CommitAnswer = { _, _ in .stored }
     ) -> ReleaseFieldWriter {
         ReleaseFieldWriter(
+            changeTasks: .uncounted,
             setField: setField,
             changeLabels: { _ in .stored },
             changeBarcodes: { _ in .stored },

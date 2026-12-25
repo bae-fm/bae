@@ -100,6 +100,8 @@ struct ReleaseTrackTableActions {
     /// it, and answer whether the change is stored.
     let editTrack:
         @MainActor (BridgeRawTrackEdit, BridgeTrackChange) async -> CommitAnswer
+    /// Starts the task of each change the person makes to a row's track.
+    let changeTasks: ChangeTasks
 }
 
 /// What a row's Play button does, as its host runs it: a folder's row plays

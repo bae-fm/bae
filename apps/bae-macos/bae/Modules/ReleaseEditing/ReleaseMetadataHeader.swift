@@ -20,11 +20,14 @@ public struct ReleaseFieldWriter {
     let listWrites: SerialCommands
     /// The person changed a label or barcode row; its list may wait its turn.
     let listChanging: @MainActor () -> Void
+    /// Starts the task of each change the person makes through the writer.
+    let changeTasks: ChangeTasks
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
     let editAlbumPeople: @MainActor (BridgeCreditsEdit) async -> Void
 
     public init(
+        changeTasks: ChangeTasks,
         setField:
             @escaping @MainActor (
                 BridgeCandidateEditField, String
@@ -48,6 +51,7 @@ public struct ReleaseFieldWriter {
                 BridgeCreditsEdit
             ) async -> Void = { _ in }
     ) {
+        self.changeTasks = changeTasks
         self.setField = setField
         self.changeLabels = changeLabels
         self.changeBarcodes = changeBarcodes

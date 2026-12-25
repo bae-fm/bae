@@ -167,6 +167,7 @@ extension LibraryArtworkBrowserTests {
                     ),
                     lightboxLoad: lightbox,
                     counting: nil,
+                    changeTasks: .uncounted,
                     refreshCovers: calls.lookup,
                     onSelect: calls.onSelect,
                     onDone: calls.onDone

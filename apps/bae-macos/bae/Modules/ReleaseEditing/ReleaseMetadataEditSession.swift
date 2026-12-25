@@ -431,6 +431,8 @@ extension ReleaseMetadataEditSession {
     /// Where the fields of the release send what the person does to them.
     var fieldWriter: ReleaseFieldWriter {
         ReleaseFieldWriter(
+            // The editor's Save waits for the session's own queues.
+            changeTasks: .uncounted,
             setField: { [weak self] field, value in
                 guard let self else { return .notStored }
                 return await write { try await $0.setField(field, value) }

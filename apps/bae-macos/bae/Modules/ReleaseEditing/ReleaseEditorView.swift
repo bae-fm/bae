@@ -189,7 +189,8 @@ public struct ReleaseEditorView: View {
                 stopPreview: {},
                 playTrack: onPlayTrack
             ),
-            editTrack: { await session.updateTrack($0, $1) }
+            editTrack: { await session.updateTrack($0, $1) },
+            changeTasks: .uncounted
         )
     }
 
@@ -215,6 +216,7 @@ public struct ReleaseEditorView: View {
                 opensOn: focus,
                 lightboxLoad: lightboxLoad,
                 counting: session.unanswered,
+                changeTasks: .uncounted,
                 onFindRelease: {
                     close()
                     openSearch(.search)

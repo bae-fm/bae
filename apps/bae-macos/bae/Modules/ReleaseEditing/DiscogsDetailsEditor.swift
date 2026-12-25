@@ -21,6 +21,8 @@ struct DiscogsDetailsEditor: View {
     let isEmpty: Bool
     /// The details the pressing does not hold yet, as core offers them.
     let offered: [BridgeDiscogsDetail]
+    /// Starts the task of each choice's write.
+    let changeTasks: ChangeTasks
     let write: @MainActor (BridgePressingFactEdit) async -> Void
 
     var body: some View {
@@ -64,6 +66,6 @@ struct DiscogsDetailsEditor: View {
     /// Sends the one detail added or removed, for core to apply to the
     /// details it holds.
     private func commit(_ edit: BridgePressingFactEdit) {
-        UnansweredCommand.task(counting: commandCount) { await write(edit) }
+        changeTasks.start(counting: commandCount) { await write(edit) }
     }
 }

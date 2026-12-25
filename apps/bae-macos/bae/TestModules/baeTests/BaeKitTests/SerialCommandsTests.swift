@@ -10,11 +10,9 @@ struct SerialCommandsTests {
         let commands = SerialCommands()
         let (released, release) = AsyncStream.makeStream(of: Void.self)
         commands.enqueue(counting: nil) { for await _ in released {} }
-        let first = Task { @MainActor in await commands.allEnded(counting: nil)
-        }
-        let second = Task { @MainActor in await commands.allEnded(counting: nil)
-        }
-        // Both waits have taken their turn behind the command.
+        let first = Task { @MainActor in await commands.allEnded() }
+        let second = Task { @MainActor in await commands.allEnded() }
+        // Both waits have started.
         await Task { @MainActor in }.value
         release.finish()
         await first.value
@@ -23,13 +21,13 @@ struct SerialCommandsTests {
     }
 
     @Test("a cancelled wait does not wait for a command asked for later")
-    func aCancelledWaitTakesNoFurtherTurn() async {
+    func aCancelledWaitDoesNotWaitForALaterCommand() async {
         let commands = SerialCommands()
         let (first, endFirst) = AsyncStream.makeStream(of: Void.self)
         let (second, endSecond) = AsyncStream.makeStream(of: Void.self)
         commands.enqueue(counting: nil) { for await _ in first {} }
-        let wait = Task { @MainActor in await commands.allEnded(counting: nil) }
-        // The wait has taken its turn behind the first command.
+        let wait = Task { @MainActor in await commands.allEnded() }
+        // The wait has started.
         await Task { @MainActor in }.value
         commands.enqueue(counting: nil) { for await _ in second {} }
         wait.cancel()
@@ -37,5 +35,35 @@ struct SerialCommandsTests {
         await wait.value
         #expect(commands.hasUnended)
         endSecond.finish()
+    }
+
+    @Test("a wait lasts while a pressed command has taken no turn")
+    func aWaitLastsForAPressedCommand() async {
+        let commands = SerialCommands()
+        let ended = commands.press()
+        var waited = false
+        let wait = Task { @MainActor in
+            await commands.allEnded()
+            waited = true
+        }
+        // The wait has started.
+        await Task { @MainActor in }.value
+        #expect(!waited)
+        ended()
+        await wait.value
+        #expect(!commands.hasUnended)
+    }
+
+    @Test("a cancelled wait ends while the pressed command goes on")
+    func aCancelledWaitEnds() async {
+        let commands = SerialCommands()
+        let ended = commands.press()
+        let wait = Task { @MainActor in await commands.allEnded() }
+        // The wait has started.
+        await Task { @MainActor in }.value
+        wait.cancel()
+        await wait.value
+        #expect(commands.hasUnended)
+        ended()
     }
 }

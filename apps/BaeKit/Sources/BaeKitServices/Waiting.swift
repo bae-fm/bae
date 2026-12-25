@@ -4,7 +4,7 @@ import Foundation
 
 /// Waiting suspends tasks, each under a key. The owner resumes a task when
 /// what it waits for has arrived or when the owner gives up, and a cancelled
-/// task resumes itself.
+/// task resumes itself. An owner with one thing to wait for uses the key zero.
 @MainActor
 final class Waiting {
     private struct Waiter {
@@ -14,13 +14,15 @@ final class Waiting {
 
     private var waiters: [UUID: Waiter] = [:]
 
+    nonisolated init() {}
+
     /// Suspend the task under `key`, unless `done` is already true. The wait
     /// ends with
     /// `release(where:)` naming the key, `releaseAll`, or the task's
     /// cancellation, and never starts for a task already cancelled. What a
-    /// task waits for here is a read's answer, so a command that waits does
-    /// not count meanwhile (`UnansweredCommand`): a settle wait hands on no
-    /// answer while a command counts.
+    /// task waits for here arrives once core answers, so a command that waits
+    /// does not count meanwhile (`UnansweredCommand`): a settle wait hands on
+    /// no answer while a command counts.
     func wait(key: Int = 0, unless done: Bool) async {
         guard !done else { return }
         #if DEBUG

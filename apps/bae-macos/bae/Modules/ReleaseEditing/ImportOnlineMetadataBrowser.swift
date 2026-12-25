@@ -131,18 +131,21 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
         _ write:
             @escaping @MainActor () async throws -> BridgePaneOutcome
     ) {
-        UnansweredCommand.task(counting: importer.unanswered) {
-            do {
-                if try await importer.writeDraft(
-                    candidateKey,
-                    after: endEditing,
-                    write
-                ) == .done {
-                    onMovePane(candidateKey, .picked)
+        importer.draftChangeTasks(of: candidateKey)
+            .start(
+                counting: importer.unanswered
+            ) {
+                do {
+                    if try await importer.writeDraft(
+                        candidateKey,
+                        after: endEditing,
+                        write
+                    ) == .done {
+                        onMovePane(candidateKey, .picked)
+                    }
                 }
+                catch is CancellationError {}
+                catch { importStore.reportFailure(error) }
             }
-            catch is CancellationError {}
-            catch { importStore.reportFailure(error) }
-        }
     }
 }

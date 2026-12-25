@@ -39,30 +39,33 @@ extension MacImportIdentify {
             return
         }
 
-        let task = UnansweredCommand.task(counting: importer.unanswered) {
-            [weak session] in
-            let result: Result<BridgePaneOutcome?, Error>
-            do {
-                result = .success(
-                    try await pick(
-                        application,
-                        key: key,
-                        apply: apply?.bridgeApply,
-                        importer: importer,
-                        endEditing: endEditing
+        let task = importer.draftChangeTasks(of: key)
+            .start(
+                counting: importer.unanswered
+            ) {
+                [weak session] in
+                let result: Result<BridgePaneOutcome?, Error>
+                do {
+                    result = .success(
+                        try await pick(
+                            application,
+                            key: key,
+                            apply: apply?.bridgeApply,
+                            importer: importer,
+                            endEditing: endEditing
+                        )
                     )
+                }
+                catch { result = .failure(error) }
+                guard let session else { return }
+                settle(
+                    result,
+                    application: application,
+                    key: key,
+                    session: session,
+                    importStore: importStore
                 )
             }
-            catch { result = .failure(error) }
-            guard let session else { return }
-            settle(
-                result,
-                application: application,
-                key: key,
-                session: session,
-                importStore: importStore
-            )
-        }
         session.install(task)
     }
 
