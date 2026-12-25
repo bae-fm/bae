@@ -25,6 +25,17 @@ public final class AlbumPageReader {
     /// keeps the last page until the new one is read.
     public private(set) var state = LibraryProjectionState<AlbumPageValue>()
 
+    /// Whether the reads' answers say that the shown album is gone, which a
+    /// reader with `onMissing` does not show in `state`.
+    public var isMissing: Bool {
+        if case .some(.none) = answeredPage() {
+            true
+        }
+        else {
+            false
+        }
+    }
+
     /// Whether the detail has a page or an error to draw.
     public var hasContent: Bool { state.value != nil || state.error != nil }
 

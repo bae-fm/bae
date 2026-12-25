@@ -823,11 +823,13 @@ extension MacAlbumGrid {
     }
 
     /// A detail closes: its album's card stays where it is on screen, as it
-    /// does when the person clicks the card. An album that left the list,
-    /// which core places nowhere, has no card to keep: the slot on top stays,
-    /// with the way back to what a change of the width stopped short of.
+    /// does when the person clicks the card. An album that left the list has
+    /// no card to keep: the slot on top stays, with the way back to what a
+    /// change of the width stopped short of. Core places such an album
+    /// nowhere, and its page's reads find it gone, in either order.
     private func keepOpenCardInPlace() {
         guard let detail = held.placedDetail,
+            !detail.page.reader.isMissing,
             drawnPlaceRequest.flatMap(lists.openPlaces.answer) != .some(nil)
         else { return }
         viewport.anchorCard(
