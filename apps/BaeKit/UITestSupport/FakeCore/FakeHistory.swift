@@ -117,7 +117,80 @@
         }
     }
 
-    /// History's window: every row the filter shows, owed once, then nothing.
+    /// History's reads that the app opened, and the history they answer from,
+    /// whose plays a test changes.
+    final class FakeHistoryReads: Sendable {
+        private let line: OwedAnswers
+        private let history: Recorded<FakeHistory?>
+        private let views = CallLog<(member: String?, read: FakeHistoryView)>()
+        private let counts = CallLog<
+            (member: String?, read: FakeHistoryCount)
+        >()
+
+        init(line: OwedAnswers, history: FakeHistory?) {
+            self.line = line
+            self.history = Recorded(history)
+        }
+
+        /// A read of the plays `list` names. A test that gave no history gave
+        /// no list to read, so the read stops it.
+        func view(of list: BridgeList) -> FakeHistoryView {
+            let (history, member) = read(of: list, "listView")
+            let read = FakeHistoryView(
+                line: line,
+                arguments: .of("\(list)"),
+                rows: history.plays(of: member)
+            )
+            views.record((member, read))
+            return read
+        }
+
+        /// A read of the count of the plays `list` names, as `view(of:)`.
+        func count(of list: BridgeList) -> FakeHistoryCount {
+            let (history, member) = read(of: list, "listCount")
+            let read = FakeHistoryCount(
+                line: line,
+                arguments: .of("\(list)"),
+                count: history.count(of: member)
+            )
+            counts.record((member, read))
+            return read
+        }
+
+        /// Changes the history's plays to `plays`, newest first, which its
+        /// open reads then owe.
+        func publish(_ plays: [BridgeHistoryPlay]) {
+            guard let old = history.value else {
+                preconditionFailure("the test gave no history to change")
+            }
+            let next = FakeHistory(plays: plays, people: old.people)
+            history.change { $0 = next }
+            for (member, read) in views.all {
+                read.owe(rows: next.plays(of: member))
+            }
+            for (member, read) in counts.all {
+                read.owe(next.count(of: member))
+            }
+        }
+
+        private func read(of list: BridgeList, _ name: String)
+            -> (FakeHistory, String?)
+        {
+            guard let history = history.value else {
+                preconditionFailure(
+                    "a fake core's \(name) read asked \(list), which its test gave no history"
+                )
+            }
+            switch list {
+            case .history(let member):
+                line.record("\(name).history", member ?? "everyone")
+                return (history, member)
+            }
+        }
+    }
+
+    /// History's window: every row the filter shows, owed once and then again
+    /// each time a test changes the plays.
     final class FakeHistoryView: ListViewSubscription, @unchecked Sendable {
         private let line: OwedAnswers
         private let deliveries: PullQueue<BridgeListView>
@@ -134,8 +207,15 @@
                 arguments: arguments,
                 owesFirstAnswer: true
             )
-            deliveries.owe(BridgeListView(start: 0, rows: .history(rows: rows)))
             super.init(noHandle: ListViewSubscription.NoHandle())
+            owe(rows: rows)
+        }
+
+        /// The next pull answers `rows`, once the test hands them on.
+        func owe(rows: [BridgeHistoryPlay]) {
+            deliveries.owe(
+                BridgeListView(start: 0, rows: .history(rows: rows))
+            )
         }
 
         required init(unsafeFromHandle handle: UInt64) {
@@ -146,7 +226,7 @@
             try await deliveries.next()
         }
 
-        /// The fake owes the whole list in its first value, so a move owes
+        /// The fake owes the whole list in each value, so a move owes
         /// nothing.
         override func setVisible(first: UInt64, last: UInt64) {
             line.record("history.setVisible", "\(first), \(last)")
@@ -155,7 +235,8 @@
         override func cancel() async throws { deliveries.cancel() }
     }
 
-    /// History's count with its menu, owed once, then nothing.
+    /// History's count with its menu, owed once and then again each time a
+    /// test changes the plays.
     final class FakeHistoryCount: ListCountSubscription, @unchecked Sendable {
         private let values: PullQueue<BridgeListCount>
 
@@ -172,6 +253,11 @@
             )
             values.owe(count)
             super.init(noHandle: ListCountSubscription.NoHandle())
+        }
+
+        /// The next pull answers `count`, once the test hands it on.
+        func owe(_ count: BridgeListCount) {
+            values.owe(count)
         }
 
         required init(unsafeFromHandle handle: UInt64) {

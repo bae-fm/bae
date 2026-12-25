@@ -33,7 +33,7 @@
         public let fakePeople: FakePeople
         private let pictures: FakeImages
         private let albumTrackIds: [String]?
-        let history: FakeHistory?
+        private let historyReads: FakeHistoryReads
         #if os(macOS)
             private let releaseEditing = Recorded<FakeReleaseEditing?>(nil)
             private let albumSearch = Recorded<
@@ -129,7 +129,7 @@
                     pagesGrid: pagesAlbumGrid
                 )
             }
-            self.history = history
+            historyReads = FakeHistoryReads(line: line, history: history)
             fakeSettings = FakeSettings(
                 line: line,
                 people: members,
@@ -179,23 +179,19 @@
             first: UInt64,
             last: UInt64
         ) throws -> ListViewSubscription {
-            let (history, member) = historyRead(of: list, "listView")
-            return FakeHistoryView(
-                line: line,
-                arguments: .of("\(list)"),
-                rows: history.plays(of: member)
-            )
+            historyReads.view(of: list)
         }
 
         public override func subscribeListCount(list: BridgeList) throws
             -> ListCountSubscription
         {
-            let (history, member) = historyRead(of: list, "listCount")
-            return FakeHistoryCount(
-                line: line,
-                arguments: .of("\(list)"),
-                count: history.count(of: member)
-            )
+            historyReads.count(of: list)
+        }
+
+        /// Changes History's plays to `plays`, newest first, which its open
+        /// reads then owe.
+        public func publishHistory(_ plays: [BridgeHistoryPlay]) {
+            historyReads.publish(plays)
         }
 
         public override func albums() -> BridgeAlbums { requiredAlbumArea }
