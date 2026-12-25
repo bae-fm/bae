@@ -13,17 +13,16 @@ pub enum InputKind {
 
 /// Which line shows a caret where a line wraps onto the next, as the two lines meet at one
 /// offset of the text.
-#[derive(Clone, Copy, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum Affinity {
     /// The end of the upper line.
     Upstream,
     /// The start of the lower line.
-    #[default]
     Downstream,
 }
 
 /// A place of the caret: before the byte at `offset`, on the line that `affinity` picks.
-#[derive(Clone, Copy, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) struct Caret {
     pub offset: usize,
     pub affinity: Affinity,
@@ -35,7 +34,7 @@ impl Caret {
     }
 }
 
-#[derive(Clone, Copy, Default, Eq, PartialEq)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) struct Selection {
     pub anchor: usize,
     /// The end that moves, where the field draws its caret.
@@ -98,7 +97,7 @@ impl TextBuffer {
     pub(super) fn new(kind: InputKind, text: String) -> Self {
         let mut buffer = Self {
             kind,
-            accepted: Draft { text: String::new(), selection: Selection::default() },
+            accepted: Draft { text: String::new(), selection: Selection::caret(0) },
             preedit: None,
             undo: Vec::new(),
             redo: Vec::new(),

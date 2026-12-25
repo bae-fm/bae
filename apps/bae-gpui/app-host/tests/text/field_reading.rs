@@ -9,7 +9,7 @@ use gpui::{
     Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
-use crate::component_window::{dark_theme, ComponentWindow};
+use crate::component_window::{dark_theme, painted_caret, ComponentWindow};
 
 /// Wider than the field, which breaks it over two lines.
 const LONG_WORD: &str = "lanternlanternlanternlanternlanternlanternlanternlanternlantern";
@@ -69,9 +69,11 @@ impl Field {
         field
     }
 
+    /// Presses each of `keys` in turn, each within a discrete input's budget.
     fn keys(&mut self, keys: &str) {
-        self.base.input.shortcut(keys);
-        self.base.app.settle().unwrap();
+        for key in keys.split(' ') {
+            self.base.input("a key in a field", |window| window.shortcut(key));
+        }
     }
 
     /// Puts the caret before the character at `at`.
@@ -85,12 +87,7 @@ impl Field {
 
     /// Where the field paints a caret before the character at `at`.
     fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
-        let editor = self.editor.clone();
-        self.base.input.visual.update(|window, cx| {
-            editor.update(cx, |editor, cx| {
-                editor.selection_bounds_for_range(at..at, Bounds::default(), window, cx)[0]
-            })
-        })
+        painted_caret(&mut self.base.input, &self.editor, at)
     }
 
     /// Whether a screen reader reads the caret as ending a line, not as starting one.
@@ -327,8 +324,9 @@ async fn a_caret_at_a_wrapped_line_s_end_moves_from_that_line(_cx: &mut TestAppC
     field.keys("down end");
     let at_end = field.painted_caret(end);
     field.place(0);
-    field.base.input.visual.simulate_click(at_end.center(), Modifiers::none());
-    field.base.app.settle().unwrap();
+    field.base.input("a click in a field", |window| {
+        window.visual.simulate_click(at_end.center(), Modifiers::none())
+    });
     assert_eq!(field.selection(), (end, end));
     assert_eq!(field.painted_caret(end).top(), second_line);
     assert!(field.caret_reads_at_a_line_s_end());

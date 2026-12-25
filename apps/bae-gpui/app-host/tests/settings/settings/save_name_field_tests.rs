@@ -13,7 +13,7 @@ use gpui::{
     Window,
 };
 
-use bae_gpui_app_host::component_window::dark_theme;
+use bae_gpui_app_host::component_window::{dark_theme, painted_caret};
 
 use crate::stage::theme;
 
@@ -168,14 +168,10 @@ impl Bench {
         })
     }
 
-    /// Where the field paints a caret at `at`.
+    /// Where the field paints a caret before the character at `at`.
     fn painted_caret(&mut self, at: usize) -> Bounds<Pixels> {
         let editor = self.editor();
-        self.window.visual.update(|window, cx| {
-            editor.update(cx, |editor, cx| {
-                editor.selection_bounds_for_range(at..at, Bounds::default(), window, cx)[0]
-            })
-        })
+        painted_caret(&mut self.window, &editor, at)
     }
 
     fn editor(&mut self) -> Entity<TextEditor> {
@@ -329,11 +325,11 @@ fn home_and_end_stay_on_the_caret_s_line_of_a_wrapped_pattern(cx: &mut TestAppCo
     let end = bench.selection().end;
     let last_line = bench.painted_caret(end).top();
 
-    bench.window.shortcut("home");
+    bench.counted("Home in a wrapped pattern", |window| window.shortcut("home"));
     let start = bench.selection().start;
     assert!(start > 0, "the pattern wraps, and Home stays off its first line");
     assert_eq!(bench.painted_caret(start).top(), last_line);
-    bench.window.shortcut("shift-end");
+    bench.counted("Shift-End in a wrapped pattern", |window| window.shortcut("shift-end"));
     assert_eq!(bench.selection(), start..end);
 }
 

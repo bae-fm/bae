@@ -584,10 +584,8 @@ impl TextEditor {
             return;
         }
         let selection = self.selection();
-        let head = self
-            .layout
-            .as_ref()
-            .map_or(selection.head, |layout| layout.vertical_neighbor(selection.head, down));
+        let layout = self.layout.as_ref().expect("a field takes keys after it has painted");
+        let head = layout.vertical_neighbor(selection.head, down);
         let anchor = if extend { selection.anchor } else { head.offset };
         self.select(Selection { anchor, head }, window, cx);
     }
@@ -745,7 +743,9 @@ impl TextEditor {
         }
         match &mut self.press {
             Some(Press::Chip { drop, .. }) => {
-                let to = self.layout.as_ref().map(|layout| layout.caret_at(event.position).offset);
+                let layout =
+                    self.layout.as_ref().expect("a field takes the pointer after it has painted");
+                let to = Some(layout.caret_at(event.position).offset);
                 if *drop != to {
                     *drop = to;
                     cx.notify();
@@ -798,7 +798,8 @@ impl TextEditor {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        let at = self.layout.as_ref().map_or(Caret::downstream(0), |layout| layout.caret_at(point));
+        let layout = self.layout.as_ref().expect("a field takes the pointer after it has painted");
+        let at = layout.caret_at(point);
         let offset = at.offset.min(self.display_text().len());
         let offset =
             self.caret_stops().into_iter().take_while(|stop| *stop <= offset).last().unwrap_or(0);

@@ -209,12 +209,12 @@ screens with the same layout, colours and controls, with these differences:
   accepts or cancels marked text before the field handles Enter or Escape.
   The field discards remaining marked text when focus leaves it.
 - In a text field, Home and End move the caret to the start and the end of the
-  line it is on, and Shift with either selects to there. In wrapped text that
-  line is one row of the paragraph. A caret that End, a click, Up or Down puts
-  where a row wraps shows at the end of the upper row. A caret among spaces
-  that hang past a row stays at the field's edge. Ctrl+Home and Ctrl+End move
-  to the start and the end of the whole text, and with Shift they select to
-  there.
+  line it is on, and Shift with either selects to there. In a field that wraps
+  its text, a line is one wrapped row. Where a row wraps, one place in the text
+  ends the upper row and starts the lower one, and the caret shows on the row
+  that End, a click, Up or Down moves it to. A caret among spaces that hang past
+  a row stays at the field's edge. Ctrl+Home and Ctrl+End move to the start and
+  the end of the whole text, and with Shift they select to there.
 - A search field sends each accepted edit to its caller. Marked text stays
   in the field until the input method accepts it. Escape goes to the caller
   after composition ends. An outside click on the search can still act on

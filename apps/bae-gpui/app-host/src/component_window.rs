@@ -14,11 +14,25 @@ use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Point, Render, Styled, Subscription, Window, WindowAppearance, WindowHandle,
+    div, point, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle, IntoElement,
+    ParentElement, Pixels, Point, Render, Styled, Subscription, Window, WindowAppearance,
+    WindowHandle,
 };
 
 use crate::FakeApp;
+
+/// Where the text field `field` paints a caret before the character at `at`.
+pub fn painted_caret(
+    window: &mut HarnessWindow,
+    field: &Entity<impl EntityInputHandler>,
+    at: usize,
+) -> Bounds<Pixels> {
+    window.visual.update(|window, cx| {
+        field.update(cx, |field, cx| {
+            field.selection_bounds_for_range(at..at, Bounds::default(), window, cx)[0]
+        })
+    })
+}
 
 /// The dark theme that component tests draw with, in `accent`.
 pub fn dark_theme(accent: AccentChoice) -> GpuiTheme {
