@@ -85,16 +85,16 @@ async fn a_reveal_keeps_the_rows_still_until_the_moved_rows_are_drawn(_cx: &mut 
     let mut moved = Albums::flat(200);
     let album = moved.flat.remove(1);
     moved.flat.insert(150, album);
-    fixture.offsets.borrow_mut().clear();
+    let start = fixture.offset();
     fixture.change_place_first(moved, |fixture| {
         let budget = WorkBudget::discrete("Reveal the moved album")
             .allow_draws(2, "the reveal's draw and the draw of the scroll it sets");
         fixture.within(budget, |fixture| fixture.reveal_before_answers("album-2"));
         // The grid scrolls in the draw that has the moved card, and not before.
-        let scrolled = !fixture.offsets.borrow().is_empty();
+        let scrolled = fixture.offset() != start;
         assert!(!scrolled || fixture.bounds("album-card-album-2-").is_some());
     });
-    assert!(!fixture.offsets.borrow().is_empty());
+    assert_ne!(fixture.offset(), start);
     assert!(fixture.bounds("album-card-album-2-").is_some());
     fixture.finish();
 }

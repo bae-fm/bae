@@ -52,7 +52,7 @@ impl BridgeAlbumGridArea {
     /// The heading's height at `collapse`, in a straight line between its two
     /// heights, in whole pixels: a view of the rows that started between two
     /// pixels would move the offset the grid set.
-    fn heading_height(&self, collapse: f64) -> f64 {
+    pub fn heading_height(&self, collapse: f64) -> f64 {
         let height = self.open_heading + (self.collapsed_heading - self.open_heading) * collapse;
         match self.scale {
             Some(scale) => (height * scale).round() / scale,
@@ -72,7 +72,7 @@ impl BridgeAlbumGridArea {
     /// allows shrinks as the heading collapses, so the collapse at the offset a
     /// collapse allows, less that collapse, falls as the collapse grows, and is
     /// 0 at one collapse, which halving the range finds.
-    pub(crate) fn settle(&self, target: f64, content_height: f64) -> BridgeAlbumGridStand {
+    pub fn settle(&self, target: f64, content_height: f64) -> BridgeAlbumGridStand {
         let offset = |collapse: f64| {
             target.max(0.).min((content_height - self.visible_height(collapse)).max(0.))
         };

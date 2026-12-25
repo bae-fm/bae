@@ -9,9 +9,8 @@ mod place_reads;
 
 pub use artist_group_heading::GpuiArtistGroupHeading;
 pub use grid::{
-    detail_back, detail_border, AlbumCardCommand, AlbumDrag, AlbumGridHost, AlbumGridList,
-    AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled, AlbumGridStores, AlbumTargets,
-    GpuiAlbumGrid,
+    detail_back, detail_border, AlbumCardCommand, AlbumDrag, AlbumGridHeading, AlbumGridHost,
+    AlbumGridList, AlbumGridListSlot, AlbumGridLook, AlbumGridStores, AlbumTargets, GpuiAlbumGrid,
 };
 pub use heading_beside_pane::GpuiHeadingBesidePane;
 pub use library_heading::{GpuiHeadingControls, GpuiLibraryHeading, GpuiLibraryViewTitle};

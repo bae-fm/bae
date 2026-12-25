@@ -11,12 +11,11 @@ use crate::{
     grid_motion_frame::in_both_windows,
 };
 
-/// How often the grid has told the heading where to be, where the name in the
-/// drawn heading stands, and where each card the window shows stands in the
-/// grid's view.
-fn places(fixture: &mut GridFixture) -> (usize, Pixels, HashMap<String, BridgeAlbumGridRect>) {
+/// Where the grid is scrolled to, where the name in the drawn heading stands,
+/// and where each card the window shows stands in the grid's view.
+fn places(fixture: &mut GridFixture) -> (Pixels, Pixels, HashMap<String, BridgeAlbumGridRect>) {
     let cards = fixture.shown().cards.into_iter().map(|(name, card)| (name, card.rect)).collect();
-    (fixture.offsets_reported(), fixture.top_of("library-view-title"), cards)
+    (fixture.offset(), fixture.top_of("library-view-title"), cards)
 }
 
 /// Scroll `points` down the grid under the library's heading, then show frames:
@@ -30,7 +29,7 @@ async fn rests_after_a_scroll(size: (f32, f32), points: f32) {
     let start = places(&mut fixture).2[card].top;
     fixture.within(scroll_budget(), |fixture| {
         fixture.scroll(points);
-        assert_eq!(fixture.offset(), px(points), "the heading follows the scroll");
+        assert_eq!(fixture.offset(), px(points), "the grid scrolls as far as the wheel");
         let rest = places(fixture);
         assert_eq!(rest.2[card].top, start - f64::from(points));
         for (frame, at) in fixture.each_motion_frame(places).into_iter().enumerate() {

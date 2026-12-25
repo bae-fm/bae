@@ -147,7 +147,7 @@ async fn open_tall(albums: Albums, height: f32) -> GridFixture {
 /// stays there.
 fn keep_the_first_album_on_top(fixture: &mut GridFixture) {
     fixture.scroll(10.);
-    assert_eq!(fixture.offsets.borrow().last(), Some(&px(10.)));
+    assert_eq!(fixture.offset(), px(10.));
 }
 
 /// The grid with `card`'s album open and the first album on top.
@@ -390,15 +390,15 @@ fn detail_on_top_moves_with_its_rows(mut fixture: GridFixture, place_first: bool
     fixture.scroll(f32::from(top) + 20.);
     let detail = fixture.bounds("album-detail").expect("the detail is on top");
     let below = fixture.bounds("album-card-album-4-").expect("album 4 is in view");
-    let scrolls = fixture.offsets.borrow().len();
+    let scrolled = fixture.offset();
     let mut moved = Albums::flat(60);
     let first = moved.flat.remove(0);
     moved.flat.insert(45, first);
     // Album 1 is then first in its row, above the one album 49 starts.
     let check = |fixture: &mut GridFixture| {
         assert_eq!(fixture.bounds("album-detail"), Some(detail));
-        let kept = fixture.bounds("album-card-album-4-") == Some(below)
-            && fixture.offsets.borrow().len() == scrolls;
+        let kept =
+            fixture.bounds("album-card-album-4-") == Some(below) && fixture.offset() == scrolled;
         let followed = fixture.bounds("album-card-album-49-") == Some(below);
         assert!(kept || followed, "the detail has neither its old rows nor its new ones");
     };

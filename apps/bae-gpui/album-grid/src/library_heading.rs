@@ -69,6 +69,25 @@ impl GpuiLibraryHeading {
         }
     }
 
+    /// How tall the titled heading is at `collapse`, which runs from 0, at
+    /// full size, to 1, collapsed: a straight line between the heights its
+    /// content needs at the two. `checkbox` says whether its controls hold one,
+    /// and is none for a heading with no controls.
+    pub fn height(checkbox: Option<bool>, collapse: f32, cx: &App) -> Pixels {
+        let end = |collapse| {
+            let (top, line, bottom) = TitledParts::lines(collapse);
+            // The controls are a hit target tall at most, and Back is shorter
+            // than the name's line.
+            let content = checkbox.map_or(line, |checkbox| {
+                line.max(TitledParts::lowered_room(collapse, checkbox, cx))
+                    .max(ThemeSize::HIT_TARGET)
+            });
+            top + content + bottom
+        };
+        let (open, collapsed) = (end(0.), end(1.));
+        open + (collapsed - open) * collapse
+    }
+
     fn row(full_width: bool) -> gpui::Div {
         div()
             .w_full()
@@ -100,15 +119,43 @@ impl TitledParts {
         )
     }
 
+    /// The name's text style and size at `collapse`.
+    fn name(collapse: f32) -> (GpuiThemeTextStyle, Pixels) {
+        let typography =
+            if collapse < 0.5 { GpuiThemeTextStyle::DISPLAY } else { GpuiThemeTextStyle::TITLE };
+        let size = GpuiThemeTextStyle::DISPLAY.size
+            + (GpuiThemeTextStyle::TITLE.size - GpuiThemeTextStyle::DISPLAY.size) * collapse;
+        (typography, size)
+    }
+
+    /// How far the name's baseline is below the controls' line when both are
+    /// centered in one row. The line is the bottom of a checkbox's box, or else
+    /// the controls' text's baseline.
+    fn apart(collapse: f32, checkbox: bool, cx: &App) -> Pixels {
+        let (typography, size) = Self::name(collapse);
+        let below_middle = if checkbox {
+            GpuiCheckbox::box_side(false) / 2.
+        } else {
+            let body = &GpuiThemeTextStyle::BODY;
+            body.baseline_below_middle(body.size, cx)
+        };
+        typography.baseline_below_middle(size, cx) - below_middle
+    }
+
+    /// The height that holds controls lowered to the name's baseline.
+    fn lowered_room(collapse: f32, checkbox: bool, cx: &App) -> Pixels {
+        let (_, line, _) = Self::lines(collapse);
+        Self::apart(collapse, checkbox, cx) + (line + ThemeSize::HIT_TARGET) / 2.
+    }
+
     /// The row at `collapse`, which runs from 0, at full size, to 1,
     /// collapsed.
     fn element(self, collapse: f32, theme: GpuiTheme, cx: &App) -> AnyElement {
         let Self { back, title, controls, full_width } = self;
         let (top, line, bottom) = Self::lines(collapse);
-        let typography =
-            if collapse < 0.5 { GpuiThemeTextStyle::DISPLAY } else { GpuiThemeTextStyle::TITLE };
-        let size = GpuiThemeTextStyle::DISPLAY.size
-            + (GpuiThemeTextStyle::TITLE.size - GpuiThemeTextStyle::DISPLAY.size) * collapse;
+        let (typography, size) = Self::name(collapse);
+        let checkbox = controls.as_ref().map(|controls| controls.holds_checkbox);
+        let height = GpuiLibraryHeading::height(checkbox, collapse, cx);
         let chevron = if collapse < 0.5 { GpuiThemeIcon::MEDIUM } else { GpuiThemeIcon::BADGE };
         let name: SharedString = title.control.label.clone();
         let baseline = typography.baseline_below_middle(size, cx);
@@ -149,17 +196,8 @@ impl TitledParts {
         // The name's baseline and the controls' line meet as the Mac's do: the
         // one that reaches higher from the top of the row stays there, and the
         // other moves down to it.
-        let below_middle = if controls.as_ref().is_some_and(|controls| controls.holds_checkbox) {
-            GpuiCheckbox::box_side(false) / 2.
-        } else {
-            let body = &GpuiThemeTextStyle::BODY;
-            body.baseline_below_middle(body.size, cx)
-        };
-        // How far the name's baseline is below the controls' line when both
-        // are centered in one row.
-        let apart = baseline - below_middle;
-        // The height that holds controls lowered to the name's baseline.
-        let room = controls.as_ref().map(|_| apart + (line + ThemeSize::HIT_TARGET) / 2.);
+        let apart = Self::apart(collapse, checkbox == Some(true), cx);
+        let room = checkbox.map(|checkbox| Self::lowered_room(collapse, checkbox, cx));
         // As tall as the row, which tells the name how much taller than its
         // line the row is.
         let button = div()
@@ -185,6 +223,7 @@ impl TitledParts {
             })
         });
         GpuiLibraryHeading::row(full_width)
+            .h(height)
             .pt(top)
             .pb(bottom)
             .px(ThemeSpace::EDGE + ThemeSpace::COMPACT)

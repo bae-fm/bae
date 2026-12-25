@@ -17,7 +17,7 @@ pub(crate) struct Display {
     pub(crate) hz: u32,
     open_or_switch: usize,
     replace_in_row: usize,
-    close: usize,
+    pub(crate) close: usize,
     window_crossing: usize,
     grid_crossing: usize,
     pub(crate) pane: usize,

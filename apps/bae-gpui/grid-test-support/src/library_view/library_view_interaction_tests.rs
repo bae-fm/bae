@@ -6,7 +6,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
 use bae_gpui_work_budgets::{library_albums_picked, library_press};
-use gpui::{Modifiers, TestAppContext};
+use gpui::{point, px, Modifiers, TestAppContext};
 
 use super::{
     person_page_interaction_tests::people_with_albums,
@@ -395,5 +395,40 @@ async fn another_album_of_the_same_row_is_the_one_read(cx: &mut TestAppContext) 
     assert!(stage.painted("Album 40 Track").is_empty(), "{:?}", stage.words());
     let asked = stage.calls("subscribe_album_head.set_id");
     assert_eq!(asked.last().map(String::as_str), Some(r#""album-39""#), "{asked:?}");
+    stage.close();
+}
+
+#[gpui::test]
+async fn closing_a_scrolled_album_opens_the_heading_in_the_same_draw(cx: &mut TestAppContext) {
+    // Two rows of cards, which fill less than the window.
+    let mut stage = LibraryStage::open(Fixture { albums: 6, ..Fixture::default() }, cx).await;
+    let expanded = stage.heading();
+    let card = "album-card-album-6-";
+    // A press near the card's top at rest, which the card covers at both scrolls, so no
+    // hover ends as the close moves it.
+    let top = stage.window.visual.debug_bounds(card).expect("the album's card shows");
+    let press = point(top.center().x, top.top() + px(30.));
+    let mut close = |scroll: f32| {
+        stage.click_opening(card);
+        stage.answer_album_page(6);
+        stage.wheel(scroll);
+        let scrolled = stage.heading();
+        stage.window.visual.simulate_mouse_move(press, None, Modifiers::none());
+        stage.settle();
+        stage.work.take();
+        stage.window.visual.simulate_click(press, Modifiers::none());
+        stage.settle();
+        let draws: usize = stage.work.take().values().map(|window| window.draws).sum();
+        assert_eq!(stage.heading(), expanded);
+        (scrolled, draws)
+    };
+
+    // A turn up at the top moves nothing, and leaves the pointer where the other turn does.
+    let (at_top, at_top_draws) = close(1.);
+    let (collapsed, collapsed_draws) = close(-3.);
+
+    assert_eq!(at_top, expanded);
+    assert!(collapsed < expanded, "the heading stays at {collapsed}");
+    assert_eq!(collapsed_draws, at_top_draws);
     stage.close();
 }

@@ -1,6 +1,5 @@
 //! The motion a change of the grid's takes: when one begins, where each slot
-//! and the heading over the grid stand on its way, and the details that close
-//! on it.
+//! stands on its way, and the details that close on it.
 
 use std::mem;
 
@@ -9,7 +8,7 @@ use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{px, App, Context, Pixels, SpringState, Window};
 
-use super::{detail::ShownDetail, frame::Listed, AlbumGridScrolled, GpuiAlbumGrid};
+use super::{detail::ShownDetail, frame::Listed, GpuiAlbumGrid};
 use crate::motion::{Axes, GridMotion, MotionKey, Posed, SlotPlace};
 
 /// What the draw before this one drew, which this draw's changes move from.
@@ -19,6 +18,8 @@ pub(super) struct DrawnBefore {
     pub(super) side_pane_open: bool,
     pub(super) listed: Listed,
     pub(super) detail: Option<ShownDetail>,
+    /// How far it had the heading collapsed.
+    pub(super) collapse: f64,
 }
 
 /// A change of layout the grid is moving through.
@@ -110,7 +111,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             closing.retain(|closing| closing.album_id() != is.album_id());
         }
         let track = f64::from(HeaderCollapse::TRACK);
-        let position = (self.heading.min(track) - self.offset.min(track)) as f32;
+        let position = (before.collapse * track - self.offset.min(track)) as f32;
         let heading = SpringState { position, velocity };
         let springs = GridMotion::new(spring, before.rows, before.offset, from, heading);
         let with_pane = spring == BridgeAlbumGridSpring::Pane;
@@ -121,27 +122,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// side pane has yet to cover.
     pub(super) fn uncovered(&self, cx: &App) -> Pixels {
         self.stores.side_pane.uncovered(cx.background_executor().now())
-    }
-
-    /// Tell the heading over the grid where this draw has it: at the grid's
-    /// offset, or on the way to the collapse of a motion's offset.
-    pub(super) fn pose_heading(&mut self, cx: &mut Context<Self>) {
-        let left = self.motion.as_mut().map(|moving| moving.springs.pose_heading().position);
-        let heading = match left {
-            None | Some(0.) => self.offset,
-            Some(left) => {
-                let track = f64::from(HeaderCollapse::TRACK);
-                (self.offset.min(track) + f64::from(left)).max(0.)
-            }
-        };
-        if heading != self.heading {
-            self.heading = heading;
-            let grid = cx.weak_entity();
-            // The heading above the grid draws again after this draw.
-            cx.defer(move |cx| {
-                drop(grid.update(cx, |_, cx| cx.emit(AlbumGridScrolled(px(heading as f32)))));
-            });
-        }
     }
 
     /// The draw's views are built and placed, so a motion that waits for them

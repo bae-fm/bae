@@ -55,24 +55,8 @@ pub fn library_unshown_sort_saved() -> WorkBudget {
     WorkBudget::discrete("library-unshown-sort-saved").allow_draws(1, "GPUI draws the heading once")
 }
 
-/// A turn of the wheel over the albums once the Library's heading has collapsed, which changes
-/// nothing the heading shows.
+/// A turn of the wheel over the albums once the Library's heading has collapsed.
 pub fn scroll_under_collapsed_heading() -> WorkBudget {
     WorkBudget::discrete("library-scroll-under-collapsed-heading")
         .allow_draws(2, "GPUI draws the turn of the wheel and the cards it brings into view")
-        .allow_renders(
-            "bae_gpui_library_screen::library_heading_container::GpuiLibraryHeadingContainer",
-            0,
-            "the collapsed heading stays as it is",
-        )
-}
-
-/// A press that closes the album detail on a grid scrolled past the Library's heading, which the
-/// close opens again, at 60 Hz.
-pub fn spring_closing_under_heading_budget() -> WorkBudget {
-    WorkBudget::discrete("Close a scrolled detail under the Library's heading").allow_draws(
-        48,
-        "the press, a draw on each frame of the spring, and the heading's own draw after each \
-         frame on which it moves, which a test's window makes at once",
-    )
 }

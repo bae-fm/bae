@@ -1,16 +1,11 @@
 //! A test window with the album grid over a library, and the stack that shows
 //! the grid's menus.
 
-use std::{
-    cell::{Cell, RefCell},
-    path::Path,
-    rc::Rc,
-};
+use std::{cell::Cell, path::Path, rc::Rc};
 
 use bae_gpui::MainWindowLayoutState;
 use bae_gpui_album_grid::{
-    AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridScrolled, AlbumGridStores,
-    GpuiAlbumGrid,
+    AlbumGridHost, AlbumGridListSlot, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid,
 };
 use bae_gpui_bae_kit::{
     appearance_preferences::GpuiAppearance,
@@ -30,8 +25,8 @@ use bae_gpui_services::{
     user_defaults_codable::BrowseSortPreferences,
 };
 use gpui::{
-    div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Pixels, Render,
-    Styled, Task, WindowAppearance, WindowHandle,
+    div, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Task, WindowAppearance, WindowHandle,
 };
 
 #[cfg(test)]
@@ -90,8 +85,6 @@ pub struct OpeningGrid<I: ImageCore> {
     pub slot: Entity<AlbumGridListSlot>,
     /// The side pane beside the grid.
     pub side_pane: Rc<SidePaneMotion>,
-    /// The offsets the grid has scrolled to, in order.
-    pub offsets: Rc<RefCell<Vec<Pixels>>>,
     pub window: Task<gpui::Result<WindowHandle<GridHost<I>>>>,
 }
 
@@ -150,9 +143,8 @@ where
     let layout = Rc::new(MainWindowLayoutState::new(false));
     let side_pane = layout.side_pane();
     let look = AlbumGridLook::new(images, strings.clone(), theme.clone());
-    let offsets = Rc::new(RefCell::new(Vec::new()));
     let window = {
-        let (ui, slot, scrolled) = (ui.clone(), slot.clone(), offsets.clone());
+        let (ui, slot) = (ui.clone(), slot.clone());
         let side_pane = side_pane.clone();
         #[cfg(test)]
         let layout = layout.clone();
@@ -176,25 +168,19 @@ where
                 AlbumGridStores::new(list, slot, selection, ui, drag, stack.clone(), side_pane);
             let grid = cx
                 .new(|cx| GpuiAlbumGrid::new(stores, look, library, unanswered, host, window, cx));
-            cx.new(|cx| {
-                cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, _| {
-                    scrolled.borrow_mut().push(event.0);
-                })
-                .detach();
-                GridHost {
-                    root,
-                    grid,
-                    stack,
-                    _error_alert: error_alert,
-                    #[cfg(test)]
-                    theme,
-                    #[cfg(test)]
-                    layout,
-                    #[cfg(test)]
-                    parts: None,
-                }
+            cx.new(|_| GridHost {
+                root,
+                grid,
+                stack,
+                _error_alert: error_alert,
+                #[cfg(test)]
+                theme,
+                #[cfg(test)]
+                layout,
+                #[cfg(test)]
+                parts: None,
             })
         })
     };
-    OpeningGrid { ui, slot, side_pane, offsets, window }
+    OpeningGrid { ui, slot, side_pane, window }
 }

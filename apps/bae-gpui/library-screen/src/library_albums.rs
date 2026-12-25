@@ -1,10 +1,9 @@
 //! The albums view: the album grid, or what stands in its place.
 
-use std::{cell::RefCell, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_album_grid::{
-    AlbumCardCommand, AlbumGridHost, AlbumGridLook, AlbumGridScrolled, AlbumGridStores,
-    GpuiAlbumGrid,
+    AlbumCardCommand, AlbumGridHost, AlbumGridLook, AlbumGridStores, GpuiAlbumGrid,
 };
 use bae_gpui_album_page::{AlbumPageParts, GpuiAlbumPanelContainer};
 use bae_gpui_bae_kit::{strings::Strings, text, theme::GpuiWindowTheme, BridgeConfig, BridgeError};
@@ -22,15 +21,16 @@ use bae_gpui_library_kit::{
 use bae_gpui_picture_gallery::PictureServices;
 use bae_gpui_services::{
     drag_payload::DragSession,
-    header_collapse::HeaderCollapse,
     outputs::OutputCalls,
     track_save::TrackSave,
     ui_store::{self, LibraryBrowserMode, UiStore},
 };
 use gpui::{
-    div, App, AppContext, Context, Entity, EventEmitter, IntoElement, Render, Styled, Task,
+    div, App, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Task,
     WeakEntity, Window,
 };
+
+use crate::library_heading_container::GpuiLibraryHeadingContainer;
 
 /// The stores of the open library that the albums view shows and changes.
 pub(crate) struct LibraryAlbumsStores {
@@ -57,14 +57,6 @@ impl LibraryAlbumsStores {
     }
 }
 
-/// The grid scrolled far enough to change how far the heading over it has collapsed.
-pub(crate) struct HeadingCollapsed;
-
-impl<H: LibrarySessionHandle, I: ImageCore> EventEmitter<HeadingCollapsed>
-    for GpuiLibraryAlbums<H, I>
-{
-}
-
 /// The albums view of the Library: the album grid, or, before core answers, nothing, a failed
 /// read's notice or the empty library's message.
 pub(crate) struct GpuiLibraryAlbums<H: LibrarySessionHandle, I: ImageCore> {
@@ -78,8 +70,9 @@ pub(crate) struct GpuiLibraryAlbums<H: LibrarySessionHandle, I: ImageCore> {
     theme: Entity<GpuiWindowTheme>,
     grid: Entity<GpuiAlbumGrid<I>>,
     empty: Entity<LibraryEmptyState>,
-    /// How far the heading over the grid has collapsed, as the grid is scrolled.
-    collapse: Rc<RefCell<HeaderCollapse>>,
+    /// The Library's heading, which the grid places at its top, and which stands above what
+    /// shows in the grid's place.
+    heading: Entity<GpuiLibraryHeadingContainer>,
     failure_focus: ReadFailureFocus,
     /// The read of what the last Play of albums plays, which another such Play drops.
     play: Option<Task<()>>,
@@ -90,6 +83,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
     /// `open_key_settings` opens the settings where a person adds their Discogs key.
     pub(crate) fn new<C, E, R, S, D, P>(
         stores: LibraryAlbumsStores,
+        heading: Entity<GpuiLibraryHeadingContainer>,
         pictures: &PictureServices<P, I>,
         library: Rc<Library<H>>,
         queue: Rc<QueueActions<H>>,
@@ -152,15 +146,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
                 cx,
             )
         });
-        let collapse = Rc::<RefCell<HeaderCollapse>>::default();
-        let scrolled = collapse.clone();
-        cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, cx| {
-            // Only the heading shows the collapse, so the view itself draws nothing new.
-            if scrolled.borrow_mut().update(event.0).is_some() {
-                cx.emit(HeadingCollapsed);
-            }
-        })
-        .detach();
+        let over_grid = GpuiLibraryHeadingContainer::over_grid(&heading, cx);
+        grid.update(cx, |grid, cx| grid.set_heading(over_grid, cx));
         // The last album can leave the list with no grid to see it go, so no album stays open.
         cx.observe(&list, |view, list, cx| {
             let list = list.read(cx);
@@ -190,22 +177,12 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryAlbums<H, 
             theme,
             grid,
             empty,
-            collapse,
+            heading,
             failure_focus: ReadFailureFocus {
                 retry: cx.focus_handle(),
                 details: cx.focus_handle(),
             },
             play: None,
-        }
-    }
-
-    /// How far the heading over the view has collapsed: as far as the grid is scrolled, and not
-    /// at all while something else stands in the grid's place.
-    pub(crate) fn collapse(&self, cx: &App) -> Rc<RefCell<HeaderCollapse>> {
-        let list = self.session.read(cx).albums().1.read(cx);
-        match list.initial_error().is_none() && list.position_count() > 0 {
-            true => self.collapse.clone(),
-            false => Rc::default(),
         }
     }
 
@@ -268,8 +245,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for GpuiLibrar
         let theme = self.theme.read(cx).theme();
         let list = self.session.read(cx).albums().1.clone();
         let read = list.read(cx);
-        if let Some(error) = read.initial_error().cloned() {
-            return list_read_failure(
+        let content = if let Some(error) = read.initial_error().cloned() {
+            list_read_failure(
                 "library-albums-failure",
                 &list,
                 &error,
@@ -278,13 +255,22 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for GpuiLibrar
                 &self.strings,
                 theme,
                 cx,
-            );
-        }
-        match (read.count().is_some(), read.position_count()) {
-            // The first page is a local read; nothing shows until it lands.
-            (false, _) => div().size_full().into_any_element(),
-            (true, 0) => self.empty.clone().into_any_element(),
-            (true, _) => self.grid.clone().into_any_element(),
-        }
+            )
+        } else {
+            match (read.count().is_some(), read.position_count()) {
+                // The first page is a local read; nothing shows until it lands.
+                (false, _) => div().size_full().into_any_element(),
+                (true, 0) => self.empty.clone().into_any_element(),
+                // The grid places the heading over its rows.
+                (true, _) => return self.grid.clone().into_any_element(),
+            }
+        };
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(GpuiLibraryHeadingContainer::embedded(&self.heading, cx))
+            .child(div().flex_1().min_h_0().child(content))
+            .into_any_element()
     }
 }

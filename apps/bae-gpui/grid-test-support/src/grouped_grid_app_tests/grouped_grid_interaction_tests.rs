@@ -35,6 +35,6 @@ async fn scroll_pins_the_artists_heading(_cx: &mut TestAppContext) {
     fixture.within(scroll_budget(), |fixture| fixture.scroll(100.));
     let pinned = fixture.bounds(PINNED).expect("the scrolled-past heading is pinned");
     assert_eq!(pinned.origin.y, gpui::Pixels::ZERO);
-    assert_eq!(fixture.offsets.borrow().last(), Some(&gpui::px(100.)));
+    assert_eq!(fixture.offset(), gpui::px(100.));
     fixture.finish();
 }

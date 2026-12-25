@@ -191,6 +191,11 @@ pub(super) struct Drawn {
     pub elements: Vec<Placed>,
     /// The foot of the pinned strip, which the rows draw below.
     pub pinned_foot: Option<Pixels>,
+    /// The heading, which stands over the rows.
+    pub heading: Option<AnyElement>,
+    /// How far down the area the rows' view starts, under the heading. The
+    /// elements stand from there.
+    pub rows_top: Pixels,
 }
 
 /// The heights of the rows, which no width changes.
@@ -235,10 +240,11 @@ struct Draw<H> {
 }
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
-    /// Build the elements of the rows near the view.
+    /// Build the heading and the elements of the rows near the view under it,
+    /// in the grid's area of `size`.
     pub(super) fn draw(
         &mut self,
-        view: gpui::Size<Pixels>,
+        area_size: gpui::Size<Pixels>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Drawn {
@@ -249,18 +255,34 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             side_pane_open: frame.side_pane_open,
             listed: frame.listed.clone(),
             detail: self.drawn_detail().cloned(),
+            collapse: frame.collapse,
         });
-        let (mut detail, wanted) = self.lay(view, window, cx);
+        let area =
+            self.area(f64::from(f32::from(area_size.height)), f64::from(window.scale_factor()));
+        let width = f64::from(f32::from(area_size.width));
+        let (mut detail, mut wanted) = self.lay(width, area, window, cx);
         // The detail the draw before had, when these rows don't have it.
         let left = before
             .as_ref()
             .and_then(|before| before.detail.clone())
             .filter(|was| self.drawn_detail().is_none_or(|drawn| drawn.scope() != was.scope()));
         self.follow_motion(before, cx);
-        let mut drawn = Drawn::default();
+        let heading = self.draw_heading(cx);
+        let rows_top = area.heading_height(heading.collapse);
+        let view = size(area_size.width, px((area.height - rows_top) as f32));
+        let mut drawn =
+            Drawn { heading: heading.element, rows_top: px(rows_top as f32), ..Default::default() };
         let Some(frame) = &self.frame else { return drawn };
         let rows = frame.rows.clone();
-        let height = frame.height;
+        // While the heading is on its way, the rows are built for the taller of
+        // the view it leaves them now and the one it will.
+        let settled = frame.settled_view_height(self.offset);
+        let height = frame.view_height().max(settled);
+        if let Some(wanted) = wanted.as_mut().filter(|_| height > settled && !self.waiting) {
+            if let Some(positions) = rows.visible_positions(self.offset..self.offset + height) {
+                wanted.cover(positions);
+            }
+        }
         let near = rows.visible_rows((self.offset - SHADOW_REACH).max(0.)..self.offset + height);
         let mut near: Vec<_> = near.filter_map(|index| rows.row(index)).collect();
         // A slot on its way out of view is drawn until it arrives.
@@ -375,7 +397,6 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if let Some(thumb) = self.thumb(view, draw.theme, cx) {
             drawn.elements.push(thumb);
         }
-        self.pose_heading(cx);
         let moves = self.motion.as_ref().is_some_and(|moving| moving.springs.is_moving());
         if moves {
             let grid = cx.entity_id();

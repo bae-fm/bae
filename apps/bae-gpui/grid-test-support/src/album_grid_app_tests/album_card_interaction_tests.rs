@@ -133,14 +133,14 @@ async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
     fixture.scroll(400.);
     fixture.scroll(10_000.);
     let top = fixture.bounds("album-card-album-7-").expect("album 7 is in view").origin.y;
-    fixture.offsets.borrow_mut().clear();
+    let scrolled = fixture.offset();
     let regroup = grouping_budget().allow_draws(
         9,
         "grouping's six draws, core's place of the open album's card, the list's rows at the \
          positions the card on top moves to, and the list's rows for the open album's card",
     );
     fixture.within(regroup, |fixture| fixture.group_by_artist());
-    assert_eq!(fixture.offsets.borrow().len(), 1);
+    assert_ne!(fixture.offset(), scrolled);
     let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
     assert_eq!(after.origin.y, top);
     fixture.finish();

@@ -4,14 +4,14 @@
 use std::{collections::BTreeMap, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridCarry, BridgeAlbumGridChange,
-    BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace, BridgeAlbumGridGroup,
-    BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace, BridgeAlbumGridMetrics,
-    BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace, BridgeLibraryBrowseSection,
-    ALBUM_GRID_ROW_GAP,
+    BridgeAlbumAppearance, BridgeAlbumGridAnchor, BridgeAlbumGridArea, BridgeAlbumGridCarry,
+    BridgeAlbumGridChange, BridgeAlbumGridDetailCard, BridgeAlbumGridDetailPlace,
+    BridgeAlbumGridGroup, BridgeAlbumGridGroupPositions, BridgeAlbumGridKeptPlace,
+    BridgeAlbumGridMetrics, BridgeAlbumGridPlaced, BridgeAlbumGridRows, BridgeAlbumPlace,
+    BridgeLibraryBrowseSection, ALBUM_GRID_ROW_GAP,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGridFacts, AlbumGrouping, ImageCore};
-use gpui::{Context, Pixels, Size, Window};
+use gpui::{Context, Window};
 
 use super::{
     cards,
@@ -72,8 +72,11 @@ pub(super) fn loaded_card(
 pub(super) struct Frame {
     pub listed: Listed,
     pub rows: BridgeAlbumGridRows,
-    /// The view's height.
-    pub height: f64,
+    /// The grid's area, the heading's part included.
+    pub area: BridgeAlbumGridArea,
+    /// How far the heading had collapsed when these rows were last drawn, from
+    /// 0 to 1.
+    pub collapse: f64,
     /// Whether the side pane was open beside these rows.
     pub side_pane_open: bool,
     pub cards: BTreeMap<usize, (AlbumCard, BridgeAlbumAppearance)>,
@@ -89,7 +92,18 @@ impl Frame {
     }
 
     pub(super) fn max_offset(&self) -> f64 {
-        (self.rows.content_height() - self.height).max(0.)
+        self.area.settle(f64::MAX, self.rows.content_height()).offset
+    }
+
+    /// The height the rows show in under the heading as the last draw placed
+    /// it.
+    pub(super) fn view_height(&self) -> f64 {
+        self.area.height - self.area.heading_height(self.collapse)
+    }
+
+    /// The height the rows show in once the grid has settled at `offset`.
+    pub(super) fn settled_view_height(&self, offset: f64) -> f64 {
+        view_height_at(self.area, &self.rows, offset)
     }
 
     /// The scroll bar's thumb at `offset`, as its top and height, when the
@@ -99,18 +113,16 @@ impl Frame {
         if max <= 0. {
             return None;
         }
-        let height = (self.height * self.height / self.rows.content_height())
-            .max(THUMB_MINIMUM)
-            .min(self.height);
-        Some((offset / max * (self.height - height), height))
+        let view = self.view_height();
+        let height = (view * view / self.rows.content_height()).max(THUMB_MINIMUM).min(view);
+        Some((offset / max * (view - height), height))
     }
 
     /// The offset at which the thumb's top stands at `top`.
     pub(super) fn offset_of_thumb(&self, top: f64) -> f64 {
+        let view = self.view_height();
         match self.thumb(0.) {
-            Some((_, height)) if self.height > height => {
-                top / (self.height - height) * self.max_offset()
-            }
+            Some((_, height)) if view > height => top / (view - height) * self.max_offset(),
             _ => 0.,
         }
     }
@@ -166,6 +178,16 @@ pub(super) struct Wanted {
     visible: Range<usize>,
     /// Those, and the ones of the cards the draw before showed.
     kept: Range<usize>,
+}
+
+impl Wanted {
+    /// Want `positions` too, which the view shows as well.
+    pub(super) fn cover(&mut self, positions: Range<usize>) {
+        let covering =
+            |range: &Range<usize>| range.start.min(positions.start)..range.end.max(positions.end);
+        self.visible = covering(&self.visible);
+        self.kept = covering(&self.kept);
+    }
 }
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
@@ -381,18 +403,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 .is_some_and(|(groups, end)| !rows.agrees_with_window(groups, end))
     }
 
-    /// Lay the rows out in a view of `size`: draw the list's new rows once the
+    /// Lay the rows out in an `area` `width` points wide: draw the list's new rows once the
     /// anchor has its place in them and keep the offset on the anchor. Gives
     /// the open detail, and what [`Self::ask_for_rows`] asks the list for,
     /// none while there is nothing to ask.
     pub(super) fn lay(
         &mut self,
-        size: Size<Pixels>,
+        width: f64,
+        area: BridgeAlbumGridArea,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> (Option<MeasuredDetail>, Option<Wanted>) {
-        let width = f64::from(f32::from(size.width));
-        let height = f64::from(f32::from(size.height));
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
@@ -461,7 +482,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                     self.frame = Some(Frame {
                         listed,
                         rows,
-                        height,
+                        area,
+                        collapse: 0.,
                         side_pane_open,
                         cards,
                         open_section: None,
@@ -469,6 +491,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 }
                 BridgeAlbumGridCarry::Wait { position } => {
                     self.waiting = true;
+                    let height = view_height_at(area, &rows, self.offset);
                     wanted_rows =
                         position.and_then(|position| around(&rows, position as usize, height));
                 }
@@ -477,6 +500,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         if self.frame.is_none() {
             // The list reads the rows that fit before it has answered at all.
             let card = metrics.card_width + cards::row_heights().card_text + ALBUM_GRID_ROW_GAP;
+            let height = area.height - area.open_heading;
             let fit = metrics.columns as usize * ((height / card).ceil() as usize + 1);
             self.report(0..fit, cx);
             return (None, None);
@@ -496,9 +520,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.follow_reveal(&order, &details, keeps_scroll, cx);
         }
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
-        self.settle(height, detail.as_ref());
+        self.settle(area, detail.as_ref());
         let open_section = self.open_section(&order, cx).map(str::to_owned);
         let frame = self.frame.as_mut().expect("the grid has a frame");
+        let height = frame.settled_view_height(self.offset);
         frame.open_section = open_section;
         frame.side_pane_open = self.stores.side_pane.is_open();
         let visible = wanted_rows.or_else(|| {
@@ -545,12 +570,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         self.stores.list.update(cx, |list, _| list.set_visible(positions, None));
     }
 
-    /// Size the frame to the view's height, put the open detail under its card and put
+    /// Size the frame to the grid's area, put the open detail under its card and put
     /// the anchor where it was on screen, as far as the content allows.
-    fn settle(&mut self, height: f64, detail: Option<&MeasuredDetail>) {
+    fn settle(&mut self, area: BridgeAlbumGridArea, detail: Option<&MeasuredDetail>) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
-        frame.height = height;
+        frame.area = area;
         // An anchor on a detail these rows don't have moves to its card.
         let stays = self
             .shown
@@ -564,13 +589,12 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             let at = kept.at.off_detail(&frame.rows)?;
             Some(KeptSlot { at, ..kept })
         });
-        let offset = self
+        let target = self
             .anchor
             .as_ref()
             .and_then(|kept| kept.at.offset(&frame.rows))
-            .unwrap_or(self.offset)
-            .clamp(0., frame.max_offset());
-        self.offset = offset;
+            .unwrap_or(self.offset);
+        self.offset = area.settle(target, frame.rows.content_height()).offset;
     }
 }
 
@@ -598,6 +622,11 @@ fn placed(places: &AlbumPlaceReads, order: &AlbumOrder, card: &AlbumCard) -> Bri
         Some(Ok(None)) => BridgeAlbumGridPlaced::Gone,
         Some(Ok(Some(BridgeAlbumPlace { position, .. }))) => BridgeAlbumGridPlaced::At(*position),
     }
+}
+
+/// The height `rows` show in once the grid has settled at `offset` in `area`.
+fn view_height_at(area: BridgeAlbumGridArea, rows: &BridgeAlbumGridRows, offset: f64) -> f64 {
+    area.height - area.settle(offset, rows.content_height()).heading_height
 }
 
 /// The positions of the rows a view of `height` shows around `position`.

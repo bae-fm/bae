@@ -170,7 +170,7 @@ pub struct LibraryView<H: LibrarySessionHandle, I: ImageCore> {
     ui: Entity<UiStore>,
     albums: Entity<GpuiLibraryAlbums<H, I>>,
     /// A view of its own, so that a change that only the heading shows renders nothing under it.
-    heading: Entity<GpuiLibraryHeadingContainer<H, I>>,
+    heading: Entity<GpuiLibraryHeadingContainer>,
     builders: Builders,
     shown: Shown,
 }
@@ -226,6 +226,19 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 )
             })
         };
+        let albums_collapse = Rc::<RefCell<HeaderCollapse>>::default();
+        let heading = {
+            let stores = LibraryHeadingStores::new(
+                session.clone(),
+                config.clone(),
+                stack.clone(),
+                scrolls.clone(),
+                page_collapse,
+                albums_collapse,
+                side_pane.clone(),
+            );
+            cx.new(|cx| GpuiLibraryHeadingContainer::new(stores, &pictures, back, cx))
+        };
         let albums = {
             let stores = LibraryAlbumsStores::new(
                 session.clone(),
@@ -234,12 +247,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                 stack.clone(),
                 drag,
                 unanswered,
-                side_pane.clone(),
+                side_pane,
             );
             let open_key_settings = open_key_settings.clone();
+            let heading = heading.clone();
             cx.new(|cx| {
                 GpuiLibraryAlbums::new(
                     stores,
+                    heading,
                     &pictures,
                     library,
                     queue,
@@ -250,18 +265,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> LibraryView<H, I> {
                     cx,
                 )
             })
-        };
-        let heading = {
-            let stores = LibraryHeadingStores::new(
-                session.clone(),
-                config.clone(),
-                stack.clone(),
-                scrolls.clone(),
-                page_collapse,
-                side_pane,
-            );
-            let albums = albums.clone();
-            cx.new(|cx| GpuiLibraryHeadingContainer::new(stores, &pictures, albums, back, cx))
         };
         let services = LibraryPageServices::new(
             pictures.clone(),
@@ -459,13 +462,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render for LibraryVie
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         // Cached, as the heading is, so that another draw of the window renders neither.
-        let content = match &self.shown {
-            Shown::Albums => AnyView::from(self.albums.clone()),
-            Shown::People(_, view) => view.clone(),
-            Shown::Page(_, page) => page.view.clone(),
+        let heading = || GpuiLibraryHeadingContainer::embedded(&self.heading, cx);
+        let (heading, content) = match &self.shown {
+            // The albums place the heading themselves.
+            Shown::Albums => (None, AnyView::from(self.albums.clone())),
+            Shown::People(_, view) => (Some(heading()), view.clone()),
+            Shown::Page(_, page) => (Some(heading()), page.view.clone()),
         };
-        let heading = GpuiLibraryHeadingContainer::embedded(&self.heading, cx);
-        div().size_full().flex().flex_col().child(heading).child(
+        div().size_full().flex().flex_col().children(heading).child(
             div().flex_1().min_h_0().child(content.cached(StyleRefinement::default().size_full())),
         )
     }

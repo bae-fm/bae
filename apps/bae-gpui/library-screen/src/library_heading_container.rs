@@ -1,15 +1,18 @@
 //! The view of the Library's heading, apart from what the Library shows under it. The Library
-//! caches it at its height until it changes.
+//! caches it at its height until it changes, except over the albums' grid, which places it and
+//! draws it in each of its draws.
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_album_grid::{GpuiHeadingBesidePane, GpuiHeadingControls, GpuiLibraryHeading};
+use bae_gpui_album_grid::{
+    AlbumGridHeading, GpuiHeadingBesidePane, GpuiHeadingControls, GpuiLibraryHeading,
+};
 use bae_gpui_bae_kit::{
     strings::Strings,
     theme::{GpuiWindowTheme, ThemeSpace},
     BridgeConfig,
 };
-use bae_gpui_bae_kit_services::{ImageCore, LibraryCalls, LibrarySessionHandle};
+use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MeasuredHeight, Presentations};
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_library_kit::LibraryBrowseSession;
@@ -20,14 +23,11 @@ use bae_gpui_services::{
     ui_store::{LibraryBrowserMode, UiStore},
 };
 use gpui::{
-    div, AnyElement, App, Context, Entity, FocusHandle, IntoElement, ParentElement, Render,
-    StyleRefinement, Styled, Window,
+    div, AnyElement, AnyView, App, Context, Entity, FocusHandle, IntoElement, ParentElement,
+    Render, StyleRefinement, Styled, Window,
 };
 
-use crate::{
-    heading_controls::{group_by_artist, sort_row, view_title, SortFailures},
-    library_albums::{GpuiLibraryAlbums, HeadingCollapsed},
-};
+use crate::heading_controls::{group_by_artist, sort_row, view_title, SortFailures};
 
 /// What the heading stands over.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -45,27 +45,29 @@ pub(crate) struct LibraryHeadingStores {
     stack: Entity<Presentations>,
     scrolls: Entity<LibraryPageScrolls>,
     page_collapse: Rc<RefCell<HeaderCollapse>>,
+    albums_collapse: Rc<RefCell<HeaderCollapse>>,
     side_pane: Rc<SidePaneMotion>,
 }
 
 impl LibraryHeadingStores {
     /// `scrolls` and `page_collapse` say how far the heading has collapsed over the artists or
-    /// the composers, and `side_pane` is the clock of the window's side pane, which the albums'
-    /// heading moves on.
+    /// the composers, `albums_collapse` is what the albums' grid writes of it, and `side_pane`
+    /// is the clock of the window's side pane, which the albums' heading moves on.
     pub(crate) fn new(
         session: Entity<LibraryBrowseSession>,
         config: Entity<BridgeConfig>,
         stack: Entity<Presentations>,
         scrolls: Entity<LibraryPageScrolls>,
         page_collapse: Rc<RefCell<HeaderCollapse>>,
+        albums_collapse: Rc<RefCell<HeaderCollapse>>,
         side_pane: Rc<SidePaneMotion>,
     ) -> Self {
-        Self { session, config, stack, scrolls, page_collapse, side_pane }
+        Self { session, config, stack, scrolls, page_collapse, albums_collapse, side_pane }
     }
 }
 
 /// The Library's heading: Back, the view's name and its controls.
-pub(crate) struct GpuiLibraryHeadingContainer<H: LibrarySessionHandle, I: ImageCore> {
+pub(crate) struct GpuiLibraryHeadingContainer {
     session: Entity<LibraryBrowseSession>,
     ui: Entity<UiStore>,
     /// Whether the library spans the window, as the config says. The heading keeps the value
@@ -75,8 +77,8 @@ pub(crate) struct GpuiLibraryHeadingContainer<H: LibrarySessionHandle, I: ImageC
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     page_collapse: Rc<RefCell<HeaderCollapse>>,
+    albums_collapse: Rc<RefCell<HeaderCollapse>>,
     side_pane: Rc<SidePaneMotion>,
-    albums: Entity<GpuiLibraryAlbums<H, I>>,
     back: Entity<GpuiLibraryBack>,
     over: HeadingOver,
     title_focus: FocusHandle,
@@ -85,16 +87,22 @@ pub(crate) struct GpuiLibraryHeadingContainer<H: LibrarySessionHandle, I: ImageC
     height: MeasuredHeight,
 }
 
-impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingContainer<H, I> {
-    pub(crate) fn new<P>(
+impl GpuiLibraryHeadingContainer {
+    pub(crate) fn new<P, I: ImageCore>(
         stores: LibraryHeadingStores,
         pictures: &PictureServices<P, I>,
-        albums: Entity<GpuiLibraryAlbums<H, I>>,
         back: Entity<GpuiLibraryBack>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let LibraryHeadingStores { session, config, stack, scrolls, page_collapse, side_pane } =
-            stores;
+        let LibraryHeadingStores {
+            session,
+            config,
+            stack,
+            scrolls,
+            page_collapse,
+            albums_collapse,
+            side_pane,
+        } = stores;
         let (ui, strings, theme) =
             (pictures.ui().clone(), pictures.strings().clone(), pictures.theme().clone());
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
@@ -112,7 +120,6 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             cx.observe(&composers, |_, _, cx| cx.notify()).detach();
             cx.observe(&artists, |_, _, cx| cx.notify()).detach();
         }
-        cx.subscribe(&albums, |_, _, _: &HeadingCollapsed, cx| cx.notify()).detach();
         cx.observe(&scrolls, |_, _, cx| cx.notify()).detach();
         // The view's name says whether its menu, which the stack keeps, is open.
         cx.observe(&stack, |_, _, cx| cx.notify()).detach();
@@ -137,8 +144,8 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             strings,
             theme,
             page_collapse,
+            albums_collapse,
             side_pane,
-            albums,
             back,
             over: HeadingOver::View(LibraryBrowserMode::Albums),
             title_focus: cx.focus_handle(),
@@ -152,16 +159,39 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
     pub(crate) fn embedded(heading: &Entity<Self>, cx: &App) -> AnyElement {
         let this = heading.read(cx);
         let cached = this.height.cached(heading, StyleRefinement::default().w_full());
-        match this.over {
+        this.beside_pane(cached)
+    }
+
+    /// `heading` as the albums' grid places it at its top, which draws it in each of its draws.
+    pub(crate) fn over_grid(heading: &Entity<Self>, cx: &App) -> AlbumGridHeading {
+        // The albums' controls hold the Group by artist checkbox.
+        let height = |collapse| GpuiLibraryHeading::height(Some(true), collapse, cx);
+        let collapse = heading.read(cx).albums_collapse.clone();
+        let heading = heading.clone();
+        AlbumGridHeading::new(
+            move |cx| {
+                let this = heading.read(cx);
+                // The grid gives it its height, so no draw waits for a measured one.
+                this.height.forget();
+                this.beside_pane(AnyView::from(heading.clone()).into_any_element())
+            },
+            collapse,
+            height(0.),
+            height(1.),
+        )
+    }
+
+    fn beside_pane(&self, heading: AnyElement) -> AnyElement {
+        match self.over {
             // The albums move to their new places as the side pane does, and the heading
             // stays in line with the first column.
             HeadingOver::View(LibraryBrowserMode::Albums) => {
-                let side_pane = this.side_pane.clone();
-                let full_width = this.full_width;
-                GpuiHeadingBesidePane { side_pane, full_width, heading: cached }.into_any_element()
+                let side_pane = self.side_pane.clone();
+                let full_width = self.full_width;
+                GpuiHeadingBesidePane { side_pane, full_width, heading }.into_any_element()
             }
             HeadingOver::View(LibraryBrowserMode::Artists | LibraryBrowserMode::Composers)
-            | HeadingOver::Page => cached,
+            | HeadingOver::Page => heading,
         }
     }
 
@@ -223,7 +253,14 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
             view_title(mode, &self.title_focus, &self.ui, &self.stack, &self.strings, window, cx);
         let controls = Some(self.controls(mode, window, cx));
         let collapse = match mode {
-            LibraryBrowserMode::Albums => self.albums.read(cx).collapse(cx),
+            LibraryBrowserMode::Albums => {
+                // At its full size while something else stands in the grid's place.
+                let list = self.session.read(cx).albums().1.read(cx);
+                match list.initial_error().is_none() && list.position_count() > 0 {
+                    true => self.albums_collapse.clone(),
+                    false => Rc::default(),
+                }
+            }
             LibraryBrowserMode::Artists | LibraryBrowserMode::Composers => {
                 self.page_collapse.clone()
             }
@@ -233,9 +270,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> GpuiLibraryHeadingCon
     }
 }
 
-impl<H: LibrarySessionHandle + LibraryCalls, I: ImageCore> Render
-    for GpuiLibraryHeadingContainer<H, I>
-{
+impl Render for GpuiLibraryHeadingContainer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let row = self.row(window, cx);

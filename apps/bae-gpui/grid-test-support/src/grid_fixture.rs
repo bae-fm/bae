@@ -175,7 +175,6 @@ pub(crate) struct GridFixture {
     grouped: Rc<Cell<bool>>,
     slot: Entity<AlbumGridListSlot>,
     pub(crate) side_pane: Rc<SidePaneMotion>,
-    pub(crate) offsets: Rc<RefCell<Vec<Pixels>>>,
     commands: Rc<RefCell<Vec<AlbumCardCommand>>>,
     details: TestDetails,
     /// The tracks the grid flashed, in order.
@@ -276,19 +275,19 @@ impl GridFixture {
     /// Longer than any spring takes.
     const SPRINGS_TIME: std::time::Duration = std::time::Duration::from_millis(667);
 
-    /// How often the grid has told the heading where to be.
-    pub(crate) fn offsets_reported(&self) -> usize {
-        self.offsets.borrow().len()
-    }
-
     /// The offset the grid is scrolled to, and the height its last draw scrolls over.
     pub(crate) fn scroll_place(&self) -> (f64, f64) {
         self.read(|cx| self.grid.read(cx).scroll_place()).expect("the grid has drawn its rows")
     }
 
-    /// Where the grid last told the heading over it to be.
+    /// The offset the grid is scrolled to.
     pub(crate) fn offset(&self) -> Pixels {
-        self.offsets.borrow().last().copied().unwrap_or(Pixels::ZERO)
+        px(self.scroll_place().0 as f32)
+    }
+
+    /// How far the grid in the main window has its heading collapsed, from 0 to 1.
+    pub(crate) fn heading_collapse(&self) -> f32 {
+        self.read_parts(|parts, _| parts.collapse.borrow().progress())
     }
 
     pub(crate) async fn open(albums: Albums) -> Self {
@@ -400,7 +399,7 @@ impl GridFixture {
             .detach();
             (settling, counter, opening)
         });
-        let OpeningGrid { ui, slot, side_pane, offsets, window: opening } = opening;
+        let OpeningGrid { ui, slot, side_pane, window: opening } = opening;
         app.cx.run_until_parked();
         let host = opening.await.unwrap();
         let grid = app.cx.read(|cx| host.read(cx).map(|host| host.grid.clone())).unwrap();
@@ -422,7 +421,6 @@ impl GridFixture {
             grouped,
             slot,
             side_pane,
-            offsets,
             commands: Rc::default(),
             details: TestDetails::default(),
             flashes,
@@ -619,6 +617,12 @@ impl GridFixture {
     /// click asks for, before any frame of a motion.
     pub(crate) fn click_to_first_draw(&mut self, id: &'static str) {
         self.window.click(id);
+        self.answer_before_any_frame();
+    }
+
+    /// Click at `position` and stop as [`Self::click_to_first_draw`] does.
+    pub(crate) fn click_at_to_first_draw(&mut self, position: gpui::Point<Pixels>) {
+        self.window.visual.simulate_click(position, gpui::Modifiers::none());
         self.answer_before_any_frame();
     }
 

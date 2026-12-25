@@ -10706,13 +10706,13 @@ Opening a detail, or switching it to
 another row, takes at most 38 and 69 draws, switching it within its row 5 and
 5, closing it 34 and 65, a change of columns from a window resize 35 and 66,
 one from the full-width setting 34 and 65, and opening or closing the side pane
-28 and 53. A quick run makes six of these inputs, each before the spring before
-it rests: each input takes at most 6 draws, and the frames between and after the
-inputs take at most 53 and 102 draws in all. In the main window a toggle of
-the side pane stays within its 28 and 53 draws, and a change of section takes
-at most 14 and 26. Closing a detail on a grid scrolled past the Library's
-heading opens the heading again and takes at most 48 draws at 60 Hz, because a
-test's window also draws the heading at once after each frame on which it moves.
+28 and 53. Closing a detail on a grid scrolled into the Library's heading's
+collapse takes the same 34 and 65 draws, because the heading and the cards come
+out of one draw. A quick run makes six of these inputs, each before the spring
+before it rests: each input takes at most 6 draws, and the frames between and
+after the inputs take at most 53 and 102 draws in all. In the main window a
+toggle of the side pane stays within its 28 and 53 draws, and a change of
+section takes at most 14 and 26.
 
 The GPUI person and work page tests mount the pages over the fake core, under
 Back. On a person's page, a click on *See all*, or on Back over the whole list,

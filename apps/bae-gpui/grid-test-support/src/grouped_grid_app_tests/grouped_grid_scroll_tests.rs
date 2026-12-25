@@ -23,23 +23,25 @@ fn shared_by_three_artists() -> Albums {
 }
 
 /// Turn the wheel by `step` until the grid stops, checking that each turn moves
-/// the scroll once, by the whole turn or to the end of the list, and that no
-/// draw moves it otherwise. Answers where the scroll stops.
+/// the scroll by the whole turn or to the end of the list, and that no draw
+/// moves it otherwise. Answers where the scroll stops.
 fn sweep(fixture: &mut GridFixture, from: Pixels, step: Pixels) -> Pixels {
     let mut at = from;
     // The list takes fewer turns than this from one end to the other.
     for _ in 0..30 {
         let (_, content_height) = fixture.scroll_place();
         let room = if step > Pixels::ZERO { px(content_height as f32 - HEIGHT) - at } else { at };
-        fixture.offsets.borrow_mut().clear();
         fixture.within(scroll_budget(), |fixture| fixture.scroll(f32::from(step)));
-        let offsets = fixture.offsets.borrow().clone();
         if room == Pixels::ZERO {
-            assert_eq!(offsets, [], "the scroll is at the end of the list");
+            assert_eq!(fixture.offset(), at, "the scroll is at the end of the list");
             return at;
         }
         let next = at + room.min(step.abs()) * step.signum();
-        assert_eq!(offsets, [next], "the wheel turned {step:?} from {at:?} with {room:?} left");
+        assert_eq!(
+            fixture.offset(),
+            next,
+            "the wheel turned {step:?} from {at:?} with {room:?} left"
+        );
         at = next;
     }
     panic!("the grid did not reach the end of its list");

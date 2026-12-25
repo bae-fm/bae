@@ -99,9 +99,11 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     fn detail_in_view(&self, album_id: &str) -> bool {
         let shown = self.shown.as_ref().is_some_and(|shown| shown.album_id() == album_id);
         let Some(frame) = self.frame.as_ref().filter(|_| shown) else { return false };
-        frame.rows.detail().is_some_and(|row| {
-            row.top < self.offset + frame.height && row.top + row.height > self.offset
-        })
+        let height = frame.settled_view_height(self.offset);
+        frame
+            .rows
+            .detail()
+            .is_some_and(|row| row.top < self.offset + height && row.top + row.height > self.offset)
     }
 
     /// Once the revealed track's row is drawn and nothing is moving, flash it
@@ -118,8 +120,9 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let Some(row) = shown.track_rows().row(track_id) else { return };
         let top = detail.top + f64::from(f32::from(row.origin.y));
         let bottom = top + f64::from(f32::from(row.size.height));
-        let whole = top >= self.offset && bottom <= self.offset + frame.height;
-        let middle = ((top + bottom - frame.height) / 2.).clamp(0., frame.max_offset());
+        let height = frame.settled_view_height(self.offset);
+        let whole = top >= self.offset && bottom <= self.offset + height;
+        let middle = ((top + bottom - height) / 2.).clamp(0., frame.max_offset());
         if whole || (middle - self.offset).abs() < 0.5 {
             let track_id = track_id.clone();
             let ui = self.stores.ui.clone();

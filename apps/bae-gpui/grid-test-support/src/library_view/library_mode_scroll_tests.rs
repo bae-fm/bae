@@ -184,10 +184,10 @@ async fn scroll_gives_the_heading_no_input(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// Once the albums have taken the heading through its collapse, it stays as it is while they
+/// Once the albums have taken the heading through its collapse, it stays where it is while they
 /// scroll on.
 #[gpui::test]
-async fn a_scroll_past_the_collapse_renders_no_heading(cx: &mut TestAppContext) {
+async fn a_collapsed_heading_stays_where_it_is(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture { albums: 80, ..Fixture::default() }, cx).await;
     scroll_down(&mut stage);
     let collapsed = stage.heading();

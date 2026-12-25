@@ -5,6 +5,7 @@ mod cards;
 mod detail;
 mod element;
 mod frame;
+mod heading;
 mod kept;
 mod menu;
 mod moving;
@@ -34,9 +35,8 @@ use bae_gpui_services::{
     ui_store::{self, AlbumReveal, UiStore},
 };
 use gpui::{
-    div, px, AnyView, App, AppContext, Context, Entity, EventEmitter, InteractiveElement,
-    IntoElement, ParentElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled,
-    Window, WindowId,
+    div, px, AnyElement, AnyView, App, AppContext, Context, Entity, InteractiveElement,
+    IntoElement, Pixels, Render, ScrollEvent, StatefulInteractiveElement, Styled, Window, WindowId,
 };
 
 use crate::{
@@ -47,6 +47,7 @@ use crate::{
 pub use detail::{detail_back, detail_border};
 use detail::{DetailBuilder, DetailView, ShownDetail};
 use frame::Frame;
+pub use heading::AlbumGridHeading;
 use kept::KeptSlot;
 use menu::CommandHandler;
 use reveal::Reveal;
@@ -144,11 +145,6 @@ impl<H> AlbumGridLook<H> {
     }
 }
 
-/// How far down the heading over the grid takes it to be scrolled, emitted
-/// each time that changes: the offset the grid's scroll stands at, or during a
-/// motion that changes the heading's collapse, a place on the way to it.
-pub struct AlbumGridScrolled(pub Pixels);
-
 type Between = Pin<Box<dyn Future<Output = Result<Vec<String>, BridgeError>>>>;
 type RangeRead =
     Rc<dyn Fn(Vec<BridgeSortCriterion>, AlbumGrouping, AlbumCard, AlbumCard) -> Between>;
@@ -177,8 +173,8 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     places: Entity<AlbumPlaceReads>,
     window: WindowId,
     offset: f64,
-    /// Where the heading over the grid was last told it is scrolled to.
-    heading: f64,
+    /// The heading over the rows, for a grid that has one.
+    heading: Option<AlbumGridHeading>,
     anchor: Option<KeptSlot>,
     /// What the last draw drew, which stays until the next list can be drawn
     /// with the anchor where it was.
@@ -207,8 +203,6 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// or while that one has nothing to show yet, the one before.
     shown: Option<ShownDetail>,
 }
-
-impl<H: ImageCore> EventEmitter<AlbumGridScrolled> for GpuiAlbumGrid<H> {}
 
 impl<H: ImageCore> GpuiAlbumGrid<H> {
     pub fn new<S: LibrarySessionHandle + LibraryCalls>(
@@ -297,7 +291,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             places,
             window: window.window_handle().window_id(),
             offset: 0.,
-            heading: 0.,
+            heading: None,
             anchor: None,
             frame: None,
             slots: HashMap::new(),
@@ -428,9 +422,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             motion.scroll(offset - self.offset);
         }
         self.offset = offset;
-        self.heading = offset;
         self.anchor = self.top_slot();
-        cx.emit(AlbumGridScrolled(px(offset as f32)));
         cx.notify();
     }
 
@@ -438,15 +430,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let delta = event.delta.pixel_delta(window.line_height()).y;
         self.scroll_to(self.offset - f64::from(f32::from(delta)), cx);
     }
-}
 
-impl<H: ImageCore> Render for GpuiAlbumGrid<H> {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
+    /// What covers the rows' view and listens to the pointer over it: the
+    /// wheel, the hover and a drag of the scroll bar's thumb.
+    fn listening(&mut self, cx: &mut Context<Self>) -> AnyElement {
         div()
             .id("album-grid")
+            .debug_selector(|| "grid-view".into())
             .size_full()
-            .relative()
             .on_scroll(cx.listener(Self::wheel))
             .on_hover(cx.listener(|grid, over: &bool, _, cx| {
                 grid.pointer_over = *over;
@@ -460,6 +451,13 @@ impl<H: ImageCore> Render for GpuiAlbumGrid<H> {
                     grid.scroll_to(offset, cx);
                 },
             ))
-            .child(element::GridElement::new(cx.entity()))
+            .into_any_element()
+    }
+}
+
+impl<H: ImageCore> Render for GpuiAlbumGrid<H> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
+        element::GridElement::new(cx.entity())
     }
 }
