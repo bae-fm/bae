@@ -143,17 +143,12 @@ public final class SlideFills {
     }
 
     /// Moves each fill that `final` places from where its layer stands to
-    /// there, on `spring` beginning at `begin`, which is unknown until Core
-    /// Animation has started the springs.
+    /// there, on `spring`, which begins when Core Animation commits it.
     public func slide(
         to final: [ObjectIdentifier: CGRect],
         spring: Spring,
-        begin: SpringBegin,
         key: String
     ) {
-        #if DEBUG
-            recorder?.fillsSlid(count: final.count, begin: begin)
-        #endif
         for (id, frame) in final {
             guard let fill = fills[id] else {
                 reportBug(
@@ -175,7 +170,7 @@ public final class SlideFills {
                     spring,
                     of: move.keyPath,
                     by: move.offset,
-                    begin: begin.time,
+                    begin: nil,
                     key: "\(key) \(move.keyPath)"
                 )
             }

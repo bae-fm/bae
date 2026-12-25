@@ -76,15 +76,12 @@ struct LibraryPixelMotionTests {
         ) { run in
             let recording = run.recording
             let detail = try await openDetail(in: run)
-            try await run.click(card: detail.title)
-            try await Wait.until("a sample of the detail closing") {
-                recording.samples().last?.motion == true
-            }
-            let closing = try #require(
-                recording.passes().last?.spring,
-                "the detail closed before the clock stopped"
-            )
-            try await run.holdingMotion(at: closing.start) { clock in
+            try await run.holdingMotion { clock in
+                try await run.click(card: detail.title)
+                try await Wait.until("the detail to start closing") {
+                    recording.passes().last?.motion == true
+                }
+                clock.startMotions()
                 var above = detail.slot.maxY
                 // The panel shows apart from the page for the first tenth
                 // of a second of its close.

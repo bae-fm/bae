@@ -37,43 +37,63 @@ struct GridSpringBeginTests {
         }
     }
 
-    /// The scroll comes as soon as the motion runs, whether or not its begin
-    /// time is known by then.
-    @Test("A card built while a detail closes moves with the cards before it")
-    func aCardBuiltDuringTheMotionJoinsIt() async throws {
+    /// Whether the grid knows when a motion's springs began.
+    enum Begin: CaseIterable {
+        case known
+        case unknown
+    }
+
+    @Test(
+        "A card built while a detail closes moves with the cards before it",
+        arguments: Begin.allCases
+    )
+    func aCardBuiltDuringTheMotionJoinsIt(begin: Begin) async throws {
         try await GridWindow.openFake(.landscape, hosting: .library) { run in
             let card = try #require(run.recording.cardRows().first?.first)
             _ = try await run.click(card: card.title, then: .open)
-            try await run.click(card: card.title)
-            try await Wait.until("the detail to start closing") {
-                run.recording.passes().last?.motion == true
-            }
-            let first = try Self.springBegins(in: run)
-            try await run.scrollWheel(by: 1_500)
-            let spring = try #require(
-                run.recording.passes().last?.spring,
-                "the motion ended before the scroll"
-            )
-            try await Wait.until("the motion's begin time") {
-                spring.begin.time != nil
-            }
-            let all = try Self.springBegins(in: run)
+            try await run.holdingMotion { clock in
+                try await run.click(card: card.title)
+                try await Wait.until("the detail to start closing") {
+                    run.recording.passes().last?.motion == true
+                }
+                let closing = try #require(run.recording.passes().last?.spring)
+                CATransaction.flush()
+                let first = try Self.springBegins(in: run)
+                switch begin {
+                case .known:
+                    clock.startMotions()
+                    await closing.begin.known()
+                    try await run.scrollWheel(by: 1_500)
+                case .unknown:
+                    // A card that the scroll builds is committed later in the
+                    // motion than the cards before it.
+                    clock.advance(by: 0.02)
+                    try await run.scrollWheel(by: 1_500)
+                    try #require(closing.begin.time == nil)
+                    clock.startMotions()
+                    await closing.begin.known()
+                }
+                CATransaction.flush()
 
-            #expect(
-                all.contains { first[$0.key] == nil },
-                "the scroll built no moving card"
-            )
-            let begins = all.values.sorted()
-            let spread = try #require(begins.last) - begins[0]
-            #expect(
-                spread < 0.000_1,
-                "the springs begin over \(spread * 1000) ms"
-            )
+                let all = try Self.springBegins(in: run)
+                #expect(
+                    all.contains { first[$0.key] == nil },
+                    "the scroll built no moving card"
+                )
+                let begins = all.values.sorted()
+                let spread = try #require(begins.last) - begins[0]
+                // Core Animation shows an animation with no begin time from
+                // 0.08 ms before the begin time it gives the animation.
+                #expect(
+                    spread < 0.000_1,
+                    "the springs begin over \(spread * 1000) ms"
+                )
+            }
         }
     }
 
-    /// When each spring of the grid's running motion begins, on the media
-    /// clock, by its layer.
+    /// When each spring of the grid's running motion begins, in the time of
+    /// its layer, by that layer.
     private static func springBegins(in run: GridWindow) throws
         -> [ObjectIdentifier: CFTimeInterval]
     {
@@ -88,5 +108,15 @@ struct GridSpringBeginTests {
             begins[ObjectIdentifier(layer)] = spring.beginTime
         }
         return begins
+    }
+}
+
+extension SpringBegin {
+    /// Returns once the time is known.
+    @MainActor
+    fileprivate func known() async {
+        await withCheckedContinuation { continuation in
+            whenKnown { _ in continuation.resume() }
+        }
     }
 }

@@ -46,6 +46,10 @@ final class MacMainWindowLayoutView: NSView {
     private var hosted: HostedEnvironment?
     /// The window's recorder of motion, when a test made one.
     private var recorder: MotionRecorderHandle?
+    #if DEBUG
+        /// When the springs of the pane's last toggle began, for the recorder.
+        private var paneBegin: SpringBegin?
+    #endif
     /// Reads whether the side pane is open, or opening.
     private var showsSidePane: () -> Bool = { false }
     /// Whether the window follows the next change of `showsSidePane`.
@@ -210,31 +214,6 @@ final class MacMainWindowLayoutView: NSView {
         follow(follows)
     }
 
-    /// Where the section's fills stand once the pane has stopped, read from
-    /// one layout of the section in `contentFrame`, its final frame. A
-    /// section that SwiftUI draws follows the pane frame by frame, and its
-    /// fills move on the pane's spring from where they stand to there.
-    private func measureFills(contentFrame: CGRect) -> [ObjectIdentifier:
-        CGRect]
-    {
-        fills.measure {
-            content.frame = contentFrame
-            content.layoutSubtreeIfNeeded()
-        }
-    }
-
-    /// Moves the section's fills to `final` on the pane's spring and begin
-    /// time; a section on the compositor has none.
-    private func slideFills(to final: [ObjectIdentifier: CGRect]?) {
-        guard let final else { return }
-        fills.slide(
-            to: final,
-            spring: SidePaneSpring.spring,
-            begin: motion.begin,
-            key: "side pane fill \(motion.serial)"
-        )
-    }
-
     /// Plays the pane's motion from its place before the toggle: an
     /// additive spring on the pane's layer, which begins when Core Animation
     /// commits the window's layout, with the springs of the section's views,
@@ -255,7 +234,7 @@ final class MacMainWindowLayoutView: NSView {
             self?.paneSpringEnded()
         }
         #if DEBUG
-            if let layer { recordPaneBegin(in: layer) }
+            paneBegin = layer.map(recordPaneBegin)
         #endif
     }
 
@@ -498,16 +477,49 @@ struct MacMainWindowLayout: NSViewRepresentable {
     }
 }
 
+/// The section's fills, which slide with the pane.
+extension MacMainWindowLayoutView {
+    /// Where the section's fills stand once the pane has stopped, read from
+    /// one layout of the section in `contentFrame`, its final frame. A
+    /// section that SwiftUI draws follows the pane frame by frame, and its
+    /// fills move on the pane's spring from where they stand to there.
+    fileprivate func measureFills(contentFrame: CGRect) -> [ObjectIdentifier:
+        CGRect]
+    {
+        fills.measure {
+            content.frame = contentFrame
+            content.layoutSubtreeIfNeeded()
+        }
+    }
+
+    /// Moves the section's fills to `final` on the pane's spring, which begins
+    /// with the pane's; a section on the compositor has none.
+    fileprivate func slideFills(to final: [ObjectIdentifier: CGRect]?) {
+        guard let final else { return }
+        #if DEBUG
+            if let paneBegin {
+                recorder?.fillsSlid(count: final.count, begin: paneBegin)
+            }
+        #endif
+        fills.slide(
+            to: final,
+            spring: SidePaneSpring.spring,
+            key: "side pane fill \(motion.serial)"
+        )
+    }
+}
+
 #if DEBUG
     extension MacMainWindowLayoutView {
         /// Reads when the pane's spring, which `layer` has, began, and tells
         /// the recorder.
-        fileprivate func recordPaneBegin(in layer: CALayer) {
-            motion.begin.read(in: layer)
-            motion.begin.whenKnown { [weak self] time in
+        fileprivate func recordPaneBegin(in layer: CALayer) -> SpringBegin {
+            let begin = SpringBegin(in: layer)
+            begin.whenKnown { [weak self] time in
                 self?.recorder?.paneBegan(at: time)
                 UiTestEvent.sidePaneMoved.emit(to: self?.recorder)
             }
+            return begin
         }
     }
 #endif

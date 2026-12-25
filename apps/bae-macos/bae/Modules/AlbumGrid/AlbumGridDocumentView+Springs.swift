@@ -167,7 +167,19 @@ extension AlbumGridDocumentView {
             }
         }
         if running.begin.time == nil { add(begin: nil) }
-        running.begin.whenKnown { add(begin: $0) }
+        running.begin.whenKnown { [weak self] time in
+            // A slot built in this pass has yet to join the window's layers,
+            // so the grid's layer, whose time is the slot's, converts it.
+            guard let self else { return }
+            guard let layer else {
+                reportBug(
+                    operation: "move a new slot with a running motion",
+                    detail: "the grid's document has no layer"
+                )
+                return
+            }
+            add(begin: layer.convertTime(time, from: nil))
+        }
     }
 
     /// Whether the slot `id`, which the rows of this pass do not build,
@@ -219,10 +231,18 @@ extension AlbumGridDocumentView {
             removeLeft(start.leaving)
             return
         }
+        guard let layer else {
+            reportBug(
+                operation: "move the grid's slots on springs",
+                detail: "the grid's document has no layer"
+            )
+            removeLeft(start.leaving)
+            return
+        }
         let motion = AlbumGridSpringMotion(
             id: nextSpringId,
             spring: start.motion.spring.spring,
-            begin: SpringBegin(),
+            begin: SpringBegin(in: layer),
             old: start.old,
             scrolled: start.scrolled,
             leaving: start.leaving
@@ -245,14 +265,6 @@ extension AlbumGridDocumentView {
         } completion: { [weak self] in
             self?.springsEnded(motion.id)
         }
-        guard let layer else {
-            reportBug(
-                operation: "read when the grid's springs began",
-                detail: "the grid's document has no layer"
-            )
-            return
-        }
-        motion.begin.read(in: layer)
     }
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.

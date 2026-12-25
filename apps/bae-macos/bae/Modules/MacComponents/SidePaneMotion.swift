@@ -35,10 +35,6 @@ public final class SidePaneMotion {
     /// How many times the window has toggled the pane. A view reads it to
     /// find a toggle it has not seen.
     public private(set) var serial = 0
-    /// The time the springs of the last toggle begin: unknown from the
-    /// toggle until Core Animation has started the springs, which are all
-    /// added with no begin time.
-    public private(set) var begin = SpringBegin()
     /// How many of the window's springs of the pane have not ended: a toggle
     /// while the pane moves adds one that runs beside the one before.
     private var runningSprings = 0
@@ -55,7 +51,6 @@ public final class SidePaneMotion {
     /// commits the layout of the toggle.
     public func toggled() {
         serial += 1
-        begin = SpringBegin()
         runningSprings += 1
     }
 

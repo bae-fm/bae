@@ -1,16 +1,41 @@
+import BaeKit
 import QuartzCore
+import os.log
+
+private let springBeginLogger = Logger.bae("SpringBegin")
 
 /// The time the springs of one motion begin, in the media time. The springs
 /// are added with no begin time, so Core Animation begins them as it shows
 /// their commit, and the time is known once it has started them.
 public final class SpringBegin: @unchecked Sendable {
-    // Set once, on the main actor, and read there: the recorder's facts are
-    // Sendable, and the tests that read them run on the main actor.
-    public private(set) var time: CFTimeInterval?
-    @MainActor
-    private var waiting: [@MainActor (CFTimeInterval) -> Void] = []
+    private enum State {
+        /// Core Animation has not started the springs: what waits for the
+        /// time.
+        case waiting([@MainActor (CFTimeInterval) -> Void])
+        case known(CFTimeInterval)
+    }
 
-    public init() {}
+    // Set on the main actor, and read there: the recorder's facts are
+    // Sendable, and the tests that read them run on the main actor.
+    private var state = State.waiting([])
+
+    /// Learns the time from a marker in `layer`, which begins with the
+    /// springs: make it in the turn of the main run loop that adds them, so
+    /// that one commit has both. The time stays unknown when the layer leaves
+    /// the window before Core Animation starts the springs.
+    @MainActor
+    public init(in layer: CALayer) {
+        SpringBeginMarker.add(to: layer) { [self] time in
+            guard case .waiting(let acts) = state else { return }
+            state = .known(time)
+            for act in acts { act(time) }
+        }
+    }
+
+    public var time: CFTimeInterval? {
+        guard case .known(let time) = state else { return nil }
+        return time
+    }
 
     /// Calls `act` with the time: at once when it is known, else as soon as
     /// it is.
@@ -18,24 +43,9 @@ public final class SpringBegin: @unchecked Sendable {
     public func whenKnown(
         _ act: @escaping @MainActor (CFTimeInterval) -> Void
     ) {
-        if let time {
-            act(time)
-        }
-        else {
-            waiting.append(act)
-        }
-    }
-
-    /// Learns the time from a marker in `layer`, which begins with the
-    /// springs: call it in the turn of the main run loop that adds them, so
-    /// that one commit has both.
-    @MainActor
-    public func read(in layer: CALayer) {
-        SpringBeginMarker.add(to: layer) { [self] time in
-            self.time = time
-            let acts = waiting
-            waiting = []
-            for act in acts { act(time) }
+        switch state {
+        case .known(let time): act(time)
+        case .waiting(let acts): state = .waiting(acts + [act])
         }
     }
 }
@@ -43,67 +53,67 @@ public final class SpringBegin: @unchecked Sendable {
 /// Tells when Core Animation began the animations that one commit added with
 /// no begin time. Such an animation's `beginTime` gives the time of the
 /// commit, and in a commit that resizes the window Core Animation begins it
-/// up to about 20 ms after that. The marker is a hidden layer that moves a
-/// point a second along x from when the commit's animations begin, and along
-/// y from a time the marker knows, so its place tells the one time from the
-/// other.
+/// up to about 20 ms after that. The marker is a clock's layer that also ticks
+/// along y, from when the commit's animations begin, so its place tells how
+/// long before the clock's time that was.
 @MainActor
 private final class SpringBeginMarker: NSObject, CAAnimationDelegate {
-    /// How long the marker moves, in seconds: longer than Core Animation
-    /// takes to start it.
-    private static let span: CFTimeInterval = 3_600
-
-    // The marker keeps its animation, which keeps this.
-    private weak var marker: CALayer?
-    private let made: CFTimeInterval
-    private let began: @MainActor (CFTimeInterval) -> Void
+    private let clock: LayerClock
+    /// What takes the time, nil once the marker has gone.
+    private var began: (@MainActor (CFTimeInterval) -> Void)?
 
     private init(
-        marker: CALayer,
-        made: CFTimeInterval,
+        clock: LayerClock,
         began: @escaping @MainActor (CFTimeInterval) -> Void
     ) {
-        self.marker = marker
-        self.made = made
+        self.clock = clock
         self.began = began
     }
 
     static func add(
-        to layer: CALayer,
+        to host: CALayer,
         began: @escaping @MainActor (CFTimeInterval) -> Void
     ) {
-        let marker = CALayer()
-        marker.isHidden = true
-        layer.addSublayer(marker)
-        let made = CACurrentMediaTime()
-        let known = movement(along: "position.y")
-        known.beginTime = marker.convertTime(made, from: nil)
-        marker.add(known, forKey: "known")
-        let springs = movement(along: "position.x")
-        springs.delegate = SpringBeginMarker(
-            marker: marker,
-            made: made,
-            began: began
-        )
-        marker.add(springs, forKey: "springs")
-    }
-
-    private static func movement(along keyPath: String) -> CABasicAnimation {
-        let movement = CABasicAnimation(keyPath: keyPath)
-        movement.fromValue = 0
-        movement.toValue = span
-        movement.duration = span
-        return movement
+        let clock = LayerClock(in: host)
+        let springs = LayerClock.tick(along: "position.y")
+        springs.delegate = SpringBeginMarker(clock: clock, began: began)
+        clock.layer?.add(springs, forKey: "springs")
     }
 
     nonisolated func animationDidStart(_: CAAnimation) {
         MainActor.assumeIsolated {
-            // A marker whose layer has left the window shows no place, and
-            // its springs move nothing on screen.
-            guard let marker, let place = marker.presentation()?.position
-            else { return }
-            marker.removeFromSuperlayer()
-            began(made + place.y - place.x)
+            guard let layer = clock.layer, let shown = layer.presentation()
+            else {
+                leave("the marker's layer is in no window")
+                return
+            }
+            let time = layer.convertTime(
+                clock.localTime(of: shown, in: layer)
+                    - Double(shown.position.y),
+                to: nil
+            )
+            let began = began
+            self.began = nil
+            clock.remove()
+            began?(time)
         }
+    }
+
+    nonisolated func animationDidStop(_: CAAnimation, finished _: Bool) {
+        MainActor.assumeIsolated {
+            if began != nil {
+                leave("Core Animation dropped the marker before it started")
+            }
+        }
+    }
+
+    /// Takes the marker out with no time read. The springs that began with it
+    /// move nothing on screen: their layers left the window with the marker's.
+    private func leave(_ cause: String) {
+        springBeginLogger.info(
+            "The time a motion's springs began stays unknown: \(cause)"
+        )
+        began = nil
+        clock.remove()
     }
 }
