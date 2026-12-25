@@ -40,8 +40,8 @@ final class RestoreOverInteractionTests: HostedTestCase {
         let screen = try await HostedScreen.viewOnFakeHost(
             RestoreOverScreen(
                 form: setup.bootstrapForm(entry: entry) { _, _ in exits.opened += 1 },
-                title: Text("Restore this library"),
-                message: Text(verbatim: "Another device replaced your keys."),
+                title: "Restore this library",
+                message: "Another device replaced your keys.",
                 onBack: { exits.backs += 1 }
             ),
             over: host,

@@ -10,14 +10,14 @@ public struct IosStep<Content: View>: View {
     @CountsBody(IosStep.self)
     private var countsBody
 
-    private let title: Text
-    private let text: Text?
+    private let title: String
+    private let text: String?
     private let isTop: Bool
     private let content: Content
 
     public init(
-        _ title: Text,
-        text: Text? = nil,
+        _ title: String,
+        text: String? = nil,
         top: Bool = false,
         @ViewBuilder content: () -> Content
     ) {
@@ -37,14 +37,14 @@ public struct IosStep<Content: View>: View {
                 spacing: ThemeSpace.related
             ) {
                 BalancedLines {
-                    title
+                    Text(verbatim: title)
                         .themeText(.title)
                         .foregroundStyle(Theme.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                 }
                 if let text {
                     BalancedLines {
-                        text
+                        Text(verbatim: text)
                             .themeText(.body)
                             .foregroundStyle(Theme.textSecondary)
                     }

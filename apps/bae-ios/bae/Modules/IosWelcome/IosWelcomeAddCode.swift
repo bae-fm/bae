@@ -176,14 +176,14 @@ public struct RestoreOverScreen: View {
 
     @State
     private var form: BootstrapCodeForm
-    private let title: Text
-    private let message: Text
+    private let title: String
+    private let message: String
     private let onBack: () -> Void
 
     public init(
         form: BootstrapCodeForm,
-        title: Text,
-        message: Text,
+        title: String,
+        message: String,
         onBack: @escaping () -> Void
     ) {
         _form = State(initialValue: form)

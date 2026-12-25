@@ -17,8 +17,8 @@ extension ShotScene {
             ShotStage(
                 asScreen: IosScreen(Text("Join"), back: Text("Libraries")) {
                     IosStep(
-                        Text("You are invited to Home music"),
-                        text: Text("Everyone in the library sees this name."),
+                        String(localized: "You are invited to Home music"),
+                        text: String(localized: "Everyone in the library sees this name."),
                         top: top
                     ) {
                         PreviewSlot("Content")

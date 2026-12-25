@@ -25,7 +25,7 @@ struct IosWelcomeJoinWaiting: View {
     var body: some View {
         IosScreen(Text("Join library"), back: Text("Back")) {
             if case .waitingForApproval(let confirmation) = status {
-                IosStep(Text("Tell \(invite.inviter) this code")) {
+                IosStep(String(localized: "Tell \(invite.inviter) this code")) {
                     IosMatchCode(
                         confirmation,
                         waiting: Text("Waiting for \(invite.inviter) to let you in…")
@@ -33,7 +33,7 @@ struct IosWelcomeJoinWaiting: View {
                 }
             }
             else {
-                IosStep(Text(verbatim: invite.libraryName)) {
+                IosStep(invite.libraryName) {
                     RunningLines(status: status, openSteps: nil, steps: steps)
                     if let error {
                         IosNotice(Text(verbatim: error.line), tone: .danger, look: .quiet)
@@ -63,8 +63,8 @@ struct IosWelcomeJoinEnded: View {
     var body: some View {
         IosScreen(Text("Join library"), back: Text("Back")) {
             IosStep(
-                Text("This invite has ended"),
-                text: Text("Ask \(inviter) for a new one."),
+                String(localized: "This invite has ended"),
+                text: String(localized: "Ask \(inviter) for a new one."),
                 top: true
             ) {
                 IosButton(Text("OK"), large: true, action: onOK)

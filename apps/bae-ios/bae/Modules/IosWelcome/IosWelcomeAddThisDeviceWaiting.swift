@@ -24,8 +24,8 @@ struct IosWelcomeAddThisDeviceWaiting: View {
             if case .waitingForApproval(let confirmation) = status {
                 IosScreen(Text("Add device"), back: Text("Back")) {
                     IosStep(
-                        Text("Check that your other device shows this code"),
-                        text: Text("Then add this device there.")
+                        String(localized: "Check that your other device shows this code"),
+                        text: String(localized: "Then add this device there.")
                     ) {
                         IosMatchCode(
                             confirmation,
@@ -61,8 +61,8 @@ struct IosWelcomeAddThisDeviceEnded: View {
     var body: some View {
         IosScreen(Text("Add device"), back: Text("Back")) {
             IosStep(
-                Text("This code has ended"),
-                text: Text("Open Add device on your other device for a new one."),
+                String(localized: "This code has ended"),
+                text: String(localized: "Open Add device on your other device for a new one."),
                 top: true
             ) {
                 IosButton(Text("OK"), large: true, action: onOK)

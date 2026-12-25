@@ -24,7 +24,7 @@ struct IosWelcomeJoinName: View {
 
     var body: some View {
         IosScreen(Text("Join library"), back: Text("Back")) {
-            IosStep(Text("You are invited to \(libraryName)"), top: true) {
+            IosStep(String(localized: "You are invited to \(libraryName)"), top: true) {
                 IosSection(Text("Your name"), flush: true) {
                     IosList {
                         IosTextField(

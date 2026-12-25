@@ -167,10 +167,8 @@ private struct RecoveryScreen: View {
             case .restoreOffered(let libraryId):
                 RestoreOverScreen(
                     form: form(.restoreOver(libraryId: libraryId)),
-                    title: Text("Restore this library"),
-                    message: Text(
-                        verbatim: localizedCoreString("core.sync.restore_device.warning")
-                    ),
+                    title: String(localized: "Restore this library"),
+                    message: localizedCoreString("core.sync.restore_device.warning"),
                     // Going back opens the library again as it was.
                     onBack: { holder.openLibrary(libraryId) }
                 )
@@ -190,10 +188,8 @@ private struct RecoveryScreen: View {
             case .restoreUnfinished(let libraryId):
                 RestoreOverScreen(
                     form: form(.finishRestore(libraryId: libraryId)),
-                    title: Text("Finish restoring this library"),
-                    message: Text(
-                        verbatim: localizedCoreString(bridgeRecoveryLines().restoreUnfinished)
-                    ),
+                    title: String(localized: "Finish restoring this library"),
+                    message: localizedCoreString(bridgeRecoveryLines().restoreUnfinished),
                     // The library opens only once the restore finishes, so going
                     // back leaves it waiting.
                     onBack: holder.leaveRecovery
