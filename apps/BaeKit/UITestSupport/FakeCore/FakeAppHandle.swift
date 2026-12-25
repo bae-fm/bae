@@ -336,7 +336,7 @@
         /// A release waits for its turn until a test hands it on, or the app
         /// cancels it.
         fileprivate func memoryReleaseAnswer() async throws {
-            try await line.cancellableCall("releaseMemory", isCommand: false) {
+            try await line.cancellableCall("releaseMemory") {
                 [releaseMemoryError] in
                 if let error = releaseMemoryError.value { throw error }
             }

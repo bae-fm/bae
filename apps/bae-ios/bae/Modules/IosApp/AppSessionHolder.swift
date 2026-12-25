@@ -501,7 +501,8 @@ extension AppSessionHolder {
                     release: service.releaseMemory,
                     bugReports: bugReports,
                     notifications: notifications,
-                    backgroundTasks: backgroundTasks
+                    backgroundTasks: backgroundTasks,
+                    counting: wiring.unanswered
                 )
             }
             screen = .libraryOpen(service)

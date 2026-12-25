@@ -90,19 +90,21 @@ final class MemoryReleaseTests: HostedTestCase {
         post(UIApplication.didEnterBackgroundNotification, to: session)
         try await screen.untilSettled("the app to take the notifications")
         XCTAssertEqual(releases(session), 0)
+        XCTAssertEqual(session.backgroundTasks.begun, ["Send telemetry"])
     }
 
     @MainActor
     func testClosingTheLibraryCancelsARunningRelease() async throws {
         let (screen, session) = try await openedInSession()
         session.line.hold(call: "releaseMemory")
-        post(UIApplication.didReceiveMemoryWarningNotification, to: session)
+        post(UIApplication.didEnterBackgroundNotification, to: session)
         try await screen.untilSettled("the release to reach core") {
             releases(session) == 1
         }
         session.holder.leaveLibrary()
         try await screen.untilSettled("the library to close")
         XCTAssertFalse(session.line.handOnHeld(call: "releaseMemory"))
+        XCTAssertTrue(session.backgroundTasks.ended.contains("Release memory"))
         XCTAssertEqual(session.reporter.operations, [])
     }
 }

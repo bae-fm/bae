@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitConcurrency
+import BaeKitServices
 import BaeKitStore
 import UIKit
 import os.log
@@ -17,6 +18,8 @@ final class MemoryRelease: NSObject {
     private let bugReports: BugReports
     private let notifications: NotificationCenter
     private let backgroundTasks: BackgroundTasks
+    /// The count each release is a command in, until it ends.
+    private let unanswered: UnansweredCount?
     private let warningRelease = CancellableTaskSlot()
     private let backgroundRelease = CancellableTaskSlot()
 
@@ -24,12 +27,14 @@ final class MemoryRelease: NSObject {
         release: @escaping @MainActor () async throws -> Void,
         bugReports: BugReports,
         notifications: NotificationCenter,
-        backgroundTasks: BackgroundTasks
+        backgroundTasks: BackgroundTasks,
+        counting unanswered: UnansweredCount?
     ) {
         self.release = release
         self.bugReports = bugReports
         self.notifications = notifications
         self.backgroundTasks = backgroundTasks
+        self.unanswered = unanswered
         super.init()
         notifications.addObserver(
             self,
@@ -54,13 +59,16 @@ final class MemoryRelease: NSObject {
 
     @objc
     private func warnedOfLowMemory() {
-        warningRelease.replace { await self.releaseNow() }
+        warningRelease.replace(counting: unanswered) { await self.releaseNow() }
     }
 
     @objc
     private func enteredBackground() {
+        let command = UnansweredCommand.pressed(counting: unanswered)
         backgroundRelease.replace(task: {
-            backgroundTasks.run("Release memory") { await self.releaseNow() }
+            backgroundTasks.run("Release memory") {
+                await command.run { await self.releaseNow() }
+            }
         })
     }
 
