@@ -17,15 +17,12 @@ extension WorkBudgets {
             (
                 "The window's sheet turns its field off to show Pairing…, then shows the password the receiver asks for, with a field of its own.",
                 [
+                    "CastCodeSheet": [.body: 2],
                     "MacButton": [.body: 6],
-                    "MacMainWindow": [.body: 2],
-                    "MacMainWindowContainer": [.body: 2],
                     "MacPlaybackCastCodeEntry": [.body: 3],
                     "MacPlaybackCastPin": [.body: 2],
                     "MacSheet": [.body: 3],
                     "MacSheetFooter": [.body: 3],
-                    "ModalHosted": [.body: 6],
-                    "PlaybackFailureAlert": [.body: 2],
                 ]
             ),
             (
@@ -41,15 +38,12 @@ extension WorkBudgets {
             (
                 "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused PIN.",
                 [
+                    "CastCodeSheet": [.body: 2],
                     "MacButton": [.body: 6],
-                    "MacMainWindow": [.body: 2],
-                    "MacMainWindowContainer": [.body: 2],
                     "MacPlaybackCastCodeEntry": [.body: 3],
                     "MacPlaybackCastPin": [.body: 2],
                     "MacSheet": [.body: 3],
                     "MacSheetFooter": [.body: 3],
-                    "ModalHosted": [.body: 6],
-                    "PlaybackFailureAlert": [.body: 2],
                 ]
             ),
             (
@@ -65,17 +59,14 @@ extension WorkBudgets {
             (
                 "The window's sheet turns its field off to show Pairing…, then turns it back on with the line about the refused password.",
                 [
+                    "CastCodeSheet": [.body: 2],
                     "FieldColumn": [.body: 2],
                     "MacButton": [.body: 6],
-                    "MacMainWindow": [.body: 2],
-                    "MacMainWindowContainer": [.body: 2],
                     "MacPlaybackCastCodeEntry": [.body: 3],
                     "MacPlaybackCastPin": [.body: 2],
                     "MacSheet": [.body: 3],
                     "MacSheetFooter": [.body: 3],
                     "MacTextField": [.body: 2],
-                    "ModalHosted": [.body: 6],
-                    "PlaybackFailureAlert": [.body: 2],
                 ]
             )
         ]

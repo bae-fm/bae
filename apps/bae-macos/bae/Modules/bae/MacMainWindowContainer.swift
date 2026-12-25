@@ -236,18 +236,7 @@ struct MacMainWindowContainer: View {
                 catch { uiStore.showError(error) }
             }
         }
-        .sheet(
-            item: Binding(
-                get: { castStart.codeSheet },
-                set: { if $0 == nil { castStart.cancelCode() } }
-            )
-        ) { sheet in
-            MacPlaybackCastPin(
-                sheet: sheet,
-                onPair: { castStart.pair(code: $0) },
-                onCancel: { castStart.cancelCode() }
-            )
-        }
+        .castCodeSheet(castStart)
         .castRefusalAlert(castStart)
         .playlistSheets()
         .fileImporter(
