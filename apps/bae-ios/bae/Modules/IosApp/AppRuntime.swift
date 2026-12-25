@@ -39,9 +39,8 @@ public enum AppRuntime {
         else {
             preconditionFailure("the iPhone app on a Mac runs in AppKit's application")
         }
-        nonisolated(unsafe) let hidden = application
-        func hide() {
-            hidden.perform(NSSelectorFromString("hide:"), with: nil)
+        let hide: @MainActor @Sendable () -> Void = {
+            application.perform(NSSelectorFromString("hide:"), with: nil)
         }
         hide()
         for name in [
@@ -52,7 +51,11 @@ public enum AppRuntime {
                 forName: Notification.Name(name),
                 object: nil,
                 queue: nil
-            ) { _ in hide() }
+            ) { _ in
+                // AppKit posts both on the main thread, and with no queue the
+                // observer runs there during the post.
+                MainActor.assumeIsolated { hide() }
+            }
         }
     }
 
