@@ -4,6 +4,8 @@ import Foundation
 import OSLog
 import SwiftUI
 
+@testable import AlbumGrid
+
 private let paneCheckLogger = Logger.bae("SidePaneCheck")
 
 /// The rules the grid's samples and the window's pictures keep while the
@@ -147,11 +149,7 @@ extension GridMotionChecks {
         // The check compares left edges, so from right to left it reads each
         // frame mirrored.
         func mirrored(_ rect: BridgeAlbumGridRect) -> BridgeAlbumGridRect {
-            var rect = rect
-            if direction == .rightToLeft {
-                rect.left = -(rect.left + rect.width)
-            }
-            return rect
+            BridgeAlbumGridRect(direction.placed(rect.rect, inWidth: 0))
         }
         func mirrored(_ frame: BridgeAlbumGridFrame) -> BridgeAlbumGridFrame {
             var frame = frame
