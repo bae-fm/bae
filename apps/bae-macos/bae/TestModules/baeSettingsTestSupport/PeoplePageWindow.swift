@@ -133,15 +133,11 @@ enum PeoplePageWindow {
     /// Gives the open page `invite`, clicks its row and returns the sheet
     /// of its code once it shows the invite.
     static func openInviteCode(
-        _ settings: SettingsInteractionWindow
+        _ settings: SettingsInteractionWindow,
+        of invite: BridgeInvite = invite
     ) async throws -> NSWindow {
-        let members = settings.app.handle.fakeSettings
-        members.openInvite = invite
-        members.deliverInvites([invite])
-        try await settings.settled("the invite's row to show") {
-            try inviteRow(settings) != nil
-        }
-        try settings.click(#require(try inviteRow(settings)))
+        let row = try await listInvite(settings, invite)
+        try settings.click(row)
         try await settings.settled("the invite's sheet to open") {
             try settings.window.attachedSheet.map {
                 try settings.nodes(in: $0)
@@ -151,10 +147,46 @@ enum PeoplePageWindow {
         return try #require(settings.window.attachedSheet)
     }
 
-    private static func inviteRow(_ settings: SettingsInteractionWindow) throws
-        -> AccessibilityTree.Node?
-    {
-        try settings.screen.element(startingWith: invite.label, as: .button)
+    /// Gives the open page `invite`, whose reads answer it, and returns its
+    /// row once it shows.
+    static func listInvite(
+        _ settings: SettingsInteractionWindow,
+        _ invite: BridgeInvite = invite
+    ) async throws -> AccessibilityTree.Node {
+        let members = settings.app.handle.fakeSettings
+        members.openInvite = invite
+        members.deliverInvites([invite])
+        func row() throws -> AccessibilityTree.Node? {
+            try settings.screen.element(
+                startingWith: invite.label,
+                as: .button
+            )
+        }
+        try await settings.settled("the invite's row to show") {
+            try row() != nil
+        }
+        return try #require(try row())
+    }
+
+    /// Asks to cancel the invite whose code `sheet` shows, and returns the
+    /// question's button that cancels it.
+    static func askToCancel(
+        _ settings: SettingsInteractionWindow,
+        on sheet: NSWindow
+    ) async throws -> NSButton {
+        try settings.click(
+            settings.control(
+                "Cancel invite",
+                role: kAXButtonRole,
+                in: sheet
+            ),
+            in: sheet
+        )
+        try await settings.settled("the question to show") {
+            sheet.attachedSheet != nil
+        }
+        let question = try #require(sheet.attachedSheet)
+        return try settings.screen.button("Cancel invite", of: question)
     }
 
     /// Ben's page, which an admin opens from the people.

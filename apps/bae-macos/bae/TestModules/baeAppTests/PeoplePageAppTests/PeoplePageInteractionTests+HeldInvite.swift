@@ -41,12 +41,15 @@ extension PeoplePageInteractionTests {
     func heldInviteOpensItsErrorBehindDetails() async throws {
         try await PeoplePageWindow.open { settings in
             try await settings.withKeyFocus {
-                let sheet = try await Self.openHeldInvite(settings)
+                let sheet = try await PeoplePageWindow.openInviteCode(
+                    settings,
+                    of: Self.heldInvite
+                )
                 try settings.expectText(
                     localizedCoreString(Self.reason),
                     in: sheet
                 )
-                #expect(try !Self.shows(Self.cause, settings, in: sheet))
+                #expect(try !settings.says(Self.cause, in: sheet))
                 let details = try settings.control(
                     "Details",
                     role: kAXButtonRole,
@@ -61,46 +64,10 @@ extension PeoplePageInteractionTests {
                     }
                 } check: {
                     let alert = try #require(sheet.attachedSheet)
-                    #expect(try Self.shows(Self.cause, settings, in: alert))
+                    #expect(try settings.says(Self.cause, in: alert))
                 }
             }
         }
     }
 
-    /// Hands People the held invite and opens its sheet from its row.
-    private static func openHeldInvite(_ settings: SettingsInteractionWindow)
-        async throws -> NSWindow
-    {
-        let members = settings.app.handle.fakeSettings
-        members.openInvite = heldInvite
-        members.deliverInvites([heldInvite])
-        try await settings.settled("the invite's row to show") {
-            try settings.screen.element(startingWith: address, as: .button)
-                != nil
-        }
-        try settings.click(
-            #require(
-                try settings.screen.element(
-                    startingWith: address,
-                    as: .button
-                )
-            )
-        )
-        try await settings.settled("the invite's sheet to open") {
-            try settings.window.attachedSheet.map {
-                try settings.nodes(in: $0)
-                    .contains { $0.controlName == "Cancel invite" }
-            } ?? false
-        }
-        return try #require(settings.window.attachedSheet)
-    }
-
-    private static func shows(
-        _ words: String,
-        _ settings: SettingsInteractionWindow,
-        in window: NSWindow
-    ) throws -> Bool {
-        try settings.nodes(in: window)
-            .contains { $0.textWords?.contains(words) == true }
-    }
 }

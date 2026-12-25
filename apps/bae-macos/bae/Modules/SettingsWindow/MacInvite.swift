@@ -106,3 +106,31 @@ struct MacInvite: View {
         }
     }
 }
+
+/// The invite's sheet while bae can't read the invite: why, and why a cancel
+/// of it failed if one did. It offers no Cancel invite.
+struct MacInviteUnread: View {
+    @CountsBody(MacInviteUnread.self)
+    private var countsBody
+
+    let failure: DisplayError
+    let cancelFailure: DisplayError?
+    let onDone: () -> Void
+
+    var body: some View {
+        MacSheet("Invite", width: 440) {
+            VStack(alignment: .leading, spacing: ThemeSpace.group) {
+                MacNotice(error: failure, look: .quiet)
+                if let cancelFailure {
+                    MacNotice(error: cancelFailure, look: .quiet)
+                }
+            }
+        } footer: {
+            MacSheetFooter {
+                MacButton("Done", kind: .primary, action: onDone)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .countsLayout(countsBody)
+    }
+}

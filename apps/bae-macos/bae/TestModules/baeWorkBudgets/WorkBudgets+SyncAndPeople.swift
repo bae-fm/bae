@@ -102,6 +102,11 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case openClosedRequest
     /// Try again on the alert of a refused cut-off asks core again.
     case retryCutOffConfirmation
+    /// An invite's row, whose read then fails, opens its sheet.
+    case openUnreadableInvite
+    /// Cancel invite on the question, then the invite's read and the cancel
+    /// both fail.
+    case failCancelAndReadOfInvite
 }
 
 extension WorkBudgets {
@@ -132,7 +137,13 @@ extension WorkBudgets {
             turns: 3,
             reason:
                 "the page draws once more as the sheet attaches, and the sheet's views draw again as the pairing arrives"
-        )
+        ),
+        TurnException(
+            interaction: .peoplePage(.failCancelAndReadOfInvite),
+            turns: 4,
+            reason:
+                "the question closes as the cancel starts, the read's failure takes the code's place, and the cancel's failure joins it, each answer in its own turn"
+        ),
     ]
 
     /// Why the People page's sections, rows and buttons run their body again
@@ -402,6 +413,28 @@ extension WorkBudgets {
                 (
                     "the Details button redraws for its pressed state and release",
                     ["MacBorderlessButtonStyle.Face": [.body: 2]]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.openUnreadableInvite),
+            [
+                (
+                    "the sheet is empty until it starts the invite's read, and draws again as the read's failure arrives",
+                    ["MacSettingsInviteCode": [.body: 2]]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.failCancelAndReadOfInvite),
+            [
+                (
+                    "the sheet draws for the cancel it starts, for the read's failure, which takes the code's place, and for the cancel's failure beside it",
+                    [
+                        "MacInviteUnread": [.body: 2],
+                        "MacSettingsInviteCode": [.body: 3],
+                        "MacSheet": [.body: 3],
+                    ]
                 )
             ]
         ),

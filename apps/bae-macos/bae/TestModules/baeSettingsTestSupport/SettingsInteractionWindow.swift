@@ -334,14 +334,24 @@ extension SettingsInteractionWindow {
     func expectLabel(containing words: String, in window: NSWindow? = nil)
         throws
     {
-        // An alert keeps two words on one line with a non-breaking space.
-        let spoken = try nodes(in: window)
-            .compactMap { $0.textWords ?? $0.controlName }
-            .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+        let spoken = try spokenLines(in: window)
         #expect(
             spoken.contains { $0.contains(words) },
             "Expected \(words) in \(spoken)"
         )
+    }
+
+    /// Whether a label in `window` contains `words`.
+    func says(_ words: String, in window: NSWindow? = nil) throws -> Bool {
+        try spokenLines(in: window).contains { $0.contains(words) }
+    }
+
+    /// The labels in `window`, with a plain space where a line keeps two
+    /// words together.
+    private func spokenLines(in window: NSWindow?) throws -> [String] {
+        try nodes(in: window)
+            .compactMap { $0.textWords ?? $0.controlName }
+            .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
     }
 
     /// Bring a control in the right-hand scroll view into view before counting.

@@ -272,6 +272,8 @@ extension WorkBudgets {
         .peoplePage(.dismissRefusedInvite): 0,
         // The Details button's error box answers as it opens the alert.
         .peoplePage(.showHeldInviteDetails): 8,
+        .peoplePage(.openUnreadableInvite): 330,
+        .peoplePage(.failCancelAndReadOfInvite): 436,
         .storageAction(.pinRelease): 371,
         .storageAction(.cancelPinning): 147,
         .storageAction(.askToUnpinRelease): 32,

@@ -11,6 +11,7 @@ bae_swift_test_library(
         "PeoplePageInteractionTests.swift",
         "PeoplePageInteractionTests+ClosedRequest.swift",
         "PeoplePageInteractionTests+HeldInvite.swift",
+        "PeoplePageInteractionTests+InviteCode.swift",
         "PeoplePageLeavingTests.swift",
         "PeoplePageLeavingTests+Changes.swift",
     ],

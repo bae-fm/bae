@@ -68,7 +68,14 @@ public struct MacSettingsInviteCode: View {
         // A stack, not a group: it is on screen before the read answers, so
         // its appearance starts the read.
         ZStack {
-            if let invite, let storage = configStore.storage {
+            if let unread = shownCode.failure {
+                MacInviteUnread(
+                    failure: unread,
+                    cancelFailure: error,
+                    onDone: onDismiss
+                )
+            }
+            else if let invite, let storage = configStore.storage {
                 MacInvite(
                     invite: invite,
                     providerName: storage.displayName,

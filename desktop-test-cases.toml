@@ -4785,8 +4785,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_request_is_told_to_the_caller",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_closed_window_releases_the_hold",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_declined_request_sends_one_answer",
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_failed_call_shows_beside_a_failed_read",
-    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_failed_read_shows_in_the_sheet",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_made_invitation_opens_its_code",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_refused_invitation_keeps_its_fields",
     "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/invitation_tests.rs::a_request_after_the_sheet_closed_opens_nothing",

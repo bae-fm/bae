@@ -201,21 +201,9 @@ extension PeoplePageLeavingTests {
         async throws -> (NSWindow, NSButton)
     {
         let sheet = try await PeoplePageWindow.openInviteCode(settings)
-        try settings.click(
-            settings.control(
-                "Cancel invite",
-                role: kAXButtonRole,
-                in: sheet
-            ),
-            in: sheet
-        )
-        try await settings.settled("the question to show") {
-            sheet.attachedSheet != nil
-        }
-        let question = try #require(sheet.attachedSheet)
-        let confirm = try settings.screen.button(
-            "Cancel invite",
-            of: question
+        let confirm = try await PeoplePageWindow.askToCancel(
+            settings,
+            on: sheet
         )
         return (sheet, confirm)
     }

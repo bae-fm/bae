@@ -20,6 +20,9 @@ public final class ShownInviteCode {
         read.shown.flatMap { $0.key == inviteId ? $0 : nil }
     }
 
+    /// Why the read of the open code's invite failed, while it has.
+    public var failure: DisplayError? { read.failure }
+
     public func open(_ inviteId: String, in store: MembershipStore) {
         self.store = store
         store.open(self, reading: inviteId)

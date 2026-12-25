@@ -6896,7 +6896,10 @@ library is shared it shows the code to scan or enter on Dan's device, with
 **Copy code** and, except on Linux, **Share**.
 The sheet offers **Cancel invite** beside
 **Done** (on iOS, the sheet is titled **Invite** with **Done**, and **Cancel
-invite** comes under the code). On the Mac, Windows and Linux, closing the sheet
+invite** comes under the code). On a Mac, Windows and Linux, when bae can't
+read the invite, the sheet says why in place of the code, with **Done** and no
+**Cancel invite**, and also says why a cancel failed.
+On the Mac, Windows and Linux, closing the sheet
 leaves a cancel of the invite running, and one that fails after the sheet closed
 shows why in an alert. On a Mac, Escape closes the sheet as **Done** does, and
 the sheet keeps its code until it is gone. On Windows and Linux, bae removes
