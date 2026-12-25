@@ -82,6 +82,18 @@ class VerdictTests(unittest.TestCase):
     def test_a_phone_judges_no_field_its_list_leaves_out(self) -> None:
         self.assertEqual(self.found("android", set(), lists(ios=["Row.count"])), [])
 
+    def test_the_iphone_fails_a_field_its_list_names_that_it_does_not_read(self) -> None:
+        found = self.found("ios", set(), lists(ios=["Row.count"]))
+        self.assertIn("does not read it", found[0])
+        self.assertEqual(self.found("ios", {"Row.count"}, lists(ios=["Row.count"])), [])
+
+    def test_the_iphone_fails_an_unread_field_it_reads(self) -> None:
+        found = self.found("ios", {"Row.count"}, lists(unread=["Row.count"]))
+        self.assertIn("the iPhone app reads it", found[0])
+
+    def test_the_iphone_judges_no_field_that_the_android_list_names(self) -> None:
+        self.assertEqual(self.found("ios", set(), lists(android=["Row.count"])), [])
+
     def test_the_source_check_fails_an_unread_field_and_an_unanswered_name_as_the_mac_does(
         self,
     ) -> None:

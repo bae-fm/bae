@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Checks that every field a screen read answers is read by some app.
 
-The Mac and Android builds run this over their own code, with the fields of
-their own bridge (bae-uniffi-bindgen's `screen-fields`):
+The Mac, iPhone and Android builds run this over their own code, with the
+fields of their own bridge (bae-uniffi-bindgen's `screen-fields`):
 
     check-screen-fields.py mac --fields <json> --index-stores <folder>...
+        --bindings-module BaeBridge --sources <folder>...
+    check-screen-fields.py ios --fields <json> --index-stores <folder>...
         --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
@@ -20,17 +22,17 @@ and the commit hook runs
 screen-fields.toml lists the fields the Mac does not read. The Mac's bridge has
 every field a phone's has, so the Mac's build fails on a field that the Mac does
 not read and no list names. The `android` and `ios` lists name fields only that
-app reads, and the Android build fails on a field of its list that it does not
-read. The `unread` list names fields that no app reads yet, and the Mac and
-Android builds each fail on one their app reads. So a field that no app reads
-fails a build unless `unread` names it, and `kept` refuses an `unread` name that
-the last commit lacks.
+app reads, and that app's build fails on a field of its list that it does not
+read. The `unread` list names fields that no app reads yet, and the Mac, iPhone
+and Android builds each fail on one their app reads. So a field that no app
+reads fails a build unless `unread` names it, and `kept` refuses an `unread`
+name that the last commit lacks.
 
 A Swift read is a reference to the field's property in its type that the
 compiler records, other than one the source only assigns to, such as a read, a
 key path or a protocol conformance the field answers; or, for an enum case's
-value, a pattern that binds it. The Mac's compile records each reference in the
-index store of its modules. A Kotlin read is a call of the field's getter or of
+value, a pattern that binds it. The Mac's and the iPhone's compiles record each
+reference in the index stores of their modules. A Kotlin read is a call of the field's getter or of
 its destructuring function in the app's compiled classes. Reads in the generated
 bindings, tests and shots do not count.
 
@@ -60,7 +62,14 @@ from source_tokens import CLOSING, OPENING, bracket_pairs, tokenize  # noqa: E40
 
 REPO = Path(__file__).absolute().parent.parent
 LISTS = REPO / "screen-fields.toml"
-APPS = {"mac": "the Mac app", "mac-sources": "the Mac app", "android": "the Android app"}
+APPS = {
+    "mac": "the Mac app",
+    "mac-sources": "the Mac app",
+    "ios": "the iPhone app",
+    "android": "the Android app",
+}
+# The apps that have a list of the fields only they read, in screen-fields.toml.
+PHONES = ("android", "ios")
 
 
 def read_lists(path: Path) -> dict[str, set[str]]:
@@ -72,7 +81,7 @@ def parse_lists(text: str, path: Path) -> dict[str, set[str]]:
     if set(written) != {"unread", "android", "ios"}:
         raise SystemExit(f"{path.name}: it holds the lists `unread`, `android` and `ios`.")
     lists = {name: set(entries) for name, entries in written.items()}
-    for app in ("android", "ios"):
+    for app in PHONES:
         for both in sorted(lists["unread"] & lists[app]):
             raise SystemExit(f"{path.name}: `unread` and `{app}` both name {both}.")
     return lists
@@ -86,7 +95,7 @@ def problems(
     answered = {field["id"]: field for field in fields}
     listed = lists["unread"] | lists["android"] | lists["ios"]
     # The lists this app's check holds to account.
-    own = lists[app] if app == "android" else listed
+    own = lists[app] if app in PHONES else listed
     found = []
 
     def say(name: str, what: str) -> None:
@@ -94,7 +103,7 @@ def problems(
         where = f" (answered by {', '.join(reads)})" if reads else ""
         found.append(f"{name}{where}: {what}")
 
-    if app == "android":
+    if app in PHONES:
         for name in sorted(lists[app] & set(answered)):
             if name not in read:
                 say(
@@ -512,7 +521,7 @@ def main() -> None:
         if not (arguments.bindings_module and arguments.sources):
             parser.error(f"{arguments.app} takes --bindings-module and --sources")
         if not arguments.index_stores:
-            parser.error("mac takes --index-stores")
+            parser.error(f"{arguments.app} takes --index-stores")
         uses = index_uses(arguments.index_stores, arguments.sources)
         read = swift_reads(fields, module_members(uses, arguments.bindings_module))
 
