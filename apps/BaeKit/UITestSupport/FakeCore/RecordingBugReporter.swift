@@ -15,5 +15,13 @@
         public func report(operation: String, detail _: String) {
             reported.change { $0.append(operation) }
         }
+
+        public func reportPanic(
+            operation: String,
+            detail: String,
+            addresses _: [UInt64]
+        ) {
+            report(operation: operation, detail: detail)
+        }
     }
 #endif

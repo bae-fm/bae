@@ -10156,13 +10156,16 @@ awaited between two pulls of one task waits for itself.
   reporting is enabled, bae sends the platform's crash reporter a non-fatal
   event naming the operation. A panic counts as a bug on the thread where
   it occurs. bae reports each panic once, with its
-  backtrace, the operation it interrupted, or "work outside every catch", and
-  the file, line and column where it began.
+  stack, the operation it interrupted, or "work outside every catch", and
+  the file, line and column where it began. The report of a panic has the
+  instruction addresses of the panicking thread's stack, and the crash
+  reporter finds each address's function, file and line in the symbols that
+  the release uploads.
   An error's or a panic's message can contain music paths, tag values and
   credentials, so the event of a bug or a panic that bae's core finds never
   has that text. Such a bug's event has a fixed description, or one that bae
   wrote for upload, and a panic's event says where the panic began. The
-  device's log keeps the full text.
+  device's log keeps the full text, and a panic's stack as text.
   Identification also reports each input it leaves out (§3.3) this way,
   naming the step, such as reading a rip log's Disc ID. The event gives the
   reason with no path, file name or tag text, since the names of the person's
@@ -10172,9 +10175,9 @@ awaited between two pulls of one task waits for itself.
 - **Windows and Linux crash reports.** The primary process of the full
   release sends native crash dumps and non-fatal bug reports to the same
   crash reporter. A bug report includes the operation, its description
-  and the instruction addresses of the original stack. The crash reporter
-  finds each address's function, file and line in the symbols that the
-  release uploads. bae names operations using text from its code.
+  and the instruction addresses of the original stack, which the crash
+  reporter resolves as it resolves a panic's. bae names operations using
+  text from its code.
   Native crash collection omits command-line and environment data.
   Development builds, tests, screenshot builds and baeium keep diagnostics
   on the device. A second launch and a launch that cannot determine its role

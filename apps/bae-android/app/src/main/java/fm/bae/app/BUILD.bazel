@@ -40,6 +40,7 @@ kt_jvm_library(
         "@maven//:androidx_compose_runtime_runtime_android",
         "@maven//:androidx_compose_ui_ui_android",
         "@maven//:io_sentry_sentry",
+        "@maven//:io_sentry_sentry_android_core",
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_core_jvm",
     ],
 )

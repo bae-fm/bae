@@ -36,6 +36,7 @@ load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party
 # gazelle:resolve swift FakeCore //apps/BaeKit:FakeCore
 # gazelle:resolve swift HostForeground //apps/BaeKit:HostForeground
 # gazelle:resolve swift ScratchDefaults //apps/BaeKit:ScratchDefaults
+# gazelle:resolve swift Sentry //apps/BaeKit:Sentry
 # gazelle:resolve swift WorkBudgetTable //apps/BaeKit:WorkBudgetTable
 # gazelle:resolve swift OrderedCollections //apps/bae-macos/bae:OrderedCollections
 # gazelle:resolve swift ShotsHarness //apps/bae-macos/bae:ShotsHarness

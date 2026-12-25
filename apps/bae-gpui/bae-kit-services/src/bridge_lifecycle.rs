@@ -37,6 +37,10 @@ impl BridgeBugReporter for TestReporter {
     fn report(&self, operation: String, detail: String) {
         self.0.lock().unwrap().push(format!("{operation} failed with {detail}"));
     }
+
+    fn report_panic(&self, operation: String, detail: String, _addresses: Vec<u64>) {
+        self.report(operation, detail);
+    }
 }
 
 #[derive(Default)]

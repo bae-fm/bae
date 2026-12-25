@@ -41,6 +41,45 @@ fn host_telemetry_event_maps_to_the_core_catalog() {
     assert_eq!(core.fields()["screen"], serde_json::Value::String("settings".to_string()));
 }
 
+/// A platform's reporter that keeps the panics it is told of.
+#[derive(Clone, Default)]
+struct HeardPanics(Arc<std::sync::Mutex<Vec<HeardPanic>>>);
+
+/// A panic's operation, detail and addresses.
+type HeardPanic = (String, String, Vec<u64>);
+
+impl BridgeBugReporter for HeardPanics {
+    fn report(&self, _operation: String, _detail: String) {}
+
+    fn report_panic(&self, operation: String, detail: String, addresses: Vec<u64>) {
+        self.0.lock().expect("panics mutex poisoned").push((operation, detail, addresses));
+    }
+}
+
+#[test]
+fn a_panic_reaches_the_platforms_reporter_with_its_addresses() {
+    let heard = HeardPanics::default();
+
+    PlatformBugReporter(Box::new(heard.clone())).report_panic(
+        "read the upload queue",
+        PanicDetails {
+            local_detail: "read the upload queue panicked: /music/private.flac is locked",
+            location: Some(("queue.rs", 7, 5)),
+            stack: "0: 0x2 - private::frame",
+            addresses: &[2, 1],
+        },
+    );
+
+    assert_eq!(
+        *heard.0.lock().expect("panics mutex poisoned"),
+        [(
+            "read the upload queue".to_string(),
+            "The operation panicked at queue.rs:7:5".to_string(),
+            vec![2, 1]
+        )]
+    );
+}
+
 /// A desktop app whose stdout is no terminal — launched from Finder, the
 /// Dock or a desktop launcher, where stdout goes nowhere anyone reads —
 /// prints none of its lines there.
@@ -90,6 +129,7 @@ fn detached_panics_are_emitted_through_tracing() {
             struct NoCrashReporter;
             impl BridgeBugReporter for NoCrashReporter {
                 fn report(&self, _operation: String, _detail: String) {}
+                fn report_panic(&self, _: String, _: String, _: Vec<u64>) {}
             }
             configure_diagnostics(BridgeDiagnosticsConfig::Disabled, Box::new(NoCrashReporter));
             panic!("detached panic test");

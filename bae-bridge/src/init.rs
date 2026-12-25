@@ -24,21 +24,39 @@ use tracing_subscriber::filter::LevelFilter;
 #[uniffi::export(callback_interface)]
 pub trait BridgeBugReporter: Send + Sync {
     fn report(&self, operation: String, detail: String);
+
+    /// A panic: `detail` says where it began, and `addresses` are the
+    /// instruction addresses of the panicking thread's stack, innermost frame
+    /// first, which the crash reporter resolves with the release's symbols.
+    fn report_panic(&self, operation: String, detail: String, addresses: Vec<u64>);
 }
 
 /// Core's view of the platform's [`BridgeBugReporter`].
 struct PlatformBugReporter(Box<dyn BridgeBugReporter>);
 
-/// A throw from the platform's reporter, which uniffi raises in Rust as a
-/// panic, is logged: there is nowhere else to report it, and a report made
-/// from a `Drop` or a teardown must not panic.
-impl bae_diagnostics::BugReporter for PlatformBugReporter {
-    fn report(&self, operation: &str, detail: &str) {
-        if let Err(failed) = bae_util::task_failure::caught_sync("report a bug", || {
-            self.0.report(operation.to_string(), detail.to_string())
+impl PlatformBugReporter {
+    /// Hand the platform's reporter a report. A throw from it, which uniffi
+    /// raises in Rust as a panic, is logged: there is nowhere else to report
+    /// it, and a report made from a `Drop` or a teardown must not panic.
+    fn tell(&self, operation: &str, report: impl FnOnce(&dyn BridgeBugReporter)) {
+        if let Err(failed) = bae_util::task_failure::caught_sync("tell the crash reporter", || {
+            report(self.0.as_ref())
         }) {
-            tracing::error!(operation, "the platform's crash reporter threw on a bug: {failed}");
+            tracing::error!(operation, "the platform's crash reporter threw: {failed}");
         }
+    }
+}
+
+impl BugReporter for PlatformBugReporter {
+    fn report(&self, operation: &str, detail: &str) {
+        self.tell(operation, |platform| platform.report(operation.to_string(), detail.to_string()));
+    }
+
+    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
+        self.tell(operation, |platform| {
+            let addresses = panic.addresses.iter().map(|&address| address as u64).collect();
+            platform.report_panic(operation.to_string(), panic.upload_description(), addresses)
+        });
     }
 }
 

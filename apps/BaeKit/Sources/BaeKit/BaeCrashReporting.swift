@@ -90,6 +90,62 @@ public final class CoreBugReporter: BridgeBugReporter, Sendable {
             scope.setExtra(value: operation, key: "operation")
         }
     }
+
+    public func reportPanic(
+        operation: String,
+        detail: String,
+        addresses: [UInt64]
+    ) {
+        SentrySDK.capture(
+            event: Self.panicEvent(
+                operation: operation,
+                detail: detail,
+                addresses: addresses
+            )
+        )
+    }
+
+    /// The event of a panic, with the stack at `addresses`, innermost frame
+    /// first. The stack is in a thread because the SDK sends with an event the
+    /// debug images at the image addresses of its threads' frames.
+    static func panicEvent(
+        operation: String,
+        detail: String,
+        addresses: [UInt64]
+    ) -> Event {
+        let thread = SentryThread(threadId: nil)
+        thread.current = true
+        // Sentry lists a stack's frames outermost first.
+        thread.stacktrace = SentryStacktrace(
+            frames: addresses.reversed().map(frame(at:)),
+            registers: [:]
+        )
+        let event = Event(level: .error)
+        event.exceptions = [Exception(value: detail, type: "Panic")]
+        event.threads = [thread]
+        event.extra = ["operation": operation]
+        return event
+    }
+
+    private static func frame(at address: UInt64) -> Frame {
+        let frame = Frame()
+        frame.instructionAddress = hex(address)
+        var image = Dl_info()
+        if dladdr(UnsafeRawPointer(bitPattern: UInt(address)), &image) != 0 {
+            frame.imageAddress = hex(
+                UInt64(UInt(bitPattern: image.dli_fbase))
+            )
+        }
+        else {
+            let unplaced = hex(address)
+            logger.warning("No loaded image has a panic's frame at \(unplaced)")
+        }
+        return frame
+    }
+
+    private static func hex(_ address: UInt64) -> String {
+        "0x" + String(address, radix: 16)
+    }
 }
 
 /// The app's one bug reporter, which it makes at its top and hands down:
@@ -106,6 +162,18 @@ public final class BugReports: BridgeBugReporter, Observable, Sendable {
 
     public func report(operation: String, detail: String) {
         reporter.report(operation: operation, detail: detail)
+    }
+
+    public func reportPanic(
+        operation: String,
+        detail: String,
+        addresses: [UInt64]
+    ) {
+        reporter.reportPanic(
+            operation: operation,
+            detail: detail,
+            addresses: addresses
+        )
     }
 }
 

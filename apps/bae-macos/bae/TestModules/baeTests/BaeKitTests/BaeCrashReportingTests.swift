@@ -1,3 +1,5 @@
+import Foundation
+import Sentry
 import Testing
 
 @testable import BaeKit
@@ -37,5 +39,39 @@ struct BaeCrashReportingTests {
         #expect(config == nil)
         #expect(warnings.count == 1)
         #expect(warnings.first?.contains("BaeSentryDsn, BaeGitCommit") == true)
+    }
+
+    @Test("a panic's event has its stack, outermost frame first")
+    func aPanicsEventHasItsStack() throws {
+        let ownImage = UInt64(UInt(bitPattern: #dsohandle))
+        let ownAddress = ownImage + 16
+        let libraryAddress = try UInt64(
+            UInt(bitPattern: #require(dlsym(dlopen(nil, RTLD_NOW), "malloc")))
+        )
+
+        let event = CoreBugReporter.panicEvent(
+            operation: "read the upload queue",
+            detail: "The operation panicked at queue.rs:7:5",
+            addresses: [ownAddress, libraryAddress]
+        )
+
+        #expect(event.exceptions?.count == 1)
+        #expect(
+            event.exceptions?.first?.value
+                == "The operation panicked at queue.rs:7:5"
+        )
+        #expect(event.threads?.count == 1)
+        let frames = try #require(event.threads?.first?.stacktrace?.frames)
+        #expect(
+            frames.map(\.instructionAddress) == [
+                "0x" + String(libraryAddress, radix: 16),
+                "0x" + String(ownAddress, radix: 16),
+            ]
+        )
+        #expect(
+            frames.last?.imageAddress == "0x" + String(ownImage, radix: 16)
+        )
+        #expect(frames.first?.imageAddress != nil)
+        #expect(frames.first?.imageAddress != frames.last?.imageAddress)
     }
 }

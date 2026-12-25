@@ -213,6 +213,14 @@ private final class PageScrollBugReporter: BridgeBugReporter {
     func report(operation _: String, detail _: String) {
         reported.withLock { $0 = true }
     }
+
+    func reportPanic(
+        operation: String,
+        detail: String,
+        addresses _: [UInt64]
+    ) {
+        report(operation: operation, detail: detail)
+    }
 }
 
 /// The name sheet over a write that fails once the test hands its answer on.

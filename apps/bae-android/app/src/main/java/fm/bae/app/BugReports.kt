@@ -1,7 +1,16 @@
 package fm.bae.app
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import io.sentry.ScopesAdapter
 import io.sentry.Sentry
+import io.sentry.SentryEvent
+import io.sentry.SentryLevel
+import io.sentry.android.core.IDebugImagesLoader
+import io.sentry.android.core.SentryAndroidOptions
+import io.sentry.protocol.DebugMeta
+import io.sentry.protocol.SentryException
+import io.sentry.protocol.SentryStackFrame
+import io.sentry.protocol.SentryStackTrace
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.channels.Channel
@@ -10,6 +19,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import uniffi.bae_bridge.BridgeBugReporter
 
 private val logger = BaeLogger("bae.BugReports")
+
+private const val HEXADECIMAL = 16
 
 /**
  * Bugs — code that broke its own guarantee — reported without crashing: to
@@ -80,6 +91,61 @@ object CoreBugReporter : BridgeBugReporter {
     ) {
         Sentry.captureException(CoreBug(operation, detail)) { scope -> scope.setExtra("operation", operation) }
     }
+
+    override fun reportPanic(
+        operation: String,
+        detail: String,
+        addresses: List<ULong>,
+    ) {
+        // The options are Android's once Sentry has started, which it never
+        // does in the baeium edition or a test.
+        val options = ScopesAdapter.getInstance().options
+        if (options is SentryAndroidOptions) {
+            Sentry.captureEvent(panicEvent(operation, detail, addresses, options.debugImagesLoader))
+        } else {
+            logger.info("no crash reporter runs to tell of the panic in $operation")
+        }
+    }
+}
+
+/**
+ * The event of a panic, with the stack at [addresses], innermost frame first,
+ * and the debug images that [loader] finds at them.
+ */
+fun panicEvent(
+    operation: String,
+    detail: String,
+    addresses: List<ULong>,
+    loader: IDebugImagesLoader,
+): SentryEvent {
+    // Sentry lists a stack's frames outermost first.
+    val outermostFirst = addresses.asReversed().map { "0x${it.toString(HEXADECIMAL)}" }
+    val frames =
+        outermostFirst.map { address ->
+            SentryStackFrame().apply {
+                instructionAddr = address
+                // Sentry reads a frame with no platform as a Java one.
+                platform = "native"
+            }
+        }
+    val event = SentryEvent()
+    event.level = SentryLevel.ERROR
+    event.setExtra("operation", operation)
+    event.exceptions =
+        listOf(
+            SentryException().apply {
+                type = "Panic"
+                value = detail
+                stacktrace = SentryStackTrace(frames)
+            },
+        )
+    val images = loader.loadDebugImagesForAddresses(outermostFirst.toSet())
+    if (images == null) {
+        logger.warning("no debug images for the panic in $operation")
+    } else {
+        event.debugMeta = DebugMeta().also { it.images = images.toList() }
+    }
+    return event
 }
 
 /** A bug core reported, as the exception Sentry records. */

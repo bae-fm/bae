@@ -36,7 +36,10 @@ filegroup(
 edition_independent_swift_package(
     name = "Sentry",
     target_compatible_with = APPLE_ONLY,
-    visibility = ["//apps/BaeKit:__subpackages__"],
+    visibility = [
+        "//apps/BaeKit:__subpackages__",
+        "//apps/bae-macos/bae/TestModules/baeTests/BaeKitTests:__pkg__",
+    ],
     deps = "@swiftpkg_sentry_cocoa//:Sentry",
 )
 

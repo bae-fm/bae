@@ -204,4 +204,12 @@ private final class PlacementBugReporter: BridgeBugReporter {
     func report(operation: String, detail: String) {
         handler(operation, detail)
     }
+
+    func reportPanic(
+        operation: String,
+        detail: String,
+        addresses _: [UInt64]
+    ) {
+        report(operation: operation, detail: detail)
+    }
 }
