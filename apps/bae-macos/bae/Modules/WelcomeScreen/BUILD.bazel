@@ -29,7 +29,6 @@ bae_swift_library(
         "MacWelcomeOpeningContainer.swift",
         "MacWelcomeOpeningLibraryLocked.swift",
         "MacWelcomeReset.swift",
-        "WelcomeListingsScope.swift",
         "WelcomeView.swift",
     ],
     module_name = "WelcomeScreen",

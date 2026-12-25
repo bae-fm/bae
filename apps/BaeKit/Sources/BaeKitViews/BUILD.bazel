@@ -95,6 +95,7 @@ baekit_swift_library(
         "View+SheetFace.swift",
         "View+StoppingAlignmentQuestions.swift",
         "ViewWorkCounter.swift",
+        "WelcomeListingsScope.swift",
         "WindowAnchor.swift",
         "WindowPendingWork.swift",
     ],

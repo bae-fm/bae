@@ -93,6 +93,9 @@ BODY_ONLY = {
     f"{BAEKIT}BaeKitViews/TransferConcurrencyPicker.swift:TransferConcurrencyPicker": (
         OWN_ROW
     ),
+    f"{BAEKIT}BaeKitViews/WelcomeListingsScope.swift:WelcomeListingsScope": (
+        ONE_COUNTED_VIEW
+    ),
     f"{IOS}IosComponents/IosFullPlayer.swift:IosFullPlayer": HOSTED_ROOT,
     f"{IOS}IosComponents/IosNavBar.swift:IosBarSubjectTitleContent": HOSTED_ROOT,
     f"{IOS}IosComponents/IosTrackMore.swift:IosTrackMenuItems": MENU_ITEMS,
@@ -118,9 +121,6 @@ BODY_ONLY = {
         ONE_COUNTED_VIEW
     ),
     f"{APP}ReleaseEditing/MacReleaseIdentity.swift:AlbumField": ONE_COUNTED_VIEW,
-    f"{APP}WelcomeScreen/WelcomeListingsScope.swift:WelcomeListingsScope": (
-        ONE_COUNTED_VIEW
-    ),
     f"{APP}MacComponents/MacDisclosure.swift:MacDisclosure": SECTION,
     f"{APP}MacComponents/QueueAddBadge.swift:QueueAddBadge": (
         "its badge pops in and out with an animation of its own"

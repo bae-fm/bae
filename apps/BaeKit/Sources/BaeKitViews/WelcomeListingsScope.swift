@@ -1,5 +1,4 @@
 import BaeKitServices
-import BaeKitViews
 import SwiftUI
 
 /// Keeps the welcome's lists for as long as this view shows its content, and
