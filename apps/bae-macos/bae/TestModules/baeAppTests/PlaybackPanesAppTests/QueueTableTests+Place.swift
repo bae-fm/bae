@@ -110,7 +110,7 @@ extension QueueTableTests {
             )
 
             // The write returns with the lane as it was.
-            calls.releaseWrites()
+            await calls.releaseWrites()
             try await SnapshotTestSupport.settle(host)
             #expect(try Self.placedEntries(of: table) == before)
         }
@@ -151,7 +151,7 @@ extension QueueTableTests {
             // The table moves the row on its own layer: no row's body runs
             // again.
             #expect(try Self.bodies(recorder) == bodies)
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
@@ -200,7 +200,7 @@ extension QueueTableTests {
             #expect(
                 try Self.bodies(recorder) == [bodies[0] + 1, bodies[1]]
             )
-            calls.releaseWrites()
+            await calls.releaseWrites()
         }
     }
 
