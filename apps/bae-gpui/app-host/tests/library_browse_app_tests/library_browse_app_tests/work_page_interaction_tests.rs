@@ -106,7 +106,8 @@ fn part_on_the_composer_page_opens_its_works_page(cx: &mut TestAppContext) {
 fn part_on_the_works_page_opens_its_page(cx: &mut TestAppContext) {
     let mut stage = work_stage(Credits::default(), cx);
     stage.click_within(Role::Text, PART, work_open("work-open-part"), cx);
-    assert!(paints(&mut stage, PART) > 0, "{:?}", stage.words());
+    // The part's page has no row for the part, so its title is painted once.
+    assert_eq!(paints(&mut stage, PART), 1, "{:?}", stage.words());
     assert_eq!(paints(&mut stage, "Track Title 1"), 0, "{:?}", stage.words());
     // Back over the part's page reads the title of the work it returns to.
     stage.control(Role::Button, "Back to Work Title");
@@ -174,6 +175,7 @@ fn back_shows_the_page_the_work_was_opened_from(cx: &mut TestAppContext) {
         "subscribe_work_sections.cancel",
     ];
     assert_eq!(made, ended);
+    assert!(paints(&mut stage, "Person Name") > 0, "{:?}", stage.words());
     assert!(paints(&mut stage, WORK) > 0, "{:?}", stage.words());
     assert!(paints(&mut stage, PART) > 0, "{:?}", stage.words());
     assert_eq!(paints(&mut stage, "Track Title 1"), 0, "{:?}", stage.words());

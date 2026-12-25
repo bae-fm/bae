@@ -106,6 +106,7 @@ async fn album_naming_the_work(cx: &mut TestAppContext) -> LibraryStage {
 async fn work_in_details_opens_its_page(cx: &mut TestAppContext) {
     let mut stage = album_naming_the_work(cx).await;
     stage.click("album-header-details");
+    assert!(stage.shows("sheet"), "{:?}", stage.words());
 
     stage.within(library_press("Open a work from Details", 3), |stage| {
         stage.click_named_opening("Low Tide Suite");
@@ -113,8 +114,11 @@ async fn work_in_details_opens_its_page(cx: &mut TestAppContext) {
         stage.settle();
     });
 
+    assert!(!stage.shows("sheet"), "{:?}", stage.words());
     assert!(stage.shows("library-back"));
     assert!(stage.paints("Work Title"), "{:?}", stage.words());
+    assert!(stage.paints("Track Title 1"), "{:?}", stage.words());
+    assert_eq!(stage.calls("subscribe_work_head.set_id"), [WORK]);
     stage.close();
 }
 
@@ -133,5 +137,7 @@ async fn work_in_credits_opens_its_page(cx: &mut TestAppContext) {
 
     assert!(stage.shows("library-back"));
     assert!(stage.paints("Work Title"), "{:?}", stage.words());
+    assert!(stage.paints("Track Title 1"), "{:?}", stage.words());
+    assert_eq!(stage.calls("subscribe_work_head.set_id"), [WORK]);
     stage.close();
 }
