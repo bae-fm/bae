@@ -1551,6 +1551,12 @@ reason = "NSTableView takes new rows and measures row heights on its own schedul
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::aRefusedFieldTextAfterClosingShowsAnAlert",
+]
+reason = "The GPUI editor's form takes or refuses a field's text in the update that sends it, so the editor cannot close before the answer, and the Mac editor's write of a field's text can answer later."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::previewPublishesEditedPressingRows",
     "apps/bae-macos/bae/TestModules/baeTests/ImportWindowTests/ImportPreviewDataTests.swift::everyCandidateRowResolves",
     "apps/bae-macos/bae/TestModules/baeTests/ImportWindowTests/ImportPreviewDataTests.swift::ignoredCuePreviewShowsWholeFile",
@@ -3889,10 +3895,6 @@ tests = [
     "apps/bae-gpui/src/release_stamps.rs::tests::a_stamp_the_build_did_not_set_is_absent",
     "apps/bae-gpui/src/restore_page_tests.rs::restore_page_omits_library_and_keys",
     "apps/bae-gpui/src/restore_page_tests.rs::restore_page_reads_right_to_left",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Drags.swift::aHeldMoveOfAnUnreadRow",
-    "apps/bae-macos/bae/TestModules/baeAppTests/ReleaseEditorAppTests/ReleaseEditorTests.swift::aRefusedFieldTextAfterClosingShowsAnAlert",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/LibrarySessionOpenerTests.swift::retainedHandleSkipsTheFactory",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageReconnectionTests.swift::countsFromThePress",
 ]
 
 [[uncompared]]

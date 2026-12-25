@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    BootstrapOutcome, CreateLibraryForm, HostWiring, LibrarySessionOpener, Outcome,
+    BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryHost, LibrarySessionOpener, Outcome,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{
@@ -807,4 +807,37 @@ async fn restart_now_waits_for_playback_and_close(_cx: &mut TestAppContext) {
     // The test platform's quit leaves the notice and Settings open.
     app.close_windows_beside_the_main_one();
     app.finish();
+}
+
+/// A library that a create or a restore hands on open is read over that handle, and is not
+/// opened again by its id.
+#[gpui::test]
+async fn retained_handle_skips_the_factory(cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("retained");
+    library.seed = Err(BridgeError::internal("The seed cannot be read"));
+    let host = Arc::new(FakeBridgeHost::with_library(library));
+    let line = host.line.clone();
+    let background = cx.executor();
+    let executor = background.clone();
+    let open = cx.foreground_executor().spawn(async move {
+        let opening = host.clone().opening();
+        host.open_library("retained".into(), false, opening, &executor).await
+    });
+    line.drawn_at_each_answer(|| cx.run_until_parked());
+    let retained = open.await.expect("the fixture opens a handle");
+
+    let opener = LibrarySessionOpener::new(background.clone(), "en".into(), |_, _| {
+        panic!("a library whose seed fails makes no service")
+    });
+    let mut app_cx = cx.to_async();
+    let outcome = cx.foreground_executor().spawn(async move {
+        let handle = move || Ok(retained);
+        opener.open_with(handle, || true, &mut app_cx).await
+    });
+    line.drawn_at_each_answer(|| cx.run_until_parked());
+
+    let outcome: Outcome<()> = outcome.await;
+    assert!(matches!(outcome, Outcome::Failed { cleanup: None, .. }));
+    assert_eq!(line.call_count("open_library"), 1);
+    assert_eq!(line.call_count("close_library"), 1);
 }

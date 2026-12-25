@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui::{updates::release_page_check_for_test, RootView};
 use bae_gpui_app_host::component_window::{enabled, tab_to};
-use bae_gpui_app_test_support::HarnessWindow;
+use bae_gpui_app_test_support::{click, HarnessWindow};
 use bae_gpui_bae_kit::{
     BridgeAccessKeyOutcome, BridgeError, BridgeStorageSetupStep, BridgeSyncStatusSnapshot,
     BridgeSyncTone,
@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_services::BootstrapOutcome;
 use bae_gpui_fake_core::{sync_shown, FakeBridgeHost, FakeLibrary, FakeSetupReport, RecordedCall};
 use bae_gpui_fixtures::settings::{library, sync_page as fixture, sync_setup};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
-use gpui::TestAppContext;
+use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use crate::FakeApp;
 
@@ -397,6 +397,39 @@ async fn a_failed_sign_in_says_why(_cx: &mut TestAppContext) {
 
     assert!(page.says(FAILURE));
     assert!(page.says("Sign in to Dropbox…"), "the person can try again");
+    page.finish();
+}
+
+/// A sign-in counts from the press until its call waits for core, and again while the page
+/// takes its answer.
+#[gpui::test]
+async fn counts_from_the_press(_cx: &mut TestAppContext) {
+    let mut page = Page::open(fixture::signed_out_dropbox()).await;
+    report_a_connecting_setup(&mut page);
+    page.app.host.opened_settings().sync().replies.lock().unwrap().setup =
+        Err(BridgeError::internal("the provider refused the sign-in"));
+    page.app.host.line.hold("sign_in_again");
+    let root = page.app.root;
+    let unanswered = move |app: &FakeApp| {
+        let count = root.read_with(&app.cx, |root, _| root.unanswered_reads());
+        count.expect("the main window is open")
+    };
+    page.app.take_work();
+
+    let at = page.window.visual.debug_bounds("sync-fix").expect("the fix's button").center();
+    // Sent in one update, so that the count is read before the app runs the sign-in.
+    page.window.visual.update(|window, cx| {
+        click(at, MouseButton::Left, Modifiers::none(), 1, window, cx);
+    });
+    assert_eq!(unanswered(&page.app), 2, "the sign-in and the first read of its progress");
+    page.app.settle().expect("the sign-in waits for core");
+    assert_eq!(unanswered(&page.app), 0);
+    let press = budgets::person_press("counts_from_the_press");
+    press.check(&page.app.take_work()).unwrap_or_else(|error| panic!("{error}"));
+
+    page.answer(budgets::sync_page_sign_in_failed(), "sign_in_again");
+    assert_eq!(unanswered(&page.app), 0);
+    assert!(page.says(FAILURE));
     page.finish();
 }
 

@@ -384,6 +384,33 @@ fn scroll_down(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
     }
 }
 
+/// A long drag scrolls the dragged row's old place out of the rows that the
+/// lane's list reads, so the held move has no entry for it.
+#[gpui::test]
+async fn a_held_move_of_an_unread_row(_cx: &mut TestAppContext) {
+    let ids: Vec<String> = (0..200).map(|number| format!("c{number}")).collect();
+    let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+    let mut queue = QueueWindow::open(Vec::new(), Some(entries(&ids))).await;
+    queue.window.app.host.line.hold("reorder_entry");
+    // Where the dragged entry's row is while the list is at its top.
+    let old_place = queue.row(1);
+    let at = queue.drag(1, 2);
+    scroll_down(&mut queue, at, 30);
+    assert!(queue.asked("upcoming.set_visible").0 > 0, "the old place is read still");
+
+    queue.drop_counted("move_a_row_from_an_unread_place", 0, at);
+    let calls = queue.window.calls("reorder_entry");
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].starts_with("c0, Between"), "{calls:?}");
+    assert!(queue.titles().iter().any(|title| title == "Track c0"));
+
+    // The old place is a placeholder until the write returns.
+    scroll_up(&mut queue, at, 40);
+    assert!(queue.shows_placeholder_in(old_place), "{:?}", queue.words());
+    queue.window.app.host.line.release("reorder_entry");
+    queue.finish();
+}
+
 #[gpui::test]
 async fn a_drop_beside_its_own_place_sends_nothing(_cx: &mut TestAppContext) {
     let mut queue = three().await;
