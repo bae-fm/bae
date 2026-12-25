@@ -88,12 +88,18 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     check(dropbox(synced()), W::Synced, T::Success, None, None);
     let waits = |wait| dropbox(coven::SyncState::WaitingToSync(wait));
     check(waits(coven::SyncWait::NotSyncing), W::WaitingToSync, T::Neutral, None, None);
+    let key_copy = coven::SyncWait::KeyCopy {
+        audience: coven::Audience::Store,
+        key: coven::KeyId(uuid::Uuid::from_u128(1)),
+        holders: Vec::new(),
+    };
+    check(waits(key_copy), W::WaitingToSync, T::Warning, None, None);
     let snapshot = coven::SyncWait::Snapshot { audience: coven::Audience::Store };
-    check(waits(snapshot), W::WaitingToSync, T::Neutral, Some(C::AwaitingFreshCopy), None);
+    check(waits(snapshot), W::WaitingToSync, T::Warning, Some(C::AwaitingFreshCopy), None);
     check(
         waits(coven::SyncWait::Retrying { at: finished() }),
         W::WaitingToSync,
-        T::Neutral,
+        T::Warning,
         Some(C::Retrying { provider: P::Dropbox, at: finished() }),
         Some(F::RetryNow),
     );
@@ -486,8 +492,11 @@ fn last_synced_shows_under_a_problem_state_only() {
         Some(finished())
     );
     assert_eq!(at(removed_state()), Some(finished()));
+    let waits = |wait| at(coven::SyncState::WaitingToSync(wait));
+    assert_eq!(waits(coven::SyncWait::CoolingDown { until: finished() }), Some(finished()));
+    assert_eq!(waits(coven::SyncWait::Retrying { at: finished() }), Some(finished()));
     assert_eq!(
-        at(coven::SyncState::WaitingToSync(coven::SyncWait::CoolingDown { until: finished() })),
+        waits(coven::SyncWait::Snapshot { audience: coven::Audience::Store }),
         Some(finished())
     );
     assert_eq!(at(synced()), None);

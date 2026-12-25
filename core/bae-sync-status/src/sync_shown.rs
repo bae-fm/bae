@@ -323,22 +323,21 @@ impl SyncStatusSnapshot {
 
     fn waiting(&self, wait: &SyncWait) -> SyncShown {
         use SyncStatusWord::WaitingToSync;
-        let neutral = SyncShown::new(WaitingToSync, SyncTone::Neutral);
+        let amber = SyncShown::new(WaitingToSync, SyncTone::Warning);
         match wait {
-            SyncWait::Retrying { at } => neutral
+            SyncWait::Retrying { at } => amber
                 .because(
                     self.provider().map(|provider| SyncCauseLine::Retrying { provider, at: *at }),
                 )
                 .fixed_by(SyncFix::RetryNow),
-            SyncWait::CoolingDown { until } => {
-                let amber = SyncShown::new(WaitingToSync, SyncTone::Warning);
-                amber.because(
-                    self.provider()
-                        .map(|provider| SyncCauseLine::ProviderWait { provider, until: *until }),
-                )
-            }
-            SyncWait::Snapshot { .. } => neutral.because(SyncCauseLine::AwaitingFreshCopy),
-            SyncWait::NotSyncing | SyncWait::KeyCopy { .. } => neutral,
+            SyncWait::CoolingDown { until } => amber.because(
+                self.provider()
+                    .map(|provider| SyncCauseLine::ProviderWait { provider, until: *until }),
+            ),
+            SyncWait::Snapshot { .. } => amber.because(SyncCauseLine::AwaitingFreshCopy),
+            SyncWait::KeyCopy { .. } => amber,
+            // Sync is not running, so it waits for nothing.
+            SyncWait::NotSyncing => SyncShown::new(WaitingToSync, SyncTone::Neutral),
         }
     }
 
