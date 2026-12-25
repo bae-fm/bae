@@ -39,4 +39,4 @@
 .bae-g .bae-m-srcmenu-on { background: transparent; color: inherit; --text-secondary: inherit; }
 /* A linked record's chip centres its arrow with its words. */
 .bae-g .bae-m-linked-chip { align-items: center; }
-.bae-g .bae-m-linked-chip i { display: flex; }
+.bae-g .bae-m-linked-arrow { display: flex; }

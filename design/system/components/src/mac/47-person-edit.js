@@ -44,7 +44,7 @@
     function LinkedRecords(props) {
       return h('div', { className: 'bae-m-linked' },
         h('div', { className: 'bae-m-linked-row' },
-          list(props.records).map(function (r) { var p = r.split(':'); return h('a', { key: p[0], className: 'bae-m-linked-chip', role: 'link' }, h('b', null, p[0]), h('span', null, p[1]), h('i', { 'aria-hidden': true }, P.glyphs === 'gpui' ? h(Glyph, { set: P.glyphs, name: 'external', size: 'chip' }) : '↗')); }),
+          list(props.records).map(function (r) { var p = r.split(':'); return h('a', { key: p[0], className: 'bae-m-linked-chip', role: 'link' }, h('span', { className: 'bae-m-linked-name' }, p[0]), h('span', { className: 'bae-m-linked-quiet' }, p[1]), h('span', { className: 'bae-m-linked-quiet bae-m-linked-arrow', 'aria-hidden': true }, P.glyphs === 'gpui' ? h(Glyph, { set: P.glyphs, name: 'external', size: 'chip' }) : '↗')); }),
           props.add ? h('a', { className: 'bae-m-linked-add', role: 'button' }, 'Link ' + props.add + '…') : null),
         h('div', { className: 'bae-m-linked-fix' }, 'A wrong link comes from a release’s credit, to be fixed on Discogs or MusicBrainz.'));
     }
