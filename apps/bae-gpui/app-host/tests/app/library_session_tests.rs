@@ -726,6 +726,27 @@ async fn other_open_failures_still_fail(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_replaced_open_that_fails_is_superseded(cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("replaced");
+    library.open =
+        Err(BridgeOpenError::Failed { error: BridgeError::internal("The fixture does not open") });
+    let (outcome, calls) = open_outcome(library, false, cx).await;
+    assert!(matches!(outcome, Outcome::Superseded), "{outcome:?}");
+    assert_eq!(calls, ["open_library"]);
+}
+
+#[gpui::test]
+async fn a_replaced_open_that_meets_a_locked_keychain_is_superseded(cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("replaced-locked");
+    library.open = Err(BridgeOpenError::KeychainLocked {
+        error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
+    });
+    let (outcome, calls) = open_outcome(library, false, cx).await;
+    assert!(matches!(outcome, Outcome::Superseded), "{outcome:?}");
+    assert_eq!(calls, ["open_library"]);
+}
+
+#[gpui::test]
 async fn superseding_open_cancels_first(cx: &mut TestAppContext) {
     let opener = opener(cx);
     let current = Rc::new(Cell::new(true));

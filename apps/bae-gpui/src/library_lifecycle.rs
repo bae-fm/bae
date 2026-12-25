@@ -882,11 +882,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                     }
                 }
                 Outcome::KeychainLocked => {
-                    if wanted.strong_count() != 0 {
-                        weak.update_unless_released(cx, |root, cx| {
-                            root.show_keychain_locked(id, cx)
-                        });
-                    }
+                    weak.update_unless_released(cx, |root, cx| root.show_keychain_locked(id, cx));
                 }
                 Outcome::Superseded => {}
                 Outcome::Failed { error, cleanup } => {

@@ -132,6 +132,34 @@ struct LibrarySessionOpenerTests {
         }
     }
 
+    @Test("a replaced open that fails is superseded")
+    func aReplacedOpenThatFailsIsSuperseded() async {
+        struct OpenError: Error {}
+        let outcome = await outcomeOfReplacedOpen(failingWith: OpenError())
+
+        guard case .superseded = outcome else {
+            Issue.record("the replaced open should be superseded: \(outcome)")
+            return
+        }
+    }
+
+    @Test("a replaced open that meets a locked keychain is superseded")
+    func aReplacedOpenThatMeetsALockedKeychainIsSuperseded() async {
+        let outcome = await outcomeOfReplacedOpen(
+            failingWith: BridgeOpenError.KeychainLocked(
+                error: .Diagnostic(
+                    category: .keyringLocked,
+                    detail: "the OS keychain refused the read"
+                )
+            )
+        )
+
+        guard case .superseded = outcome else {
+            Issue.record("the replaced open should be superseded: \(outcome)")
+            return
+        }
+    }
+
     @Test("a failed outbox seed closes the library and reports .failed")
     func outboxSeedFailureClosesTheLibrary() async {
         struct SeedError: Error {}
@@ -241,6 +269,41 @@ struct LibrarySessionOpenerTests {
 extension LibrarySessionOpenerTests {
     private func makeConfig() -> BridgeConfig {
         .test()
+    }
+
+    /// Replaces an open whose handle is still opening with a second open, then
+    /// fails the first one's handle with `failure` and gives its outcome.
+    private func outcomeOfReplacedOpen(
+        failingWith failure: any Error
+    ) async -> TestOpener.Outcome {
+        struct SecondOpenError: Error {}
+        let gate = DispatchSemaphore(value: 0)
+        let opener = TestOpener(
+            makeHandle: { libraryId, _ in
+                guard libraryId == "parked" else { throw SecondOpenError() }
+                gate.wait()
+                throw failure
+            },
+            makeService: { _, _, _ in
+                Issue.record("makeService must not run when both opens fail")
+                fatalError("unreachable")
+            }
+        )
+
+        let first = OutcomeWaiter()
+        let second = OutcomeWaiter()
+        opener.open(
+            libraryId: "parked",
+            progress: host.openProgress()
+        ) { first.record($0) }
+        opener.open(
+            libraryId: "replacing",
+            progress: host.openProgress()
+        ) { second.record($0) }
+
+        _ = await second.value()
+        gate.signal()
+        return await first.value()
     }
 
     /// Collects the single outcome one `open` delivers and lets a test await it,

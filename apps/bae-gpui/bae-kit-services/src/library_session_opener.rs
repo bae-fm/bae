@@ -91,6 +91,11 @@ impl<H: LibrarySessionHandle, S> LibrarySessionOpener<H, S> {
     ) -> Outcome<S> {
         let handle = match opening.await {
             Ok(handle) => handle,
+            // Before the keychain's arm: a newer open reads the keychain itself.
+            Err(error) if !is_current() => {
+                tracing::error!(%error, "Failed to open a library whose open was replaced");
+                return Outcome::Superseded;
+            }
             // Core fails every open, by id or of what a create, restore or reset returned, this
             // way while the keychain is locked.
             Err(BridgeOpenError::KeychainLocked { error }) => {

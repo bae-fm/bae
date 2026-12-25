@@ -136,6 +136,14 @@ public final class LibrarySessionOpener<
                 catch is CancellationError {
                     onOutcome(.superseded)
                 }
+                catch let error where Task.isCancelled {
+                    // Before the keychain's catch: a newer open reads the
+                    // keychain itself.
+                    logger.error(
+                        "Failed to open a library whose open was cancelled: \(error)"
+                    )
+                    onOutcome(.superseded)
+                }
                 catch BridgeOpenError.KeychainLocked {
                     // Core fails every open, by id or of what a create, restore
                     // or reset returned, this way while the keychain is locked;
