@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 
 @_spi(Testing) @testable import BaeKitViews
+@testable import baeAppTestSupport
 @testable import baeTestSupport
 
 /// The logo's sheep and word float as two repeating Core Animation animations
@@ -182,7 +183,7 @@ struct LogoMotionTests {
         let size = NSSize(width: 280, height: 220)
         let view = Logo(size: 120, bob: bob, glow: true)
             .frame(width: size.width, height: size.height)
-            .environment(\._accessibilityReduceMotion, reduceMotion)
+            .reducingMotion(reduceMotion)
             .environment(\.clockNow, clockNow)
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             window,

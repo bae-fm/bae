@@ -216,31 +216,29 @@ struct MacThumbnailStripTests {
         }
     }
 
+    /// The thumbnail named `name`; nil when the strip lists none.
+    private func thumbnail(named name: String, in window: NSWindow) throws
+        -> AccessibilityTree.Node?
+    {
+        try AccessibilityTree.read(of: window, subject: "the strip").nodes
+            .first { $0.controlName == name }
+    }
+
     /// The horizontal centre of the thumbnail named `name`, in the window's
     /// coordinates.
     private func centre(of name: String, in window: NSWindow) throws -> CGFloat?
     {
-        try AccessibilityTree.read(of: window, subject: "the strip").nodes
-            .first { $0.controlName == name }
-            .map { $0.center(in: window).x }
+        try thumbnail(named: name, in: window)?.center(in: window).x
     }
 
     /// The width of the thumbnail named `name`.
     private func width(of name: String, in window: NSWindow) throws -> Double? {
-        try AccessibilityTree.read(of: window, subject: "the strip").nodes
-            .first { $0.controlName == name }
-            .map(\.width)
+        try thumbnail(named: name, in: window)?.width
     }
 
     /// The centre of the thumbnail named `name`, in the window's coordinates.
     private func point(of name: String, in window: NSWindow) throws -> NSPoint {
-        let thumbnail =
-            try AccessibilityTree.read(
-                of: window,
-                subject: "the strip"
-            )
-            .nodes.first { $0.controlName == name }
-        return try #require(thumbnail).center(in: window)
+        try #require(try thumbnail(named: name, in: window)).center(in: window)
     }
 
     /// The colour `host` draws at `point`, in the window's coordinates.
@@ -346,6 +344,7 @@ extension MacThumbnailStripTests {
             return picture
         })
         let pick = StripPick(current: "Shown")
+        let counter = ViewWorkCounter()
         let view = PickingStrip(
             pick: pick,
             groups: [
@@ -356,6 +355,7 @@ extension MacThumbnailStripTests {
             ],
             content: lightboxThumbnail
         )
+        .environment(\.viewWorkCounter, counter)
         .environment(images)
         .environment(BugReports.recording())
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
@@ -368,6 +368,7 @@ extension MacThumbnailStripTests {
 
             // A corner of the thumbnail, away from the tile's icon.
             let failed = try point(of: "Retried", in: window)
+            counter.startInteraction()
             try HostedInput.click(
                 at: NSPoint(x: failed.x - 24, y: failed.y - 24),
                 in: window
@@ -375,14 +376,21 @@ extension MacThumbnailStripTests {
             try await Wait.untilLaidOut(host) {
                 try width(of: "Retried", in: window) == 112
             }
+            try await SnapshotTestSupport.settle(host)
             #expect(fetches.count == 2)
             #expect(pick.current == "Shown")
             #expect(pick.beside == 0)
+            #expect((counter.work(of: "MacThumbnailStrip")?.bodies ?? 0) == 0)
+            // Only the retried thumbnail draws again: for the click, for the
+            // tile it shows while it asks again, and for its picture.
+            #expect(counter.work(of: "Artwork")?.instances == 1)
+            #expect(try counter.bodies(of: "Artwork") <= 3)
         }
     }
 
     /// The render server plays the glide, so the test reads the animation on
-    /// the clip view's layer.
+    /// the clip view's layer, with the window's layer clock held so that the
+    /// layer keeps it.
     @Test("A newly shown thumbnail glides to the middle")
     func aNewlyShownThumbnailGlidesToTheMiddle() async throws {
         let size = NSSize(width: 800, height: 90)
@@ -411,26 +419,28 @@ extension MacThumbnailStripTests {
             #expect(layer.animation(forKey: "glide") == nil)
             let before = clip.bounds.origin.x
 
-            try HostedInput.click(
-                at: try point(of: "One", in: window),
-                in: window
-            )
-            try await Wait.untilLaidOut(host) {
-                layer.animation(forKey: "glide") != nil
-            }
+            try await window.holdingLayerClock { _ in
+                try HostedInput.click(
+                    at: try point(of: "One", in: window),
+                    in: window
+                )
+                try await Wait.untilLaidOut(host) {
+                    layer.animation(forKey: "glide") != nil
+                }
 
-            let glide = try #require(
-                layer.animation(forKey: "glide") as? CABasicAnimation
-            )
-            #expect(glide.keyPath == "bounds.origin")
-            #expect(glide.duration == 0.2)
-            #expect(glide.isAdditive)
-            // The clip view is at its new place, and the layer plays the way
-            // there from the old one.
-            let from = try #require(glide.fromValue as? NSValue)
-            #expect(clip.bounds.origin.x != before)
-            #expect(from.pointValue.x == before - clip.bounds.origin.x)
-            #expect((glide.toValue as? NSValue)?.pointValue == .zero)
+                let glide = try #require(
+                    layer.animation(forKey: "glide") as? CABasicAnimation
+                )
+                #expect(glide.keyPath == "bounds.origin")
+                #expect(glide.duration == 0.2)
+                #expect(glide.isAdditive)
+                // The clip view is at its new place, and the layer plays the
+                // way there from the old one.
+                let from = try #require(glide.fromValue as? NSValue)
+                #expect(clip.bounds.origin.x != before)
+                #expect(from.pointValue.x == before - clip.bounds.origin.x)
+                #expect((glide.toValue as? NSValue)?.pointValue == .zero)
+            }
         }
     }
 
@@ -444,6 +454,7 @@ extension MacThumbnailStripTests {
     {
         let size = NSSize(width: 800, height: 90)
         let pick = StripPick(current: "Shown")
+        let counter = ViewWorkCounter()
         let view = PickingStrip(
             pick: pick,
             groups: [
@@ -453,6 +464,7 @@ extension MacThumbnailStripTests {
                 )
             ]
         ) { _ in Color.gray.frame(width: 56) }
+        .environment(\.viewWorkCounter, counter)
         try await SnapshotTestSupport.withHostedWindow(view, size: size) {
             window,
             host in
@@ -461,6 +473,7 @@ extension MacThumbnailStripTests {
             }
             try await SnapshotTestSupport.settle(host)
 
+            counter.startInteraction()
             try HostedInput.sendScroll(
                 CGSize(width: -50, height: 0),
                 at: try point(of: "Shown", in: window),
@@ -473,11 +486,14 @@ extension MacThumbnailStripTests {
             let scrolled = try #require(try centre(of: "Shown", in: window))
             #expect(abs(scrolled - (size.width / 2 - 50)) < 1)
             #expect(pick.current == "Shown")
+            #expect((counter.work(of: "MacThumbnailStrip")?.bodies ?? 0) == 0)
 
+            counter.startInteraction()
             try await HostedResize.narrow(window, steps: 1, stride: 300)
             try await SnapshotTestSupport.settle(host)
             let centred = try #require(try centre(of: "Shown", in: window))
             #expect(abs(centred - window.frame.width / 2) < 1)
+            #expect((counter.work(of: "MacThumbnailStrip")?.bodies ?? 0) == 0)
         }
     }
 
@@ -595,6 +611,10 @@ private final class StripPick {
     init(current: String) {
         self.current = current
     }
+
+    func clickBeside() {
+        beside += 1
+    }
 }
 
 private struct PickingStrip<Content: View>: View {
@@ -608,7 +628,7 @@ private struct PickingStrip<Content: View>: View {
             groups: groups,
             current: pick.current,
             onSelect: { pick.current = $0 },
-            onClickBeside: { pick.beside += 1 },
+            onClickBeside: { pick.clickBeside() },
             content: content
         )
     }

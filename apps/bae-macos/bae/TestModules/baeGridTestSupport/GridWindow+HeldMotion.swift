@@ -64,14 +64,9 @@ extension GridWindow {
     func holdingMotion(
         _ body: (HeldClock) async throws -> Void
     ) async throws {
-        let layer = try #require(window.contentView?.layer)
-        layer.timeOffset = layer.convertTime(CACurrentMediaTime(), from: nil)
-        layer.speed = 0
-        defer {
-            layer.speed = 1
-            layer.timeOffset = 0
+        try await window.holdingLayerClock { layer in
+            try await body(HeldClock(layer: layer))
         }
-        try await body(HeldClock(layer: layer))
     }
 
     /// Waits for a sample that shows a motion, taken after `advanced`, when

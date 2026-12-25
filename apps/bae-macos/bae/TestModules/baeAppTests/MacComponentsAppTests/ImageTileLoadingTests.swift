@@ -247,7 +247,7 @@ struct ImageTileLoadingTests {
             .frame(width: size.width, height: size.height)
             .environment(images)
             .environment(BugReports.recording())
-            .environment(\._accessibilityReduceMotion, reduceMotion)
+            .reducingMotion(reduceMotion)
             .environment(\.clockNow, clockNow),
             size: size
         ) { _, host in
