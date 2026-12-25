@@ -18,10 +18,17 @@ async fn column_change_keeps_top_slot(_cx: &mut TestAppContext) {
     fixture.within(scroll_budget(), |fixture| fixture.scroll(700.));
     let before = fixture.top_of(TOP);
     assert!(before < Pixels::ZERO, "the card's row is on top");
-    fixture.change_columns(560.);
-    assert_eq!(fixture.top_of(TOP), before);
-    fixture.change_columns(WIDTH);
-    assert_eq!(fixture.top_of(TOP), before);
+    let wide = fixture.offset();
+    let change = |fixture: &mut GridFixture, width| {
+        fixture.change_columns(width);
+        assert_eq!(fixture.top_of(TOP), before);
+        fixture.offset()
+    };
+    let narrow = change(&mut fixture, 560.);
+    assert!(narrow > wide, "fewer columns put the card further down than {wide}, not {narrow}");
+    let back = change(&mut fixture, WIDTH);
+    assert_eq!(change(&mut fixture, 560.), narrow);
+    assert_eq!(change(&mut fixture, WIDTH), back);
     fixture.finish();
 }
 

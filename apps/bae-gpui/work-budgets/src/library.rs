@@ -9,6 +9,23 @@ pub fn library_press(interaction: &'static str, answers: usize) -> WorkBudget {
         .allow_draws(2 + answers, "GPUI draws the press, the release and each answer")
 }
 
+/// A press on *Cancel* of a question the Library asks, which closes the question.
+pub fn library_question_cancelled() -> WorkBudget {
+    WorkBudget::discrete("library-question-cancelled").allow_draws(
+        3,
+        "GPUI draws the focus moving on the press, then the release and the question closing",
+    )
+}
+
+/// A Ctrl-click or Shift-click on a card of the Library's grid, which changes the picked albums.
+pub fn library_albums_picked() -> WorkBudget {
+    WorkBudget::discrete("library-albums-picked").allow_draws(
+        5,
+        "GPUI draws the focus moving and the drag it arms on the press, then the release, the \
+         picks and core's answers about them",
+    )
+}
+
 /// A sort of the albums from a line of the sort's menu that covers the grid's cards. The card
 /// under the pointer shows its options button once the menu closes, and the sort puts another
 /// card there.

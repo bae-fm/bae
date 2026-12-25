@@ -4,7 +4,8 @@ use gpui::{px, TestAppContext};
 
 use crate::{
     grid_fixture::{album, Albums, First, GridFixture},
-    grid_motion_frame::holds,
+    grid_motion_frame::{holds, in_both_windows},
+    grid_window::{HEIGHT, WIDTH},
     test_detail::DETAIL_HEIGHT,
 };
 
@@ -21,10 +22,11 @@ async fn the_open_albums_detail_closes(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// Open the first of `count` albums, take it off the list and check that its
-/// detail shrinks on the spring.
-async fn closes_on_the_spring_as_its_album_leaves(count: usize) {
+/// Open the first of `count` albums in a window of `size`, take it off the list and check that
+/// its detail shrinks on the spring.
+async fn closes_on_the_spring_as_its_album_leaves((width, height): (f32, f32), count: usize) {
     let mut fixture = GridFixture::open(Albums::flat(count)).await;
+    fixture.resize(width, height);
     fixture.click("album-card-album-1-");
     fixture.allow_motion();
     let mut left = Albums::flat(count);
@@ -33,18 +35,18 @@ async fn closes_on_the_spring_as_its_album_leaves(count: usize) {
     assert_eq!(fixture.open_album(), None);
     let frames = fixture.motion();
     holds(frame_checks::detail_shrinks(&frames, f64::from(DETAIL_HEIGHT)));
+    holds(frame_checks::scroll_inside_content(&frames));
     assert_eq!(frames.last().expect("the spring has frames").closing, None);
     fixture.finish();
 }
 
-#[gpui::test]
-async fn the_open_albums_detail_closes_on_the_spring(_cx: &mut TestAppContext) {
-    closes_on_the_spring_as_its_album_leaves(6).await;
+in_both_windows! {
+    the_open_albums_detail_closes_on_the_spring: closes_on_the_spring_as_its_album_leaves(6);
 }
 
 #[gpui::test]
 async fn the_last_albums_detail_closes_on_the_spring(_cx: &mut TestAppContext) {
-    closes_on_the_spring_as_its_album_leaves(1).await;
+    closes_on_the_spring_as_its_album_leaves((WIDTH, HEIGHT), 1).await;
 }
 
 /// The list's count and its artists' groups answer a write apart, so the

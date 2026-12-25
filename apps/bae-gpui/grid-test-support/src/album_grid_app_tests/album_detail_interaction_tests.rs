@@ -23,6 +23,12 @@ fn assert_detail_under(fixture: &mut GridFixture, card: &'static str) {
 #[gpui::test]
 async fn an_album_of_the_next_row_moves_the_detail(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(8)).await;
+    // High enough to show the first two rows of cards once the grid has scrolled.
+    fixture.resize_height(900.);
+    let row_apart = |fixture: &mut GridFixture| {
+        fixture.top_of("album-card-album-4-") - fixture.top_of("album-card-album-1-")
+    };
+    let one_row = row_apart(&mut fixture);
     fixture.click("album-card-album-1-");
     assert_detail_under(&mut fixture, "album-card-album-1-");
     // Far enough that the detail above can go and the card still stay put.
@@ -33,6 +39,8 @@ async fn an_album_of_the_next_row_moves_the_detail(_cx: &mut TestAppContext) {
     assert_eq!(fixture.open_album(), Some("album-4".into()));
     assert_eq!(fixture.bounds("album-card-album-4-"), Some(before));
     assert_detail_under(&mut fixture, "album-card-album-4-");
+    assert_eq!(fixture.bounds("test-detail-album-1"), None);
+    assert_eq!(row_apart(&mut fixture), one_row);
     fixture.finish();
 }
 
@@ -101,17 +109,29 @@ async fn a_detail_on_top_follows_its_album(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// The detail on top stays where it stands when the columns under it change.
-#[gpui::test]
-async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppContext) {
+/// The detail on top, scrolled `past` points above the view, stays where it stands as the
+/// columns under it change and change back.
+async fn detail_on_top_stays_there(past: f32) {
     let mut fixture = GridFixture::open(Albums::flat(30)).await;
     fixture.click("album-card-album-1-");
-    let top = fixture.bounds("album-detail").expect("a detail shows").origin.y;
-    fixture.scroll(f32::from(top) + 20.);
-    let before = fixture.bounds("album-detail").expect("the detail is on top").origin.y;
+    let top = fixture.top_of("album-detail");
+    fixture.scroll(f32::from(top) + past);
+    let before = fixture.top_of("album-detail");
     fixture.change_columns(560.);
-    assert_eq!(fixture.bounds("album-detail").map(|detail| detail.origin.y), Some(before));
+    assert_eq!(fixture.top_of("album-detail"), before);
+    fixture.change_columns(WIDTH);
+    assert_eq!(fixture.top_of("album-detail"), before);
     fixture.finish();
+}
+
+#[gpui::test]
+async fn a_detail_on_top_stays_there_as_the_columns_change(_cx: &mut TestAppContext) {
+    detail_on_top_stays_there(20.).await;
+}
+
+#[gpui::test]
+async fn a_detail_far_past_the_top_stays_there_as_the_columns_change(_cx: &mut TestAppContext) {
+    detail_on_top_stays_there(60.).await;
 }
 
 /// The grid over `albums` in a view tall enough to show a detail under the

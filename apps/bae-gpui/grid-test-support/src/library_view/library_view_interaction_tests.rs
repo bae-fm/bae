@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::{
     BridgeSortDirection, BridgeSortField,
 };
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
-use bae_gpui_work_budgets::library_press;
-use gpui::TestAppContext;
+use bae_gpui_work_budgets::{library_albums_picked, library_press};
+use gpui::{Modifiers, TestAppContext};
 
 use super::stage::{artists_by_name, composers_by_name, Fixture, LibraryStage};
 
@@ -166,6 +166,86 @@ async fn play_in_a_cards_menu_plays_the_releases_core_names(cx: &mut TestAppCont
     let asked = stage.calls("release_ids_in_browse_order");
     assert!(asked.len() == 1 && asked[0].contains("album-38"), "{asked:?}");
     assert_eq!(stage.calls("play_releases"), [r#"["release-of-album-38"]"#]);
+    stage.close();
+}
+
+/// Pick the line `line` of album 38's card menu, which queues the album with `queue`.
+async fn queue_from_a_cards_menu(
+    line: &'static str,
+    queue: &str,
+    interaction: &'static str,
+    cx: &mut TestAppContext,
+) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.right_click("album-card-album-38-");
+
+    stage.within(library_press(interaction, 2), |stage| stage.click(line));
+
+    let asked = stage.calls("track_ids_of_choices");
+    assert!(asked.len() == 1 && asked[0].contains("album-38"), "{asked:?}");
+    let album_38 = r#"["track-38-1-1", "track-38-1-2", "track-38-1-3", "track-38-1-4"]"#;
+    assert_eq!(stage.calls(queue), [album_38]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn add_to_queue_in_a_cards_menu_adds_the_tracks_core_names(cx: &mut TestAppContext) {
+    let interaction = "Add an album to the queue from its card's menu";
+    queue_from_a_cards_menu("menu-line-1", "add_to_queue", interaction, cx).await;
+}
+
+#[gpui::test]
+async fn add_next_in_a_cards_menu_adds_the_tracks_core_names(cx: &mut TestAppContext) {
+    let interaction = "Add an album next from its card's menu";
+    queue_from_a_cards_menu("menu-line-2", "add_next", interaction, cx).await;
+}
+
+/// Control held, which makes a click pick a card's album.
+fn control() -> Modifiers {
+    Modifiers { control: true, ..Modifiers::none() }
+}
+
+#[gpui::test]
+async fn command_click_sends_core_the_picked_album(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+
+    stage.within(library_albums_picked(), |stage| {
+        stage.click_holding("album-card-album-38-", control());
+    });
+
+    assert_eq!(stage.calls("album_selection.set_albums"), [r#"["album-38"]"#]);
+    stage.close();
+}
+
+#[gpui::test]
+async fn command_click_on_a_picked_card_sends_core_the_albums_still_picked(
+    cx: &mut TestAppContext,
+) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.click_holding("album-card-album-38-", control());
+    stage.click_holding("album-card-album-39-", control());
+
+    stage.within(library_albums_picked(), |stage| {
+        stage.click_holding("album-card-album-38-", control());
+    });
+
+    let sent = stage.calls("album_selection.set_albums");
+    assert_eq!(sent.last().map(String::as_str), Some(r#"["album-39"]"#), "{sent:?}");
+    stage.close();
+}
+
+#[gpui::test]
+async fn shift_click_sends_core_the_albums_between(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.click_holding("album-card-album-40-", control());
+
+    stage.within(library_albums_picked(), |stage| {
+        stage.click_holding("album-card-album-38-", Modifiers::shift());
+    });
+
+    let sent = stage.calls("album_selection.set_albums");
+    let picked = r#"["album-38", "album-39", "album-40"]"#;
+    assert_eq!(sent.last().map(String::as_str), Some(picked), "{sent:?}");
     stage.close();
 }
 

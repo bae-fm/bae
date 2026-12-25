@@ -1,6 +1,6 @@
 //! *Delete album…* from a card's menu.
 
-use bae_gpui_work_budgets::{library_open_album_leaves, library_press};
+use bae_gpui_work_budgets::{library_open_album_leaves, library_press, library_question_cancelled};
 use gpui::TestAppContext;
 
 use super::stage::{Fixture, LibraryStage};
@@ -23,9 +23,24 @@ async fn delete_takes_the_album_from_the_grid(cx: &mut TestAppContext) {
         stage.change_albums((1..=40).filter(|&number| number != 38).collect());
     });
 
+    assert!(!stage.shows("alert-answer-0"));
     assert_eq!(stage.calls("delete_album"), ["album-38"]);
     assert!(!stage.shows("album-card-album-38-"));
     assert!(stage.shows("album-card-album-39-"));
+    stage.close();
+}
+
+#[gpui::test]
+async fn cancel_closes_the_question_and_keeps_the_albums_card(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    ask_to_delete(&mut stage);
+
+    stage.within(library_question_cancelled(), |stage| {
+        stage.click("alert-answer-1");
+    });
+
+    assert!(!stage.shows("alert-answer-0"));
+    assert!(stage.shows("album-card-album-38-"));
     stage.close();
 }
 

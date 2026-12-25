@@ -39,7 +39,7 @@ use gpui::{
 };
 
 use crate::{
-    album_page::stage::{owe_album_page, page, page_parts, Wiring},
+    album_page::stage::{owe_album_page, page, page_parts, tracks, Wiring},
     grid_fixture::{artist_sections, HostedLibrary},
     grid_window::GridWindowParts,
 };
@@ -233,6 +233,7 @@ impl LibraryStage {
             delete_fails,
         } = fixture;
         let ids: Vec<usize> = (1..=albums).collect();
+        let names: Vec<String> = ids.iter().map(|id| format!("album-{id}")).collect();
         let people = Arc::new(people);
         let preset = Rc::new(RefCell::new(None));
         let saved = preset.clone();
@@ -242,6 +243,10 @@ impl LibraryStage {
             &[],
             move |fake: &mut FakeLibrary| {
                 fake.browse.listing.change(rows(ids, listed_artists, listed_composers), Vec::new());
+                // The selection's read keeps a picked album only if the library has it.
+                fake.browse
+                    .selectable
+                    .change(&names.iter().map(String::as_str).collect::<Vec<_>>());
                 if lists_fail {
                     fake.browse.listing.fail_lists(Some(unreadable()));
                 }
@@ -253,6 +258,11 @@ impl LibraryStage {
                 let saving = &fake.seed.as_ref().expect("the library opens").saving;
                 saved.borrow_mut().replace(saving.last_save_preset.clone());
                 fake.browse.release_order = vec!["release-of-album-38".into()];
+                // Core's answer to a shift-click from album 40's card to album 38's.
+                fake.browse.range = vec!["album-38".into(), "album-39".into(), "album-40".into()];
+                let album_38 = tracks(38, 1, 4).track_groups.into_iter();
+                let album_38 = album_38.flat_map(|group| group.tracks).map(|track| track.id);
+                fake.tracks_of_choices = Some(Ok(album_38.collect()));
                 fake.play = Some(Ok(bae_gpui_bae_kit::BridgePlayOutcome::Playing));
                 fake.queue_add = Some(Ok(std::num::NonZeroU32::new(4)));
                 fake.album_writes.write = Some(match delete_fails {
@@ -342,6 +352,13 @@ impl LibraryStage {
 
     pub(super) fn click(&mut self, id: &'static str) {
         self.window.click(id);
+        self.settle();
+    }
+
+    /// [`Self::click`] with `modifiers` held.
+    pub(super) fn click_holding(&mut self, id: &'static str, modifiers: Modifiers) {
+        let at = self.middle(id);
+        self.window.visual.simulate_click(at, modifiers);
         self.settle();
     }
 

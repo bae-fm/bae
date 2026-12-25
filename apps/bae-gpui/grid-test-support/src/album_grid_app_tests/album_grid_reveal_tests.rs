@@ -1,6 +1,7 @@
 //! A reveal puts the album's card on top, and for a track puts its row in
 //! view and flashes it.
 
+use bae_gpui_bae_kit_services::AlbumCard;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -29,7 +30,12 @@ async fn grouped_track_scrolled_into_view(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::grouped(&[20, 20, 20])).await;
     fixture.list_tracks(30);
     fixture.group_by_artist(true);
+    let reads = fixture.line.arguments("subscribe_album_place").len();
     fixture.reveal("album-45", Some(28));
+    // The reveal asks for the album's card in no artist's group.
+    let first = &fixture.line.arguments("subscribe_album_place")[reads];
+    let card = AlbumCard { album_id: "album-45".into(), section_id: None };
+    assert!(first.ends_with(&format!(", {card:?}")), "{first}");
     assert_eq!(fixture.flashed(), ["album-45-track-28"]);
     assert!(fixture.shows_whole("album-45-track-28"));
     fixture.finish();
@@ -50,6 +56,7 @@ async fn track_in_view_flashed_in_place(_cx: &mut TestAppContext) {
 async fn open_album_track_scrolled_into_view(_cx: &mut TestAppContext) {
     let mut fixture = long_list().await;
     fixture.click("album-card-album-1-");
+    assert!(!fixture.shows_whole("album-1-track-20"));
     fixture.reveal("album-1", Some(20));
     assert_eq!(fixture.flashed(), ["album-1-track-20"]);
     assert!(fixture.shows_whole("album-1-track-20"));
@@ -114,6 +121,7 @@ async fn closing_album_ends_reveal(_cx: &mut TestAppContext) {
     assert_eq!(fixture.open_album(), None);
     fixture.click("album-card-album-1-");
     fixture.read_detail("album-1");
+    assert!(fixture.bounds("album-1-track-0").is_some(), "the album shows no rows");
     assert_eq!(fixture.flashed(), [""; 0]);
     fixture.finish();
 }
@@ -146,13 +154,16 @@ async fn repeat_reveal_flashes_again(_cx: &mut TestAppContext) {
     fixture.reveal("album-45", Some(3));
     fixture.reveal("album-45", Some(3));
     assert_eq!(fixture.flashed(), ["album-45-track-3", "album-45-track-3"]);
+    assert!(fixture.shows_whole("album-45-track-3"));
     fixture.finish();
 }
 
 #[gpui::test]
 async fn album_with_no_card_ends_reveal(_cx: &mut TestAppContext) {
     let mut fixture = long_list().await;
+    let offset = fixture.offset();
     fixture.reveal("album-99", Some(3));
+    assert_eq!(fixture.offset(), offset);
     assert_eq!(fixture.open_album(), None);
     assert_eq!(fixture.flashed(), [""; 0]);
     fixture.finish();

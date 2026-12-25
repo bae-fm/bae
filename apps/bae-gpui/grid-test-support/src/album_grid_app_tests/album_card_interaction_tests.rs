@@ -1,9 +1,10 @@
 use bae_gpui_album_grid::AlbumCardCommand;
+use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
 
 use crate::grid_fixture::{
-    album, grouping_budget, opening_budget, press_budget, Albums, GridFixture,
+    album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
 };
 
 fn control() -> Modifiers {
@@ -13,16 +14,17 @@ fn control() -> Modifiers {
 const ALBUM_1: &str = "album-card-album-1-";
 const ALBUM_2: &str = "album-card-album-2-";
 
-fn pick(fixture: &mut GridFixture, card: &'static str) {
-    fixture.within(press_budget("Ctrl-click a card"), |fixture| {
+/// Ctrl-click `card`, and give how many cards' words the click shaped.
+fn pick(fixture: &mut GridFixture, card: &'static str) -> usize {
+    shaped_cards(&fixture.within(press_budget("Ctrl-click a card"), |fixture| {
         fixture.click_holding(card, control());
-    });
+    }))
 }
 
 #[gpui::test]
 async fn command_click_picks_a_card(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
-    pick(&mut fixture, ALBUM_2);
+    assert_eq!(pick(&mut fixture, ALBUM_2), 0);
     assert_eq!(fixture.open_album(), None);
     assert_eq!(fixture.cards_shown_picked(), ["Album 2"]);
     fixture.finish();
@@ -33,7 +35,7 @@ async fn command_click_unpicks_a_card(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     pick(&mut fixture, ALBUM_1);
     pick(&mut fixture, ALBUM_2);
-    pick(&mut fixture, ALBUM_1);
+    assert_eq!(pick(&mut fixture, ALBUM_1), 0);
     assert_eq!(fixture.cards_shown_picked(), ["Album 2"]);
     fixture.finish();
 }
@@ -45,12 +47,19 @@ async fn shift_click_picks_the_cards_between(_cx: &mut TestAppContext) {
     pick(&mut fixture, ALBUM_1);
     let shift =
         press_budget("Shift-click a card").allow_draws(5, "a press's four draws and core's range");
-    fixture.within(shift, |fixture| {
+    let work = fixture.within(shift, |fixture| {
         fixture.click_holding("album-card-album-3-", Modifiers::shift());
     });
-    let ranges: Vec<_> =
-        fixture.line.calls().into_iter().filter(|call| call.name == "album_ids_between").collect();
-    assert_eq!(ranges.len(), 1);
+    assert_eq!(shaped_cards(&work), 0);
+    let card = |id: &str| AlbumCard { album_id: id.into(), section_id: None };
+    let range = format!(
+        "{:?}, {:?}, {:?}, {:?}",
+        fixture.sort(),
+        AlbumGrouping { by_artist: false },
+        card("album-1"),
+        card("album-3"),
+    );
+    assert_eq!(fixture.line.arguments("album_ids_between"), [range]);
     assert_eq!(fixture.cards_shown_picked(), ["Album 1", "Album 2", "Album 3"]);
     fixture.finish();
 }
