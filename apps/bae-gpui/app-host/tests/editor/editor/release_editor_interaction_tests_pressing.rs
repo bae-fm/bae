@@ -157,11 +157,15 @@ pub(super) fn stepper_up<View: Render>(window: &mut ComponentWindow<View>) -> Po
 }
 
 /// Picks the line that says `title` in the open menu.
-fn pick(fields: &mut Fields, interaction: &'static str, title: &str) {
-    let center = menu_line(fields, title);
+pub(super) fn pick<View: Render>(
+    window: &mut ComponentWindow<View>,
+    interaction: &'static str,
+    title: &str,
+) {
+    let center = menu_line(window, title);
     let budget = release_field_change(interaction)
         .allow_draws(4, "GPUI draws the press, the release, the closed menu and the form's answer");
-    fields.counted(budget, |window| window.visual.simulate_click(center, Modifiers::none()));
+    window.counted(budget, |input| input.visual.simulate_click(center, Modifiers::none()));
 }
 
 fn open_menu(fields: &mut Fields, id: &'static str) {

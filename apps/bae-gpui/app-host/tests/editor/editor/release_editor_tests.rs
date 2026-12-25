@@ -15,13 +15,13 @@ use bae_gpui_release_editing::{
     GpuiAlbumEdit, ReleaseEditorActionRow, ReleaseFormCommand, ReleaseSave, ReleaseSaveRow,
 };
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::{px, size, Modifiers, TestAppContext};
+use gpui::{px, size, TestAppContext};
 
 use crate::{component_window::takes_clicks, test_strings::strings_in};
 
 use super::{
     album_fixtures::untitled,
-    release_editor_interaction_tests_pressing::field_values,
+    release_editor_interaction_tests_pressing::{field_values, pick},
     release_editor_stage::{open, EditorWindow},
     release_table_fixtures::{change_track, one_side, open_table, track_row},
     saved_release_stage::{
@@ -371,12 +371,7 @@ async fn cancel_restores_saved_form(_cx: &mut TestAppContext) {
             .window
             .input("Type a country's name", |window| window.shortcut(&character.to_string()));
     }
-    let lines = editor.window.input.painted_elements().into_iter();
-    let mut japan = lines.filter(|(_, name, _)| name == "Japan").map(|(.., bounds)| bounds);
-    let japan = japan.next_back().expect("the menu has a line for Japan").center();
-    let budget = WorkBudget::discrete("Choose Japan")
-        .allow_draws(3, "GPUI draws the press, the release and the form's answer");
-    editor.window.counted(budget, |input| input.visual.simulate_click(japan, Modifiers::none()));
+    pick(&mut editor.window, "Choose a country", "Japan");
     assert_eq!(editor.window.popup_value("Country"), "Japan");
 
     editor.press_answering("Cancel", CANCEL, 1);
