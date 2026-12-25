@@ -92,16 +92,6 @@ enum HostedInput {
         }
     }
 
-    /// A click at `point` in `window`'s coordinates through AppKit's
-    /// application-level routing, which the application's event monitors see.
-    static func dispatchClick(at point: NSPoint, in window: NSWindow) throws {
-        try autoreleasepool {
-            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                NSApp.sendEvent(try mouseEvent(type, at: point, in: window))
-            }
-        }
-    }
-
     /// A click at `point` in `view`'s own coordinates.
     static func click(
         at point: NSPoint,
@@ -285,44 +275,6 @@ enum HostedInput {
     static func keyDown(_ key: Key, in window: NSWindow) throws {
         let timestamp = ProcessInfo.processInfo.systemUptime
         try sendKey(key.characters, code: key.code, in: window, at: timestamp)
-    }
-
-    /// Sends a key through AppKit's application-level routing, as pressed at
-    /// `timestamp`.
-    static func dispatch(
-        _ key: Key,
-        in window: NSWindow,
-        at timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
-    ) throws {
-        try autoreleasepool {
-            NSApp.sendEvent(
-                try keyEvent(
-                    key.characters,
-                    code: key.code,
-                    in: window,
-                    at: timestamp
-                )
-            )
-        }
-    }
-
-    /// Sends `character`, typed at `timestamp`, through AppKit's
-    /// application-level routing.
-    static func dispatch(
-        typing character: Character,
-        in window: NSWindow,
-        at timestamp: TimeInterval
-    ) throws {
-        try autoreleasepool {
-            NSApp.sendEvent(
-                try keyEvent(
-                    String(character),
-                    code: 0,
-                    in: window,
-                    at: timestamp
-                )
-            )
-        }
     }
 
     /// Sends one key event for each typed character.
@@ -708,6 +660,59 @@ extension HostedInput {
                 keyCode: code
             )
         )
+    }
+}
+
+/// Events sent through AppKit's application-level routing, which the
+/// application's event monitors see.
+@MainActor
+extension HostedInput {
+    /// A click at `point` in `window`'s coordinates through AppKit's
+    /// application-level routing, which the application's event monitors see.
+    static func dispatchClick(at point: NSPoint, in window: NSWindow) throws {
+        try autoreleasepool {
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                NSApp.sendEvent(try mouseEvent(type, at: point, in: window))
+            }
+        }
+    }
+
+    /// Sends a key through AppKit's application-level routing, as pressed at
+    /// `timestamp`.
+    static func dispatch(
+        _ key: Key,
+        in window: NSWindow,
+        at timestamp: TimeInterval = ProcessInfo.processInfo.systemUptime
+    ) throws {
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(
+                    key.characters,
+                    code: key.code,
+                    in: window,
+                    at: timestamp
+                )
+            )
+        }
+    }
+
+    /// Sends `character`, typed at `timestamp`, through AppKit's
+    /// application-level routing.
+    static func dispatch(
+        typing character: Character,
+        in window: NSWindow,
+        at timestamp: TimeInterval
+    ) throws {
+        try autoreleasepool {
+            NSApp.sendEvent(
+                try keyEvent(
+                    String(character),
+                    code: 0,
+                    in: window,
+                    at: timestamp
+                )
+            )
+        }
     }
 }
 
