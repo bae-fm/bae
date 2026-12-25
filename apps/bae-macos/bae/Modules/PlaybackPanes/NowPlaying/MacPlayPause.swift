@@ -18,10 +18,10 @@ struct MacPlayPause: View {
             isPlaying: isPlaying,
             glyphFont: ThemeIcon.large.font,
             targetSize: 48,
+            look: .disc,
             onToggle: onToggle
         )
         .foregroundStyle(.primary)
-        .background(Circle().fill(Theme.tile))
         .overlay {
             StorageWaitArc(waits: waitsOnStorage)
         }

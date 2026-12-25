@@ -279,7 +279,7 @@ extension MacLightbox {
                     .frame(width: 10, height: 10)
             }
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(.accentRound)
         .accessibilityLabel(Text("Close"))
     }
 
@@ -299,7 +299,7 @@ extension MacLightbox {
                     .foregroundStyle(Theme.onFillSecondary)
             }
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(.accentRound)
     }
 }
 

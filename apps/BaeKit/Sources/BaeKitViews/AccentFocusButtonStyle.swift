@@ -52,6 +52,12 @@ where Self == AccentFocusButtonStyle<PlainButtonLook> {
     public static var accentPlain: Self {
         PlainButtonLook().accentFocus()
     }
+
+    /// `.accentPlain` for a button whose face is a circle: the ring is a
+    /// circle around it.
+    public static var accentRound: Self {
+        PlainButtonLook().accentFocus(cornerRadius: .infinity)
+    }
 }
 
 extension PrimitiveButtonStyle

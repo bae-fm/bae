@@ -58,7 +58,7 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
             )
         case .overlay(let isOpen):
             MacButton(
-                kind: .plain,
+                kind: .round,
                 isOpen: isOpen,
                 menu: { items.entries },
                 label: { glyph.modifier(MoreMenuCoverFace()) }

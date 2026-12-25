@@ -14,7 +14,10 @@ public enum MacButtonKind: Sendable {
     /// Only its label, which the caller draws in its own look (a glyph, a
     /// heading with a chevron).
     case plain
-    /// A glyph alone: secondary text in a box as high as a regular button.
+    /// A `plain` button whose label the caller draws as a circle.
+    case round
+    /// A glyph alone: secondary text in a box as high as a regular button,
+    /// with a circle for its focus ring.
     case icon
 }
 
@@ -137,7 +140,7 @@ public struct MacButton<Label: View>: View {
         case .primary, .secondary, .fieldAction, .borderless:
             drawn.lineLimit(1)
                 .fixedSize(horizontal: !isFilling, vertical: false)
-        case .plain, .icon:
+        case .plain, .round, .icon:
             drawn
         }
     }
@@ -252,8 +255,10 @@ extension View {
             )
         case .borderless:
             buttonStyle(.macBorderless)
-        case .plain, .icon:
+        case .plain:
             buttonStyle(.accentPlain)
+        case .round, .icon:
+            buttonStyle(.accentRound)
         }
     }
 }

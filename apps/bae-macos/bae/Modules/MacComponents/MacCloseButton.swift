@@ -23,7 +23,7 @@ public struct MacCloseButton: View {
                 .frame(width: ThemeSize.hitTarget, height: ThemeSize.hitTarget)
                 .background(Theme.hover, in: Circle())
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(.accentRound)
         .help("Close")
         .accessibilityLabel("Close")
         .countsLayout(countsBody)

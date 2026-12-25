@@ -183,6 +183,7 @@ public struct MacAccentPicker: View {
                 of: AccentChoice.allCases,
                 selected: selected,
                 keyboard: keyboard,
+                cornerRadius: .infinity,
                 choose: { onSelect(AccentChoice.allCases[$0]) }
             )
         #else

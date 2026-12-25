@@ -97,6 +97,58 @@ struct ChoiceArrowKeysTests {
         }
     }
 
+    @Test
+    func theFocusedSwatchsRingIsACircle() async throws {
+        let choices = Choices(ChoiceKind.accents.values)
+        try await withChoices(
+            .accents,
+            choices,
+            counter: ViewWorkCounter()
+        ) { window, host in
+            let disc = try #require(
+                try frames(of: kAXRadioButtonRole, in: window).first
+            )
+            let beside = NSPoint(x: disc.minX - 1.5, y: disc.midY)
+            let corner = disc.origin
+            try await tab(in: window, host)
+            let focused = try SnapshotTestSupport.bitmap(of: host)
+            // The next Tab leaves the group.
+            try await tab(in: window, host)
+            let unfocused = try SnapshotTestSupport.bitmap(of: host)
+            #expect(
+                try colour(focused, beside, host)
+                    != colour(unfocused, beside, host)
+            )
+            #expect(
+                try colour(focused, corner, host)
+                    == colour(unfocused, corner, host)
+            )
+        }
+    }
+
+    /// The colour at `point` of `host`, from its top left, in `bitmap`.
+    private func colour(
+        _ bitmap: NSBitmapImageRep,
+        _ point: NSPoint,
+        _ host: NSView
+    ) throws -> NSColor {
+        let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
+        return try #require(
+            bitmap.colorAt(x: Int(point.x * scale), y: Int(point.y * scale))
+        )
+    }
+
+    /// The frames of the window's elements of `role`, from its top left.
+    private func frames(of role: String, in window: NSWindow) throws
+        -> [CGRect]
+    {
+        try AccessibilityTree.read(of: window, subject: "the choices").nodes
+            .filter { $0.role == role }
+            .map {
+                CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+            }
+    }
+
     /// The names of the radio buttons that the window shows as selected.
     private func shownChoices(_ window: NSWindow) throws -> [String] {
         try AccessibilityTree.read(of: window, subject: "the choices").nodes

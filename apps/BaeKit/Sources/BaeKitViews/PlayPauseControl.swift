@@ -14,6 +14,8 @@ public struct PlayPauseControl: View {
         /// The queue's now-playing card: the glyph in secondary text on a
         /// rounded hover fill.
         case card
+        /// The now-playing bar's: the glyph on a circle of the tile colour.
+        case disc
     }
 
     public let isPlaying: Bool
@@ -43,6 +45,9 @@ public struct PlayPauseControl: View {
             switch look {
             case .bare:
                 button
+            case .disc:
+                button
+                    .background(Theme.tile, in: Circle())
             case .card:
                 button
                     .foregroundStyle(Theme.textSecondary)
@@ -62,7 +67,7 @@ public struct PlayPauseControl: View {
                 .frame(width: targetSize, height: targetSize)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(look == .disc ? .accentRound : .accentPlain)
         .help(isPlaying ? "Pause" : "Play")
         .accessibilityLabel(isPlaying ? "Pause" : "Play")
     }
