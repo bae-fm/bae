@@ -35,6 +35,7 @@ pub(super) fn keys() -> Vec<String> {
         BridgeErrorCategory::AlbumGone,
         BridgeErrorCategory::PlaylistGone,
         BridgeErrorCategory::PlaylistEntryGone,
+        BridgeErrorCategory::PressingRowGone,
         BridgeErrorCategory::Export,
         BridgeErrorCategory::Save,
         BridgeErrorCategory::DeviceResetRequired,

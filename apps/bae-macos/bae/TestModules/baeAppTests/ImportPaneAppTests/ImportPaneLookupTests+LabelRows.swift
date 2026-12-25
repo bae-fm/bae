@@ -496,24 +496,84 @@ extension ImportPaneLookupTests {
                         call: "import.changeCandidateLabels"
                     )
                 )
+                try await run.settled("the typed name to be sent") {
+                    run.calls("import.changeCandidateLabels").count == 2
+                }
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.changeCandidateLabels"
+                    )
+                )
                 try await run.settled("the reason to show") {
                     run.window.attachedSheet != nil
                 }
             }
             let alert = try #require(run.window.attachedSheet)
-            #expect(
-                try run.alertWords(in: alert)
-                    .contains(
-                        "Another change removed that row, so your text was not saved."
-                    )
-            )
+            #expect(try run.alertWords(in: alert).contains(Self.rowGone))
             try await Self.dismissAlert(in: run)
-            #expect(run.calls("import.changeCandidateLabels").count == 1)
             #expect(run.calls("import.startImport").isEmpty)
             #expect(try !Self.field("Label", shows: "Label New", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
+
+    @Test("The text of a label removed while it is typed is refused")
+    func theTextBeingTypedInARemovedLabelIsRefused() async throws {
+        let labels = [
+            BridgeRawLabelEdit(name: "Label One", catalogNumber: "CAT-1"),
+            BridgeRawLabelEdit(name: "Label Two", catalogNumber: "CAT-2"),
+        ]
+        let clock = ManualClock()
+        try await Self.openInMainWindow(debounceClock: clock) { fake in
+            Self.storeLabels(labels, on: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.type(
+                    "Label New",
+                    over: "Label Two",
+                    of: "Label",
+                    in: run
+                )
+                let over = try await run.overBudget(
+                    .importPane(.removeTheTypedLabel),
+                    settling: "the reason to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    // Another write to the draft removes the label typed into.
+                    try Self.deliverLabels([labels[0]], in: run)
+                    try await run.settled("the removed label to leave") {
+                        try !Self.field(
+                            "Catalog number",
+                            shows: "CAT-2",
+                            in: run
+                        )
+                    }
+                    // The pause that ends the typing sends the text.
+                    clock.advance(by: CommittedTextField.commitDelay)
+                }
+                let alert = try #require(run.window.attachedSheet)
+                #expect(try run.alertWords(in: alert).contains(Self.rowGone))
+                try await Self.dismissAlert(in: run)
+                let named = BridgeLabelChange.name(
+                    id: labels[1].id,
+                    name: "Label New"
+                )
+                #expect(
+                    run.calls("import.changeCandidateLabels")
+                        .map {
+                            $0.hasSuffix("\([named])")
+                        } == [true]
+                )
+                #expect(try !Self.field("Label", shows: "Label New", in: run))
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// What the alert says when core refuses text typed in a label row that
+    /// is gone.
+    private static let rowGone =
+        "Could not save that change: That row no longer exists, so bae did not save your text."
 
     @Test("A typed name stays with its label when another one is removed")
     func aTypedNameStaysWithItsLabel() async throws {
@@ -580,7 +640,8 @@ extension ImportPaneLookupTests {
                     try run.control("Remove Label One"),
                     in: run.window
                 )
-                try await run.settled("the removal to be asked for") {
+                // The row's typed text goes to core before the removal.
+                try await run.settled("the typed name to be sent") {
                     run.calls("import.changeCandidateLabels").count == 1
                 }
                 try HostedInput.click(
@@ -593,7 +654,7 @@ extension ImportPaneLookupTests {
                         call: "import.changeCandidateLabels"
                     )
                 )
-                try await run.settled("the typed name to be sent") {
+                try await run.settled("the removal to be asked for") {
                     run.calls("import.changeCandidateLabels").count == 2
                 }
                 #expect(
@@ -606,9 +667,10 @@ extension ImportPaneLookupTests {
                 id: labels[0].id,
                 name: "Label New"
             )
+            let sent = [named, Self.removal(of: labels[0])]
             #expect(
-                run.calls("import.changeCandidateLabels").last?
-                    .hasSuffix("\([named])") == true
+                zip(run.calls("import.changeCandidateLabels"), sent)
+                    .allSatisfy { $0.hasSuffix("\([$1])") }
             )
             #expect(try !Self.field("Catalog number", shows: "CAT-1", in: run))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -719,7 +781,7 @@ extension ImportPaneLookupTests {
                     let rows = summary.metadataDraft.pressing.labels
                     after.summary?.metadataDraft.pressing.labels =
                         BridgeLabelRow.rows(
-                            bridgeLabelsAfter(
+                            try bridgeLabelsAfter(
                                 labels: rows.map(\.label),
                                 changes: changes
                             )

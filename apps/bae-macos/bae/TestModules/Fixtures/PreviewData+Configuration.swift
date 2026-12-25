@@ -439,10 +439,14 @@ public actor PreviewReleaseLibrary {
                 }
             },
             changeLabels: { changes in
-                await session.change { $0.values.pressing.apply(changes) }
+                try await session.change {
+                    try $0.values.pressing.apply(changes)
+                }
             },
             changeBarcodes: { changes in
-                await session.change { $0.values.pressing.apply(changes) }
+                try await session.change {
+                    try $0.values.pressing.apply(changes)
+                }
             },
             setPressingFact: { fact in
                 await session.change { Self.apply(fact, to: &$0) }
@@ -671,10 +675,10 @@ actor PreviewReleaseEditSession {
     }
 
     /// Make `edit` to the form or its parts; returns the form's values.
-    func change(_ edit: @Sendable (inout PreviewReleaseEdit) -> Void) async
-        -> BridgeRawReleaseEdit
-    {
-        edit(&release)
+    func change(
+        _ edit: @Sendable (inout PreviewReleaseEdit) throws -> Void
+    ) async rethrows -> BridgeRawReleaseEdit {
+        try edit(&release)
         release.draft.facts.changed = true
         await feeds.send(release.draft)
         return release.values

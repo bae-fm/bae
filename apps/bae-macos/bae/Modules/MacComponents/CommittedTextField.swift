@@ -168,6 +168,10 @@ public struct CommittedTextField: View {
     /// Set on surfaces that can replace the stored value while this field is
     /// focused.
     var editingCommands: EditingCommitCommands?
+    /// Set on a field of a row that can be removed: at each value, the field
+    /// with the focus sends the text it has not sent, so that core has it
+    /// before the row's removal.
+    var removal: AnyPublisher<Void, Never>?
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -186,6 +190,7 @@ public struct CommittedTextField: View {
         kind: Kind = .plain(),
         savesOnlyWhenFinished: Bool = false,
         editingCommands: EditingCommitCommands? = nil,
+        removal: AnyPublisher<Void, Never>? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) {
         self.placeholder = placeholder
@@ -201,6 +206,7 @@ public struct CommittedTextField: View {
         self.kind = kind
         self.savesOnlyWhenFinished = savesOnlyWhenFinished
         self.editingCommands = editingCommands
+        self.removal = removal
         self.onCommit = onCommit
         // The field shows the stored value from its first body run, so
         // that it does not run again to replace an empty draft as it appears.
@@ -283,6 +289,9 @@ public struct CommittedTextField: View {
                 .onFieldSubmit { commit(draft) }
             }
             .onTurnedOff { focused = false }
+            .onReceive(removal ?? Empty().eraseToAnyPublisher()) {
+                if focused, writes.latest?.text != draft { commit(draft) }
+            }
             .onAppear { show(value) }
             .onChange(of: value) { _, next in show(next) }
             .onChange(of: draft) { _, next in

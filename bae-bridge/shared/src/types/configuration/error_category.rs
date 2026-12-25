@@ -63,6 +63,9 @@ pub enum BridgeErrorCategory {
     /// A change named an entry its playlist no longer holds, and wrote
     /// nothing.
     PlaylistEntryGone,
+    /// Text was typed in a label or barcode row of a pressing that the list
+    /// no longer has, and nothing was written.
+    PressingRowGone,
     /// The release's tracks cannot be laid on the audio by their number
     /// (`ImportError::MetadataTrackCount` in bae-import says when); the line
     /// takes both counts.
@@ -310,6 +313,7 @@ fn category_line(category: BridgeErrorCategory) -> CategoryLine {
         BridgeErrorCategory::AlbumGone => "core.import.error.album_gone",
         BridgeErrorCategory::PlaylistGone => "core.error.playlist_gone",
         BridgeErrorCategory::PlaylistEntryGone => "core.error.playlist_entry_gone",
+        BridgeErrorCategory::PressingRowGone => "core.error.pressing_row_gone",
         BridgeErrorCategory::MetadataTrackCount { .. } => "core.import.error.metadata_track_count",
         BridgeErrorCategory::TiedMediums { .. } => "core.import.error.tied_mediums",
         BridgeErrorCategory::ReleaseChangedSinceOpened => {
@@ -493,6 +497,7 @@ mirror_enum! {
         AlbumGone,
         PlaylistGone,
         PlaylistEntryGone,
+        PressingRowGone,
         MetadataTrackCount { folder_tracks, release_tracks },
         TiedMediums { sides: (each crate::BridgeSideHeading) },
         ReleaseChangedSinceOpened,

@@ -293,6 +293,44 @@ extension ReleaseEditorPressingInteractionTests {
         )
     }
 
+    @Test("Text typed in a label row that is gone is refused")
+    func refusesTextOfAGoneLabel() async throws {
+        // The form that takes the text no longer has the label typed into.
+        let typedInto = Self.labelA.id
+        let handle = EditorFixture.handle(change: { before, edit in
+            var after = before
+            after.values.pressing.labels.removeAll { $0.label.id == typedInto }
+            return try EditorFixture.change(after, edit)
+        })
+        try await EditorFixture.open(
+            handle: handle,
+            debounceClock: ManualClock()
+        ) { run in
+            try await EditorFixture.openEditor(in: run)
+            let sheet = try #require(run.window.attachedSheet)
+            try EditorFixture.type(
+                "New Imprint",
+                into: try run.textField(showing: "Label A", in: sheet),
+                in: run
+            )
+            let over = try await run.overBudget(
+                .releaseEditor(.refuseGoneReleaseLabel)
+            ) {
+                try HostedInput.keyDown(.return, in: sheet)
+            }
+            #expect(
+                try run.layerWords(in: sheet)
+                    .contains {
+                        $0.contains(
+                            "That row no longer exists, so bae did not save your text."
+                        )
+                    }
+            )
+            #expect(run.calls("saveReleaseEdit").isEmpty)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     private func choosesPressingFact(
         _ fact: BridgePressingFactEdit,
         answering pressing: BridgeRawPressingEdit,

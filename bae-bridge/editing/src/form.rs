@@ -30,6 +30,20 @@ impl BridgeReleaseEditForm {
         change(&mut inner);
         Self::of(inner)
     }
+
+    /// The form with the changes of its label or barcode rows that `edit`
+    /// states, unless core refuses one.
+    fn changing_rows(
+        &self,
+        edit: bae_import::DraftFieldEdit,
+    ) -> Result<std::sync::Arc<Self>, BridgeError> {
+        let mut inner = self.inner.clone();
+        inner
+            .set_field(edit)
+            .map_err(bae_import::ImportError::from)
+            .map_err(bae_app_base::LibraryError::from)?;
+        Ok(Self::of(inner))
+    }
 }
 
 #[uniffi::export]
@@ -68,31 +82,32 @@ impl BridgeReleaseEditForm {
         field: bae_bridge_shared::BridgeCandidateEditField,
         value: String,
     ) -> std::sync::Arc<Self> {
-        let edit = bae_import::DraftFieldEdit::Text { field: field.into_core(), value };
-        self.changing(|form| form.set_field(edit))
+        self.changing(|form| form.edit.set_text(field.into_core(), value))
     }
 
     /// The form with `changes` made to its label rows, in order; a label
-    /// that keeps the name it had keeps its catalog ids.
+    /// that keeps the name it had keeps its catalog ids. Refused for text
+    /// typed in a row the form does not have.
     pub fn with_label_changes(
         &self,
         changes: Vec<bae_bridge_shared::BridgeLabelChange>,
-    ) -> std::sync::Arc<Self> {
+    ) -> Result<std::sync::Arc<Self>, BridgeError> {
         let edit = bae_import::DraftFieldEdit::LabelChanges(
             changes.into_iter().map(bae_bridge_shared::BridgeLabelChange::into_core).collect(),
         );
-        self.changing(|form| form.set_field(edit))
+        self.changing_rows(edit)
     }
 
-    /// The form with `changes` made to its barcode rows, in order.
+    /// The form with `changes` made to its barcode rows, in order. Refused
+    /// for text typed in a row the form does not have.
     pub fn with_barcode_changes(
         &self,
         changes: Vec<bae_bridge_shared::BridgeBarcodeChange>,
-    ) -> std::sync::Arc<Self> {
+    ) -> Result<std::sync::Arc<Self>, BridgeError> {
         let edit = bae_import::DraftFieldEdit::BarcodeChanges(
             changes.into_iter().map(bae_bridge_shared::BridgeBarcodeChange::into_core).collect(),
         );
-        self.changing(|form| form.set_field(edit))
+        self.changing_rows(edit)
     }
 
     /// The form with one choice of what the pressing is.
@@ -100,8 +115,8 @@ impl BridgeReleaseEditForm {
         &self,
         fact: bae_bridge_shared::BridgePressingFactEdit,
     ) -> std::sync::Arc<Self> {
-        let edit = bae_import::DraftFieldEdit::PressingFact(fact.into_core());
-        self.changing(|form| form.set_field(edit))
+        let fact = fact.into_core();
+        self.changing(|form| fact.apply(&mut form.edit.pressing.facts))
     }
 
     /// The form with `edit` made to its ordered album credits.

@@ -2,6 +2,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import Combine
 import FormFields
 import MacComponents
 import MacServices
@@ -29,6 +30,9 @@ struct MacReleaseFields: View, @MainActor Equatable {
     private var labelChanges = PressingListChanges()
     @State
     private var barcodeChanges = PressingListChanges()
+    /// The id of each label or barcode row the person removes, at the press.
+    @State
+    private var removals = PassthroughSubject<String, Never>()
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.values.pressing == rhs.values.pressing
@@ -135,6 +139,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
     private func valueText(
         _ text: String,
         name: String,
+        removal: AnyPublisher<Void, Never>? = nil,
         onCommit: @escaping @MainActor (String) async -> CommitAnswer
     ) -> some View {
         MacInlineField(
@@ -145,6 +150,7 @@ struct MacReleaseFields: View, @MainActor Equatable {
             role: .body,
             placeholderRole: .emptyMark,
             editingCommands: editingCommands,
+            removal: removal,
             onCommit: onCommit
         )
         .valueCell()
@@ -198,20 +204,22 @@ extension MacReleaseFields {
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
                         row.label.name,
-                        name: String(localized: "Label")
+                        name: String(localized: "Label"),
+                        removal: removal(of: id)
                     ) { name in
                         await sendLabel(.name(id: id, name: name))
                     }
                     valueText(
                         row.label.catalogNumber,
-                        name: String(localized: "Catalog number")
+                        name: String(localized: "Catalog number"),
+                        removal: removal(of: id)
                     ) { number in
                         await sendLabel(
                             .catalogNumber(id: id, catalogNumber: number)
                         )
                     }
                     MacIconButton.remove(row.removalName) {
-                        UnansweredCommand.task(counting: commandCount) {
+                        removeRow(id) {
                             await sendLabel(.remove(id: id))
                         }
                     }
@@ -226,13 +234,32 @@ extension MacReleaseFields {
         }
     }
 
+    /// A value at each press that removes the row `id`.
+    private func removal(of id: String) -> AnyPublisher<Void, Never> {
+        removals.filter { $0 == id }.map { _ in }.eraseToAnyPublisher()
+    }
+
+    /// Runs `remove`, the removal of the row `id`, after the text typed in the
+    /// row's field with the focus is sent: core refuses text for a row that is
+    /// gone.
+    private func removeRow(
+        _ id: String,
+        _ remove: @escaping @MainActor () async -> CommitAnswer
+    ) {
+        UnansweredCommand.task(counting: commandCount) {
+            removals.send(id)
+            // A task made now runs after that of the field's write, made
+            // above.
+            await Task {}.value
+            _ = await remove()
+        }
+    }
+
     @discardableResult
     private func sendLabel(_ change: BridgeLabelChange) async -> CommitAnswer {
         await labelChanges.send(
-            change.rowChange,
             through: writer,
             counting: commandCount,
-            rowIds: { writer.pressing()?.labels.map(\.label.id) },
             write: { await writer.changeLabels([change]) }
         )
     }
@@ -270,12 +297,13 @@ extension MacReleaseFields {
                 HStack(spacing: ThemeSpace.compact) {
                     valueText(
                         row.barcode.code,
-                        name: String(localized: "Barcode")
+                        name: String(localized: "Barcode"),
+                        removal: removal(of: id)
                     ) { code in
                         await sendBarcode(.code(id: id, code: code))
                     }
                     MacIconButton.remove(row.barcode.code) {
-                        UnansweredCommand.task(counting: commandCount) {
+                        removeRow(id) {
                             await sendBarcode(.remove(id: id))
                         }
                     }
@@ -295,10 +323,8 @@ extension MacReleaseFields {
         _ change: BridgeBarcodeChange
     ) async -> CommitAnswer {
         await barcodeChanges.send(
-            change.rowChange,
             through: writer,
             counting: commandCount,
-            rowIds: { writer.pressing()?.barcodes.map(\.barcode.id) },
             write: { await writer.changeBarcodes([change]) }
         )
     }

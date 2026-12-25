@@ -183,9 +183,9 @@ extension EditorFixture {
         case .pressing(let fact):
             throw ScriptError("No pressing is stated for \(fact).")
         case .labels(let changes):
-            after.values.pressing.apply(changes)
+            try after.values.pressing.apply(changes)
         case .barcodes(let changes):
-            after.values.pressing.apply(changes)
+            try after.values.pressing.apply(changes)
         case .album(.album(let id)):
             after.filedAlbum = .picked(
                 albumId: id,

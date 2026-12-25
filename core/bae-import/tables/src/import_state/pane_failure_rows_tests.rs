@@ -25,6 +25,7 @@ fn every_failure_class_reads_back_as_itself() {
         C::AlbumGone,
         C::PlaylistGone,
         C::PlaylistEntryGone,
+        C::PressingRowGone,
         C::MetadataTrackCount { folder_tracks: 12, release_tracks: 10 },
         C::TiedMediums {
             sides: vec![

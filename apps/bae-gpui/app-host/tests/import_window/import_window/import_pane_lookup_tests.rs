@@ -6,10 +6,11 @@ use bae_gpui_app_host::{
     import_fixtures::{candidate_head, candidate_summary},
 };
 use bae_gpui_bae_kit::{
-    BridgeCandidateDraftSummary, BridgeCandidateImportStatus, BridgeError, BridgeImportPhase,
-    BridgeImportStep, BridgeLabelRow, BridgeListPlace, BridgeMetadataPresentation,
-    BridgePrepareStep, BridgeRawLabelEdit, BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery,
-    BridgeSearchSources, BridgeSearchStatus, BridgeTypedSearchHead,
+    bridge_labels_after, BridgeCandidateDraftSummary, BridgeCandidateImportStatus, BridgeError,
+    BridgeImportPhase, BridgeImportStep, BridgeLabelChange, BridgeLabelRow, BridgeListPlace,
+    BridgeMetadataPresentation, BridgePrepareStep, BridgeRawLabelEdit, BridgeSearchCards,
+    BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus,
+    BridgeTypedSearchHead,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_work_budgets::{
@@ -237,6 +238,106 @@ async fn import_stops_at_a_refused_removal(_cx: &mut TestAppContext) {
     let refused = "Could not save that change: Something went wrong with your settings.";
     assert_eq!(stage.error().as_deref(), Some(refused));
     assert!(stage.shows("remove-label-0"));
+    stage.finish();
+}
+
+fn label(number: usize, name: &str) -> BridgeRawLabelEdit {
+    BridgeRawLabelEdit {
+        id: format!("label-{number}"),
+        name: name.into(),
+        catalog_number: format!("AB {number}00"),
+    }
+}
+
+fn label_rows(labels: &[BridgeRawLabelEdit]) -> Vec<BridgeLabelRow> {
+    let rows = labels.iter().enumerate().map(|(index, label)| BridgeLabelRow {
+        label: label.clone(),
+        place: BridgeListPlace { labelled: index == 0, adds_row: index + 1 == labels.len() },
+        removal_name: label.name.clone(),
+    });
+    rows.collect()
+}
+
+/// The section showing a draft with two labels, the second's name typed over in its field,
+/// which keeps the focus.
+async fn types_over_the_second_label() -> SectionStage {
+    let mut stage = SectionStage::open().await;
+    stage.select(&[FIRST]);
+    let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
+    reads.summary = Some(labelled_draft(label_rows(&[label(1, "Label A"), label(2, "Label B")])));
+    stage.answer(reads);
+
+    stage.window.click("label-name-1");
+    stage.settle();
+    stage.window.shortcut("ctrl-a");
+    stage.window.type_text("Label New");
+    stage.settle();
+    assert_eq!(stage.calls("change_candidate_labels"), Vec::<String>::new());
+    stage
+}
+
+/// Has another write leave the draft with `labels`.
+fn another_write_leaves(stage: &mut SectionStage, labels: &[BridgeRawLabelEdit]) {
+    let summary = labelled_draft(label_rows(labels));
+    stage.candidates.summary.answer(FIRST.to_vec(), Some(summary));
+    stage.settle();
+}
+
+/// Core's refusal of the text typed in the second label once the draft no longer has it.
+fn second_label_gone() -> BridgeError {
+    let change = BridgeLabelChange::Name { id: "label-2".into(), name: "Label New".into() };
+    let refused = bridge_labels_after(vec![label(1, "Label A")], vec![change]);
+    refused.expect_err("the row is gone")
+}
+
+const ROW_GONE: &str =
+    "Could not save that change: That row no longer exists, so bae did not save your text.";
+
+#[gpui::test]
+async fn import_stops_at_text_of_a_removed_label(_cx: &mut TestAppContext) {
+    let mut stage = types_over_the_second_label().await;
+    stage.app.host.line.hold("change_candidate_labels");
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls("change_candidate_labels").len(), 1);
+
+    another_write_leaves(&mut stage, &[label(1, "Label A")]);
+    stage.app.host.line.refuse_next("change_candidate_labels", second_label_gone());
+    stage.app.host.line.release("change_candidate_labels");
+    stage.settle();
+
+    assert_eq!(stage.error().as_deref(), Some(ROW_GONE));
+    assert_eq!(stage.calls("change_candidate_labels").len(), 1);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage.finish();
+}
+
+#[gpui::test]
+async fn text_being_typed_in_a_removed_label_is_refused(_cx: &mut TestAppContext) {
+    let mut stage = types_over_the_second_label().await;
+    stage.app.host.line.refuse_next("change_candidate_labels", second_label_gone());
+
+    another_write_leaves(&mut stage, &[label(1, "Label A")]);
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].contains(r#"Name { id: "label-2", name: "Label New" }"#), "{calls:?}");
+    assert_eq!(stage.error().as_deref(), Some(ROW_GONE));
+    assert!(!stage.fills("Label New"));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_typed_name_stays_with_its_label(_cx: &mut TestAppContext) {
+    let mut stage = types_over_the_second_label().await;
+
+    another_write_leaves(&mut stage, &[label(2, "Label B")]);
+    stage.window.click("album-title");
+    stage.settle();
+
+    let calls = stage.calls("change_candidate_labels");
+    assert_eq!(calls.len(), 1);
+    assert!(calls[0].contains(r#"Name { id: "label-2", name: "Label New" }"#), "{calls:?}");
+    assert_eq!(stage.error(), None);
     stage.finish();
 }
 

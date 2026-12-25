@@ -14,12 +14,12 @@ extension ReleaseEditFormCommands {
             },
             changeLabels: { changes in
                 try await form.change {
-                    $0.withLabelChanges(changes: changes)
+                    try $0.withLabelChanges(changes: changes)
                 }
             },
             changeBarcodes: { changes in
                 try await form.change {
-                    $0.withBarcodeChanges(changes: changes)
+                    try $0.withBarcodeChanges(changes: changes)
                 }
             },
             setPressingFact: { fact in

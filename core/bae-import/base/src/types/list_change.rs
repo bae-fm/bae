@@ -3,9 +3,10 @@
 //!
 //! Each row has an id that no other row of its list has. A change and a removal
 //! name their row by it, so they reach the row the caller named whatever
-//! other writes did to the list, and change nothing once the list no longer has
-//! that row. A row read from a source takes its id from its place and text, and
-//! a row added later takes a new one from whoever keeps the list.
+//! other writes did to the list. Once the list no longer has that row, a
+//! removal changes nothing and a change of its text is refused. A row read from
+//! a source takes its id from its place and text, and a row added later takes a
+//! new one from whoever keeps the list.
 
 use super::RawLabelEdit;
 
@@ -30,6 +31,12 @@ impl RawBarcodeEdit {
         Self { id: stated_row_id("barcode", position, &[&code]), code }
     }
 }
+
+/// Why a change of the label or barcode rows was refused: it sets text in a
+/// row that the list does not have.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("the list has no row {0}")]
+pub struct PressingRowGone(pub String);
 
 /// One change to the label rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,50 +63,79 @@ pub enum BarcodeChange {
 }
 
 impl LabelChange {
+    /// Make `changes` to `rows`, in order, as [`Self::apply`] makes each. A
+    /// refused one leaves `rows` as they were.
+    pub fn apply_all(
+        changes: Vec<Self>,
+        rows: &mut Vec<RawLabelEdit>,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), PressingRowGone> {
+        let mut changed = rows.clone();
+        for change in changes {
+            change.apply(&mut changed, new_id)?;
+        }
+        *rows = changed;
+        Ok(())
+    }
+
     /// Make this change to `rows`; `new_id` names an added row.
-    pub fn apply(self, rows: &mut Vec<RawLabelEdit>, new_id: &mut dyn FnMut() -> String) {
+    pub(super) fn apply(
+        self,
+        rows: &mut Vec<RawLabelEdit>,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), PressingRowGone> {
         match self {
             Self::Add { name, catalog_number } => {
                 let row = RawLabelEdit { catalog_number, ..RawLabelEdit::added(new_id()) };
                 rows.push(named(row, name, rows));
             }
             Self::Name { id, name } => {
-                if let Some(at) = position(rows, &id, |row| &row.id) {
-                    if rows[at].name != name {
-                        rows[at] = named(rows[at].clone(), name, rows);
-                    }
+                let at = position(rows, id, |row| &row.id)?;
+                if rows[at].name != name {
+                    rows[at] = named(rows[at].clone(), name, rows);
                 }
             }
             Self::CatalogNumber { id, catalog_number } => {
-                if let Some(at) = position(rows, &id, |row| &row.id) {
-                    rows[at].catalog_number = catalog_number;
-                }
+                let at = position(rows, id, |row| &row.id)?;
+                rows[at].catalog_number = catalog_number;
             }
-            Self::Remove { id } => {
-                if let Some(at) = position(rows, &id, |row| &row.id) {
-                    rows.remove(at);
-                }
-            }
+            Self::Remove { id } => remove(rows, id, |row| &row.id),
         }
+        Ok(())
     }
 }
 
 impl BarcodeChange {
+    /// Make `changes` to `rows`, as [`LabelChange::apply_all`] does to the
+    /// labels.
+    pub fn apply_all(
+        changes: Vec<Self>,
+        rows: &mut Vec<RawBarcodeEdit>,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), PressingRowGone> {
+        let mut changed = rows.clone();
+        for change in changes {
+            change.apply(&mut changed, new_id)?;
+        }
+        *rows = changed;
+        Ok(())
+    }
+
     /// Make this change to `rows`; `new_id` names an added row.
-    pub fn apply(self, rows: &mut Vec<RawBarcodeEdit>, new_id: &mut dyn FnMut() -> String) {
+    pub(super) fn apply(
+        self,
+        rows: &mut Vec<RawBarcodeEdit>,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), PressingRowGone> {
         match self {
             Self::Add { code } => rows.push(RawBarcodeEdit { id: new_id(), code }),
             Self::Code { id, code } => {
-                if let Some(at) = position(rows, &id, |row| &row.id) {
-                    rows[at].code = code;
-                }
+                let at = position(rows, id, |row| &row.id)?;
+                rows[at].code = code;
             }
-            Self::Remove { id } => {
-                if let Some(at) = position(rows, &id, |row| &row.id) {
-                    rows.remove(at);
-                }
-            }
+            Self::Remove { id } => remove(rows, id, |row| &row.id),
         }
+        Ok(())
     }
 }
 
@@ -115,12 +151,22 @@ fn named(row: RawLabelEdit, name: String, rows: &[RawLabelEdit]) -> RawLabelEdit
     }
 }
 
-/// Where the row `id` is among `rows`. `None`, which is logged, once a removal
-/// or another write of the list took the row out.
-fn position<Row>(rows: &[Row], id: &str, of: fn(&Row) -> &String) -> Option<usize> {
-    let position = rows.iter().position(|row| of(row) == id);
-    if position.is_none() {
-        tracing::warn!("the list lacks the row {id}, so it stays as it is");
+/// Where the row `id` is among `rows`.
+fn position<Row>(
+    rows: &[Row],
+    id: String,
+    of: fn(&Row) -> &String,
+) -> Result<usize, PressingRowGone> {
+    rows.iter().position(|row| *of(row) == id).ok_or(PressingRowGone(id))
+}
+
+/// Take the row `id` out of `rows`. A row that is gone, which is logged, is
+/// what the removal asks for already.
+fn remove<Row>(rows: &mut Vec<Row>, id: String, of: fn(&Row) -> &String) {
+    match position(rows, id, of) {
+        Ok(at) => {
+            rows.remove(at);
+        }
+        Err(gone) => tracing::warn!("{gone}, so its removal changes nothing"),
     }
-    position
 }

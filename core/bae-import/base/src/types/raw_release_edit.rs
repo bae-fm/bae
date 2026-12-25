@@ -46,30 +46,35 @@ impl RawReleaseEdit {
 }
 
 impl RawReleaseEdit {
+    /// Put `value` in one text field of the form.
+    pub fn set_text(&mut self, field: CandidateEditField, value: String) {
+        let slot = match field {
+            CandidateEditField::AlbumTitle => &mut self.album_title,
+            CandidateEditField::AlbumYear => &mut self.album_year,
+            CandidateEditField::PressingYear => &mut self.pressing.year,
+        };
+        *slot = value;
+    }
+
     /// Put one album-level field edit in the form, as a draft takes it
-    /// ([`DraftFieldEdit`]).
-    pub fn set_field(&mut self, edit: DraftFieldEdit, new_id: &mut dyn FnMut() -> String) {
+    /// ([`DraftFieldEdit`]). A refused change of the label or barcode rows
+    /// leaves the form as it was.
+    pub fn set_field(
+        &mut self,
+        edit: DraftFieldEdit,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), PressingRowGone> {
         match edit {
-            DraftFieldEdit::Text { field, value } => {
-                let slot = match field {
-                    CandidateEditField::AlbumTitle => &mut self.album_title,
-                    CandidateEditField::AlbumYear => &mut self.album_year,
-                    CandidateEditField::PressingYear => &mut self.pressing.year,
-                };
-                *slot = value;
-            }
+            DraftFieldEdit::Text { field, value } => self.set_text(field, value),
             DraftFieldEdit::LabelChanges(changes) => {
-                for change in changes {
-                    change.apply(&mut self.pressing.labels, new_id);
-                }
+                LabelChange::apply_all(changes, &mut self.pressing.labels, new_id)?
             }
             DraftFieldEdit::BarcodeChanges(changes) => {
-                for change in changes {
-                    change.apply(&mut self.pressing.barcodes, new_id);
-                }
+                BarcodeChange::apply_all(changes, &mut self.pressing.barcodes, new_id)?
             }
             DraftFieldEdit::PressingFact(choice) => choice.apply(&mut self.pressing.facts),
         }
+        Ok(())
     }
 
     /// Replace the album's ordered credits, each normalized as a stored list

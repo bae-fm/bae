@@ -84,8 +84,8 @@ impl ReleaseEditForm for Arc<BridgeReleaseEditForm> {
     fn changing(&self, change: ReleaseFormChange) -> Result<Self, BridgeError> {
         Ok(match change {
             ReleaseFormChange::Field { field, value } => self.with_field(field, value),
-            ReleaseFormChange::Labels(changes) => self.with_label_changes(changes),
-            ReleaseFormChange::Barcodes(changes) => self.with_barcode_changes(changes),
+            ReleaseFormChange::Labels(changes) => self.with_label_changes(changes)?,
+            ReleaseFormChange::Barcodes(changes) => self.with_barcode_changes(changes)?,
             ReleaseFormChange::PressingFact(fact) => self.with_pressing_fact(fact),
             ReleaseFormChange::AlbumPeople(edit) => self.with_album_people_edit(edit),
             ReleaseFormChange::Track { id, file: _, change } => {

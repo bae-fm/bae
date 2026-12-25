@@ -153,18 +153,20 @@ fn new_row_id() -> String {
 }
 
 /// `labels` with `changes` made to them, as core makes them to the rows it
-/// stores. An app's fake of core answers a change with this.
+/// stores, or core's refusal of them. An app's fake of core answers a change
+/// with this.
 #[cfg(all(desktop, feature = "test-hooks"))]
 #[uniffi::export]
 pub fn bridge_labels_after(
     labels: Vec<BridgeRawLabelEdit>,
     changes: Vec<BridgeLabelChange>,
-) -> Vec<BridgeRawLabelEdit> {
+) -> Result<Vec<BridgeRawLabelEdit>, crate::BridgeError> {
     let mut labels: Vec<_> = labels.into_iter().map(BridgeRawLabelEdit::into_core).collect();
-    for change in changes {
-        change.into_core().apply(&mut labels, &mut new_row_id);
-    }
-    labels.into_iter().map(BridgeRawLabelEdit::from_core).collect()
+    let changes = changes.into_iter().map(BridgeLabelChange::into_core).collect();
+    bae_import::LabelChange::apply_all(changes, &mut labels, &mut new_row_id)
+        .map_err(bae_import::ImportError::from)
+        .map_err(bae_app_base::LibraryError::from)?;
+    Ok(labels.into_iter().map(BridgeRawLabelEdit::from_core).collect())
 }
 
 /// `barcodes` with `changes` made to them, as `bridge_labels_after` answers
@@ -174,12 +176,13 @@ pub fn bridge_labels_after(
 pub fn bridge_barcodes_after(
     barcodes: Vec<BridgeRawBarcodeEdit>,
     changes: Vec<BridgeBarcodeChange>,
-) -> Vec<BridgeRawBarcodeEdit> {
+) -> Result<Vec<BridgeRawBarcodeEdit>, crate::BridgeError> {
     let mut barcodes: Vec<_> = barcodes.into_iter().map(BridgeRawBarcodeEdit::into_core).collect();
-    for change in changes {
-        change.into_core().apply(&mut barcodes, &mut new_row_id);
-    }
-    barcodes.into_iter().map(BridgeRawBarcodeEdit::from_core).collect()
+    let changes = changes.into_iter().map(BridgeBarcodeChange::into_core).collect();
+    bae_import::BarcodeChange::apply_all(changes, &mut barcodes, &mut new_row_id)
+        .map_err(bae_import::ImportError::from)
+        .map_err(bae_app_base::LibraryError::from)?;
+    Ok(barcodes.into_iter().map(BridgeRawBarcodeEdit::from_core).collect())
 }
 
 /// `credits` with `edit` made to them, as core makes it to the credits it

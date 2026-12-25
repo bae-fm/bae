@@ -69,6 +69,8 @@ enum ImportPaneInteraction: Hashable {
     /// Import over the text of a label that another write removes before
     /// core can take it.
     case importOverTextOfARemovedLabel
+    /// Another write removes the label being typed in.
+    case removeTheTypedLabel
     /// Another write removes the label above the one being typed in, which
     /// the person then leaves.
     case removeLabelAboveATypedOne
@@ -749,9 +751,25 @@ extension WorkBudgets {
         of: .importPane(.importAfterRemovingATypedLabel),
         [
             (
+                "The pane is drawn once as the typed name is stored and once as the removal is stored.",
+                [
+                    "CardHeader": [.body: 2],
+                    "CommittedTextField": [.body: 9],
+                    "MacIconButton": [.body: 3],
+                    "MacImportFolder": [.body: 2],
+                    "MacInlineField": [.body: 8],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseFields": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
+            ),
+            (
                 "The pointer moves from the Remove button to Import.",
                 ["IconHoverButtonStyle.Hovering": [.body: 2]]
-            )
+            ),
         ]
     )
 

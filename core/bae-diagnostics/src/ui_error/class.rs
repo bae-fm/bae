@@ -29,6 +29,7 @@ pub enum UiErrorClass {
     AlbumGone,
     PlaylistGone,
     PlaylistEntryGone,
+    PressingRowGone,
     MetadataTrackCount,
     TiedMediums,
     ReleaseChangedSinceOpened,
@@ -82,7 +83,7 @@ pub enum UiErrorClass {
 
 impl UiErrorClass {
     /// Every class, each once.
-    const ALL: [Self; 71] = [
+    const ALL: [Self; 72] = [
         Self::Database,
         Self::DatabaseBusy,
         Self::DatabaseDamaged,
@@ -105,6 +106,7 @@ impl UiErrorClass {
         Self::AlbumGone,
         Self::PlaylistGone,
         Self::PlaylistEntryGone,
+        Self::PressingRowGone,
         Self::MetadataTrackCount,
         Self::TiedMediums,
         Self::ReleaseChangedSinceOpened,
@@ -181,6 +183,7 @@ impl UiErrorClass {
             Self::AlbumGone => "album_gone",
             Self::PlaylistGone => "playlist_gone",
             Self::PlaylistEntryGone => "playlist_entry_gone",
+            Self::PressingRowGone => "pressing_row_gone",
             Self::MetadataTrackCount => "metadata_track_count",
             Self::TiedMediums => "tied_mediums",
             Self::ReleaseChangedSinceOpened => "release_changed_since_opened",
@@ -320,6 +323,7 @@ impl UiErrorClass {
             | Self::AlbumGone
             | Self::PlaylistGone
             | Self::PlaylistEntryGone
+            | Self::PressingRowGone
             | Self::MetadataTrackCount
             | Self::TiedMediums
             | Self::ReleaseChangedSinceOpened
@@ -376,6 +380,7 @@ impl UiErrorCategory {
             Self::AlbumGone => K::AlbumGone,
             Self::PlaylistGone => K::PlaylistGone,
             Self::PlaylistEntryGone => K::PlaylistEntryGone,
+            Self::PressingRowGone => K::PressingRowGone,
             Self::MetadataTrackCount { .. } => K::MetadataTrackCount,
             Self::TiedMediums { .. } => K::TiedMediums,
             Self::ReleaseChangedSinceOpened => K::ReleaseChangedSinceOpened,
@@ -452,6 +457,7 @@ impl UiErrorCategory {
             K::AlbumGone => Self::AlbumGone,
             K::PlaylistGone => Self::PlaylistGone,
             K::PlaylistEntryGone => Self::PlaylistEntryGone,
+            K::PressingRowGone => Self::PressingRowGone,
             K::ReleaseChangedSinceOpened => Self::ReleaseChangedSinceOpened,
             K::TrackDataWouldBeLost => Self::TrackDataWouldBeLost,
             K::ChangedMeanwhile => Self::ChangedMeanwhile,

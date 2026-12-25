@@ -164,6 +164,26 @@ async fn the_draft_keeps_its_label_rows_as_typed() {
     assert_eq!(read(&stored().await), [pair("Other Label", "")]);
 }
 
+/// Text for a label row that the draft does not have is refused, and the draft
+/// keeps the labels it had, the change made before the refused one included.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_refused_label_change_leaves_the_stored_labels() {
+    let (fixture, hash) = three_track_draft().await;
+    let added = LabelChange::Add { name: "Label One".to_string(), catalog_number: String::new() };
+    let labels = DraftFieldEdit::LabelChanges(vec![added]);
+    fixture.handle.set_candidate_edit_field(&fixture.key, labels).await.unwrap();
+    let stored = stored_draft(&fixture.handle, &hash).await.pressing.labels;
+
+    let changes = DraftFieldEdit::LabelChanges(vec![
+        LabelChange::Name { id: stored[0].id.clone(), name: "Label Two".to_string() },
+        LabelChange::Name { id: "gone".to_string(), name: "Typed".to_string() },
+    ]);
+    let refused = fixture.handle.set_candidate_edit_field(&fixture.key, changes).await;
+
+    assert!(matches!(refused, Err(crate::ImportError::PressingRowGone(_))), "{refused:?}");
+    assert_eq!(stored_draft(&fixture.handle, &hash).await.pressing.labels, stored);
+}
+
 /// The next snapshot the list delivers, with the selection of `selected`.
 async fn delivered(
     handle: &ImportServiceHandle,

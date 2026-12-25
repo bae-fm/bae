@@ -41,10 +41,9 @@ pub fn debug_answered_field_gone(error: &dyn Display) {
     tracing::debug!(%error, "A write was answered after its field had gone");
 }
 
-/// An edit or a removal that named a row whose list no longer has its entry, or a row that
-/// left the list with text it had not sent.
-pub fn warn_gone_row(list: &str, row: usize) {
-    tracing::warn!(list, row, "An edit named a row that is gone");
+/// A track row that left the table with text that its title field had not sent.
+pub fn warn_gone_track_row(row: usize) {
+    tracing::warn!(row, "A track row left with text that was not sent");
 }
 
 pub fn warn_restore_code_print(detail: &str) {

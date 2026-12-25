@@ -52,11 +52,11 @@ fn change_rows(form: &mut FakeReleaseEditSnapshot, change: &ReleaseFormChange) {
     match change {
         ReleaseFormChange::Labels(changes) => {
             let rows = form.values.pressing.labels.iter().map(|row| row.label.clone()).collect();
-            set_labels(form, &bridge_labels_after(rows, changes.clone()));
+            set_labels(form, &bridge_labels_after(rows, changes.clone()).unwrap());
         }
         ReleaseFormChange::Barcodes(changes) => {
             let rows = form.values.pressing.barcodes.iter().map(|row| row.barcode.clone());
-            let barcodes = bridge_barcodes_after(rows.collect(), changes.clone());
+            let barcodes = bridge_barcodes_after(rows.collect(), changes.clone()).unwrap();
             let rows = barcodes.iter().enumerate().map(|(index, barcode)| BridgeBarcodeRow {
                 barcode: barcode.clone(),
                 place: place(index, barcodes.len()),

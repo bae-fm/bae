@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::warn_gone_row,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -61,8 +60,6 @@ struct LabelFields {
 /// its id, so that core makes it to that row whatever else wrote the list.
 #[derive(Clone, Copy)]
 struct PressingList {
-    /// What a log calls the list.
-    name: &'static str,
     add: fn() -> ReleaseFormChange,
     remove: fn(String) -> ReleaseFormChange,
     add_id: &'static str,
@@ -70,7 +67,6 @@ struct PressingList {
 }
 
 const LABELS: PressingList = PressingList {
-    name: "labels",
     add: || ReleaseFormChange::Labels(vec![BridgeLabelChange::Add]),
     remove: |id| ReleaseFormChange::Labels(vec![BridgeLabelChange::Remove { id }]),
     add_id: "add-label",
@@ -78,7 +74,6 @@ const LABELS: PressingList = PressingList {
 };
 
 const BARCODES: PressingList = PressingList {
-    name: "barcodes",
     add: || ReleaseFormChange::Barcodes(vec![BridgeBarcodeChange::Add]),
     remove: |id| ReleaseFormChange::Barcodes(vec![BridgeBarcodeChange::Remove { id }]),
     add_id: "add-barcode",
@@ -94,7 +89,6 @@ struct ListRows<Fields> {
 }
 
 struct ListRow<Fields> {
-    key: usize,
     /// The id of the entry.
     id: String,
     fields: Fields,
@@ -251,7 +245,7 @@ impl GpuiReleaseFields {
         };
         let rows = self.labels.clone();
         self.show_list(
-            (&rows, LABELS.name),
+            &rows,
             (labels, |label| &label.id),
             show_label,
             Self::label_fields,
@@ -266,7 +260,7 @@ impl GpuiReleaseFields {
         };
         let rows = self.barcodes.clone();
         self.show_list(
-            (&rows, BARCODES.name),
+            &rows,
             (barcodes, |barcode| &barcode.id),
             show_barcode,
             Self::barcode_field,
@@ -279,7 +273,7 @@ impl GpuiReleaseFields {
     /// and makes the fields of each new one.
     fn show_list<Entry, Fields: EntryFields + Clone + 'static>(
         &self,
-        (rows, list): (&Entity<ListRows<Fields>>, &'static str),
+        rows: &Entity<ListRows<Fields>>,
         (entries, id_of): (Vec<Entry>, fn(&Entry) -> &String),
         show: impl Fn(&Fields, Entry, &mut Window, &mut Context<Self>),
         make: fn(&Self, usize, Entry, &mut Window, &mut Context<Self>) -> Fields,
@@ -300,16 +294,17 @@ impl GpuiReleaseFields {
                         rows.next_key += 1;
                         rows.next_key - 1
                     });
-                    ListRow { key, id, fields: make(self, key, entry, window, cx) }
+                    ListRow { id, fields: make(self, key, entry, window, cx) }
                 }
             };
             rows.update(cx, |rows, _| rows.rows.push(row));
         }
         for row in before {
-            // A field that leaves with its row takes the text it has not sent with it.
-            let mut fields = row.fields.all();
-            if fields.any(|field| field.read(cx).field().read(cx).has_unsent_text(cx)) {
-                warn_gone_row(list, row.key);
+            // A field that leaves with its row sends what was typed in it, which core
+            // refuses, so that the person hears that the text is not saved.
+            for field in row.fields.all() {
+                let field = field.read(cx).field().clone();
+                field.update(cx, |field, cx| field.commit(window, cx));
             }
         }
     }

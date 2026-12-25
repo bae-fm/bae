@@ -230,7 +230,8 @@ impl CommittedTextField {
         self.edited && self.editor.read(cx).text() != self.sent
     }
 
-    fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// Sends what was typed, unless a write has sent it.
+    pub fn commit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.timer = None;
         let unsent = self.has_unsent_text(cx);
         self.edited = false;

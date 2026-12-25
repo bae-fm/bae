@@ -615,7 +615,8 @@ pub(super) fn titled(
     form.set_field(bae_import::DraftFieldEdit::Text {
         field: bae_import::CandidateEditField::AlbumTitle,
         value: title.to_string(),
-    });
+    })
+    .unwrap();
     form.edit.set_album_people(vec![bae_import::Credited::plain(
         bae_import::PersonAssignment::named("Artist Name"),
     )]);
@@ -671,7 +672,8 @@ async fn a_form_holds_each_change_until_its_save() {
     form.set_field(bae_import::DraftFieldEdit::Text {
         field: bae_import::CandidateEditField::AlbumTitle,
         value: "  ".to_string(),
-    });
+    })
+    .unwrap();
     assert_eq!(form.edit.shape().err(), Some(bae_import::EditValidationError::EmptyAlbumTitle));
     assert!(
         editor

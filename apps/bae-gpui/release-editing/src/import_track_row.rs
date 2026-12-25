@@ -4,7 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    diagnostics::warn_gone_row,
+    diagnostics::warn_gone_track_row,
     strings::Strings,
     text,
     theme::{
@@ -174,7 +174,7 @@ impl<S: PersonSources, H: ImageCore> GpuiImportTrackRow<S, H> {
     /// Says in the log that the row leaves with text its title field has not sent.
     pub(crate) fn leave(&self, position: usize, cx: &App) {
         if self.title.read(cx).field().read(cx).has_unsent_text(cx) {
-            warn_gone_row("tracks", position);
+            warn_gone_track_row(position);
         }
     }
 

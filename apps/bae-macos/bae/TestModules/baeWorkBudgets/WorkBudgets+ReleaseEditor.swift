@@ -62,6 +62,8 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case editReleaseLabel
     /// Return commits the pressing's barcode.
     case editReleaseBarcode
+    /// Return on the text of a label row that the form no longer has.
+    case refuseGoneReleaseLabel
     case addReleaseLabel
     case removeReleaseLabel
     case addReleaseBarcode

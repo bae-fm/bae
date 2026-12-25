@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitViews
+import Combine
 import FormFields
 import MacComponents
 import MacServices
@@ -26,6 +27,8 @@ struct MacInlineField: View {
     var textColor = NSColor(Theme.textPrimary)
     var placeholderRole: CommittedTextField.PlaceholderRole = .hint
     var editingCommands: EditingCommitCommands?
+    /// As `CommittedTextField` takes it.
+    var removal: AnyPublisher<Void, Never>?
     /// Send the typed value to wherever it lives, and answer whether it was
     /// stored there.
     let onCommit: @MainActor (String) async -> CommitAnswer
@@ -57,6 +60,7 @@ struct MacInlineField: View {
             textColor: textColor,
             placeholderRole: placeholderRole,
             editingCommands: editingCommands,
+            removal: removal,
             onCommit: onCommit
         )
     }

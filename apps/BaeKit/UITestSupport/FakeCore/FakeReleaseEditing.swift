@@ -313,15 +313,20 @@
         }
 
         public override func withLabelChanges(changes: [BridgeLabelChange])
-            -> BridgeReleaseEditForm
+            throws -> BridgeReleaseEditForm
         {
-            replacing("withLabelChanges", "\(changes)", .labels(changes))
+            // Core refuses text typed in a row that is gone.
+            try refusable("withLabelChanges", "\(changes)", .labels(changes))
         }
 
         public override func withBarcodeChanges(
             changes: [BridgeBarcodeChange]
-        ) -> BridgeReleaseEditForm {
-            replacing("withBarcodeChanges", "\(changes)", .barcodes(changes))
+        ) throws -> BridgeReleaseEditForm {
+            try refusable(
+                "withBarcodeChanges",
+                "\(changes)",
+                .barcodes(changes)
+            )
         }
 
         public override func withAlbum(pick: BridgeAlbumPick)

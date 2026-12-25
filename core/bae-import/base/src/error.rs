@@ -199,6 +199,10 @@ pub enum ImportError {
     #[error(transparent)]
     FormTrack(#[from] crate::types::FormTrackRefusal),
 
+    /// Text typed in a label or barcode row that is gone was refused.
+    #[error(transparent)]
+    PressingRowGone(#[from] crate::types::PressingRowGone),
+
     /// The release's credits cannot be written as the library stands.
     #[error(transparent)]
     Identity(bae_records::IdentityRefusal),
@@ -593,6 +597,7 @@ impl ImportError {
                 | crate::cover_art::PictureError::CopySize { .. } => C::Internal,
             },
             Self::TrackEdit(_) | Self::FormTrack(_) => C::Internal,
+            Self::PressingRowGone(_) => C::PressingRowGone,
             Self::Edit(reason) => C::InvalidEdit(*reason),
             // Each names what the folder held when it was offered and no
             // longer holds.

@@ -1,7 +1,7 @@
 use bae_types::pressing::{DiscogsDetail, MediaCount, Medium, PressingFacts};
 
 use super::PressingFactEdit;
-use crate::{BarcodeChange, LabelChange, RawBarcodeEdit, RawLabelEdit};
+use crate::{BarcodeChange, LabelChange, PressingRowGone, RawBarcodeEdit, RawLabelEdit};
 
 fn facts(media: &[(Medium, u32)]) -> PressingFacts {
     PressingFacts {
@@ -81,7 +81,7 @@ fn barcode(id: &str, code: &str) -> RawBarcodeEdit {
 
 fn change_labels(rows: &mut Vec<RawLabelEdit>, changes: impl IntoIterator<Item = LabelChange>) {
     for change in changes {
-        change.apply(rows, &mut || "new".to_string());
+        change.apply(rows, &mut || "new".to_string()).unwrap();
     }
 }
 
@@ -102,16 +102,50 @@ fn remove(id: &str) -> LabelChange {
 }
 
 /// A change names its row by id, so it reaches that row when another reads the
-/// same or another write moved it, and changes nothing once the list lacks the
-/// row.
+/// same or another write moved it.
 #[test]
 fn a_label_change_reaches_the_row_it_names() {
     let mut rows = vec![label("a", "Twin", ""), label("b", "Twin", "")];
-    change_labels(
-        &mut rows,
-        [number("b", "9"), remove("a"), rename("gone", "Typed"), remove("gone")],
-    );
+    change_labels(&mut rows, [number("b", "9"), remove("a")]);
     assert_eq!(rows, [label("b", "Twin", "9")]);
+}
+
+fn assert_label_refused(change: LabelChange) {
+    let mut rows = vec![label("a", "Name", "1")];
+    let refused = change.apply(&mut rows, &mut || "new".to_string());
+    assert_eq!(refused, Err(PressingRowGone("gone".to_string())));
+    assert_eq!(rows, [label("a", "Name", "1")]);
+}
+
+#[test]
+fn a_name_typed_in_a_label_row_that_is_gone_is_refused() {
+    assert_label_refused(rename("gone", "Typed"));
+}
+
+#[test]
+fn a_number_typed_in_a_label_row_that_is_gone_is_refused() {
+    assert_label_refused(number("gone", "9"));
+}
+
+#[test]
+fn a_code_typed_in_a_barcode_row_that_is_gone_is_refused() {
+    let mut rows = vec![barcode("a", "1")];
+    let change = BarcodeChange::Code { id: "gone".to_string(), code: "2".to_string() };
+    let refused = change.apply(&mut rows, &mut || "new".to_string());
+    assert_eq!(refused, Err(PressingRowGone("gone".to_string())));
+    assert_eq!(rows, [barcode("a", "1")]);
+}
+
+#[test]
+fn the_removal_of_a_row_that_is_gone_succeeds() {
+    let mut labels = vec![label("a", "Name", "1")];
+    change_labels(&mut labels, [remove("gone")]);
+    assert_eq!(labels, [label("a", "Name", "1")]);
+
+    let mut barcodes = vec![barcode("a", "1")];
+    let change = BarcodeChange::Remove { id: "gone".to_string() };
+    change.apply(&mut barcodes, &mut || "new".to_string()).unwrap();
+    assert_eq!(barcodes, [barcode("a", "1")]);
 }
 
 #[test]
@@ -134,7 +168,8 @@ fn an_added_label_takes_the_ids_of_its_name() {
 #[test]
 fn an_added_barcode_has_its_code() {
     let mut rows = vec![barcode("a", "1")];
-    BarcodeChange::Add { code: "2".to_string() }.apply(&mut rows, &mut || "new".to_string());
+    let add = BarcodeChange::Add { code: "2".to_string() };
+    add.apply(&mut rows, &mut || "new".to_string()).unwrap();
     assert_eq!(rows, [barcode("a", "1"), barcode("new", "2")]);
 }
 
@@ -166,8 +201,8 @@ fn a_barcode_change_reaches_the_row_it_names() {
     let mut rows = vec![barcode("a", "1"), barcode("b", "1")];
     let code = |id: &str, code: &str| BarcodeChange::Code { id: id.to_string(), code: code.into() };
     let removed = |id: &str| BarcodeChange::Remove { id: id.to_string() };
-    for change in [code("b", "2"), removed("a"), code("gone", "3"), removed("gone")] {
-        change.apply(&mut rows, &mut || "new".to_string());
+    for change in [code("b", "2"), removed("a")] {
+        change.apply(&mut rows, &mut || "new".to_string()).unwrap();
     }
     assert_eq!(rows, [barcode("b", "2")]);
 }

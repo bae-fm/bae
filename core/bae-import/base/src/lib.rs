@@ -106,8 +106,8 @@ pub use types::{
     TrackChange, TrackPersonAssignments, TrackUserEdit,
 };
 pub use types::{
-    AppliedCatalog, CoverKey, FormTrackRefusal, ReleaseEditDisplayContext, ReleaseEditForm,
-    ReleaseEditHead, ReleaseEditSeed, ReleaseImage,
+    AppliedCatalog, CoverKey, FormTrackRefusal, PressingRowGone, ReleaseEditDisplayContext,
+    ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed, ReleaseImage,
 };
 pub use types::{
     CandidateMetadataDraft, CueAnalyzedAudioFile, CueFlacAnalysis, ImportDestination, ImportPhase,

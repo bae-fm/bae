@@ -283,7 +283,8 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
             value: " 2001 ".to_string(),
         },
         &mut || "added".to_string(),
-    );
+    )
+    .unwrap();
     let label_row = form.pressing.labels[0].id.clone();
     form.set_field(
         DraftFieldEdit::LabelChanges(vec![
@@ -297,7 +298,8 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
             },
         ]),
         &mut || "added".to_string(),
-    );
+    )
+    .unwrap();
     let renamed = || TrackChange::Title("Renamed".to_string());
     assert!(form.change_track("track-0", renamed()));
     let artists_before_the_add = form.tracks[0].person_assignments.clone();

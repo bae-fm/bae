@@ -61,22 +61,24 @@ pub enum DraftFieldEdit {
 }
 
 impl DraftFieldEdit {
-    /// Put this edit in the draft; `new_id` names an added row.
-    pub fn apply(self, draft: &mut CandidateDraft, new_id: &mut dyn FnMut() -> String) {
+    /// Put this edit in the draft; `new_id` names an added row. A refused
+    /// change of the label or barcode rows leaves the draft as it was.
+    pub fn apply(
+        self,
+        draft: &mut CandidateDraft,
+        new_id: &mut dyn FnMut() -> String,
+    ) -> Result<(), super::PressingRowGone> {
         match self {
             Self::Text { field, value } => field.set(draft, &value),
             Self::LabelChanges(changes) => {
-                for change in changes {
-                    change.apply(&mut draft.pressing.labels, new_id);
-                }
+                super::LabelChange::apply_all(changes, &mut draft.pressing.labels, new_id)?
             }
             Self::BarcodeChanges(changes) => {
-                for change in changes {
-                    change.apply(&mut draft.pressing.barcodes, new_id);
-                }
+                super::BarcodeChange::apply_all(changes, &mut draft.pressing.barcodes, new_id)?
             }
             Self::PressingFact(choice) => choice.apply(&mut draft.pressing.facts),
         }
+        Ok(())
     }
 }
 

@@ -289,8 +289,8 @@ pub use bae_import_base::types::{
     TrackChange, TrackPersonAssignments, TrackUserEdit,
 };
 pub use bae_import_base::types::{
-    AppliedCatalog, CoverKey, FormTrackRefusal, ReleaseEditDisplayContext, ReleaseEditForm,
-    ReleaseEditHead, ReleaseEditSeed, ReleaseImage,
+    AppliedCatalog, CoverKey, FormTrackRefusal, PressingRowGone, ReleaseEditDisplayContext,
+    ReleaseEditForm, ReleaseEditHead, ReleaseEditSeed, ReleaseImage,
 };
 pub use bae_import_base::types::{
     CandidateMetadataDraft, CueAnalyzedAudioFile, CueFlacAnalysis, ImportDestination, ImportPhase,

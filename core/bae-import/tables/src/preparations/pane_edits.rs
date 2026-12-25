@@ -44,7 +44,7 @@ impl ImportTables {
             expected_file_edit_revision,
             None,
             move |prep| {
-                edit.apply(&mut prep.metadata.draft, &mut || ids.new_id().to_string());
+                edit.apply(&mut prep.metadata.draft, &mut || ids.new_id().to_string())?;
                 Ok(())
             },
         )
