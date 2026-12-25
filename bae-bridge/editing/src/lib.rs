@@ -15,6 +15,7 @@ uniffi::setup_scaffolding!();
 #[cfg(desktop)]
 #[macro_use]
 extern crate bae_bridge_shared;
+#[cfg(desktop)]
 #[macro_use]
 extern crate bae_mirror;
 

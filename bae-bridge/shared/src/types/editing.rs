@@ -1,6 +1,8 @@
+#[cfg(desktop)]
+use super::BridgeCreditLine;
 use super::{
-    BridgeCreditLine, BridgeDiscogsDetail, BridgeMediaCount, BridgeMedium, BridgePackaging,
-    BridgePressingFacts, BridgeReleaseArea, BridgeReleaseStatus,
+    BridgeDiscogsDetail, BridgeMediaCount, BridgeMedium, BridgePackaging, BridgePressingFacts,
+    BridgeReleaseArea, BridgeReleaseStatus,
 };
 
 /// One artist credited on an album or track. Mirror of
