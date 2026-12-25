@@ -238,18 +238,20 @@ private final class FieldWrites {
     struct Write {
         let text: String
         let sent: SentWrite
-        /// Where the write of later text puts itself when it replaces this
-        /// one before core answered it.
-        let replacement: Replacement
+        let state: WriteState
+    }
+
+    /// What happens to a write after it is sent, which its task and the field
+    /// share.
+    @MainActor
+    final class WriteState {
+        /// The write of later text that replaced this one before core
+        /// answered it.
+        var replacement: SentWrite?
         /// `nil` while core has not answered.
         var answer: CommitAnswer?
         /// A stored value that arrived while the field kept this write's text.
         var heldBack: String?
-    }
-
-    @MainActor
-    final class Replacement {
-        var sent: SentWrite?
     }
 
     /// The write in flight, or else the answered one.
@@ -269,14 +271,19 @@ private final class FieldWrites {
         agreed = stored
     }
 
-    /// Records core's answer to the latest write, and returns a stored value
-    /// that arrived while the field waited for it.
-    func answered(_ answer: CommitAnswer) -> String? {
-        latest?.answer = answer
-        guard answer == .stored, let write = latest else { return nil }
-        agreed = write.text
-        stored = write.text
-        return write.heldBack
+    /// Records core's answer to the write of `text`, which no later write
+    /// replaced, and returns a stored value that arrived while the field
+    /// waited for the answer.
+    func answered(
+        _ answer: CommitAnswer,
+        to text: String,
+        _ state: WriteState
+    ) -> String? {
+        state.answer = answer
+        guard answer == .stored else { return nil }
+        agreed = text
+        stored = text
+        return state.heldBack
     }
 }
 
@@ -422,9 +429,9 @@ public struct CommittedTextField: View {
                         }
                         // A field without the focus takes part only while
                         // core has not stored its text.
-                        else if writes.latest.map({ $0.answer == .stored })
-                            ?? true
-                        {
+                        else if writes.latest.map({
+                            $0.state.answer == .stored
+                        }) ?? true {
                             return
                         }
                         if let write = commit(draft) { request.append(write) }
@@ -539,7 +546,7 @@ public struct CommittedTextField: View {
     func commit(_ text: String) -> SentWrite? {
         pause.cancel()
         var replaced: FieldWrites.Write?
-        if let write = writes.latest, write.answer == nil {
+        if let write = writes.latest, write.state.answer == nil {
             if write.text == text { return write.sent }
             replaced = write
         }
@@ -549,18 +556,20 @@ public struct CommittedTextField: View {
             show(writes.stored)
             return nil
         }
-        let replacement = FieldWrites.Replacement()
+        let state = FieldWrites.WriteState()
         let textWaits = AnswerWaits()
         let latestWaits = AnswerWaits()
         let answerToText = changeTasks.start(counting: commandCount) {
             let answer = await onCommit(text)
             textWaits.end()
-            if let later = replacement.sent {
+            if let later = state.replacement {
                 latestWaits.move(to: later.latest.waits)
             }
             else {
                 latestWaits.end()
-                if let held = writes.answered(answer) { show(held) }
+                if let held = writes.answered(answer, to: text, state) {
+                    show(held)
+                }
             }
             return answer
         }
@@ -571,20 +580,20 @@ public struct CommittedTextField: View {
                     let answer = await answerToText.value
                     // A replaced write answers as the one that replaced it
                     // does.
-                    guard let later = replacement.sent else { return answer }
+                    guard let later = state.replacement else { return answer }
                     return await later.latest.value
                 },
                 waits: latestWaits
             )
         )
-        replaced?.replacement.sent = sent
+        replaced?.state.replacement = sent
         replaced?.sent.text.task.cancel()
         // What this write sends replaces a value stored before it, so it
         // holds none back.
         writes.latest = FieldWrites.Write(
             text: text,
             sent: sent,
-            replacement: replacement
+            state: state
         )
         return sent
     }
@@ -594,8 +603,8 @@ public struct CommittedTextField: View {
     private func show(_ stored: String) {
         writes.stored = stored
         guard !focused else { return }
-        if let write = writes.latest, write.answer != .stored {
-            writes.latest?.heldBack = stored
+        if let write = writes.latest, write.state.answer != .stored {
+            write.state.heldBack = stored
         }
         else {
             draft = stored
