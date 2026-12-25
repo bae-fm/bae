@@ -199,7 +199,8 @@ final class IosAlertTests: HostedTestCase {
         )
 
         try await assertOnScreen(screen, title: saveFailure, buttons: ["OK"])
-        XCTAssertEqual(screen.views(of: UIScrollView.self), [])
+        let words = try XCTUnwrap(screen.views(of: UIScrollView.self).first)
+        XCTAssertLessThanOrEqual(words.contentSize.height, words.bounds.height)
     }
 
     @MainActor

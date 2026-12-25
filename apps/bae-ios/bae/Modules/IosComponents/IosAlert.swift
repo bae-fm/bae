@@ -98,13 +98,14 @@ public struct IosAlert<Content: View>: View {
         let textSize = textSize
         return VStack(spacing: 0) {
             // The words take the height that the buttons leave, and scroll
-            // when they are taller. Words that fit are asked at one height,
-            // their own, which asks them fewer layout questions.
-            ViewThatFits(in: .vertical) {
-                words(at: textSize).fixedSize(horizontal: false, vertical: true)
+            // when they are taller. They are drawn once: `ViewThatFits`
+            // would build a second copy to measure again at each change in
+            // them, such as a countdown's second.
+            ContentHeightLayout {
                 // A scroll view that meets the safe area's edge draws on
                 // past it, above the alert, unless clipped.
                 ScrollView { words(at: textSize) }
+                    .scrollBounceBehavior(.basedOnSize)
                     .clipped()
             }
             Rectangle()
@@ -254,6 +255,27 @@ extension IosAlert where Content == EmptyView {
         ) {
             EmptyView()
         }
+    }
+}
+
+/// Its one subview, a scroll view, as tall as what it holds, or as the height
+/// offered when that is less.
+private struct ContentHeightLayout: GuidelessLayout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let whole = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(
+            width: whole.width,
+            height: min(whole.height, proposal.height ?? whole.height)
+        )
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal _: ProposedViewSize,
+        subviews: Subviews,
+        cache _: inout ()
+    ) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
