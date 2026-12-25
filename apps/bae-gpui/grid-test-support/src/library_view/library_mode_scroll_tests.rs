@@ -1,25 +1,46 @@
 //! A switch between the Library's views: each keeps its scroll, and the heading matches it.
 
+use bae_gpui_bae_kit::BridgeAlbumsList;
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
 use bae_gpui_work_budgets::{library_press, scroll_person_list, scroll_under_collapsed_heading};
-use gpui::TestAppContext;
+use gpui::{px, Pixels, TestAppContext};
 
-use super::stage::{Fixture, LibraryStage};
+use super::stage::{artists_by_name, composers_by_name, Fixture, LibraryStage};
 
 /// Scroll the artists or composers list down until the heading has collapsed.
 fn scroll_down(stage: &mut LibraryStage) {
     stage.wheel(-20.);
 }
 
+/// Expect the window to have asked, after `before`, for one count and one view, each of `list`.
+fn expect_opened(stage: &LibraryStage, before: [Vec<String>; 2], list: &BridgeAlbumsList) {
+    let list = format!("{list:?}");
+    let expected = before.map(|mut reads| {
+        reads.push(list.clone());
+        reads
+    });
+    assert_eq!(stage.list_reads(), expected);
+}
+
+/// Expect `row` within a point of `top`, how far down the window it was.
+fn expect_row_at(stage: &mut LibraryStage, row: &str, top: Pixels) {
+    let now = stage.named(row).y;
+    assert!((now - top).abs() < px(1.), "{row} is at {now}, not at {top}");
+}
+
 #[gpui::test]
 async fn lists_keep_their_scroll(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture { albums: 80, ..Fixture::default() }, cx).await;
     let expanded = stage.heading();
+    let reads = stage.list_reads();
     stage.show_mode(Artists);
+    expect_opened(&stage, reads, &artists_by_name());
+    let reads = stage.list_reads();
     let top = stage.painted("Artist 0");
     scroll_down(&mut stage);
     let collapsed = stage.heading();
     let left = stage.painted("Artist 0");
+    let left_at = stage.named(&left[0]).y;
     assert!(collapsed < expanded, "{collapsed} is not above {expanded}");
     assert_ne!(left.first(), top.first());
 
@@ -35,11 +56,15 @@ async fn lists_keep_their_scroll(cx: &mut TestAppContext) {
         stage.show_mode(Artists);
     });
     assert_eq!(stage.painted("Artist 0"), left);
+    expect_row_at(&mut stage, &left[0], left_at);
     assert_eq!(stage.heading(), collapsed);
+    assert_eq!(stage.list_reads(), reads, "a return to a list opens no read");
 
     stage.within(library_press("Show the composers after a scroll", 3), |stage| {
         stage.show_mode(Composers);
     });
+    expect_opened(&stage, reads, &composers_by_name());
+    let reads = stage.list_reads();
     assert_eq!(stage.painted("Composer 0").first().map(String::as_str), Some("Composer 000"));
     assert_eq!(stage.heading(), expanded);
 
@@ -47,7 +72,9 @@ async fn lists_keep_their_scroll(cx: &mut TestAppContext) {
         stage.show_mode(Artists);
     });
     assert_eq!(stage.painted("Artist 0"), left);
+    expect_row_at(&mut stage, &left[0], left_at);
     assert_eq!(stage.heading(), collapsed);
+    assert_eq!(stage.list_reads(), reads, "a return to a list opens no read");
 
     stage.show_mode(Albums);
     assert_eq!(stage.painted("Album "), cards, "the grid kept its scroll");
@@ -150,7 +177,10 @@ async fn scroll_gives_the_heading_no_input(cx: &mut TestAppContext) {
         stage.within(scroll_person_list(), |stage| stage.wheel(-1.));
     }
 
-    assert!(stage.heading() < expanded);
+    let stepped = stage.heading();
+    assert!(stepped < expanded);
+    scroll_down(&mut stage);
+    assert_eq!(stage.heading(), stepped, "the steps collapsed the heading fully");
     stage.close();
 }
 

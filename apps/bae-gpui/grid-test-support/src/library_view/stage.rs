@@ -13,7 +13,8 @@ use bae_gpui_app_host::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeArtistSortField, BridgeArtistSummary, BridgeComposerSortField, BridgeComposerSummary,
+    BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
+    BridgeComposerSortCriterion, BridgeComposerSortField, BridgeComposerSummary,
     BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
     BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
@@ -88,6 +89,20 @@ pub(super) fn numbered_album(number: usize) -> BridgeAlbumAppearance {
     let artist = if number <= 4 { "Singer".into() } else { format!("Artist {number:02}") };
     row.album.artist_line.names = vec![BridgeCreditedName { name: artist, join: None, link: None }];
     row
+}
+
+/// The artists list as the window first reads it.
+pub(super) fn artists_by_name() -> BridgeAlbumsList {
+    let field = BridgeArtistSortField::Name;
+    let direction = BridgeSortDirection::Ascending;
+    BridgeAlbumsList::Artists { sort: vec![BridgeArtistSortCriterion { field, direction }] }
+}
+
+/// The composers list as the window first reads it.
+pub(super) fn composers_by_name() -> BridgeAlbumsList {
+    let field = BridgeComposerSortField::Name;
+    let direction = BridgeSortDirection::Ascending;
+    BridgeAlbumsList::Composers { sort: vec![BridgeComposerSortCriterion { field, direction }] }
 }
 
 /// A failure that reading again can get past.
@@ -408,6 +423,23 @@ impl LibraryStage {
     pub(super) fn calls(&self, name: &str) -> Vec<String> {
         let calls = self.browse.line.calls();
         calls.into_iter().filter(|call| call.name == name).map(|call| call.arguments).collect()
+    }
+
+    /// The lists whose count, and the lists whose view, the window has asked to read, each in
+    /// the order it asked.
+    pub(super) fn list_reads(&self) -> [Vec<String>; 2] {
+        // A view's read names its first and last rows after its list.
+        let views = self.calls("subscribe_list_view").into_iter().map(|read| {
+            read.rsplitn(3, ", ").nth(2).expect("a view's read names its rows").to_owned()
+        });
+        [self.calls("subscribe_list_count"), views.collect()]
+    }
+
+    /// Expect the window's last read of a list's count, and of a list's view, to be of `list`.
+    pub(super) fn expect_browse(&self, list: &BridgeAlbumsList) {
+        let list = format!("{list:?}");
+        let last = self.list_reads().map(|mut reads| reads.pop());
+        assert_eq!(last, [Some(list.clone()), Some(list)]);
     }
 
     /// Change the albums the library holds to those numbered `numbers`.

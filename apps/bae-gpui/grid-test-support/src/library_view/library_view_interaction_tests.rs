@@ -1,10 +1,22 @@
 //! The view name's menu, the sort of the albums and composers, and a scroll of the albums.
 
+use bae_gpui_bae_kit::{
+    BridgeAlbumsList, BridgeComposerSortCriterion, BridgeComposerSortField, BridgeSortCriterion,
+    BridgeSortDirection, BridgeSortField,
+};
 use bae_gpui_services::ui_store::LibraryBrowserMode::{Albums, Artists, Composers};
 use bae_gpui_work_budgets::library_press;
 use gpui::TestAppContext;
 
-use super::stage::{Fixture, LibraryStage};
+use super::stage::{artists_by_name, composers_by_name, Fixture, LibraryStage};
+
+/// The album grid, not grouped, with its albums sorted by `sort`.
+fn albums_sorted<const N: usize>(
+    sort: [(BridgeSortField, BridgeSortDirection); N],
+) -> BridgeAlbumsList {
+    let sort = sort.map(|(field, direction)| BridgeSortCriterion { field, direction }).into();
+    BridgeAlbumsList::AlbumGrid { sort, group_by_artist: false }
+}
 
 /// Choose line `line` of the view name's menu.
 async fn choose_view(stage: &mut LibraryStage, line: &'static str) {
@@ -19,6 +31,7 @@ async fn artists_shows_the_artists(cx: &mut TestAppContext) {
     choose_view(&mut stage, "menu-line-1").await;
 
     assert!(stage.paints("Artists") && stage.paints("Artist 000"), "{:?}", stage.words());
+    stage.expect_browse(&artists_by_name());
     stage.close();
 }
 
@@ -30,6 +43,7 @@ async fn composers_shows_the_composers(cx: &mut TestAppContext) {
     choose_view(&mut stage, "menu-line-2").await;
 
     assert!(stage.paints("Composers") && stage.paints("Composer 000"), "{:?}", stage.words());
+    stage.expect_browse(&composers_by_name());
     stage.close();
 }
 
@@ -57,6 +71,11 @@ async fn direction_reverses_the_albums(cx: &mut TestAppContext) {
     assert!(stage.shows("album-card-album-1-"), "{:?}", stage.words());
     assert!(!stage.shows("album-card-album-40-"));
     stage.named("Date added");
+    stage.named("Ascending");
+    stage.expect_browse(&albums_sorted([(
+        BridgeSortField::DateAdded,
+        BridgeSortDirection::Ascending,
+    )]));
     stage.close();
 }
 
@@ -68,6 +87,10 @@ async fn adding_a_criterion_adds_its_pill(cx: &mut TestAppContext) {
     stage.within(library_press("Add a sort criterion", 3), |stage| stage.click("menu-line-0"));
 
     stage.named("Title");
+    stage.expect_browse(&albums_sorted([
+        (BridgeSortField::DateAdded, BridgeSortDirection::Descending),
+        (BridgeSortField::Title, BridgeSortDirection::Ascending),
+    ]));
     // No two albums were added at one time, so the order stays.
     assert!(stage.shows("album-card-album-40-"));
     stage.close();
@@ -77,6 +100,8 @@ async fn adding_a_criterion_adds_its_pill(cx: &mut TestAppContext) {
 async fn direction_reverses_the_composers(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     stage.show_mode(Composers);
+    let first = stage.painted("Composer 0");
+    assert_eq!(first.first().map(String::as_str), Some("Composer 000"), "{first:?}");
 
     stage.within(library_press("Reverse the composers' sort", 3), |stage| {
         stage.click_named("Ascending");
@@ -84,6 +109,10 @@ async fn direction_reverses_the_composers(cx: &mut TestAppContext) {
 
     let first = stage.painted("Composer 0");
     assert_eq!(first.first().map(String::as_str), Some("Composer 079"), "{first:?}");
+    let field = BridgeComposerSortField::Name;
+    let direction = BridgeSortDirection::Descending;
+    let sort = vec![BridgeComposerSortCriterion { field, direction }];
+    stage.expect_browse(&BridgeAlbumsList::Composers { sort });
     stage.close();
 }
 
