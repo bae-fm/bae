@@ -78,8 +78,8 @@ const FLUSH_INTERVAL: Duration = Duration::from_secs(2);
 /// How long an app that quits or goes to the background waits for its
 /// buffered events to go out. An offline device must not be kept waiting.
 pub const FLUSH_LIMIT: Duration = Duration::from_secs(1);
-/// Three tries, a quarter second apart: diagnostics are dropped rather than
-/// queued, so there is no busy server here worth waiting out.
+/// Three tries, a quarter second apart: a batch that fails all three stays
+/// buffered for the next flush, so a send doesn't wait out a busy server.
 const RETRY: bae_util::retry::RetryPolicy =
     bae_util::retry::RetryPolicy::flat(3, Duration::from_millis(250));
 const DATADOG_ORIGIN_VERSION: &str = env!("CARGO_PKG_VERSION");
