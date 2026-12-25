@@ -64,12 +64,13 @@ public final class KeyedSerialCommands<Key: Hashable> {
     }
 
     /// Returns once no command of `keys` is left that has not ended, those
-    /// asked for while this waits included.
+    /// asked for while this waits included, or once the calling task is
+    /// cancelled and the turn it waits for has come.
     public func allEnded(
         of keys: some Sequence<Key>,
         counting unanswered: UnansweredCount?
     ) async {
-        while hasUnended(of: keys) {
+        while hasUnended(of: keys), !Task.isCancelled {
             for key in keys {
                 await commands[key]?.allEnded(counting: unanswered)
             }
@@ -89,7 +90,7 @@ public final class KeyedSerialCommands<Key: Hashable> {
         counting unanswered: UnansweredCount?
     ) async {
         let turns = keys.compactMap {
-            commands[$0]?.enqueue(counting: unanswered) {}
+            commands[$0]?.turn(counting: unanswered) {}
         }
         for turn in turns { await turn.value }
     }
@@ -119,11 +120,11 @@ public final class SerialCommands {
     public var hasUnended: Bool { unended > 0 }
 
     /// Returns once no command is left that has not ended, those asked for
-    /// while this waits included: it takes a turn again until none is behind
-    /// its own.
+    /// while this waits included: it takes a turn again until no command is
+    /// behind its own. A cancel of the caller keeps it from taking another.
     public func allEnded(counting unanswered: UnansweredCount?) async {
-        while hasUnended {
-            await enqueue(counting: unanswered) {}.value
+        while hasUnended, !Task.isCancelled {
+            await turn(counting: unanswered) {}.value
         }
     }
 
@@ -194,6 +195,22 @@ public final class SerialCommands {
         counting unanswered: UnansweredCount?,
         _ work: @escaping @MainActor () async -> Value
     ) -> Task<Value, Never> {
+        unended += 1
+        return turn(counting: unanswered) {
+            let value = await work()
+            self.unended -= 1
+            return value
+        }
+    }
+
+    /// Run `work` in a turn of its own behind the commands asked for before,
+    /// as `enqueue` does, but not as a command that has not ended: what waits
+    /// for the commands takes such turns, so one wait never waits for
+    /// another's.
+    fileprivate func turn<Value: Sendable>(
+        counting unanswered: UnansweredCount?,
+        _ work: @escaping @MainActor () async -> Value
+    ) -> Task<Value, Never> {
         let command = command ?? .pressed(counting: unanswered)
         self.command = command
         #if DEBUG
@@ -204,10 +221,8 @@ public final class SerialCommands {
                 ? nil : UnansweredCommand.current
             asking?.changeWaits(by: 1)
         #endif
-        unended += 1
         return tasks.enqueue {
             let value = await command.run(work)
-            self.unended -= 1
             #if DEBUG
                 asking?.changeWaits(by: -1)
             #endif

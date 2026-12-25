@@ -500,8 +500,8 @@ extension Importer {
     }
 
     /// Returns once no change to a draft or a cover of `candidateKeys` waits
-    /// for core's answer, those the person makes while this waits included.
-    /// Call it from a task.
+    /// for core's answer, those the person makes while this waits included,
+    /// or once the calling task is cancelled. Call it from a task.
     @MainActor
     public func changesAnswered(for candidateKeys: Set<Data>) async {
         repeat {
@@ -516,7 +516,7 @@ extension Importer {
                 of: candidateKeys,
                 counting: unanswered
             )
-        } while draftWrites.hasUnended(of: candidateKeys)
+        } while draftWrites.hasUnended(of: candidateKeys) && !Task.isCancelled
     }
 
     /// Record one album-level metadata field as the user left it.
