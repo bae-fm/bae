@@ -1,4 +1,4 @@
-<!-- @dsCard section="macOS" group="Welcome, joining and adding a device" height=1544 -->
+<!-- @dsCard section="macOS" group="Welcome, joining and adding a device" height=1816 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>MacQRScanner</title></head>
@@ -8,10 +8,12 @@
   var B = window.Bae, h = React.createElement;
   function N(n, c) { return h('div', { className: 'bae-preview-row' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
   function W(n, c) { return h('div', { className: 'bae-preview-row bae-preview-row-wide' }, h('div', { className: 'bae-preview-name', 'aria-hidden': true }, n), h('div', { className: 'bae-preview-cell' }, c)); }
-  function box(w, c) { return h('div', { style: { width: w } }, c); }
-  function sheet(state) { return h(B.MacSheet, { title: 'Scan a code', width: 400 }, h(B.MacQRScanner, { state: state }), h(B.MacSheetFooter, null, h(B.MacButton, null, 'Cancel'), h(B.MacButton, { kind: 'primary' }, 'Enter code'))); }
+  function sheet(state) {
+    var offersCode = state === 'denied' || state === 'unavailable';
+    return h(B.MacSheet, { title: 'Scan a code', width: 400 }, h(B.MacQRScanner, { state: state }), h(B.MacSheetFooter, null, h(B.MacButton, null, 'Cancel'), offersCode && h(B.MacButton, { kind: 'primary' }, 'Enter code')));
+  }
 
-  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Starting', box(360, h(B.MacQRScanner, { state: 'starting' }))), W('Camera access off', sheet('denied')), W('No camera', sheet('unavailable')), W('Camera', box(360, h(B.MacQRScanner, { state: 'camera' })))));
+  ReactDOM.createRoot(document.getElementById('root')).render(h(React.Fragment, null, W('Starting', sheet('starting')), W('Camera access off', sheet('denied')), W('No camera', sheet('unavailable')), W('Camera', sheet('camera'))));
 </script>
 </body>
 </html>
