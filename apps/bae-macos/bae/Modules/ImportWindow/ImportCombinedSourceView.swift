@@ -8,6 +8,8 @@ import SwiftUI
 struct ImportCombinedSourceView: View {
     @CountsBody(ImportCombinedSourceView.self)
     private var countsBody
+    @Environment(\.filePanels)
+    private var filePanels
 
     let parts: [BridgeReleasePart]
     let canSeparate: Bool
@@ -23,9 +25,7 @@ struct ImportCombinedSourceView: View {
                 menu: {
                     for part in parts {
                         MacMenuItem(verbatim: part.name) {
-                            SystemActions.revealInFinder(
-                                folder: part.folderPath
-                            )
+                            filePanels.reveal(folder: part.folderPath)
                         }
                     }
                 }
