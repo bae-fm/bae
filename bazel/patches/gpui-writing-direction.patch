@@ -181,7 +181,7 @@ index 82beec8..8113167 100644
                  accumulator.push('\n');
                  seen = index;
 diff --git a/src/text_system/line.rs b/src/text_system/line.rs
-index 1697f86..4c2a161 100644
+index 1697f86..ba91cce 100644
 --- a/src/text_system/line.rs
 +++ b/src/text_system/line.rs
 @@ -478,7 +478,7 @@ impl WrappedLine {
@@ -385,7 +385,43 @@ index 1697f86..4c2a161 100644
  
          if let Some((mut background_origin, background_color)) = current_background.take() {
              if last_line_end_x == background_origin.x {
-@@ -971,31 +936,28 @@ struct Wrap {
+@@ -944,6 +909,20 @@ fn paint_line_background(
+     })
+ }
+ 
++/// How far right of its box's left edge a line `line_width` wide starts, aligned as `align` in a
++/// box `align_width` wide.
++pub(crate) fn aligned_line_offset(
++    align: TextAlign,
++    align_width: Pixels,
++    line_width: Pixels,
++) -> Pixels {
++    match align {
++        TextAlign::Left => Pixels::ZERO,
++        TextAlign::Center => (align_width - line_width) / 2.,
++        TextAlign::Right => align_width - line_width,
++    }
++}
++
+ fn aligned_origin_x(
+     origin: Point<Pixels>,
+     align_width: Pixels,
+@@ -954,13 +933,7 @@ fn aligned_origin_x(
+ ) -> Pixels {
+     let end_of_line = wrap.map_or(layout.width, |wrap| wrap.words_end_x);
+ 
+-    let line_width = end_of_line - last_glyph_x;
+-
+-    match align {
+-        TextAlign::Left => origin.x,
+-        TextAlign::Center => (origin.x * 2.0 + align_width - line_width) / 2.0,
+-        TextAlign::Right => origin.x + align_width - line_width,
+-    }
++    origin.x + aligned_line_offset(*align, align_width, end_of_line - last_glyph_x)
+ }
+ 
+ /// A place where a painted line wraps.
+@@ -971,31 +944,28 @@ struct Wrap {
      words_end_x: Pixels,
  }
  
@@ -432,7 +468,7 @@ index 1697f86..4c2a161 100644
  #[cfg(test)]
  mod tests {
      use super::*;
-@@ -1306,6 +1268,9 @@ mod tests {
+@@ -1306,6 +1276,9 @@ mod tests {
                              glyph_ix: 2,
                          }]),
                          wrap_width: Some(px(16.)),
@@ -442,7 +478,7 @@ index 1697f86..4c2a161 100644
                      }),
                      text: line.text,
                      decoration_runs: line.decoration_runs.into_vec(),
-@@ -1324,7 +1289,7 @@ mod tests {
+@@ -1324,7 +1297,7 @@ mod tests {
                      TextAlign::Left,
                      Some(px(16.)),
                      &wrapped.decoration_runs,
@@ -452,7 +488,7 @@ index 1697f86..4c2a161 100644
                      &mut |range, origin, width, style, window| {
                          strokes.push((range, origin, width, *style));
 diff --git a/src/text_system/line_layout.rs b/src/text_system/line_layout.rs
-index 3db16bf..1c3d2bf 100644
+index 3db16bf..4fed706 100644
 --- a/src/text_system/line_layout.rs
 +++ b/src/text_system/line_layout.rs
 @@ -1,4 +1,7 @@
@@ -853,7 +889,7 @@ index 3db16bf..1c3d2bf 100644
          } else {
              if closest {
                  Ok(self
-@@ -619,22 +859,76 @@ impl WrappedLineLayout {
+@@ -619,22 +859,72 @@ impl WrappedLineLayout {
                  // the line's width, so the row can extend past where `index_for_x` has glyphs.
                  self.unwrapped_layout
                      .index_for_x(position_in_unwrapped_line.x)
@@ -890,11 +926,7 @@ index 3db16bf..1c3d2bf 100644
 +        align_width: Pixels,
 +    ) -> Pixels {
 +        let width = self.words_end_x(line) - self.line_start_x(line);
-+        match align {
-+            TextAlign::Left => Pixels::ZERO,
-+            TextAlign::Center => (align_width - width) / 2.,
-+            TextAlign::Right => align_width - width,
-+        }
++        super::aligned_line_offset(align, align_width, width)
 +    }
 +
 +    /// The boxes of the words of `range`, one for each unbroken stretch of them on each line, line
@@ -937,7 +969,7 @@ index 3db16bf..1c3d2bf 100644
              .chain([self.len()])
              .enumerate();
          for (ix, line_end_ix) in line_end_indices {
-@@ -645,8 +939,7 @@ impl WrappedLineLayout {
+@@ -645,8 +935,7 @@ impl WrappedLineLayout {
                  line_start_ix = line_end_ix;
                  continue;
              } else {
@@ -947,7 +979,7 @@ index 3db16bf..1c3d2bf 100644
                  return Some(point(x, line_y));
              }
          }
-@@ -838,21 +1131,7 @@ impl LineLayoutCache {
+@@ -838,21 +1127,7 @@ impl LineLayoutCache {
              drop(state);
              let text = SharedString::from(text);
              let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
@@ -970,7 +1002,7 @@ index 3db16bf..1c3d2bf 100644
              let key = Arc::new(CacheKey {
                  text,
                  font_size,
-@@ -873,6 +1152,71 @@ impl LineLayoutCache {
+@@ -873,6 +1148,71 @@ impl LineLayoutCache {
          }
      }
  
@@ -1042,7 +1074,7 @@ index 3db16bf..1c3d2bf 100644
      pub fn layout_line<Text>(
          &self,
          text: Text,
-@@ -911,9 +1255,8 @@ impl LineLayoutCache {
+@@ -911,9 +1251,8 @@ impl LineLayoutCache {
              layout
          } else {
              let text = SharedString::from(text);
