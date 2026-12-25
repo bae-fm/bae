@@ -17,6 +17,8 @@ enum PeopleInteraction {
     case addDeviceFromMenu
     /// Choosing Invite someone in the person's menu opens the invite form.
     case inviteFromMenu
+    /// A tap on Picture opens the system's photo picker.
+    case openPhotoPicker
     /// A tap on Remove picture clears the person's picture.
     case removePicture
     /// A tap on Name opens the Your name sheet.

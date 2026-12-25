@@ -329,6 +329,7 @@ extension WorkBudgets {
         .people(.openPeople): 534,
         .people(.addDeviceFromMenu): 705,
         .people(.inviteFromMenu): 1304,
+        .people(.openPhotoPicker): 0,
         .people(.removePicture): 124,
         .people(.leavePageWhileRemovingPicture): 143,
         .people(.leavePageWhileRemovingADevice): 128,

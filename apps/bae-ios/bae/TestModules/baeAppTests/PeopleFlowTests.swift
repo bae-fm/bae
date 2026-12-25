@@ -1,6 +1,7 @@
 import BaeKit
 import FakeCore
 import IosServices
+import PhotosUI
 import XCTest
 
 @testable import baeAppTestSupport
@@ -35,6 +36,18 @@ final class PeopleFlowTests: PeopleScreenTestCase {
         try await screen.checkWork(.people(.inviteFromMenu), activating: .button("Invite someone"))
         _ = try await screen.element(.text("Invite a person"))
         _ = try await screen.element(.button("Create invite"))
+    }
+
+    func testPictureOpensThePhotoPicker() async throws {
+        let people = try await openPeople()
+        let screen = people.screen
+        try await screen.checkWork(
+            .people(.openPhotoPicker),
+            activating: .button(starting: "Picture")
+        )
+        let root = try XCTUnwrap(screen.window.rootViewController)
+        let shown = screen.controllers(under: root, presented: true)
+        XCTAssertTrue(shown.contains { $0 is PHPickerViewController })
     }
 
     func testRemovePictureClearsThePicture() async throws {
