@@ -13,6 +13,7 @@ bae_swift_test_library(
         "AlbumGridDirectionTests.swift",
         "AlbumGridResizeTests.swift",
         "AlbumGridRevealTests.swift",
+        "AlbumGridStoppedShortWindowTests.swift",
         "AlbumLeavesTheListTests.swift",
         "CardMenuQueueInteractionTests.swift",
         "ClosingDetailTests.swift",
