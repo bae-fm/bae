@@ -72,7 +72,7 @@ enum ImportPaneFixture {
         prepare: (FakeImport) -> Void = { _ in }
     ) -> FakeAppHandle {
         ImportListFixture.handle(
-            answers: fixture(row: ImportListFixture.item(title)),
+            answers: fixture(rows: [ImportListFixture.item(title)]),
             people: people,
             pictureBytes: pictureBytes
         ) { fake in
@@ -176,7 +176,8 @@ enum ImportPaneFixture {
     }
 
     /// The Found tab with the folder's `row` alone.
-    private static func fixture(row: BridgeImportListItem)
+    /// A library with a watched folder whose import list has `rows`.
+    public static func fixture(rows: [BridgeImportListItem])
         -> FakeImportList.Fixture
     {
         FakeImportList.Fixture(
@@ -184,11 +185,15 @@ enum ImportPaneFixture {
             entries: [],
             list: { _ in
                 .init(
-                    rows: [row],
+                    rows: rows,
                     count: .init(
-                        rows: 1,
+                        rows: UInt64(rows.count),
                         narrowed: nil,
-                        tabs: .init(pending: 1, done: 0, skipped: 0)
+                        tabs: .init(
+                            pending: UInt32(rows.count),
+                            done: 0,
+                            skipped: 0
+                        )
                     )
                 )
             },

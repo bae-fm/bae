@@ -818,21 +818,7 @@ extension ImportPaneLookupTests {
         }
         let rows = [ImportListFixture.item(ImportPaneFixture.title), second]
         fake.list.fixture.change {
-            $0 = .init(
-                summary: .init(hasWatchedFolders: true, hasGroups: false),
-                entries: [],
-                list: { _ in
-                    .init(
-                        rows: rows,
-                        count: .init(
-                            rows: 2,
-                            narrowed: nil,
-                            tabs: .init(pending: 2, done: 0, skipped: 0)
-                        )
-                    )
-                },
-                change: { _, _, _ in .init(opening: .top, left: []) }
-            )
+            $0 = ImportPaneFixture.fixture(rows: rows)
         }
         fake.list.selectionSummary.change {
             $0 = { keys in
