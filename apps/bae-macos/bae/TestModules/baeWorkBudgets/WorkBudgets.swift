@@ -369,6 +369,8 @@ enum Interaction: Hashable, Sendable {
     case extendSearchPicks
     /// *Add to queue* in a picked search track's menu adds the picked tracks.
     case addSearchPicksToQueue
+    /// A click beside a search track's menu closes the menu.
+    case closeSearchTrackMenu
     /// The answer for the field's text replaces the results among which the
     /// person picked one.
     case answerSearchAfterPick

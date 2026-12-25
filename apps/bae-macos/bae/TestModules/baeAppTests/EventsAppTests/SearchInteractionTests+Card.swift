@@ -345,6 +345,52 @@ extension SearchInteractionTests {
         }
     }
 
+    @Test("A click beside a track's menu closes the menu alone")
+    func pressOutsideATracksMenuClosesTheMenuAlone() async throws {
+        let query = Self.tracksQuery
+        let tracks = Self.foundTracks
+        try await SearchFixture.open(
+            results: [query: .fake(tracks: tracks)]
+        ) { run, line, clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+                let row = try middle(
+                    ofResult: tracks[0].display.title,
+                    in: run
+                )
+                try run.rightClick(at: row)
+                try await run.settled("the track's menu to open") {
+                    OpenMenu.line("Play next") != nil
+                }
+                let calls = line.calls.all
+
+                let over = try await run.overBudget(
+                    .closeSearchTrackMenu,
+                    settling: "the menu to close",
+                    until: { OpenMenu.lines() == nil },
+                    {
+                        // The grid's left margin, which holds nothing to
+                        // press.
+                        try run.queuedClick(
+                            at: CGPoint(x: 4, y: run.window.frame.height / 2),
+                            modifiers: []
+                        )
+                    }
+                )
+
+                #expect(showsResults(for: query, in: run))
+                #expect(try listsResult(tracks[0].display.title, in: run))
+                #expect(line.calls.all == calls)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test(
         "The card ends where the search field does",
         arguments: [LayoutDirection.leftToRight, .rightToLeft]

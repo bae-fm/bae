@@ -473,9 +473,10 @@ it. A text field that turns off gives the keyboard to the sheet, alert or window
 around it. In both cases Tab, Return and Escape go on working.
 
 Outside an editor, slash focuses Library search when the Library has the
-keyboard. An outside click dismisses a menu and stops there. An outside click
-dismisses the search results and reaches the clicked control. A turn of the
-wheel outside the search results hides them and leaves the focus in the field.
+keyboard. An outside click dismisses a menu and stops there, so it leaves the
+search results as they are. With no menu open, an outside click dismisses the
+search results and reaches the clicked control. A turn of the wheel outside the
+search results hides them and leaves the focus in the field.
 When the person changes the text, the results show again as the answer for it
 arrives. They also show again when the person types back to the text that they
 answer. A press or a turn of the wheel in a menu, popover, sheet or alert that

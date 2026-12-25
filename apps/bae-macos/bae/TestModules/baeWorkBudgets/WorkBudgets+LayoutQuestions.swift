@@ -664,6 +664,7 @@ extension WorkBudgets {
         .pickSearchTrack: 0,
         .extendSearchPicks: 0,
         .addSearchPicksToQueue: 39,
+        .closeSearchTrackMenu: 0,
         .answerSearchAfterPick: 14,
         .clickSearchFieldWithResults: 0,
         .clickBesideSearchResults: 0,

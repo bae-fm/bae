@@ -1,11 +1,13 @@
 import AppKit
+import BaeKitViews
 import SwiftUI
 
 /// Dismisses the search dropdown on any interaction outside it, without
 /// swallowing that interaction. A local event monitor watches mouse-downs and
 /// scrolls in the hosting window: events inside the card or the search field
 /// pass untouched; events outside trigger the dismiss callback and are still
-/// returned to AppKit, so the click also lands on whatever was clicked.
+/// returned to AppKit, so the click also lands on whatever was clicked. A
+/// press beside an open menu only closes that menu.
 ///
 /// Mount it as a background of the card: the view fills the card, so an event
 /// inside the view's bounds is inside the card, at the card's size as it is
@@ -103,7 +105,7 @@ struct SearchDismissMonitor: NSViewRepresentable {
             if event.type == .scrollWheel {
                 dismissal.onScrollAway()
             }
-            else {
+            else if !MacMenuSession.takesOutsidePresses {
                 dismissal.onClickAway()
             }
             return event

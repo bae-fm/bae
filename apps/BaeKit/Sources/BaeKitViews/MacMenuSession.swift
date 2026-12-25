@@ -151,8 +151,13 @@ import BaeKitConcurrency
     /// it back leaves it open, since the event stream still brings it the
     /// keys.
     @MainActor
-    final class MacMenuSession {
+    public final class MacMenuSession {
         private static var current: MacMenuSession?
+
+        /// Whether a menu is open. An open menu takes each press outside its
+        /// faces: the press closes the menu and goes no further, so a monitor
+        /// of outside clicks that sees such a press first leaves it alone.
+        public static var takesOutsidePresses: Bool { current != nil }
 
         private let parent: NSWindow
         /// The screen a menu goes on when its position is on none.
