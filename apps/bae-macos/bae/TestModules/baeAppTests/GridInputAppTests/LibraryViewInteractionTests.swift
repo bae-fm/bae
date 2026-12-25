@@ -113,6 +113,11 @@ struct LibraryViewInteractionTests {
                 of: "Add sort criterion",
                 as: .popUpButton
             )
+            // A sort by one criterion offers no removal of it.
+            #expect(
+                try run.element(named: "Remove sort criterion", as: .button)
+                    == nil
+            )
             // The menu takes the Mac's key focus, so the count runs in a key
             // focus scope.
             try await run.withKeyFocus {
@@ -138,6 +143,10 @@ struct LibraryViewInteractionTests {
                 )
                 #expect(
                     try run.element(named: "Title", as: .popUpButton) != nil
+                )
+                #expect(
+                    try run.element(named: "Remove sort criterion", as: .button)
+                        != nil
                 )
                 // No two albums were added at one time, so the order stays.
                 #expect(

@@ -9,6 +9,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The person drags the window's side edge across a column count, then its
 /// bottom edge, in a window of the running app. The window's AppKit layout
@@ -18,7 +19,8 @@ import Testing
 /// views no new roots, the grid's SwiftUI view gives its AppKit view new
 /// input only once, for the album the column change keeps on top, and no
 /// album card takes new content: no card takes a width, and no list takes a
-/// height.
+/// height. A drag of the bottom edge alone then tells core which rows the
+/// shorter grid shows.
 @MainActor
 @Suite("A live resize of the window")
 struct LibraryWindowResizeTests {
@@ -99,6 +101,35 @@ struct LibraryWindowResizeTests {
                 steps.cards == atStart.cards,
                 "album cards took new content \(steps.cards - atStart.cards) times"
             )
+        }
+    }
+
+    @Test("A shorter window tells core once which rows are then in view")
+    func aResizedGridReportsTheRowsInView() async throws {
+        try await GridWindow.openFake(.landscape) { run in
+            let told = run.calls("listView.setVisible").count
+            // As far up as the person can drag the bottom edge.
+            let travel = run.window.frame.height - MainWindow.minSize.height
+
+            let over = try await run.overBudget(
+                .resizeGridHeight,
+                settling: "core to hear of the shorter grid's rows",
+                until: { run.calls("listView.setVisible").count > told }
+            ) {
+                try await HostedResize.shorten(
+                    run.window,
+                    steps: 1,
+                    stride: travel
+                )
+            }
+
+            // From the top: the rows that cover the shorter grid, and one
+            // more for the rows its edges cut.
+            #expect(
+                Array(run.calls("listView.setVisible").dropFirst(told))
+                    == ["0, 14"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

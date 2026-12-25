@@ -313,6 +313,8 @@ enum Interaction: Hashable, Sendable {
     case scrollDuringColumnChange
     /// The window narrows across a column count.
     case resizeGridColumns
+    /// The window gets shorter over the album grid.
+    case resizeGridHeight
     /// A scroll ends a reveal whose track's page still reads.
     case scrollEndsReveal
     /// A reveal scrolls to a track's album, opens it and flashes the track.

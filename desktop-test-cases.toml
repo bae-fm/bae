@@ -2850,6 +2850,25 @@ reason = "The GPUI app has a test of the two lists alone and one of them in the 
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryViewInteractionTests.swift::addingACriterionAddsItsPill",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
+    "apps/bae-gpui/grid-test-support/src/library_view/library_view_interaction_tests.rs::adding_a_criterion_adds_its_pill",
+]
+reason = "The Mac's test opens the library, and the GPUI app checks the sort row alone and the library's answer to it in two files."
+
+[[pair]]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryWindowResizeTests.swift::aResizedGridReportsTheRowsInView",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::flipped_resize",
+]
+reason = "The GPUI name names the flipped list that its test mounts, and the Mac's test resizes the album grid, which is not flipped."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/GridInputAppTests/LibraryWindowResizeTests.swift::resizeReachesNoSwiftUI",
 ]
 gpui = [
@@ -4523,7 +4542,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::a_quit_whose_close_fails_keeps_bae_open_until_the_next_one",
     "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
     "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
-    "apps/bae-gpui/app-host/tests/bae_app_tests/bae_app_tests/sort_criteria_row_tests.rs::adding_a_criterion_sorts_by_the_field_chosen",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_dropped_cover",
@@ -4716,7 +4734,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_scroll_loads_the_pictures_near_the_view",
-    "apps/bae-gpui/app-host/tests/screen_reads/screen_reads.rs::flipped_resize",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/async_subscription_reader_tests.rs::cancels_a_source_that_opens_after_the_owner_disappears",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/library_value_tests.rs::closing_releases_a_pending_retarget",
     "apps/bae-gpui/app-host/tests/screen_reads/screen_reads/paginated_list_tests.rs::an_answered_read_leaves_another_reads_failure",

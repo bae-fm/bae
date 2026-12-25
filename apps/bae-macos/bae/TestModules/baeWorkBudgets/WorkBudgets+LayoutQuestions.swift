@@ -682,6 +682,7 @@ extension WorkBudgets {
         // as the scroll brings the late card in.
         .scrollDuringColumnChange: 60,
         .resizeGridColumns: 24,
+        .resizeGridHeight: 42,
         // The opening detail's track rows ask most of them.
         .scrollEndsReveal: 311,
         .revealTrack: 299,
