@@ -44,7 +44,7 @@ pub struct FakeCandidate {
 pub struct FakeDraft {
     pub summary: BridgeCandidateDraftSummary,
     pub album_artists: Option<BridgeArtistField>,
-    pub tracks: Option<BridgeCandidateTracks>,
+    pub tracks: BridgeCandidateTracks,
     pub files: Option<BridgeCandidateUnplayedFiles>,
     pub filed_album: Option<BridgeDraftAlbum>,
     pub left_out: Option<BridgeLeftOutAudio>,
@@ -125,7 +125,7 @@ candidate_reads! {
         album_artists, subscribe_import_candidate_album_artists => BridgeArtistField =
             |folder: &FakeCandidate| folder.draft.as_ref()?.album_artists.clone(),
         tracks, subscribe_import_candidate_tracks => BridgeCandidateTracks =
-            |folder: &FakeCandidate| folder.draft.as_ref()?.tracks.clone(),
+            |folder: &FakeCandidate| folder.draft.as_ref().map(|draft| draft.tracks.clone()),
         files, subscribe_import_candidate_files => BridgeCandidateUnplayedFiles =
             |folder: &FakeCandidate| folder.draft.as_ref()?.files.clone(),
         images, subscribe_import_candidate_images => BridgeCandidateImages =

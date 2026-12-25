@@ -364,7 +364,7 @@ fn folder(
     let draft = FakeDraft {
         summary,
         album_artists: artist.map(library_artist),
-        tracks: Some(BridgeCandidateTracks { sides: tracks }),
+        tracks: BridgeCandidateTracks { sides: tracks },
         files: (!files.is_empty()).then_some(BridgeCandidateUnplayedFiles { rows: files }),
         filed_album: Some(BridgeDraftAlbum::New),
         left_out: None,
