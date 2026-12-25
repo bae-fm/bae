@@ -13,7 +13,7 @@ use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, ButtonAction,
     PopoverPlacement, PopoverRequest,
 };
-use bae_gpui_components::{GpuiIconButton, IconButtonLook};
+use bae_gpui_components::{link_under_pointer, GpuiIconButton, HoverLink, IconButtonLook};
 use bae_gpui_services::{ui_store::show_link_failure, web_links::OpenPage};
 use gpui::{
     div, px, AnyElement, App, AppContext, Bounds, Context, Div, FocusHandle, InteractiveElement,
@@ -22,7 +22,7 @@ use gpui::{
 };
 
 use crate::{
-    linked_paragraph::{HoverLink, LinkedParagraph, OpenLink},
+    linked_paragraph::{LinkedParagraph, OpenLink},
     settings_pane_parts::SettingsPaneParts,
 };
 
@@ -135,11 +135,7 @@ impl InfoPopover {
 
 impl InfoPopover {
     fn hover(&mut self, link: (usize, usize), over: bool, cx: &mut Context<Self>) {
-        let hovered = match (over, self.hovered) {
-            (true, _) => Some(link),
-            (false, Some(current)) if current == link => None,
-            (false, current) => current,
-        };
+        let hovered = link_under_pointer(self.hovered, link, over);
         if hovered != self.hovered {
             self.hovered = hovered;
             cx.notify();
@@ -162,7 +158,7 @@ impl InfoPopover {
                 .update_unless_released(cx, |popover, cx| popover.hover((place, link), over, cx));
         });
         let hovered = self.hovered.and_then(|(at, link)| (at == place).then_some(link));
-        let paragraph = paragraph.element(id, theme, hovered, hover, self.open_link(), cx);
+        let paragraph = paragraph.element(id, theme, hovered, hover, self.open_link());
         GpuiThemeTextStyle::BODY.styled_div(true).child(paragraph)
     }
 }

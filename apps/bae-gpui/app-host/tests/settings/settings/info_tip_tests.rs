@@ -211,10 +211,11 @@ async fn check_key_link_boxes(language: &'static str, words: &'static str) {
     pane.window.click("settings-about-discogs");
     pane.app.settle().expect("the popover opens");
 
-    let boxes: Vec<Bounds<Pixels>> = ["info-tip-second-link-0-0", "info-tip-second-link-0-1"]
-        .into_iter()
-        .filter_map(|id| pane.window.visual.debug_bounds(id))
-        .collect();
+    let boxes: Vec<Bounds<Pixels>> =
+        ["info-tip-second-link-0-0", "info-tip-second-link-0-0-part-1"]
+            .into_iter()
+            .filter_map(|id| pane.window.visual.debug_bounds(id))
+            .collect();
     let style = GpuiThemeTextStyle::BODY;
     let (shaped, space) = pane.window.visual.update(|window, _| {
         let width =
