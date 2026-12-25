@@ -436,9 +436,7 @@ extension MacAlbumGrid {
             // same spring as one closed by a click on its card.
             if !viewport.animating {
                 keepOpenCardInPlace()
-                viewport.animated(armed: true) {
-                    viewport.releaseDetailAnchor()
-                }
+                viewport.animated(armed: true) {}
             }
             held.closeDetail()
         }
