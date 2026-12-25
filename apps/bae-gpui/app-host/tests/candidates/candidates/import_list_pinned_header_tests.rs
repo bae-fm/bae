@@ -6,13 +6,14 @@ use bae_gpui_import_window::ImportListPinnedHeader;
 
 use super::table_stage::{group_header, member, release};
 
-/// The pinned header's key, and whether it leaves with the row on top.
+/// The pinned header, and whether it leaves with the row on top. The header is its `Debug` text,
+/// which has each of its fields: the bridge record has no `PartialEq`.
 fn over(top: Option<&BridgeImportListItem>) -> Option<(String, bool)> {
-    ImportListPinnedHeader::over(top).map(|pinned| (pinned.header.stable_key, pinned.ends))
+    ImportListPinnedHeader::over(top).map(|pinned| (format!("{:?}", pinned.header), pinned.ends))
 }
 
-fn pinned(ends: bool) -> Option<(String, bool)> {
-    Some((group_header(0).stable_key, ends))
+fn pinned(header: &BridgeImportGroupHeader, ends: bool) -> Option<(String, bool)> {
+    Some((format!("{header:?}"), ends))
 }
 
 /// The group's header at 0, its 79 members under it, and a release in no group after them.
@@ -30,7 +31,7 @@ fn list() -> Vec<BridgeImportListItem> {
 
 #[test]
 fn member_pins_its_header() {
-    assert_eq!(over(Some(&list()[60])), pinned(false));
+    assert_eq!(over(Some(&list()[60])), pinned(&group_header(0), false));
 }
 
 #[test]
@@ -45,19 +46,20 @@ fn unlanded_row_pins_nothing() {
 
 #[test]
 fn header_on_top_pins_itself() {
-    assert_eq!(over(Some(&list()[0])), pinned(false));
+    assert_eq!(over(Some(&list()[0])), pinned(&group_header(0), false));
 }
 
 #[test]
 fn folded_header_ends_its_group() {
     let header =
         BridgeImportGroupHeader { expanded: false, shows_no_member: true, ..group_header(0) };
+    let top = BridgeImportListItem::GroupHeader { header: header.clone() };
 
-    assert_eq!(over(Some(&BridgeImportListItem::GroupHeader { header })), pinned(true));
+    assert_eq!(over(Some(&top)), pinned(&header, true));
 }
 
 #[test]
 fn last_member_on_top_ends_the_group() {
-    assert_eq!(over(Some(&list()[79])), pinned(true));
-    assert_eq!(over(Some(&list()[60])), pinned(false));
+    assert_eq!(over(Some(&list()[79])), pinned(&group_header(0), true));
+    assert_eq!(over(Some(&list()[60])), pinned(&group_header(0), false));
 }
