@@ -937,6 +937,12 @@ reason = "These check the Swift preview data that the Mac's previews and shots d
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveNameFieldTests.swift::aSelectionInTwoPartsCopiesBoth",
+]
+reason = "AppKit's text view selects separate parts of its text at once, and a GPUI field selects one range."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::iCloudSignInOpensNothingFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::openSystemSettingsSaysWhenNothingOpens",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsWindowAppTests/SyncPageInteractionTests.swift::openSystemSettingsSetsNothingUp",
@@ -2518,8 +2524,6 @@ tests = [
     "apps/bae-gpui/bae-kit/src/bridge_words/file_size_text_tests.rs::desktop_file_size_reuses_rounded_text",
     "apps/bae-gpui/bae-kit/src/bridge_words/sync_words_tests.rs::a_sign_in_fix_alone_gives_no_cause",
     "apps/bae-gpui/bae-kit/src/line_clock.rs::tests::a_clock_set_before_1970_counts_below_zero",
-    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_field_that_does_not_know_a_copied_chip_pastes_its_name",
-    "apps/bae-gpui/form-fields/src/chips_tests.rs::a_selection_of_chips_and_text_copies_as_plain_text",
     "apps/bae-gpui/form-fields/src/text_buffer_tests.rs::digit_replacement_preserves_the_suffix_and_leading_zero",
     "apps/bae-gpui/services/src/artwork_tests.rs::applies_orientation_before_import_preparation",
     "apps/bae-gpui/services/src/artwork_tests.rs::composes_each_layer_scaled_into_its_place_over_the_earlier",

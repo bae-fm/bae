@@ -11,7 +11,8 @@ protocol SaveNameValue: Hashable {
     /// The values the field can read from a chip's pasteboard identifier.
     static var allValues: [Self] { get }
     var label: String { get }
-    /// The string a chip drag carries; it never leaves the drag session.
+    /// The string that names the value on the pasteboard, when a chip is
+    /// dragged or copied.
     var dragId: String { get }
 }
 

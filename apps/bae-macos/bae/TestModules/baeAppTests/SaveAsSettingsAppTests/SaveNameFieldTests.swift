@@ -18,16 +18,16 @@ struct SaveNameFieldTests {
     /// A field in a window, holding `pieces`, with the patterns the store is
     /// handed recorded in order.
     @MainActor
-    final class Bench {
-        let coordinator = Field.Coordinator(accent: .standard)
+    final class Bench<Piece: SaveNamePiece> {
+        let coordinator = SaveNameField<Piece>.Coordinator(accent: .standard)
         let field: SaveNameFieldView
         let window: NSWindow
         /// The Add row's values.
-        let adds = PassthroughSubject<BridgeSaveFilenameValue, Never>()
-        var stored: [[BridgeSaveFilenamePiece]] = []
+        let adds = PassthroughSubject<Piece.Value, Never>()
+        var stored: [[Piece]] = []
 
-        init(_ pieces: [BridgeSaveFilenamePiece]) {
-            field = Field.makeField(coordinator: coordinator)
+        init(_ pieces: [Piece]) {
+            field = SaveNameField<Piece>.makeField(coordinator: coordinator)
             window = NSWindow(
                 contentRect: NSRect(x: 0, y: 0, width: 400, height: 100),
                 styleMask: [.titled],
@@ -218,54 +218,6 @@ struct SaveNameFieldTests {
         )
     }
 
-    @Test("a dragged chip lands as the chip where it is dropped")
-    func aDraggedChipComesBackAsTheChip() async throws {
-        let bench = Bench(Self.defaultPieces)
-        let editor = try bench.edit()
-        let pasteboard = NSPasteboard(name: .init("save-name-chip-test"))
-        pasteboard.clearContents()
-        // The second chip.
-        editor.setSelectedRange(NSRange(location: 2, length: 1))
-        #expect(
-            bench.field.writablePasteboardTypes == [SaveNameFieldView.chipType]
-        )
-        #expect(
-            bench.field.writeSelection(
-                to: pasteboard,
-                type: SaveNameFieldView.chipType
-            )
-        )
-        editor.setSelectedRange(NSRange(location: 0, length: 0))
-        #expect(
-            bench.field.readSelection(
-                from: pasteboard,
-                type: SaveNameFieldView.chipType
-            )
-        )
-        await bench.settle()
-        #expect(
-            bench.stored.last == [
-                .value(value: .title), .value(value: .trackNumber),
-                .text(text: " "), .value(value: .title),
-            ]
-        )
-    }
-
-    @Test("pasted text comes in as text on one line")
-    func pastedTextIsPlainTextOnOneLine() async throws {
-        let bench = Bench(Self.defaultPieces)
-        let editor = try bench.edit()
-        let pasteboard = NSPasteboard(name: .init("save-name-text-test"))
-        pasteboard.clearContents()
-        pasteboard.setString("a\nb", forType: .string)
-        editor.setSelectedRange(NSRange(location: 3, length: 0))
-        #expect(bench.field.readSelection(from: pasteboard, type: .string))
-        await bench.settle()
-        #expect(
-            bench.stored.last == Self.defaultPieces + [.text(text: "a b")]
-        )
-    }
-
     @Test("VoiceOver reads each chip by its value's name")
     func aChipReadsAsItsValue() throws {
         let bench = Bench(Self.defaultPieces)
@@ -310,6 +262,118 @@ struct MacFileNameFieldLayoutTests {
                 #expect(field.isEditing)
             }
         }
+    }
+}
+
+/// Drag, copy and paste in the field.
+extension SaveNameFieldTests {
+    @Test("a dragged chip lands as the chip where it is dropped")
+    func aDraggedChipComesBackAsTheChip() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        let pasteboard = NSPasteboard(name: .init("save-name-chip-test"))
+        pasteboard.clearContents()
+        // The second chip.
+        editor.setSelectedRange(NSRange(location: 2, length: 1))
+        #expect(
+            bench.field.writeSelection(
+                to: pasteboard,
+                types: bench.field.writablePasteboardTypes
+            )
+        )
+        #expect(pasteboard.string(forType: .string) == "Title")
+        editor.setSelectedRange(NSRange(location: 0, length: 0))
+        #expect(bench.field.readSelection(from: pasteboard))
+        await bench.settle()
+        #expect(
+            bench.stored.last == [
+                .value(value: .title), .value(value: .trackNumber),
+                .text(text: " "), .value(value: .title),
+            ]
+        )
+    }
+
+    @Test("a field that doesn't know a copied chip pastes its name")
+    func aFieldThatDoesNotKnowACopiedChipPastesItsName() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        let pasteboard = NSPasteboard(name: .init("save-name-unknown-test"))
+        // The Title chip.
+        editor.setSelectedRange(NSRange(location: 2, length: 1))
+        #expect(
+            bench.field.writeSelection(
+                to: pasteboard,
+                types: bench.field.writablePasteboardTypes
+            )
+        )
+        // The folder name field has no Title value.
+        let folder = Bench([BridgeSaveFolderPiece.value(value: .album)])
+        let folderEditor = try folder.edit()
+        folderEditor.setSelectedRange(NSRange(location: 1, length: 0))
+        #expect(folder.field.readSelection(from: pasteboard))
+        await folder.settle()
+        #expect(
+            folder.stored.last == [
+                .value(value: .album), .text(text: "Title"),
+            ]
+        )
+    }
+
+    @Test("a selection of chips and text copies as plain text")
+    func aSelectionOfChipsAndTextCopiesAsPlainText() throws {
+        let bench = Bench<BridgeSaveFilenamePiece>([
+            .value(value: .title), .text(text: " by "), .value(value: .artist),
+        ])
+        let editor = try bench.edit()
+        let pasteboard = NSPasteboard(name: .init("save-name-mixed-test"))
+        editor.selectAll(nil)
+        #expect(
+            bench.field.writeSelection(
+                to: pasteboard,
+                types: bench.field.writablePasteboardTypes
+            )
+        )
+        #expect(pasteboard.string(forType: .string) == "Title by Artist")
+        #expect(
+            pasteboard.availableType(from: [SaveNameFieldView.chipType]) == nil
+        )
+    }
+
+    @Test("a selection in two parts copies both")
+    func aSelectionInTwoPartsCopiesBoth() throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        let pasteboard = NSPasteboard(name: .init("save-name-parts-test"))
+        // Each chip, without the space between them.
+        editor.selectedRanges = [
+            NSValue(range: NSRange(location: 0, length: 1)),
+            NSValue(range: NSRange(location: 2, length: 1)),
+        ]
+        #expect(
+            bench.field.writeSelection(
+                to: pasteboard,
+                types: bench.field.writablePasteboardTypes
+            )
+        )
+        #expect(pasteboard.string(forType: .string) == "Track №\nTitle")
+        #expect(
+            pasteboard.availableType(from: [SaveNameFieldView.chipType]) == nil
+        )
+    }
+
+    @Test("pasted text comes in as text on one line")
+    func pastedTextIsPlainTextOnOneLine() async throws {
+        let bench = Bench(Self.defaultPieces)
+        let editor = try bench.edit()
+        let pasteboard = NSPasteboard(name: .init("save-name-text-test"))
+        pasteboard.clearContents()
+        pasteboard.setString("a\nb", forType: .string)
+        editor.setSelectedRange(NSRange(location: 3, length: 0))
+        #expect(bench.field.readSelection(from: pasteboard, type: .string))
+        await bench.settle()
+        #expect(
+            bench.stored.last == Self.defaultPieces + [.text(text: "a b")]
+        )
     }
 }
 

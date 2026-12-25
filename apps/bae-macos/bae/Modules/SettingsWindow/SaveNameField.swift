@@ -312,10 +312,10 @@ struct SaveNameField<Piece: SaveNamePiece>: NSViewRepresentable {
 
 /// The text view the field is: one paragraph that wraps, which Return
 /// and Tab leave rather than type into, and which drags and pastes a
-/// chip as that chip and anything else as plain text.
+/// chip it knows as that chip and anything else as plain text.
 final class SaveNameFieldView: NSTextView {
     var onFocusChange: ((Bool) -> Void)?
-    /// The chip a drag carries, by its value's drag id.
+    /// The chip a drag or a paste names, by its value's drag id.
     var chip: (String) -> NSTextAttachment? = { _ in nil }
     /// The drag id of a chip's value.
     var dragId: (NSTextAttachment) -> String? = { _ in nil }
@@ -443,7 +443,7 @@ final class SaveNameFieldView: NSTextView {
     /// The chip the selection is, when it is exactly one chip.
     private var selectedChip: NSTextAttachment? {
         let range = selectedRange()
-        guard range.length == 1,
+        guard selectedRanges.count == 1, range.length == 1,
             range.location < storage.length
         else { return nil }
         return storage.attribute(
@@ -454,7 +454,7 @@ final class SaveNameFieldView: NSTextView {
     }
 
     override var writablePasteboardTypes: [NSPasteboard.PasteboardType] {
-        selectedChip == nil ? [.string] : [Self.chipType]
+        selectedChip == nil ? [.string] : [Self.chipType, .string]
     }
 
     override func writeSelection(
@@ -467,6 +467,14 @@ final class SaveNameFieldView: NSTextView {
             }
             return pasteboard.setString(id, forType: Self.chipType)
         }
+        if type == .string {
+            // Each separate part of the selection on its own line.
+            let text =
+                selectedRanges
+                .map { readableText(in: $0.rangeValue) }
+                .joined(separator: "\n")
+            return pasteboard.setString(text, forType: .string)
+        }
         return super.writeSelection(to: pasteboard, type: type)
     }
 
@@ -478,17 +486,17 @@ final class SaveNameFieldView: NSTextView {
         [Self.chipType, .string]
     }
 
-    /// A chip comes back as the chip; any text comes in as plain text
-    /// on one line.
+    /// A chip the field knows comes back as the chip. Anything else comes in
+    /// as plain text on one line: another chip as its name.
     override func readSelection(
         from pasteboard: NSPasteboard,
         type: NSPasteboard.PasteboardType
     ) -> Bool {
         let replacement: NSAttributedString
-        if type == Self.chipType {
-            guard let id = pasteboard.string(forType: Self.chipType),
-                let chip = chip(id)
-            else { return false }
+        if type == Self.chipType,
+            let chip = pasteboard.string(forType: Self.chipType)
+                .flatMap(self.chip)
+        {
             replacement = NSAttributedString(attachment: chip)
         }
         else if let text = pasteboard.string(forType: .string) {

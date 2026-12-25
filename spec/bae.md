@@ -5677,10 +5677,12 @@ Two ways put a release back on disk, from desktop:
   text, on lines that wrap. The person can type between values
   (`Artist - Album`), delete a whole value with Delete after it or Forward
   Delete before it, click it to select it, and drag it to move it. A copied
-  value pastes as that value in a field that knows it, and other pasted text
-  arrives as plain text on one line. A screen reader reads each value by name
-  among the typed text. Each change is written as it is made, one write at a
-  time, and the newest pattern waiting to be written replaces an older one.
+  value pastes as that value in a field that knows it, and as its name
+  elsewhere. A selection of values and text copies as plain text, with each
+  value by its name. Other pasted text arrives as plain text on one line. A
+  screen reader reads each value by name among the typed text. Each change is
+  written as it is made, one write at a time, and the newest pattern waiting to
+  be written replaces an older one.
   The field shows what the person types while it has the focus, and the stored
   pattern once it has lost the focus and its writes have returned.
   The file name field offers Track №, Title, Artist, Album, Album year,
