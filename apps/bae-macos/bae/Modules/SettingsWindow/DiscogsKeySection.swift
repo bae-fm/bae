@@ -300,6 +300,8 @@ private struct KeyField: View {
 
     @State
     private var focused = false
+    @State
+    private var focus = FieldFocus()
 
     @Environment(\.isEnabled)
     private var isEnabled
@@ -308,9 +310,11 @@ private struct KeyField: View {
         KeyTextField(
             text: $text,
             focused: $focused,
+            focus: focus,
             label: label,
             prompt: prompt
         )
+        .takesKeyboardWhenOn(focus)
         .modifier(FieldChrome(focused: focused, style: .boxed))
         .opacity(isEnabled ? 1 : ThemeOpacity.off)
         .onTurnedOff { focused = false }
@@ -318,14 +322,14 @@ private struct KeyField: View {
     }
 }
 
-/// The Discogs key's field: plain text, which takes the keyboard as soon as
-/// it is in a window while enabled, and again each time it is enabled. It
-/// draws no edge of its own; the chrome around it does.
+/// The Discogs key's field: plain text, which serves the requests of `focus`
+/// for the keyboard. It draws no edge of its own; the chrome around it does.
 private struct KeyTextField: NSViewRepresentable {
     @Binding
     var text: String
     @Binding
     var focused: Bool
+    let focus: FieldFocus
     let label: String
     let prompt: String
     @Environment(BugReports.self)
@@ -349,8 +353,8 @@ private struct KeyTextField: NSViewRepresentable {
         field.delegate = context.coordinator
         field.cell?.usesSingleLineMode = true
         field.stringValue = text
-        field.focus = context.coordinator.focus
-        updateAvailability(of: field, context: context)
+        field.focus = focus
+        field.setTakesInput(context.environment.isEnabled)
         return field
     }
 
@@ -364,16 +368,7 @@ private struct KeyTextField: NSViewRepresentable {
         if field.stringValue != text {
             field.stringValue = text
         }
-        updateAvailability(of: field, context: context)
-    }
-
-    private func updateAvailability(
-        of field: UndimmedTextField,
-        context: Context
-    ) {
-        let enabled = context.environment.isEnabled
-        field.setTakesInput(enabled)
-        context.coordinator.focus.takeWhenTurnedOn(enabled)
+        field.setTakesInput(context.environment.isEnabled)
     }
 
     func makeCoordinator() -> Coordinator {
@@ -384,7 +379,6 @@ private struct KeyTextField: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var text: Binding<String>
         var focused: Binding<Bool>
-        let focus = FieldFocus()
 
         init(text: Binding<String>, focused: Binding<Bool>) {
             self.text = text

@@ -26,6 +26,8 @@ struct CodeField: View {
     /// Whether the field's editor has the keyboard, which the box shows.
     @State
     private var focused = false
+    @State
+    private var focus = FieldFocus()
 
     /// The field's least height: three lines of the code.
     private static let leastHeight: CGFloat = 3 * 20
@@ -37,8 +39,10 @@ struct CodeField: View {
             onEdit: { form.edit(code: $0) },
             onBug: { form.show(bug: $0) },
             focused: $focused,
+            focus: focus,
             bugReporter: bugReports
         )
+        .takesKeyboardWhenOn(focus)
         .frame(
             maxWidth: .infinity,
             minHeight: Self.leastHeight,
@@ -61,6 +65,7 @@ private struct CodeEditor: NSViewRepresentable {
     let onBug: (BridgeError) -> Void
     @Binding
     var focused: Bool
+    let focus: FieldFocus
     let bugReporter: any BridgeBugReporter
 
     func makeCoordinator() -> Coordinator {
@@ -106,8 +111,7 @@ private struct CodeEditor: NSViewRepresentable {
             }
         )
         field.isEnabled = context.environment.isEnabled
-        field.focus = coordinator.focus
-        coordinator.focus.takeWhenTurnedOn(field.isEnabled)
+        field.focus = focus
         return field
     }
 
@@ -122,7 +126,6 @@ private struct CodeEditor: NSViewRepresentable {
             field.stringValue = code
         }
         field.isEnabled = context.environment.isEnabled
-        coordinator.focus.takeWhenTurnedOn(field.isEnabled)
     }
 
     /// The width offered, and the height of the code's lines at that width.
@@ -159,7 +162,6 @@ private struct CodeEditor: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: CodeEditor
-        let focus = FieldFocus()
 
         init(_ parent: CodeEditor) {
             self.parent = parent

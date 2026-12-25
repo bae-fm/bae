@@ -37,6 +37,8 @@ public struct MacPinField: View {
     /// Whether the field's editor has the keyboard.
     @State
     private var focused = false
+    @State
+    private var focus = FieldFocus()
 
     public init(
         digits: Int,
@@ -69,9 +71,10 @@ public struct MacPinField: View {
                     text: $value,
                     focused: $focused,
                     digits: digits,
-                    focusesWhenOn: focusesWhenOn,
+                    focus: focus,
                     bugReporter: bugReports
                 )
+                .takesKeyboardWhenOn(focusesWhenOn ? focus : nil)
             }
             if let error {
                 MacErrorLine(error)
@@ -120,7 +123,7 @@ private struct PinEditor: NSViewRepresentable {
     @Binding
     var focused: Bool
     let digits: Int
-    let focusesWhenOn: Bool
+    let focus: FieldFocus
     let bugReporter: any BridgeBugReporter
     /// Shows the person the bug of a rewrite that lost their edit.
     @Environment(UiStore.self)
@@ -156,10 +159,7 @@ private struct PinEditor: NSViewRepresentable {
         )
         field.stringValue = text
         field.isEnabled = context.environment.isEnabled
-        if focusesWhenOn {
-            field.focus = coordinator.focus
-            coordinator.focus.takeWhenTurnedOn(field.isEnabled)
-        }
+        field.focus = focus
         return field
     }
 
@@ -169,10 +169,6 @@ private struct PinEditor: NSViewRepresentable {
             field.stringValue = text
         }
         field.isEnabled = context.environment.isEnabled
-        // Taking the keyboard selects the digits.
-        if focusesWhenOn {
-            context.coordinator.focus.takeWhenTurnedOn(field.isEnabled)
-        }
     }
 
     /// Exactly the size of the line of boxes, which spans the column.
@@ -187,7 +183,6 @@ private struct PinEditor: NSViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: PinEditor
-        let focus = FieldFocus()
 
         init(_ parent: PinEditor) {
             self.parent = parent
