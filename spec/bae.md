@@ -2786,7 +2786,9 @@ line and *View in library*, and otherwise the folder as found or, for a folder
 that failed the scan's checks, what is wrong with it. A
 bulk action, combining, keeping separate and showing the folders run over the
 selected rows the list shows that offer them, in the order the list shows
-them, and a bulk action names the rows it failed on. While a bulk action runs,
+them, and a bulk action names the rows it failed on. On the Mac, an action that
+did not run because core refused changes to several of its folders selects those
+folders in place of naming them. While a bulk action runs,
 bae reports how many rows it has processed and what share that represents, and
 it starts no second action over the selection. Until bae knows the total, it
 reports progress without a count. A selection offers no action for a broken
@@ -4335,10 +4337,12 @@ folders. The pane's
 they commit, a change to the cover included and those the person makes while
 *Import* waits, and start nothing when core refuses one, saying why. A command
 over a selection, *Import*, combining and keeping as separate releases
-included, acts on the rows selected when the person pressed it. When core has
-refused a change to one of those folders while the command waited, the command
-selects that folder alone, whose pane says why. A pick that a newer pick
-replaced stops neither a command nor an import.
+included, acts on the rows selected when the person pressed it. On the Mac,
+when core has refused a change to one of those folders while the command waited,
+the command selects that folder alone, whose pane says why. When core has
+refused changes to several of those folders, the command selects those folders,
+and an alert says that each has a change bae could not save. A pick that a newer
+pick replaced stops neither a command nor an import.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

@@ -34,7 +34,7 @@ extension MacImportWindow {
         }
         .value
         let text = await EditingCommitCommands.answer(of: field)
-        let folderRefused = showRefusedFolder(since: before, by: refused)
+        let folderRefused = showRefusedFolders(since: before, by: refused)
         return text == .stored && !folderRefused ? .stored : .notStored
     }
 
@@ -68,7 +68,7 @@ extension MacImportWindow {
         ) {
             let text = await EditingCommitCommands.answer(of: field)
             guard !Task.isCancelled else { return [] }
-            let folderRefused = showRefusedFolder(since: before, by: refused)
+            let folderRefused = showRefusedFolders(since: before, by: refused)
             guard text == .stored, !folderRefused else { return candidateKeys }
             return await change()
         }
@@ -84,22 +84,31 @@ extension MacImportWindow {
         )
     }
 
-    /// Select the first folder of `before` of which `refused` counts more
-    /// changes than it did then, whose pane says why core refused one, and
-    /// answer whether there is one. A selection's pane states no folder's
-    /// failure.
-    private func showRefusedFolder(
+    /// Select the folders of `before` of which `refused` counts more changes
+    /// than it did then, and answer whether there are any. One folder's pane
+    /// says why core refused its change. A selection's pane states no folder's
+    /// failure, so with several folders an alert says that each has one.
+    private func showRefusedFolders(
         since before: [Data: Int],
         by refused: (Data) -> Int
     ) -> Bool {
-        guard
-            let key = Set(before.keys).inByteOrder
-                .first(where: { refused($0) != before[$0] })
-        else { return false }
-        importWindowLogger.warning(
-            "core refused a change to \(bridgeCandidateKeyText(candidateKey: key)), so the command does nothing"
-        )
-        listSlot.selectOnly(key)
+        let folders = Set(before.keys).inByteOrder
+            .filter { refused($0) != before[$0] }
+        guard !folders.isEmpty else { return false }
+        for key in folders {
+            importWindowLogger.warning(
+                "core refused a change to \(bridgeCandidateKeyText(candidateKey: key)), so the command does nothing"
+            )
+        }
+        importSelection.select(Set(folders))
+        if folders.count > 1 {
+            uiStore.showError(
+                String(
+                    localized:
+                        "bae could not save a change in each of the selected folders, so it did not continue. Select a folder by itself to check it."
+                )
+            )
+        }
         return true
     }
 
@@ -169,7 +178,7 @@ extension MacImportWindow {
             let text = await EditingCommitCommands.answer(of: field)
             await importer.changesAnswered(for: candidateKeys)
             guard !Task.isCancelled else { return .notStored }
-            let folderRefused = showRefusedFolder(since: before, by: refused)
+            let folderRefused = showRefusedFolders(since: before, by: refused)
             guard text == .stored, !folderRefused else { return .notStored }
             // A field the person went to meanwhile may have text core has
             // not got.

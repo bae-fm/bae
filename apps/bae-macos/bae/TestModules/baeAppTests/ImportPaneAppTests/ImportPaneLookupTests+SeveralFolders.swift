@@ -264,6 +264,57 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "A selection's Import that refused Unlinks of two folders stop selects both and says so"
+    )
+    func refusedChangesToTwoFoldersShowBoth() async throws {
+        let unlink = PendingWrite.unlink.call
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .unlink
+            )
+            Self.addSecondFolder(to: fake, mapped: true)
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: unlink)
+                let table = try await Self.unlinkBothFolders(in: run)
+                try HostedInput.click(
+                    try run.control("Import 2"),
+                    in: run.window
+                )
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importPane(.refuseSelectionImportOverTwoUnlinks),
+                    settling: "the alert to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: unlink))
+                    try await run.settled()
+                    #expect(run.app.line.handOnHeld(call: unlink))
+                }
+                try await run.settled()
+                #expect(table.selectedRowIndexes == [0, 1])
+                #expect(run.calls(Self.selectionCall).isEmpty)
+                let alert = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains {
+                            $0.contains(
+                                "bae could not save a change in each of the selected folders"
+                            )
+                        }
+                )
+                try await Self.dismissAlert(in: run)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Combine takes the rows selected when it was pressed")
     func combineTakesTheRowsSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
@@ -538,6 +589,29 @@ extension ImportPaneLookupTests {
         return table
     }
 
+    /// Presses *Unlink* on each of the two folders' panes and selects both,
+    /// with core's answers held.
+    private static func unlinkBothFolders(
+        in run: HarnessWindow
+    ) async throws -> NSTableView {
+        let unlink = PendingWrite.unlink.call
+        try await PendingWrite.unlink.press(in: run)
+        try await run.settled("the first write to be sent") {
+            run.calls(unlink).count == 1
+        }
+        let table = try ImportListFixture.table(in: run)
+        try HostedInput.click(row: 1, in: table)
+        try await run.settled("the other folder's pane to show") {
+            run.calls("importCandidateLeftOut.setId").last
+                == secondKey.base64EncodedString()
+        }
+        try await PendingWrite.unlink.press(in: run)
+        try await run.settled("the second write to be sent") {
+            run.calls(unlink).count == 2
+        }
+        return try await selectBothRows(in: run)
+    }
+
     /// From a selection of both rows, shows the fixture folder's pane again.
     private static func showFirstFolderAlone(
         of table: NSTableView,
@@ -578,11 +652,13 @@ extension ImportPaneLookupTests {
 
     /// Lists a second folder under the fixture's, each row of which selects
     /// its own folder. The second row offers `offering`, and a selection of
-    /// both offers `offeringBoth`.
+    /// both offers `offeringBoth`. When `mapped`, the second folder has the
+    /// mapping of `candidateWithAnUnboundSheet`, whose pane offers *Unlink*.
     private static func addSecondFolder(
         to fake: FakeImport,
         offering action: BridgeCandidateAction? = nil,
-        offeringBoth: BridgeCandidateAction = .import
+        offeringBoth: BridgeCandidateAction = .import,
+        mapped: Bool = false
     ) {
         let offers: [BridgeSelectionOffer] =
             action.map { [.fixture($0, count: 1, enabled: true)] } ?? []
@@ -618,7 +694,7 @@ extension ImportPaneLookupTests {
         fake.candidates.candidates.change {
             $0[secondKey] = .init(
                 MappingFixtures.reads(
-                    mapping: nil,
+                    mapping: mapped ? MappingFixtures.unboundSheetTable : nil,
                     candidateKey: secondKey,
                     folderName: secondTitle
                 )

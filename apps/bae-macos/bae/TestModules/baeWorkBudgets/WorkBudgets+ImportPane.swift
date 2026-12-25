@@ -147,6 +147,9 @@ enum ImportPaneInteraction: Hashable {
     /// Core's refusal of the focused field's text, which stopped a list's
     /// command that an *Import* waited behind.
     case refuseImportOverStoppedListCommand
+    /// A selection's *Import*, from core's refusal of an *Unlink* of each of
+    /// two folders it waited for.
+    case refuseSelectionImportOverTwoUnlinks
     /// *Combine as one release* over a selection, from core's answer to a
     /// write it waited for until core is asked to combine.
     case combineAfterPendingUnlink

@@ -2762,6 +2762,179 @@
         }
       }
     },
+    "bae could not save a change in each of the selected folders, so it did not continue. Select a folder by itself to check it." : {
+      "comment" : "Alert: core refused changes to several of the folders a command was for, which the list now selects, so the command did nothing",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر على bae حفظ تغيير في كل مجلد من المجلدات المحددة، لذا لم يتابع. حدّد مجلدًا بمفرده للتحقق منه."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не успя да запази по една промяна във всяка от избраните папки, затова не продължи. Изберете само една папка, за да я проверите."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal v žádné z vybraných složek uložit některou ze změn, a proto nepokračoval. Vyberte jen jednu složku a zkontrolujte ji."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I hver af de valgte mapper var der en ændring, som bae ikke kunne gemme, så bae fortsatte ikke. Vælg en enkelt mappe for at tjekke den."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In jedem der ausgewählten Ordner konnte bae eine Änderung nicht sichern und hat deshalb nicht weitergemacht. Wähle einen Ordner einzeln aus, um ihn zu prüfen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το bae δεν μπόρεσε να αποθηκεύσει μια αλλαγή σε καθέναν από τους επιλεγμένους φακέλους, γι’ αυτό δεν συνέχισε. Επιλέξτε έναν φάκελο μόνο του για να τον ελέγξετε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae could not save a change in each of the selected folders, so it did not continue. Select a folder by itself to check it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae no pudo guardar un cambio en cada una de las carpetas seleccionadas, así que no continuó. Selecciona una sola carpeta para revisarla."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae ei voinut tallentaa yhtä muutosta kussakin valitussa kansiossa, joten se ei jatkanut. Tarkista kansio valitsemalla se yksinään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans chacun des dossiers sélectionnés, bae n’a pas pu enregistrer une modification et n’a donc pas continué. Sélectionnez un dossier seul pour le vérifier."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae לא הצליח לשמור שינוי בכל אחת מהתיקיות הנבחרות, ולכן לא המשיך. בחר תיקייה אחת בלבד כדי לבדוק אותה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nije mogao spremiti jednu promjenu ni u jednoj od odabranih mapa, pa nije nastavio. Odaberite samo jednu mapu da je provjerite."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A bae mindegyik kijelölt mappában nem tudott menteni egy módosítást, ezért nem folytatta. Jelölj ki egyetlen mappát az ellenőrzéséhez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In ognuna delle cartelle selezionate bae non è riuscito a salvare una modifica, quindi non ha continuato. Seleziona una sola cartella per controllarla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択したすべてのフォルダで保存できない変更があったため、baeは処理を中止しました。フォルダを1つだけ選択して確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 폴더마다 저장하지 못한 변경 사항이 있어 bae가 작업을 계속하지 않았습니다. 폴더 하나만 선택해 확인하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I hver av de valgte mappene var det en endring som bae ikke kunne lagre, så bae fortsatte ikke. Velg én mappe alene for å sjekke den."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In elk van de geselecteerde mappen kon bae een wijziging niet bewaren, dus is bae niet doorgegaan. Selecteer één map apart om die te controleren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W każdym z wybranych folderów bae nie udało się zapisać jednej ze zmian, więc nie wykonano dalszych czynności. Zaznacz pojedynczy folder, aby go sprawdzić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu salvar uma alteração em cada uma das pastas selecionadas, por isso não continuou. Selecione uma pasta sozinha para verificá-la."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O bae não conseguiu guardar uma alteração em cada uma das pastas selecionadas, por isso não continuou. Selecione uma única pasta para a verificar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nu a putut salva o modificare în fiecare dintre dosarele selectate, așa că nu a continuat. Selectează un singur dosar pentru a-l verifica."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae nedokázal ani v jednom z vybraných priečinkov uložiť niektorú zo zmien, a preto nepokračoval. Vyber iba jeden priečinok a skontroluj ho."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I var och en av de markerade mapparna fanns en ändring som bae inte kunde spara, så bae fortsatte inte. Markera en mapp för sig för att kontrollera den."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae, seçili klasörlerin her birinde bir değişikliği kaydedemedi, bu yüzden devam etmedi. Kontrol etmek için tek bir klasör seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bae не зміг зберегти якусь зі змін у кожній із вибраних тек, тому не продовжив. Виберіть одну теку окремо, щоб перевірити її."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选的每个文件夹都有一项更改 bae 无法保存，因此没有继续。请单独选择一个文件夹进行检查。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選的每個檔案夾都有一項變更 bae 無法儲存，因此沒有繼續。請單獨選取一個檔案夾進行檢查。"
+          }
+        }
+      }
+    },
     "bae cannot reach %@." : {
       "comment" : "The line in the artist dropdown where the catalogs' people would be, when bae cannot reach a catalog; %@ names the catalogs, as a list joined with or (MusicBrainz or Discogs)",
       "localizations" : {
