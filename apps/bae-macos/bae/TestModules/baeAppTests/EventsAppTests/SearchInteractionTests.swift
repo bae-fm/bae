@@ -371,6 +371,41 @@ extension SearchInteractionTests {
         }
     }
 
+    @Test("Replacing the text with a space hides the results")
+    func replacingTheTextWithASpaceHidesTheResults() async throws {
+        let query = "Album 0"
+        try await SearchFixture.open(results: SearchFixture.responses) {
+            run,
+            line,
+            clock in
+            try await run.withKeyFocus {
+                try await showResults(
+                    for: query,
+                    in: run,
+                    line: line,
+                    clock: clock
+                )
+
+                let over = try await run.overBudget(
+                    .replaceSearchWithSpace,
+                    settling: "the results of \(query) to hide",
+                    until: { !run.target.uiStore.showSearchPopover }
+                ) {
+                    try run.key(.a, modifiers: .command)
+                    try run.type(" ")
+                }
+
+                #expect(try !listsFarAlbumResult(run))
+                #expect(
+                    searchCalls(line)
+                        == callsForQuery(query)
+                        + [.init("librarySearch.setQuery")]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test(
         "Results that arrive after the field lost the keyboard stay hidden until it takes it back"
     )
@@ -399,7 +434,7 @@ extension SearchInteractionTests {
                 }
                 clock.advance(by: .milliseconds(300))
                 try await run.settled("the results of \(query + typed)") {
-                    run.target.uiStore.searchResults?.query == query + typed
+                    run.searchResults?.query == query + typed
                 }
                 #expect(!run.target.uiStore.showSearchPopover)
                 #expect(try !listsFarAlbumResult(run))
@@ -484,9 +519,8 @@ extension SearchInteractionTests {
 
     fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool
     {
-        let uiStore = run.target.uiStore
-        return uiStore.showSearchPopover
-            && uiStore.searchResults?.query == query
+        run.target.uiStore.showSearchPopover
+            && run.searchResults?.query == query
     }
 
     fileprivate func result(

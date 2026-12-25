@@ -1,6 +1,6 @@
 import AppKit
 import BaeKit
-import BaeKitStore
+import FakeCore
 import Testing
 
 @testable import MacComponents
@@ -106,48 +106,44 @@ struct LibraryWindowResizeTests {
         "Resizing under an open search dropdown gives the window no new roots"
     )
     func resizeUnderSearchGivesNoNewRoots() async throws {
-        try await GridWindow.openFake(.landscape) { run in
-            let view = try #require(run.window.contentView)
-            try await SnapshotTestSupport.settle(view)
-            // The window reads where the search field is only while the
-            // dropdown shows: open it with results that found nothing.
-            let uiStore = run.target.uiStore
-            uiStore.searchResults = Self.nothingFound
-            uiStore.showSearchPopover = true
-            defer {
-                uiStore.showSearchPopover = false
-                uiStore.searchResults = nil
+        let query = "zzz"
+        let clock = ManualClock()
+        try await FakeApp.with(
+            albums: GridLibraryFixture.albums,
+            searchResults: [query: .fake()],
+            searchClock: clock
+        ) { app in
+            // The title bar places the results card after its person menu
+            // appears.
+            app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
+            try await GridWindow.open(.landscape, on: app) { run in
+                // The window reads where the search field is only while the
+                // dropdown shows: open it with results that found nothing.
+                let uiStore = run.target.uiStore
+                try await run.withKeyFocus {
+                    try await run.search(for: query)
+                    await clock.untilSleeps(begun: 1)
+                    try await run.settled("the search subscription to open")
+                    clock.advance(by: .milliseconds(300))
+                    try await run.settled("the dropdown to open") {
+                        uiStore.showSearchPopover
+                    }
+                    let recorder = run.recorder
+                    let before = recorder.count(of: .windowRoots)
+                    // Thirty steps of a point stay inside one column count.
+                    try await HostedResize.narrow(
+                        run.window,
+                        steps: 30,
+                        stride: 1
+                    )
+                    let roots = recorder.count(of: .windowRoots) - before
+                    #expect(uiStore.showSearchPopover)
+                    #expect(
+                        roots == 0,
+                        "the window gave its hosting views new roots \(roots) times for 30 steps"
+                    )
+                }
             }
-            try await SnapshotTestSupport.settle(view)
-            let recorder = run.recorder
-            let before = recorder.count(of: .windowRoots)
-            // Thirty steps of a point stay inside one column count.
-            try await HostedResize.narrow(run.window, steps: 30, stride: 1)
-            let roots = recorder.count(of: .windowRoots) - before
-            #expect(uiStore.showSearchPopover)
-            #expect(
-                roots == 0,
-                "the window gave its hosting views new roots \(roots) times for 30 steps"
-            )
         }
     }
-
-    private static let nothingFound = SearchResults(
-        bridge: BridgeSearchResults(
-            albums: [],
-            artists: [],
-            tracks: [],
-            composers: [],
-            works: [],
-            found: false,
-            sectionCounts: BridgeSearchSectionCounts(
-                albums: 0,
-                artists: 0,
-                tracks: 0,
-                composers: 0,
-                works: 0
-            )
-        ),
-        query: "zzz"
-    )
 }

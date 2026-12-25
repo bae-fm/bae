@@ -121,14 +121,14 @@ struct MacTitleBar: View {
         }
         .readOnChange(of: searchText, initial: true) { _, newValue in
             libraryProjections.activateSearch(newValue)
-            if searchText.isEmpty {
-                uiStore.showSearchPopover = false
-                uiStore.searchResults = nil
-            }
         }
-        .onChange(of: libraryProjections.search.value) { _, results in
-            guard let results else { return }
-            uiStore.takeSearchResults(results)
+        // Blank text empties the search, which closes its card: a card left
+        // open would show again as the next results arrive, also after the
+        // field lost the keyboard.
+        .onChange(of: libraryProjections.search.value, initial: true) {
+            _,
+            results in
+            if results == nil { uiStore.showSearchPopover = false }
         }
         .onChange(of: libraryProjections.searchAnswersText) { _, answers in
             guard answers else { return }
@@ -147,7 +147,7 @@ struct MacTitleBar: View {
         // Refocusing the field reopens a dropdown that was dismissed (Escape,
         // click-away) while a query and its results are still present.
         .onChange(of: searchFocused) { _, focused in
-            if focused, !searchText.isEmpty, uiStore.searchResults != nil {
+            if focused, libraryProjections.search.value != nil {
                 uiStore.showSearchPopover = true
             }
         }

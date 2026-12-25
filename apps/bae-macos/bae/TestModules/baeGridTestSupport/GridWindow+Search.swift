@@ -1,4 +1,6 @@
 import AppKit
+import BaeKitServices
+import BaeKitStore
 import Testing
 
 @testable import bae
@@ -17,6 +19,11 @@ extension GridWindow {
         }
     }
 
+    /// What the fake library's live search last delivered.
+    var searchResults: SearchResults? {
+        app.service.libraryProjectionStoreForTesting.search.value
+    }
+
     /// Types `query` into the search field, in place of what an earlier query
     /// left there: the field is emptied first, so that the results of the new
     /// query open again.
@@ -26,7 +33,7 @@ extension GridWindow {
         try key(.delete)
         try await settled("the search field to empty") {
             (window.firstResponder as? NSTextView)?.string.isEmpty == true
-                && target.uiStore.searchResults == nil
+                && searchResults == nil
         }
         try type(query)
     }

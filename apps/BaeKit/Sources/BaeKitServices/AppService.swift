@@ -351,6 +351,10 @@ open class AppService: @unchecked Sendable, Observable {
         public var syncActivityStoreForTesting: SyncActivityStore {
             syncActivityStore
         }
+
+        public var libraryProjectionStoreForTesting: LibraryProjectionStore {
+            libraryProjectionStore
+        }
     #endif
 
     #if DEBUG && os(macOS)

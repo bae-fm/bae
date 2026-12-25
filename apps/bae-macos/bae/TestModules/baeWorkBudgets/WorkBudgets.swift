@@ -299,6 +299,8 @@ enum Interaction: Hashable, Sendable {
     /// Deleting a letter typed after a turn of the wheel hid the results, before
     /// the search's pause ends, shows the earlier text's results again.
     case deleteTypedSearchAfterWheel
+    /// Replacing the search text with a space hides the results.
+    case replaceSearchWithSpace
     /// *Search* takes the keyboard back to a field whose results are hidden,
     /// and shows them.
     case focusSearchWithResults

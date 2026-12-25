@@ -119,6 +119,7 @@ extension WorkBudgets {
         typeSearchAfterWheelExceptions,
         deleteTypedSearchAfterWheelExceptions,
         focusSearchWithResultsExceptions,
+        replaceSearchWithSpaceExceptions,
         typeSearchWithNoMatchesExceptions,
         ungroupAlbumsExceptions,
         addAlbumToQueueExceptions,

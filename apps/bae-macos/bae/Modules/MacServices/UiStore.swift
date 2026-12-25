@@ -186,12 +186,6 @@ public class UiStore: @unchecked Sendable {
 
     public var showSearchPopover: Bool = false
 
-    /// Title-bar search popover results. Populated by the title bar's
-    /// debounced query task and cleared on dismissal. Lives here because
-    /// search is a UI-session concern: the user types into a transient
-    /// popover and the result lives only as long as that popover does.
-    public var searchResults: SearchResults?
-
     public nonisolated init() {
         alert = AppErrorAlert()
         cutOffAlert = AppCutOffAlert()
@@ -360,11 +354,6 @@ public class UiStore: @unchecked Sendable {
     }
 
     // MARK: - Search methods
-
-    /// Stores what the title bar's search lists.
-    public func takeSearchResults(_ results: SearchResults) {
-        searchResults = results
-    }
 
     /// Shows the card as the results come to answer the field's text, such as
     /// after a turn of the wheel hid it, while the field has the keyboard: a

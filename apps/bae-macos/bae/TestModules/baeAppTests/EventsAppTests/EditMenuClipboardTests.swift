@@ -76,7 +76,7 @@ struct EditMenuClipboardTests {
                         clock.advance(by: .milliseconds(300))
                         try await run.settled("the results for \(text) to show")
                         {
-                            run.target.uiStore.searchResults?.query == text
+                            run.searchResults?.query == text
                         }
                     }
                     #expect(

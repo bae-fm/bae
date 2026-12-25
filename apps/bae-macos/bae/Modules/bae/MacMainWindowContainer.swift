@@ -40,6 +40,8 @@ struct MacMainWindowContainer: View {
     var previewAudio
     @Environment(UiStore.self)
     var uiStore
+    @Environment(LibraryProjectionStore.self)
+    private var libraryProjections
     @Environment(PlaybackStore.self)
     var playbackStore
     @Environment(Playback.self)
@@ -169,14 +171,15 @@ struct MacMainWindowContainer: View {
         }
         .macLayers(layers)
         .overlay {
-            if uiStore.showSearchPopover, uiStore.searchResults != nil,
+            if uiStore.showSearchPopover,
+                let results = libraryProjections.search.value,
                 let place = searchFieldPlace
             {
                 // Hangs under the title bar, 4 points below it, with its
                 // trailing edge on the field's; the monitor below dismisses it
                 // and lets the click through.
                 MacSearchCard(
-                    results: uiStore.searchResults,
+                    results: results,
                     onSelectAlbum: selectAlbum,
                     onSelectTrack: selectTrack,
                     onSelectArtist: selectPerson,
@@ -341,6 +344,5 @@ extension MacMainWindowContainer {
         uiStore.showSearchPopover = false
         searchText = ""
         NSApp.keyWindow?.makeFirstResponder(nil)
-        uiStore.searchResults = nil
     }
 }

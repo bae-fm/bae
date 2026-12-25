@@ -35,4 +35,15 @@ extension WorkBudgets {
             ),
         ]
     )
+    static let replaceSearchWithSpaceExceptions = exceptions(
+        of: .replaceSearchWithSpace,
+        [
+            (
+                "the search field and title bar draw for the space and the emptied search",
+                [
+                    "MacTitleBar": [.body: 3]
+                ]
+            )
+        ]
+    )
 }

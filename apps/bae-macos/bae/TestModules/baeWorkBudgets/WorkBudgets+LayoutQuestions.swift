@@ -510,6 +510,7 @@ extension WorkBudgets {
         .typeSearch: 414,
         .typeSearchWithNoMatches: 302,
         .typeSearchAfterWheel: 77,
+        .replaceSearchWithSpace: 0,
         // The card shows a track's row beside the album's.
         .deleteTypedSearchAfterWheel: 111,
         .focusSearchWithResults: 77,
