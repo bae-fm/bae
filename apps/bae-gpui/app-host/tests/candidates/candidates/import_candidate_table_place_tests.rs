@@ -6,7 +6,7 @@ use bae_gpui_app_host::import_fixtures::request;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeImportListItem, BridgeImportListOpening,
     BridgeImportListOrder, BridgeImportListRequest, BridgeImportListReveal,
-    BridgeImportListViewChange,
+    BridgeImportListViewChange, BridgeInvalidCandidate, BridgeInvalidReason,
 };
 use bae_gpui_fake_core::FakeImportListFixtures;
 use bae_gpui_import_window::ImportCandidateTableLayout;
@@ -87,6 +87,55 @@ async fn a_position_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut Test
         assert!(table.app.host.line.hand_on(operation), "{operation} owes no answer");
         table.app.cx.run_until_parked();
     }
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.place().position, 35);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
+/// A rescan can find that the folder on top no longer passes validation, and its row stays the
+/// folder's.
+#[gpui::test]
+async fn a_row_on_top_that_fails_validation_stays_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    let key = release_row(30).candidate_key;
+    let mut rows = releases(80);
+    rows[30] = BridgeImportListItem::Invalid {
+        stable_key: "row-30".into(),
+        invalid_candidate: BridgeInvalidCandidate {
+            candidate_key: key.clone(),
+            folder_path: key,
+            source_folder_name: "Release 30".into(),
+            watched_folder_path: b"/library".to_vec(),
+            separable: false,
+            reason: BridgeInvalidReason::NoValidAudio,
+            tags: None,
+            cover: None,
+        },
+    };
+
+    table.deliver((100..105).map(release).chain(rows).collect());
+
+    assert_eq!(table.place().position, 35);
+    assert_eq!(table.place().offset, px(0.));
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_remount_answered_before_its_rows_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+    table.unmount();
+    let rows = (100..105).map(release).chain(releases(80)).collect();
+
+    table.app.host.line.hold("subscribe_list_view");
+    table.list.deliver(&request(), page(rows));
+    table.mount();
+    table.app.host.line.release("subscribe_list_view");
     table.app.settle().unwrap();
 
     assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));

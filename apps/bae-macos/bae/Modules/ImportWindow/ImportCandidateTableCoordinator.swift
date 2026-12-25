@@ -64,10 +64,10 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             to: ImportListPlace,
             locating: Task<Void, Never>?
         )
-        /// The rows moved under a table that has not scrolled, and the task
-        /// waits for core to say where the place's row sits now. When core
-        /// answers ahead of the rows, the wait lasts until their delivery
-        /// asks again. A scroll by the person ends the wait.
+        /// The rows moved under a table that has not scrolled after them, and
+        /// the task waits for core to say where the place's row sits now.
+        /// When core answers ahead of the rows, the wait lasts until their
+        /// delivery asks again. A scroll by the person ends the wait.
         case keeping(Task<Void, Never>)
 
         /// End the wait for core, if there is one.
@@ -613,25 +613,7 @@ extension ImportCandidateTableCoordinator {
             let place = listSlot.place, case .candidate = place.row
         else { return }
         placement.cancel()
-        let listSlot = listSlot
-        let task = Task { [weak self] in
-            let located = await listSlot.position(ofPlace: place)
-            guard let self, !Task.isCancelled else { return }
-            // The count and the rows are read apart, so core's answer can be
-            // ahead of the rows the list holds: another row sits there still.
-            if let located, list.row(at: located) != nil,
-                placeRow(at: located) != place.row
-            {
-                return
-            }
-            placement = .settled
-            if let located {
-                loadCurrentRows()
-                scroll(toTop: located, offset: place.offset)
-            }
-            recordPlace()
-        }
-        placement = .keeping(task)
+        placement = .keeping(locate(place))
     }
 
     /// Go back to `place` in a table mounted anew: to where the row was,
@@ -642,17 +624,37 @@ extension ImportCandidateTableCoordinator {
             endPendingPlace()
             return
         }
+        placement = .goingBack(to: place, locating: locate(place))
+    }
+
+    /// Wait for core to say where `place`'s row sits now, and put it on top.
+    private func locate(_ place: ImportListPlace) -> Task<Void, Never> {
         let listSlot = listSlot
-        let locating = Task { [weak self] in
+        return Task { [weak self] in
             let located = await listSlot.position(ofPlace: place)
             guard let self, !Task.isCancelled else { return }
+            // The count and the rows are read apart, so core's answer can be
+            // ahead of the rows the list holds: another row sits there still.
+            if let located, let row = list.row(at: located),
+                case .candidate(let candidateKey) = place.row,
+                row.selectionKey != candidateKey
+            {
+                logger.debug(
+                    "No scroll to row \(located) for candidate \(bridgeCandidateKeyText(candidateKey: candidateKey)): the list still holds another row there"
+                )
+                // A table mounted anew has gone back as far as it can.
+                if case .goingBack(_, let locating?) = placement {
+                    placement = .keeping(locating)
+                }
+                return
+            }
+            placement = .settled
             if let located {
                 loadCurrentRows()
                 scroll(toTop: located, offset: place.offset)
             }
-            endPendingPlace()
+            recordPlace()
         }
-        placement = .goingBack(to: place, locating: locating)
     }
 
     /// Stop going back to the pending place and stop keeping the place, since

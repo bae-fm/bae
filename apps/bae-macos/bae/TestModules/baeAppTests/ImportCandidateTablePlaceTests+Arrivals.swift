@@ -65,6 +65,64 @@ extension ImportCandidateTablePlaceTests {
         }
     }
 
+    /// A rescan can find that the folder on top no longer passes validation,
+    /// and its row stays the folder's.
+    @MainActor
+    @Test("a row on top that fails validation stays on top")
+    func aRowOnTopThatFailsValidationStaysOnTop() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+            var rows = list.rows.value
+            rows[30] = .invalid(
+                stableKey: "Release 030",
+                invalidCandidate: .init(
+                    candidateKey: Data("Release 030".utf8),
+                    folderPath: Data("Release 030".utf8),
+                    sourceFolderName: "Release 030",
+                    watchedFolderPath: Data("/imports".utf8),
+                    separable: false,
+                    reason: .noValidAudio,
+                    tags: nil,
+                    cover: nil
+                )
+            )
+
+            try list.deliver(ImportListHosting.releases("New", 5) + rows)
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == 35)
+            #expect(Self.offset(of: 35, in: table) == offset)
+            #expect(list.slot.place?.position == 35)
+        }
+    }
+
+    @MainActor
+    @Test("coming back while the rows are on their way keeps the row on top")
+    func aRemountAnsweredBeforeItsRowsKeepsTheRowOnTop() async throws {
+        try await ImportListHosting.withApp { list in
+            try await list.hosting(size: Self.size) { table in
+                let window = try #require(table.window)
+                try await list.settled(in: window)
+                Self.scroll(table, toRow: 30)
+                try await list.settled(in: window)
+            }
+            list.app.line.hold(read: Self.rowsRead)
+            try list.deliver(
+                ImportListHosting.releases("New", 5) + list.rows.value
+            )
+
+            try await list.hosting(size: Self.size) { table in
+                let window = try #require(table.window)
+                try await Self.handOnRows(list, window)
+
+                #expect(Self.topRow(of: table) == 35)
+                #expect(list.slot.list?.idAt(35) == "Release 030")
+            }
+        }
+    }
+
     @MainActor
     @Test("the first rows of an empty list show from its top")
     func theFirstRowsOfAnEmptyListShowFromItsTop() async throws {

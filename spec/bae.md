@@ -3016,8 +3016,9 @@ release on top where it is and every selected row, and the list draws the rows
 in the old order until the rows in the new order arrive. Selecting rows moves
 the list nowhere. As rows come and go, the list keeps the release on top where
 it is, its filters and folds included, unless the person scrolls first. A header
-or a broken folder on top keeps its position. A list that comes back into view,
-as when the person returns to Import, shows the same release on top.
+or a broken folder on top keeps its position. A release on top that a scan then
+finds broken stays on top. A list that comes back into view, as when the person
+returns to Import, shows the same release on top.
 
 On the desktops the list stands beside the folder's pane, 420 points wide at
 first, and the person drags the divider after it between 410 and 460, never
