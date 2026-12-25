@@ -851,13 +851,15 @@ card under the field as the answer for the field's text arrives. While the
 person changes the text, the card keeps the last results until those for the new
 text arrive. Escape in the field hides the card and keeps the text, as Escape in
 the card does on Windows and Linux, and the card shows again when the field
-takes the keyboard back. On macOS, an answer that arrives once the field has
-lost the keyboard shows no card until the field takes it back. A result opens in
-the Library: an album or a track opens in the album grid, and a person or a work
-opens its page in place, with Back. Choosing a result empties the field and
-takes the keyboard out of it. On Windows and Linux, Return on a focused result
-chooses it. Search never switches the Library to the artists or composers view.
-A search that fails says why in an alert, *Search failed:* before the reason.
+takes the keyboard back. On macOS, Windows and Linux, when an answer arrives
+once the field has lost the keyboard, a hidden card stays hidden until the field
+takes it back, and a card that is still showing lists the new results. A result
+opens in the Library: an album or a track opens in the album grid, and a person
+or a work opens its page in place, with Back. Choosing a result empties the field
+and takes the keyboard out of it. On Windows and Linux, Return on a focused
+result chooses it. Search never switches the Library to the artists or composers
+view. A search that fails says why in an alert, *Search failed:* before the
+reason.
 
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the

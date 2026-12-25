@@ -280,6 +280,31 @@ pub fn dismiss_search() -> WorkBudget {
     WorkBudget::discrete("dismiss_search")
 }
 
+/// A press outside the search's results and field, which hides the results and takes the
+/// keys from the field.
+pub fn dismiss_search_from_field() -> WorkBudget {
+    WorkBudget::discrete("dismiss_search_from_field").allow_draws(
+        3,
+        "GPUI draws the press, the release and the window with the card gone and the keys out \
+         of the field",
+    )
+}
+
+/// A press on the search field with the pointer coming back from outside the search's
+/// results, which shows them again.
+pub fn click_back_into_search() -> WorkBudget {
+    WorkBudget::discrete("click_back_into_search").allow_draws(
+        3,
+        "GPUI draws the pointer's move back to the field, the press and the release",
+    )
+}
+
+/// Core's answer to a search whose card the person dismissed, which shows nothing.
+pub fn answer_dismissed_search() -> WorkBudget {
+    WorkBudget::discrete("answer_dismissed_search")
+        .allow_draws(0, "the answer is stored, and no card shows it")
+}
+
 /// *Close library*, which closes the open library for the welcome screen.
 pub fn close_library() -> WorkBudget {
     WorkBudget::discrete("close_library").allow_draws(

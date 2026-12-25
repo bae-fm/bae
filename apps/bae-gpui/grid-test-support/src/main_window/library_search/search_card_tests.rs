@@ -7,9 +7,9 @@ use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{BridgeError, BridgeStars, BridgeTrackList, BridgeTrackRating};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
-    add_search_picks_to_queue, close_search_alert, dismiss_search, extend_search_picks,
-    focus_search_by_click, open_search_album, open_search_track_menu, pick_search_track,
-    search_typed,
+    add_search_picks_to_queue, answer_dismissed_search, click_back_into_search, close_search_alert,
+    dismiss_search, dismiss_search_from_field, extend_search_picks, focus_search_by_click,
+    open_search_album, open_search_track_menu, pick_search_track, search_typed, WorkBudget,
 };
 use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
@@ -24,6 +24,9 @@ const ROW: &str = "search-album-album-40";
 
 /// A place in the grid that the card does not cover.
 const IN_GRID: Point<Pixels> = point(px(200.), px(420.));
+
+/// A place in the grid's left margin, which has nothing to press.
+const IN_MARGIN: Point<Pixels> = point(px(4.), px(420.));
 
 fn album_found() -> Found {
     Found { albums: vec![album(40)], ..Found::default() }
@@ -84,8 +87,8 @@ async fn wheel_outside_scrolls_the_grid_and_leaves_the_keys(_cx: &mut TestAppCon
     assert!(!draws(&mut app, ROW));
     assert!(at(&mut app, FIRST_ALBUM).y < before, "the grid scrolled");
     let next = "Album 400";
-    type_and_answer(&mut app, "0", next, 2, album_found().results());
-    app.settle().unwrap();
+    app.counted(search_typed(1), |app| type_and_answer(app, "0", next, 2, album_found().results()));
+    assert!(draws(&mut app, ROW), "the answer for the new text shows the card");
     assert_eq!(searches(&app), [QUERY, next], "the field kept the keys");
     app.finish();
 }
@@ -103,6 +106,65 @@ async fn typing_on_keeps_the_results_until_the_new_ones_arrive(_cx: &mut TestApp
     });
     assert!(!draws(&mut app, ROW));
     assert!(draws(&mut app, "search-album-album-39"));
+    app.finish();
+}
+
+/// Has the card show results, types one more letter, has the person dismiss the card with
+/// `dismiss` before core answers the new text, and has core answer. No card shows until the
+/// field takes the keys back, by a click within `back`.
+async fn expect_late_answer_to_wait(dismiss: impl FnOnce(&mut FakeApp), back: WorkBudget) {
+    let mut app = open(|_| {}).await;
+    let field = at(&mut app, "Search");
+    search(&mut app, QUERY, album_found().results());
+    app.counted(search_typed(1), |app| app.window.type_text("0"));
+    dismiss(&mut app);
+    let next = "Album 400";
+    app.counted(answer_dismissed_search(), |app| {
+        pause_typing(app);
+        let found = Found { albums: vec![album(39)], ..Found::default() };
+        app.host.opened_library().search().answer(next, 2, found.results());
+    });
+    assert!(!draws(&mut app, ROW) && !draws(&mut app, "search-album-album-39"));
+    app.counted(back, |app| click(&mut app.window, field));
+    assert!(draws(&mut app, "search-album-album-39"));
+    assert!(!draws(&mut app, ROW));
+    assert_eq!(searches(&app), [QUERY, next], "the card shows with no new read");
+    app.finish();
+}
+
+#[gpui::test]
+async fn an_answer_after_escape_waits_for_the_field(_cx: &mut TestAppContext) {
+    let escape = |app: &mut FakeApp| {
+        app.counted(dismiss_search(), |app| app.window.shortcut("escape"));
+    };
+    expect_late_answer_to_wait(escape, focus_search_by_click()).await;
+}
+
+#[gpui::test]
+async fn an_answer_after_a_press_outside_waits_for_the_field(_cx: &mut TestAppContext) {
+    let press = |app: &mut FakeApp| {
+        app.counted(dismiss_search_from_field(), |app| click(&mut app.window, IN_MARGIN));
+    };
+    expect_late_answer_to_wait(press, click_back_into_search()).await;
+}
+
+#[gpui::test]
+async fn an_answer_updates_the_card_while_a_result_has_the_keys(_cx: &mut TestAppContext) {
+    let mut app = open(|_| {}).await;
+    search(&mut app, QUERY, Found { tracks: vec![track(40, 1)], ..Found::default() }.results());
+    app.counted(search_typed(1), |app| app.window.type_text("0"));
+    let row = middle(&mut app, "search-track-track-40-1-1");
+    app.counted(pick_search_track(), |app| {
+        app.window.visual.simulate_click(row, Modifiers::control())
+    });
+    app.counted(search_typed(0), |app| {
+        pause_typing(app);
+        let next = Found { albums: vec![album(39)], ..Found::default() };
+        app.host.opened_library().search().answer("Album 400", 2, next.results());
+    });
+    assert!(draws(&mut app, "search-album-album-39"));
+    app.window.type_text("x");
+    assert_eq!(field_text(&mut app), "Album 400", "the result had the keys");
     app.finish();
 }
 

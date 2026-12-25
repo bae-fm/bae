@@ -47,6 +47,11 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchCardParts<H> {
     ) -> Self {
         Self { projections, actions, images, field, field_place, root_focus }
     }
+
+    /// The focus that types into the search field.
+    fn field_focus(&self, cx: &App) -> FocusHandle {
+        self.field.read(cx).editor().focus_handle(cx)
+    }
 }
 
 /// The result the person chose, which the window opens.
@@ -108,7 +113,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let field_focus = parts.field.read(cx).editor().focus_handle(cx);
+        let field_focus = parts.field_focus(cx);
         let subscriptions = [
             cx.observe_in(&parts.projections, window, |card, _, window, cx| {
                 card.follow_search(window, cx)
@@ -139,8 +144,8 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         self.menu_titles = titles;
     }
 
-    /// Show the card as the answer for new text arrives, hide it as the answer goes, and say a
-    /// failure.
+    /// Show the results as the answer for new text arrives, in the card that is up or while the
+    /// field has the keys, hide the card as the answer goes, and say a failure.
     fn follow_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let search = self.parts.projections.read(cx).search();
         let failure = search.and_then(|search| search.error()).cloned();
@@ -157,9 +162,14 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         if answered.is_none() {
             self.hide(cx);
         } else if answered != self.answered {
-            // Each query's answer is a list of its own, with its own picks and place.
-            self.shown = None;
-            self.show(cx);
+            // Each query's answer is a list of its own, with its own picks and place. A late
+            // answer leaves a dismissed card hidden until the field takes the keys back. A
+            // card that is still up takes the answer wherever the keys are, as on one of its
+            // results.
+            let was_up = self.shown.take().is_some();
+            if was_up || self.parts.field_focus(cx).is_focused(window) {
+                self.show(cx);
+            }
         } else if let Some(results) = &self.shown {
             results.update(cx, |results, cx| results.follow_answer(cx));
         }
@@ -198,11 +208,8 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> GpuiSearchCard<H> {
         if self.parts.actions.stack().read(cx).is_presenting() {
             return;
         }
-        if outside == Outside::Press {
-            let field = self.parts.field.read(cx).editor().focus_handle(cx);
-            if field.is_focused(window) {
-                window.focus(&self.parts.root_focus, cx);
-            }
+        if outside == Outside::Press && self.parts.field_focus(cx).is_focused(window) {
+            window.focus(&self.parts.root_focus, cx);
         }
         self.hide(cx);
     }
