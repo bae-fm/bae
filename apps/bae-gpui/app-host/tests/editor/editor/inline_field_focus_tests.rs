@@ -26,7 +26,7 @@ impl FittedField {
         ComponentWindow::open(move |window, cx| {
             let root = cx.focus_handle();
             root.focus(window, cx);
-            let field = inline_field(value, true, window, cx);
+            let field = inline_field(value, true, false, window, cx);
             let editor = field.read(cx).field().read(cx).editor().clone();
             editor.update(cx, |editor, _| editor.freeze_caret());
             Self { field, root }
@@ -39,6 +39,7 @@ impl FittedField {
 pub(super) fn inline_field(
     value: &'static str,
     fits_value: bool,
+    large: bool,
     window: &mut Window,
     cx: &mut App,
 ) -> Entity<GpuiInlineField> {
@@ -49,13 +50,8 @@ pub(super) fn inline_field(
             placeholder: "\u{2014}".into(),
             input: InputKind::Text,
         };
-        let options = InlineFieldOptions {
-            editor,
-            large: false,
-            quiet: false,
-            fits_value,
-            empty_mark: false,
-        };
+        let options =
+            InlineFieldOptions { editor, large, quiet: false, fits_value, empty_mark: false };
         let writes = SerialCommands::default();
         let theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
         GpuiInlineField::new(

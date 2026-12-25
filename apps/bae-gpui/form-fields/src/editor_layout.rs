@@ -10,6 +10,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::{
     chip_lines::{self, Placed},
     chips::ChipValue,
+    editor::CARET_WIDTH,
     pin_cells,
     text_buffer::InputKind,
     TextEditor,
@@ -162,14 +163,19 @@ fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) 
         }];
         let mut line =
             text_system.shape_line(display.clone().into(), editor.style.size, &runs, None);
-        if editor.cuts_long_value(window) && line.width() > width {
+        let room = editor.words_room(width, window);
+        // Layout sizes a box in whole device pixels, so a value that gave the box its width
+        // fits it at any scale.
+        let scale = window.scale_factor();
+        let overflows = line.width().as_f32() * scale > (room.as_f32() * scale).round();
+        if editor.cuts_long_value(window) && overflows {
             let (cut, cut_runs) = window
                 .text_system()
                 .line_wrapper(editor.font(), editor.style.size)
                 .truncate_shaped_lines(
                     window.text_system(),
                     display.into(),
-                    width,
+                    room,
                     None,
                     "\u{2026}",
                     &runs,
@@ -254,10 +260,10 @@ impl EditorLayout {
             let head = editor.selection().head;
             let (index, row) = layout.row_at(head);
             let cursor = row.x_for(head);
-            let max_scroll = (row.width() + px(1.) - bounds.size.width).max(px(0.));
+            let max_scroll = (row.width() + CARET_WIDTH - bounds.size.width).max(px(0.));
             let previous = editor.layout.as_ref().map_or(px(0.), |layout| layout.scroll_x);
             layout.scroll_x = previous
-                .clamp((cursor + px(1.) - bounds.size.width).max(px(0.)), cursor.max(px(0.)))
+                .clamp((cursor + CARET_WIDTH - bounds.size.width).max(px(0.)), cursor.max(px(0.)))
                 .min(max_scroll);
 
             let caret_top = pitch * index;
@@ -323,7 +329,7 @@ impl EditorLayout {
         if range.is_empty() {
             let mut origin = self.caret_origin(range.start);
             origin.x = origin.x.clamp(self.viewport.left(), self.viewport.right());
-            return vec![Bounds::new(origin, size(px(1.), self.height))];
+            return vec![Bounds::new(origin, size(CARET_WIDTH, self.height))];
         }
         let (first, _) = self.row_at(range.start);
         let (last, _) = self.row_at(range.end);

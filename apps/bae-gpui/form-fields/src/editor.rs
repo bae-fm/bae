@@ -27,6 +27,9 @@ mod keys;
 use keys::bind_keys;
 pub use keys::{Copy, Cut, Delete, Paste, PastePlainText, Redo, SelectAll, Undo, EDITOR_CONTEXT};
 
+/// The caret's width, the room for which a field that fits its value keeps after its words.
+pub(super) const CARET_WIDTH: Pixels = ThemeSpace::HAIRLINE;
+
 /// Accepted changes and focus actions from a field.
 #[derive(Clone, Copy)]
 pub enum EditorEvent {
@@ -330,6 +333,16 @@ impl TextEditor {
         self.chrome == FieldChrome::Inline && !self.is_focused(window)
     }
 
+    /// The room for a value's words in a text box `width` wide. A field that fits its value
+    /// keeps the caret's room after them, also while it cuts them, as its board does.
+    pub(super) fn words_room(&self, width: Pixels, window: &Window) -> Pixels {
+        match self.fits_value {
+            // Layout rounds that room to whole device pixels.
+            Some(_) => width - window.pixel_snap(CARET_WIDTH),
+            None => width,
+        }
+    }
+
     /// The words that give a field that fits its value its width, the caret's room after them.
     fn width_from_value(&self, empty_width: Pixels, window: &Window) -> gpui::Div {
         let text = self.display_text();
@@ -340,7 +353,7 @@ impl TextEditor {
             .min_w(if text.is_empty() { empty_width - inset } else { px(0.) })
             .overflow_hidden()
             .whitespace_nowrap()
-            .pr(px(1.))
+            .pr(CARET_WIDTH)
             .font(self.font())
             .text_size(self.style.size)
             .line_height(self.text_height())
