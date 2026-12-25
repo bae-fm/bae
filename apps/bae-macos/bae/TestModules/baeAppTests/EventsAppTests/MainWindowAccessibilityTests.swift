@@ -11,8 +11,8 @@ import Testing
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §2.1: a screen reader reads the main window's parts in the order
-/// title bar, section, side pane, playback bar.
+/// Spec, §7.6: VoiceOver reads the main window's parts in the order title bar,
+/// section, side pane, playback bar.
 @MainActor
 @Suite("The main window for a screen reader", .serialized)
 struct MainWindowAccessibilityTests {

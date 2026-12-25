@@ -10,8 +10,8 @@ import Testing
 @testable import baeGridTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §9.6: a file's audio preview takes the keys as it starts, and gives
-/// them back as it ends.
+/// A file's audio preview takes the keys as it starts, and gives them back as
+/// it ends.
 @MainActor
 @Suite("The audio preview's keys", .serialized)
 struct PreviewFocusTests {
