@@ -160,8 +160,13 @@ try {
     if (Test-Path $shortcut) { throw "The uninstaller left the shortcut $shortcut." }
     if ($Mode -eq 'accept' -and !(Test-Path $store)) { throw "Uninstalling deleted the library's database." }
 } catch {
-    # A failed run shows what the app and the server logged.
+    # A failed run shows what the app, Update.exe and the server logged.
     if (Test-Path "$work/app.etl") { Read-AppLog | Write-Host }
+    $updaterLog = "$env:LOCALAPPDATA\velopack\velopack_$edition.log"
+    if (Test-Path $updaterLog) { Get-Content $updaterLog | Write-Host }
+    Get-Process -Name Update, $edition -ErrorAction SilentlyContinue |
+        Format-Table Id, Path, StartTime | Out-String | Write-Host
+    Write-Host "The installed version is $(if (Test-Path "$root/current/sq.version") { Get-InstalledVersion })."
     if (Test-Path "$work/server.log") { Get-Content "$work/server.log" | Write-Host }
     throw
 } finally {
