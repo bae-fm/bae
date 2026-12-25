@@ -59,14 +59,24 @@ fn assert_the_box_fills(window: &mut HarnessWindow, fill: Rgba) {
     assert!(window.paints_fill(themed, fill.into()), "the box is not filled with {fill:?}");
 }
 
-#[gpui::test]
-fn theme_accent_is_the_chosen_accent(cx: &mut TestAppContext) {
-    for accent in [AccentChoice::Mint, AccentChoice::Orchid] {
-        let stored =
-            GpuiAppearance { mode: GpuiAppearanceMode::Light, accent, ..Default::default() };
-        let (_settings, mut window) = themed_box(cx, stored, GpuiTheme::accent);
-        assert_the_box_fills(&mut window, accent.colors().light);
+mod theme_accent_is_the_chosen_accent {
+    use super::{assert_a_window_takes_the_accent, AccentChoice, TestAppContext};
+
+    #[gpui::test]
+    fn orchid(cx: &mut TestAppContext) {
+        assert_a_window_takes_the_accent(cx, AccentChoice::Orchid);
     }
+
+    #[gpui::test]
+    fn mint(cx: &mut TestAppContext) {
+        assert_a_window_takes_the_accent(cx, AccentChoice::Mint);
+    }
+}
+
+fn assert_a_window_takes_the_accent(cx: &mut TestAppContext, accent: AccentChoice) {
+    let stored = GpuiAppearance { mode: GpuiAppearanceMode::Light, accent, ..Default::default() };
+    let (_settings, mut window) = themed_box(cx, stored, GpuiTheme::accent);
+    assert_the_box_fills(&mut window, accent.colors().light);
 }
 
 #[gpui::test]
