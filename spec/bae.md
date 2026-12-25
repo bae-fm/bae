@@ -9814,7 +9814,8 @@ shows, while their current selection permits the action.
 
 **The Storage manager's inspector** shows the release's files and its entries
 in the download, export and upload queues as they stand together. With no
-release selected, or several, it says *Select a release*. For a release with
+release selected, or several, it says *Select a release*. While bae reads a
+changed selection, the inspector keeps the release it shows. For a release with
 no files, it says *No files* in place of the file list. The
 Storage Manager's queue controls apply to the whole queue (§4.2). For an
 upload, the inspector counts files uploading, queued and stored, omits

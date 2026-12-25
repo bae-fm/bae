@@ -200,7 +200,7 @@ enum IdsRead {
 /// Core's answer about the selected releases, or the lack of one.
 enum SelectionAnswer {
     /// Core has not answered for the list's request and the selection. `sole` is the one
-    /// release the list held of these releases before the list's request changed.
+    /// release the last answer named, before the request or the selection changed.
     Unanswered {
         sole: Option<String>,
     },
@@ -252,10 +252,7 @@ impl StorageManagerStore {
     }
 
     pub fn update(&mut self, request: StorageListRequest, cx: &mut Context<Self>) {
-        // The same releases stay selected, so the inspector stays on its release.
-        let sole = self.sole_release().map(str::to_owned);
         self.invalidate_selection();
-        self.answer = SelectionAnswer::Unanswered { sole };
         self.open_queues(cx);
         let queries = (self.reads.list)(request.clone());
         if let Some(list) = &self.list {
@@ -572,9 +569,9 @@ impl StorageManagerStore {
         }
     }
 
-    /// The one selected release the list holds. After a new sort or search it is the last
-    /// answer's until core answers for the new list, while [`Self::held_selection`] has none
-    /// for an action to run over.
+    /// The one selected release the list holds. While core owes the answer about a new
+    /// selection, sort or search, it is the last answer's, and [`Self::held_selection`] has
+    /// none for an action to run over.
     pub fn sole_release(&self) -> Option<&str> {
         match &self.answer {
             SelectionAnswer::Answered(answer) => {
@@ -619,6 +616,8 @@ impl StorageManagerStore {
 
     pub fn suspend(&mut self, cx: &mut Context<Self>) {
         self.invalidate_selection();
+        // No read follows the selection now, so no release is known to be in a list.
+        self.answer = SelectionAnswer::Unanswered { sole: None };
         self.request = None;
         self.selection_query = None;
         drop(self.selection_read.stop());
@@ -669,7 +668,9 @@ impl StorageManagerStore {
     fn invalidate_selection(&mut self) {
         self.ids_read = None;
         self.confirming = None;
-        self.answer = SelectionAnswer::Unanswered { sole: None };
+        // The inspector stays on its release until core answers about what replaces this.
+        let sole = self.sole_release().map(str::to_owned);
+        self.answer = SelectionAnswer::Unanswered { sole };
         self.selection_identity = Rc::new(());
     }
 

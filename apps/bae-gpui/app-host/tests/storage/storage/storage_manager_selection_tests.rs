@@ -56,6 +56,35 @@ async fn clicks_release(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn another_click_takes_the_inspector_to_the_next_release(_cx: &mut TestAppContext) {
+    let mut stage = inspecting().await;
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 3);
+    let at = stage.point_of("Album 02");
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("Click another release with the inspector open")
+        .allow_draws(5, "The press, the release, the selection, the release and its files");
+    stage.window.counted(budget, |input| {
+        WindowStage::press(input, at, Modifiers::none(), 1);
+        input.visual.run_until_parked();
+        // Core owes the answer about the release clicked, and the inspector keeps the other.
+        let painted = input.painted_words();
+        assert!(!painted.iter().any(|words| words == "Select a release"), "{painted:?}");
+        assert!(painted.iter().any(|words| words == "rel-row-1.flac"), "{painted:?}");
+        storage.selection_read().owe(Ok(answered(&[2])));
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        WindowStage::owe_inspector(&storage, id(2));
+    });
+
+    stage.point_of("rel-row-2.flac");
+    let inspected = stage.calls("subscribe_storage_inspector.set_request");
+    assert_eq!(inspected, [r#""rel-row-1""#, r#""rel-row-2""#]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn command_clicks_release(_cx: &mut TestAppContext) {
     let mut stage = inspecting().await;
     click(&mut stage, "Album 02", Modifiers::none(), &[2], 3);
