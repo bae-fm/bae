@@ -397,8 +397,8 @@ impl GpuiStorageInspector {
             .into_any_element(),
             BridgeStorageInspectorTransfer::Upload { release, upload } => {
                 let cancel = self.send(&commands.cancel_release_transition, &release.id);
-                let BridgeUploadStep::WaitingForFile { file_name: missing } = upload.step.clone()
-                else {
+                let waiting = self.inspector.read(cx).waiting_file().map(str::to_owned);
+                let Some(missing) = waiting else {
                     return GpuiTransferSummary {
                         id: "storage-cancel-upload".into(),
                         counts: upload.summary.clone(),

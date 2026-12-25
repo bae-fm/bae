@@ -1,8 +1,10 @@
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory, BridgeStorageInspector,
+};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::inspector_window::{file, inspector, waiting_for, InspectorTest};
+use super::inspector_window::{file, inspector, upload, waiting_for, InspectorTest};
 use crate::{component_window::enabled_within, test_strings::english};
 
 /// Closing a sheet does not stop a write the person started there, and a failure that arrives
@@ -44,6 +46,18 @@ async fn retrying_goes_on_after_the_sheet_closes(_cx: &mut TestAppContext) {
     let expected = refusal.display_error(&english()).expect("a refusal has a line").line;
     let message = test.view.input.alert_message().expect("the failed retry shows an alert");
     assert_eq!(message, format!("Could not retry the upload: {expected}"));
+    test.finish();
+}
+
+#[gpui::test]
+async fn notice_names_the_reads_waiting_file(_cx: &mut TestAppContext) {
+    // The upload's step names no file, so only the read's own field does.
+    let waiting = BridgeStorageInspector {
+        waiting_file: Some("Track.flac".into()),
+        ..inspector(vec![upload(None)], vec![file("track")])
+    };
+    let mut test = InspectorTest::open(waiting).await;
+    assert!(test.view.paints("Track.flac is no longer where you imported it from."));
     test.finish();
 }
 
