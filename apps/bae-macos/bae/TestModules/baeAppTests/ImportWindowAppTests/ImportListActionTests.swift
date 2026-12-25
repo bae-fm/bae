@@ -96,15 +96,7 @@ struct ImportListActionTests {
     )
         async throws
     {
-        let table = try ImportListFixture.table(in: run)
-        let bounds = table.rect(ofRow: 0)
-        let point = table.convert(
-            NSPoint(x: bounds.midX, y: bounds.midY),
-            to: nil
-        )
-        try run.rightClick(
-            at: CGPoint(x: point.x, y: run.window.frame.height - point.y)
-        )
+        try ImportListFixture.rightClick(row: 0, in: run)
         try await run.settled("the row's menu to open") {
             OpenMenu.line(command) != nil
         }

@@ -29,6 +29,16 @@
                 )
                 throws -> [BridgeSelectionActionFailure]
             public let selectionAction = Recorded<SelectionActionAnswer?>(nil)
+            /// The release core answers a combination of the selected rows
+            /// with.
+            public let combination = Recorded<
+                (@Sendable ([Data]) throws -> Data)?
+            >(nil)
+            /// The releases core answers a separation of the selected row
+            /// with.
+            public let separation = Recorded<
+                (@Sendable ([Data]) throws -> [Data])?
+            >(nil)
             private let rowReads =
                 CallLog<(BridgeImportListRequest, FakeImportListView)>()
             private let countReads =
@@ -118,6 +128,27 @@
                         in: try answer(request).rows
                     )
                     .map(UInt64.init)
+                }
+            }
+
+            public override func revealCandidate(
+                request: BridgeImportListRequest,
+                candidateKey: Data
+            ) async throws -> BridgeImportListReveal? {
+                try await line.call(
+                    "importList.revealCandidate",
+                    "\(FakeImportList.recorded(request)), \(candidateKey.base64EncodedString())"
+                ) {
+                    ImportListHandle.position(
+                        of: candidateKey,
+                        in: try answer(request).rows
+                    )
+                    .map {
+                        BridgeImportListReveal(
+                            request: request,
+                            position: UInt64($0)
+                        )
+                    }
                 }
             }
 
@@ -241,6 +272,40 @@
                         anchor,
                         top,
                         upward
+                    )
+                }
+            }
+
+            public override func combineSelection(
+                request: BridgeImportListRequest,
+                selected: [Data]
+            ) async throws -> Data {
+                let paths = selected.map { $0.base64EncodedString() }
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(paths)"
+                return try await line.write(
+                    "importList.combineSelection",
+                    arguments
+                ) {
+                    try set(combination, for: "combining the selection")(
+                        selected
+                    )
+                }
+            }
+
+            public override func separateSelection(
+                request: BridgeImportListRequest,
+                selected: [Data]
+            ) async throws -> [Data] {
+                let paths = selected.map { $0.base64EncodedString() }
+                let arguments =
+                    "\(FakeImportList.recorded(request)), \(paths)"
+                return try await line.write(
+                    "importList.separateSelection",
+                    arguments
+                ) {
+                    try set(separation, for: "separating the selection")(
+                        selected
                     )
                 }
             }

@@ -175,28 +175,33 @@ enum ImportPaneFixture {
         )
     }
 
-    /// The Found tab with the folder's `row` alone.
+    /// The list's answer with `rows`, each of which waits in the Found tab.
+    public static func answer(rows: [BridgeImportListItem])
+        -> FakeImportList.Answer
+    {
+        .init(
+            rows: rows,
+            count: .init(
+                rows: UInt64(rows.count),
+                narrowed: nil,
+                tabs: .init(
+                    pending: UInt32(rows.count),
+                    done: 0,
+                    skipped: 0
+                )
+            )
+        )
+    }
+
     /// A library with a watched folder whose import list has `rows`.
     public static func fixture(rows: [BridgeImportListItem])
         -> FakeImportList.Fixture
     {
-        FakeImportList.Fixture(
+        let answer = answer(rows: rows)
+        return FakeImportList.Fixture(
             summary: .init(hasWatchedFolders: true, hasGroups: false),
             entries: [],
-            list: { _ in
-                .init(
-                    rows: rows,
-                    count: .init(
-                        rows: UInt64(rows.count),
-                        narrowed: nil,
-                        tabs: .init(
-                            pending: UInt32(rows.count),
-                            done: 0,
-                            skipped: 0
-                        )
-                    )
-                )
-            },
+            list: { _ in answer },
             change: { _, _, _ in .init(opening: .top, left: []) }
         )
     }

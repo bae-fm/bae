@@ -4294,9 +4294,12 @@ core after them, and core failing one on a folder counts for that folder as a
 refused change does. The pane's
 *Import* and a selection's wait until core has answered each change to what
 they commit, a change to the cover included and those the person makes while
-*Import* waits, and start nothing when core refuses one, saying why. A
-selection's *Import* imports the rows selected when the person pressed it. A
-pick that a newer pick replaced stops neither a command nor an import.
+*Import* waits, and start nothing when core refuses one, saying why. A command
+over a selection, *Import*, combining and keeping as separate releases
+included, acts on the rows selected when the person pressed it. When core has
+refused a change to one of those folders while the command waited, the command
+selects that folder alone, whose pane says why. A pick that a newer pick
+replaced stops neither a command nor an import.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

@@ -270,7 +270,7 @@ struct ImportSelectionReplacementTests {
             })
         )
         selection.select(Set(Self.parts))
-        let key = try await selection.combine()
+        let key = try await selection.combine(Set(Self.parts))
         #expect(key == Self.combined)
         #expect(sent.all.map(Set.init) == [Set(Self.parts)])
         #expect(selection.keys == [Self.combined])
@@ -282,7 +282,7 @@ struct ImportSelectionReplacementTests {
             operations: .stub(separate: { _, _ in Self.parts })
         )
         selection.select([Self.combined])
-        try await selection.separate()
+        try await selection.separate([Self.combined])
         #expect(selection.keys == Set(Self.parts))
     }
 }

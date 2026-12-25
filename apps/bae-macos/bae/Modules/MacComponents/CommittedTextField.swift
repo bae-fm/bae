@@ -55,6 +55,22 @@ public final class EditingCommitCommands {
         return Task { await request.perform() }
     }
 
+    /// Waits for `write`, what `sendActiveEdits` returned, and answers
+    /// `stored` when no field had a write to wait for. A field may have sent
+    /// its write before the calling command, as when it lost the focus: that
+    /// write counts for itself, so the caller does not count while it waits.
+    public static func answer(
+        of write: Task<CommitAnswer, Never>?
+    ) async -> CommitAnswer {
+        guard let write else { return .stored }
+        #if DEBUG
+            let waiting = UnansweredCommand.current
+            waiting?.changeWaits(by: 1)
+            defer { waiting?.changeWaits(by: -1) }
+        #endif
+        return await write.value
+    }
+
     private func request() -> EditingCommitRequest {
         let request = EditingCommitRequest()
         requests.send(request)

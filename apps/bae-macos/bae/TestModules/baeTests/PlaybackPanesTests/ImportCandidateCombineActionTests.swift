@@ -25,6 +25,7 @@ struct ImportCandidateCombineActionTests {
                     return Data("grouping-new".utf8)
                 })
             ),
+            keys: [Data("/music/Box/1".utf8), Data("/music/Box/2".utf8)],
             uiStore: uiStore
         )
         .run()
@@ -47,6 +48,7 @@ struct ImportCandidateCombineActionTests {
                     Data("grouping-new".utf8)
                 })
             ),
+            keys: [Data("/music/Box/1".utf8), Data("/music/Box/2".utf8)],
             uiStore: uiStore
         )
         .run()
@@ -63,6 +65,7 @@ struct ImportCandidateCombineActionTests {
             selection: ImportSelection.onList(
                 operations: .stub(combine: { _, _ in throw CombineRefused() })
             ),
+            keys: [Data("/music/Box/1".utf8), Data("/music/Box/2".utf8)],
             uiStore: uiStore
         )
         .run()

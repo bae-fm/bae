@@ -6,6 +6,9 @@ import MacComponents
 import MacServices
 import ReleaseEditing
 import SwiftUI
+import os.log
+
+private let importWindowLogger = Logger.bae("ImportWindow")
 
 public struct MacImportWindow: View {
     @CountsBody(MacImportWindow.self)
@@ -81,15 +84,16 @@ public struct MacImportWindow: View {
     /// Store the field with the focus and end its editing, before a command
     /// over the folders of `candidateKeys`. Returns once the draft writes of
     /// those folders asked for before it have ended, so that what the caller
-    /// asks core next comes after them, and answers `notStored` when core
-    /// refused one of them.
+    /// asks core next comes after them. Answers `notStored` when core refused
+    /// the field's text or one of those writes.
     func commitAndEndEditing(
         over candidateKeys: Set<Data>
     ) async -> CommitAnswer {
         let writes = importer.draftWrites
         let unanswered = importer.unanswered
-        let failedBefore = writes.failures(of: candidateKeys)
-        editingCommands.sendActiveEdits()
+        let refused = { writes.failures(of: [$0]) }
+        let before = refusals(of: candidateKeys, by: refused)
+        let field = editingCommands.sendActiveEdits()
         endEditing()
         // In a task of its own, which runs after those of the fields' writes,
         // made above, so that their turns are taken.
@@ -97,35 +101,70 @@ public struct MacImportWindow: View {
             await writes.ended(of: candidateKeys, counting: unanswered)
         }
         .value
-        return writes.failures(of: candidateKeys) == failedBefore
-            ? .stored : .notStored
+        let text = await EditingCommitCommands.answer(of: field)
+        let folderRefused = showRefusedFolder(since: before, by: refused)
+        return text == .stored && !folderRefused ? .stored : .notStored
     }
 
     /// Store the field with the focus and end its editing, then run `change`,
     /// one call that writes the drafts of `candidateKeys` and answers with
-    /// those core failed on. It takes its place among each folder's draft
-    /// writes: it runs after those asked for before this call, and not at all
-    /// when core refused one of them, and those asked for while it runs, an
-    /// import's wait included, come after it.
+    /// those core failed on. `command` is the record of `change` made at the
+    /// press. `change` takes its place among each folder's draft writes: it
+    /// runs after those asked for before this call, and not at all when core
+    /// refused one of them or the field's text, and those asked for while it
+    /// runs, an import's wait included, come after it.
     func changeDrafts(
         of candidateKeys: Set<Data>,
+        as command: KeyedSerialCommands<Data>.ExpectedCommand?,
         with change: @escaping @MainActor () async -> Set<Data>
     ) async {
         let writes = importer.draftWrites
-        let failedBefore = writes.failures(of: candidateKeys)
-        editingCommands.sendActiveEdits()
+        let refused = { writes.failures(of: [$0]) }
+        let before = refusals(of: candidateKeys, by: refused)
+        let field = editingCommands.sendActiveEdits()
         endEditing()
         // A task made now runs after those of the fields' writes, made above,
         // so that the turns taken next come after theirs.
         await Task {}.value
         await writes.perform(
             over: candidateKeys,
+            as: command,
             counting: importer.unanswered
         ) {
-            guard writes.failures(of: candidateKeys) == failedBefore
-            else { return [] }
+            let text = await EditingCommitCommands.answer(of: field)
+            let folderRefused = showRefusedFolder(since: before, by: refused)
+            guard text == .stored, !folderRefused else { return [] }
             return await change()
         }
+    }
+
+    /// How many changes `refused` counts of each folder of `candidateKeys`.
+    private func refusals(
+        of candidateKeys: Set<Data>,
+        by refused: (Data) -> Int
+    ) -> [Data: Int] {
+        Dictionary(
+            uniqueKeysWithValues: candidateKeys.map { ($0, refused($0)) }
+        )
+    }
+
+    /// Select the first folder of `before` of which `refused` counts more
+    /// changes than it did then, whose pane says why core refused one, and
+    /// answer whether there is one. A selection's pane states no folder's
+    /// failure.
+    private func showRefusedFolder(
+        since before: [Data: Int],
+        by refused: (Data) -> Int
+    ) -> Bool {
+        guard
+            let key = Set(before.keys).inByteOrder
+                .first(where: { refused($0) != before[$0] })
+        else { return false }
+        importWindowLogger.warning(
+            "core refused a change to \(bridgeCandidateKeyText(candidateKey: key)), so the command does nothing"
+        )
+        listSlot.selectOnly(key)
+        return true
     }
 
     /// Store the field with the focus and end its editing, before a folder's
@@ -138,7 +177,7 @@ public struct MacImportWindow: View {
         let field = editingCommands.sendActiveEdits()
         endEditing()
         await Task { await writes.ended(counting: unanswered) }.value
-        return await field?.value ?? .stored
+        return await EditingCommitCommands.answer(of: field)
     }
 
     /// Store the field with the focus and end its editing. The answer comes
@@ -171,24 +210,28 @@ public struct MacImportWindow: View {
     /// of `candidateKeys`. Returns once core has answered each change to what
     /// the import commits: those asked for before this call, and those the
     /// person makes while it waits, the text they type meanwhile in a field
-    /// included. Answers `notStored` when core refused one of them, or when
-    /// the calling task is cancelled.
+    /// included. Answers `notStored` when core refused one of them or a
+    /// field's text, or when the calling task is cancelled.
     ///
     /// Call it from a task, as `commitAndEndEditing(of:)`.
     func commitAndEndEditing(
         toImport candidateKeys: Set<Data>
     ) async -> CommitAnswer {
-        let refusedBefore = importer.refusedChanges(to: candidateKeys)
-        editingCommands.sendActiveEdits()
+        let importer = importer
+        let refused = { importer.refusedChanges(to: [$0]) }
+        let before = refusals(of: candidateKeys, by: refused)
+        var field = editingCommands.sendActiveEdits()
         endEditing()
         repeat {
+            let text = await EditingCommitCommands.answer(of: field)
             await importer.changesAnswered(for: candidateKeys)
-            guard !Task.isCancelled,
-                importer.refusedChanges(to: candidateKeys) == refusedBefore
-            else { return .notStored }
+            guard !Task.isCancelled else { return .notStored }
+            let folderRefused = showRefusedFolder(since: before, by: refused)
+            guard text == .stored, !folderRefused else { return .notStored }
             // A field the person went to meanwhile may have text core has
             // not got.
-        } while editingCommands.sendActiveEdits() != nil
+            field = editingCommands.sendActiveEdits()
+        } while field != nil
         return .stored
     }
 

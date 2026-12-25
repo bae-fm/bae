@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import BaeKitStore
 import MacComponents
 import MacServices
@@ -26,6 +27,20 @@ extension MacImportWindow {
         }
         // One run over the selection at a time; the pane shows it running.
         guard !importSelection.isRunning else { return }
+        // A command that writes drafts takes its turns among the folders'
+        // writes after other work, so it is recorded at the press, for an
+        // import pressed meanwhile to wait for it.
+        let draftCommand: KeyedSerialCommands<Data>.ExpectedCommand? =
+            switch offer.action {
+            case .resetToFileMetadata, .clearMetadata:
+                importer.draftWrites.expect(
+                    over: offer.rowKey.map { [$0] } ?? importSelection.keys
+                )
+            case .import, .identify, .cancelIdentification, .cancelImport,
+                .retryIdentification, .combine, .separate, .skip, .restore,
+                .revealFolder:
+                nil
+            }
         let taskKey = ImportTaskKey.selectionAction
         candidateMutationTasks[taskKey]?.cancel()
         candidateMutationTasks[taskKey] = UnansweredCommand.task(
@@ -40,6 +55,7 @@ extension MacImportWindow {
                 else { return }
                 await ImportCandidateCombineAction(
                     selection: importSelection,
+                    keys: selected,
                     uiStore: uiStore
                 )
                 .run()
@@ -55,8 +71,15 @@ extension MacImportWindow {
                 }
             case .resetToFileMetadata, .clearMetadata:
                 // These write the draft of each folder.
-                importSelection.start(offer.action, uiStore: uiStore) {
-                    await changeDrafts(of: $0, with: $1)
+                let started = importSelection.start(
+                    offer.action,
+                    uiStore: uiStore
+                ) {
+                    await changeDrafts(of: $0, as: draftCommand, with: $1)
+                }
+                // Another run started first, so this one takes no turn.
+                if started == nil, let draftCommand {
+                    importer.draftWrites.withdraw(draftCommand)
                 }
             case .identify, .cancelIdentification, .cancelImport,
                 .retryIdentification, .separate, .skip, .restore:

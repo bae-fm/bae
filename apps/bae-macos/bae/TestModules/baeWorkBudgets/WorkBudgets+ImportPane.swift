@@ -121,6 +121,21 @@ enum ImportPaneInteraction: Hashable {
     /// Core's answer to a list's command, after which the title typed during
     /// it is stored.
     case writeTitleAfterListAction
+    /// A selection's *Import*, from core's refusal of an *Unlink* it waited
+    /// for, after which the list selects that folder.
+    case refuseSelectionImportOverPendingUnlink
+    /// Core's refusal of the focused field's text, which a command of another
+    /// folder's row waited for.
+    case refuseListCommandOverTypedTitle
+    /// *Combine as one release* over a selection, from core's answer to a
+    /// write it waited for until core is asked to combine.
+    case combineAfterPendingUnlink
+    /// *Keep as separate releases*, from core's answer to a write it waited
+    /// for until core is asked to separate.
+    case separateAfterPendingUnlink
+    /// Core's answer to *Skip* on another folder's row, while core holds a
+    /// write of this one.
+    case skipOverOtherFoldersWrite
 }
 
 extension WorkBudgets {
@@ -134,6 +149,7 @@ extension WorkBudgets {
         startImportTurns,
         removeTwoAlbumArtistsTurns,
         pickTrackArtistWhileTitleStoredTurns,
+        refuseSelectionImportOverPendingUnlinkTurns,
     ]
 
     static let importPaneExceptions: [[Exception]] = [
@@ -160,10 +176,28 @@ extension WorkBudgets {
         addLabelsOverAnotherRemovalExceptions,
         removeTwoAlbumArtistsExceptions,
         pickTrackArtistWhileTitleStoredExceptions,
+        refuseSelectionImportOverPendingUnlinkExceptions,
     ]
 }
 
 extension WorkBudgets {
+    static let refuseSelectionImportOverPendingUnlinkTurns = TurnException(
+        interaction: .importPane(.refuseSelectionImportOverPendingUnlink),
+        turns: 3,
+        reason:
+            "The refused folder is selected, and the pane lays out again as that folder's reads answer."
+    )
+
+    static let refuseSelectionImportOverPendingUnlinkExceptions = exceptions(
+        of: .importPane(.refuseSelectionImportOverPendingUnlink),
+        [
+            (
+                "The list's split gives its pane the selection's pane, then the refused folder's.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
     static let identifyImportFolderTurns = TurnException(
         interaction: .importPane(.identifyAutomatically),
         turns: 3,

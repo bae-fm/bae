@@ -116,12 +116,44 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "Import waits for a list's command confirmed just before the press",
+        arguments: ListAction.allCases
+    )
+    func anImportPressedAsAListActionIsConfirmedWaits(
+        _ command: ListAction
+    ) async throws {
+        var start: AccessibilityTree.Node?
+        try await Self.withListAction(
+            command,
+            refusing: false,
+            atConfirm: { run in
+                // The press reaches the app in the turn that confirms the
+                // command, before the command reaches core.
+                try HostedInput.press(try #require(start), in: run.window)
+            },
+            beforeCommand: { run in start = try run.control("Import") }
+        ) { run in
+            #expect(run.calls("import.startImport").isEmpty)
+            #expect(run.app.line.handOnHeld(call: Self.listActionCall))
+            try await run.settled("the import to be asked for") {
+                run.calls("import.startImport").count == 1
+            }
+            try await run.settled()
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
+        }
+    }
+
     /// Runs `command` from the menu of the folder's row and confirms it, then
     /// runs `body` with core's answer to it held. When `refusing`, core
-    /// answers that the command failed on the folder.
+    /// answers that the command failed on the folder. `beforeCommand` runs
+    /// before the row's menu opens, and `atConfirm` in the turn of the press
+    /// that confirms the command.
     private static func withListAction(
         _ command: ListAction,
         refusing: Bool,
+        atConfirm: (HarnessWindow) throws -> Void = { _ in },
+        beforeCommand: (HarnessWindow) throws -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await openInMainWindow { fake in
@@ -140,18 +172,8 @@ extension ImportPaneLookupTests {
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: listActionCall)
-                let table = try ImportListFixture.table(in: run)
-                let row = table.rect(ofRow: 0)
-                let point = table.convert(
-                    NSPoint(x: row.midX, y: row.midY),
-                    to: nil
-                )
-                try run.rightClick(
-                    at: CGPoint(
-                        x: point.x,
-                        y: run.window.frame.height - point.y
-                    )
-                )
+                try beforeCommand(run)
+                try ImportListFixture.rightClick(row: 0, in: run)
                 try await OpenMenu.choose(command.action.rowLabel)
                 let alert = try await run.openSheet()
                 HostedInput.press(
@@ -160,6 +182,7 @@ extension ImportPaneLookupTests {
                         of: alert
                     )
                 )
+                try atConfirm(run)
                 try await run.settled("the command to be sent") {
                     run.window.attachedSheet == nil
                         && run.calls(listActionCall).count == 1
@@ -174,12 +197,12 @@ extension ImportPaneLookupTests {
         _ action: BridgeCandidateAction,
         in fake: FakeImport
     ) {
-        var item = ImportListFixture.item(ImportPaneFixture.title)
-        if case .candidate(let stableKey, var row, let group) = item {
-            row.live.offers = [.fixture(action, count: 1, enabled: true)]
-            item = .candidate(stableKey: stableKey, row: row, group: group)
-        }
-        let rows = [item]
+        let rows = [
+            ImportListFixture.item(
+                ImportPaneFixture.title,
+                offers: [.fixture(action, count: 1, enabled: true)]
+            )
+        ]
         fake.list.fixture.change {
             $0 = ImportPaneFixture.fixture(rows: rows)
         }

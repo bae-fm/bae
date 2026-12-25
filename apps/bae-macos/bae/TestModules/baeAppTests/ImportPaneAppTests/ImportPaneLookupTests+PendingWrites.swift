@@ -74,7 +74,7 @@ extension ImportPaneLookupTests {
 
         /// The folder as the pane opens it for the write.
         @MainActor
-        fileprivate var candidate: FakeImportCandidates.Candidate {
+        var candidate: FakeImportCandidates.Candidate {
             var candidate = ImportPaneLookupTests.candidateWithAnUnboundSheet
             // A folder that waits on the person offers to keep its draft.
             if self == .keptOwnDraft {
@@ -84,7 +84,7 @@ extension ImportPaneLookupTests {
         }
 
         @MainActor
-        fileprivate func press(in run: HarnessWindow) async throws {
+        func press(in run: HarnessWindow) async throws {
             switch self {
             case .sheetPlace:
                 try await run.choose(
@@ -326,73 +326,6 @@ extension ImportPaneLookupTests {
                 try await Self.dismissAlert(in: run)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-        }
-    }
-
-    @Test(
-        "A selection's Import waits for a change made while it waits, over the rows selected at the press"
-    )
-    func aSelectionImportWaitsForALaterChange() async throws {
-        let first = PendingWrite.sheetPlace
-        let later = PendingWrite.sheetAudio
-        let action = "importList.runSelectionAction"
-        let keys = [ImportPaneFixture.key, Self.secondKey]
-        try await Self.openInMainWindow(candidate: first.candidate) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
-            Self.addSecondFolder(to: fake)
-            fake.list.allKeys.change { $0 = { _ in keys } }
-            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
-        } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(call: first.call)
-                run.app.line.hold(call: later.call)
-                try await first.press(in: run)
-                try await run.settled("the sheet's place to be sent") {
-                    run.calls(first.call).count == 1
-                }
-                let table = try ImportListFixture.table(in: run)
-                try #require(HostedInput.focus(table, in: run.window))
-                try run.key(.a, modifiers: .command)
-                try await run.settled("the two rows to be selected") {
-                    table.selectedRowIndexes == [0, 1]
-                }
-                try HostedInput.click(
-                    try run.control("Import 2"),
-                    in: run.window
-                )
-                try await run.settled()
-                // Back to the first folder's pane, where the person makes
-                // another change while the selection's Import waits.
-                try HostedInput.click(
-                    row: 1,
-                    in: table,
-                    modifiers: .command
-                )
-                try await run.settled("the first folder's pane to show") {
-                    (try? run.control("Audio file", as: .popUpButton)) != nil
-                }
-                try await later.press(in: run)
-                try await run.settled()
-                #expect(run.app.line.handOnHeld(call: first.call))
-                try await run.settled("the later change to be sent") {
-                    run.calls(later.call).count == 1
-                }
-                #expect(run.calls(action).isEmpty)
-                let over = try await run.overBudget(
-                    .importPane(.importSelectionAfterLaterChange),
-                    settling: "the selection's import to be asked for",
-                    until: { run.calls(action).count == 1 }
-                ) {
-                    #expect(run.app.line.handOnHeld(call: later.call))
-                }
-                let chosen = keys.map { $0.base64EncodedString() }
-                #expect(
-                    run.calls(action).first?.hasSuffix(", import, \(chosen)")
-                        == true,
-                    "\(run.calls(action))"
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
         }
     }
 
@@ -656,88 +589,6 @@ extension ImportPaneLookupTests {
         }
     }
 
-    @Test("Import does not wait for another folder's write, nor its refusal")
-    func anImportIgnoresAnotherFoldersWrite() async throws {
-        try await Self.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
-        ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
-            fake.candidates.paneOutcome.change { $0 = .failed }
-            Self.addSecondFolder(to: fake)
-        } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(call: PendingWrite.unlink.call)
-                try await PendingWrite.unlink.press(in: run)
-                try await run.settled("the write to be sent") {
-                    run.calls(PendingWrite.unlink.call).count == 1
-                }
-                try HostedInput.click(
-                    row: 1,
-                    in: try ImportListFixture.table(in: run)
-                )
-                try await run.settled("the other folder's pane to show") {
-                    run.calls("importCandidateLeftOut.setId").last
-                        == Self.secondKey.base64EncodedString()
-                }
-                let start = try run.control("Import")
-                let over = try await run.overBudget(
-                    .importPane(.startImport),
-                    settling: "the import to be asked for",
-                    until: { run.calls("import.startImport").count == 1 }
-                ) {
-                    try HostedInput.click(start, in: run.window)
-                }
-                #expect(
-                    run.app.line.handOnHeld(call: PendingWrite.unlink.call)
-                )
-                try await run.settled()
-                #expect(
-                    try run.lists(ImportPaneFixture.importStep.localizedText)
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-            }
-        }
-    }
-
-    @Test("Skip on one folder does not wait for another folder's write")
-    func aRowActionIgnoresAnotherFoldersWrite() async throws {
-        let unlink = PendingWrite.unlink.call
-        let skip = "importList.runSelectionAction"
-        try await Self.openInMainWindow(
-            candidate: Self.candidateWithAnUnboundSheet
-        ) { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
-            fake.candidates.paneOutcome.change { $0 = .failed }
-            Self.addSecondFolder(to: fake)
-            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
-        } _: { run in
-            try await run.withKeyFocus {
-                run.app.line.hold(call: unlink)
-                try await PendingWrite.unlink.press(in: run)
-                try await run.settled("the write to be sent") {
-                    run.calls(unlink).count == 1
-                }
-                let table = try ImportListFixture.table(in: run)
-                let row = table.rect(ofRow: 1)
-                let point = table.convert(
-                    NSPoint(x: row.midX, y: row.midY),
-                    to: nil
-                )
-                try run.rightClick(
-                    at: CGPoint(
-                        x: point.x,
-                        y: run.window.frame.height - point.y
-                    )
-                )
-                try await OpenMenu.choose("Skip")
-                try await run.settled("the other folder to be skipped") {
-                    run.calls(skip).count == 1
-                }
-                #expect(run.app.line.handOnHeld(call: unlink))
-            }
-        }
-    }
-
     @Test("A title typed after Clear metadata is confirmed is written after it")
     func aTitleTypedAfterACommandIsWrittenAfterIt() async throws {
         try await Self.withPendingWrite(.sheetPlace) { run in
@@ -826,56 +677,6 @@ extension ImportPaneLookupTests {
         }
     }
 
-    private nonisolated static let secondTitle = "Release 02"
-    private nonisolated static let secondKey = ImportListFixture.key(
-        for: secondTitle
-    )
-
-    /// Lists a second folder under the fixture's, each row of which selects its
-    /// own folder.
-    private static func addSecondFolder(to fake: FakeImport) {
-        var second = ImportListFixture.item(secondTitle)
-        if case .candidate(let stableKey, var row, let group) = second {
-            row.live.offers = [.fixture(.skip, count: 1, enabled: true)]
-            second = .candidate(stableKey: stableKey, row: row, group: group)
-        }
-        let rows = [ImportListFixture.item(ImportPaneFixture.title), second]
-        fake.list.fixture.change {
-            $0 = ImportPaneFixture.fixture(rows: rows)
-        }
-        fake.list.selectionSummary.change {
-            $0 = { keys in
-                guard keys.count > 1 else {
-                    return .init(
-                        count: 1,
-                        single: .candidate(key: keys[0]),
-                        offers: []
-                    )
-                }
-                return .init(
-                    count: UInt64(keys.count),
-                    single: nil,
-                    offers: [
-                        .fixture(
-                            .import,
-                            count: UInt64(keys.count),
-                            enabled: true
-                        )
-                    ]
-                )
-            }
-        }
-        fake.candidates.candidates.change {
-            $0[secondKey] = .init(
-                MappingFixtures.reads(
-                    mapping: nil,
-                    candidateKey: secondKey,
-                    folderName: secondTitle
-                )
-            )
-        }
-    }
-
     /// The pane's writes of the folder, in the order core was sent them.
     private static func writesSent(in run: HarnessWindow) -> [String] {
         let writes = [
@@ -906,9 +707,7 @@ extension ImportPaneLookupTests {
     }
 
     /// The fixture's folder with a CUE sheet that no audio is bound to.
-    fileprivate static var candidateWithAnUnboundSheet:
-        FakeImportCandidates.Candidate
-    {
+    static var candidateWithAnUnboundSheet: FakeImportCandidates.Candidate {
         .init(
             MappingFixtures.reads(
                 mapping: MappingFixtures.unboundSheetTable,

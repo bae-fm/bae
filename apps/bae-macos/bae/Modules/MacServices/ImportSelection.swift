@@ -328,24 +328,25 @@ public final class ImportSelection {
         try await operations.sourceFolders(try shownRequest(), keys.inByteOrder)
     }
 
-    /// Read every selected folder the list shows as one release, and select
-    /// it.
-    func combine() async throws -> Data {
+    /// Read every folder of `chosen` the list shows as one release, and
+    /// select it. `chosen` is what was selected when the person asked, who
+    /// may select other rows before core is asked.
+    func combine(_ chosen: Set<Data>) async throws -> Data {
         let key = try await operations.combine(
             try shownRequest(),
-            keys.inByteOrder
+            chosen.inByteOrder
         )
         select([key])
         return key
     }
 
-    /// Read the one selected release as the releases it is made of, and
-    /// select them.
+    /// Read the one release of `chosen` as the releases it is made of, and
+    /// select them. `chosen` is what was selected when the person asked.
     @discardableResult
-    public func separate() async throws -> [Data] {
+    public func separate(_ chosen: Set<Data>) async throws -> [Data] {
         let separated = try await operations.separate(
             try shownRequest(),
-            keys.inByteOrder
+            chosen.inByteOrder
         )
         select(Set(separated))
         return separated
@@ -505,7 +506,7 @@ enum ImportSelectionError: Error {
 extension Set<Data> {
     /// The keys in the order of their bytes, so core always gets the same
     /// keys in one order.
-    var inByteOrder: [Data] {
+    public var inByteOrder: [Data] {
         sorted { $0.lexicographicallyPrecedes($1) }
     }
 }

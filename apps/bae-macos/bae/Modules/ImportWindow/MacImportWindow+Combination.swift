@@ -46,18 +46,18 @@ extension MacImportWindow {
     /// "Keep as separate releases". ImportSelection selects the releases it
     /// returns.
     func separateSelectedCandidate() {
+        let selected = importSelection.keys
         let taskKey = ImportTaskKey.separateSelection
         candidateMutationTasks[taskKey]?.cancel()
         candidateMutationTasks[taskKey] = UnansweredCommand.task(
             counting: importer.unanswered
         ) {
             defer { candidateMutationTasks[taskKey] = nil }
-            let selected = importSelection.keys
             guard await commitAndEndEditing(over: selected) == .stored else {
                 return
             }
             do {
-                try await importSelection.separate()
+                try await importSelection.separate(selected)
             }
             catch is CancellationError {}
             catch {

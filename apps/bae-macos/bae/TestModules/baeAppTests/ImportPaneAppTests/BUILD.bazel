@@ -12,6 +12,7 @@ bae_swift_test_library(
         "ImportPaneLookupTests+ListActions.swift",
         "ImportPaneLookupTests+PendingAnswers.swift",
         "ImportPaneLookupTests+PendingWrites.swift",
+        "ImportPaneLookupTests+SeveralFolders.swift",
         "ImportPaneLookupTests+StoredField.swift",
     ],
     module_name = "ImportPaneAppTests",
