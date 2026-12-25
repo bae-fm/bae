@@ -9,8 +9,11 @@ use gpui::{
     TestAppContext,
 };
 
-use super::{apart, presses, Fixture, Stage, PIXELS};
-use crate::{component_window::dark_theme, lightbox_pick_list::picture};
+use super::{presses, Fixture, Stage, PIXELS};
+use crate::{
+    component_window::{apart, dark_theme},
+    lightbox_pick_list::picture,
+};
 
 /// Two lines of text across the middle of a raster: "SIDE ONE" a quarter down it and "SIDE TWO"
 /// half down it, each character a tenth of its width.
