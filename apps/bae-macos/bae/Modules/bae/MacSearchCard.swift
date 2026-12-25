@@ -21,16 +21,17 @@ struct MacSearchCard: View {
     let onSelectComposer: (String) -> Void
     let onSelectWork: (String) -> Void
 
-    /// The result list's measured height, which the card shows from.
+    /// Whether the result list has a measured height. The card's body only
+    /// hands the binding on, so the measure draws no row again.
     @State
-    private var contentHeight: CGFloat = 0
+    private var measured = false
 
     var body: some View {
         Group {
             if results.found {
                 ContentSizedScrollView(
                     maxHeight: 455,
-                    onMeasure: { contentHeight = $0 }
+                    onMeasure: { _ in measured = true }
                 ) {
                     resultsList(results)
                 }
@@ -46,8 +47,9 @@ struct MacSearchCard: View {
             RoundedRectangle(cornerRadius: ThemeRadius.card)
                 .strokeBorder(Theme.hairline, lineWidth: 1)
         }
-        // Hidden until the list is measured, so it never shows as a sliver.
-        .opacity(!results.found || contentHeight > 0 ? 1 : 0)
+        .modifier(
+            HiddenUntilMeasured(found: results.found, measured: $measured)
+        )
         .clearsPicksWhenShown()
         .countsLayout(countsBody)
     }
@@ -151,6 +153,18 @@ struct MacSearchCard: View {
         else {
             album.artistLine.text
         }
+    }
+}
+
+/// Hides a card with results until their list is measured, so it never shows
+/// as a sliver.
+private struct HiddenUntilMeasured: ViewModifier {
+    let found: Bool
+    @Binding
+    var measured: Bool
+
+    func body(content: Content) -> some View {
+        content.opacity(!found || measured ? 1 : 0)
     }
 }
 

@@ -1,6 +1,16 @@
 import BaeKitViews
 
 extension WorkBudgets {
+    /// The second draw of the results card's list, at the height it measured.
+    static let searchListMeasured:
+        [(reason: String, views: [String: [ViewWork: Int]])] = [
+            (
+                "the result list draws again at the height it measured",
+                [
+                    "ContentSizedScrollView": [.body: 2]
+                ]
+            )
+        ]
     static let typeSearchExceptions = exceptions(
         of: .typeSearch,
         [
@@ -9,17 +19,8 @@ extension WorkBudgets {
                 [
                     "MacTitleBar": [.body: 2]
                 ]
-            ),
-            (
-                "the card draws its rows and headings while it measures and shows the results",
-                [
-                    "ContentSizedScrollView": [.body: 3],
-                    "MacLibraryRowButton": [.body: 3],
-                    "MacSearchCard": [.body: 3],
-                    "SearchTrackRow": [.body: 3],
-                ]
-            ),
-        ]
+            )
+        ] + searchListMeasured
     )
     static let typeFailingSearchExceptions = exceptions(
         of: .typeFailingSearch,
@@ -34,16 +35,7 @@ extension WorkBudgets {
     )
     static let answerSearchAfterPickExceptions = exceptions(
         of: .answerSearchAfterPick,
-        [
-            (
-                "the card draws its rows while it measures and shows the new results",
-                [
-                    "ContentSizedScrollView": [.body: 2],
-                    "MacLibraryRowButton": [.body: 2],
-                    "MacSearchCard": [.body: 2],
-                ]
-            )
-        ]
+        searchListMeasured
     )
     static let replaceSearchWithSpaceExceptions = exceptions(
         of: .replaceSearchWithSpace,

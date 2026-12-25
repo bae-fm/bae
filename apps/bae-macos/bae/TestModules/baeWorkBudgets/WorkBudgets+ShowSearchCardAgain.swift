@@ -1,18 +1,6 @@
 import BaeKitViews
 
 extension WorkBudgets {
-    /// The draws of a hidden results card as it shows again with new rows.
-    private static let searchCardShownAgain:
-        [(reason: String, views: [String: [ViewWork: Int]])] = [
-            (
-                "the card draws its rows and headings while it measures and shows the results",
-                [
-                    "ContentSizedScrollView": [.body: 3],
-                    "MacLibraryRowButton": [.body: 3],
-                    "MacSearchCard": [.body: 3],
-                ]
-            )
-        ]
     static let typeSearchAfterWheelExceptions = exceptions(
         of: .typeSearchAfterWheel,
         [
@@ -22,7 +10,7 @@ extension WorkBudgets {
                     "MacTitleBar": [.body: 3]
                 ]
             )
-        ] + searchCardShownAgain
+        ] + searchListMeasured
     )
     static let deleteTypedSearchAfterWheelExceptions = exceptions(
         of: .deleteTypedSearchAfterWheel,
@@ -32,28 +20,15 @@ extension WorkBudgets {
                 [
                     "MacTitleBar": [.body: 2]
                 ]
-            ),
-            (
-                "the card draws the track's row while it measures and shows the results",
-                [
-                    "SearchTrackRow": [.body: 3]
-                ]
-            ),
-        ] + searchCardShownAgain
+            )
+        ] + searchListMeasured
     )
     static let focusSearchWithResultsExceptions = exceptions(
         of: .focusSearchWithResults,
-        searchCardShownAgain
+        searchListMeasured
     )
     static let showSearchByClickExceptions = exceptions(
         of: .showSearchByClick,
-        searchCardShownAgain + [
-            (
-                "the card draws the track's row while it measures and shows the results",
-                [
-                    "SearchTrackRow": [.body: 2]
-                ]
-            )
-        ]
+        searchListMeasured
     )
 }
