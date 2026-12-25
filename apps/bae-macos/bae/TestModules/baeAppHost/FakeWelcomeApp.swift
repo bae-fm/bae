@@ -11,7 +11,8 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeTestSupport
 
-/// The app's primary window before a library opens, with a test's fake host.
+/// The app's primary window over a test's fake host, which starts as the app
+/// does before a library opens.
 @MainActor
 struct FakeWelcomeApp {
     typealias OpenHandle =
@@ -33,11 +34,14 @@ struct FakeWelcomeApp {
         delegate.presentDeviceRestore(libraryId: libraryId)
     }
 
+    /// Runs `body` over the app after `launch` has started it, which shows
+    /// the welcome screen unless a test launches the app another way.
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,
         scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping OpenHandle,
+        launch: (AppDelegate) -> Void = { $0.presentWelcome(mode: nil) },
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
@@ -49,7 +53,7 @@ struct FakeWelcomeApp {
                 scannerCamera: scannerCamera,
                 openLocalHandle: openLocalHandle
             )
-            delegate.presentWelcome(mode: nil)
+            launch(delegate)
             return try await PrimaryWindow.with(
                 over: delegate,
                 afterShutdown: {

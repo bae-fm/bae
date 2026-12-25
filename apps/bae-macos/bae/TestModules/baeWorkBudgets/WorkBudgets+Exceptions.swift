@@ -26,7 +26,8 @@ extension WorkBudgets {
         + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions
         + coverSheetExceptions
         + searchFormExceptions
-        + noticeExceptions + castPickerExceptions)
+        + noticeExceptions + castPickerExceptions
+        + [appLifecycleExceptions])
         .flatMap { $0 }
 
     private static let librarySessionExceptions: [[Exception]] = [

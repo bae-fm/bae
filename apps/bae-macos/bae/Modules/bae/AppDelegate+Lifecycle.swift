@@ -13,6 +13,14 @@ protocol ApplicationActivationPolicy: AnyObject {
 
 extension NSApplication: ApplicationActivationPolicy {}
 
+/// The application that waits for the delegate's answer to a quit.
+@MainActor
+protocol ApplicationTermination: AnyObject {
+    func reply(toApplicationShouldTerminate shouldTerminate: Bool)
+}
+
+extension NSApplication: ApplicationTermination {}
+
 extension AppDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         guard runtime != .preview else { return }
@@ -137,6 +145,14 @@ extension AppDelegate {
     func applicationShouldTerminate(_ sender: NSApplication)
         -> NSApplication.TerminateReply
     {
+        answerQuit(of: sender)
+    }
+
+    /// `applicationShouldTerminate`'s answer to `application`, which hears
+    /// the end of a close that it waits for.
+    func answerQuit(of application: any ApplicationTermination)
+        -> NSApplication.TerminateReply
+    {
         guard let appService else {
             // No open library: closing it already ended its handle (or none
             // was ever opened), so there's nothing left to save.
@@ -147,7 +163,7 @@ extension AppDelegate {
         let shutdown = beginLibraryShutdown(appService, showing: nil)
         Task {
             let failure = await shutdown.value
-            sender.reply(toApplicationShouldTerminate: failure == nil)
+            application.reply(toApplicationShouldTerminate: failure == nil)
         }
         return .terminateLater
     }

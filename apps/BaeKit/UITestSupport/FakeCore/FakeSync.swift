@@ -20,6 +20,9 @@
         /// The notice of the copy reset core decides, none when nothing was
         /// unsent.
         public let copyResetNotice = Recorded<BridgeCopyResetNotice?>(nil)
+        /// How core's wait for that decision ends without one, when a test
+        /// sets it.
+        public let copyResetError = Recorded<BridgeError?>(nil)
         private let uploadsPaused = Recorded<SilentUploadsPaused?>(nil)
         private let line: OwedAnswers
         private let unmeteredState = Recorded<Bool>(false)
@@ -55,8 +58,9 @@
         /// until a test hands it on as that decision, or the app cancels it.
         public override func copyReset() async throws -> BridgeCopyReset {
             try await line.cancellableCall("copyReset", isCommand: false) {
-                [copyResetNotice] in
-                BridgeCopyReset(notice: copyResetNotice.value)
+                [copyResetNotice, copyResetError] in
+                if let error = copyResetError.value { throw error }
+                return BridgeCopyReset(notice: copyResetNotice.value)
             }
         }
 

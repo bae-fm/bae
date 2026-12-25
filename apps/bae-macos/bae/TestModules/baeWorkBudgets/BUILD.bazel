@@ -3,6 +3,7 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "baeWorkBudgets",
     srcs = [
+        "AppLifecycleInteraction.swift",
         "CoverSheetInteraction.swift",
         "IdentifierBandInteraction.swift",
         "ImportBulkInteraction.swift",
@@ -25,6 +26,7 @@ bae_swift_test_library(
         "WorkBudgets+AddTrackToPlaylist.swift",
         "WorkBudgets+AddTrackToQueue.swift",
         "WorkBudgets+AlbumsArriveAtTheTop.swift",
+        "WorkBudgets+AppLifecycle.swift",
         "WorkBudgets+ArtistsFromViewMenu.swift",
         "WorkBudgets+AskToDeleteBeforeReset.swift",
         "WorkBudgets+AskToDeleteWelcomeLibrary.swift",

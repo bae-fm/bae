@@ -1,9 +1,32 @@
 import AppKit
 import Testing
 
-/// Items of a menu found by their actions, its submenus' included.
+/// Items of a menu found by their actions, its submenus' included, and the
+/// main menu's lines by their titles.
 @MainActor
 enum MenuLookup {
+    /// The main menu's `title` menu.
+    static func mainMenu(_ title: String) throws -> NSMenu {
+        try #require(
+            NSApp.mainMenu?.items.first { $0.title == title }?.submenu,
+            "the main menu has no \(title) menu"
+        )
+    }
+
+    /// Chooses the line titled `title` of the main menu's `name` menu, which
+    /// goes to the key window's responder chain.
+    static func choose(_ title: String, inMainMenu name: String) throws {
+        let menu = try mainMenu(name)
+        menu.update()
+        let index = menu.indexOfItem(withTitle: title)
+        try #require(index >= 0, "the \(name) menu has no \(title) item")
+        try #require(
+            menu.items[index].isEnabled,
+            "\(title) is not enabled in the \(name) menu"
+        )
+        menu.performActionForItem(at: index)
+    }
+
     static func submenu(_ menu: NSMenu, at index: Int) throws -> NSMenu {
         try #require(menu.items[index].submenu)
     }

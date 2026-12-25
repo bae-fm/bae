@@ -34,61 +34,88 @@ extension AppDelegate {
     func showSettingsWindow(_: Any?) {
         let controller =
             settingsWindow
-            ?? HostingWindowController(
-                content: SettingsWindowRoot(
-                    appDelegate: self,
-                    checkForUpdatesViewModel: requiredApplicationServices
-                        .checkForUpdatesViewModel
-                )
-                .appAppearance()
-                .modalWindows(modalWindows),
-                // Fixed at what the content asks for.
-                contentSize: nil,
-                sizing: [.minSize, .maxSize],
-                // The window has no toolbar: its panes sit in the content's
-                // own sidebar.
-                bridging: [],
+            ?? makeSettingsWindow(
                 framePlacement: framePlacement(
                     named: "Settings",
                     in: .settings
                 ),
-                configureWindow: { window in
-                    // The title bar shows only the window buttons, over the
-                    // sidebar. The title is for the Window menu and VoiceOver.
-                    window.showOnlyWindowButtons()
-                    window.title = String(localized: "Settings")
-                    window.identifier = ErrorAlertWindow.settings.identifier
-                },
-                onClose: { [weak self] in self?.settingsWindow = nil }
+                root: { $0 }
             )
         settingsWindow = controller
         controller.showWindow(nil)
+    }
+
+    /// The Settings window, which lets itself go as it closes. Its content is
+    /// `root` applied to the window's own root view, which a test gives what
+    /// its views read.
+    func makeSettingsWindow(
+        framePlacement: WindowFrameAutosave.Opening?,
+        root: (SettingsWindowRoot) -> some View
+    ) -> HostingWindowController {
+        HostingWindowController(
+            content: root(
+                SettingsWindowRoot(
+                    appDelegate: self,
+                    checkForUpdatesViewModel: requiredApplicationServices
+                        .checkForUpdatesViewModel
+                )
+            )
+            .appAppearance()
+            .modalWindows(modalWindows),
+            // Fixed at what the content asks for.
+            contentSize: nil,
+            sizing: [.minSize, .maxSize],
+            // The window has no toolbar: its panes sit in the content's own
+            // sidebar.
+            bridging: [],
+            framePlacement: framePlacement,
+            configureWindow: { window in
+                // The title bar shows only the window buttons, over the
+                // sidebar. The title is for the Window menu and VoiceOver.
+                window.showOnlyWindowButtons()
+                window.title = String(localized: "Settings")
+                window.identifier = ErrorAlertWindow.settings.identifier
+            },
+            onClose: { [weak self] in self?.settingsWindow = nil }
+        )
     }
 
     @objc
     func showStorageManager(_: Any?) {
         let controller =
             storageManagerWindow
-            ?? HostingWindowController(
-                content: StorageManagerWindowRoot(appDelegate: self)
-                    .themedWindowTitleBar()
-                    .appAppearance()
-                    .modalWindows(modalWindows),
-                contentSize: CGSize(width: 1100, height: 660),
-                sizing: .minSize,
-                bridging: StorageManagerWindowFrame.bridging,
+            ?? makeStorageManagerWindow(
                 framePlacement: framePlacement(
                     named: "Storage Manager",
                     in: .storageManager
                 ),
-                configureWindow: {
-                    StorageManagerWindowFrame.configure($0)
-                    $0.identifier = ErrorAlertWindow.storageManager.identifier
-                },
-                onClose: { [weak self] in self?.storageManagerWindow = nil }
+                root: { $0 }
             )
         storageManagerWindow = controller
         controller.showWindow(nil)
+    }
+
+    /// The Storage Manager's window, which lets itself go as it closes. `root`
+    /// is as in `makeSettingsWindow`.
+    func makeStorageManagerWindow(
+        framePlacement: WindowFrameAutosave.Opening?,
+        root: (StorageManagerWindowRoot) -> some View
+    ) -> HostingWindowController {
+        HostingWindowController(
+            content: root(StorageManagerWindowRoot(appDelegate: self))
+                .themedWindowTitleBar()
+                .appAppearance()
+                .modalWindows(modalWindows),
+            contentSize: CGSize(width: 1100, height: 660),
+            sizing: .minSize,
+            bridging: StorageManagerWindowFrame.bridging,
+            framePlacement: framePlacement,
+            configureWindow: {
+                StorageManagerWindowFrame.configure($0)
+                $0.identifier = ErrorAlertWindow.storageManager.identifier
+            },
+            onClose: { [weak self] in self?.storageManagerWindow = nil }
+        )
     }
 
     private func framePlacement(

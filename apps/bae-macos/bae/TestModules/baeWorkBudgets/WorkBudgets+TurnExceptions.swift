@@ -10,6 +10,7 @@ extension WorkBudgets {
         + syncAndPeopleTurnExceptions + storageManagerTurnExceptions
         + storageActionTurnExceptions + leavingTurnExceptions
         + cloudHomeSetupTurnExceptions + castPickerTurnExceptions
+        + appLifecycleTurnExceptions
         + menuChoiceTurns + [
             openALibraryUnderRenameLibraryTurns,
             switchToListedLibraryTurns,

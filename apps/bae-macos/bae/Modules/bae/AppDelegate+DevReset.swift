@@ -11,10 +11,7 @@ import BaeKitServices
         /// nothing after it runs.
         func runDevReset(profilePath: String) {
             let services = requiredApplicationServices
-            let steps = LibrarySetupSteps(
-                host: services.host,
-                bugReporter: bugReports
-            )
+            let steps = services.wiring.setupSteps()
             setupSteps = steps
             screen = .loading(.settingUp)
             Task {

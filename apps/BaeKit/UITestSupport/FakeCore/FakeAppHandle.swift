@@ -28,6 +28,10 @@
         public let albumArea: FakeAlbums?
         #if os(macOS)
             public let fakeImport: FakeImport
+            /// The artwork analyzers the app gave this library.
+            public let artworkAnalyzers = Recorded<[ArtworkAnalyzerCallback]>(
+                []
+            )
         #endif
         private let searchResults: [String: BridgeSearchResults]
         /// What the live search of a query fails with, when a test sets it.
@@ -212,10 +216,13 @@
                 fakeImport
             }
 
-            /// A fake core has no extraction to hand an analyzer to.
+            /// A fake core has no extraction to hand an analyzer to, so it
+            /// keeps each one.
             public override func registerArtworkAnalyzer(
                 analyzer: ArtworkAnalyzerCallback
-            ) {}
+            ) {
+                artworkAnalyzers.change { $0.append(analyzer) }
+            }
         #endif
 
         /// What `closeLibrary` fails with, none for a close that succeeds.

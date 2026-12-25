@@ -543,10 +543,7 @@ extension HarnessWindow {
 
     /// The submenu of the main menu's item titled `title`.
     func menu(_ title: String) throws -> NSMenu {
-        try #require(
-            NSApp.mainMenu?.items.first { $0.title == title }?.submenu,
-            "the main menu has no \(title) menu"
-        )
+        try MenuLookup.mainMenu(title)
     }
 
     /// Whether each of `titles` is enabled in the menu `name`, as the app's
@@ -569,15 +566,7 @@ extension HarnessWindow {
     /// Chooses the item `title` of the menu `name`, as a click on it does.
     func choose(_ title: String, in name: String) throws {
         try requireKeyFocus("the \(name) menu's \(title)")
-        let menu = try menu(name)
-        menu.update()
-        let index = menu.indexOfItem(withTitle: title)
-        try #require(index >= 0, "the \(name) menu has no \(title) item")
-        try #require(
-            menu.items[index].isEnabled,
-            "\(title) is not enabled in the \(name) menu"
-        )
-        menu.performActionForItem(at: index)
+        try MenuLookup.choose(title, inMainMenu: name)
     }
 
     // MARK: Work

@@ -8,7 +8,7 @@ extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] =
         [
             importLayoutQuestionTotals, castPickerQuestionTotals,
-            librarySearchLayoutQuestionTotals,
+            librarySearchLayoutQuestionTotals, appLifecycleQuestionTotals,
         ]
         .reduce(otherLayoutQuestionTotals) { totals, more in
             totals.merging(more) { _, _ in

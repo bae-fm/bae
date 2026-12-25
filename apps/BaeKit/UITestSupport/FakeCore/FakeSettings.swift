@@ -22,6 +22,8 @@
         public let renameLibraryError = Recorded<BridgeError?>(nil)
         /// What a choice of a cache limit fails with, when a test sets it.
         public let cacheLimitError = Recorded<BridgeError?>(nil)
+        /// What `clearCache` fails with, when a test sets it.
+        public let clearCacheError = Recorded<BridgeError?>(nil)
         private let ratingState = Recorded<BridgeRatingSystems?>(nil)
         private let ratingSaveFailureState = Recorded<BridgeError?>(nil)
         private let heartSaveFailureState = Recorded<BridgeError?>(nil)
@@ -232,7 +234,9 @@
         }
 
         public override func clearCache() async throws {
-            try await line.write("clearCache") {}
+            try await line.write("clearCache") { [clearCacheError] in
+                if let error = clearCacheError.value { throw error }
+            }
         }
 
         public override func setCacheLimit(choice: BridgeCacheLimitChoice)

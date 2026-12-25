@@ -876,6 +876,7 @@ enum Interaction: Hashable, Sendable {
     case sidePause(SidePauseInteraction)
     case lightbox(LightboxInteraction)
     case coverSheet(CoverSheetInteraction)
+    case appLifecycle(AppLifecycleInteraction)
 }
 
 // swiftlint:enable type_body_length

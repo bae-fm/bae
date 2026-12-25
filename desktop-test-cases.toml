@@ -139,6 +139,12 @@ reason = "On Windows and Linux a quit waits for a switch or a reset of a library
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::new_library_after_a_failed_reset_offers_no_retry_of_it",
+]
+reason = "The Mac shows a failed reset of a copy that is behind on its welcome screen, which lists the libraries and offers Retry, and New Library… there changes nothing. The Windows and Linux app shows the failure on the reset screen, which New library leaves."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_close_during_a_dev_reset_opens_no_library",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_closes_the_window_after_a_switch_replaces_its_close",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_quits_at_the_second_close_after_a_failed_one",
@@ -4567,23 +4573,9 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::the_sheet_offers_no_removal_of_the_open_library",
     "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_command_pressed_while_a_switch_runs_reaches_no_library_that_has_gone",
     "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::open_library_folder_opens_the_librarys_folder",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_closed_storage_manager_reads_no_list",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_second_request_brings_the_open_window_to_the_front",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::a_write_that_fails_during_the_close_shows_in_settings",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_follow_a_switch_of_library",
-    "apps/bae-gpui/app-host/tests/app/app_shell/companion_window_tests.rs::both_windows_say_no_library_as_it_starts_to_close",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
-    "apps/bae-gpui/app-host/tests/app/artwork_scan_tests.rs::registers_once_per_library",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_resets_without_asking_and_says_what_it_did_not_keep",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_behind_copy_with_nothing_unsent_resets_and_says_nothing",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_cancelled_wait_shows_nothing",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::a_library_that_closes_first_resets_nothing",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::new_library_after_a_failed_reset_offers_no_retry_of_it",
-    "apps/bae-gpui/app-host/tests/app/copy_reset_tests.rs::the_retry_of_a_failed_reset_says_what_it_did_not_keep",
-    "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_dev_reset_launch_opens_the_library_it_makes",
-    "apps/bae-gpui/app-host/tests/app/dev_reset_tests.rs::a_failed_dev_reset_shows_why_on_the_welcome",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_copies_discovery_details",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_dismisses_discovery_details",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_keeps_the_open_library_through_a_failed_switch",
@@ -4595,8 +4587,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_discovery",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_shows_a_failed_close_after_a_cancelled_seed",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::unlock_retries_pending_library_once",
-    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::a_quit_whose_close_fails_keeps_bae_open_until_the_next_one",
-    "apps/bae-gpui/app-host/tests/app/quit_tests.rs::quit_bae_saves_playback_once_and_closes_settings",
     "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",

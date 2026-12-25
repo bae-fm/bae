@@ -9,10 +9,15 @@ import SettingsWindow
 extension FakeApp {
     /// The app's delegate with this fake core's library open, as it is once
     /// the app has opened a library: the windows built over it show the
-    /// library and run the app's own actions.
-    func appDelegate() -> AppDelegate {
+    /// library and run the app's own actions. A library the app opens after
+    /// this one has the transfers and storage that `transfers` gives its id.
+    func appDelegate(
+        transfers: @escaping @Sendable (String) -> FakeTransfers.Fixture = {
+            _ in .init()
+        }
+    ) -> AppDelegate {
         let host = host
-        let wiring = host.wiring()
+        let wiring = host.wiring(transfers: transfers)
         let delegate = AppDelegate.overFake(
             host,
             wiring: wiring,
