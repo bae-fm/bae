@@ -355,7 +355,7 @@ final class AlbumGridViewport {
     /// The top of the detail of the album `albumId` in the document, where the
     /// rows put it; nil when the rows hold none.
     func documentTop(ofDetail albumId: String) -> CGFloat? {
-        drawn?.frame(of: .detail(albumId: albumId))?.inDocument.minY
+        drawn?.frame(of: .detail(albumId: albumId))?.documentTop
     }
 
     /// The offset that puts `slot`'s top `delta` points above the top, kept

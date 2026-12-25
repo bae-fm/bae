@@ -25,10 +25,12 @@ extension AlbumGridDocumentView {
                 images: input.images
             )
             tile.colors = cardColors
+            tile.layoutDirection = direction
             recordContent(props, ofAlbum: albumId)
             return tile
         }
         tile.colors = cardColors
+        tile.layoutDirection = direction
         guard redraw else { return tile }
         var shown = props
         shown.selected = tile.props.selected

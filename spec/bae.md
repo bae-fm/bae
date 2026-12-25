@@ -848,6 +848,10 @@ On macOS, VoiceOver reads each tile's title, artist line and year in that
 order, then offers the tile's *Album options* button, which opens the tile's
 menu, before moving to the next tile. VoiceOver reads the grid row by row,
 each row from the left, and reads the pinned artist strip before the cards.
+In Arabic and Hebrew, the Mac grid's columns run from the right, its scroll bar
+is at the left, a card's words start at the right, its ⋯ button shows at the
+cover's left, VoiceOver reads each row from the right, and the library's heading
+has its name at the right and its controls at the left.
 An open album's detail comes after the row of its card. On Windows and Linux,
 Tab moves through the grid in the same order.
 Each artist heading, the pinned strip included, is one button named by the
@@ -1235,7 +1239,8 @@ and leaves the scroll where it is. When a change to the library has already move
 that album in the list and the grid has yet to learn its new place, the grid
 also leaves the scroll where it is, and logs no warning. While the pane moves,
 the library's heading above the grid keeps its left edge in line with the cards
-of the first column on every frame.
+of the first column on every frame. In Arabic and Hebrew, the edge that stays in
+line is the right edge.
 
 **The side pane's slide.** When the person opens or closes the side pane, the
 window lays itself out once, for where the pane ends, and the pane's motion is a

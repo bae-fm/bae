@@ -137,6 +137,11 @@ final class AlbumGridDocumentView: NSView {
     /// is already the later one's, among rows the grid doesn't draw yet.
     private var keepsDrawnInput = false
     var hosted: HostedEnvironment?
+    /// The direction the grid reads in, left to right until it takes its
+    /// first input.
+    var direction: LayoutDirection {
+        hosted?.layoutDirection ?? .leftToRight
+    }
     /// The recorder of the window's motion, when a test made one, to which
     /// the grid reports each pass, and a sample at each display frame.
     var recorder: MotionRecorderHandle? {
@@ -240,10 +245,16 @@ final class AlbumGridDocumentView: NSView {
         guard !keepsDrawnInput else { return }
         self.input = input
         self.hosted = hosted
+        countX(from: direction)
         viewport?.inputArrived()
         inputCount += 1
         pending?.armed = true
         gridView?.requestPass()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        countX(from: direction)
     }
 
     override func viewDidMoveToWindow() {
@@ -264,9 +275,10 @@ final class AlbumGridDocumentView: NSView {
 }
 
 /// The order VoiceOver reads the grid in: the pinned strip, then the
-/// headings, the cards and the detail row by row, each row from the left. The
-/// grid adds and stacks its views in other orders. The document is a group of
-/// its own, because AppKit orders the views of an ignored one itself.
+/// headings, the cards and the detail row by row, each row from its leading
+/// card. The grid adds and stacks its views in other orders. The document is
+/// a group of its own, because AppKit orders the views of an ignored one
+/// itself.
 extension AlbumGridDocumentView {
     override func isAccessibilityElement() -> Bool { true }
 
@@ -280,8 +292,11 @@ extension AlbumGridDocumentView {
             let firstPinned = first === pinned.view
             let secondPinned = second === pinned.view
             if firstPinned != secondPinned { return firstPinned }
-            return (first.frame.minY, first.frame.minX)
-                < (second.frame.minY, second.frame.minX)
+            func leading(_ view: NSView) -> CGFloat {
+                direction.placed(view.frame, inWidth: 0).minX
+            }
+            return (first.frame.minY, leading(first))
+                < (second.frame.minY, leading(second))
         }
         return NSAccessibility.unignoredChildren(from: ordered)
     }
@@ -534,7 +549,7 @@ extension AlbumGridDocumentView {
             else { continue }
             kept.insert(slot.id)
             view.setLeaving(false)
-            let to = slot.frame.inDocument
+            let to = slot.frame.inDocument(direction)
             switch view {
             case .card(let card, _):
                 card.finalWidth = to.width
@@ -588,6 +603,7 @@ extension AlbumGridDocumentView {
     func beginMotion(sidePaneMoved: Bool) {
         guard pending == nil, let viewport else { return }
         pending = AlbumGridPendingMotion(
+            direction: direction,
             sidePaneMoved: sidePaneMoved,
             drawn: viewport.drawn,
             list: laidList,
@@ -650,6 +666,7 @@ extension AlbumGridDocumentView {
         redraw: Bool
     ) -> AlbumGridSlotView? {
         if let existing = slots[id]?.hosted {
+            existing.layoutDirection = direction
             if redraw, !draw(cell, in: existing, input: input) { return nil }
             return existing
         }
@@ -664,6 +681,7 @@ extension AlbumGridDocumentView {
             view = AlbumGridSlotView(root: root)
             if cell.spansRow { view.takeFirstClick() }
         }
+        view.layoutDirection = direction
         guard draw(cell, in: view, input: input) else { return nil }
         _ = adding(.hosted(view), as: id)
         return view

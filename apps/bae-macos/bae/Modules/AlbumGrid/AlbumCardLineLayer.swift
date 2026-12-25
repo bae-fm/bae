@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import CoreText
+import SwiftUI
 
 /// One line of an album card's words in its text role and colour, as wide
 /// as the card's lines are at the width the card ends at.
@@ -12,21 +13,31 @@ struct AlbumCardLine: Equatable {
     let baseline: CGFloat
     let color: CGColor
     let width: CGFloat
+    /// The direction of the card, at whose leading side the line starts.
+    let direction: LayoutDirection
 
     @MainActor
-    init(_ words: String, role: ThemeText, color: CGColor, width: CGFloat) {
+    init(
+        _ words: String,
+        role: ThemeText,
+        color: CGColor,
+        width: CGFloat,
+        direction: LayoutDirection
+    ) {
         self.words = words
         font = role.nsFont
         kern = role.macOSTracking
         baseline = role.macOSLineBox.baseline
         self.color = color
         self.width = width
+        self.direction = direction
     }
 }
 
-/// A layer that draws one line of a card's words once, cut short with an
-/// ellipsis where they pass the line's width, as SwiftUI cuts a line of
-/// text. It draws again only when its line changes.
+/// A layer that draws one line of a card's words once, at its card's leading
+/// side, cut short at the words' end with an ellipsis where they pass the
+/// line's width, as SwiftUI cuts a line of text. It draws again only when its
+/// line changes.
 final class AlbumCardLineLayer: CALayer {
     var line: AlbumCardLine? {
         didSet {
@@ -65,7 +76,14 @@ final class AlbumCardLineLayer: CALayer {
             context.scaleBy(x: 1, y: -1)
         }
         context.textMatrix = .identity
-        context.textPosition = CGPoint(x: 0, y: bounds.height - line.baseline)
+        let start =
+            line.direction == .rightToLeft
+            ? bounds.width - CTLineGetTypographicBounds(shown, nil, nil, nil)
+            : 0
+        context.textPosition = CGPoint(
+            x: start,
+            y: bounds.height - line.baseline
+        )
         CTLineDraw(shown, context)
     }
 }

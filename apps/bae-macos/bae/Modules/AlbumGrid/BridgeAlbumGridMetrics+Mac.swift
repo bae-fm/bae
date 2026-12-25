@@ -2,7 +2,7 @@ import BaeKit
 import CoreGraphics
 
 extension BridgeAlbumGridMetrics {
-    /// The space left of the library's capped column, which centres it.
+    /// The space before the library's capped column, which centres it.
     public var leadingInset: CGFloat {
         rowLeft - LibraryContentContainer.horizontalPadding
     }

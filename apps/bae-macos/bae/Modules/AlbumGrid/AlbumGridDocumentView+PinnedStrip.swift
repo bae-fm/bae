@@ -93,15 +93,13 @@ extension AlbumGridDocumentView {
             // where the rows put it.
             let stands =
                 slots[.heading(next.id)]?.view.frame.minY
-                ?? CGRect(x: 0, y: top, width: 0, height: 0).inDocument.minY
+                ?? CGRect(x: 0, y: top, width: 0, height: 0).documentTop
             return stands - height
         }
-        let frame = CGRect(
-            x: drawn.metrics.leadingInset,
-            y: min(line, pushed ?? line),
-            width: drawn.metrics.rowWidth
-                + 2 * LibraryContentContainer.horizontalPadding,
-            height: height
+        let frame = pinnedFrame(
+            top: min(line, pushed ?? line),
+            height: height,
+            metrics: drawn.metrics
         )
         let strip = pinned.view ?? makePinnedStrip()
         if pinned.sectionId != section.id
@@ -111,6 +109,7 @@ extension AlbumGridDocumentView {
             pinned.sectionId = section.id
             pinned.input = drawnInput
         }
+        strip.layoutDirection = direction
         strip.contentWidth = frame.width
         let before = strip.isHidden ? nil : strip.frame
         strip.isHidden = false
@@ -128,6 +127,25 @@ extension AlbumGridDocumentView {
         // The artist's own heading keeps its place under the strip.
         slots[.heading(section.id)]?.view.alphaValue = 0
         stackLayers()
+    }
+
+    /// The strip's frame in the document, `top` down it: as wide as the
+    /// library's column.
+    private func pinnedFrame(
+        top: CGFloat,
+        height: CGFloat,
+        metrics: BridgeAlbumGridMetrics
+    ) -> CGRect {
+        direction.placed(
+            CGRect(
+                x: metrics.leadingInset,
+                y: top,
+                width: metrics.rowWidth
+                    + 2 * LibraryContentContainer.horizontalPadding,
+                height: height
+            ),
+            inWidth: 0
+        )
     }
 
     /// Places the strip again at the scroll offset the person has just
@@ -150,7 +168,7 @@ extension AlbumGridDocumentView {
     ) -> [AlbumGridLayerMove] {
         moves(
             of: strip,
-            layers: [strip.layer].compactMap(\.self),
+            layers: strip.motionLayers,
             from: (from, 1),
             to: (to, 1)
         )

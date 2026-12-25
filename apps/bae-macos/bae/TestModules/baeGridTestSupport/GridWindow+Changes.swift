@@ -524,6 +524,38 @@ extension GridWindow {
 }
 
 extension GridWindow {
+    /// Opens the side pane or closes it (`toggleSidePane`), and returns the
+    /// recorded change with the slide the grid's checks judge it by.
+    func recordedPaneSlide(
+        opening: Bool,
+        pictures: Bool = false
+    ) async throws -> (
+        change: RecordedChange, slide: GridMotionChecks.PaneSlide
+    ) {
+        let before = try #require(recording.passes().last)
+        let begins = recorder.paneBegins.count
+        let change = try await toggleSidePane(
+            opening: opening,
+            pictures: pictures
+        )
+        let after = try #require(change.passes.last)
+        let begin = try #require(
+            recorder.paneBegins.dropFirst(begins).first,
+            "the pane's toggle began no spring"
+        )
+        let slide = GridMotionChecks.PaneSlide(
+            before: before,
+            after: after,
+            spring: GridMotionChecks.ChangeSpring(
+                spring: SidePaneSpring.spring,
+                begin: begin
+            )
+        )
+        return (change, slide)
+    }
+}
+
+extension GridWindow {
     /// Waits until the window's last picture shows each card's cover in its
     /// colour.
     func waitForCovers() async throws {

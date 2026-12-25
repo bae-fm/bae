@@ -1,6 +1,8 @@
 import BaeKit
+import BaeKitViews
 import Foundation
 import OSLog
+import SwiftUI
 
 private let paneCheckLogger = Logger.bae("SidePaneCheck")
 
@@ -117,30 +119,54 @@ extension GridMotionChecks {
         )
     }
 
-    /// The heading's left edge stands where the cards' of the first column
-    /// do on every frame (`bridgeAlbumGridHeadingFollowsCard`), judged by a
-    /// card that stands in the first column before and after the toggle.
+    /// The heading's leading edge stands where the cards' of the first
+    /// column do on every frame (`bridgeAlbumGridHeadingFollowsCard`), judged
+    /// by a card that stands in the first column before and after the toggle,
+    /// in a window that reads in `direction`.
     /// Spec: "While the pane moves, the library's heading above the grid
     /// keeps its left edge in line with the cards of the first column on
     /// every frame."
     static func headingFollowsCards(
         _ samples: [MotionRecording.Sample],
         before: MotionRecording.Pass,
-        after: MotionRecording.Pass
+        after: MotionRecording.Pass,
+        direction: LayoutDirection
     ) -> [String] {
         func firstColumn(_ pass: MotionRecording.Pass) -> Set<String> {
             let cards = cards(pass).filter { pass.visible.contains($0.value) }
-            guard let left = cards.values.map(\.minX).min() else { return [] }
-            return Set(cards.filter { $0.value.minX < left + 1 }.keys)
+                .mapValues { direction.placed($0, inWidth: 0) }
+            guard let leading = cards.values.map(\.minX).min() else {
+                return []
+            }
+            return Set(cards.filter { $0.value.minX < leading + 1 }.keys)
         }
         guard
             let key = firstColumn(before).intersection(firstColumn(after))
                 .sorted().first
         else { return [] }
+        // The check compares left edges, so from right to left it reads each
+        // frame mirrored.
+        func mirrored(_ rect: BridgeAlbumGridRect) -> BridgeAlbumGridRect {
+            var rect = rect
+            if direction == .rightToLeft {
+                rect.left = -(rect.left + rect.width)
+            }
+            return rect
+        }
+        func mirrored(_ frame: BridgeAlbumGridFrame) -> BridgeAlbumGridFrame {
+            var frame = frame
+            frame.heading = frame.heading.map(mirrored)
+            frame.cards = frame.cards.mapValues { card in
+                var card = card
+                card.rect = mirrored(card.rect)
+                return card
+            }
+            return frame
+        }
         return bridgeAlbumGridHeadingFollowsCard(
-            frames: samples.frames,
+            frames: samples.frames.map(mirrored),
             card: after.cardName(ofSlot: key),
-            after: after.frame
+            after: mirrored(after.frame)
         )
     }
 

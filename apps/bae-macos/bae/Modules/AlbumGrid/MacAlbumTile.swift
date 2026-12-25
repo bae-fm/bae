@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitConcurrency
 import BaeKitServices
 import MacComponents
+import SwiftUI
 
 /// One album tile of the grid, the design system's `MacAlbumTile`, drawn
 /// as layers it lays out from its own width (`AlbumCardLayout`), from the
@@ -56,6 +57,13 @@ final class MacAlbumTile: NSView {
             if colors != oldValue { needsLayout = true }
         }
     }
+    /// The direction the grid reads in: the lines start at its leading edge,
+    /// and the options button stands at the cover's trailing corner.
+    var layoutDirection = LayoutDirection.leftToRight {
+        didSet {
+            if layoutDirection != oldValue { needsLayout = true }
+        }
+    }
     /// The width the tile ends at, which its lines draw at.
     var finalWidth: CGFloat = 0 {
         didSet {
@@ -92,10 +100,13 @@ final class MacAlbumTile: NSView {
     let year: AlbumCardLineLayer = StillLayer.make()
 
     /// The layers the tile lays out from its width, which move with it as
-    /// its width changes: the lines inside `text` stand at the width the
-    /// tile ends at, and `text` clips them.
+    /// its width changes: the lines inside `text` are as wide as the tile
+    /// ends at, keep its leading edge, and `text` clips them.
     var motionLayers: [CALayer] {
-        [tint, ringBacking, coverShadow, cover, dim, retryIcon, ring, text]
+        [
+            tint, ringBacking, coverShadow, cover, dim, retryIcon, ring, text,
+            title, artistLine, year,
+        ]
     }
 
     /// What the cover shows.
@@ -243,13 +254,20 @@ extension MacAlbumTile {
     private func placeOptionsButton() {
         guard props.hover, let optionsButton, optionsButton.superview === self
         else { return }
-        let cover = cardLayout.cover
+        let layout = cardLayout
         let size = optionsButton.frame.size
         optionsButton.setFrameOrigin(
-            CGPoint(
-                x: cover.maxX - ThemeSpace.compact - size.width,
-                y: cover.minY + ThemeSpace.compact
+            layoutDirection.placed(
+                CGRect(
+                    origin: CGPoint(
+                        x: layout.cover.maxX - ThemeSpace.compact - size.width,
+                        y: layout.cover.minY + ThemeSpace.compact
+                    ),
+                    size: size
+                ),
+                inWidth: layout.width
             )
+            .origin
         )
     }
 
@@ -352,8 +370,9 @@ extension MacAlbumTile {
         colors: AlbumCardColors,
         scale: CGFloat
     ) {
+        // A tile the grid gave no width ends at its own.
         let final = AlbumCardLayout(
-            width: max(finalWidth, layout.width),
+            width: finalWidth > 0 ? finalWidth : layout.width,
             showsArtistLine: props.artist != nil
         )
         let box = layout.text
@@ -375,17 +394,21 @@ extension MacAlbumTile {
             line.isHidden = false
             line.contentsScale = scale
             // Each line stands as far below the lines' top at every width.
-            line.frame = CGRect(
-                x: 0,
-                y: frame.minY - final.text.minY,
-                width: frame.width,
-                height: frame.height
+            line.frame = layoutDirection.placed(
+                CGRect(
+                    x: 0,
+                    y: frame.minY - final.text.minY,
+                    width: frame.width,
+                    height: frame.height
+                ),
+                inWidth: box.width
             )
             line.line = AlbumCardLine(
                 words,
                 role: role,
                 color: color,
-                width: frame.width
+                width: frame.width,
+                direction: layoutDirection
             )
         }
         place(

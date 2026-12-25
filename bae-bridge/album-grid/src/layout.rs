@@ -39,12 +39,12 @@ impl BridgeAlbumGridMetrics {
         }
     }
 
-    /// The left edge of the card in `column`.
+    /// The leading edge of the card in `column`.
     pub fn card_left(&self, column: usize) -> f64 {
         self.row_left + column as f64 * (self.card_width + ALBUM_GRID_ROW_GAP)
     }
 
-    /// The left edge of the grid's column in the view, which its padding
+    /// The leading edge of the grid's column in the view, which its padding
     /// surrounds.
     pub fn content_left(&self) -> f64 {
         self.row_left - SIDE_INSET

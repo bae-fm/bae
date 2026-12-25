@@ -1,9 +1,12 @@
 import BaeKit
 import CoreGraphics
+import SwiftUI
 
 /// An animated change that has begun, and has not yet reached the grid's
 /// rows: the rows and slots as they stood.
 struct AlbumGridPendingMotion {
+    /// The direction the grid read in as the change began.
+    let direction: LayoutDirection
     /// The side pane's toggle began the change.
     let sidePaneMoved: Bool
     let drawn: AlbumGridDrawn?
@@ -51,7 +54,7 @@ struct AlbumGridPendingMotion {
             detailStood: now.flatMap { detail in
                 let cell = AlbumGridCell.detail(albumId: detail.albumId)
                 return place(of: names.id(of: cell), showing: cell)
-                    .map { BridgeAlbumGridRect($0.inRows) }
+                    .map { BridgeAlbumGridRect($0.inRows(direction)) }
             }
         )
     }
@@ -70,13 +73,13 @@ struct AlbumGridPendingMotion {
             cell.isDetail
                 || drawn.names.id(of: drawn.names.cell(place)) == id
         else { return nil }
-        return drawn.frame(of: place)?.inDocument
+        return drawn.frame(of: place)?.inDocument(direction)
     }
 }
 
 /// Where the grid places the library's heading above it in one pass: how far
 /// the heading has collapsed, 0 at its full size and 1 collapsed, and the
-/// space left of the library's capped column, which lines the heading's left
+/// space before the library's capped column, which lines the heading's leading
 /// edge up with the first column of cards.
 struct AlbumGridHeadingPlace: Equatable {
     let collapse: CGFloat

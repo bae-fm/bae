@@ -76,6 +76,23 @@ final class AlbumGridSlotView: NSView {
         if case .heading(let hosting) = host { hosting.takesFirstClick = true }
     }
 
+    /// The direction the grid reads in, whose leading edge the slot's view
+    /// keeps at the slot's.
+    var layoutDirection = LayoutDirection.leftToRight {
+        didSet {
+            if layoutDirection != oldValue { placeHosting() }
+        }
+    }
+
+    /// The layers a motion moves with the slot: the slot's own, and from
+    /// right to left its view's too, whose x changes with the slot's width.
+    var motionLayers: [CALayer] {
+        let layers =
+            layoutDirection == .rightToLeft
+            ? [layer, host.view.layer] : [layer]
+        return layers.compactMap(\.self)
+    }
+
     /// The width the slot's view lays out at, when it is not the slot's own:
     /// the width of a heading's or the detail's row.
     var contentWidth: CGFloat? {
@@ -181,11 +198,14 @@ final class AlbumGridSlotView: NSView {
     /// reveals a view that lays out at its full height.
     private func placeHosting() {
         let view = host.view
-        let frame = CGRect(
-            x: 0,
-            y: 0,
-            width: contentWidth ?? bounds.width,
-            height: reveal?.fullHeight ?? bounds.height
+        let frame = layoutDirection.placed(
+            CGRect(
+                x: 0,
+                y: 0,
+                width: contentWidth ?? bounds.width,
+                height: reveal?.fullHeight ?? bounds.height
+            ),
+            inWidth: bounds.width
         )
         if view.frame != frame { view.frame = frame }
     }

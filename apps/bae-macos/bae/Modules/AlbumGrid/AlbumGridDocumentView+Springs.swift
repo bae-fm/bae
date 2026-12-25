@@ -45,7 +45,7 @@ struct AlbumGridSpringStart {
     {
         // Core starts the detail. It knows a card or a heading by its place
         // alone, so the grid finds where one stood by its album or artist.
-        if slot.id.isDetail { return slot.from?.inDocument }
+        if slot.id.isDetail { return slot.from?.inDocument(old.direction) }
         return old.place(of: slot.id, showing: slot.cell)
             .map { ($0.offsetBy(dx: 0, dy: scrolled), 1) }
     }
@@ -53,12 +53,12 @@ struct AlbumGridSpringStart {
 
 extension AlbumGridDocumentView {
     /// The layers that move with `slot`'s view: the card's own layer and
-    /// the layers it lays out from its width, or a hosted slot's layer.
+    /// the layers it lays out from its width, or a hosted slot's layers.
     private func movingLayers(of slot: AlbumGridBuiltSlot) -> [CALayer] {
         switch slot {
         case .card(let card, _):
             [card.layer].compactMap(\.self) + card.motionLayers
-        case .hosted(let hosted): [hosted.layer].compactMap(\.self)
+        case .hosted(let hosted): hosted.motionLayers
         }
     }
 
@@ -199,8 +199,8 @@ extension AlbumGridDocumentView {
             )
             return false
         }
-        let from = leaves.from.inDocument
-        let to = leaves.to.inDocument
+        let from = leaves.from.inDocument(direction)
+        let to = leaves.to.inDocument(direction)
         albumGridMotionLogger.debug(
             "\(String(describing: id)) leaves on the spring from \(String(describing: from.frame)) to \(String(describing: to.frame))"
         )
@@ -224,6 +224,7 @@ extension AlbumGridDocumentView {
         let moves =
             start.moves
             + edges.flatMap { $0.moves(to: AlbumGridLayerPlace($0.layer)) }
+            + documentMoves(edges: edges)
         guard !moves.isEmpty else {
             albumGridMotionLogger.debug(
                 "a change moves no layer, \(start.leaving.count) slots leaving at once"
@@ -265,6 +266,35 @@ extension AlbumGridDocumentView {
         } completion: { [weak self] in
             self?.springsEnded(motion.id)
         }
+    }
+
+    /// From right to left the document counts x from its right edge, and its
+    /// layer stands at the clip view's left edge, which springs from where it
+    /// stood in `edges` as the width changes, as when the side pane opens: the
+    /// spring of the document's layer by the change of width, which keeps a
+    /// card that keeps its place still.
+    private func documentMoves(edges: [AlbumGridLayerPlace])
+        -> [AlbumGridLayerMove]
+    {
+        guard direction == .rightToLeft else { return [] }
+        guard let layer, let clip = enclosingScrollView?.contentView.layer,
+            let before = edges.first(where: { $0.layer === clip })
+        else {
+            reportBug(
+                operation: "move the grid's document with its width",
+                detail: "the document or the clip view has no layer place"
+            )
+            return []
+        }
+        let widened = before.size.width - clip.bounds.width
+        guard widened != 0 else { return [] }
+        return [
+            AlbumGridLayerMove(
+                layer: layer,
+                keyPath: "position",
+                offset: .point(CGPoint(x: widened, y: 0))
+            )
+        ]
     }
 
     /// Logs and reports a bug in the grid's own bookkeeping, and goes on.

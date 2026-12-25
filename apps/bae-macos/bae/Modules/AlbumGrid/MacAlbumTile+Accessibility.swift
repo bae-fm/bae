@@ -113,14 +113,17 @@ extension MacAlbumTile {
     /// press that asks for it has returned.
     private func openMenu() {
         let menu = actions.menu().contextMenu()
-        let cover = cardLayout.cover
+        let layout = cardLayout
+        let corner = layoutDirection.placed(
+            CGRect(
+                origin: CGPoint(x: layout.cover.maxX, y: layout.cover.minY),
+                size: .zero
+            ),
+            inWidth: layout.width
+        )
         Task { @MainActor [weak self] in
             guard let self else { return }
-            _ = menu.popUp(
-                positioning: nil,
-                at: CGPoint(x: cover.maxX, y: cover.minY),
-                in: self
-            )
+            _ = menu.popUp(positioning: nil, at: corner.origin, in: self)
         }
     }
 

@@ -134,6 +134,7 @@ final class AlbumGridNSView: NSView {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
+        countX(from: document.direction)
         requestPass()
     }
 
@@ -164,6 +165,14 @@ final class AlbumGridNSView: NSView {
     func take(_ input: AlbumGridInput, hosted: HostedEnvironment) {
         heading.show(input.heading, hosted: hosted)
         document.take(input, hosted: hosted)
+        countX(from: document.direction)
+        // A scroller that takes space stands at the side where a row ends.
+        let direction: NSUserInterfaceLayoutDirection =
+            document.direction == .rightToLeft ? .rightToLeft : .leftToRight
+        if scrollView.userInterfaceLayoutDirection != direction {
+            scrollView.userInterfaceLayoutDirection = direction
+            scrollView.tile()
+        }
     }
 
     /// Asks for the grid's layout pass: the next one, or another once the
@@ -240,19 +249,25 @@ final class AlbumGridNSView: NSView {
             ?? CGFloat(area.openHeading)
             .inWholePixels(at: window?.backingScaleFactor)
         heading.collapse = place.collapse
-        heading.frame = CGRect(
-            x: place.inset,
-            y: 0,
-            width: max(0, bounds.width - 2 * place.inset),
-            height: height
+        heading.frame = document.direction.placed(
+            CGRect(
+                x: place.inset,
+                y: 0,
+                width: max(0, bounds.width - 2 * place.inset),
+                height: height
+            ),
+            inWidth: 0
         )
         heading.layoutSubtreeIfNeeded()
         let top = height - albumGridRingReach
-        let frame = CGRect(
-            x: 0,
-            y: top,
-            width: bounds.width,
-            height: max(0, bounds.height - top)
+        let frame = document.direction.placed(
+            CGRect(
+                x: 0,
+                y: top,
+                width: bounds.width,
+                height: max(0, bounds.height - top)
+            ),
+            inWidth: 0
         )
         if scrollView.frame != frame {
             scrollView.frame = frame

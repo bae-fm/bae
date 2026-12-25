@@ -20,6 +20,12 @@ final class LibraryModeTitleWords {
             onResize()
         }
     }
+    /// The words' base writing direction, the chevron after the name in it.
+    var direction = LayoutDirection.leftToRight {
+        didSet {
+            if direction != oldValue { redraw() }
+        }
+    }
     /// 0 at full size, 1 collapsed.
     var collapse: CGFloat = 0 {
         didSet {
@@ -123,6 +129,14 @@ final class LibraryModeTitleWords {
         let chevron = NSTextAttachment()
         chevron.image = image
         text.append(NSAttributedString(attachment: chevron))
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.baseWritingDirection =
+            direction == .rightToLeft ? .rightToLeft : .leftToRight
+        text.addAttribute(
+            .paragraphStyle,
+            value: paragraph,
+            range: NSRange(location: 0, length: text.length)
+        )
         return text
     }
 }

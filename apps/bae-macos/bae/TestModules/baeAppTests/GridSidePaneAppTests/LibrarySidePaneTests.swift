@@ -209,25 +209,12 @@ struct LibrarySidePaneTests {
         measuresCovers: Bool
     ) async throws -> [String] {
         let step = opening ? "open" : "close"
-        let before = try #require(run.recording.passes().last)
-        let begins = run.recorder.paneBegins.count
-        let change = try await run.toggleSidePane(
+        let (change, slide) = try await run.recordedPaneSlide(
             opening: opening,
             pictures: true
         )
-        let after = try #require(change.passes.last)
-        let begin = try #require(
-            run.recorder.paneBegins.dropFirst(begins).first,
-            "the pane's toggle began no spring"
-        )
-        let slide = GridMotionChecks.PaneSlide(
-            before: before,
-            after: after,
-            spring: GridMotionChecks.ChangeSpring(
-                spring: SidePaneSpring.spring,
-                begin: begin
-            )
-        )
+        let before = slide.before
+        let after = slide.after
         let found =
             bridgeAlbumGridScrollInsideContent(frames: change.samples.frames)
             + GridMotionChecks.stacking(change.samples)
@@ -241,7 +228,8 @@ struct LibrarySidePaneTests {
             + GridMotionChecks.headingFollowsCards(
                 change.samples,
                 before: before,
-                after: after
+                after: after,
+                direction: .leftToRight
             )
             + GridMotionChecks.blankCards(change)
             + (measuresCovers

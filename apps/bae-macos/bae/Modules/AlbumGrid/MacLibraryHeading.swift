@@ -141,6 +141,7 @@ public final class MacLibraryHeading: NSView {
         let hadBack = drawn?.shape.hasBack == true
         guard drawn?.shape != shape || !sameEnvironment else { return }
         drawn = Drawing(shape: shape, hosted: hosted)
+        words.direction = hosted.layoutDirection
         defer {
             if !sameEnvironment || wasFull != full
                 || wasHidden != (shape == .hidden) || hadBack != shape.hasBack
@@ -210,16 +211,22 @@ public final class MacLibraryHeading: NSView {
         let scale = window?.backingScaleFactor
         let line = lineUp(collapse: collapse)
         let width = max(0, bounds.width - 2 * inset)
+        let direction = drawn.hosted.layoutDirection
         row.frame = CGRect(
             x: inset,
             y: top(collapse).inWholePixels(at: scale),
             width: width,
             height: line.height
         )
+        // `x` counts from the row's leading edge.
         func place(_ view: NSView, x: CGFloat, top: CGFloat, size: CGSize) {
+            let placed = direction.placed(
+                CGRect(origin: CGPoint(x: x, y: top), size: size),
+                inWidth: width
+            )
             view.frame = CGRect(
                 origin: CGPoint(
-                    x: x.inWholePixels(at: scale),
+                    x: placed.minX.inWholePixels(at: scale),
                     y: top.inWholePixels(at: scale)
                 ),
                 size: size

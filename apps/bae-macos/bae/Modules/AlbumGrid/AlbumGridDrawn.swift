@@ -1,5 +1,7 @@
+import AppKit
 import BaeKit
-import CoreGraphics
+import BaeKitViews
+import SwiftUI
 
 /// The names at the places of one layout's rows, which core knows only by
 /// list position: what the grid reads from the list's loaded rows.
@@ -195,9 +197,12 @@ extension BridgeAlbumGridSlot {
 }
 
 extension BridgeAlbumGridPose {
-    /// Where the pose stands in the grid's document.
-    var inDocument: (frame: CGRect, opacity: CGFloat) {
-        (frame.rect.inDocument, opacity)
+    /// Where the pose stands in the grid's document, in a grid that reads in
+    /// `direction`.
+    func inDocument(_ direction: LayoutDirection)
+        -> (frame: CGRect, opacity: CGFloat)
+    {
+        (frame.rect.inDocument(direction), opacity)
     }
 }
 
@@ -217,13 +222,39 @@ extension BridgeAlbumGridRect {
 }
 
 extension CGRect {
-    /// Where the rows' frame stands in the grid's document.
-    var inDocument: CGRect {
-        offsetBy(dx: 0, dy: albumGridRingReach)
+    /// Where the rows' frame stands in the grid's document, in a grid that
+    /// reads in `direction`: the rows count x from the side where a row
+    /// starts, and so does the document (`NSView.countX(from:)`).
+    func inDocument(_ direction: LayoutDirection) -> CGRect {
+        direction.placed(
+            offsetBy(dx: 0, dy: albumGridRingReach),
+            inWidth: 0
+        )
     }
 
+    /// Where the top of the rows' frame stands in the grid's document.
+    var documentTop: CGFloat { minY + albumGridRingReach }
+
     /// Where a frame of the grid's document stands in the rows.
-    var inRows: CGRect {
-        offsetBy(dx: 0, dy: -albumGridRingReach)
+    func inRows(_ direction: LayoutDirection) -> CGRect {
+        direction.placed(
+            offsetBy(dx: 0, dy: -albumGridRingReach),
+            inWidth: 0
+        )
+    }
+}
+
+extension NSView {
+    /// Counts x in this view from the side where a row starts: from right to
+    /// left its right edge is x 0, so that a frame in it keeps its place as
+    /// the view's width changes. `LayoutDirection.placed(_:inWidth:)` with a
+    /// width of 0 gives a frame's place in such a view.
+    func countX(from direction: LayoutDirection) {
+        setBoundsOrigin(
+            NSPoint(
+                x: direction == .rightToLeft ? -frame.width : 0,
+                y: bounds.origin.y
+            )
+        )
     }
 }

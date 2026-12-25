@@ -42,6 +42,18 @@ final class AlbumGridNSScrollView: NSScrollView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// AppKit does not place a vertical scroller by the view's direction, so
+    /// from right to left the scroll view puts it at the left, and the clip
+    /// view in the width it leaves at the right.
+    override func tile() {
+        super.tile()
+        guard userInterfaceLayoutDirection == .rightToLeft,
+            let verticalScroller
+        else { return }
+        verticalScroller.frame.origin.x = 0
+        contentView.frame.origin.x = bounds.width - contentView.frame.width
+    }
+
     override func keyDown(with event: NSEvent) {
         // Esc
         if event.keyCode == 53, onEscape() {

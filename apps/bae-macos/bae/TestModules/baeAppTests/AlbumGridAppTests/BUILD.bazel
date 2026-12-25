@@ -9,6 +9,7 @@ bae_swift_test_library(
         "AlbumDetailInteractionTests.swift",
         "AlbumGridCellsTests.swift",
         "AlbumGridColumnChangeTests.swift",
+        "AlbumGridDirectionTests.swift",
         "AlbumGridResizeTests.swift",
         "AlbumGridRevealTests.swift",
         "AlbumLeavesTheListTests.swift",
