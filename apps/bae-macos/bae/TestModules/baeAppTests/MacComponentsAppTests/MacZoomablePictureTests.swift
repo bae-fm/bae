@@ -14,7 +14,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The lightbox's zoomed picture moves by a drag or a scroll.
+/// The lightbox's zoomed picture moves by a drag or a scroll, and Live Text
+/// reads a picture of what of it is on screen.
 @MainActor
 @Suite("Zoomed picture")
 struct MacZoomablePictureTests {
@@ -233,6 +234,98 @@ struct MacZoomablePictureTests {
                     )
                 )
             }
+    }
+}
+
+extension MacZoomablePictureTests {
+    @Test(
+        "The picture of what is on screen has each tile in its place over the fitted copy"
+    )
+    func composesEachLayerScaledIntoItsPlaceOverTheEarlier() async throws {
+        let zoom = try viewOfAWhiteCopy()
+        let source = try await showRedRightTile(on: zoom.picture)
+        defer { source.close() }
+
+        // Zoomed twice about the middle, the screen shows the middle half of
+        // the picture each way, and the copy reaches past it.
+        zoom.setMagnification(2, centeredAt: CGPoint(x: 2, y: 1))
+        let (area, screen) = try #require(zoom.composeScreen())
+        #expect(area == CGRect(x: 1, y: 0.5, width: 2, height: 1))
+        try #require(screen.width == 4 && screen.height == 2)
+        let bytes = try #require(screen.dataProvider?.data as Data?)
+        let rows = (0..<screen.height)
+            .map { row in
+                let start = row * screen.bytesPerRow
+                return Array(bytes[start..<start + screen.width * 4])
+            }
+        let halves: [UInt8] = [
+            255, 255, 255, 255, 255, 255, 255, 255,
+            255, 0, 0, 255, 255, 0, 0, 255,
+        ]
+        #expect(rows == [halves, halves])
+    }
+
+    /// The view that zooms a white copy of two pixels, fitted to a stage 4 by
+    /// 2 points, on a display of one pixel a point.
+    private func viewOfAWhiteCopy() throws -> ZoomScrollView {
+        let png = try PngFixture.bytes(
+            width: 2,
+            height: 1,
+            color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+        )
+        let white = try #require(NSBitmapImageRep(data: png)?.cgImage)
+        let zoom = ZoomScrollView(
+            fit: DecodedImage(
+                image: NSImage(
+                    cgImage: white,
+                    size: NSSize(width: 2, height: 1)
+                ),
+                bitmap: white
+            )
+        )
+        zoom.frame = CGRect(x: 0, y: 0, width: 4, height: 2)
+        zoom.layoutSubtreeIfNeeded()
+        zoom.picture.backingScale = 1
+        return zoom
+    }
+
+    /// Gives `picture` its own 4 by 2 pixels in two tiles, and returns their
+    /// source once the right one, a red tile, is here. The left one is not.
+    private func showRedRightTile(on picture: ZoomedPictureView)
+        async throws -> PictureTileSource
+    {
+        let red = try PngFixture.bytes(
+            width: 2,
+            height: 2,
+            color: CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
+        )
+        let (arrivals, arrived) = AsyncStream.makeStream(of: Void.self)
+        let source = PictureTileSource(
+            picture: .remote(
+                image: BridgeRemoteImageSet(
+                    url: "https://images.example/front.png",
+                    downscaled: []
+                )
+            ),
+            images: ImageStore(fetchPictureTile: { _, _, _, _ in red }),
+            bugReporter: RecordingBugReporter(),
+            levelsArrived: { _ in },
+            tileArrived: { _ in arrived.yield() },
+            failed: { _ in arrived.finish() }
+        )
+        picture.tiles.source = source
+        picture.levelsArrived(
+            BridgePictureTiles(
+                tileEdge: 2,
+                levels: [
+                    BridgeTileLevel(width: 4, height: 2, columns: 2, rows: 1)
+                ]
+            )
+        )
+        source.request(PictureTileKey(level: 0, x: 1, y: 0))
+        var arrival = arrivals.makeAsyncIterator()
+        try #require(await arrival.next() != nil, "the tile failed")
+        return source
     }
 }
 
