@@ -206,18 +206,23 @@ final class AlbumGridViewport {
     /// lays its rows out at `metrics`, so that this layout pass and the grid's
     /// slots agree. An anchor on a placeholder takes its album once the row
     /// has loaded, and an anchor on `albumPlace`'s card moves to where core
-    /// places that card. With `before`, what the grid drew before a change,
+    /// places that card. New columns start from the anchor that the last ones
+    /// stopped short of, where core's answer `stoppedPlace` has its card.
+    /// With `before`, what the grid drew before a change,
     /// the pass also says how the change moves. Until the grid has measured
     /// what its rows stand by, it lays out none.
     func lay(
         _ names: AlbumGridNames,
         at metrics: BridgeAlbumGridMetrics,
         albumPlace: (card: BridgeAlbumCard, place: BridgeAlbumPlace)?,
+        stoppedPlace: BridgeAlbumPlace??,
         before: BridgeAlbumGridBefore?
     ) {
         let laid = drawn
         var changed = false
-        if metrics != self.metrics { state.widthChanges(in: names) }
+        if metrics != self.metrics {
+            state.widthChanges(in: names, placed: stoppedPlace)
+        }
         takeLoaded(names)
         let measures = measures(of: names, at: metrics)
         if let albumPlace {
@@ -272,7 +277,9 @@ final class AlbumGridViewport {
             ),
             shows != anchor.shows
         else { return }
-        state.anchor = AlbumGridAnchor(shows: shows, delta: anchor.delta)
+        state.anchorMoved(
+            to: AlbumGridAnchor(shows: shows, delta: anchor.delta)
+        )
         onAnchor()
     }
 
@@ -299,7 +306,7 @@ final class AlbumGridViewport {
             position != from
                 || names.model.sections != drawn?.names.model.sections
         {
-            state.anchor = nil
+            state.keep(nil)
             onAnchor()
             return
         }
@@ -317,13 +324,15 @@ final class AlbumGridViewport {
                 )
                 .delta
         }
-        state.anchor = AlbumGridAnchor(
-            shows: .album(
-                albumId: card.albumId,
-                position: position,
-                sectionId: sectionId
-            ),
-            delta: delta
+        state.anchorMoved(
+            to: AlbumGridAnchor(
+                shows: .album(
+                    albumId: card.albumId,
+                    position: position,
+                    sectionId: sectionId
+                ),
+                delta: delta
+            )
         )
     }
 
@@ -369,7 +378,7 @@ final class AlbumGridViewport {
     /// Keeps `shows` where it is on screen from now on, `delta` points past
     /// the top.
     func anchor(_ shows: AlbumGridAnchorSlot, delta: CGFloat = 0) {
-        state.anchor = AlbumGridAnchor(shows: shows, delta: delta)
+        state.keep(AlbumGridAnchor(shows: shows, delta: delta))
         applyAndRequestLayout()
     }
 
@@ -381,13 +390,15 @@ final class AlbumGridViewport {
                 of: .position(position, sectionId: sectionId)
             )
         else { return }
-        state.anchor = AlbumGridAnchor(
-            shows: .album(
-                albumId: albumId,
-                position: position,
-                sectionId: sectionId
-            ),
-            delta: state.offset - frame.minY
+        state.keep(
+            AlbumGridAnchor(
+                shows: .album(
+                    albumId: albumId,
+                    position: position,
+                    sectionId: sectionId
+                ),
+                delta: state.offset - frame.minY
+            )
         )
         applyPending = true
     }
@@ -401,21 +412,27 @@ final class AlbumGridViewport {
     /// Ends the anchor: a new list holds no slot the anchor names.
     func release() {
         awaitsInput = true
-        state.anchor = nil
+        state.keep(nil)
         applyAndRequestLayout()
     }
 
     /// The album on top has left the list: the grid keeps no slot on top, and
     /// its scroll stays at its offset.
     func albumOnTopLeft() {
-        state.anchor = nil
+        state.keep(nil)
+    }
+
+    /// The grid goes on to another list with the slot on top: a place that the
+    /// columns stopped short of was in the list it leaves.
+    func leavesList() {
+        state.keep(state.anchor ?? topSlot())
     }
 
     /// The grid draws another list: the anchor is on what `shows` names,
     /// `delta` points past the view's top.
     func carryAnchor(to shows: AlbumGridAnchorSlot, delta: CGFloat) {
         awaitsInput = true
-        state.anchor = AlbumGridAnchor(shows: shows, delta: delta)
+        state.keep(AlbumGridAnchor(shows: shows, delta: delta))
         applyAndRequestLayout()
     }
 
@@ -503,7 +520,7 @@ extension AlbumGridViewport {
 
     /// Keeps the slot on top from now on, when the grid keeps none.
     func keepTopSlot() {
-        if state.anchor == nil { state.anchor = topSlot() }
+        if state.anchor == nil, let top = topSlot() { state.keep(top) }
     }
 
     private func applyDuringLayout(_ change: () -> Void) {
@@ -540,7 +557,7 @@ extension AlbumGridViewport {
             state.widthStopped(at: topSlot())
         }
         else {
-            state.anchor = topSlot()
+            state.keep(topSlot())
         }
     }
 
@@ -698,13 +715,15 @@ extension AlbumGridViewport {
     /// out again once the scroll collapses the heading to another place, or
     /// has gone far enough to change the span of rows it builds.
     func scrolled(to offset: CGFloat) {
+        let moved = offset != state.offset
         state.offset = offset
         guard let drawn else {
             requestLayout()
             return
         }
         let scrolled = drawn.laid.scrolled(offset: offset)
-        state.anchor = scrolled.anchor.map(drawn.names.anchor)
+        let top = scrolled.anchor.map(drawn.names.anchor)
+        if moved || top != state.anchor { state.keep(top) }
         if scrolled.collapse != drawnHeading.collapse
             || scrolled.built != builtSpan
         {

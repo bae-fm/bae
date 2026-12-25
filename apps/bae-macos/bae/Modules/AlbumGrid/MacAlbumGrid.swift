@@ -143,6 +143,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
                 albumPlace: {
                     lists.keptPlace(among: shown.places, of: drawn)
                 },
+                stoppedPlace: { lists.stoppedPlace(of: drawn, in: viewport) },
                 card: { cell in card(cell, in: delivered) },
                 slot: { cell in
                     slotContent(
@@ -334,6 +335,13 @@ extension MacAlbumGrid {
                         in: grid.drawn,
                         library: grid.library,
                         viewport: grid.viewport,
+                        showError: { grid.uiStore.showError($0) }
+                    )
+                }
+                .readTask(id: grid.lists.stoppedRequest(in: grid.drawn)) {
+                    await grid.lists.followStopped(
+                        in: grid.drawn,
+                        library: grid.library,
                         showError: { grid.uiStore.showError($0) }
                     )
                 }
@@ -787,10 +795,10 @@ extension MacAlbumGrid {
         viewport.endRevealScroll()
     }
 
-    /// Follows the place of the album the grid keeps on top, once the
-    /// anchor names another album or none.
+    /// Follows the place of the album the grid keeps on top, and of the one
+    /// its columns stopped short of, once either is another album or none.
     private func followAnchor() {
-        lists.keep(viewport.anchor?.shows)
+        lists.keep(viewport.state)
     }
 
     /// The open detail has changed height since the grid placed it.

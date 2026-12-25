@@ -48,6 +48,10 @@ struct AlbumGridInput {
     let heading: MacLibraryHeadingContent?
     /// Where core places the album the grid keeps on top.
     let albumPlace: () -> (card: BridgeAlbumCard, place: BridgeAlbumPlace)?
+    /// Core's answer for the card whose place a change of the columns' width
+    /// stopped short of: nil before core answers, and an answer of nil when
+    /// core places no such card.
+    let stoppedPlace: () -> BridgeAlbumPlace??
     /// What the tile of an album's `cell` shows, but for `hover`, which the
     /// grid sets for the tile under the pointer, and what it does with its
     /// input; nil for any other cell, or a position whose row the list does
@@ -378,6 +382,7 @@ extension AlbumGridDocumentView {
             names,
             at: metrics,
             albumPlace: keepsDrawnInput ? nil : input.albumPlace(),
+            stoppedPlace: keepsDrawnInput ? nil : input.stoppedPlace(),
             before: pending.flatMap {
                 $0.armed ? $0.before(names, of: list) : nil
             }

@@ -76,17 +76,27 @@ struct AlbumGridAnchor: Equatable {
 struct AlbumGridScrollState: Equatable {
     /// The slot kept where it is on screen; nil until the person scrolls or
     /// a change names one.
-    var anchor: AlbumGridAnchor? {
-        didSet { if anchor != oldValue { stoppedShortOf = nil } }
-    }
+    private(set) var anchor: AlbumGridAnchor?
     /// The anchor that the content's end kept a change of the columns' width
     /// from reaching, while `anchor` is the slot on top where the scroll
     /// stopped. The next change of the width starts from it, so that a width
-    /// that comes back shows the place the person left. Another anchor ends
-    /// it.
+    /// that comes back shows the place the person left. The grid follows
+    /// where core places its card, and keeping another slot ends it.
     private(set) var stoppedShortOf: AlbumGridAnchor?
     /// The scroll's offset, as the grid last set it or the person left it.
     var offset: CGFloat = 0
+
+    /// Keeps `anchor` where it is on screen from now on, none for nil.
+    mutating func keep(_ anchor: AlbumGridAnchor?) {
+        self.anchor = anchor
+        stoppedShortOf = nil
+    }
+
+    /// The slot the grid keeps is `anchor` now: its card has another place in
+    /// the rows, or its row has loaded.
+    mutating func anchorMoved(to anchor: AlbumGridAnchor) {
+        self.anchor = anchor
+    }
 
     /// The content's end stopped a change of the columns' width short of the
     /// anchor, with `top` on top.
@@ -97,14 +107,33 @@ struct AlbumGridScrollState: Equatable {
     }
 
     /// The columns' width changes: the anchor is the one that the last change
-    /// of the width stopped short of, when the rows of `names` still show its
-    /// slot where it stood.
-    mutating func widthChanges(in names: AlbumGridNames) {
+    /// of the width stopped short of, while the rows of `names` have a place
+    /// for it. `placed` is core's answer for its card: nil before core
+    /// answers, when the card stands where it stood, and an answer of nil
+    /// when core places the card nowhere.
+    mutating func widthChanges(
+        in names: AlbumGridNames,
+        placed: BridgeAlbumPlace??
+    ) {
         guard let short = stoppedShortOf else { return }
-        if let place = names.place(of: short.slot),
-            AlbumGridAnchorSlot(names.cell(place)) == short.shows
-        {
-            anchor = short
+        let place: AlbumGridAnchor? =
+            switch (short.shows, placed) {
+            case (.album(let albumId, _, _), .some(let answer)):
+                answer.map {
+                    AlbumGridAnchor(
+                        shows: .album(
+                            albumId: albumId,
+                            position: Int($0.position),
+                            sectionId: $0.sectionId
+                        ),
+                        delta: short.delta
+                    )
+                }
+            case (.album, nil), (.placeholder, _), (.detail, _):
+                short
+            }
+        if let place, names.place(of: place.slot) != nil {
+            keep(place)
         }
         else {
             stoppedShortOf = nil

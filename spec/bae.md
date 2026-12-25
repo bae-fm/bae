@@ -991,6 +991,12 @@ that comes while a motion still runs starts from where the cards stand, with no
 card jumping. When the system reduces motion, the grid shows each new place at
 once.
 
+On macOS, when a change of the columns' width leaves too little content to bring
+the album on top to its place, the grid stops at the content's end. When the
+width then changes again, the grid goes back to that album, where the list has
+it now, unless the person has scrolled, opened or closed an album, or gone to
+another list since.
+
 On Windows and Linux a change of the column count moves every card, artist
 heading and the open album's detail on screen from where it stood to where the
 new rows put it, on the same spring as on the Mac, and the side pane's toggle

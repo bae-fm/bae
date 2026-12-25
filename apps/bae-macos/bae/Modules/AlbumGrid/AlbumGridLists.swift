@@ -203,6 +203,9 @@ final class AlbumGridLists {
     private(set) var drawn: AlbumGridSource?
     /// The card the grid keeps on top, while it keeps one.
     private(set) var kept: BridgeAlbumCard?
+    /// The card whose place a change of the columns' width stopped short of,
+    /// while the next change of the width would go back to it.
+    private(set) var stopped: BridgeAlbumCard?
     /// The screen the grid's last layout pass measured; nil before its first.
     private(set) var screen: AlbumGridScreen?
     /// Where core places the open album's card, under the drawn list's
@@ -242,11 +245,16 @@ final class AlbumGridLists {
         return AlbumGridListChange(drawn: drawn, next: source)
     }
 
-    /// Keeps the card that `shows` names on top, or none.
-    func keep(_ shows: AlbumGridAnchorSlot?) {
-        let card = shows?.card
+    /// Keeps the card that `scroll` keeps on top, and the one its columns
+    /// stopped short of, or none.
+    func keep(_ scroll: AlbumGridScrollState) {
+        let card = scroll.anchor?.shows.card
         if card != kept {
             kept = card
+        }
+        let short = scroll.stoppedShortOf?.shows.card
+        if short != stopped {
+            stopped = short
         }
     }
 
@@ -408,7 +416,7 @@ final class AlbumGridLists {
         guard drawn?.list === change.drawn.list else { return }
         let carry = carried(change, open: open, in: viewport, models: models)
         if carry == .waits { return }
-        viewport.keepTopSlot()
+        viewport.leavesList()
         drawn = change.next
         switch carry {
         case .moves(let anchor):
@@ -421,7 +429,7 @@ final class AlbumGridLists {
         case .keeps, .waits:
             break
         }
-        keep(viewport.anchor?.shows)
+        keep(viewport.state)
     }
 }
 
@@ -456,6 +464,35 @@ extension AlbumGridLists {
         } showError: { error in
             showError(error)
         }
+    }
+
+    /// What the grid asks core to place for the card its columns stopped short
+    /// of under `source`'s order, while there is one.
+    func stoppedRequest(in source: AlbumGridSource) -> AlbumPlaceRequest? {
+        stopped.map(source.placeRequest(of:))
+    }
+
+    /// Follows where core places the card the columns stopped short of in
+    /// `source`, the drawn list, until the calling task is cancelled.
+    func followStopped(
+        in source: AlbumGridSource,
+        library: Library,
+        showError: @escaping @MainActor (any Error) -> Void
+    ) async {
+        guard let request = stoppedRequest(in: source) else { return }
+        await keptPlaces.follow(request, in: library, showError: showError)
+    }
+
+    /// Core's answer for the card that the columns of `viewport` stopped short
+    /// of, in `source`: nil before core answers, and an answer of nil when
+    /// core places no such card.
+    func stoppedPlace(
+        of source: AlbumGridSource,
+        in viewport: AlbumGridViewport
+    ) -> BridgeAlbumPlace?? {
+        guard let card = viewport.state.stoppedShortOf?.shows.card
+        else { return nil }
+        return keptPlaces.answer(source.placeRequest(of: card))
     }
 
     /// Where the card the grid keeps on top is: for a card with a detail, the

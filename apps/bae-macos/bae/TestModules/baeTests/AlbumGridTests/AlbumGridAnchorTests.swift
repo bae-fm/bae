@@ -324,6 +324,7 @@ extension AlbumGridAnchorTests {
             ),
             at: metrics,
             albumPlace: albumPlace,
+            stoppedPlace: nil,
             before: nil
         )
     }
