@@ -2,6 +2,7 @@
 
 use std::{collections::HashMap, mem, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     text,
@@ -789,7 +790,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             view = view.child(
                 div().absolute().top(ThemeSpace::COMPACT).left(ThemeSpace::COMPACT).child(
                     art.retry_tile(control, retry_help, cx, move |_, cx| {
-                        drop(grid.update(cx, |grid, cx| grid.retry_cover(&key, cx)));
+                        grid.update_unless_released(cx, |grid, cx| grid.retry_cover(&key, cx));
                     }),
                 ),
             );
@@ -827,16 +828,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let (asked_grid, asked_card, asked_drawn) = (grid.clone(), card.clone(), drawn.clone());
         view = view.on_a11y_action(asked, move |_, _, cx| {
             let (card, drawn) = (asked_card.clone(), asked_drawn.clone());
-            // The request reaches a card that the window still draws.
             asked_grid
-                .update(cx, |grid, cx| grid.set_card_open(card, drawn, !open, cx))
-                .expect("a drawn card's grid lives");
+                .update_unless_released(cx, |grid, cx| grid.set_card_open(card, drawn, !open, cx));
         });
         let element = control
             .action(view, OnReturn::PassOn, move |window, cx| {
                 let modifiers = window.modifiers();
                 let (card, drawn) = (card.clone(), drawn.clone());
-                drop(grid.update(cx, |grid, cx| grid.press(card, drawn, modifiers, cx)));
+                grid.update_unless_released(cx, |grid, cx| grid.press(card, drawn, modifiers, cx));
             })
             .into_any_element();
         Placed::new(Bounds::new(origin, size(width, height)), element, true)
@@ -874,7 +873,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .rounded(THUMB_WIDTH / 2.)
             .bg(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
             .on_drag(ThumbDrag, move |_, held, _, cx| {
-                drop(grid.update(cx, |grid, _| grid.thumb_grab = held.y));
+                grid.update_unless_released(cx, |grid, _| grid.thumb_grab = held.y);
                 cx.new(|_| gpui::Empty)
             })
             .into_any_element();

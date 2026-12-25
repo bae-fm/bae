@@ -16,6 +16,7 @@ pub use menu::{AlbumCardCommand, AlbumTargets};
 
 use std::{collections::HashMap, future::Future, pin::Pin, rc::Rc};
 
+use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumGridAnchor,
     BridgeError, BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortField,
@@ -277,7 +278,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let reveals = stores.ui.update(cx, |ui, cx| {
             ui.album_reveals().listen(
                 move |reveal, cx| {
-                    drop(grid.update(cx, |grid, cx| grid.reveal(reveal, cx)));
+                    grid.update_unless_released(cx, |grid, cx| grid.reveal(reveal, cx));
                 },
                 cx,
             )
