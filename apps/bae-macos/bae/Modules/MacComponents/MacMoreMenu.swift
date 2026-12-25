@@ -16,7 +16,10 @@ public struct MacMoreMenu<Items: MacMenuPart>: View {
 
     private let look: Look
     private let label: Text
-    private let items: Items
+    /// `nonisolated(unsafe)` lets the nonisolated `==` read the items. The
+    /// read is safe: the value never changes, and `==` compares it through
+    /// `Items`'s own nonisolated `==`.
+    private nonisolated(unsafe) let items: Items
 
     public init(items: Items) {
         self.init(look: .plain, label: Text("More"), items: items)

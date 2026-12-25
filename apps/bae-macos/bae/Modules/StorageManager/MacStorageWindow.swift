@@ -26,6 +26,7 @@ public enum StorageManagerWindowSize {
 public enum StorageManagerWindowFrame {
     public static let bridging: NSHostingSceneBridgingOptions = .toolbars
 
+    @MainActor
     public static func configure(_ window: NSWindow) {
         window.title = String(localized: "Storage manager")
     }

@@ -82,6 +82,7 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
 
     private func option(_ index: Int, _ value: Value) -> some View {
         let chosen = value == selected
+        let space = Self.space
         return Button {
             onSelect(value)
         } label: {
@@ -108,7 +109,7 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
             }
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .named(Self.space))
+                $0.frame(in: .named(space))
             } action: {
                 frames[index] = $0
             }

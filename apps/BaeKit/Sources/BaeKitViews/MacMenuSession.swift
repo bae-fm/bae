@@ -556,7 +556,7 @@ import BaeKitConcurrency
                     object: nil,
                     queue: .main
                 ) { [weak self] note in
-                    nonisolated(unsafe) let window = note.object as? NSWindow
+                    let window = note.object as? NSWindow
                     MainActor.assumeIsolated {
                         guard let self, let window, !self.isOwn(window) else {
                             return
@@ -928,6 +928,7 @@ import BaeKitConcurrency
     extension NSEvent {
         /// Where the event happened on the screen: a click's point, which
         /// the pointer may have left by the time the app handles the click.
+        @MainActor
         var screenPoint: NSPoint {
             window?.convertPoint(toScreen: locationInWindow) ?? locationInWindow
         }

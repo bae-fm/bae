@@ -12,7 +12,7 @@ struct MacPressingRow: View {
     private var countsBody
 
     /// The inset from the row's box to its text.
-    static let horizontalPadding = ThemeSpace.related
+    nonisolated static let horizontalPadding = ThemeSpace.related
     /// How far a line under the cells starts into their row's bottom padding:
     /// the padding itself and a line space of the cells, as the board draws
     /// it.

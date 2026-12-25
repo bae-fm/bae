@@ -144,7 +144,7 @@ public struct MacSegmentedControl: View {
         .countsLayout(countsBody)
     }
 
-    private static let space = "segmented-control"
+    private nonisolated static let space = "segmented-control"
 }
 
 extension MacSegmentedControl {

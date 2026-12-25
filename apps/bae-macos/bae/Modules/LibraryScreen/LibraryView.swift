@@ -150,7 +150,8 @@ extension LibraryView {
     /// The header above every page but the album grid, in the library's
     /// capped column.
     private var libraryHeader: some View {
-        HeadingInsetLayout(inset: { width in
+        let fullWidth = fullWidth
+        return HeadingInsetLayout(inset: { width in
             bridgeAlbumGridColumns(width: width, fullWidth: fullWidth)
                 .leadingInset
         }) {

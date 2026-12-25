@@ -47,6 +47,7 @@
         }
 
         /// `container`, with the sibling and the counted view in it.
+        @MainActor
         @ViewBuilder
         public static func content(
             of container: Container,

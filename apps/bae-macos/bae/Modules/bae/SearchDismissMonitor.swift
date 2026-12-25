@@ -67,7 +67,7 @@ struct SearchDismissMonitor: NSViewRepresentable {
             }
         }
 
-        deinit {
+        isolated deinit {
             removeMonitor()
         }
 

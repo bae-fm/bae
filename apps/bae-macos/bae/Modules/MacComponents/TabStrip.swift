@@ -51,8 +51,9 @@ extension View {
         _ tab: Tab,
         in model: TabStripModel<Tab>
     ) -> some View {
-        onGeometryChange(for: CGRect.self) { geometry in
-            geometry.frame(in: .named(TabStripModel<Tab>.space))
+        let space = TabStripModel<Tab>.space
+        return onGeometryChange(for: CGRect.self) { geometry in
+            geometry.frame(in: .named(space))
         } action: { frame in
             model.frames[tab] = frame
         }

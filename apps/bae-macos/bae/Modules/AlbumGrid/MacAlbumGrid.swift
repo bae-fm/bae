@@ -443,19 +443,19 @@ let albumGridRingReach: CGFloat = 2
 struct PlacedRowFrame: Equatable {
     let trackId: String
     let frame: CGRect
-}
 
-extension MacAlbumGrid {
     /// The revealed track's row, where the detail's layout puts it in the
     /// detail's slot.
-    private nonisolated static func rowInSlot(
+    static func inSlot(
         _ row: RevealedTrackRow?,
         in proxy: GeometryProxy
     ) -> PlacedRowFrame? {
         guard let row else { return nil }
         return PlacedRowFrame(trackId: row.trackId, frame: proxy[row.bounds])
     }
+}
 
+extension MacAlbumGrid {
     /// The revealed track's row as the detail's layout leaves it, in the
     /// document, where the rows put the detail.
     ///
@@ -579,7 +579,7 @@ extension MacAlbumGrid {
         .overlayPreferenceValue(RevealedTrackRowKey.self) { row in
             Color.clear
                 .onGeometryChange(for: PlacedRowFrame?.self) { proxy in
-                    Self.rowInSlot(row, in: proxy)
+                    PlacedRowFrame.inSlot(row, in: proxy)
                 } action: { frame in
                     placeRevealedRow(frame, inDetailOf: albumId)
                 }

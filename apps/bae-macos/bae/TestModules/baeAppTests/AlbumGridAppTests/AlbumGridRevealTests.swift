@@ -76,7 +76,7 @@ struct AlbumGridRevealTests {
         let albumId: String
         let stage: Stage
 
-        static let detailSpace = "detail"
+        nonisolated static let detailSpace = "detail"
 
         var body: some View {
             VStack(spacing: 0) {

@@ -29,6 +29,7 @@ extension Wait.Notice {
     }
 
     /// The table's scroll view scrolled.
+    @MainActor
     static func scroll(of table: NSTableView) -> Wait.Notice {
         Wait.Notice(
             NSView.boundsDidChangeNotification,

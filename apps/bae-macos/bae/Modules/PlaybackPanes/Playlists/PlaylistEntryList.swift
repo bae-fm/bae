@@ -78,7 +78,7 @@ struct PlaylistEntryList: View {
                     list: .playlist(playlistId: playlistId),
                     drags: !yours,
                     play: { play(entry) },
-                    remove: yours ? { remove(entry) } : nil
+                    remove: yours ? { @MainActor in remove(entry) } : nil
                 )
                 .background(
                     GeometryReader { proxy in
@@ -324,7 +324,7 @@ private struct PlaylistEntryRow: View, Equatable {
     /// to their move.
     let drags: Bool
     let play: () -> Void
-    let remove: (() -> Void)?
+    let remove: (@MainActor () -> Void)?
 
     @Environment(\.listedTrackActions)
     private var actions
@@ -361,7 +361,7 @@ private struct PlaylistEntryRow: View, Equatable {
         .listedTrackMenu(
             entry.trackRow.track,
             play: play,
-            removal: remove.map { .fromPlaylist($0) },
+            removal: remove.map { remove in .fromPlaylist { remove() } },
             picksIn: list
         )
         .countsLayout(countsBody)

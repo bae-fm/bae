@@ -15,7 +15,9 @@ struct PlaylistFields: View {
     @Binding
     var sharing: BridgeSharing
 
-    fileprivate static let choices: [BridgeSharing] = [.private, .household]
+    fileprivate nonisolated static let choices: [BridgeSharing] = [
+        .private, .household,
+    ]
 
     var body: some View {
         VStack(

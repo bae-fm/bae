@@ -12,6 +12,7 @@ import SwiftUI
 final class SaveNameChip<Value: SaveNameValue>: NSTextAttachment {
     let value: Value
 
+    @MainActor
     init(_ value: Value, accent: NSColor) {
         self.value = value
         super.init(data: nil, ofType: nil)

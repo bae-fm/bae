@@ -26,7 +26,7 @@ class HostingWindowController: NSWindowController, NSWindowDelegate {
         window makeWindow: (NSViewController) -> NSWindow = {
             NSWindow(contentViewController: $0)
         },
-        configureWindow: (NSWindow) -> Void = { _ in },
+        configureWindow: @MainActor (NSWindow) -> Void = { _ in },
         onClose: @escaping () -> Void
     ) {
         frameAutosave = framePlacement?.autosave

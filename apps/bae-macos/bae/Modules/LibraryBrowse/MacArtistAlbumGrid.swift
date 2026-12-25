@@ -24,7 +24,7 @@ struct MacArtistAlbumGrid: View {
     @Environment(UiStore.self)
     private var uiStore
 
-    private static var minimumTile: CGFloat { 140 }
+    private nonisolated static var minimumTile: CGFloat { 140 }
 
     /// The widest a tile grows while a row holds `columns` tiles: the
     /// row's width just short of fitting one more tile, shared out.
@@ -34,7 +34,7 @@ struct MacArtistAlbumGrid: View {
     }
 
     /// How many tiles a row of `width` holds.
-    static func columns(in width: CGFloat) -> Int {
+    nonisolated static func columns(in width: CGFloat) -> Int {
         max(
             1,
             Int(

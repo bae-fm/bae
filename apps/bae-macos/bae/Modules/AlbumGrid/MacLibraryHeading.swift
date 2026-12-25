@@ -4,6 +4,7 @@ import BaeKitViews
 import MacComponents
 import MacServices
 import SwiftUI
+import os
 
 /// What the library's heading shows: Back, when the Library has somewhere to
 /// go back to, then the view's name and the view's controls, which a page
@@ -370,9 +371,16 @@ private final class HeadingRow: NSView {
 /// when they hold one, else their first baseline. The heading lines that up
 /// with the name's baseline.
 private struct TrailingLine: Layout {
-    /// Where the line stands, as the last measure found it.
-    final class Mark {
-        var fromTop: CGFloat = 0
+    /// Where the line stands, as the last measure found it. The nonisolated
+    /// layout writes it and the heading reads it on the main actor, so a lock
+    /// guards it.
+    final class Mark: Sendable {
+        private let measured = OSAllocatedUnfairLock<CGFloat>(initialState: 0)
+
+        var fromTop: CGFloat {
+            get { measured.withLock { $0 } }
+            set { measured.withLock { $0 = newValue } }
+        }
     }
 
     let mark: Mark

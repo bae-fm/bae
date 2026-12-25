@@ -70,7 +70,7 @@ extension TrackPlaylistChoices {
                 )
             }
             catch {
-                await uiStore.showError(error)
+                uiStore.showError(error)
             }
         }
     }

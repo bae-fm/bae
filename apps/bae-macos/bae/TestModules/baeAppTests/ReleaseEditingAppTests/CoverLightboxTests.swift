@@ -202,6 +202,7 @@ struct CoverLightboxTests {
             let calls = answers.calls.all
             let reads = calls.filter { $0.name == "fetchRemoteImageBytes" }
                 .map(\.arguments).sorted()
+            @MainActor
             func request(_ image: BridgeRemoteImageSet, width: CGFloat)
                 -> String
             {

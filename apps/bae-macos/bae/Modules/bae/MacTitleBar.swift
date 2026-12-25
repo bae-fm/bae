@@ -21,7 +21,7 @@ struct MacTitleBar: View {
     private var countsBody
 
     /// The bar's height, which the search card below it is hung from.
-    static let height: CGFloat = 56
+    nonisolated static let height: CGFloat = 56
 
     @Environment(LibraryProjectionStore.self)
     private var libraryProjections

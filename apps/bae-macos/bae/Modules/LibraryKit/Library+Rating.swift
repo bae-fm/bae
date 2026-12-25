@@ -20,7 +20,7 @@ extension Library {
                 try await albumWrites.setRating(target, stars)
             }
             catch {
-                await uiStore.showError(error)
+                uiStore.showError(error)
             }
         }
     }

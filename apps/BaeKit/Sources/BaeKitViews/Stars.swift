@@ -15,7 +15,7 @@ public struct Stars: View {
     private let size: CGFloat
 
     /// A row with `value` filled stars.
-    public init(value: Int, size: CGFloat) {
+    public nonisolated init(value: Int, size: CGFloat) {
         self.form = .row(value)
         self.size = size
     }

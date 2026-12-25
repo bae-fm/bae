@@ -29,14 +29,14 @@ public struct MacSearchField: View, @MainActor Equatable {
     let edits: TextEdits
     var prompt: LocalizedStringKey
     var focused: FocusState<Bool>.Binding
-    var onEscape: () -> Void = {}
+    var onEscape: @MainActor () -> Void = {}
 
     public init(
         kind: MacSearchFieldKind = .search,
         edits: TextEdits,
         prompt: LocalizedStringKey,
         focused: FocusState<Bool>.Binding,
-        onEscape: @escaping () -> Void = {}
+        onEscape: @escaping @MainActor () -> Void = {}
     ) {
         self.kind = kind
         text = edits.binding.wrappedValue

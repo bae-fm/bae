@@ -41,7 +41,7 @@ public struct FieldClickAwayMonitor: NSViewRepresentable {
             }
         }
 
-        deinit {
+        isolated deinit {
             removeMonitor()
         }
 

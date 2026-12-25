@@ -93,7 +93,9 @@ class HarnessWindow {
         prepare: (FakeApp) -> Void = { _ in },
         debounceClock: any Clock<Duration> = ContinuousClock(),
         bridging: NSHostingSceneBridgingOptions = [],
-        configureWindow: (NSWindow) -> Void = { $0.showOnlyWindowButtons() },
+        configureWindow: @MainActor (NSWindow) -> Void = {
+            $0.showOnlyWindowButtons()
+        },
         screen: @MainActor () -> Screen,
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
@@ -129,7 +131,9 @@ class HarnessWindow {
         on app: FakeApp,
         debounceClock: any Clock<Duration> = ContinuousClock(),
         bridging: NSHostingSceneBridgingOptions = [],
-        configureWindow: (NSWindow) -> Void = { $0.showOnlyWindowButtons() },
+        configureWindow: @MainActor (NSWindow) -> Void = {
+            $0.showOnlyWindowButtons()
+        },
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         // It counts the views' work, and records no pictures.
@@ -168,7 +172,9 @@ class HarnessWindow {
         panels: SystemPanel.Asked = SystemPanel.Asked(),
         subject: String = "the screen's window",
         beside: [NSWindow] = [],
-        configureWindow: (NSWindow) -> Void = { $0.showOnlyWindowButtons() },
+        configureWindow: @MainActor (NSWindow) -> Void = {
+            $0.showOnlyWindowButtons()
+        },
         _ body: (HarnessWindow) async throws -> Result
     ) async throws -> Result {
         let controller = HostingWindowController(

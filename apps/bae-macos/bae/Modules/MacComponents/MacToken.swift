@@ -10,15 +10,15 @@ public final class MacToken: NSTextAttachmentCell {
     private let accent: NSColor
 
     /// The space inside the chip at each side of the name.
-    private static let padding: CGFloat = 8
+    private nonisolated static let padding: CGFloat = 8
     /// The space outside the chip at each side, between it and the text.
-    private static let margin: CGFloat = 2
+    private nonisolated static let margin: CGFloat = 2
     /// The chip's height: one line of body text.
-    private static var height: CGFloat {
+    private nonisolated static var height: CGFloat {
         font.naturalLineHeight
     }
 
-    private static var font: NSFont { ThemeText.body.nsFont }
+    private nonisolated static var font: NSFont { ThemeText.body.nsFont }
 
     public init(_ label: String, accent: NSColor) {
         self.label = label
@@ -31,7 +31,7 @@ public final class MacToken: NSTextAttachmentCell {
         fatalError()
     }
 
-    private var attributedLabel: NSAttributedString {
+    private nonisolated var attributedLabel: NSAttributedString {
         NSAttributedString(
             string: label,
             attributes: [.font: Self.font, .foregroundColor: accent]
@@ -52,7 +52,7 @@ public final class MacToken: NSTextAttachmentCell {
         NSPoint(x: 0, y: Self.font.descender - (Self.height - lineHeight) / 2)
     }
 
-    private var lineHeight: CGFloat {
+    private nonisolated var lineHeight: CGFloat {
         Self.font.ascender - Self.font.descender
     }
 

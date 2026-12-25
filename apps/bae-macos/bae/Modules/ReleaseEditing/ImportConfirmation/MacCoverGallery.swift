@@ -285,7 +285,7 @@ private struct MacCoverSectionHeading: View {
     private var countsBody
 
     /// The name of the scroll view's coordinate space.
-    static let space = "cover-sections"
+    nonisolated static let space = "cover-sections"
 
     let title: String
     let count: Int

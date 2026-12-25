@@ -41,11 +41,11 @@ struct FakeAppHandleTests {
         let first = handle.fakeSync.subscribeSyncIndicator()
         let second = handle.fakeSync.subscribeSyncStatus()
         let arrived = CallLog<String>()
-        Task {
+        _ = Task {
             _ = try await first.next()
             arrived.record("indicator")
         }
-        Task {
+        _ = Task {
             _ = try await second.next()
             arrived.record("status")
         }

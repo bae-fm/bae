@@ -19,7 +19,7 @@ public struct MacStorageToolbar: ViewModifier {
             filter: Binding<BridgeStorageFilter>,
             search: Binding<String>,
             inspectorPresented: Binding<Bool>,
-            unknownSegment: (Int) -> Void
+            unknownSegment: @MainActor (Int) -> Void
         )
     }
 
@@ -112,6 +112,7 @@ extension MacStorageToolbar.Controls {
 
     /// The segment of the filter shown, All while unavailable. Choosing one
     /// that names no filter leaves the filter as it was.
+    @MainActor
     var selectedSegment: Binding<Int> {
         switch self {
         case .unavailable:

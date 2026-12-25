@@ -20,16 +20,16 @@ public struct MacSpinner: View {
 
     /// The spinner alone, 11 points across as a glyph at the end of a menu
     /// line is.
-    public static var glyph: MacSpinner {
+    public nonisolated static var glyph: MacSpinner {
         sized(11)
     }
 
     /// The spinner alone, `size` points across.
-    public static func sized(_ size: CGFloat) -> MacSpinner {
+    public nonisolated static func sized(_ size: CGFloat) -> MacSpinner {
         MacSpinner(size: size)
     }
 
-    private init(size: CGFloat) {
+    private nonisolated init(size: CGFloat) {
         words = nil
         self.size = size
     }
@@ -53,7 +53,7 @@ public struct MacSpinner: View {
     }
 
     /// How far across the system's small spinner is.
-    public static let systemSize: CGFloat = 16
+    public nonisolated static let systemSize: CGFloat = 16
 
     /// A spinner of another size draws the system's small spinner scaled
     /// into its size.

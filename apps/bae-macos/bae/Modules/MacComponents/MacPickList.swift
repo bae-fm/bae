@@ -34,7 +34,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
     let note: String?
     /// The Add row's words, or `nil` for no Add row.
     let add: String?
-    let onAdd: () -> Void
+    let onAdd: @MainActor () -> Void
     @ViewBuilder
     let picked: Picked
     @ViewBuilder
@@ -48,7 +48,7 @@ public struct MacPickList<Picked: View, Suggested: View, Found: View>: View {
         fieldLabel: LocalizedStringKey,
         note: String?,
         add: String?,
-        onAdd: @escaping () -> Void,
+        onAdd: @escaping @MainActor () -> Void,
         @ViewBuilder picked: () -> Picked,
         @ViewBuilder suggested: () -> Suggested,
         @ViewBuilder found: () -> Found

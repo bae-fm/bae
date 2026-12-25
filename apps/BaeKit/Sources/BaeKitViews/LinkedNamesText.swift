@@ -80,6 +80,9 @@ public struct LinkedNamesText: View {
     public var body: some View {
         Group {
             #if os(macOS)
+                // The guide's closure is not on the main actor, which the
+                // measure needs, so the body measures for it.
+                let baseline = MacNameSentenceView.firstBaseline(of: text)
                 MacNameSentenceView(
                     sentence: sentence,
                     text: text,
@@ -89,9 +92,7 @@ public struct LinkedNamesText: View {
                     oneLine: oneLine,
                     onOpen: onOpen
                 )
-                .alignmentGuide(.firstTextBaseline) { _ in
-                    MacNameSentenceView.firstBaseline(of: text)
-                }
+                .alignmentGuide(.firstTextBaseline) { _ in baseline }
             #else
                 let (attributed, pages) = linked()
                 Text(attributed)

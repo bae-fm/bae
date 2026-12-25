@@ -37,7 +37,7 @@ public struct MacTrackRow: View {
     }
 
     /// Where the row is in the owner's drag of a row.
-    public enum Lift {
+    public enum Lift: Sendable {
         case resting
         /// Left faint in its place.
         case lifted

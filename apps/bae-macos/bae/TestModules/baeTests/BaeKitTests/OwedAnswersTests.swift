@@ -214,7 +214,7 @@ struct OwedAnswersTests {
 extension OwedAnswersTests {
     /// Calls `name` once on the line, noting its answer when it comes.
     private func call(_ name: String, _ arguments: String = "") {
-        Task { [line, received] in
+        _ = Task { [line, received] in
             let answer = try await line.call(name, arguments) {
                 "\(name)(\(arguments))"
             }
@@ -306,7 +306,7 @@ extension OwedAnswersTests {
     @Test("a call's answer is on its way until the fake's method returns")
     func aCallAnswerIsOnItsWayUntilItReturns() async throws {
         let seen = CallLog<Int>()
-        Task { [line, received] in
+        _ = Task { [line, received] in
             let answer = try await line.call("rename") {
                 seen.record(line.onTheirWay)
                 return "renamed"

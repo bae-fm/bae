@@ -5,10 +5,10 @@ import SwiftUI
 /// container's width.
 public struct HeadingInsetLayout: Layout {
     /// The space left of the capped column at a container width.
-    let inset: (CGFloat) -> CGFloat
+    let inset: @Sendable (CGFloat) -> CGFloat
 
     public init(
-        inset: @escaping (CGFloat) -> CGFloat
+        inset: @escaping @Sendable (CGFloat) -> CGFloat
     ) {
         self.inset = inset
     }

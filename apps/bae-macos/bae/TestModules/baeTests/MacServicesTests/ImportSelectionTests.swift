@@ -127,7 +127,7 @@ struct ImportSelectionTests {
             uiStore: UiStore(),
             around: { _, _ in }
         )
-        await try #require(started).value
+        try await #require(started).value
         #expect(!selection.isRunning)
     }
 

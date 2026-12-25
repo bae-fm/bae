@@ -26,7 +26,7 @@ public struct MacStepper: View {
     public var body: some View {
         // A binding passed in counts as changed at each update of the window,
         // so the stepper makes its own from the count and the action.
-        Stepper(value: Binding(get: { value }, set: step), in: 1...99) {
+        Stepper(value: Binding(get: { value }, set: { step($0) }), in: 1...99) {
             EmptyView()
         }
         .labelsHidden()
