@@ -45,10 +45,17 @@ final class PressingListRows<Entry, Fields, Sent> {
     /// A list with a change made to it.
     private struct Changed {
         var list: [Listed]
-        /// The id of the row the change adds.
-        var added: Int?
-        /// The id of the row the change removes.
-        var removed: Int?
+        var change = Rows.kept
+    }
+
+    /// What a change does to the rows of a list.
+    private enum Rows {
+        /// The list has the same rows, as after a field's edit.
+        case kept
+        /// The list has a row more, with this id.
+        case added(Int)
+        /// The list has a row less, the one with this id.
+        case removed(Int)
     }
 
     /// Whether two values are of one entry, wherever it stands in the list.
@@ -150,12 +157,14 @@ final class PressingListRows<Entry, Fields, Sent> {
                 writer.listNotSent(Self.rowRemoved)
                 return CommitAnswer.notStored
             }
-            leaving = next.removed
+            if case .removed(let id) = next.change {
+                leaving = id
+            }
             let answer = await write(next.list.map(\.sent))
             leaving = nil
             if answer == .stored {
                 storedUnread = next.list
-                if let removed = next.removed {
+                if case .removed(let removed) = next.change {
                     removedRows.insert(removed)
                     // Core's new values have reached the app, but its view may
                     // not have drawn them yet, and `leaving` no longer names
@@ -170,7 +179,9 @@ final class PressingListRows<Entry, Fields, Sent> {
                 if !Task.isCancelled {
                     refused += 1
                 }
-                arriving.removeAll { $0 == next.added }
+                if case .added(let added) = next.change {
+                    arriving.removeAll { $0 == added }
+                }
             }
             return answer
         }
@@ -214,10 +225,10 @@ final class PressingListRows<Entry, Fields, Sent> {
             let id = newId()
             next.list.append(Listed(id: id, sent: entry))
             arriving.append(id)
-            next.added = id
+            next.change = .added(id)
         case .remove(let id):
             next.list.removeAll { $0.id == id }
-            next.removed = id
+            next.change = .removed(id)
         }
         return next
     }
