@@ -132,7 +132,7 @@ fn row(
         ),
         Trail::Pick => (
             "Pick",
-            "chevron_right.svg",
+            TextDirection::LeftToRight.forward_symbol(),
             GpuiThemeIcon::SMALL,
             IconButtonLook::Hover { active: false, faint: true },
         ),

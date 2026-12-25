@@ -546,6 +546,17 @@ package_check(
 )
 
 package_check(
+    name = "no_fixed_direction_chevrons",
+    kinds = ["rs"],
+    main = "check-no-fixed-direction-chevrons.py",
+    packages = [
+        package
+        for package in PACKAGES
+        if package == "apps/bae-gpui" or package.startswith("apps/bae-gpui/")
+    ],
+)
+
+package_check(
     name = "gpui_renders_count_work",
     kinds = ["rs"],
     main = "check-gpui-renders-count-work.py",
@@ -858,6 +869,12 @@ checker_py_test(
     name = "views_count_work_test",
     data = ["check-views-count-work.py"],
     main = "tests/check-views-count-work-test.py",
+)
+
+checker_py_test(
+    name = "no_fixed_direction_chevrons_test",
+    data = ["check-no-fixed-direction-chevrons.py"],
+    main = "tests/check-no-fixed-direction-chevrons-test.py",
 )
 
 checker_py_test(
