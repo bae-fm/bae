@@ -3635,10 +3635,11 @@ catalog and says what happened, and not which identifier bae asked it about:
 "Discogs did not answer in time.", "Could not reach Discogs." or "Discogs
 returned an error.". A catalog that failed several lookups the same way has one
 line. Where the pane offers releases, these lines name only the failed fetches
-of the picked release. For each other failed lookup the pane adds a line under
-the releases that names the catalog and the lookup, such as "Discogs barcode
-results are missing from this list.". The line calls the lookup "Disc ID",
-"barcode", "catalog number", "ISRC", "title search" or "pressing lookup".
+of the picked release. For each other failed lookup that no chip shows, the pane
+adds a line under the releases that names the catalog and the lookup, such as
+"Discogs barcode results are missing from this list.". The line calls the lookup
+"Disc ID", "barcode", "catalog number", "ISRC", "title search" or "pressing
+lookup".
 
 The ISRC chip shows the first ISRC from the files' tags and, when the tags
 carry more, a "+N" button with the count of the rest. Pressing it opens a
