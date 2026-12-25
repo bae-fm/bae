@@ -117,12 +117,22 @@ struct SidePane {
     history_person: Option<String>,
 }
 
+/// The album whose detail is to show, or why none is.
+#[derive(Default, PartialEq)]
+enum AlbumSlot {
+    #[default]
+    Closed,
+    Open(String),
+    /// The library no longer has the album that the detail showed.
+    Gone,
+}
+
 /// The open library's navigation and presentation state, shared by its panes.
 pub struct UiStore {
     section: MainSection,
     mode: LibraryBrowserMode,
     pages: Vec<LibraryPage>,
-    album: Option<String>,
+    album: AlbumSlot,
     releases: HashMap<String, String>,
     revealed_tracks: HashMap<String, String>,
     picked_tracks: Entity<PickedTracks>,
@@ -151,7 +161,7 @@ impl UiStore {
             section: MainSection::default(),
             mode: LibraryBrowserMode::default(),
             pages: Vec::new(),
-            album: None,
+            album: AlbumSlot::default(),
             releases: HashMap::new(),
             revealed_tracks: HashMap::new(),
             picked_tracks,
@@ -214,12 +224,24 @@ impl UiStore {
     }
 
     pub fn album_request(&self) -> Option<BridgeAlbumDetailRequest> {
-        let album = self.album.as_ref()?;
+        let album = self.open_album()?;
         Some(BridgeAlbumDetailRequest {
-            album_id: album.clone(),
+            album_id: album.to_owned(),
             chosen_release_id: self.releases.get(album).cloned(),
             track_id: self.revealed_tracks.get(album).cloned(),
         })
+    }
+
+    fn open_album(&self) -> Option<&str> {
+        match &self.album {
+            AlbumSlot::Open(album) => Some(album),
+            AlbumSlot::Closed | AlbumSlot::Gone => None,
+        }
+    }
+
+    /// Whether no detail shows because the library no longer has the album of the last one.
+    pub fn open_album_gone(&self) -> bool {
+        self.album == AlbumSlot::Gone
     }
 
     pub fn switch_section(&mut self, section: MainSection, cx: &mut Context<Self>) {
@@ -272,16 +294,27 @@ impl UiStore {
     }
 
     pub fn select_album(&mut self, album: Option<String>, cx: &mut Context<Self>) {
-        if self.album != album {
-            self.clear_track_picks(cx);
-            set(&mut self.album, album, cx);
+        if self.open_album() != album.as_deref() {
+            self.fill_album_slot(album.map_or(AlbumSlot::Closed, AlbumSlot::Open), cx);
         }
+    }
+
+    fn fill_album_slot(&mut self, slot: AlbumSlot, cx: &mut Context<Self>) {
+        self.clear_track_picks(cx);
+        set(&mut self.album, slot, cx);
     }
 
     /// Close the page of `album` while it is the open one.
     pub fn close_album_detail_if_selected(&mut self, album: &str, cx: &mut Context<Self>) {
-        if self.album.as_deref() == Some(album) {
+        if self.open_album() == Some(album) {
             self.select_album(None, cx);
+        }
+    }
+
+    /// Close the page of `album`, which the library no longer has, while it is the open one.
+    pub fn close_gone_album_detail(&mut self, album: &str, cx: &mut Context<Self>) {
+        if self.open_album() == Some(album) {
+            self.fill_album_slot(AlbumSlot::Gone, cx);
         }
     }
 

@@ -346,13 +346,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// An album that opens from anywhere but its card ends the picks. Opening
     /// or closing an album also ends the way back to what a change of the width
-    /// stopped short of, which an album that closes as it leaves the list does
-    /// not.
+    /// stopped short of, which an album that closes as it leaves the list or the
+    /// library does not.
     fn album_changed(&mut self, album: Option<String>, cx: &mut Context<Self>) {
         if self.album == album {
             return;
         }
-        if !(album.is_none() && self.open_album_left(cx)) {
+        // The page finds its album gone, or core places the card nowhere,
+        // whichever read answers first.
+        let left = album.is_none()
+            && (self.stores.ui.read(cx).open_album_gone() || self.open_album_left(cx));
+        if !left {
             self.forget_stop();
         }
         self.album = album;

@@ -1,9 +1,10 @@
 //! *Delete album…* from a card's menu.
 
 use bae_gpui_work_budgets::{library_open_album_leaves, library_press, library_question_cancelled};
-use gpui::TestAppContext;
+use gpui::{px, size, Pixels, TestAppContext};
 
 use super::stage::{Fixture, LibraryStage};
+use crate::grid_fixture::columns_budget;
 
 /// Ask to delete album 38 from its card's menu.
 fn ask_to_delete(stage: &mut LibraryStage) {
@@ -62,6 +63,20 @@ fn assert_page_whole_or_closed(stage: &mut LibraryStage) {
     stage.window.visual.run_until_parked();
     let open = stage.open_album();
     assert!(open.is_none() || stage.paints("Album 38 Track 1-01"), "{:?}", stage.words());
+}
+
+/// Hand on the answers that the library has no such album to the open page, which closes.
+fn hand_on_page_answers_of_a_gone_album(stage: &mut LibraryStage) {
+    for read in [
+        "subscribe_album_head",
+        "subscribe_album_release_choices",
+        "subscribe_album_release",
+        "subscribe_album_track_list",
+    ] {
+        // A page that has closed has ended its reads, which then owe nothing.
+        stage.browse.line.hand_on(read);
+        stage.window.visual.run_until_parked();
+    }
 }
 
 #[gpui::test]
@@ -155,5 +170,60 @@ async fn failed_delete_says_delete_failed(cx: &mut TestAppContext) {
     // The album's card and its open page stay.
     assert!(stage.shows("album-card-album-38-"));
     assert!(stage.paints("Album 38 Track 1-01"), "{:?}", stage.words());
+    stage.close();
+}
+
+/// The id of the first card of the row that shows on top of the grid: the first row that is not
+/// more than half scrolled past.
+fn card_on_top(stage: &mut LibraryStage) -> &'static str {
+    let top = stage.bounds("grid-view").origin.y;
+    let cards = (1..=40).filter_map(|number| {
+        let id: &'static str = format!("album-card-album-{number}-").leak();
+        Some((id, stage.window.visual.debug_bounds(id)?))
+    });
+    let shown = cards.filter(|(_, card)| card.origin.y - top >= -card.size.height / 2.);
+    let first = shown.min_by_key(|(_, card)| (card.origin.y, card.origin.x));
+    first.expect("the grid shows a card").0
+}
+
+fn resize(stage: &mut LibraryStage, width: f32, height: f32) {
+    stage.window.resize(size(px(width), px(height)));
+    stage.settle();
+}
+
+fn top_of(stage: &mut LibraryStage, card: &'static str) -> Pixels {
+    stage.bounds(card).origin.y
+}
+
+/// The grid stops short of the card on top as the window grows wider and higher, under an open
+/// album that is then deleted on another device. The album's page answers for that before core says
+/// where the cards stand.
+#[gpui::test]
+async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext) {
+    let mut stage = LibraryStage::open(Fixture::default(), cx).await;
+    stage.wheel(-1000.);
+    stage.settle();
+    let ui = stage.browse.ui.clone();
+    stage.window.visual.update(|_, cx| {
+        ui.update(cx, |ui, cx| ui.select_album(Some("album-40".into()), cx));
+    });
+    stage.answer_album_page(40);
+    stage.wheel(-1000.);
+    stage.settle();
+    let on_top = card_on_top(&mut stage);
+    let left = top_of(&mut stage, on_top);
+    resize(&mut stage, 1600., 1200.);
+    assert_ne!(top_of(&mut stage, on_top), left, "the larger window reached the card on top");
+
+    stage.browse.line.hold("subscribe_album_place");
+    stage.album_leaves(40)();
+    hand_on_page_answers_of_a_gone_album(&mut stage);
+    assert_eq!(stage.open_album(), None);
+    stage.browse.line.release("subscribe_album_place");
+    stage.settle();
+    assert!(!stage.shows("album-card-album-40-"));
+
+    stage.within(columns_budget(), |stage| resize(stage, 1200., 900.));
+    assert_eq!(top_of(&mut stage, on_top), left);
     stage.close();
 }

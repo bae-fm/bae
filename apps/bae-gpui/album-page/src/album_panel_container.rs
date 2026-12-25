@@ -267,7 +267,7 @@ where
     /// Close the page of an album that the library no longer has, while it is the open one.
     fn close_gone_album(&mut self, cx: &mut Context<Self>) {
         let album = &self.album_id;
-        self.parts.actions.ui().update(cx, |ui, cx| ui.close_album_detail_if_selected(album, cx));
+        self.parts.actions.ui().update(cx, |ui, cx| ui.close_gone_album_detail(album, cx));
     }
 
     fn follow_reads(&mut self, window: &mut Window, cx: &mut Context<Self>) {
