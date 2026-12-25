@@ -307,12 +307,12 @@ extension HarnessWindow {
     ) throws {
         try autoreleasepool {
             NSApp.postEvent(
-                try mouseEvent(
+                try HostedInput.mouseEvent(
                     type,
                     at: inWindow(point),
                     in: window,
-                    modifiers: modifiers,
-                    count: count
+                    count: count,
+                    modifiers: modifiers
                 ),
                 atStart: true
             )
@@ -333,34 +333,12 @@ extension HarnessWindow {
         try autoreleasepool {
             for type in [NSEvent.EventType.leftMouseUp, .leftMouseDown] {
                 NSApp.postEvent(
-                    try mouseEvent(type, at: location, in: panel),
+                    try HostedInput.mouseEvent(type, at: location, in: panel),
                     atStart: true
                 )
             }
             NSApp.sendEvent(try queued(.leftMouseDown))
         }
-    }
-
-    private func mouseEvent(
-        _ type: NSEvent.EventType,
-        at location: NSPoint,
-        in window: NSWindow,
-        modifiers: NSEvent.ModifierFlags = [],
-        count: Int = 1
-    ) throws -> NSEvent {
-        try #require(
-            NSEvent.mouseEvent(
-                with: type,
-                location: location,
-                modifierFlags: modifiers,
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: window.windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: count,
-                pressure: 1
-            )
-        )
     }
 
     /// The event of `type` that the application's queue gives next.

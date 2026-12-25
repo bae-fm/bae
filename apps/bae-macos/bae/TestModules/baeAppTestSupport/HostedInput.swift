@@ -625,7 +625,7 @@ extension HostedInput {
 
     /// A mouse event at `point` in `window`, which it marks as pressed, or
     /// with no window for `nil`, at `point` as given.
-    private static func mouseEvent(
+    static func mouseEvent(
         _ type: NSEvent.EventType,
         at point: NSPoint,
         in window: NSWindow?,
