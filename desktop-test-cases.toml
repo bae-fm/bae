@@ -645,6 +645,20 @@ reason = "The Mac asks for a track's format, name and folder in one NSSavePanel,
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_picture_picked_during_another_change_leaves_the_controls_off",
+]
+reason = "The Mac's file panel is modal, so no other change on the page starts while it is open."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests_changes.rs::removing_on_the_question_removes_after_the_pane_closes",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesAddADevice",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesTheRemoveQuestion",
+]
+reason = "Opening another page closes these on the Mac, and the Windows and Linux app keeps its Add a device sheet and its removal question open."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_edit_the_field_that_has_the_keys",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_a_fields_keys_to_it",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/library_menu_commands_tests.rs::library_menu_commands_leave_f10_to_a_sheet",
@@ -1814,13 +1828,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+LongMessage.swift::anAlwaysShownScrollBarLeavesTheMessageWhole",
 ]
 reason = "The Mac draws a short message with NSAlert and a long one in a view with a scroll bar, and GPUI draws each alert in one panel with no scroll bar."
-
-[[one_app]]
-tests = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesAddADevice",
-    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::anotherPageClosesTheRemoveQuestion",
-]
-reason = "Opening another page closes these on the Mac, and the Windows and Linux app keeps its Add a device sheet and its removal question open."
 
 [[one_app]]
 tests = [
@@ -3006,6 +3013,17 @@ gpui = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/now_playing_settings_tests.rs::screen_reader_reads_mute_and_volume",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
+
+[[pair]]
+gpui = [
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_request_takes_the_place_of_the_code",
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::add_approves_the_device",
+    "apps/bae-gpui/app-host/tests/settings_sync/settings_sync/add_device_pairing_tests.rs::add_answers_the_request_of_its_own_sheet",
+]
+mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageInteractionTests.swift::addAnswersTheRequestOfItsOwnSheet",
+]
+reason = "The Mac test opens two sheets, and the GPUI app checks the sheet's request and its answer on the page and the two pairings in the store."
 
 [[pair]]
 mac = [
@@ -4221,6 +4239,25 @@ tests = [
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_replaced_cover_and_an_old_seek_cannot_reach_a_new_preview",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::a_seek_past_a_previews_end_goes_to_its_end",
     "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::preview_skip_stops_the_preview_before_a_later_library_skip",
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_decline_closes_the_sheet",
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_decline_while_an_approval_runs_sends_nothing",
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::closing_the_window_ends_the_pairing",
+    "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::the_next_sheet_starts_with_the_code",
+    "apps/bae-gpui/app-host/tests/membership/membership/gpui_settings_people_tests.rs::a_failed_read_of_the_people_shows_on_the_reopened_page",
+    "apps/bae-gpui/app-host/tests/membership/membership/gpui_settings_people_tests.rs::invite_with_no_recorded_storage_says_something_went_wrong",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_failed_picture_removal_says_so_on_the_page",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_failed_rename_keeps_the_name_for_a_second_try",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_lost_admin_role_takes_the_person_pages_changes",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::a_picture_that_cannot_be_read_says_why",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::choosing_a_picture_sends_it",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::retry_confirms_again_after_a_running_request",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs::retry_confirms_again_before_the_removal_has_synced",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs::a_closed_request_opens_again_from_its_row",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs::a_failed_read_leaves_once_the_people_are_read",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs::a_failed_read_shows_in_place_of_the_devices",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs::this_computer_is_first_and_has_no_removal",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests_changes.rs::a_removal_failing_after_the_pane_closes_shows_in_the_alert",
+    "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests_changes.rs::a_removal_that_fails_on_the_page_shows_there",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/open_library_menu_tests.rs::open_library_keeps_the_list_when_reading_it_again_fails",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_in_the_submenu_sets_it",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_that_cannot_be_saved_says_so",
@@ -4589,55 +4626,6 @@ tests = [
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs"
-tests = [
-    "a_decline_closes_the_sheet",
-    "a_decline_while_an_approval_runs_sends_nothing",
-    "a_request_takes_the_place_of_the_code",
-    "add_approves_the_device",
-    "closing_the_window_ends_the_pairing",
-    "the_next_sheet_starts_with_the_code",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/membership/membership/gpui_settings_people_tests.rs"
-tests = [
-    "a_failed_read_of_the_people_shows_on_the_reopened_page",
-    "invite_with_no_recorded_storage_says_something_went_wrong",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/membership/membership/people_page_change_tests.rs"
-tests = [
-    "a_failed_picture_removal_says_so_on_the_page",
-    "a_failed_rename_keeps_the_name_for_a_second_try",
-    "a_lost_admin_role_takes_the_person_pages_changes",
-    "a_picture_picked_during_another_change_leaves_the_controls_off",
-    "a_picture_that_cannot_be_read_says_why",
-    "a_removal_with_s3_asks_for_no_step",
-    "choosing_a_picture_sends_it",
-    "retry_confirms_again_after_a_running_request",
-    "retry_confirms_again_before_the_removal_has_synced",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/membership/membership/people_page_interaction_tests.rs"
-tests = [
-    "a_closed_request_opens_again_from_its_row",
-    "a_failed_read_leaves_once_the_people_are_read",
-    "a_failed_read_shows_in_place_of_the_devices",
-    "this_computer_is_first_and_has_no_removal",
-]
-
-[[uncompared]]
-file = "apps/bae-gpui/app-host/tests/membership/membership/people_page_leaving_tests_changes.rs"
-tests = [
-    "a_removal_failing_after_the_pane_closes_shows_in_the_alert",
-    "a_removal_that_fails_on_the_page_shows_there",
-    "removing_on_the_question_removes_after_the_pane_closes",
 ]
 
 [[uncompared]]

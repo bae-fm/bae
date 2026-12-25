@@ -332,40 +332,44 @@ async fn remove_device_asks_first(_cx: &mut TestAppContext) {
     page.finish();
 }
 
-#[gpui::test]
-async fn remove_on_the_question_removes_the_device(_cx: &mut TestAppContext) {
-    let mut page = Page::open_on(library_with_removed_devices()).await;
-    page.ask_to_remove_phone();
+mod remove_on_the_question_removes_the_device {
+    use super::*;
 
-    let budget = WorkBudget::discrete("remove_on_the_question_removes_the_device")
-        .allow_draws(4, "the press, the release, the removal starting and the device leaving");
-    page.interaction(budget, |window| window.click("alert-answer-0"));
+    #[gpui::test]
+    async fn the_device_leaves_the_list(_cx: &mut TestAppContext) {
+        let mut page = Page::open_on(library_with_removed_devices()).await;
+        page.ask_to_remove_phone();
 
-    assert_eq!(page.calls("remove_device"), ["2"]);
-    let texts = page.texts();
-    assert!(!texts.contains(&"Phone".to_string()), "{texts:?}");
-    assert!(texts.contains(&"Removed devices (2)".to_string()), "{texts:?}");
-    page.read_aloud();
-    assert_eq!(page.window.alert_message(), None);
-    page.close_window();
-    page.finish();
-}
+        let budget = WorkBudget::discrete("remove_on_the_question_removes_the_device")
+            .allow_draws(4, "the press, the release, the removal starting and the device leaving");
+        page.interaction(budget, |window| window.click("alert-answer-0"));
 
-#[gpui::test]
-async fn a_removal_with_s3_asks_for_no_step(_cx: &mut TestAppContext) {
-    let mut page = Page::open().await;
-    page.members().replies.lock().unwrap().remove_device =
-        Ok(BridgeDeviceRemoval { instruction: None, offers_cut_off: false });
-    page.ask_to_remove_phone();
+        assert_eq!(page.calls("remove_device"), ["2"]);
+        let texts = page.texts();
+        assert!(!texts.contains(&"Phone".to_string()), "{texts:?}");
+        assert!(texts.contains(&"Removed devices (2)".to_string()), "{texts:?}");
+        page.read_aloud();
+        assert_eq!(page.window.alert_message(), None);
+        page.close_window();
+        page.finish();
+    }
 
-    page.window.click("alert-answer-0");
-    page.settle();
+    #[gpui::test]
+    async fn a_removal_with_s3_asks_for_no_step(_cx: &mut TestAppContext) {
+        let mut page = Page::open().await;
+        page.members().replies.lock().unwrap().remove_device =
+            Ok(BridgeDeviceRemoval { instruction: None, offers_cut_off: false });
+        page.ask_to_remove_phone();
 
-    assert_eq!(page.calls("remove_device"), ["2"]);
-    page.read_aloud();
-    assert_eq!(page.window.alert_message(), None);
-    page.close_window();
-    page.finish();
+        page.window.click("alert-answer-0");
+        page.settle();
+
+        assert_eq!(page.calls("remove_device"), ["2"]);
+        page.read_aloud();
+        assert_eq!(page.window.alert_message(), None);
+        page.close_window();
+        page.finish();
+    }
 }
 
 /// Removes Phone and says that it was cut off, which answers `answer`.
