@@ -65,8 +65,9 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
             locating: Task<Void, Never>?
         )
         /// The rows moved under a table that has not scrolled, and the task
-        /// waits for core to say where the place's row sits now. A scroll by
-        /// the person ends the wait.
+        /// waits for core to say where the place's row sits now. When core
+        /// answers ahead of the rows, the wait lasts until their delivery
+        /// asks again. A scroll by the person ends the wait.
         case keeping(Task<Void, Never>)
 
         /// End the wait for core, if there is one.
@@ -327,6 +328,13 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         let task = Task { [weak self] in
             let located = await listSlot.position(ofPlace: place)
             guard let self, !Task.isCancelled else { return }
+            // The count and the rows are read apart, so core's answer can be
+            // ahead of the rows the list holds: another row sits there still.
+            if let located, list.row(at: located) != nil,
+                placeRow(at: located) != place.row
+            {
+                return
+            }
             placement = .settled
             if let located {
                 loadCurrentRows()

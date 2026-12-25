@@ -39,6 +39,32 @@ extension ImportCandidateTablePlaceTests {
         }
     }
 
+    /// Core's count and where the row on top sits can arrive before the rows.
+    @MainActor
+    @Test("a position answered before its rows keeps the row on top")
+    func aPositionAnsweredBeforeItsRowsKeepsTheRowOnTop() async throws {
+        try await Self.withPlacedList { list, table, window in
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+            list.app.line.hold(read: Self.rowsRead)
+
+            try list.deliver(
+                ImportListHosting.releases("New", 5) + list.rows.value
+            )
+            try await list.settled(in: window)
+            #expect(
+                list.app.line.calls.all.map(\.name)
+                    .contains("importList.candidatePosition")
+            )
+            try await Self.handOnRows(list, window)
+
+            #expect(Self.topRow(of: table) == 35)
+            #expect(list.slot.list?.idAt(35) == "Release 030")
+            #expect(Self.offset(of: 35, in: table) == offset)
+        }
+    }
+
     @MainActor
     @Test("the first rows of an empty list show from its top")
     func theFirstRowsOfAnEmptyListShowFromItsTop() async throws {
