@@ -5148,4 +5148,5 @@ tests = [
     "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
     "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
     "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
 ]

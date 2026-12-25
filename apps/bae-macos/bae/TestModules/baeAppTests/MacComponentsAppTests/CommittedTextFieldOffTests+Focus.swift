@@ -122,4 +122,39 @@ extension CommittedTextFieldOffTests {
             #expect(sent.isEmpty)
         }
     }
+
+    /// Core stored the typed text, and the read that hands it back has not
+    /// arrived: the field keeps the text, and sends a change back to the old
+    /// value.
+    @Test
+    func aStoredTextStaysUntilItsReadArrives() async throws {
+        var sent: [String] = []
+        try await SnapshotTestSupport.withHostedWindow(
+            CommittedTextField(
+                placeholder: "Username",
+                value: "old",
+                onCommit: {
+                    sent.append($0)
+                    return .stored
+                }
+            )
+            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            size: NSSize(width: 280, height: 32)
+        ) { window, host in
+            let editor = try await type("typed", into: window, host)
+            let typed = editor.stringValue
+            try HostedInput.keyDown(.return, in: window)
+            try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(editor.stringValue == typed)
+
+            _ = try await type("old", into: window, host)
+            HostedInput.focus(nil, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(sent == [typed, "old"])
+        }
+    }
 }
