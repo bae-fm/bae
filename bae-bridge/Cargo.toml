@@ -177,6 +177,8 @@ dev-reset = ["bae-app-base/dev-reset"]
 # configuration does.
 test-hooks = [
     "bae-bridge-album-grid/test-hooks",
+    "bae-bridge-albums/test-hooks",
+    "bae-bridge-import/test-hooks",
     "bae-bridge-shared/test-hooks",
 ]
 # The bug reporter that the tests of an app written in Rust read back. Apart

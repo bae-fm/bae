@@ -35,41 +35,61 @@ cargo_build_script(
     version = "0.1.0",
     crate_features = select({
         "//bazel/config:dev": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:dev_windows": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
         "//bazel/config:gpui_linux_release": [],
         "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:macos": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:macos": [
+            "test-hooks",
+        ],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
         "//bazel/config:macos_baeium_release": [],
         "//bazel/config:macos_release_exports": [],
         "//bazel/config:macos_baeium_release_exports": [],
-        "//bazel/config:ios": [],
+        "//bazel/config:ios": [
+            "test-hooks",
+        ],
         "//bazel/config:ios_opt": [],
-        "//bazel/config:android": [],
+        "//bazel/config:android": [
+            "test-hooks",
+        ],
         "//bazel/config:android_opt": [],
         "//bazel/config:android_baeium_opt": [],
-        "//bazel/config:phone_host": [],
-        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:phone_host": [
+            "test-hooks",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "test-hooks",
+        ],
         "//bazel/config:app_lint": [
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -207,41 +227,61 @@ rust_library(
     }) + MEMBER_RUSTC_FLAGS,
     crate_features = select({
         "//bazel/config:dev": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:gpui_windows": [],
         "//bazel/config:dev_windows": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:windows": [],
         "//bazel/config:windows_baeium": [],
         "//bazel/config:gpui_linux_release": [],
         "//bazel/config:gpui_linux_baeium_release": [],
-        "//bazel/config:gpui_motion_linux": [],
-        "//bazel/config:gpui_motion_windows": [],
-        "//bazel/config:macos": [],
+        "//bazel/config:gpui_motion_linux": [
+            "test-hooks",
+        ],
+        "//bazel/config:gpui_motion_windows": [
+            "test-hooks",
+        ],
+        "//bazel/config:macos": [
+            "test-hooks",
+        ],
         "//bazel/config:macos_opt": [],
         "//bazel/config:macos_release": [],
         "//bazel/config:macos_baeium_release": [],
         "//bazel/config:macos_release_exports": [],
         "//bazel/config:macos_baeium_release_exports": [],
-        "//bazel/config:ios": [],
+        "//bazel/config:ios": [
+            "test-hooks",
+        ],
         "//bazel/config:ios_opt": [],
-        "//bazel/config:android": [],
+        "//bazel/config:android": [
+            "test-hooks",
+        ],
         "//bazel/config:android_opt": [],
         "//bazel/config:android_baeium_opt": [],
-        "//bazel/config:phone_host": [],
-        "//bazel/config:phone_host_linux": [],
+        "//bazel/config:phone_host": [
+            "test-hooks",
+        ],
+        "//bazel/config:phone_host_linux": [
+            "test-hooks",
+        ],
         "//bazel/config:app_lint": [
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],
@@ -755,18 +795,23 @@ rust_test(
     crate = ":bae-bridge-albums",
     crate_features = select({
         "//bazel/config:dev": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_linux": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows": [
+            "test-hooks",
             "test-utils",
         ],
         "//bazel/config:dev_windows_baeium": [
+            "test-hooks",
             "test-utils",
         ],
         "//conditions:default": [],

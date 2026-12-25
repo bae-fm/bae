@@ -216,33 +216,3 @@ enum BoardGallery {
         )
     }
 }
-
-extension BridgeReleaseGallery {
-    /// The gallery as core answers a request that focuses `focus`: the shown
-    /// picture is the focused one while the gallery has it, otherwise the
-    /// release's cover, otherwise the first.
-    func shown(focus: BridgeCoverKey?) -> BridgeReleaseGallery {
-        let pictures = groups.flatMap { group in group.pictures.map { (group.kind, $0) } }
-        let keys = pictures.map(\.1.key)
-        func place(_ wanted: BridgeCoverKey?) -> Int? {
-            wanted.flatMap { keys.firstIndex(of: $0) }
-        }
-        var gallery = self
-        guard let index = place(focus) ?? place(cover) ?? (keys.isEmpty ? nil : 0) else {
-            return gallery
-        }
-        gallery.shown = BridgeReleaseShown(
-            picture: pictures[index].1,
-            group: pictures[index].0,
-            position: UInt32(index),
-            total: UInt32(keys.count),
-            neighbours: keys.count < 2
-                ? nil
-                : BridgeGalleryNeighbours(
-                    previous: keys[(index + keys.count - 1) % keys.count],
-                    next: keys[(index + 1) % keys.count]
-                )
-        )
-        return gallery
-    }
-}

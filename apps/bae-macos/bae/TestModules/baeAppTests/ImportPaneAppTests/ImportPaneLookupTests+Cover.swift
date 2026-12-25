@@ -306,37 +306,21 @@ extension ImportPaneLookupTests {
                 picture.choice =
                     cover.picture.image == saved
                     ? .cover : .offered(selection: cover.selection)
-                return FolderCover(
-                    name: cover.name,
-                    picture: picture,
-                    selection: cover.selection
-                )
+                return picture
             }
-        let shown =
-            covers.firstIndex { $0.picture.key == request.focus }
-            ?? covers.firstIndex { $0.picture.image == saved } ?? 0
-        let other = covers[1 - shown].picture.key
         return BridgeCoverGallery(
             fetch: fetch,
             groups: [
                 BridgeCoverGroup(
                     kind: .releaseFiles,
                     count: UInt32(covers.count),
-                    pictures: covers.map(\.picture)
+                    pictures: covers
                 )
             ],
             showsStrip: true,
-            shown: BridgeCoverShown(
-                picture: covers[shown].picture,
-                group: .releaseFiles,
-                position: UInt32(shown),
-                total: UInt32(covers.count),
-                neighbours: BridgeGalleryNeighbours(
-                    previous: other,
-                    next: other
-                )
-            )
+            shown: nil
         )
+        .shown(focus: request.focus)
     }
 
     /// How many times the window asked the fake for `cover`'s picture.

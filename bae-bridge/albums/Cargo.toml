@@ -43,6 +43,9 @@ time = { workspace = true }
 
 [features]
 test-utils = []
+# Mirrors bae-bridge's: the calls that a test of a development app makes and
+# no release exports, such as the shown picture of an app's fake gallery.
+test-hooks = []
 
 [lints]
 workspace = true

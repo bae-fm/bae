@@ -254,6 +254,18 @@ impl BridgeCoverShown {
     }
 }
 
+/// What the picker of `gallery` shows for a request that focuses `focus`,
+/// which an app's fake of core answers the request with.
+#[cfg(feature = "test-hooks")]
+#[uniffi::export]
+pub fn bridge_fake_cover_gallery_shown(
+    gallery: BridgeCoverGallery,
+    focus: Option<BridgeCoverKey>,
+) -> Option<BridgeCoverShown> {
+    let total = gallery.groups.iter().map(|group| group.count).sum();
+    BridgeCoverShown::of(&gallery.groups, total, focus.as_ref())
+}
+
 /// The gallery the statement's row says, for the picker of the candidate at
 /// `candidate`, shown on the cover `focus` names while the picker has it.
 fn gallery_of(

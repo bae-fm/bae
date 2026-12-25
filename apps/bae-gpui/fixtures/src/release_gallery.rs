@@ -2,9 +2,9 @@
 
 use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
-    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
-    BridgeGallerySource, BridgeImageRef, BridgeLibraryImageType, BridgePictureName,
-    BridgeReleaseGallery, BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
+    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGallerySource,
+    BridgeImageRef, BridgeLibraryImageType, BridgePictureName, BridgeReleaseGallery,
+    BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
     BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
 
@@ -226,22 +226,6 @@ pub fn release_gallery(
 
 /// Has `gallery` show the picture `key` names, as core reads it once the person picks it.
 pub fn show(gallery: &mut BridgeReleaseGallery, key: &BridgeCoverKey) {
-    let all: Vec<_> = gallery
-        .groups
-        .iter()
-        .flat_map(|group| group.pictures.iter().map(move |picture| (&group.kind, picture)))
-        .collect();
-    let at = all.iter().position(|(_, picture)| picture.key == *key).expect("a listed picture");
-    let neighbor = |step: usize| all[(at + step) % all.len()].1.key.clone();
-    let shown = BridgeReleaseShown {
-        picture: all[at].1.clone(),
-        group: all[at].0.clone(),
-        position: at as u32,
-        total: all.len() as u32,
-        neighbours: (all.len() > 1).then(|| BridgeGalleryNeighbours {
-            previous: neighbor(all.len() - 1),
-            next: neighbor(1),
-        }),
-    };
-    gallery.shown = Some(shown);
+    let total = gallery.groups.iter().map(|group| group.count).sum();
+    gallery.shown = BridgeReleaseShown::of(&gallery.groups, total, Some(key));
 }

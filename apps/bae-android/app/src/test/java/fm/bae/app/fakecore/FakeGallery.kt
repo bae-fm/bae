@@ -10,14 +10,13 @@ import uniffi.bae_bridge_albums.BridgeReleaseGalleryRequest
 import uniffi.bae_bridge_albums.BridgeReleaseGallerySnapshot
 import uniffi.bae_bridge_albums.BridgeReleasePicture
 import uniffi.bae_bridge_albums.BridgeReleasePictureGroup
-import uniffi.bae_bridge_albums.BridgeReleaseShown
 import uniffi.bae_bridge_albums.ReleaseGallerySubscription
+import uniffi.bae_bridge_albums.bridgeFakeReleaseGalleryShown
 import uniffi.bae_bridge_shared.BridgeCoverChoice
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeCoverKey
 import uniffi.bae_bridge_shared.BridgeCoverSelection
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
-import uniffi.bae_bridge_shared.BridgeGalleryNeighbours
 import uniffi.bae_bridge_shared.BridgeGallerySource
 import uniffi.bae_bridge_albums.NoHandle as AlbumsNoHandle
 
@@ -50,28 +49,14 @@ internal object ReleaseGalleryPictures {
                         },
                 )
             }
-        val at = pictures.indexOfFirst { it.key == focus }.coerceAtLeast(0)
-        return BridgeReleaseGallery(
-            groups = listOf(BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, pictures.size.toUInt(), pictures)),
-            cover = pictures.first().key,
-            showsStrip = pictures.size > 1,
-            shown =
-                BridgeReleaseShown(
-                    picture = pictures[at],
-                    group = BridgeGalleryGroupKind.RELEASE_FILES,
-                    position = at.toUInt(),
-                    total = pictures.size.toUInt(),
-                    neighbours =
-                        if (pictures.size > 1) {
-                            BridgeGalleryNeighbours(
-                                previous = pictures[(at + pictures.size - 1) % pictures.size].key,
-                                next = pictures[(at + 1) % pictures.size].key,
-                            )
-                        } else {
-                            null
-                        },
-                ),
-        )
+        val gallery =
+            BridgeReleaseGallery(
+                groups = listOf(BridgeReleasePictureGroup(BridgeGalleryGroupKind.RELEASE_FILES, pictures.size.toUInt(), pictures)),
+                cover = pictures.first().key,
+                showsStrip = pictures.size > 1,
+                shown = null,
+            )
+        return gallery.copy(shown = bridgeFakeReleaseGalleryShown(gallery, focus))
     }
 
     /** The bytes of the picture [name]: the design system's artwork for [FIRST_PICTURE], another artwork for any other picture. */

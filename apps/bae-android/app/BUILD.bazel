@@ -410,6 +410,10 @@ android_unit_tests(
     } | {
         "CodeGroupTransformationTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "ErrorLocalizedTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "GalleryLoadingTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "GalleryMotionTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "GalleryPicturesTest": {"native_libs": ["//bazel/android:host_bridge"]},
+        "GalleryTilePulseTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "PersonMergeDialogTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "SyncPullsTest": {"native_libs": ["//bazel/android:host_bridge"]},
         "RobolectricRunnerGuardTest": {

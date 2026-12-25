@@ -339,6 +339,18 @@ impl BridgeReleaseShown {
     }
 }
 
+/// What `gallery` shows for a request that focuses `focus`, which an app's
+/// fake of core answers the request with.
+#[cfg(feature = "test-hooks")]
+#[uniffi::export]
+pub fn bridge_fake_release_gallery_shown(
+    gallery: BridgeReleaseGallery,
+    focus: Option<BridgeCoverKey>,
+) -> Option<BridgeReleaseShown> {
+    let total = gallery.groups.iter().map(|group| group.count).sum();
+    BridgeReleaseShown::of(&gallery.groups, total, focus.as_ref())
+}
+
 /// The gallery the statement's row says, for the release `release_id`, shown
 /// on the picture `focus` names while the gallery has it.
 fn gallery_of(

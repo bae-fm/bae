@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import UIKit
 
 enum AlbumGalleryFixture {
@@ -20,9 +21,6 @@ enum AlbumGalleryFixture {
 
     static func answer(_ request: BridgeReleaseGalleryRequest) -> BridgeReleaseGallery {
         precondition(request.releaseId == releaseId)
-        let showsInsert = request.focus == insert.key
-        let shown = showsInsert ? insert : sleeve
-        let other = showsInsert ? sleeve : insert
         return BridgeReleaseGallery(
             groups: [
                 BridgeReleasePictureGroup(
@@ -33,14 +31,9 @@ enum AlbumGalleryFixture {
             ],
             cover: sleeve.key,
             showsStrip: true,
-            shown: BridgeReleaseShown(
-                picture: shown,
-                group: .releaseFiles,
-                position: showsInsert ? 1 : 0,
-                total: 2,
-                neighbours: BridgeGalleryNeighbours(previous: other.key, next: other.key)
-            )
+            shown: nil
         )
+        .shown(focus: request.focus)
     }
 
     static let levels = BridgePictureTiles(

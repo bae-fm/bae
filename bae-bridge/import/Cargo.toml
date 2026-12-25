@@ -63,6 +63,9 @@ tokio = { workspace = true, features = ["test-util"] }
 
 [features]
 test-utils = ["bae-app-base/test-utils", "bae-bridge-shared/test-utils"]
+# Mirrors bae-bridge's: the calls that a test of a development app makes and
+# no release exports, such as the shown cover of an app's fake picker.
+test-hooks = []
 
 # The calls' integration tests, one binary of modules (tests/integration/).
 [[test]]

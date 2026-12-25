@@ -21,7 +21,7 @@ import uniffi.bae_bridge_albums.BridgePictureName
 import uniffi.bae_bridge_albums.BridgeReleaseGallery
 import uniffi.bae_bridge_albums.BridgeReleasePicture
 import uniffi.bae_bridge_albums.BridgeReleasePictureGroup
-import uniffi.bae_bridge_albums.BridgeReleaseShown
+import uniffi.bae_bridge_albums.bridgeFakeReleaseGalleryShown
 import uniffi.bae_bridge_shared.BridgeCoverChoice
 import uniffi.bae_bridge_shared.BridgeCoverImageSource
 import uniffi.bae_bridge_shared.BridgeCoverImageType
@@ -30,7 +30,6 @@ import uniffi.bae_bridge_shared.BridgeCoverSelection
 import uniffi.bae_bridge_shared.BridgeErrorCategory
 import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeGalleryGroupKind
-import uniffi.bae_bridge_shared.BridgeGalleryNeighbours
 import uniffi.bae_bridge_shared.BridgeGallerySource
 
 /** The release the gallery boards draw, and whose art their pictures show. */
@@ -107,35 +106,20 @@ internal fun boardGallery(
             }
         drawn += BridgeReleasePictureGroup(kind, pictures.size.toUInt(), pictures)
     }
-    val flat = drawn.flatMap { group -> group.pictures.map { group.kind to it } }
-    val coverKey = flat.first { it.second.choice == BridgeCoverChoice.Cover }.second.key
-    val at =
-        flat.indexOfFirst { (_, picture) ->
-            (picture.image as BridgeCoverImageSource.ReleaseImage).source ==
-                BridgeGallerySource.ReleaseFile(opens)
-        }
-    val (group, picture) = flat[at]
-    return BridgeReleaseGallery(
-        groups = drawn,
-        cover = coverKey,
-        showsStrip = flat.size > 1,
-        shown =
-            BridgeReleaseShown(
-                picture = picture,
-                group = group,
-                position = at.toUInt(),
-                total = flat.size.toUInt(),
-                neighbours =
-                    if (flat.size > 1) {
-                        BridgeGalleryNeighbours(
-                            previous = flat[(at + flat.size - 1) % flat.size].second.key,
-                            next = flat[(at + 1) % flat.size].second.key,
-                        )
-                    } else {
-                        null
-                    },
-            ),
-    )
+    val flat = drawn.flatMap { it.pictures }
+    val gallery =
+        BridgeReleaseGallery(
+            groups = drawn,
+            cover = flat.first { it.choice == BridgeCoverChoice.Cover }.key,
+            showsStrip = flat.size > 1,
+            shown = null,
+        )
+    val focus =
+        flat
+            .first { picture ->
+                (picture.image as BridgeCoverImageSource.ReleaseImage).source == BridgeGallerySource.ReleaseFile(opens)
+            }.key
+    return gallery.copy(shown = bridgeFakeReleaseGalleryShown(gallery, focus))
 }
 
 /**
@@ -160,7 +144,7 @@ internal fun galleryStore(
     dispatcher = Dispatchers.Unconfined,
 )
 
-/** The catalog key of an image type, as core's `bridgeCoverImageTypeKey` gives it: a shot cannot make a native call. */
+/** The catalog key of an image type, as core's `bridgeCoverImageTypeKey` gives it. */
 internal fun lowercaseTypeKey(type: BridgeCoverImageType) = "core.cover.image_type.${type.name.lowercase()}"
 
 /** The gallery on the screen, reading [store], in the state [read] says core's read of the pictures is in. */

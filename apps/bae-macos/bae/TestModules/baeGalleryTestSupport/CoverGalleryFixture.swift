@@ -17,7 +17,7 @@ struct CoverGalleryFixture: View {
         named: "Lightbox fixture"
     )
 
-    var files: [GalleryPicture] = []
+    var files: [BridgeGalleryCover] = []
     var lightbox = LightboxImageLoad()
     var opensOnLightbox = false
     var onSelect: (BridgeCoverSelection) -> Void = { _ in }
@@ -49,47 +49,47 @@ struct CoverGalleryFixture: View {
     )
 
     private var content: GalleryContent {
-        let remote = [Self.front, Self.booklet]
-        let groups = [
-            GallerySection(
-                title: "Discogs",
-                items: remote,
-                count: remote.count
-            ),
-            GallerySection(
-                title: "Your files",
-                items: files,
-                count: files.count
-            ),
-        ]
-        .filter { !$0.items.isEmpty }
-        let pictures = groups.flatMap(\.items)
-        return GalleryContent(
-            groups: groups,
-            catalogLinked: true,
-            isWaiting: false,
-            showsStrip: true,
-            shown:
-                FocusedPicture.of(
-                    pictures,
-                    key: \.id,
-                    focus: focused,
-                    initial: nil
-                )
-                .map {
-                    GalleryShown(
-                        picture: $0.picture,
-                        position: Int($0.position),
-                        total: Int($0.total),
-                        neighbors: $0.neighbours.map {
-                            LightboxNeighbors(
-                                previous: $0.previous,
-                                next: $0.next
-                            )
-                        }
-                    )
-                }
+        GalleryContent(
+            Self.gallery(
+                remote: [
+                    Self.remoteCover("Front", isCover: true),
+                    Self.remoteCover("Booklet"),
+                ],
+                files: files
+            )
+            .shown(focus: focused)
         )
+    }
+
+    /// The picker over `remote`, the covers a catalog offers, and `files`,
+    /// the folder's image files.
+    private static func gallery(
+        remote: [BridgeGalleryCover],
+        files: [BridgeGalleryCover]
+    ) -> BridgeCoverGallery {
+        BridgeCoverGallery(
+            fetch: .linked,
+            groups: [
+                BridgeCoverGroup(
+                    kind: .catalog(sourceName: "Discogs"),
+                    count: UInt32(remote.count),
+                    pictures: remote
+                ),
+                BridgeCoverGroup(
+                    kind: .releaseFiles,
+                    count: UInt32(files.count),
+                    pictures: files
+                ),
+            ]
+            .filter { !$0.pictures.isEmpty },
+            showsStrip: true,
+            shown: nil
+        )
+    }
+
+    /// The folder's image file `cover` as the picker draws it.
+    static func filePicture(_ cover: BridgeGalleryCover) -> GalleryPicture {
+        GalleryContent(gallery(remote: [], files: [cover])).groups[0].items[0]
     }
 
     /// The copies of the remote picture named `name`.
@@ -107,12 +107,23 @@ struct CoverGalleryFixture: View {
 
     static func remote(_ name: String, isCover: Bool = false) -> GalleryPicture
     {
+        let cover = remoteCover(name, isCover: isCover)
+        return GalleryContent(gallery(remote: [cover], files: []))
+            .groups[0].items[0]
+    }
+
+    private static func remoteCover(
+        _ name: String,
+        isCover: Bool = false
+    ) -> BridgeGalleryCover {
         let image = remoteImage(name)
-        return GalleryPicture(
-            id: .remote(url: image.url),
-            image: .remote(image),
-            label: name,
-            countLine: nil,
+        return BridgeGalleryCover(
+            key: .remote(url: image.url),
+            image: .remote(image: image),
+            label: .remote(
+                sourceName: "Discogs",
+                label: .gallery(types: [], comment: name)
+            ),
             choice: isCover
                 ? .cover
                 : .offered(
@@ -120,8 +131,7 @@ struct CoverGalleryFixture: View {
                         image,
                         source: .discogs
                     )
-                ),
-            sourceLabel: "Discogs"
+                )
         )
     }
 }

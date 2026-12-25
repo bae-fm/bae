@@ -33,7 +33,8 @@ struct CoverLightboxTests {
     func browseWithoutSaving(_ opening: Opening) async throws {
         let front = CoverGalleryFixture.front
         let booklet = CoverGalleryFixture.booklet
-        let file = releaseFile(CoverGalleryFixture.localFile)
+        let scan = releaseFile(CoverGalleryFixture.localFile)
+        let file = CoverGalleryFixture.filePicture(scan)
         var selected: BridgeCoverSelection?
         var dismissed = false
         let lightbox = LightboxImageLoad()
@@ -42,7 +43,7 @@ struct CoverLightboxTests {
         let opened = opening == .thumbnail ? booklet : front
         let moved = opening == .thumbnail ? file : booklet
         let gallery = CoverGalleryFixture(
-            files: [file],
+            files: [scan],
             lightbox: lightbox,
             onSelect: { selected = $0 },
             onDone: { dismissed = true }
@@ -227,14 +228,12 @@ struct CoverLightboxTests {
         }
     }
 
-    func releaseFile(_ file: BridgeFileVersion) -> GalleryPicture {
-        GalleryPicture(
-            id: .file(fileId: "scan-file"),
-            image: .localFile(file),
-            label: "scans/booklet.png",
-            countLine: nil,
-            choice: .offered(selection: .releaseImage(fileId: "scan-file")),
-            sourceLabel: "Your files"
+    func releaseFile(_ file: BridgeFileVersion) -> BridgeGalleryCover {
+        BridgeGalleryCover(
+            key: .file(fileId: "scan-file"),
+            image: .local(file: file),
+            label: .file(name: "scans/booklet.png"),
+            choice: .offered(selection: .releaseImage(fileId: "scan-file"))
         )
     }
 }

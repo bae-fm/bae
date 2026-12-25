@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import FakeCore
 import SwiftUI
 
 @testable import IosLibrary

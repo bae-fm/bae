@@ -1,4 +1,5 @@
 import BaeKit
+import FakeCore
 import SwiftUI
 
 @testable import IosComponents

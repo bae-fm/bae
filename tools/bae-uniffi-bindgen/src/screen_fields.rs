@@ -9,6 +9,8 @@
 //! answers, and that the methods of the objects in that answer do. A type that
 //! the app also passes to core, as an argument of an exported call or the answer
 //! of a call core makes to the app, is left out: core reads the whole of it.
+//! A function whose name starts with `bridge_fake_` is a call of an app's fake
+//! of core, which no release exports, so what it takes is not passed to core.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -102,7 +104,9 @@ impl Bridge<'_> {
         for component in self.0 {
             let mut arguments = Vec::new();
             for function in component.function_definitions() {
-                arguments.extend(function.arguments());
+                if !function.name().starts_with("bridge_fake_") {
+                    arguments.extend(function.arguments());
+                }
             }
             for object in component.object_definitions() {
                 for method in object.methods() {
