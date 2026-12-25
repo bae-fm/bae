@@ -48,7 +48,7 @@ public struct MacDisclosure<Label: View, Content: View>: View {
             .containerValue(\.placesItselfInRow, true)
             if isExpanded {
                 Group { content }
-                    .padding(.leading, ThemeSize.lead + ThemeSpace.related)
+                    .settingsRowIndent(ThemeSize.lead + ThemeSpace.related)
             }
         }
     }

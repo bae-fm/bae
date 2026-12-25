@@ -49,6 +49,11 @@ extension ContainerValues {
     @Entry
     var rowMinHeight: CGFloat = RowMetrics.height
 
+    /// How far a row's text starts past the box's inset, set by
+    /// `settingsRowIndent`.
+    @Entry
+    var rowIndent: CGFloat = 0
+
     /// Whether a section's footer is a block as wide as the box, with the
     /// section's gap above it, and not a note inset to the row labels: a
     /// row of buttons such as Invite… (set by `MacSheetFooter`) or a notice
@@ -74,6 +79,12 @@ extension View {
     /// a field.
     public func settingsRowInset(_ inset: CGFloat) -> some View {
         containerValue(\.rowVerticalInset, inset)
+    }
+
+    /// Starts these rows `indent` past the box's inset, and the line between
+    /// two of them with their text.
+    func settingsRowIndent(_ indent: CGFloat) -> some View {
+        padding(.leading, indent).containerValue(\.rowIndent, indent)
     }
 
     /// Lets this row be as short as its content: a notice has its own padding
@@ -188,8 +199,9 @@ public struct SettingsTitledBox<Content: View>: View {
     }
 }
 
-/// Rows on the surface, a line between each and the next unless
-/// the next belongs to it.
+/// Rows on the surface, a faint line between each and the next unless the
+/// next belongs to it. The line starts where the text of the less indented of
+/// the two rows does.
 public struct MacBoxRows: View {
     @CountsBody(MacBoxRows.self)
     private var countsBody
@@ -208,7 +220,14 @@ public struct MacBoxRows: View {
                 let join = row.containerValues.rowJoin
                 let joins = join != .none
                 if index > 0, !joins {
-                    MacDivider()
+                    MacDivider(faint: true)
+                        .padding(
+                            .leading,
+                            min(
+                                rows[index - 1].containerValues.rowIndent,
+                                row.containerValues.rowIndent
+                            )
+                        )
                         .padding(.horizontal, RowMetrics.inset)
                 }
                 // A row that is a button places itself, in the placement
