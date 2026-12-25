@@ -35,9 +35,8 @@ async fn play_on_a_cards_menu(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn add_to_queue_on_a_cards_menu(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
-    let control = Modifiers { control: true, ..Modifiers::none() };
-    fixture.click_holding(ALBUM_1, control);
-    fixture.click_holding(ALBUM_2, control);
+    fixture.click_holding(ALBUM_1, Modifiers::control());
+    fixture.click_holding(ALBUM_2, Modifiers::control());
     pick_line(&mut fixture, ALBUM_2, "menu-line-1");
     let expected = AlbumCardCommand::AddToQueue(targets(&fixture, &["album-1", "album-2"]));
     assert_eq!(fixture.commands(), [expected]);

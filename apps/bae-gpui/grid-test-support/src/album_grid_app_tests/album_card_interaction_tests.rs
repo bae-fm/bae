@@ -7,17 +7,13 @@ use crate::grid_fixture::{
     album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
 };
 
-fn control() -> Modifiers {
-    Modifiers { control: true, ..Modifiers::none() }
-}
-
 const ALBUM_1: &str = "album-card-album-1-";
 const ALBUM_2: &str = "album-card-album-2-";
 
 /// Ctrl-click `card`, and give how many cards' words the click shaped.
 fn pick(fixture: &mut GridFixture, card: &'static str) -> usize {
     shaped_cards(&fixture.within(press_budget("Ctrl-click a card"), |fixture| {
-        fixture.click_holding(card, control());
+        fixture.click_holding(card, Modifiers::control());
     }))
 }
 
@@ -80,7 +76,7 @@ async fn an_album_opened_elsewhere_ends_the_picks(_cx: &mut TestAppContext) {
     fixture.click(ALBUM_1);
     fixture.click(ALBUM_1);
     assert_eq!(fixture.open_album(), None);
-    fixture.click_holding(ALBUM_2, control());
+    fixture.click_holding(ALBUM_2, Modifiers::control());
     let opened = WorkBudget::discrete("Open an album from elsewhere")
         .allow_draws(2, "the card that the open album unpicks and the list's rows for its card");
     fixture.within(opened, |fixture| fixture.open_elsewhere("album-1"));

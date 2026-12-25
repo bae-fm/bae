@@ -200,17 +200,12 @@ async fn add_next_in_a_cards_menu_adds_the_tracks_core_names(cx: &mut TestAppCon
     queue_from_a_cards_menu("menu-line-2", "add_next", interaction, cx).await;
 }
 
-/// Control held, which makes a click pick a card's album.
-fn control() -> Modifiers {
-    Modifiers { control: true, ..Modifiers::none() }
-}
-
 #[gpui::test]
 async fn command_click_sends_core_the_picked_album(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
 
     stage.within(library_albums_picked(), |stage| {
-        stage.click_holding("album-card-album-38-", control());
+        stage.click_holding("album-card-album-38-", Modifiers::control());
     });
 
     assert_eq!(stage.calls("album_selection.set_albums"), [r#"["album-38"]"#]);
@@ -222,11 +217,11 @@ async fn command_click_on_a_picked_card_sends_core_the_albums_still_picked(
     cx: &mut TestAppContext,
 ) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
-    stage.click_holding("album-card-album-38-", control());
-    stage.click_holding("album-card-album-39-", control());
+    stage.click_holding("album-card-album-38-", Modifiers::control());
+    stage.click_holding("album-card-album-39-", Modifiers::control());
 
     stage.within(library_albums_picked(), |stage| {
-        stage.click_holding("album-card-album-38-", control());
+        stage.click_holding("album-card-album-38-", Modifiers::control());
     });
 
     let sent = stage.calls("album_selection.set_albums");
@@ -237,7 +232,7 @@ async fn command_click_on_a_picked_card_sends_core_the_albums_still_picked(
 #[gpui::test]
 async fn shift_click_sends_core_the_albums_between(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
-    stage.click_holding("album-card-album-40-", control());
+    stage.click_holding("album-card-album-40-", Modifiers::control());
 
     stage.within(library_albums_picked(), |stage| {
         stage.click_holding("album-card-album-38-", Modifiers::shift());
