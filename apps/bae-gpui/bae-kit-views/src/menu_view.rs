@@ -133,10 +133,14 @@ impl Level {
         self.entries.iter().rposition(MenuEntry::is_choosable)
     }
 
+    /// The first line that takes a choice and whose words start with `typed`, past the
+    /// direction marks of a translated title, which nobody types.
     fn starting_with(&self, typed: &str) -> Option<usize> {
         self.entries.iter().position(|entry| {
             entry.is_choosable()
-                && entry.title().is_some_and(|title| title.to_lowercase().starts_with(typed))
+                && entry.title().is_some_and(|title| {
+                    TextDirection::without_isolates(title).to_lowercase().starts_with(typed)
+                })
         })
     }
 }

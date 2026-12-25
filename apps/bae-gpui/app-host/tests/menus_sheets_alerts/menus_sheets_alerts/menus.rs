@@ -2,7 +2,10 @@ use std::{rc::Rc, time::Duration};
 
 use bae_gpui_app_host::screen_reader::screen_reader_opens_and_closes;
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace};
+use bae_gpui_bae_kit::{
+    bridge_words::FactList,
+    theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
     GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuLines, MenuPlacement, MenuRequest,
@@ -723,6 +726,19 @@ async fn type_to_select_forgets_its_prefix_after_a_pause(_cx: &mut TestAppContex
     stage.settle();
     stage.keys("space");
     assert_eq!(stage.answers(), ["Add"]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn type_to_select_reads_past_the_marks_of_a_translated_title(_cx: &mut TestAppContext) {
+    let mut stage = Fixture::open_in("he").await;
+    let answers = stage.answers.clone();
+    let title = FactList::joined([Some("Abcd"), Some("efg")], &strings_in("he"));
+    assert!(title.starts_with('\u{2067}'), "{title:?}");
+    stage.menu_under_opener(vec![answering("Other", &answers), answering(&title, &answers)]);
+    stage.input("Type a letter", |window| window.shortcut("a"));
+    stage.input("Press the highlighted line", |window| window.shortcut("enter"));
+    assert_eq!(stage.answers(), [title]);
     stage.finish();
 }
 
