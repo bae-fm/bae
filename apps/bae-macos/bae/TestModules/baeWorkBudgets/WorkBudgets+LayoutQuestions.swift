@@ -276,6 +276,7 @@ extension WorkBudgets {
         .storageManager(.extendSelectionByArrow): 14,
         .storageManager(.shiftClickRelease): 14,
         .storageManager(.commandClickRelease): 86,
+        .storageManager(.typeInList): 0,
         .storageManager(.askToMoveToCloud): 98,
         .storageManager(.confirmMoveToCloud): 98,
         .storageManager(.closeRestoreSheetWhileRetrying): 1,

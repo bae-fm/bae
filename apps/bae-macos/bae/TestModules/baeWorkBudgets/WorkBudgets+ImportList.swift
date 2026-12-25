@@ -65,6 +65,10 @@ enum ImportListInteraction: Hashable {
     case clearFilter
     /// A double click on an imported release's row.
     case openImportedAlbum
+    /// Typed letters that start no release's name.
+    case typeUnmatchedLetters
+    /// The first letters of a release's name, typed in the list.
+    case typeReleaseName
     /// A navigation asks for a release of the list.
     case revealCandidate
     case openImportsPopover

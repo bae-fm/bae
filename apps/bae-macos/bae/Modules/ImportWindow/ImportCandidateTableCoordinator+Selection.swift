@@ -11,10 +11,12 @@ private let logger = Logger.bae("ImportCandidateTable")
 /// The screen keeps the selection as the keys of the rows the person
 /// selected, and each row the table draws takes its highlight from them. The
 /// table's own selection handling only proposes rows, and the coordinator
-/// reads each proposal as the change it makes to the kept keys. A Shift-click
-/// and Select All take their keys from core, which reads every row between
-/// two rows, or every row the list shows, loaded or not. The arrow keys move
-/// from the release picked last to the one core says, loaded or not.
+/// reads each proposal of a click as the change it makes to the kept keys.
+/// While the table handles a key press, its proposals change no key, and the
+/// rows the press leaves selected do. A Shift-click and Select All take their
+/// keys from core, which reads every row between two rows, or every row the
+/// list shows, loaded or not. The arrow keys move from the release picked last
+/// to the one core says, loaded or not.
 extension ImportCandidateTableCoordinator {
     func tableView(
         _ tableView: NSTableView,
@@ -23,6 +25,13 @@ extension ImportCandidateTableCoordinator {
         let table = tableView as? ImportCandidateTableView
         // With no press being handled, no keys are held.
         let event = table?.handlingEvent
+        // Typing a row's first letters asks here whether each row it reads
+        // can be selected, so a proposal under a key press is a question.
+        if event?.type == .keyDown {
+            return proposed.filteredIndexSet {
+                seenItem(at: $0)?.selectionKey != nil
+            }
+        }
         let request = ImportListSelectionRequest(
             proposed: proposed,
             current: tableView.selectedRowIndexes,
@@ -31,18 +40,45 @@ extension ImportCandidateTableCoordinator {
             picked: listSlot.selection.picked,
             key: { [self] in seenItem(at: $0)?.selectionKey }
         )
-        switch request.answer {
-        case .unchanged:
+        guard make(request) else {
             logger.debug(
                 "The proposal of rows \(Array(proposed)) leaves the selection as it was: it names no change to the keys, as one that lands on a group header or a row still loading names none"
             )
             return tableView.selectedRowIndexes
-        case .change(let edit, let pick):
-            endPendingPlace()
-            onPersonActed()
-            listSlot.editSelection(edit, pick: pick)
-            return rows(selecting: listSlot.selection.keys)
         }
+        return rows(selecting: listSlot.selection.keys)
+    }
+
+    /// A key press left the table selecting other rows than `before`, as
+    /// typing a row's first letters does: they replace the selection, with
+    /// Shift held or not.
+    func selectTyped(replacing before: IndexSet) {
+        guard let tableView else { return }
+        let request = ImportListSelectionRequest(
+            proposed: tableView.selectedRowIndexes,
+            current: before,
+            gesture: .replace,
+            target: nil,
+            picked: listSlot.selection.picked,
+            key: { [self] in seenItem(at: $0)?.selectionKey }
+        )
+        if !make(request) {
+            logger.debug(
+                "The rows \(Array(tableView.selectedRowIndexes)) a key press selected leave the selection as it was: they name no release"
+            )
+        }
+    }
+
+    /// Make the change `request` asks of the kept keys, as the person's, and
+    /// whether it asked one.
+    private func make(_ request: ImportListSelectionRequest) -> Bool {
+        guard case .change(let edit, let pick) = request.answer else {
+            return false
+        }
+        endPendingPlace()
+        onPersonActed()
+        listSlot.editSelection(edit, pick: pick)
+        return true
     }
 
     /// Select every row the list shows, loaded or not: core's keys, not the

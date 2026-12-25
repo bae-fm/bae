@@ -116,9 +116,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         tableView.delegate = self
         tableView.target = self
         tableView.doubleAction = #selector(openClickedRow(_:))
-        tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
-        tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
-        tableView.onArrow = { [weak self] in self?.pressArrow($0) }
+        takeSelectionInput(of: tableView)
         tableView.onBackingScaleChange = { [weak self] in self?.decodeCovers() }
         placement =
             listSlot.place.map { .goingBack(to: $0, locating: nil) }
@@ -169,6 +167,16 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
                 MainActor.assumeIsolated { self?.personScrolled() }
             },
         ]
+    }
+
+    /// Take what the person presses and types to select `tableView`'s rows.
+    private func takeSelectionInput(of tableView: ImportCandidateTableView) {
+        tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
+        tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
+        tableView.onArrow = { [weak self] in self?.pressArrow($0) }
+        tableView.onKeySelection = { [weak self] in
+            self?.selectTyped(replacing: $0)
+        }
     }
 
     /// The table is going away: its holds, its wait for core and what it
@@ -460,7 +468,7 @@ extension ImportCandidateTableCoordinator {
         typeSelectStringFor _: NSTableColumn?,
         row: Int
     ) -> String? {
-        item(at: row)?.typeSelectText
+        seenItem(at: row)?.typeSelectText
     }
 
     /// A double-click on a Done row opens the release imported from it.

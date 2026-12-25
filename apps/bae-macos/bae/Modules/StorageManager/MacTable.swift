@@ -101,6 +101,9 @@ struct MacTable: NSViewRepresentable {
         tableView.allowsMultipleSelection = true
         tableView.allowsColumnReordering = true
         tableView.allowsColumnResizing = true
+        // The rows give no text to match, and AppKit's selection by typing
+        // proposes rows before it asks for their text.
+        tableView.allowsTypeSelect = false
         // The release column takes the width the others leave, wherever the
         // person moves it; the others keep theirs.
         tableView.columnAutoresizingStyle = .uniformColumnAutoresizingStyle

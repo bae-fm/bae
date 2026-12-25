@@ -15,6 +15,8 @@ enum StorageManagerInteraction: Hashable, Sendable {
     case shiftClickRelease
     /// Command-click adds a release to the selection.
     case commandClickRelease
+    /// A letter typed in the list, which selects nothing.
+    case typeInList
     /// Move to cloud in a row's menu asks before it moves the release.
     case askToMoveToCloud
     /// Move to cloud on the question moves the release.

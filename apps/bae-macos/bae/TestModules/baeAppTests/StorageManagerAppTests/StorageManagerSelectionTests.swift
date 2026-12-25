@@ -47,6 +47,29 @@ struct StorageManagerSelectionTests {
         }
     }
 
+    @Test("A typed letter leaves the selection as it was")
+    func typingALetterKeepsTheSelection() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 1, in: table)
+                try await run.settled("the release to be selected") {
+                    table.selectedRowIndexes == [1]
+                }
+                let writes = run.calls("storageSelection.setSelected")
+                let over = try await run.overBudget(
+                    .storageManager(.typeInList),
+                    settling: "the typed letter to leave the list as it was",
+                    until: { table.selectedRowIndexes == [1] }
+                ) {
+                    try HostedInput.type("x", in: run.window)
+                }
+                #expect(run.calls("storageSelection.setSelected") == writes)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Command-click adds a release and the inspector asks for one")
     func commandClicksRelease() async throws {
         try await StorageManagerFixture.open { run, table in

@@ -1964,6 +1964,14 @@ reason = "GPUI's store has no lookup of a row's cover: a row paints the cover th
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::typingAReleasesNameSelectsItAlone",
+    "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::typingLettersThatNameNoReleaseKeepsTheSelection",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
+]
+reason = "Typing selects rows in the Mac's tables, which AppKit does itself, and no GPUI list selects by typing."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theAccentsRadioButtonsStayOnTheirDiscs",
 ]
 reason = "The Mac's picker tells an AppKit radio group where each disc is, and GPUI makes each swatch's accessibility node from its own layout."

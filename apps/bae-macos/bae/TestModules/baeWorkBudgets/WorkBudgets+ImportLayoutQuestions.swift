@@ -63,6 +63,8 @@ extension WorkBudgets {
         .importList(.pressFilterRow): 0,
         .importList(.clearFilter): 115,
         .importList(.openImportedAlbum): 0,
+        .importList(.typeUnmatchedLetters): 0,
+        .importList(.typeReleaseName): 0,
         .importList(.revealCandidate): 115,
         .importList(.askToClearRowMetadata): 0,
         // The alert closes, and the pane of the row lays out from nothing.

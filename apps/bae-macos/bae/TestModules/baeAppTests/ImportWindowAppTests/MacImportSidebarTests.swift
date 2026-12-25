@@ -48,6 +48,71 @@ struct MacImportSidebarTests {
         }
     }
 
+    @Test("Typing letters that name no release keeps the selection")
+    func typingLettersThatNameNoReleaseKeepsTheSelection() async throws {
+        try await ImportListFixture.open(prepare: Self.answerSelections) {
+            run in
+            let table = try ImportListFixture.table(in: run)
+            let writes = run.handle.fakeImport.list.selectionWrites
+
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 1, in: table)
+                try await run.settled("the second release to be selected") {
+                    table.selectedRowIndexes == [1]
+                }
+                let before = writes.all
+                let over = try await run.overBudget(
+                    .importList(.typeUnmatchedLetters),
+                    settling: "the letters to leave the list as it was",
+                    until: { table.selectedRowIndexes == [1] }
+                ) {
+                    try HostedInput.type("xq", in: run.window)
+                }
+
+                #expect(writes.all == before)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test("Typing the start of a release's name selects it alone")
+    func typingAReleasesNameSelectsItAlone() async throws {
+        try await ImportListFixture.open(
+            answers: ImportPaneFixture.fixture(rows: [
+                ImportListFixture.item("Release 01"),
+                ImportListFixture.item("Release 02"),
+                ImportListFixture.item("Third release"),
+            ]),
+            prepare: Self.answerSelections
+        ) { run in
+            let table = try ImportListFixture.table(in: run)
+            let writes = run.handle.fakeImport.list.selectionWrites
+
+            try await run.withKeyFocus {
+                try #require(HostedInput.focus(table, in: run.window))
+                try HostedInput.click(row: 0, in: table)
+                try await run.settled("the first release to be selected") {
+                    table.selectedRowIndexes == [0]
+                }
+                let before = writes.all.count
+                let over = try await run.overBudget(
+                    .importList(.typeReleaseName),
+                    settling: "the typed release to be selected",
+                    until: { table.selectedRowIndexes == [2] }
+                ) {
+                    try HostedInput.type("thi", in: run.window)
+                }
+
+                #expect(
+                    writes.all.dropFirst(before)
+                        == [[ImportListFixture.key(for: "Third release")]]
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     /// A release arrives above the clicked one between the two clicks, and
     /// the table has not drawn it yet.
     @Test("A double click on a row that moved opens the album of the row seen")
