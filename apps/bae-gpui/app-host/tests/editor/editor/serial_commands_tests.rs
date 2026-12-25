@@ -1,21 +1,9 @@
 //! The waits for a queue of commands that write one thing.
 
-use std::{cell::Cell, rc::Rc};
-
+use bae_gpui_app_host::stored_answer::answer_of;
 use bae_gpui_components::EditingCommitCommands;
-use bae_gpui_services::{
-    commit_fields::Stored,
-    serial_commands::{CommitRequest, SerialCommands},
-};
-use gpui::{Empty, Task, TestAppContext};
-
-/// Whether `wait` found each write stored, once it has ended.
-fn answer_of(wait: Task<Stored>, cx: &mut TestAppContext) -> Rc<Cell<Option<bool>>> {
-    let answer = Rc::new(Cell::new(None));
-    let ended = answer.clone();
-    cx.foreground_executor().spawn(async move { ended.set(Some(wait.await.is_ok())) }).detach();
-    answer
-}
+use bae_gpui_services::serial_commands::{CommitRequest, SerialCommands};
+use gpui::{Empty, TestAppContext};
 
 #[gpui::test]
 fn two_waits_for_an_empty_queue_end(cx: &mut TestAppContext) {
@@ -43,11 +31,11 @@ fn two_waits_for_an_empty_queue_end(cx: &mut TestAppContext) {
     let second = cx.update(|cx| commit.commit_active_edits(cx));
     let (first, second) = (answer_of(first, cx), answer_of(second, cx));
     cx.run_until_parked();
-    assert_eq!((first.get(), second.get()), (None, None));
+    assert!(matches!((first.get(), second.get()), (None, None)));
 
     release.try_send(()).unwrap();
     cx.run_until_parked();
-    assert_eq!((first.get(), second.get()), (Some(true), Some(true)));
+    assert!(matches!((first.get(), second.get()), (Some(Ok(())), Some(Ok(())))));
     let after = CommitRequest::default();
     writes.join(&after);
     assert!(after.take().is_empty(), "a write is still unanswered");

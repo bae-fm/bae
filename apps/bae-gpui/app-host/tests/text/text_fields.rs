@@ -1,5 +1,5 @@
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     ops::{Deref, DerefMut},
     rc::Rc,
     time::Duration,
@@ -22,6 +22,7 @@ use gpui::{
 use crate::{
     component_window::{dark_theme, ComponentWindow},
     painted_scene::Painter,
+    stored_answer::answer_of,
 };
 
 mod theme_tests;
@@ -157,19 +158,6 @@ impl Fixture {
             .unwrap();
         self.app.settle().unwrap();
         done
-    }
-
-    /// What `drain` answered, once it has.
-    fn answer_of(&self, drain: Task<Stored>) -> Rc<Cell<Option<Stored>>> {
-        let answer = Rc::new(Cell::new(None));
-        let answered = answer.clone();
-        self.app
-            .cx
-            .foreground_executor()
-            .spawn(async move { answered.set(Some(drain.await)) })
-            .detach();
-        self.app.settle().unwrap();
-        answer
     }
 
     fn editor(&self) -> Entity<TextEditor> {
@@ -398,7 +386,8 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
     assert_eq!(&*fixture.commits.borrow(), &["A"]);
 
     let drain = fixture.drain();
-    let drained = fixture.answer_of(drain);
+    let drained = answer_of(drain, &fixture.app.cx);
+    fixture.app.settle().unwrap();
     assert!(drained.get().is_none(), "the drain ended before the write was answered");
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
@@ -493,7 +482,8 @@ async fn a_refused_text_is_sent_again_by_the_next_request(_cx: &mut TestAppConte
     assert_eq!(fixture.text(), "typed");
 
     let drain = fixture.drain();
-    let drained = fixture.answer_of(drain);
+    let drained = answer_of(drain, &fixture.app.cx);
+    fixture.app.settle().unwrap();
     answer.try_send(Ok(())).unwrap();
     fixture.app.settle().unwrap();
     assert!(matches!(drained.get(), Some(Ok(()))));
@@ -530,7 +520,8 @@ async fn a_replaced_write_answers_as_the_one_that_replaced_it(_cx: &mut TestAppC
     fixture.input("Focus the name field", |window| window.click("name"));
     fixture.type_keys("Type a name", "typed");
     let drain = fixture.drain();
-    let drained = fixture.answer_of(drain);
+    let drained = answer_of(drain, &fixture.app.cx);
+    fixture.app.settle().unwrap();
 
     fixture.input("Focus the name field again", |window| window.click("name"));
     fixture.input("Select the name", |window| window.shortcut("ctrl-a"));

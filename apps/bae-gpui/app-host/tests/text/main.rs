@@ -6,4 +6,4 @@ mod text_width;
 mod theme_text;
 mod wrapped_text;
 
-use bae_gpui_app_host::{component_window, painted_scene, settings_directory};
+use bae_gpui_app_host::{component_window, painted_scene, settings_directory, stored_answer};
