@@ -134,7 +134,9 @@ extension WorkBudgets {
         .peoplePage(.changeRole): 15,
         .peoplePage(.askToRemovePerson): 0,
         .peoplePage(.removePerson): 131,
-        .peoplePage(.dismissAdminChange): 155,
+        // the Library page under this one lays out too: 19 are its People and
+        // devices value's
+        .peoplePage(.dismissAdminChange): 174,
         .peoplePage(.dismissRefusedInvite): 0,
         // The Details button's error box answers as it opens the alert.
         .peoplePage(.showHeldInviteDetails): 8,
@@ -154,7 +156,9 @@ extension WorkBudgets {
         .leaving(.switchMcpWhileRotatingToken): 26,
         .leaving(.closeSaveFormatWhileRenaming): 0,
         .leaving(.closeSaveFormatAsTheNameIsRefused): 0,
-        .leaving(.openSettingsPageWhileRenaming): 131,
+        // the Name row's value lays out as the library's name arrives (14),
+        // and so does its button, which the name takes room beside (7)
+        .leaving(.openSettingsPageWhileRenaming): 145,
         .leaving(.closeInviteCodeWhileCancelling): 0,
         .leaving(.leavePeoplePaneWhileInviting): 241,
         .leaving(.leavePeoplePaneWhileRenaming): 241,
@@ -704,7 +708,9 @@ extension WorkBudgets {
         .unheartTrack: 2470,
         .browseImages: 336,
         .openRenameLibrary: 111,
-        .renameLibrary: 7,
+        // the Name row's new value (8) and its button, which the value takes
+        // room beside (7)
+        .renameLibrary: 15,
         .cancelLibraryRename: 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these

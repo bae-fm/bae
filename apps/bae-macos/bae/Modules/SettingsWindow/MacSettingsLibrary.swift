@@ -193,11 +193,12 @@ private struct LibraryNameValue: View {
     private var libraryName
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        if let name = libraryName.name {
-            Text(verbatim: name).macRowValue()
+        Group {
+            if let name = libraryName.name {
+                Text(verbatim: name).macRowValue()
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
@@ -228,17 +229,18 @@ private struct PeopleAndDevicesValue: View {
     private var membership
 
     var body: some View {
-        // swiftlint:disable:next redundant_discardable_let
-        let _ = countsBody
-        if let people = membership.people {
-            Text(
-                verbatim: FactList.joined([
-                    String(localized: "\(Int(people.members)) people"),
-                    String(localized: "\(Int(people.devices)) devices"),
-                ])
-            )
-            .macRowValue()
+        Group {
+            if let people = membership.people {
+                Text(
+                    verbatim: FactList.joined([
+                        String(localized: "\(Int(people.members)) people"),
+                        String(localized: "\(Int(people.devices)) devices"),
+                    ])
+                )
+                .macRowValue()
+            }
         }
+        .countsLayout(countsBody)
     }
 }
 
