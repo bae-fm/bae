@@ -1,8 +1,9 @@
 //! The context lane's entries after the playing track.
 
-use super::*;
 #[cfg(any(test, feature = "test-utils"))]
 use crate::{QueueEntry, QueueEntryId};
+#[cfg(any(test, feature = "test-utils"))]
+use bae_store::{statement_rows, DbError, Store};
 
 // The context lane's rows after its playing one in its own order: those
 // placed past that order's cursor. When no track is playing, the cursor is
