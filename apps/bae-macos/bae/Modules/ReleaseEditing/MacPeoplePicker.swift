@@ -70,7 +70,7 @@ struct MacPeoplePicker: View {
             foundRevision: {
                 FoundPeopleRevision(
                     library: search?.list?.contentRevision,
-                    cataloged: catalogRecordIds
+                    cataloged: catalogAnswer?.people.map(\.found.recordId)
                 )
             }
         ) {
@@ -148,32 +148,35 @@ struct MacPeoplePicker: View {
         if let failure = catalogs.failure {
             failureNotice(failure)
         }
-        else {
-            switch catalogs.value {
-            case .none, .searching:
-                MacLibraryRowButton(loading: true, action: {})
-            case .answered(let people, _):
-                ForEach(people, id: \.found.recordId) { person in
-                    MacLibraryRowButton(
-                        remotePicture: person.found.says.thumbnail,
-                        title: person.found.name,
-                        subtitle: person.found.says.line,
-                        chevron: true,
-                        action: { pickCataloged(person) }
-                    )
-                    .keptRow(id: person.found.recordId)
-                }
+        else if let answer = catalogAnswer {
+            ForEach(answer.people, id: \.found.recordId) { person in
+                MacLibraryRowButton(
+                    remotePicture: person.found.says.thumbnail,
+                    title: person.found.name,
+                    subtitle: person.found.says.line,
+                    chevron: true,
+                    action: { pickCataloged(person) }
+                )
+                .keptRow(id: person.found.recordId)
             }
+        }
+        else {
+            MacLibraryRowButton(loading: true, action: {})
         }
     }
 
-    /// The record ids of the catalogs' people that `catalogPeople` has a row
-    /// for.
-    private var catalogRecordIds: [String] {
+    /// The catalogs' answer for the typed name; nil while nothing is typed,
+    /// until they answer, and once their read has failed.
+    private var catalogAnswer:
+        (
+            people: [BridgeCatalogPerson],
+            unreachable: [BridgeLookupCatalog]?
+        )?
+    {
         guard !typedName.isEmpty, catalogs.failure == nil,
-            case .answered(let people, _) = catalogs.value
-        else { return [] }
-        return people.map(\.found.recordId)
+            case .answered(let people, let unreachable) = catalogs.value
+        else { return nil }
+        return (people, unreachable)
     }
 
     /// Why a search failed, in the place of the people it would have found.
@@ -184,9 +187,7 @@ struct MacPeoplePicker: View {
     /// The line naming the catalogs bae could not reach, in their people's
     /// place.
     private var unreachableLine: String? {
-        guard !typedName.isEmpty, catalogs.failure == nil,
-            case .answered(_, let unreachable?) = catalogs.value
-        else { return nil }
+        guard let unreachable = catalogAnswer?.unreachable else { return nil }
         let names = unreachable.map { bridgeLookupCatalogName(catalog: $0) }
         return String(
             localized: "bae cannot reach \(names.formatted(.list(type: .or))).",
@@ -275,7 +276,7 @@ struct MacPeoplePicker: View {
 /// ids of the catalogs' people listed after the library's, in order.
 private struct FoundPeopleRevision: Equatable {
     let library: UInt64?
-    let cataloged: [String]
+    let cataloged: [String]?
 }
 
 /// The people of the library that the search found, a row for each position of
