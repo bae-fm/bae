@@ -40,7 +40,7 @@ def _gpui_release_impl(ctx):
     args.add("--symbols", symbols.path)
 
     tools = []
-    inputs = [ctx.file._stage, ctx.file._checker, ctx.file._licenses_checker, ctx.file._bundled_libraries]
+    inputs = [ctx.file._stage, ctx.file._checker, ctx.file._licenses_checker] + ctx.files._license_check_tables
     if windows:
         pdbs = program[OutputGroupInfo].pdb_file.to_list()
         inputs += pdbs
@@ -103,14 +103,13 @@ lacks.""",
         "_allowlist_function_transition": attr.label(
             default = "@bazel_tools//tools/allowlists/function_transition_allowlist",
         ),
-        "_bundled_libraries": attr.label(
-            doc = "The table that the licence check reads.",
-            default = "//bazel/deps:bundled_libraries.bzl",
-            allow_single_file = True,
-        ),
         "_checker": attr.label(
             default = "//scripts:check-bundled-libraries.py",
             allow_single_file = True,
+        ),
+        "_license_check_tables": attr.label(
+            default = "//bazel/deps:license_check_tables",
+            allow_files = True,
         ),
         "_licenses_checker": attr.label(
             default = "//scripts:check-bundled-licenses.py",

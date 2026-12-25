@@ -14,8 +14,6 @@ exports_files([
     "android_env.sh",
     "android_ffmpeg.sh",
     "android_libvips.sh",
-    "appimage_parts.bzl",
-    "bundled_libraries.bzl",
     "macos_libvips.sh",
     "third_party_texts.bzl",
     "velopack_crates.txt",
@@ -25,6 +23,18 @@ exports_files([
     "write_library_sources.py",
     "write_third_party_notices.py",
 ])
+
+# The tables that scripts/check-bundled-licenses.py and
+# scripts/check-appimage-runtime.py load, which each action and test that runs
+# either script declares.
+filegroup(
+    name = "license_check_tables",
+    srcs = [
+        "appimage_parts.bzl",
+        "bundled_libraries.bzl",
+    ],
+    visibility = ["//visibility:public"],
+)
 
 # The licenses folder of the app of the target platform.
 bundled_licenses(

@@ -677,7 +677,7 @@ mac_sh_test(
 py_binary(
     name = "bundled_licenses_checker",
     srcs = ["//scripts:check-bundled-licenses.py"],
-    data = ["//bazel/deps:bundled_libraries.bzl"],
+    data = ["//bazel/deps:license_check_tables"],
     main = "//scripts:check-bundled-licenses.py",
 )
 

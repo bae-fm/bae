@@ -937,8 +937,7 @@ checker_py_test(
         "bae-ffmpeg-release",
         "check-appimage-runtime.py",
         "check-bundled-licenses.py",
-        "//bazel/deps:appimage_parts.bzl",
-        "//bazel/deps:bundled_libraries.bzl",
+        "//bazel/deps:license_check_tables",
     ] + glob(["libvips/**"]),
     main = "tests/check-bundled-licenses-test.py",
 )
