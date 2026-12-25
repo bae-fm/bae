@@ -92,8 +92,8 @@ import BaeKit
     private let messageHeightLimit: CGFloat = 248
 
     /// A message's words as the app draws them when `NSAlert` can't: in the
-    /// body text, as wide as the wide alert's column, and selectable, as the
-    /// causes are.
+    /// body text, as wide as the view around them lets them be, and
+    /// selectable, as the causes are.
     private struct AlertMessageText: View {
         @CountsBody(AlertMessageText.self)
         private var countsBody
@@ -107,7 +107,9 @@ import BaeKit
                 // on-glass; the hosted appearance's primary style is not it.
                 .foregroundStyle(Color(nsColor: .labelColor))
                 .selectableAsOneText(message)
-                .frame(width: alertWideAccessoryWidth, alignment: .leading)
+                // A scroll view leaves less than its own width where macOS
+                // shows its scroll bar beside the words.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .countsLayout(countsBody)
         }
@@ -213,6 +215,7 @@ import BaeKit
             let message = keepingLastWordsTogether(words.message ?? "")
             let measured = NSHostingView(
                 rootView: AlertMessageText(message: message)
+                    .frame(width: alertWideAccessoryWidth)
             )
             let scrolls = measured.fittingSize.height > messageHeightLimit
             informativeText = scrolls ? nil : message

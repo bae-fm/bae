@@ -55,15 +55,7 @@ extension SystemAlertTests {
             #expect(alert.frame.height <= window.frame.height)
 
             let scroll = try #require(scrollView(in: alert))
-            // The message's column is the wide alert's: from the title's left
-            // edge to 20 points from the right one.
-            let title = try #require(field("Error", in: alert))
-            let column = scroll.convert(scroll.bounds, to: nil)
-            let titleEdge = try #require(title.superview)
-                .convert(title.alignmentRect(forFrame: title.frame), to: nil)
-                .minX
-            #expect(column.minX == titleEdge)
-            #expect(column.maxX == alert.frame.width - 20)
+            try expectInTheColumn(scroll, of: alert)
             let document = try #require(scroll.documentView)
             // Each of the 200 lines is 16 points tall.
             #expect(document.frame.height >= 3200)
@@ -81,6 +73,95 @@ extension SystemAlertTests {
                 "\(scroll.documentVisibleRect) of \(document.bounds)"
             )
         }
+    }
+
+    /// macOS shows a legacy scroll bar beside what it scrolls when the person
+    /// has scroll bars always shown, and it takes its width from the column.
+    @Test(
+        "a scroll bar that is always shown takes none of the message's words",
+        AppHost.foreground
+    )
+    func anAlwaysShownScrollBarLeavesTheMessageWhole() async throws {
+        let answers = Answers()
+        try await withScrollBarsAlwaysShown {
+            try await SnapshotTestSupport.withHostedWindow(
+                Telling(
+                    answers: answers,
+                    message: Self.longMessage,
+                    buttons: [("OK", .regular)]
+                )
+                .modalWindows(modals),
+                size: NSSize(width: 900, height: 632),
+                styleMask: [.titled]
+            ) { window, _ in
+                try await SnapshotTestSupport.untilSheet(
+                    on: window,
+                    attached: true
+                )
+                let alert = try #require(
+                    autoreleasepool { window.attachedSheet }
+                )
+                let scroll = try #require(scrollView(in: alert))
+                try await SnapshotTestSupport.settle(
+                    try #require(alert.contentView)
+                )
+                try expectInTheColumn(scroll, of: alert)
+                let visible = scroll.contentView.bounds.width
+                #expect(visible < scroll.frame.width, "the bar takes width")
+                let document = try #require(scroll.documentView)
+                #expect(document.frame.width <= visible)
+            }
+        }
+    }
+
+    /// Expects the scrolling message in the wide alert's column: from the
+    /// title's left edge to 20 points from the right one.
+    private func expectInTheColumn(
+        _ scroll: NSScrollView,
+        of alert: NSWindow
+    ) throws {
+        let title = try #require(field("Error", in: alert))
+        let column = scroll.convert(scroll.bounds, to: nil)
+        let titleEdge = try #require(title.superview)
+            .convert(title.alignmentRect(forFrame: title.frame), to: nil)
+            .minX
+        #expect(column.minX == titleEdge)
+        #expect(column.maxX == alert.frame.width - 20)
+    }
+
+    /// Runs `body` as on a Mac whose person has scroll bars always shown.
+    /// AppKit reads that choice again when System Settings posts that it
+    /// changed.
+    private func withScrollBarsAlwaysShown(
+        _ body: () async throws -> Void
+    ) async throws {
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(
+            forName: UserDefaults.argumentDomain
+        )
+        func choose(_ domain: [String: Any]) {
+            defaults.setVolatileDomain(
+                domain,
+                forName: UserDefaults.argumentDomain
+            )
+            DistributedNotificationCenter.default()
+                .postNotificationName(
+                    Notification.Name("AppleShowScrollBarsSettingChanged"),
+                    object: nil,
+                    userInfo: nil,
+                    deliverImmediately: true
+                )
+        }
+        var forced = arguments
+        forced["AppleShowScrollBars"] = "Always"
+        choose(forced)
+        defer { choose(arguments) }
+        try #require(
+            await SnapshotTestSupport.windowsHold {
+                NSScroller.preferredScrollerStyle == .legacy
+            }
+        )
+        try await body()
     }
 
     @Test(
