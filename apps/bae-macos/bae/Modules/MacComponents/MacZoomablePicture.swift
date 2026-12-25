@@ -62,6 +62,7 @@ struct MacZoomablePicture: NSViewRepresentable {
 
     private func update(_ view: ZoomScrollView, coordinator: Coordinator) {
         coordinator.fitAnalysis = fitAnalysis
+        view.show(fit)
         view.clickedBeside = onClickBeside
         coordinator.showText()
     }
@@ -218,7 +219,7 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     let picture: ZoomedPictureView
     var clickedBeside: () -> Void = {}
     var requestLevels: () -> Void = {}
-    private let aspect: CGSize
+    private var aspect: CGSize
     /// The point of the picture a double-click zoomed about before the
     /// picture's size was known, while that zoom still waits for the size.
     private var zoomAwaitingSize: CGPoint?
@@ -260,6 +261,15 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     @available(*, unavailable)
     required init?(coder _: NSCoder) {
         fatalError("init(coder:) is not used")
+    }
+
+    /// Show `fit`, the copy decoded for the stage's size now, in place of
+    /// the one before, at the zoom and place the picture has.
+    func show(_ fit: DecodedImage) {
+        guard fit !== picture.fit else { return }
+        aspect = fit.image.size
+        picture.show(fit)
+        needsLayout = true
     }
 
     /// Whether the picture is zoomed past the stage.
@@ -501,8 +511,8 @@ final class ZoomedPictureView: NSView {
     let tiles = TiledPictureView()
     private let copy = NSImageView()
     private let overlay = ImageAnalysisOverlayView()
-    /// The fitted copy's bitmap, which Live Text reads under the tiles.
-    private let fitBitmap: CGImage
+    /// The fitted copy, whose bitmap Live Text reads under the tiles.
+    private(set) var fit: DecodedImage
     private(set) var grid: PictureTileGrid?
     private(set) var maxZoom = zoomBeforeLevels
     /// The pixels the display this view is on draws for a point; nil until
@@ -512,7 +522,7 @@ final class ZoomedPictureView: NSView {
     }
 
     init(fit: DecodedImage) {
-        fitBitmap = fit.bitmap
+        self.fit = fit
         super.init(frame: .zero)
         copy.image = fit.image
         copy.imageScaling = .scaleAxesIndependently
@@ -534,6 +544,16 @@ final class ZoomedPictureView: NSView {
 
     override var isFlipped: Bool { true }
 
+    /// Show `fit` as the fitted copy, under the tiles of the levels that
+    /// have more pixels than it.
+    func show(_ fit: DecodedImage) {
+        self.fit = fit
+        copy.image = fit.image
+        if let levels = grid?.tiles {
+            levelsArrived(levels)
+        }
+    }
+
     /// The view took its size for the stage.
     func sized(to size: CGSize) {
         setFrameSize(size)
@@ -548,7 +568,7 @@ final class ZoomedPictureView: NSView {
         let grid = PictureTileGrid(
             tiles: levels,
             size: bounds.size,
-            copyPixels: fitBitmap.width
+            copyPixels: fit.bitmap.width
         )
         self.grid = grid
         tiles.grid = grid
@@ -604,7 +624,7 @@ final class ZoomedPictureView: NSView {
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: scale, y: -scale)
         context.translateBy(x: -area.minX, y: -area.minY)
-        drawUpright(fitBitmap, in: bounds, context: context)
+        drawUpright(fit.bitmap, in: bounds, context: context)
         if let grid, let source = tiles.source {
             source.draw(
                 grid,

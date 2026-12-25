@@ -28,6 +28,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_120_hz",
     "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/transfer_leaf_tests.rs::reused_file_slot_glides_at_60_hz",
     "apps/bae-gpui/app-host/tests/welcome_screen/welcome_screen/welcome_interaction_tests.rs::the_floating_logo_draws_without_the_screen_around_it",
+    "apps/bae-macos/bae/TestModules/baeTests/MacComponentsTests/LightboxImageLoadTests.swift::anotherSizeOfTheSameImageKeepsThePictureUntilItArrives",
 ]
 reason = "Core Animation moves a layer through the Mac's glides, and GPUI computes and draws each frame of a glide."
 
@@ -4857,6 +4858,8 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/BrowseListTopRowTests.swift::atTheTopARowThatArrivesAboveLeavesTheTopRowInPlace",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theFocusedSwatchsRingIsACircle",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacLightboxTests.swift::aLargerWindowKeepsThePictureUntilItsNewSizeArrives",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacPicturesAppTests/MacZoomablePictureTests.swift::aZoomedPictureKeepsItsZoomAndPlaceWhenItsNewSizeArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::aRowDroppedAtTheTopOfAScrolledQueueShowsThere",
     "apps/bae-macos/bae/TestModules/baeAppTests/QueueAppTests/QueueTableTests+Place.swift::entriesAboveAQueueAtItsTopShow",

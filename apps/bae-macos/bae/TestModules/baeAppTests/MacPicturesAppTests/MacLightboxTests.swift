@@ -146,6 +146,26 @@ struct MacLightboxTests {
         }
     }
 
+    @Test("A larger window keeps the picture until its new size arrives")
+    func aLargerWindowKeepsThePictureUntilItsNewSizeArrives() async throws {
+        try await LightboxStage.open(
+            pixels: CGSize(width: 2048, height: 2048)
+        ) { stage in
+            let before = try stage.copyPixels
+
+            try await stage.component.interact(
+                .lightbox(.resizeWindow),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                stage.window.setContentSize(NSSize(width: 1000, height: 750))
+                try await stage.taken()
+                try #expect(stage.copyPixels == before)
+                try #expect(!stage.says("Loading the image…"))
+            }
+            try #expect(stage.copyPixels > before)
+        }
+    }
+
     @Test("Space leaves the lightbox open")
     func spaceOnTheLightboxLeavesItOpen() async throws {
         try await LightboxStage.open(Self.pair) { stage in

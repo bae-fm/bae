@@ -47,24 +47,20 @@ public final class LightboxImageLoad {
     @ObservationIgnored
     private var generation = 0
 
-    /// Load `image` from `images`, decoded to fit `points` on its longer
-    /// side, then read it for Live Text. Replaces any load before it. A
-    /// failure that is a bug goes to `bugReporter`.
+    /// Load `image` from `images`, decoded for `slot`, then read it for Live
+    /// Text. Replaces any load before it; a picture of the same image stays
+    /// until the store answers this one. A failure that is a bug goes to
+    /// `bugReporter`.
     func load(
         _ image: ImageContent,
         from images: ImageStore,
-        fitting points: CGFloat,
-        displayScale: CGFloat,
+        slot: ImageSlot,
         bugReporter: any BridgeBugReporter
     ) async {
         let current = restart(showing: image)
         await images.presentImage(
             image,
-            slot: ImageSlot(
-                pointSize: points,
-                fit: .contain,
-                displayScale: displayScale
-            ),
+            slot: slot,
             turn: ImageTurn(.focused)
         ) { [self] result in
             guard generation == current,
@@ -134,8 +130,10 @@ public final class LightboxImageLoad {
     @discardableResult
     private func restart(showing content: ImageContent?) -> Int {
         generation += 1
+        if self.content != content || phase.image == nil {
+            phase = .loading
+        }
         self.content = content
-        phase = .loading
         return generation
     }
 

@@ -87,6 +87,9 @@ extension WorkBudgets {
         .lightbox(.pressEscape): 0,
         .lightbox(.clickClose): 0,
         .lightbox(.pressSpace): 0,
+        // A resized window lays out the stage and the caption again.
+        .lightbox(.resizeWindow): 9,
+        .lightbox(.resizeZoomedWindow): 9,
         .lightbox(.zoomAndDragUnreadPicture): 0,
         .lightbox(.zoomBeforeTiles): 0,
         .lightbox(.zoomToUnreadableScreen): 0,

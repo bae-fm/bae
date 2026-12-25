@@ -397,6 +397,37 @@ extension MacZoomablePictureTests {
         }
     }
 
+    @Test("A zoomed picture keeps its zoom and place when its new size arrives")
+    func aZoomedPictureKeepsItsZoomAndPlaceWhenItsNewSizeArrives()
+        async throws
+    {
+        try await LightboxStage.open(
+            pixels: CGSize(width: 2048, height: 2048),
+            levels: LightboxStage.oneTile(width: 4096, height: 4096)
+        ) { stage in
+            try stage.doubleClick(at: try stage.middle)
+            try await stage.component.settle()
+            let pixels = try stage.copyPixels
+            var magnification: CGFloat = 0
+            var place = CGRect.zero
+
+            try await stage.component.interact(
+                .lightbox(.resizeZoomedWindow),
+                callNames: ["fetchReleaseImageBytes"]
+            ) {
+                stage.window.setContentSize(NSSize(width: 1000, height: 750))
+                try await stage.taken()
+                try #expect(stage.copyPixels == pixels)
+                magnification = try stage.zoom.magnification
+                place = try stage.picture
+            }
+            try #expect(stage.copyPixels > pixels)
+            #expect(magnification > 1)
+            try #expect(stage.zoom.magnification == magnification)
+            try #expect(stage.picture == place)
+        }
+    }
+
     @Test(
         "A pan before the picture's size arrives leaves the double-click's zoom to grow"
     )

@@ -5,6 +5,7 @@ import FakeCore
 import Testing
 
 @testable import MacComponents
+@testable import ShotsHarness
 @testable import baeTestSupport
 
 /// What a lightbox's load of its image ends in when the image will not load:
@@ -27,12 +28,51 @@ struct LightboxImageLoadTests {
         await load.load(
             image,
             from: images,
-            fitting: 400,
-            displayScale: 2,
+            slot: ImageSlot(pointSize: 400, fit: .contain, displayScale: 2),
             bugReporter: reporter
         )
         guard case .failed(let failure) = load.phase else { return nil }
         return failure
+    }
+
+    @Test("Another size of the same image keeps the picture until it arrives")
+    func anotherSizeOfTheSameImageKeepsThePictureUntilItArrives() async throws {
+        let line = OwedAnswers()
+        defer { line.close() }
+        let handle = FakeAppHandle(
+            line: line,
+            pictureBytes: try PngFixture.bytes(width: 1600, height: 1600)
+        )
+        let images = ImageStore(handle: handle, unanswered: line.unanswered)
+        let load = LightboxImageLoad.withoutLiveText()
+        let picture = ImageContent.releaseImage(
+            releaseId: "release",
+            source: .releaseFile(fileId: "front.png")
+        )
+        func ask(points: CGFloat) async {
+            await load.load(
+                picture,
+                from: images,
+                slot: ImageSlot(
+                    pointSize: points,
+                    fit: .contain,
+                    displayScale: 2
+                ),
+                bugReporter: RecordingBugReporter()
+            )
+        }
+
+        try await line.answering { await ask(points: 400) }
+        let small = try #require(load.phase(for: picture).image)
+
+        let larger = Task { await ask(points: 800) }
+        try await Wait.until { line.owed == 1 }
+        #expect(load.phase(for: picture).image === small)
+        line.handOnNext()
+        await larger.value
+
+        let large = try #require(load.phase(for: picture).image)
+        #expect(large.bitmap.width > small.bitmap.width)
     }
 
     @Test("A failure core reports keeps core's error and its say on a retry")

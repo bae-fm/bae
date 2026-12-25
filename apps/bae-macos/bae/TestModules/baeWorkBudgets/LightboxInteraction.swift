@@ -18,6 +18,12 @@ enum LightboxInteraction: Hashable, Sendable {
     case retryLoad
     /// Space leaves the lightbox open.
     case pressSpace
+    /// A larger window keeps the picture until it is decoded for the new
+    /// size.
+    case resizeWindow
+    /// A larger window leaves a zoomed picture's zoom and place when the
+    /// picture for the new size arrives.
+    case resizeZoomedWindow
     /// A double-click and a drag move a picture whose text was not read.
     case zoomAndDragUnreadPicture
     /// A double-click whose picture's tiles are still on their way zooms it,

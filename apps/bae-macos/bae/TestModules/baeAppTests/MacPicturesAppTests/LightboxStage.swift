@@ -54,7 +54,6 @@ struct LightboxStage {
         let shown = ShownPictures(names)
         try await HostedComponent.hosting(
             ShownLightbox(shown: shown, load: load)
-                .frame(width: size.width, height: size.height)
                 .environment(
                     ImageStore(
                         handle: handle,
@@ -98,6 +97,16 @@ struct LightboxStage {
 
     var zoom: ZoomScrollView {
         get throws { try #require(zoomIfShown, "the stage shows no picture") }
+    }
+
+    /// The pixels across the fitted copy of the picture that the stage shows.
+    var copyPixels: Int {
+        get throws {
+            let copy = try #require(
+                zoom.picture.firstDescendant(ofType: NSImageView.self)
+            )
+            return try #require(copy.image?.representations.first).pixelsWide
+        }
     }
 
     /// The picture's place in the window.

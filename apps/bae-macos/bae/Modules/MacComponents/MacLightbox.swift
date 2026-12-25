@@ -67,6 +67,7 @@ public struct MacLightbox<Item: LightboxImage>: View {
 
             VStack(spacing: 0) {
                 GeometryReader { geo in
+                    let request = loadRequest(for: geo.size)
                     ZStack {
                         // The stage under the row that holds the close
                         // button: the image, its messages and the arrows
@@ -93,12 +94,11 @@ public struct MacLightbox<Item: LightboxImage>: View {
                             .accessibilitySortPriority(4)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .readTask(id: currentRequest) {
+                    .readTask(id: request) {
                         await load.load(
-                            place.current.image,
+                            request.image,
                             from: imageStore,
-                            fitting: max(geo.size.width, geo.size.height),
-                            displayScale: displayScale,
+                            slot: request.slot,
                             bugReporter: bugReports
                         )
                     }
@@ -160,9 +160,18 @@ public struct MacLightbox<Item: LightboxImage>: View {
         .countsLayout(countsBody)
     }
 
-    /// The load of the current image, at this time of asking.
-    private var currentRequest: LightboxLoadRequest {
-        LightboxLoadRequest(image: place.current.image, attempt: attempt)
+    /// The load of the current image for a stage `stage` large, at this time
+    /// of asking.
+    private func loadRequest(for stage: CGSize) -> LightboxLoadRequest {
+        LightboxLoadRequest(
+            image: place.current.image,
+            slot: ImageSlot(
+                pointSize: max(stage.width, stage.height),
+                fit: .contain,
+                displayScale: displayScale
+            ),
+            attempt: attempt
+        )
     }
 
     @ViewBuilder
@@ -170,7 +179,9 @@ public struct MacLightbox<Item: LightboxImage>: View {
         // The load holds the previous image's phase until the load of the
         // current one starts.
         let phase = load.phase(for: place.current.image)
-        if let failed = failedZoom, failed.request == currentRequest {
+        if let failed = failedZoom, failed.image == place.current.image,
+            failed.attempt == attempt
+        {
             loadFailedView(failed.failure)
         }
         else if let nsImage = phase.image {
@@ -202,8 +213,12 @@ public struct MacLightbox<Item: LightboxImage>: View {
             bugReporter: bugReports,
             textReader: load.textReader,
             clock: debounceClock,
-            onFailure: { [request = currentRequest] failure in
-                failedZoom = FailedZoom(request: request, failure: failure)
+            onFailure: { [image = place.current.image, attempt] failure in
+                failedZoom = FailedZoom(
+                    image: image,
+                    attempt: attempt,
+                    failure: failure
+                )
             },
             onClickBeside: onDismiss
         )
@@ -318,16 +333,20 @@ extension MacLightbox {
     }
 }
 
-/// A zoom whose tiles core could not give, and why.
+/// A zoom whose tiles core could not give, and why: of which image, at which
+/// time of asking.
 private struct FailedZoom {
-    let request: LightboxLoadRequest
+    let image: ImageContent
+    let attempt: Int
     let failure: LightboxFailure
 }
 
 // periphery:ignore - an identity: compared, never read.
-/// One load of the lightbox's image: which image, and which time of asking.
+/// One load of the lightbox's image: which image, the size and display scale
+/// it decodes for, and which time of asking.
 private struct LightboxLoadRequest: Equatable {
     let image: ImageContent
+    let slot: ImageSlot
     let attempt: Int
 }
 
