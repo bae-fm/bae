@@ -274,7 +274,7 @@ PACKAGES = {
     "tools/bae-schema-manifest": ["any", "bazel", "cargo", "rs", "toml"],
     "tools/bae-theme": ["any", "bazel", "cargo", "rs", "toml"],
     "tools/bae-uniffi-bindgen": ["any", "bazel", "cargo", "rs", "toml"],
-    "tools/bazel-gen": ["any", "bazel", "py"],
+    "tools/bazel-gen": ["any", "bazel", "py", "sh"],
     "tools/format": ["any", "bazel", "sh"],
     "tools/lint": ["any", "bazel", "sh"],
     "website": ["any", "astro", "bazel", "css", "js", "json", "md", "mjs", "sh", "ts"],

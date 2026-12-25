@@ -41,8 +41,8 @@ mac_test_tool = rule(
     exec_groups = {"mac": exec_group(exec_compatible_with = ["@platforms//os:macos"])},
 )
 
-# A program that `bazel run` starts on this Mac and that calls cargo and rustc
-# there, such as the formatter, with the Mac's Rust toolchain for them. The
+# A program that `bazel run` starts on this Mac and that calls Rust's tools there
+# with the Mac's Rust toolchain, such as the formatter, which calls rustfmt. The
 # program says itself that it builds for this Mac with that toolchain, whatever
 # config the command takes. Put the Mac execution platform first for its tools
 # too: multirun takes its Python runner in the exec configuration and calls it

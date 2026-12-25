@@ -633,8 +633,8 @@ use_repo(android_sources, "android_dist_sources", "velopack_crates")
 # //tools/bazel-gen:gen writes from the manifests.
 include("//bazel:crates.MODULE.bazel")
 
-# The manifests of the third-party crates that Cargo.lock names, which the check
-# of the generated Bazel files reads (//tools/bazel-gen:bazel_files).
+# The manifests of the third-party crates that Cargo.lock names, which cargo
+# reads when the generator of the Bazel files runs (//tools/bazel-gen:gen).
 cargo_sources = use_extension("@coven//tools/bazel-build-gen:cargo_sources.bzl", "cargo_sources", dev_dependency = True)
 cargo_sources.lock(
     name = "bae_cargo_sources",

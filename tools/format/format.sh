@@ -52,8 +52,7 @@ for file in ${files[@]+"${files[@]}"}; do
     esac
 done
 if "$generate"; then
-    CARGO="$(rlocation "$CARGO")" RUSTC="$(rlocation "$RUSTC")" \
-        "$(rlocation "$GEN")" ${check[@]+"${check[@]}"} || status=1
+    "$(rlocation "$GEN")" ${check[@]+"${check[@]}"} || status=1
 fi
 "$(rlocation "$CHECK_PACKAGES")" ${check[@]+"${check[@]}"} || status=1
 

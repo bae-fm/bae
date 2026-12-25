@@ -1,11 +1,13 @@
 load("@coven//tools/bazel-build-gen:rust_facts.bzl", "generator_sources")
 load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("//bazel:check_packages.bzl", "PACKAGES")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:mac.bzl", "mac_sh_test")
 
-# The Mac's Rust tools by name (MODULE.bazel), for the check that runs them: the
-# toolchain that resolves for a build is the one of the machine that compiles.
+# The Mac's Rust tools by name (MODULE.bazel), for the generator that runs them:
+# the toolchain that resolves for a build is the one of the machine that
+# compiles.
 MAC_RUST = "@rust_macos_aarch64__aarch64-apple-darwin__stable_tools//"
 
 CARGO = MAC_RUST + ":cargo"
@@ -17,11 +19,23 @@ CRATE_LOCK_CHECK = "@coven//tools/bazel-build-gen:crate_lock.py"
 
 # coven's generator of the Rust crates' BUILD files and the crate universes, at
 # the coven revision MODULE.bazel pins, which reads bae's settings
-# (bazel/build_gen_config.py). `bazel run //:format` runs it.
-alias(
+# (bazel/build_gen_config.py), with what it runs with (gen.sh). `bazel run
+# //:format`, `bazel run //tools/bazel-gen:gen` and the check below run it.
+sh_binary(
     name = "gen",
-    actual = "@coven//tools/bazel-build-gen:gen",
+    srcs = ["gen.sh"],
+    data = [
+        "@bae_cargo_sources//:config.toml",
+        "@bae_cargo_sources//:files",
+        "@coven//tools/bazel-build-gen:gen",
+        CARGO,
+        RUSTC,
+        MAC_RUST + ":rustc_lib",
+    ],
+    # It names Mac programs, so a build on a Linux machine leaves it out.
+    tags = ["mac"],
     visibility = ["//:__pkg__"],
+    deps = ["@bazel_tools//tools/bash/runfiles"],
 )
 
 # The list of packages and the kinds of file each holds, which `bazel run
@@ -56,9 +70,9 @@ generator_sources(
     ],
 )
 
-# The check that the generated files match the Cargo manifests. cargo reads the
-# third-party crates' manifests from the sources that Cargo.lock names
-# (MODULE.bazel), and no cargo home.
+# The check that the generated files match the Cargo manifests. Its CARGO_HOME is
+# an empty folder that it cannot write to, so a generator that read a cargo home
+# would fail here, also on a Mac whose cargo home has each crate.
 mac_sh_test(
     name = "bazel_files",
     srcs = ["//scripts:run-check.sh"],
@@ -67,8 +81,6 @@ mac_sh_test(
     args = [
         "$(rootpath :gen)",
         "--check",
-        "--cargo-sources",
-        "$(rootpath @bae_cargo_sources//:config.toml)",
         "--rust-facts",
         package_name() + "/sources",
     ],
@@ -78,16 +90,8 @@ mac_sh_test(
         "//:.cargo/config.toml",
         "//bazel:build_gen_config.py",
         "//bazel/srcs:cargo",
-        "@bae_cargo_sources//:config.toml",
-        "@bae_cargo_sources//:files",
-        CARGO,
-        RUSTC,
-        MAC_RUST + ":rustc_lib",
     ],
-    env = {
-        "CARGO": "$(rootpath %s)" % CARGO,
-        "RUSTC": "$(rootpath %s)" % RUSTC,
-    },
+    env = {"CARGO_HOME": "/var/empty"},
     tags = ["check"],
 )
 
