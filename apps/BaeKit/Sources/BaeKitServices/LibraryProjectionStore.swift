@@ -67,7 +67,14 @@ extension LibraryProjectionState: Equatable where Value: Equatable {}
 public final class LibraryProjectionStore {
     /// What the work pane shows, which its five reads answer together.
     public var work: LibraryProjectionState<WorkPageValue> { workPage.state }
+    /// What the live search last delivered: a change of the text keeps it
+    /// until the search answers the new text, and blank text empties it.
     public private(set) var search = LibraryProjectionState<SearchResults>()
+    /// Whether the results `search` has answer the field's text.
+    public var searchAnswersText: Bool {
+        guard let answered = search.value?.query else { return false }
+        return answered == searchQuery
+    }
     /// Every playlist this device holds, read from the first
     /// `activatePlaylists()` until the library closes: the Playlists view's
     /// list.
@@ -124,22 +131,22 @@ public final class LibraryProjectionStore {
         ScreenSubscription<PulledValues<Bool>>?
     @ObservationIgnored
     var canCreatePlaylistDeliveries: ScreenSubscription<PulledValues<Bool>>?
-    /// The one live search the search field drives while it is open, and
-    /// the pulls taking its values.
+    /// The one live search the search field drives while it is open.
+    private struct OpenSearch {
+        let live: LibrarySearch
+        let deliveries:
+            ScreenSubscription<PulledValues<BridgeLibrarySearchSnapshot>>
+        /// What `setQuery` last returned, which the answers to the query the
+        /// search reads carry.
+        var revision: UInt64?
+    }
     @ObservationIgnored
-    private var liveSearch: LibrarySearch?
-    @ObservationIgnored
-    private var searchDeliveries:
-        ScreenSubscription<PulledValues<BridgeLibrarySearchSnapshot>>?
+    private var openedSearch: OpenSearch?
     /// Waits out typing before the query moves, so a burst of keystrokes is
     /// one query change.
     private let searchDebounce = CancellableTaskSlot()
-    @ObservationIgnored
+    /// The field's trimmed text.
     private var searchQuery: String?
-    /// The last value the live search delivered, whether or not the field
-    /// still had its text then, until the search fails.
-    @ObservationIgnored
-    private var searchAnswer: BridgeLibrarySearchSnapshot?
 
     /// The clock the wait out of typing is measured on.
     @ObservationIgnored
@@ -169,13 +176,13 @@ public final class LibraryProjectionStore {
         let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         guard searchQuery != query else { return }
         searchQuery = query
-        search = LibraryProjectionState()
         searchDebounce.cancel()
         if query.isEmpty {
-            if let liveSearch { setSearchQuery(nil, on: liveSearch) }
+            search = LibraryProjectionState()
+            setSearchQuery(nil)
             return
         }
-        let live = openSearch()
+        openSearch()
         let clock = clock
         searchDebounce.replace { [weak self] in
             do {
@@ -185,28 +192,31 @@ public final class LibraryProjectionStore {
                 return
             }
             guard self?.searchQuery == query else { return }
-            self?.setSearchQuery(query, on: live)
+            self?.setSearchQuery(query)
         }
     }
 
-    /// The live search, opened on first use. Its values are taken for as long
-    /// as it stays open; each names the query it answers, and only an answer to
-    /// the query standing now is shown.
-    private func openSearch() -> LibrarySearch {
-        if let liveSearch { return liveSearch }
+    /// Opens the live search on first use. Its values are taken for as long
+    /// as it stays open.
+    private func openSearch() {
+        guard openedSearch == nil else { return }
         let live = library.librarySearch()
-        liveSearch = live
-        searchDeliveries = ScreenSubscription(
+        let deliveries = ScreenSubscription(
             live.values,
             onValue: { [weak self] snapshot in self?.applySearch(snapshot) },
             onError: { [weak self] error in self?.searchFailed(error) }
         )
-        return live
+        openedSearch = OpenSearch(live: live, deliveries: deliveries)
     }
 
+    /// Shows an answer to the query the search reads, also while the field's
+    /// text differs from it. An answer for an earlier revision was on its way
+    /// when the query moved, and is dropped.
     private func applySearch(_ snapshot: BridgeLibrarySearchSnapshot) {
-        searchAnswer = snapshot
-        guard let answered = snapshot.query, searchQuery == answered else {
+        guard let answered = snapshot.query else { return }
+        if let revision = openedSearch?.revision,
+            snapshot.requestRevision != revision
+        {
             return
         }
         search = LibraryProjectionState(
@@ -219,22 +229,28 @@ public final class LibraryProjectionStore {
     }
 
     private func searchFailed(_ error: any Error) {
-        searchAnswer = nil
         search = search.failed(error)
     }
 
     /// Moves the live search to `query`. The search delivers nothing when it
     /// already reads that query, as when the text returns to it before the
-    /// pause ends, so the value it delivered for that revision shows again.
-    private func setSearchQuery(_ query: String?, on live: LibrarySearch) {
+    /// pause ends, so what it last delivered stays. A failure belongs to the
+    /// query that failed, so a move to another query drops it.
+    private func setSearchQuery(_ query: String?) {
+        guard let opened = openedSearch else { return }
         do {
-            let revision = try live.setQuery(query)
-            if let searchAnswer, searchAnswer.requestRevision == revision {
-                applySearch(searchAnswer)
+            let revision = try opened.live.setQuery(query)
+            guard revision != opened.revision else { return }
+            openedSearch?.revision = revision
+            if search.error != nil {
+                search = LibraryProjectionState(
+                    value: search.value,
+                    delivered: search.delivered
+                )
             }
         }
         catch {
-            search = LibraryProjectionState(error: DisplayError(error))
+            searchFailed(error)
         }
     }
 
@@ -246,10 +262,9 @@ public final class LibraryProjectionStore {
     /// Close the live search: the search field is gone.
     public func deactivateSearch() {
         searchDebounce.cancel()
-        searchDeliveries?.stop()
-        searchDeliveries = nil
+        openedSearch?.deliveries.stop()
+        openedSearch = nil
         searchQuery = nil
-        searchAnswer = nil
-        liveSearch = nil
+        search = LibraryProjectionState()
     }
 }

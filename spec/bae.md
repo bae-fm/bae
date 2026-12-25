@@ -383,14 +383,15 @@ keyboard. An outside click dismisses a menu and stops there. An outside click
 dismisses the search results and reaches the clicked control. A turn of the
 wheel outside the search results hides them and leaves the focus in the field.
 When the person changes the text, the results show again as the answer for it
-arrives, also when they typed back to the text before. A press or a turn of the
-wheel in a menu, popover, sheet or alert that is open over the window leaves the
-search results as they are. On Windows and Linux, bae also leaves them as they
-are for a press or a turn of the wheel anywhere else in the window while one of
-those is open. On Windows and Linux, a press on a menu of the window's menu bar
-leaves the search results and the focus as they are, so that an *Edit* command
-reaches the search field. Desktop shortcuts preserve text selection, AltGr input
-and system window shortcuts.
+arrives. On macOS, they also show again when the person types back to the text
+that they answer. A press or a turn of the wheel in a menu, popover, sheet or
+alert that is open over the window leaves the search results as they are. On
+Windows and Linux, bae also leaves them as they are for a press or a turn of the
+wheel anywhere else in the window while one of those is open. On Windows and
+Linux, a press on a menu of the window's menu bar leaves the search results and
+the focus as they are, so that an *Edit* command reaches the search field.
+Desktop shortcuts preserve text selection, AltGr input and system window
+shortcuts.
 
 The Windows and Linux app shows a menu bar in the window under the caption:
 *bae*, *File*, *Edit*, *View*, *Playback*, *Window* and *Help*. F10 opens the
@@ -9358,14 +9359,14 @@ A failed read shows its error and Retry in the page's place, also when the
 page showed the release before it, and Retry starts fresh reads for the current
 request.
 
-On Windows and Linux, the library search keeps the previous results while the
-trimmed text changes, until core answers the new text. One live read follows the
-new text after 300 milliseconds without typing. The search shows answers for the
-latest request and clears immediately when the field is blank. The library
-starts the playlist list, the add targets, their counts and the create
-permission together when a screen or menu first needs them. Those reads continue
-until the library closes. The playlist page moves its head and entries reads to
-the selected playlist and stops them on dismissal.
+On macOS, Windows and Linux, the library search keeps the previous results
+while the trimmed text changes, until core answers the new text. One live read
+follows the new text after 300 milliseconds without typing. The search shows
+answers for the latest request and clears immediately when the field is blank.
+The library starts the playlist list, the add targets, their counts and the
+create permission together when a screen or menu first needs them. Those reads
+continue until the library closes. The playlist page moves its head and entries
+reads to the selected playlist and stops them on dismissal.
 
 On Android, moving progress bars, the logo on the welcome screen and About, a
 downloading picture's pulsing tile in the gallery's strip and the arc that

@@ -126,15 +126,13 @@ struct MacTitleBar: View {
                 uiStore.searchResults = nil
             }
         }
-        .onChange(of: libraryProjections.search.value) { previous, results in
+        .onChange(of: libraryProjections.search.value) { _, results in
             guard let results else { return }
-            // The search has no value from a change of the text until its
-            // answer.
-            uiStore.takeSearchResults(
-                results,
-                answersNewText: previous?.query != results.query,
-                fieldHasKeyboard: searchFocused
-            )
+            uiStore.takeSearchResults(results)
+        }
+        .onChange(of: libraryProjections.searchAnswersText) { _, answers in
+            guard answers else { return }
+            uiStore.showSearchAnswer(fieldHasKeyboard: searchFocused)
         }
         .onChange(of: libraryProjections.search.error?.line) { _, line in
             guard let line else { return }

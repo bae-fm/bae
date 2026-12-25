@@ -63,7 +63,7 @@ private final class AlbumListProbe: @unchecked Sendable {
 
 /// Stands in for the live library search: records each query it is pointed
 /// at and each time it is opened, keeps the revision of a query set again, and
-/// delivers what a test emits as the answer to its first query.
+/// delivers what a test emits.
 private final class SearchProbe: @unchecked Sendable {
     private let lock = NSLock()
     private let recordedQueries = CallLog<String?>()
@@ -98,7 +98,7 @@ private final class SearchProbe: @unchecked Sendable {
     /// a delivered value means that value has been handled, applied or not.
     var asks: Int { valuesAsked.count }
 
-    func emitValue(query: String?) {
+    func emitValue(query: String?, revision: UInt64) {
         deliver(
             .success(
                 BridgeLibrarySearchSnapshot(
@@ -118,7 +118,7 @@ private final class SearchProbe: @unchecked Sendable {
                             works: 0
                         )
                     ),
-                    requestRevision: 1
+                    requestRevision: revision
                 )
             )
         )
@@ -163,8 +163,8 @@ private final class SearchProbe: @unchecked Sendable {
 @Suite("LibraryProjectionStore search")
 struct LibraryProjectionStoreSearchTests {
     @MainActor
-    @Test("a new query clears the previous query's results on the same search")
-    func queryChangeClearsPreviousState() async throws {
+    @Test("a new query keeps the previous results until it is answered")
+    func queryChangeKeepsPreviousResults() async throws {
         let probe = SearchProbe()
         let clock = ManualClock()
         let store = LibraryProjectionStore(
@@ -176,14 +176,15 @@ struct LibraryProjectionStoreSearchTests {
         await clock.untilSleeps(begun: 1)
         clock.advance(by: .milliseconds(300))
         try await Wait.until { probe.lastQuery == "query-a" }
-        probe.emitValue(query: "query-a")
+        probe.emitValue(query: "query-a", revision: 1)
         try await Wait.until { store.search.value?.query == "query-a" }
         #expect(store.search.delivered)
+        #expect(store.searchAnswersText)
 
         store.activateSearch("query-b")
 
-        #expect(store.search.value == nil)
-        #expect(!store.search.delivered)
+        #expect(store.search.value?.query == "query-a")
+        #expect(!store.searchAnswersText)
         #expect(store.search.error == nil)
 
         await clock.untilSleeps(begun: 2)
@@ -191,19 +192,18 @@ struct LibraryProjectionStoreSearchTests {
         try await Wait.until { probe.lastQuery == "query-b" }
         // The search asked once on opening and once past the first answer;
         // its third ask comes only after it has handled this stale one.
-        probe.emitValue(query: "query-a")
+        probe.emitValue(query: "query-stale", revision: 1)
         try await Wait.until { probe.asks >= 3 }
         #expect(
-            store.search.value == nil,
+            store.search.value?.query == "query-a",
             "an answer to the old query is not shown"
         )
 
         probe.emitError()
         try await Wait.until { store.search.error != nil }
 
-        #expect(store.search.value == nil)
-        #expect(!store.search.delivered)
-        #expect(store.search.error != nil)
+        #expect(store.search.value?.query == "query-a")
+        #expect(!store.searchAnswersText)
         #expect(
             probe.openCount == 1,
             "typing moves one search, never opens another"
@@ -237,7 +237,7 @@ extension LibraryProjectionStoreSearchTests {
 
     @MainActor
     @Test(
-        "an answer that arrives while the text differs shows when the text returns to it"
+        "an answer that arrives while the text differs stays for when the text returns to it"
     )
     func returningToTheStandingQueryShowsItsAnswer() async throws {
         let probe = SearchProbe()
@@ -253,15 +253,45 @@ extension LibraryProjectionStoreSearchTests {
         try await Wait.until { probe.lastQuery == "query" }
         store.activateSearch("query-b")
         await clock.untilSleeps(begun: 2)
-        probe.emitValue(query: "query")
-        try await Wait.until { probe.asks >= 2 }
-        #expect(store.search.value == nil)
+        probe.emitValue(query: "query", revision: 1)
+        try await Wait.until { store.search.value?.query == "query" }
+        #expect(!store.searchAnswersText)
 
+        store.activateSearch("query")
+
+        #expect(store.searchAnswersText)
+    }
+
+    @MainActor
+    @Test("a failure stays until the search moves to another query")
+    func failureStaysWithItsQuery() async throws {
+        let probe = SearchProbe()
+        let clock = ManualClock()
+        let store = LibraryProjectionStore(
+            library: Library(librarySearch: { probe.open() }),
+            clock: clock
+        )
+
+        store.activateSearch("query")
+        await clock.untilSleeps(begun: 1)
+        clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.lastQuery == "query" }
+        probe.emitError()
+        try await Wait.until { store.search.error != nil }
+
+        store.activateSearch("query-b")
+        await clock.untilSleeps(begun: 2)
         store.activateSearch("query")
         await clock.untilSleeps(begun: 3)
         clock.advance(by: .milliseconds(300))
+        try await Wait.until { probe.queries.count == 2 }
+        #expect(store.search.error != nil)
 
-        try await Wait.until { store.search.value?.query == "query" }
+        store.activateSearch("query-b")
+        await clock.untilSleeps(begun: 4)
+        clock.advance(by: .milliseconds(300))
+
+        try await Wait.until { store.search.error == nil }
     }
 
     @MainActor
