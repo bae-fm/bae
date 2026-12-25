@@ -1,9 +1,12 @@
 //! The rules the grid's motions keep, as checks of the frames they show. Each
 //! check returns what breaks its rule, one line for each problem.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, f64::consts::PI};
 
-use crate::{layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, ALBUM_GRID_ROW_GAP};
+use crate::{
+    layout::SIDE_INSET, BridgeAlbumGridFrame, BridgeAlbumGridRect, BridgeAlbumGridSpring,
+    ALBUM_GRID_ROW_GAP,
+};
 
 /// The grid never scrolls before its content's start or past its end.
 #[uniffi::export(name = "bridge_album_grid_scroll_inside_content")]
@@ -184,9 +187,9 @@ pub fn rows_follow_detail(frames: &[BridgeAlbumGridFrame]) -> Vec<String> {
 
 /// The detail's slot stays on each frame: at the top left corner and width it
 /// has `before` the change, with a height between that one and its height
-/// `after` it. A slot that is open `after` the change shows the open detail
-/// alone on each frame, and one that is closed `after` it the closing detail
-/// alone.
+/// `after` it, as far as the two round and the spring passes its end. A slot
+/// that is open `after` the change shows the open detail alone on each frame,
+/// and one that is closed `after` it the closing detail alone.
 #[uniffi::export(name = "bridge_album_grid_detail_stays")]
 pub fn detail_stays(
     frames: &[BridgeAlbumGridFrame],
@@ -197,7 +200,8 @@ pub fn detail_stays(
         return vec!["no detail is open before the change".into()];
     };
     let end = after.detail.map_or(0., |detail| detail.height);
-    let (low, high) = (start.height.min(end) - 1., start.height.max(end) + 1.);
+    let slack = 1. + passes_its_end(end - start.height);
+    let (low, high) = (start.height.min(end) - slack, start.height.max(end) + slack);
     frames
         .iter()
         .enumerate()
@@ -222,6 +226,14 @@ pub fn detail_stays(
                 })
         })
         .collect()
+}
+
+/// How far the grid's spring goes past its end as it moves a height by `by`:
+/// the share that a spring of its damping ratio overshoots by.
+fn passes_its_end(by: f64) -> f64 {
+    let (_, damping) = BridgeAlbumGridSpring::Grid.response_and_damping_ratio();
+    let damping = f64::from(damping);
+    by.abs() * (-PI * damping / (1. - damping * damping).sqrt()).exp()
 }
 
 /// Each card that only the change draws paints as opaque as it ends, and first

@@ -113,6 +113,14 @@ fn the_closing_detail_shrinks_on_the_way() {
     assert_eq!(detail_shrinks(&grows, 200.).len(), 1);
 }
 
+/// The grid's spring passes the end of a height it moves by 0.6%.
+#[test]
+fn a_tall_detail_stays_as_the_spring_passes_its_end() {
+    let (shut, tall) = (open(0., 16.), open(672., 32.));
+    assert_eq!(detail_stays(&[open(676., 32.)], &shut, &tall), [""; 0]);
+    assert_eq!(detail_stays(&[open(680., 32.)], &shut, &tall).len(), 1);
+}
+
 #[test]
 fn the_detail_stays() {
     let before = open(200., 32.);
