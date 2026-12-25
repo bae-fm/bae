@@ -63,7 +63,7 @@ public final class MediaControlService {
     /// The cover whose artwork Now Playing's info holds, or `nil` while it
     /// holds none. The pictures themselves are the image store's.
     private var shownArtwork: BridgeImageRef?
-    private let artworkTask = CancellableTaskSlot()
+    let artworkTask = CancellableTaskSlot()
     /// What Now Playing shows.
     var shown: NowPlayingSubject = .nothing
     /// The latest timeline core sent. It arrives on its own subscription,
@@ -519,7 +519,7 @@ extension MediaControlService {
         #endif
     }
 
-    private func clearArtworkLoad() {
+    func clearArtworkLoad() {
         artworkTask.cancel()
         shownArtwork = nil
     }

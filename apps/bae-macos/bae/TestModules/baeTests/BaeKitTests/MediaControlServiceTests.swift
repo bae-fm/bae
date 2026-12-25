@@ -1,8 +1,8 @@
 import BaeKit
-import BaeKitServices
 import MediaPlayer
 import Testing
 
+@testable import BaeKitServices
 @testable import ShotsHarness
 @testable import baeTestSupport
 
@@ -362,6 +362,52 @@ extension MediaControlServiceTests {
         _ = service.perform(.pause)
         _ = service.perform(.play)
         #expect(calls.all.suffix(2) == ["pause", "resume"])
+    }
+
+    /// macOS calls the seek command's handler only while its command is
+    /// current, so no seek of the library track can arrive here late.
+    @Test(
+        "a library cover that arrives after a preview took over does not show"
+    )
+    func aReplacedCoverAndAnOldSeekCannotReachANewPreview() async throws {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let bytes = try PngFixture.bytes(width: 8, height: 8)
+        let (asks, ask) = AsyncStream.makeStream(of: Void.self)
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        let images = ImageStore(fetchLibraryImageBytes: { _, _ in
+            ask.yield(())
+            for await _ in answers { break }
+            return bytes
+        })
+        let service = MediaControlService(now: TestClock().now)
+
+        service.applyMedia(
+            .library(
+                state: .playing(
+                    track: nowPlayingTrack(
+                        trackId: "track-1",
+                        coverImage: BridgeImageRef(
+                            id: "release-1",
+                            version: "1",
+                            imageType: .cover
+                        )
+                    )
+                )
+            ),
+            images: images
+        )
+        var asked = asks.makeAsyncIterator()
+        _ = await asked.next()
+        service.applyMedia(
+            previewMedia(durationMs: 120_000, isPlaying: true),
+            images: images
+        )
+        answer.yield(())
+        await service.artworkTask.latest?.value
+
+        #expect(infoCenter.nowPlayingInfo?[MPMediaItemPropertyArtwork] == nil)
     }
 
     @Test("Now Playing's artwork is the image store's picture of the cover")

@@ -73,6 +73,9 @@ import BaeKit
             else {
                 anchor = nil
                 lineMoves = true
+                // A library track's cover that is still loading is not the
+                // clip's picture.
+                clearArtworkLoad()
             }
             shown = .preview(target)
             writtenLibrary = nil
