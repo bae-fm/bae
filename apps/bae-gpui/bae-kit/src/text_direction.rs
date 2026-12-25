@@ -42,6 +42,16 @@ impl TextDirection {
         }
     }
 
+    /// `text` before a strong mark of this direction, which keeps a space or a comma at its
+    /// end on the side where the line ends.
+    pub fn ended(self, text: &str) -> String {
+        let strong = match self {
+            Self::LeftToRight => '\u{200E}',
+            Self::RightToLeft => '\u{200F}',
+        };
+        format!("{text}{strong}")
+    }
+
     pub fn line(self, text: &str) -> String {
         let isolate = match self {
             Self::LeftToRight => '\u{2066}',

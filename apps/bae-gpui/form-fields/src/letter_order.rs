@@ -82,16 +82,14 @@ pub(crate) struct DirectedText {
 
 impl DirectedText {
     /// `line`, which reads in `direction`, between the marks of that direction when it has
-    /// letters that read from right to left. A strong mark after the line's text keeps a space
-    /// at its end on the side where the line ends.
+    /// letters that read from right to left.
     pub(crate) fn new(line: &str, direction: TextDirection) -> Self {
         if !direction.is_rtl() && !BidiInfo::new(line, Some(LTR_LEVEL)).has_rtl() {
             return Self { text: line.to_owned(), skip: 0 };
         }
-        let strong = if direction.is_rtl() { '\u{200F}' } else { '\u{200E}' };
         // The bytes of the opening mark that `TextDirection::line` puts before a text.
         let isolate = direction.line("").trim_end_matches('\u{2069}').len();
-        let text = direction.line(&format!("{}{strong}", within_marks(line)));
+        let text = direction.line(&direction.ended(&within_marks(line)));
         Self { text, skip: isolate }
     }
 }

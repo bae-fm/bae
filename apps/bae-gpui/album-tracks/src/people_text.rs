@@ -79,9 +79,10 @@ impl RenderOnce for GpuiPeopleText {
                         None => {
                             // Words with no letters of their own, such as a comma,
                             // read in the translation's direction.
-                            let shown = match self.direction {
-                                TextDirection::LeftToRight => run.text.clone(),
-                                TextDirection::RightToLeft => format!("{}\u{200F}", run.text),
+                            let shown = if self.direction.is_rtl() {
+                                self.direction.ended(&run.text)
+                            } else {
+                                run.text.clone()
                             };
                             div()
                                 .id(ElementId::NamedInteger(self.id.clone(), index as u64))
