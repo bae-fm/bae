@@ -831,8 +831,8 @@ impl BugReporter for RecordingBugReporter {
 struct HeardReport {
     operation: String,
     detail: String,
-    /// The addresses of a panic's stack, and none for another bug.
-    addresses: Vec<usize>,
+    /// The addresses of a panic's stack, and `None` for another bug.
+    addresses: Option<Vec<usize>>,
 }
 
 /// A bug reporter a test waits on for its next report: for a test whose bug
@@ -860,12 +860,6 @@ impl HeardBugReports {
     /// Wait for the first report not yet taken whose detail holds `text`,
     /// and take it, leaving the rest: for a test that shares the reporter
     /// with the tests running beside it, as the panic hook's is.
-    pub async fn next_about(&self, text: &str) -> (String, String) {
-        let HeardReport { operation, detail, .. } = self.next_report_about(text).await;
-        (operation, detail)
-    }
-
-    /// [`Self::next_about`], with the addresses of the panic's stack.
     async fn next_report_about(&self, text: &str) -> HeardReport {
         loop {
             let notified = self.notice.notified();
@@ -879,7 +873,7 @@ impl HeardBugReports {
         }
     }
 
-    fn hear(&self, operation: &str, detail: String, addresses: Vec<usize>) {
+    fn hear(&self, operation: &str, detail: String, addresses: Option<Vec<usize>>) {
         self.heard.lock().expect("bug reports mutex poisoned").push_back(HeardReport {
             operation: operation.to_string(),
             detail,
@@ -901,7 +895,7 @@ impl HeardBugReports {
 #[cfg(any(test, feature = "test-utils"))]
 impl BugReporter for HeardBugReports {
     fn report(&self, operation: &str, detail: &str) {
-        self.hear(operation, detail.to_string(), Vec::new());
+        self.hear(operation, detail.to_string(), None);
     }
 
     fn report_private(&self, operation: &'static str, detail: &str) {
@@ -911,7 +905,7 @@ impl BugReporter for HeardBugReports {
     /// Hears the panic's message and stack, which a test tells panics apart by.
     fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
         let text = format!("{}\n\n{}", panic.local_detail, panic.stack);
-        self.hear(operation, text, panic.addresses.to_vec());
+        self.hear(operation, text, Some(panic.addresses.to_vec()));
     }
 }
 

@@ -72,6 +72,7 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
     assert!(saw_frame, "expected numbered frames in the stack: {stack}");
     let panicked_at = panicked_at
         .unwrap_or_else(|| panic!("the stack includes the original panic frame: {stack}"));
+    let addresses = addresses.expect("a panic's report carries its stack's addresses");
     assert!(
         addresses.contains(&panicked_at),
         "the addresses include the original panic frame at {panicked_at:#x}: {addresses:#x?}"
@@ -81,7 +82,8 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
 /// The crash reports the panic hook makes in this test process
 /// (`report_panics`), added the first time a test asks and kept for the rest
 /// of the process. Tests run side by side in one process, so a test takes
-/// the reports about its own panic's message (`HeardBugReports::next_about`).
+/// the reports about its own panic's message ([`report_about`],
+/// [`assert_report`]).
 pub fn reported_panics() -> &'static HeardBugReports {
     static REPORTS: OnceLock<Arc<HeardBugReports>> = OnceLock::new();
     REPORTS.get_or_init(|| {
