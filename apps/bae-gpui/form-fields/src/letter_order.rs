@@ -81,15 +81,21 @@ pub(crate) struct DirectedText {
 }
 
 impl DirectedText {
-    /// `line`, which reads in `direction`, between the marks of that direction when it has
-    /// letters that read from right to left.
+    /// `line`, which reads in `direction`, as GPUI lays it out in that direction. GPUI reads a
+    /// text in the direction of its first strong letter, so a line that reads in another, as a
+    /// line with chips can, goes between the marks of its direction. A strong mark after the
+    /// line's text keeps a space at its end on the side where the line ends.
     pub(crate) fn new(line: &str, direction: TextDirection) -> Self {
         if !direction.is_rtl() && !BidiInfo::new(line, Some(LTR_LEVEL)).has_rtl() {
             return Self { text: line.to_owned(), skip: 0 };
         }
+        let text = within_marks(line);
+        if line_direction(&text) == direction {
+            return Self { text, skip: 0 };
+        }
         // The bytes of the opening mark that `TextDirection::line` puts before a text.
         let isolate = direction.line("").trim_end_matches('\u{2069}').len();
-        let text = direction.line(&direction.ended(&within_marks(line)));
+        let text = direction.line(&direction.ended(&text));
         Self { text, skip: isolate }
     }
 }

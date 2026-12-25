@@ -1037,6 +1037,8 @@ crate.annotation(
 [
     crate.annotation(
         crate = name,
+        # The right to left patch reads the directions of a text's letters.
+        deps = ["@crates_motion//:unicode-bidi-0.3.18"] if name == "gpui" else [],
         patch_args = ["-p1"],
         patches = patches,
         repositories = ["crates_motion"],
@@ -1050,6 +1052,7 @@ crate.annotation(
             "//bazel/patches:gpui-text-baseline.patch",
             "//bazel/patches:gpui-text-width.patch",
             "//bazel/patches:gpui-text-wrap.patch",
+            "//bazel/patches:gpui-writing-direction.patch",
             "//bazel/patches:gpui-size-limits.patch",
             "//bazel/patches:gpui-tab-stops.patch",
             "//bazel/patches:gpui-edge-rounding.patch",
@@ -1094,6 +1097,7 @@ exports_files(["Cargo.toml"])
 filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//visibility:public"])
 """,
     crate = "gpui",
+    deps = ["@crates//:unicode-bidi-0.3.18"],
     patch_args = ["-p1"],
     patches = [
         "//bazel/patches:gpui-headless-decorations.patch",
@@ -1104,6 +1108,7 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
+        "//bazel/patches:gpui-writing-direction.patch",
         "//bazel/patches:gpui-size-limits.patch",
         "//bazel/patches:gpui-tab-stops.patch",
         "//bazel/patches:gpui-edge-rounding.patch",
@@ -1112,9 +1117,18 @@ filegroup(name = "rust_sources", srcs = glob(["src/**/*.rs"]), visibility = ["//
     repositories = ["crates"],
 )
 
+# The Linux app shapes text with cosmic-text.
+crate.annotation(
+    crate = "cosmic-text",
+    patch_args = ["-p1"],
+    patches = ["//bazel/patches:cosmic-text-right-to-left-runs.patch"],
+    repositories = ["crates", "crates_bridge", "crates_motion"],
+)
+
 # The shipped Windows app links this GPUI.
 crate.annotation(
     crate = "gpui",
+    deps = ["@crates_bridge//:unicode-bidi-0.3.18"],
     patch_args = ["-p1"],
     patches = [
         "//bazel/patches:gpui-reused-view-accessibility.patch",
@@ -1123,6 +1137,7 @@ crate.annotation(
         "//bazel/patches:gpui-text-baseline.patch",
         "//bazel/patches:gpui-text-width.patch",
         "//bazel/patches:gpui-text-wrap.patch",
+        "//bazel/patches:gpui-writing-direction.patch",
         "//bazel/patches:gpui-size-limits.patch",
         "//bazel/patches:gpui-tab-stops.patch",
         "//bazel/patches:gpui-edge-rounding.patch",

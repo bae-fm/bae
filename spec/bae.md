@@ -239,6 +239,14 @@ screens with the same layout, colours and controls, with these differences:
   before the caret in reading order. In a line with right-to-left letters, a
   tab shows as a space, and a pasted embedding, override or isolate character
   has no effect.
+- A name outside a field reads from right to left when its first letter does, as
+  in Arabic and Hebrew, and from left to right otherwise. A title, a sentence or
+  a name other than a file's or a folder's that is too long keeps its start and
+  ends with an ellipsis, which is on the left in a text that reads from right to
+  left. A paragraph's lines follow each other in reading order. A click on a
+  link's words opens the link, and the pointer selects the letters it passes
+  over. In a text with letters of both directions, a link or a selection can show
+  as several blocks.
 - A field without the focus shows the start of a value that is too long for it.
 - In Arabic and Hebrew, linked names on one row start at the right and follow
   each other to the left.

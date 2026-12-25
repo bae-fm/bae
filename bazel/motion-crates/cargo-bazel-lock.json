@@ -1,5 +1,5 @@
 {
-  "checksum": "4f09f19907b1905db82ba709d3717a40f091f22571b73db173e8816dee860a48",
+  "checksum": "87af3a6ec2a54e2cbed720eac9ea02912d234ce4c14ca5a516975951b96294ac",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -7147,6 +7147,12 @@
       "package_url": "https://github.com/pop-os/cosmic-text",
       "repository": {
         "Http": {
+          "patch_args": [
+            "-p1"
+          ],
+          "patches": [
+            "@@//bazel/patches:cosmic-text-right-to-left-runs.patch"
+          ],
           "sha256": "be17b688510d934ce13f48a2beba700e11583e281e0fda99c22bb256a14eda73",
           "url": "https://static.crates.io/crates/cosmic-text/0.19.0/download"
         }
@@ -25787,7 +25793,8 @@
         },
         "edition": "2024",
         "extra_deps": [
-          ":build_script_build"
+          ":build_script_build",
+          "@crates_motion//:unicode-bidi-0.3.18"
         ],
         "proc_macro_deps": [
           {
@@ -25819,7 +25826,8 @@
             "@@//bazel/patches:gpui-text-accessibility.patch",
             "@@//bazel/patches:gpui-text-baseline.patch",
             "@@//bazel/patches:gpui-text-width.patch",
-            "@@//bazel/patches:gpui-text-wrap.patch"
+            "@@//bazel/patches:gpui-text-wrap.patch",
+            "@@//bazel/patches:gpui-writing-direction.patch"
           ],
           "sha256": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c",
           "url": "https://static.crates.io/crates/gpui/0.3.0/download"

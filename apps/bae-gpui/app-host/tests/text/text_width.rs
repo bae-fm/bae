@@ -3,20 +3,19 @@
 
 use std::cell::Cell;
 
-use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
     fonts::MONOSPACE_FAMILY,
-    theme::{AccentChoice, GpuiThemeTextStyle, ThemeSpace},
+    theme::{GpuiThemeTextStyle, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{shaped_width, view_work_counter::ViewWorkCounter};
 use gpui::{
-    black, div, font, px, size, App, AppContext, Context, Div, Entity, IntoElement, ParentElement,
-    Pixels, Render, Styled, Window,
+    black, div, font, px, size, AppContext, Context, Div, IntoElement, ParentElement, Pixels,
+    Render, Styled, Window,
 };
 
 use crate::{
-    component_window::dark_theme,
     painted_scene::{Painter, SCALE},
+    painted_texts::{assert_card_title_cut, assert_one_line_cut, body, just_wide_enough},
 };
 
 /// Texts side by side at the window's leading edge, each in a black box.
@@ -31,10 +30,6 @@ impl Render for Row {
         let texts = self.words.iter().map(|&words| (self.text)(words).flex_none().bg(black()));
         div().flex().items_start().gap(ThemeSpace::RELATED).children(texts)
     }
-}
-
-fn body(words: &'static str) -> Div {
-    GpuiThemeTextStyle::BODY.styled_div(true).child(words)
 }
 
 #[test]
@@ -93,50 +88,6 @@ fn a_clamped_text_is_cut_where_its_board_cuts_it() {
     assert_eq!(clamped, cut);
 }
 
-/// Words on one line in a box `width` wide, cut with an ellipsis where they run out of room.
-struct OneLine {
-    words: &'static str,
-    width: Pixels,
-}
-
-impl Render for OneLine {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        body(self.words).w(self.width).truncate()
-    }
-}
-
-/// Check that `words`, cut on one line in a box as wide as `width` says, paint the glyphs of
-/// `cut`.
-fn assert_one_line_cut(
-    words: &'static str,
-    width: impl Fn(&mut Window) -> Pixels,
-    cut: &'static str,
-) {
-    assert_same_glyphs(words, cut, |words, window, cx| {
-        let width = width(window);
-        cx.new(|_| OneLine { words, width })
-    });
-}
-
-/// Check that the view `view` makes of `words` paints the glyphs of the one it makes of `cut`.
-fn assert_same_glyphs<V: Render>(
-    words: &'static str,
-    cut: &'static str,
-    view: impl Fn(&'static str, &mut Window, &mut App) -> Entity<V>,
-) {
-    let paint = |words| Painter::new().paint(|window, cx| view(words, window, cx)).sprites;
-    assert_eq!(paint(words), paint(cut), "{words:?} is cut to {cut:?}");
-}
-
-/// A box half a point wider than the glyphs of `cut`, too little for one more letter.
-fn just_wide_enough(cut: &'static str) -> impl Fn(&mut Window) -> Pixels {
-    move |window| {
-        let style = GpuiThemeTextStyle::BODY;
-        shaped_width(cut.into(), style.font(), style.size, window) + px(0.5)
-    }
-}
-
 #[test]
 fn a_one_line_text_is_cut_where_its_board_cuts_it() {
     // The release file table's board cuts an audio format in its column after a space.
@@ -158,38 +109,9 @@ fn a_one_line_text_is_cut_by_the_width_of_its_kerned_letters() {
     assert_one_line_cut("AVAVAVAVAVAVAVAV", just_wide_enough("AVAVAVAVA…"), "AVAVAVAVA…");
 }
 
-/// A grid card with no cover.
-struct Card {
-    title: &'static str,
-    width: Pixels,
-}
-
-impl Render for Card {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let tile = GpuiAlbumTile {
-            title: self.title.into(),
-            artist: None,
-            year: None,
-            cover: None,
-            open: false,
-            selected: false,
-            unplayable: false,
-        };
-        tile.element(self.width, dark_theme(AccentChoice::Orchid), "en".into(), None)
-    }
-}
-
 #[test]
 fn a_grid_card_title_is_cut_where_its_board_cuts_it() {
-    const CUT: &str = "Harbor Hall,…";
-    assert_same_glyphs("Harbor Hall, Second Night", CUT, |title, window, cx| {
-        let style = GpuiThemeTextStyle::ROW_TITLE;
-        let line = shaped_width(CUT.into(), style.font_for("en"), style.size, window);
-        // The card's title is as wide as its cover, inside the card's inset.
-        let width = line.ceil() + px(1.) + ThemeSpace::COMPACT * 2.;
-        cx.new(|_| Card { title, width })
-    });
+    assert_card_title_cut("Harbor Hall, Second Night", "Harbor Hall,…");
 }
 
 /// The letters' size at which the glyphs of "a b" are 52.800003 points wide. That is 66 pixels at

@@ -6,10 +6,9 @@ use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::shot_elements::shown_painted_text;
 use bae_gpui_components::LinkControl;
 use gpui::{
-    div, point, px, size, AnyElement, App, Bounds, Element, ElementId, GlobalElementId,
-    HighlightStyle, InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement,
-    Pixels, SharedString, StatefulInteractiveElement, Styled, StyledText, TextLayout,
-    UnderlineStyle, Window,
+    div, px, AnyElement, App, Bounds, Element, ElementId, GlobalElementId, HighlightStyle,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels,
+    SharedString, StatefulInteractiveElement, Styled, StyledText, UnderlineStyle, Window,
 };
 use url::Url;
 
@@ -129,19 +128,25 @@ impl Element for LinkedText {
         let mut controls = Vec::new();
         for (link, (range, url)) in self.links.iter().enumerate() {
             let name: SharedString = self.text[range.clone()].to_owned().into();
-            for (row, place) in rows_of(&layout, &self.text, range).into_iter().enumerate() {
+            // A link that wraps, or whose words run in both directions, has several boxes.
+            let first_letter = range.start..self.text.ceil_char_boundary(range.start + 1);
+            let first_letter =
+                layout.range_bounds(first_letter).first().map(|letter| letter.center());
+            for (part, place) in layout.range_bounds(range.clone()).into_iter().enumerate() {
                 let (open, url) = (self.open.clone(), url.clone());
-                let id = ElementId::from((ElementId::from(self.id), format!("link-{link}-{row}")));
+                let id = ElementId::from((ElementId::from(self.id), format!("link-{link}-{part}")));
                 let hover = self.hover.clone();
                 let watched = ElementId::from((id.clone(), "hover"));
-                let area = div().size_full().cursor_pointer().child(
+                let selector = format!("{}-link-{link}-{part}", self.id);
+                let area = div().size_full().debug_selector(|| selector).cursor_pointer().child(
                     div()
                         .id(watched)
                         .size_full()
                         .on_hover(move |over, _, cx| hover(link, *over, cx)),
                 );
-                // The first row of a wrapped link names it and takes Tab; the others only click.
-                let mut control = if row == 0 {
+                // The box with the link's first letter names it and takes Tab; the others only
+                // click.
+                let mut control = if first_letter.is_some_and(|letter| place.contains(&letter)) {
                     let control = LinkControl {
                         id,
                         name: name.clone(),
@@ -178,32 +183,4 @@ impl Element for LinkedText {
             control.paint(window, cx);
         }
     }
-}
-
-/// Where the laid-out words of `range` are, one box for each row they are on.
-fn rows_of(layout: &TextLayout, text: &str, range: &Range<usize>) -> Vec<Bounds<Pixels>> {
-    let place = |index| layout.position_for_index(index).expect("the index is inside the text");
-    let mut rows: Vec<Bounds<Pixels>> = Vec::new();
-    let mut start = range.start;
-    for (offset, letter) in text[range.clone()].char_indices() {
-        let end = range.start + offset + letter.len_utf8();
-        let (mut from, to) = (place(start), place(end));
-        start = end;
-        // The place of the index where a row wraps is the end of the row before, so the letter
-        // that starts a row runs from the row's left edge.
-        if from.y != to.y {
-            from = point(layout.bounds().left(), to.y);
-        }
-        let (left, right) = (from.x.min(to.x), from.x.max(to.x));
-        match rows.last_mut().filter(|row| row.origin.y == from.y) {
-            Some(row) => {
-                let right = right.max(row.right());
-                row.origin.x = row.origin.x.min(left);
-                row.size.width = right - row.origin.x;
-            }
-            None => rows
-                .push(Bounds::new(point(left, from.y), size(right - left, layout.line_height()))),
-        }
-    }
-    rows
 }

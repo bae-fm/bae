@@ -6,7 +6,9 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{ConfigStore, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter, Presentations};
+use bae_gpui_bae_kit_views::{
+    focus, shaped_width, view_work_counter::ViewWorkCounter, Presentations,
+};
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{fake_config, FakeAppHandle, FakeBridgeHost};
 use bae_gpui_fixtures::settings::import as fixture;
@@ -17,7 +19,7 @@ use bae_gpui_services::{
 use bae_gpui_settings_window::{GpuiSettingsImport, ImportPaneCalls, SettingsPaneParts};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers,
+    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers,
     ParentElement, Pixels, Point, Render, Styled, Task, TestAppContext, Window,
 };
 
@@ -200,6 +202,48 @@ async fn clicking_the_first_letter_of_a_wrapped_links_row_opens_its_page(_cx: &m
     );
     assert_eq!(*pane.opened.borrow(), ["https://www.discogs.com/settings/developers"]);
     pane.finish();
+}
+
+/// Checks that the boxes of the key's link in the popover about Discogs in `language` are as wide
+/// together as `words`, and that a click in each opens its page.
+async fn check_key_link_boxes(language: &'static str, words: &'static str) {
+    let mut pane = PaneWindow::open_in(language).await;
+    pane.window.click("settings-about-discogs");
+    pane.app.settle().expect("the popover opens");
+
+    let boxes: Vec<Bounds<Pixels>> = ["info-tip-second-link-0-0", "info-tip-second-link-0-1"]
+        .into_iter()
+        .filter_map(|id| pane.window.visual.debug_bounds(id))
+        .collect();
+    let style = GpuiThemeTextStyle::BODY;
+    let (shaped, space) = pane.window.visual.update(|window, _| {
+        let width =
+            |text: &'static str| shaped_width(text.into(), style.font(), style.size, window);
+        (width(words), width(" "))
+    });
+    // A link that wraps leaves out the space at which it wraps.
+    let expected = shaped - space * (boxes.len() as f32 - 1.);
+    let painted = boxes.iter().fold(px(0.), |sum, link| sum + link.size.width);
+    assert!(
+        (painted - expected).abs() < px(1.),
+        "the boxes {boxes:?} are {painted:?} wide, and the words {expected:?}"
+    );
+    for link in &boxes {
+        pane.click_on_link("clicking_a_right_to_left_link_opens_its_page", link.center());
+    }
+    let page = "https://www.discogs.com/settings/developers";
+    assert_eq!(*pane.opened.borrow(), vec![page; boxes.len()]);
+    pane.finish();
+}
+
+#[gpui::test]
+async fn a_link_in_a_hebrew_paragraph_opens_from_its_words(_cx: &mut TestAppContext) {
+    check_key_link_boxes("he", "קבל את מפתח ה-API החינמי שלך").await;
+}
+
+#[gpui::test]
+async fn a_link_in_an_arabic_paragraph_opens_from_its_words(_cx: &mut TestAppContext) {
+    check_key_link_boxes("ar", "احصل على مفتاح API المجاني").await;
 }
 
 #[gpui::test]

@@ -2,7 +2,9 @@
 
 mod field_edits;
 mod field_reading;
+mod painted_texts;
 mod right_to_left_fields;
+mod right_to_left_texts;
 mod screen_reader_texts;
 mod text_fields;
 mod text_width;

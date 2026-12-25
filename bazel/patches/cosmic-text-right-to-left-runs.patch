@@ -1,0 +1,44 @@
+Show the runs of a right to left word from right to left. A word that takes two fonts, such as
+Hebrew letters and an ellipsis, is shaped one run at a time, and each run goes on the left of
+the one before it.
+
+diff --git a/src/shape.rs b/src/shape.rs
+index ec98963..b879d7f 100644
+--- a/src/shape.rs
++++ b/src/shape.rs
+@@ -846,6 +846,7 @@ impl ShapeWord {
+                 let start_egc = word_range.start + egc_i;
+                 let attrs_egc = attrs_list.get_span(start_egc);
+                 if !attrs.compatible(&attrs_egc) {
++                    let before = glyphs.len();
+                     shaping.run(
+                         &mut glyphs,
+                         font_system,
+@@ -855,12 +856,17 @@ impl ShapeWord {
+                         start_egc,
+                         span_rtl,
+                     );
++                    // A right to left word shows its later runs before its earlier ones.
++                    if span_rtl {
++                        glyphs.rotate_left(before);
++                    }
+ 
+                     start_run = start_egc;
+                     attrs = attrs_egc;
+                 }
+             }
+             if start_run < word_range.end {
++                let before = glyphs.len();
+                 shaping.run(
+                     &mut glyphs,
+                     font_system,
+@@ -870,6 +876,9 @@ impl ShapeWord {
+                     word_range.end,
+                     span_rtl,
+                 );
++                if span_rtl {
++                    glyphs.rotate_left(before);
++                }
+             }
+         }
+ 

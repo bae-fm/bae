@@ -5,35 +5,16 @@ use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeTextStyle, ThemeSpace};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::GpuiStep;
 use gpui::{
-    black, div, px, size, AppContext, Context, IntoElement, ParentElement, Pixels, Render, Styled,
-    TextAlign, Window, WindowAppearance,
+    px, size, AppContext, Context, IntoElement, Pixels, Render, TextAlign, Window, WindowAppearance,
 };
 
-use crate::painted_scene::{Painted, Painter, SCALE};
+use crate::{
+    painted_scene::{Painter, SCALE},
+    painted_texts::paint,
+};
 
 /// Two words a line, when the line is as wide as two words.
 const WORDS: &str = "word word word word";
-
-struct Paragraph {
-    text: &'static str,
-    /// The paragraph's width and alignment. Without them it takes its text's width.
-    column: Option<(Pixels, TextAlign)>,
-}
-
-impl Render for Paragraph {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let mut paragraph = GpuiThemeTextStyle::BODY.styled_div(true).bg(black()).child(self.text);
-        if let Some((width, align)) = self.column {
-            paragraph = paragraph.w(width).text_align(align);
-        }
-        div().flex().items_start().child(paragraph)
-    }
-}
-
-fn paint(text: &'static str, column: Option<(Pixels, TextAlign)>) -> Painted {
-    Painter::new().paint(|_, cx| cx.new(|_| Paragraph { text, column }))
-}
 
 /// The width of two of the words, to the next pixel: less than a space more than their width.
 fn two_words() -> Pixels {

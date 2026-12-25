@@ -1,0 +1,1146 @@
+Lay out, wrap, style, cut and click right to left text by the places of its glyphs. Both
+platforms then list the glyphs of a line from left to right.
+
+diff --git a/src/elements/text.rs b/src/elements/text.rs
+index 82beec8..09b81d9 100644
+--- a/src/elements/text.rs
++++ b/src/elements/text.rs
+@@ -2,7 +2,7 @@ use crate::{
+     ActiveTooltip, AnyView, App, Bounds, DispatchPhase, Element, ElementId, GlobalElementId,
+     HighlightStyle, Hitbox, HitboxBehavior, InspectorElementId, IntoElement, LayoutId,
+     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow,
+-    TextRun, TextStyle, TooltipId, TruncateFrom, WhiteSpace, Window, WrappedLine,
++    TextAlign, TextRun, TextStyle, TooltipId, TruncateFrom, WhiteSpace, Window, WrappedLine,
+     WrappedLineLayout, register_tooltip_mouse_handlers, set_tooltip_on_window,
+ };
+ use anyhow::Context as _;
+@@ -273,10 +273,10 @@ impl Element for &'static str {
+         _inspector_id: Option<&InspectorElementId>,
+         bounds: Bounds<Pixels>,
+         text_layout: &mut Self::RequestLayoutState,
+-        _window: &mut Window,
++        window: &mut Window,
+         _cx: &mut App,
+     ) {
+-        text_layout.prepaint(bounds, self)
++        text_layout.prepaint(bounds, self, window.text_style().text_align)
+     }
+ 
+     fn paint(
+@@ -339,10 +339,10 @@ impl Element for SharedString {
+         _inspector_id: Option<&InspectorElementId>,
+         bounds: Bounds<Pixels>,
+         text_layout: &mut Self::RequestLayoutState,
+-        _window: &mut Window,
++        window: &mut Window,
+         _cx: &mut App,
+     ) {
+-        text_layout.prepaint(bounds, self.as_ref())
++        text_layout.prepaint(bounds, self.as_ref(), window.text_style().text_align)
+     }
+ 
+     fn paint(
+@@ -557,10 +557,11 @@ impl Element for StyledText {
+         _inspector_id: Option<&InspectorElementId>,
+         bounds: Bounds<Pixels>,
+         _: &mut Self::RequestLayoutState,
+-        _window: &mut Window,
++        window: &mut Window,
+         _cx: &mut App,
+     ) {
+-        self.layout.prepaint(bounds, &self.text)
++        let align = window.text_style().text_align;
++        self.layout.prepaint(bounds, &self.text, align)
+     }
+ 
+     fn paint(
+@@ -596,6 +597,8 @@ struct TextLayoutInner {
+     truncate_width: Option<Pixels>,
+     size: Option<Size<Pixels>>,
+     bounds: Option<Bounds<Pixels>>,
++    /// The alignment that the lines are painted with.
++    align: TextAlign,
+ }
+ 
+ /// What a text element's size depends on, and where its measurement is stored for
+@@ -791,6 +794,7 @@ impl TextMeasure {
+                 truncate_width,
+                 size: Some(size),
+                 bounds: None,
++                align: TextAlign::default(),
+             });
+         }
+         size
+@@ -815,6 +819,7 @@ impl TextLayoutInner {
+             truncate_width: self.truncate_width,
+             size: self.size,
+             bounds: None,
++            align: self.align,
+         }
+     }
+ }
+@@ -866,13 +871,14 @@ impl TextLayout {
+         }
+     }
+ 
+-    fn prepaint(&self, bounds: Bounds<Pixels>, text: &str) {
++    fn prepaint(&self, bounds: Bounds<Pixels>, text: &str, align: TextAlign) {
+         let mut element_state = self.0.borrow_mut();
+         let element_state = element_state
+             .as_mut()
+             .with_context(|| format!("measurement has not been performed on {text}"))
+             .unwrap();
+         element_state.bounds = Some(bounds);
++        element_state.align = align;
+     }
+ 
+     fn paint(&self, text: &str, window: &mut Window, cx: &mut App) {
+@@ -961,7 +967,15 @@ impl TextLayout {
+                 line_origin.y = line_bottom;
+                 line_start_ix += line.len() + 1;
+             } else {
+-                let position_within_line = position - line_origin;
++                let mut position_within_line = position - line_origin;
++                let wrapped_line = (position_within_line.y / line_height) as usize;
++                if wrapped_line <= line.wrap_boundaries().len() {
++                    position_within_line.x -= line.layout.aligned_offset(
++                        wrapped_line,
++                        element_state.align,
++                        bounds.size.width,
++                    );
++                }
+                 match line.index_for_position(position_within_line, line_height) {
+                     Ok(index_within_line) => return Ok(line_start_ix + index_within_line),
+                     Err(index_within_line) => return Err(line_start_ix + index_within_line),
+@@ -996,13 +1010,52 @@ impl TextLayout {
+                 continue;
+             } else {
+                 let ix_within_line = index - line_start_ix;
+-                return Some(line_origin + line.position_for_index(ix_within_line, line_height)?);
++                let mut position = line.position_for_index(ix_within_line, line_height)?;
++                position.x += line.layout.aligned_offset(
++                    (position.y / line_height).round() as usize,
++                    element_state.align,
++                    bounds.size.width,
++                );
++                return Some(line_origin + position);
+             }
+         }
+ 
+         None
+     }
+ 
++    /// The boxes of the words of the bytes of `range`, where they are painted: one for each
++    /// unbroken stretch of them on each line, line by line and from left to right.
++    pub fn range_bounds(&self, range: Range<usize>) -> Vec<Bounds<Pixels>> {
++        let element_state = self.0.borrow();
++        let element_state = element_state
++            .as_ref()
++            .expect("measurement has not been performed");
++        let bounds = element_state
++            .bounds
++            .expect("prepaint has not been performed");
++        let line_height = element_state.line_height;
++
++        let mut boxes = Vec::new();
++        let mut line_origin = bounds.origin;
++        let mut line_start_ix = 0;
++        for line in &element_state.lines {
++            let within_line = range.start.saturating_sub(line_start_ix)
++                ..range.end.saturating_sub(line_start_ix).min(line.len());
++            for (wrapped_line, mut words) in line.layout.range_boxes(within_line, line_height) {
++                words.origin.x += line.layout.aligned_offset(
++                    wrapped_line,
++                    element_state.align,
++                    bounds.size.width,
++                );
++                words.origin += line_origin;
++                boxes.push(words);
++            }
++            line_origin.y += line.size(line_height).height;
++            line_start_ix += line.len() + 1;
++        }
++        boxes
++    }
++
+     /// Retrieve the layout for the line containing the given byte index.
+     pub fn line_layout_for_index(&self, index: usize) -> Option<Arc<WrappedLineLayout>> {
+         let element_state = self.0.borrow();
+@@ -1071,11 +1124,7 @@ impl TextLayout {
+ 
+         for wrapped in self.0.borrow().as_ref().unwrap().lines.iter() {
+             let mut seen = 0;
+-            for boundary in wrapped.layout.wrap_boundaries.iter() {
+-                let index = wrapped.layout.unwrapped_layout.runs[boundary.run_ix].glyphs
+-                    [boundary.glyph_ix]
+-                    .index;
+-
++            for &index in &wrapped.layout.line_starts {
+                 accumulator.push_str(&wrapped.text[seen..index]);
+                 accumulator.push('\n');
+                 seen = index;
+diff --git a/src/text_system/line.rs b/src/text_system/line.rs
+index 1697f86..4c2a161 100644
+--- a/src/text_system/line.rs
++++ b/src/text_system/line.rs
+@@ -478,7 +478,7 @@ impl WrappedLine {
+             align,
+             align_width,
+             &self.decoration_runs,
+-            &wraps(&self.layout, &self.text),
++            &wraps(&self.layout),
+             window,
+             &mut |_, origin, width, style, window| window.paint_underline(origin, width, style),
+         )?;
+@@ -511,7 +511,7 @@ impl WrappedLine {
+             align,
+             align_width,
+             &self.decoration_runs,
+-            &wraps(&self.layout, &self.text),
++            &wraps(&self.layout),
+             window,
+         )?;
+ 
+@@ -547,9 +547,10 @@ fn paint_line(
+         let baseline_offset = point(px(0.), px((padding_top + ascent) / scale_factor));
+         let underline_y_offset =
+             baseline_offset.y + layout.descent * super::UNDERLINE_DESCENT_OFFSET_FACTOR;
+-        let mut decoration_runs = decoration_runs.iter();
+         let mut wraps = wrap_boundaries.iter().peekable();
+-        let mut run_end = 0;
++        // The bytes of the decoration run that styles the glyphs being painted. The glyphs of a
++        // right to left word come in the opposite order to their bytes.
++        let mut styled = 0..0;
+         let mut color = black();
+         let mut current_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> = None;
+         let mut current_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
+@@ -570,15 +571,11 @@ fn paint_line(
+         let mut anchor_x = glyph_origin.x;
+         let mut anchor_position = px(0.);
+         let mut max_glyph_size = size(px(0.), px(0.));
+-        let mut first_glyph_x = origin.x;
+         for (run_ix, run) in layout.runs.iter().enumerate() {
+             max_glyph_size = text_system.bounding_box(run.font_id, layout.font_size).size;
+ 
+             for (glyph_ix, glyph) in run.glyphs.iter().enumerate() {
+                 glyph_origin.x = anchor_x + (glyph.position.x - anchor_position);
+-                if glyph_ix == 0 && run_ix == 0 {
+-                    first_glyph_x = glyph_origin.x;
+-                }
+ 
+                 if wraps.peek().is_some_and(|wrap| wrap.boundary == WrapBoundary { run_ix, glyph_ix }) {
+                     wraps.next();
+@@ -595,7 +592,7 @@ fn paint_line(
+                             underline_style,
+                             window,
+                         );
+-                        if glyph.index < run_end {
++                        if styled.contains(&glyph.index) {
+                             underline_origin.x = origin.x;
+                             underline_origin.y += line_height;
+                         } else {
+@@ -613,7 +610,7 @@ fn paint_line(
+                             glyph_origin.x - strikethrough_origin.x,
+                             strikethrough_style,
+                         );
+-                        if glyph.index < run_end {
++                        if styled.contains(&glyph.index) {
+                             strikethrough_origin.x = origin.x;
+                             strikethrough_origin.y += line_height;
+                         } else {
+@@ -637,26 +634,15 @@ fn paint_line(
+                 let mut finished_underline: Option<(Point<Pixels>, UnderlineStyle, Range<usize>)> =
+                     None;
+                 let mut finished_strikethrough: Option<(Point<Pixels>, StrikethroughStyle)> = None;
+-                if glyph.index >= run_end {
+-                    let mut style_run = decoration_runs.next();
+-
+-                    // ignore style runs that apply to a partial glyph
+-                    while let Some(run) = style_run {
+-                        if glyph.index < run_end + (run.len as usize) {
+-                            break;
+-                        }
+-                        run_end += run.len as usize;
+-                        style_run = decoration_runs.next();
+-                    }
+-
+-                    if let Some(style_run) = style_run {
+-                        let style_run_start = run_end;
++                if !styled.contains(&glyph.index) {
++                    if let Some((bytes, style_run)) = run_at(decoration_runs, glyph.index) {
+                         if let Some((_, underline_style, underline_range)) = &mut current_underline
+                         {
+                             if style_run.underline.as_ref() != Some(underline_style) {
+                                 finished_underline = current_underline.take();
+                             } else {
+-                                underline_range.end = style_run_start + style_run.len as usize;
++                                underline_range.start = underline_range.start.min(bytes.start);
++                                underline_range.end = underline_range.end.max(bytes.end);
+                             }
+                         }
+                         if let Some(run_underline) = style_run.underline.as_ref() {
+@@ -667,7 +653,7 @@ fn paint_line(
+                                     thickness: run_underline.thickness,
+                                     wavy: run_underline.wavy,
+                                 },
+-                                style_run_start..style_run_start + style_run.len as usize,
++                                bytes.clone(),
+                             ));
+                         }
+                         if let Some((_, strikethrough_style)) = &mut current_strikethrough
+@@ -689,10 +675,10 @@ fn paint_line(
+                             ));
+                         }
+ 
+-                        run_end += style_run.len as usize;
++                        styled = bytes;
+                         color = style_run.color;
+                     } else {
+-                        run_end = layout.len;
++                        styled = glyph.index..glyph.index + 1;
+                         finished_underline = current_underline.take();
+                         finished_strikethrough = current_strikethrough.take();
+                     }
+@@ -754,12 +740,8 @@ fn paint_line(
+             }
+         }
+ 
+-        let mut last_line_end_x = first_glyph_x + layout.width;
+-        if let Some(Wrap { boundary, .. }) = wrap_boundaries.last() {
+-            let run = &layout.runs[boundary.run_ix];
+-            let glyph = &run.glyphs[boundary.glyph_ix];
+-            last_line_end_x -= glyph.position.x;
+-        }
++        // Where the last line's glyphs end, at the alignment that they are painted with.
++        let last_line_end_x = anchor_x + (layout.width - anchor_position);
+ 
+         if let Some((mut underline_start, underline_style, underline_range)) =
+             current_underline.take()
+@@ -810,9 +792,8 @@ fn paint_line_background(
+     window: &mut Window,
+ ) -> Result<()> {
+     window.paint_layer(|window| {
+-        let mut decoration_runs = decoration_runs.iter();
+         let mut wraps = wrap_boundaries.iter().peekable();
+-        let mut run_end = 0;
++        let mut styled = 0..0;
+         let mut current_background: Option<(Point<Pixels>, Hsla)> = None;
+         let text_system = window.text_system().clone();
+         let mut glyph_origin = point(
+@@ -851,7 +832,7 @@ fn paint_line_background(
+                             },
+                             *background_color,
+                         ));
+-                        if glyph.index < run_end {
++                        if styled.contains(&glyph.index) {
+                             background_origin.x = origin.x;
+                             background_origin.y += line_height;
+                         } else {
+@@ -873,19 +854,8 @@ fn paint_line_background(
+                 }
+ 
+                 let mut finished_background: Option<(Point<Pixels>, Hsla)> = None;
+-                if glyph.index >= run_end {
+-                    let mut style_run = decoration_runs.next();
+-
+-                    // ignore style runs that apply to a partial glyph
+-                    while let Some(run) = style_run {
+-                        if glyph.index < run_end + (run.len as usize) {
+-                            break;
+-                        }
+-                        run_end += run.len as usize;
+-                        style_run = decoration_runs.next();
+-                    }
+-
+-                    if let Some(style_run) = style_run {
++                if !styled.contains(&glyph.index) {
++                    if let Some((bytes, style_run)) = run_at(decoration_runs, glyph.index) {
+                         if let Some((_, background_color)) = &mut current_background
+                             && style_run.background_color.as_ref() != Some(background_color)
+                         {
+@@ -897,9 +867,9 @@ fn paint_line_background(
+                                 run_background,
+                             ));
+                         }
+-                        run_end += style_run.len as usize;
++                        styled = bytes;
+                     } else {
+-                        run_end = layout.len;
++                        styled = glyph.index..glyph.index + 1;
+                         finished_background = current_background.take();
+                     }
+                 }
+@@ -920,12 +890,7 @@ fn paint_line_background(
+             }
+         }
+ 
+-        let mut last_line_end_x = origin.x + layout.width;
+-        if let Some(Wrap { boundary, .. }) = wrap_boundaries.last() {
+-            let run = &layout.runs[boundary.run_ix];
+-            let glyph = &run.glyphs[boundary.glyph_ix];
+-            last_line_end_x -= glyph.position.x;
+-        }
++        let last_line_end_x = anchor_x + (layout.width - anchor_position);
+ 
+         if let Some((mut background_origin, background_color)) = current_background.take() {
+             if last_line_end_x == background_origin.x {
+@@ -971,31 +936,28 @@ struct Wrap {
+     words_end_x: Pixels,
+ }
+ 
+-fn wraps(layout: &WrappedLineLayout, text: &str) -> SmallVec<[Wrap; 1]> {
+-    let line = &layout.unwrapped_layout;
++fn wraps(layout: &WrappedLineLayout) -> SmallVec<[Wrap; 1]> {
+     layout
+         .wrap_boundaries
+         .iter()
+-        .map(|&boundary| {
+-            let run = &line.runs[boundary.run_ix];
+-            let words_end_x = line.runs[..boundary.run_ix]
+-                .iter()
+-                .flat_map(|run| &run.glyphs)
+-                .chain(&run.glyphs[..boundary.glyph_ix])
+-                .rev()
+-                .take_while(|glyph| text.as_bytes()[glyph.index] == b' ')
+-                .last()
+-                .unwrap_or(&run.glyphs[boundary.glyph_ix])
+-                .position
+-                .x;
+-            Wrap {
+-                boundary,
+-                words_end_x,
+-            }
++        .zip(&layout.words_ends)
++        .map(|(&boundary, &words_end_x)| Wrap {
++            boundary,
++            words_end_x,
+         })
+         .collect()
+ }
+ 
++/// The decoration run that styles the byte at `index`, and the bytes that the run covers.
++fn run_at(decoration_runs: &[DecorationRun], index: usize) -> Option<(Range<usize>, &DecorationRun)> {
++    let mut start = 0;
++    decoration_runs.iter().find_map(|run| {
++        let bytes = start..start + run.len as usize;
++        start = bytes.end;
++        bytes.contains(&index).then_some((bytes, run))
++    })
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+@@ -1306,6 +1268,9 @@ mod tests {
+                             glyph_ix: 2,
+                         }]),
+                         wrap_width: Some(px(16.)),
++                        line_starts: SmallVec::from_buf([2]),
++                        words_ends: SmallVec::from_buf([px(16.)]),
++                        right_to_left: false,
+                     }),
+                     text: line.text,
+                     decoration_runs: line.decoration_runs.into_vec(),
+@@ -1324,7 +1289,7 @@ mod tests {
+                     TextAlign::Left,
+                     Some(px(16.)),
+                     &wrapped.decoration_runs,
+-                    &wraps(&wrapped.layout, &wrapped.text),
++                    &wraps(&wrapped.layout),
+                     window,
+                     &mut |range, origin, width, style, window| {
+                         strokes.push((range, origin, width, *style));
+diff --git a/src/text_system/line_layout.rs b/src/text_system/line_layout.rs
+index 3db16bf..4866f2d 100644
+--- a/src/text_system/line_layout.rs
++++ b/src/text_system/line_layout.rs
+@@ -1,4 +1,7 @@
+-use crate::{FontId, GlyphId, Pixels, PlatformTextSystem, Point, SharedString, Size, point, px};
++use crate::{
++    Bounds, FontId, GlyphId, Pixels, PlatformTextSystem, Point, SharedString, Size, TextAlign,
++    point, px, size,
++};
+ use gpui_util::collections::{FxHashMap, FxHashSet};
+ use itertools::Itertools;
+ use smallvec::SmallVec;
+@@ -6,6 +9,7 @@ use std::{
+     borrow::Borrow,
+     cell::RefCell,
+     cmp,
++    collections::BTreeMap,
+     hash::{Hash, Hasher},
+     ops::Range,
+     sync::{
+@@ -13,6 +17,7 @@ use std::{
+         atomic::{AtomicUsize, Ordering},
+     },
+ };
++use unicode_bidi::{BidiClass, BidiInfo, Level, bidi_class};
+ 
+ use super::LineWrapper;
+ 
+@@ -376,6 +381,57 @@ impl LineLayout {
+         wrap_width: Pixels,
+         max_lines: Option<usize>,
+         scratch: &mut WrapScratch,
++    ) -> SmallVec<[WrapBoundary; 1]> {
++        let glyphs = self.runs.iter().enumerate().flat_map(|(run_ix, run)| {
++            run.glyphs.iter().enumerate().map(move |(glyph_ix, glyph)| {
++                (
++                    WrapBoundary { run_ix, glyph_ix },
++                    glyph.index,
++                    glyph.position.x,
++                )
++            })
++        });
++        self.wrap_glyphs(text, glyphs, wrap_width, max_lines, scratch)
++    }
++
++    /// Where the lines of a text with right to left letters start, as byte indices. The glyphs
++    /// of such a text are not in the order of the text, so this breaks them in that order, each
++    /// byte index as wide as its glyphs are together.
++    fn line_starts_in_reading_order(
++        &self,
++        text: &str,
++        wrap_width: Pixels,
++        max_lines: Option<usize>,
++        scratch: &mut WrapScratch,
++    ) -> SmallVec<[usize; 1]> {
++        let mut widths = BTreeMap::<usize, Pixels>::new();
++        for (_, glyph, next_x) in self.glyphs_with_ends() {
++            *widths.entry(glyph.index).or_default() += next_x - glyph.position.x;
++        }
++        let mut x = px(0.);
++        let glyphs: Vec<(WrapBoundary, usize, Pixels)> = widths
++            .iter()
++            .enumerate()
++            .map(|(glyph_ix, (&index, &width))| {
++                let glyph = (WrapBoundary { run_ix: 0, glyph_ix }, index, x);
++                x += width;
++                glyph
++            })
++            .collect();
++        self.wrap_glyphs(text, glyphs.iter().copied(), wrap_width, max_lines, scratch)
++            .into_iter()
++            .map(|boundary| glyphs[boundary.glyph_ix].1)
++            .collect()
++    }
++
++    /// Where `glyphs`, in the order to fill lines with them, break into lines.
++    fn wrap_glyphs(
++        &self,
++        text: &str,
++        glyphs: impl Iterator<Item = (WrapBoundary, usize, Pixels)> + Clone,
++        wrap_width: Pixels,
++        max_lines: Option<usize>,
++        scratch: &mut WrapScratch,
+     ) -> SmallVec<[WrapBoundary; 1]> {
+         let mut boundaries = SmallVec::new();
+         let mut current_segment: Option<Range<usize>> = None;
+@@ -393,27 +449,11 @@ impl LineLayout {
+             break_indices,
+         } = scratch;
+         glyph_indices.clear();
+-        glyph_indices.extend(
+-            self.runs
+-                .iter()
+-                .flat_map(|run| run.glyphs.iter().map(|glyph| glyph.index)),
+-        );
++        glyph_indices.extend(glyphs.clone().map(|(_, index, _)| index));
+         break_indices.clear();
+         break_indices
+             .extend(LineWrapper::break_indices(text).filter(|index| glyph_indices.contains(index)));
+-        let mut glyphs = self
+-            .runs
+-            .iter()
+-            .enumerate()
+-            .flat_map(move |(run_ix, run)| {
+-                run.glyphs.iter().enumerate().map(move |(glyph_ix, glyph)| {
+-                    (
+-                        WrapBoundary { run_ix, glyph_ix },
+-                        glyph.index,
+-                        glyph.position.x,
+-                    )
+-                })
+-            })
++        let mut glyphs = glyphs
+             .dedup_by(|(_, previous_index, ..), (_, index, ..)| previous_index == index)
+             .peekable();
+ 
+@@ -471,6 +511,194 @@ impl LineLayout {
+ 
+         boundaries
+     }
++
++    /// Each glyph in paint order with its run's font and where the glyph after it starts.
++    fn glyphs_with_ends(&self) -> impl Iterator<Item = (FontId, &ShapedGlyph, Pixels)> {
++        let glyphs = self
++            .runs
++            .iter()
++            .flat_map(|run| run.glyphs.iter().map(|glyph| (run.font_id, glyph)));
++        let ends = glyphs
++            .clone()
++            .skip(1)
++            .map(|(_, glyph)| glyph.position.x)
++            .chain([self.width]);
++        glyphs.zip(ends).map(|((font_id, glyph), end)| (font_id, glyph, end))
++    }
++
++    /// The left and right edge of each unbroken stretch of glyphs whose indices are in `range`,
++    /// from left to right. A right to left word can put the letters of a range in several.
++    pub(crate) fn stretches(&self, range: Range<usize>) -> SmallVec<[Range<Pixels>; 1]> {
++        let mut stretches: SmallVec<[Range<Pixels>; 1]> = SmallVec::new();
++        let mut unbroken = false;
++        for (_, glyph, end) in self.glyphs_with_ends() {
++            let inside = range.contains(&glyph.index);
++            if inside {
++                match stretches.last_mut() {
++                    Some(stretch) if unbroken => stretch.end = end,
++                    _ => stretches.push(glyph.position.x..end),
++                }
++            }
++            unbroken = inside;
++        }
++        stretches
++    }
++
++    /// The width of the glyphs whose indices are in `range`.
++    pub(crate) fn width_of(&self, range: Range<usize>) -> Pixels {
++        self.stretches(range)
++            .into_iter()
++            .fold(px(0.), |width, stretch| width + (stretch.end - stretch.start))
++    }
++
++    /// This line with the glyphs of each wrapped line after those of the line before it, and the
++    /// boundary at which each line but the first starts. A line keeps the order that its glyphs
++    /// have here, moved together, and the spaces at its end come last, so that they hang past
++    /// it. `starts` are where the lines but the first start in `text`.
++    fn in_lines(
++        &self,
++        text: &str,
++        starts: &[usize],
++    ) -> (LineLayout, SmallVec<[WrapBoundary; 1]>) {
++        let mut runs: Vec<ShapedRun> = Vec::new();
++        let mut boundaries = SmallVec::new();
++        let mut x = px(0.);
++        let mut line_start = 0;
++        for (line, line_end) in starts.iter().copied().chain([self.len]).enumerate() {
++            let words_end = line_start + text[line_start..line_end].trim_end_matches(' ').len();
++            let mut first_of_line = line > 0;
++            for part in [line_start..words_end, words_end..line_end] {
++                // How far the stretch of glyphs being copied moves.
++                let mut moved = None;
++                for (font_id, glyph, end) in self.glyphs_with_ends() {
++                    if !part.contains(&glyph.index) {
++                        moved = None;
++                        continue;
++                    }
++                    let by = *moved.get_or_insert(x - glyph.position.x);
++                    let mut glyph = glyph.clone();
++                    glyph.position.x += by;
++                    x = end + by;
++                    if runs.last().is_none_or(|run| run.font_id != font_id) {
++                        runs.push(ShapedRun {
++                            font_id,
++                            glyphs: ShapedGlyphs::default(),
++                        });
++                    }
++                    let run_ix = runs.len() - 1;
++                    if std::mem::take(&mut first_of_line) {
++                        let glyph_ix = runs[run_ix].glyphs.len();
++                        boundaries.push(WrapBoundary { run_ix, glyph_ix });
++                    }
++                    runs[run_ix].glyphs.push(glyph);
++                }
++            }
++            line_start = line_end;
++        }
++        let layout = LineLayout {
++            font_size: self.font_size,
++            width: x,
++            ascent: self.ascent,
++            descent: self.descent,
++            runs,
++            len: self.len,
++        };
++        (layout, boundaries)
++    }
++}
++
++/// Whether a paragraph reads from right to left: as the isolate mark that it starts with says, or
++/// else as `level`, which is that of its first strong letter, does.
++fn reads_right_to_left(paragraph: &str, level: Level) -> bool {
++    match paragraph.chars().next() {
++        Some('\u{2066}') => false,
++        Some('\u{2067}') => true,
++        _ => level.is_rtl(),
++    }
++}
++
++/// Shapes `text` so that the platform lists the glyphs of its line from left to right. Windows
++/// shapes a line with a left to right base, and Linux with the direction of the line's first strong
++/// letter, so a text with a right to left letter goes to the shaper with each of its paragraphs
++/// between marks that set the paragraph's direction. The layout has no glyph of a mark, and its
++/// indices count the bytes of `text`.
++fn shape_left_to_right(
++    platform_text_system: &dyn PlatformTextSystem,
++    text: &str,
++    font_size: Pixels,
++    font_runs: &[FontRun],
++) -> LineLayout {
++    let bidi = BidiInfo::new(text, None);
++    if !bidi.has_rtl() {
++        return platform_text_system.layout_line(text, font_size, font_runs);
++    }
++
++    let mut marked = String::new();
++    // The bytes of `marked` that are marks, in order.
++    let mut marks: Vec<Range<usize>> = Vec::new();
++    let mut runs = font_runs.to_vec();
++    let run_ends: Vec<usize> = font_runs
++        .iter()
++        .scan(0, |end, run| {
++            *end += run.len;
++            Some(*end)
++        })
++        .collect();
++    // Adds `added` as marks to the run that has the byte `beside` of `text`.
++    let mut add = |marked: &mut String, added: &[char], beside: usize| {
++        let start = marked.len();
++        marked.extend(added);
++        marks.push(start..marked.len());
++        runs[run_ends.partition_point(|&end| end <= beside)].len += marked.len() - start;
++    };
++    for paragraph in &bidi.paragraphs {
++        let start = paragraph.range.start;
++        let whole = &text[paragraph.range.clone()];
++        let words = whole.trim_end_matches(|character| bidi_class(character) == BidiClass::B);
++        if !words.is_empty() {
++            // A strong mark before the closing one keeps a space or an ellipsis at the end of
++            // the text on the side where the text ends.
++            let (isolate, strong) = if reads_right_to_left(words, paragraph.level) {
++                ('\u{2067}', '\u{200F}')
++            } else {
++                ('\u{2066}', '\u{200E}')
++            };
++            add(&mut marked, &[isolate], start);
++            marked.push_str(words);
++            add(&mut marked, &[strong, '\u{2069}'], start + words.len() - 1);
++        }
++        marked.push_str(&whole[words.len()..]);
++    }
++
++    let mut layout = platform_text_system.layout_line(&marked, font_size, &runs);
++    for run in &mut layout.runs {
++        let mut glyphs: Vec<ShapedGlyph> = std::mem::take(&mut run.glyphs)
++            .into_vec()
++            .into_iter()
++            .filter_map(|mut glyph| {
++                let before = marks.partition_point(|mark| mark.end <= glyph.index);
++                let is_mark = marks
++                    .get(before)
++                    .is_some_and(|mark| mark.start <= glyph.index);
++                glyph.index -= marks[..before].iter().map(Range::len).sum::<usize>();
++                (!is_mark).then_some(glyph)
++            })
++            .collect();
++        // Widths, wraps and decorations take a cluster's left edge from its first glyph. The
++        // glyphs of one index, such as an Arabic letter and its dots, can come in another order.
++        for cluster in glyphs.chunk_by_mut(|glyph, next| glyph.index == next.index) {
++            cluster.sort_by_key(|glyph| glyph.position.x);
++        }
++        run.glyphs = glyphs.into_iter().collect();
++    }
++    layout.runs.retain(|run| !run.glyphs.is_empty());
++    layout.len = text.len();
++    // A mark can take a fallback font that no letter of the text takes, whose taller metrics
++    // would move the line's baseline.
++    let unmarked = platform_text_system.layout_line(text, font_size, font_runs);
++    layout.ascent = unmarked.ascent;
++    layout.descent = unmarked.descent;
++    layout
+ }
+ 
+ /// A line of text that has been wrapped to fit a given width
+@@ -484,6 +712,16 @@ pub struct WrappedLineLayout {
+ 
+     /// The width of the line, if it was wrapped
+     pub wrap_width: Option<Pixels>,
++
++    /// Where in the text each line but the first starts.
++    pub line_starts: SmallVec<[usize; 1]>,
++
++    /// Where in the unwrapped layout the words of each line but the last end. The spaces before a
++    /// boundary hang past the line.
++    pub words_ends: SmallVec<[Pixels; 1]>,
++
++    /// Whether the text reads from right to left.
++    pub right_to_left: bool,
+ }
+ 
+ /// A boundary at which a line was wrapped
+@@ -573,42 +811,40 @@ impl WrappedLineLayout {
+         closest: bool,
+     ) -> Result<usize, usize> {
+         let wrapped_line_ix = (position.y / line_height) as usize;
++        if wrapped_line_ix > self.wrap_boundaries.len() {
++            return Err(0);
++        }
+ 
+-        let wrapped_line_start_index;
+-        let wrapped_line_start_x;
+-        if wrapped_line_ix > 0 {
+-            let Some(line_start_boundary) = self.wrap_boundaries.get(wrapped_line_ix - 1) else {
+-                return Err(0);
+-            };
+-            let run = &self.unwrapped_layout.runs[line_start_boundary.run_ix];
+-            let glyph = &run.glyphs[line_start_boundary.glyph_ix];
+-            wrapped_line_start_index = glyph.index;
+-            wrapped_line_start_x = glyph.position.x;
+-        } else {
+-            wrapped_line_start_index = 0;
+-            wrapped_line_start_x = Pixels::ZERO;
+-        };
+-
+-        let wrapped_line_end_index;
+-        let wrapped_line_end_x;
+-        if wrapped_line_ix < self.wrap_boundaries.len() {
+-            let next_wrap_boundary_ix = wrapped_line_ix;
+-            let next_wrap_boundary = self.wrap_boundaries[next_wrap_boundary_ix];
+-            let run = &self.unwrapped_layout.runs[next_wrap_boundary.run_ix];
+-            let glyph = &run.glyphs[next_wrap_boundary.glyph_ix];
+-            wrapped_line_end_index = glyph.index;
+-            wrapped_line_end_x = glyph.position.x;
++        let wrapped_line_start_index = wrapped_line_ix
++            .checked_sub(1)
++            .map_or(0, |previous| self.line_starts[previous]);
++        let wrapped_line_end_index = self
++            .line_starts
++            .get(wrapped_line_ix)
++            .copied()
++            .unwrap_or(self.unwrapped_layout.len);
++        let wrapped_line_start_x = self.line_start_x(wrapped_line_ix);
++        // A right to left line ends at its left edge, and its words at its right one, before
++        // any spaces that hang past them.
++        let (left_index, right_index, wrapped_line_end_x) = if self.right_to_left {
++            let end_x = self.words_end_x(wrapped_line_ix);
++            (wrapped_line_end_index, wrapped_line_start_index, end_x)
+         } else {
+-            wrapped_line_end_index = self.unwrapped_layout.len;
+-            wrapped_line_end_x = self.unwrapped_layout.width;
++            let end_x = self
++                .wrap_boundaries
++                .get(wrapped_line_ix)
++                .map_or(self.unwrapped_layout.width, |_| {
++                    self.line_start_x(wrapped_line_ix + 1)
++                });
++            (wrapped_line_start_index, wrapped_line_end_index, end_x)
+         };
+ 
+         let mut position_in_unwrapped_line = position;
+         position_in_unwrapped_line.x += wrapped_line_start_x;
+         if position_in_unwrapped_line.x < wrapped_line_start_x {
+-            Err(wrapped_line_start_index)
++            Err(left_index)
+         } else if position_in_unwrapped_line.x >= wrapped_line_end_x {
+-            Err(wrapped_line_end_index)
++            Err(right_index)
+         } else {
+             if closest {
+                 Ok(self
+@@ -619,22 +855,75 @@ impl WrappedLineLayout {
+                 // the line's width, so the row can extend past where `index_for_x` has glyphs.
+                 self.unwrapped_layout
+                     .index_for_x(position_in_unwrapped_line.x)
+-                    .ok_or(wrapped_line_end_index)
++                    .ok_or(right_index)
++            }
++        }
++    }
++
++    /// Where in the unwrapped layout the line `line` starts.
++    fn line_start_x(&self, line: usize) -> Pixels {
++        line.checked_sub(1).map_or(Pixels::ZERO, |previous| {
++            let boundary = self.wrap_boundaries[previous];
++            self.unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix]
++                .position
++                .x
++        })
++    }
++
++    /// Where in the unwrapped layout the words of the line `line` end.
++    fn words_end_x(&self, line: usize) -> Pixels {
++        self.words_ends
++            .get(line)
++            .copied()
++            .unwrap_or(self.unwrapped_layout.width)
++    }
++
++    /// How far right of its box's left edge the line `line` starts, aligned as `align` in a box
++    /// `align_width` wide.
++    pub(crate) fn aligned_offset(
++        &self,
++        line: usize,
++        align: TextAlign,
++        align_width: Pixels,
++    ) -> Pixels {
++        let width = self.words_end_x(line) - self.line_start_x(line);
++        match align {
++            TextAlign::Left => Pixels::ZERO,
++            TextAlign::Center => (align_width - width) / 2.,
++            TextAlign::Right => align_width - width,
++        }
++    }
++
++    /// The boxes of the words of `range`, one for each unbroken stretch of them on each line, line
++    /// by line and from left to right, from the left edge of the line.
++    pub(crate) fn range_boxes(
++        &self,
++        range: Range<usize>,
++        line_height: Pixels,
++    ) -> Vec<(usize, Bounds<Pixels>)> {
++        let stretches = self.unwrapped_layout.stretches(range);
++        let mut boxes = Vec::new();
++        for line in 0..=self.wrap_boundaries.len() {
++            let start = self.line_start_x(line);
++            let end = self.words_end_x(line);
++            for stretch in &stretches {
++                let (left, right) = (stretch.start.max(start), stretch.end.min(end));
++                if left < right {
++                    let origin = point(left - start, line_height * line);
++                    boxes.push((line, Bounds::new(origin, size(right - left, line_height))));
++                }
+             }
+         }
++        boxes
+     }
+ 
+     /// Returns the pixel position for the given byte index.
+     pub fn position_for_index(&self, index: usize, line_height: Pixels) -> Option<Point<Pixels>> {
+         let mut line_start_ix = 0;
+         let line_end_indices = self
+-            .wrap_boundaries
++            .line_starts
+             .iter()
+-            .map(|wrap_boundary| {
+-                let run = &self.unwrapped_layout.runs[wrap_boundary.run_ix];
+-                let glyph = &run.glyphs[wrap_boundary.glyph_ix];
+-                glyph.index
+-            })
++            .copied()
+             .chain([self.len()])
+             .enumerate();
+         for (ix, line_end_ix) in line_end_indices {
+@@ -645,8 +934,7 @@ impl WrappedLineLayout {
+                 line_start_ix = line_end_ix;
+                 continue;
+             } else {
+-                let line_start_x = self.unwrapped_layout.x_for_index(line_start_ix);
+-                let x = self.unwrapped_layout.x_for_index(index) - line_start_x;
++                let x = self.unwrapped_layout.x_for_index(index) - self.line_start_x(ix);
+                 return Some(point(x, line_y));
+             }
+         }
+@@ -838,21 +1126,7 @@ impl LineLayoutCache {
+             drop(state);
+             let text = SharedString::from(text);
+             let unwrapped_layout = self.layout_line::<&SharedString>(&text, font_size, runs, None);
+-            let wrap_boundaries = if let Some(wrap_width) = wrap_width {
+-                unwrapped_layout.compute_wrap_boundaries(
+-                    text.as_ref(),
+-                    wrap_width,
+-                    max_lines,
+-                    &mut self.wrap_scratch.borrow_mut(),
+-                )
+-            } else {
+-                SmallVec::new()
+-            };
+-            let layout = Arc::new(WrappedLineLayout {
+-                unwrapped_layout,
+-                wrap_boundaries,
+-                wrap_width,
+-            });
++            let layout = Arc::new(self.wrap(&text, unwrapped_layout, wrap_width, max_lines));
+             let key = Arc::new(CacheKey {
+                 text,
+                 font_size,
+@@ -873,6 +1147,71 @@ impl LineLayoutCache {
+         }
+     }
+ 
++    fn wrap(
++        &self,
++        text: &str,
++        mut unwrapped_layout: Arc<LineLayout>,
++        wrap_width: Option<Pixels>,
++        max_lines: Option<usize>,
++    ) -> WrappedLineLayout {
++        let bidi = BidiInfo::new(text, None);
++        let right_to_left = bidi
++            .paragraphs
++            .first()
++            .is_some_and(|paragraph| reads_right_to_left(text, paragraph.level));
++        let mut wrap_boundaries = SmallVec::new();
++        let mut line_starts: SmallVec<[usize; 1]> = SmallVec::new();
++        if let Some(wrap_width) = wrap_width {
++            let scratch = &mut self.wrap_scratch.borrow_mut();
++            if bidi.has_rtl() {
++                line_starts = unwrapped_layout
++                    .line_starts_in_reading_order(text, wrap_width, max_lines, scratch);
++                if !line_starts.is_empty() {
++                    let (in_lines, boundaries) = unwrapped_layout.in_lines(text, &line_starts);
++                    unwrapped_layout = Arc::new(in_lines);
++                    wrap_boundaries = boundaries;
++                }
++            } else {
++                wrap_boundaries = unwrapped_layout.compute_wrap_boundaries(
++                    text,
++                    wrap_width,
++                    max_lines,
++                    scratch,
++                );
++                line_starts = wrap_boundaries
++                    .iter()
++                    .map(|boundary| {
++                        unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
++                    })
++                    .collect();
++            }
++        }
++        let words_ends = wrap_boundaries
++            .iter()
++            .map(|boundary| {
++                let run = &unwrapped_layout.runs[boundary.run_ix];
++                unwrapped_layout.runs[..boundary.run_ix]
++                    .iter()
++                    .flat_map(|run| run.glyphs.iter())
++                    .chain(&run.glyphs[..boundary.glyph_ix])
++                    .rev()
++                    .take_while(|glyph| text.as_bytes()[glyph.index] == b' ')
++                    .last()
++                    .unwrap_or(&run.glyphs[boundary.glyph_ix])
++                    .position
++                    .x
++            })
++            .collect();
++        WrappedLineLayout {
++            unwrapped_layout,
++            wrap_boundaries,
++            wrap_width,
++            line_starts,
++            words_ends,
++            right_to_left,
++        }
++    }
++
+     pub fn layout_line<Text>(
+         &self,
+         text: Text,
+@@ -911,9 +1250,8 @@ impl LineLayoutCache {
+             layout
+         } else {
+             let text = SharedString::from(text);
+-            let mut layout = self
+-                .platform_text_system
+-                .layout_line(&text, font_size, runs);
++            let mut layout =
++                shape_left_to_right(&*self.platform_text_system, &text, font_size, runs);
+ 
+             if let Some(force_width) = force_width {
+                 apply_force_width_to_layout(&mut layout, force_width);
+diff --git a/src/text_system/line_wrapper.rs b/src/text_system/line_wrapper.rs
+index 2e7dcc6..4ed0722 100644
+--- a/src/text_system/line_wrapper.rs
++++ b/src/text_system/line_wrapper.rs
+@@ -1,6 +1,7 @@
+-use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WindowTextSystem, WrapBoundary, px};
++use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WindowTextSystem, px};
+ use gpui_util::{ResultExt, collections::FxHashMap};
+ use std::{borrow::Cow, iter, ops::Range, sync::Arc};
++use unicode_bidi::BidiInfo;
+ use unicode_segmentation::UnicodeSegmentation;
+ 
+ /// Determines whether to truncate text from the start or end.
+@@ -533,6 +534,7 @@ impl LineWrapper {
+             .chars()
+             .map(|c| self.width_for_char(c))
+             .sum();
++        let right_to_left_letters = BidiInfo::new(&text, None).has_rtl();
+         let mut paragraph_start = 0;
+         let mut lines_left = clamp.unwrap_or(1);
+         for paragraph in &shaped {
+@@ -544,33 +546,58 @@ impl LineWrapper {
+             }
+ 
+             let layout = &paragraph.unwrapped_layout;
+-            let index = |boundary: &WrapBoundary| {
+-                layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
+-            };
+             // The last line that the cut keeps.
+             let line = lines_left.saturating_sub(1);
+-            let start = line
+-                .checked_sub(1)
+-                .map_or(0, |previous| index(&boundaries[previous]));
+-            let end = boundaries.get(line).map_or(paragraph.text.len(), index);
++            let line_starts = &paragraph.layout.line_starts;
++            let start = line.checked_sub(1).map_or(0, |previous| line_starts[previous]);
++            let end = line_starts.get(line).copied().unwrap_or(paragraph.text.len());
+             // Spaces at the end of a line take no room.
+             let words = paragraph.text[start..end].trim_end();
+-            let words_width =
+-                layout.x_for_index(start + words.len()) - layout.x_for_index(start);
++            let words_width = layout.width_of(start..start + words.len());
+             // A line that did not wrap can be too wide even when no text follows it.
+             if text[paragraph_start + end..].trim().is_empty() && words_width <= width {
+                 break;
+             }
+-            let room = width - affix_width + layout.x_for_index(start);
+-            let kept = words
++            let room = width - affix_width;
++            let mut kept = words
+                 .grapheme_indices(true)
+                 .map(|(index, grapheme)| index + grapheme.len())
+-                .rfind(|&length| layout.x_for_index(start + length) <= room)
++                .rfind(|&length| layout.width_of(start..start + length) <= room)
+                 .unwrap_or(0);
+-            let kept = paragraph_start + start + kept;
+-            let result = SharedString::from(format!("{}{truncation_affix}", &text[..kept]));
+-            let runs = truncate_runs(runs, kept..text.len(), truncation_affix, TruncateFrom::End);
+-            return (result, Cow::Owned(runs));
++            loop {
++                let end = paragraph_start + start + kept;
++                let result = SharedString::from(format!("{}{truncation_affix}", &text[..end]));
++                let cut_runs =
++                    truncate_runs(runs, end..text.len(), truncation_affix, TruncateFrom::End);
++                // An Arabic letter can become wider when the letter after it goes, so the cut
++                // text of a right to left script is measured as it is shaped.
++                let fits = || {
++                    text_system
++                        .shape_text(
++                            result.clone(),
++                            self.font_size,
++                            &cut_runs,
++                            clamp.map(|_| width),
++                            None,
++                        )
++                        .log_err()
++                        .is_none_or(|lines| {
++                            let count: usize = lines
++                                .iter()
++                                .map(|line| line.wrap_boundaries().len() + 1)
++                                .sum();
++                            count <= clamp.unwrap_or(1)
++                                && lines.iter().all(|line| line.width() <= width)
++                        })
++                };
++                if kept == 0 || !right_to_left_letters || fits() {
++                    return (result, Cow::Owned(cut_runs));
++                }
++                kept = words[..kept]
++                    .grapheme_indices(true)
++                    .next_back()
++                    .map_or(0, |(index, _)| index);
++            }
+         }
+         (text, Cow::Borrowed(runs))
+     }
