@@ -97,14 +97,13 @@ fn stored(settings: &Settings) -> bae_gpui_bae_kit::appearance_preferences::Gpui
 #[gpui::test]
 async fn choosing_dark_shows_the_new_theme(_cx: &mut TestAppContext) {
     let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
-    settings.window.click("settings-theme");
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut("down down");
-    settings.app.settle().expect("the menu marks Dark");
+    assert_eq!(settings.chosen("Theme"), "System");
+    // Two lines down is Dark.
+    settings.mark_choice("settings-theme", "down down");
 
     let budget = WorkBudget::discrete("choosing_dark_shows_the_new_theme");
     settings.interaction(budget, |window| window.shortcut("enter"));
-    assert!(settings.texts().contains(&"Dark".to_string()));
+    assert_eq!(settings.chosen("Theme"), "Dark");
     assert_eq!(stored(&settings).mode, GpuiAppearanceMode::Dark);
     settings.finish();
 }
@@ -112,19 +111,17 @@ async fn choosing_dark_shows_the_new_theme(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn choosing_slate_shows_the_new_tone(_cx: &mut TestAppContext) {
     let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
-    settings.window.click("settings-tone");
-    settings.app.settle().expect("the menu opens");
+    assert_eq!(settings.chosen("Tone"), "Plum");
     let standard = SurfaceTone::CHOICES.iter().position(|tone| *tone == SurfaceTone::STANDARD);
     let slate = SurfaceTone::CHOICES.iter().position(|tone| *tone == SurfaceTone::Slate);
     let (standard, slate) = (standard.unwrap(), slate.unwrap());
     let key = if slate > standard { "down " } else { "up " };
 
-    settings.window.shortcut(key.repeat(slate.abs_diff(standard)).trim_end());
-    settings.app.settle().expect("the menu marks Slate");
+    settings.mark_choice("settings-tone", key.repeat(slate.abs_diff(standard)).trim_end());
 
     let budget = WorkBudget::discrete("choosing_slate_shows_the_new_tone");
     settings.interaction(budget, |window| window.shortcut("enter"));
-    assert!(settings.texts().contains(&"Slate".to_string()));
+    assert_eq!(settings.chosen("Tone"), "Slate");
     assert_eq!(stored(&settings).tone, SurfaceTone::Slate);
     settings.finish();
 }
@@ -133,16 +130,21 @@ async fn choosing_slate_shows_the_new_tone(_cx: &mut TestAppContext) {
 async fn clicking_mint_selects_its_swatch(_cx: &mut TestAppContext) {
     let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
 
+    assert_eq!(settings.node("RadioButton", "Pink")["aria"]["toggled"], "True");
+
     let budget = WorkBudget::discrete("clicking_mint_selects_its_swatch");
     settings.interaction(budget, |window| window.click("mint"));
     assert_eq!(stored(&settings).accent, AccentChoice::Mint);
     assert_eq!(settings.node("RadioButton", "Mint")["aria"]["toggled"], "True");
+    assert_eq!(settings.node("RadioButton", "Pink")["aria"]["toggled"], "False");
     settings.finish();
 }
 
 #[gpui::test]
 async fn clicking_more_shows_the_saved_detail(_cx: &mut TestAppContext) {
     let mut settings = Settings::open(FakeLibrary::new("library-1")).await;
+
+    assert_eq!(settings.node("RadioButton", "Less")["aria"]["toggled"], "True");
 
     let budget = WorkBudget::discrete("clicking_more_shows_the_saved_detail")
         .allow_draws(3, "The click's press and release, then core's answer");
@@ -160,13 +162,20 @@ async fn refused_detail_restores_the_stored_choice(_cx: &mut TestAppContext) {
         detail: "Test write refusal".into(),
     });
     let mut settings = Settings::open(library).await;
-    settings.read_aloud();
+    assert_eq!(settings.node("RadioButton", "Less")["aria"]["toggled"], "True");
     settings.app.host.line.hold("set_album_head_detail");
-    settings.window.click("settings-detail-more");
-    assert_eq!(settings.node_now("RadioButton", "More")["aria"]["toggled"], "True");
 
-    settings.app.host.line.release("set_album_head_detail");
-    settings.app.settle().expect("the refused write returns");
+    let budget = WorkBudget::discrete("refused_detail_restores_the_stored_choice")
+        .allow_draws(4, "the press, the release, the alert and its button taking the keys");
+    let Settings { app, window } = &mut settings;
+    app.counted(budget, |app| {
+        window.click("settings-detail-more");
+        app.cx.run_until_parked();
+        let more = window.accessible_node("RadioButton", "More");
+        assert_eq!(more["aria"]["toggled"], "True");
+        app.host.line.release("set_album_head_detail");
+    });
+
     assert_eq!(settings.node("RadioButton", "Less")["aria"]["toggled"], "True");
     let alert = settings.window.alert_message().expect("the refusal opens an alert");
     assert!(!alert.is_empty());

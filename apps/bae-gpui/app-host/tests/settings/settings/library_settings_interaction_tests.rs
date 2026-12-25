@@ -94,6 +94,8 @@ fn asked(settings: &Settings, name: &str) -> usize {
 #[gpui::test]
 async fn set_up_cloud_home_opens_the_sheet(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library()).await;
+    let texts = settings.texts();
+    assert!(texts.contains(&"Not synced".to_string()), "{texts:?}");
 
     let budget = budgets::person_press("set_up_cloud_home_opens_the_sheet");
     settings.interaction(budget, |window| window.click("library-set-up-cloud-home"));
@@ -105,6 +107,9 @@ async fn set_up_cloud_home_opens_the_sheet(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn rename_opens_the_sheet_on_the_name(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library()).await;
+    let name = settings.app.host.libraries[0].library.name.clone().expect("the library is named");
+    let texts = settings.texts();
+    assert!(texts.contains(&name), "{texts:?}");
 
     let budget = WorkBudget::discrete("rename_opens_the_sheet_on_the_name")
         .allow_draws(4, "the press, the release, the sheet and its field taking the keys");
@@ -112,7 +117,9 @@ async fn rename_opens_the_sheet_on_the_name(_cx: &mut TestAppContext) {
 
     assert_eq!(asked(&settings, "library_name"), 1);
     assert_eq!(settings.node("Dialog", "Rename library")["aria"]["label"], "Rename library");
-    let name = settings.app.host.libraries[0].library.name.clone().expect("the library is named");
+    let texts = settings.texts();
+    let note = "Everyone in the library sees this name.";
+    assert!(texts.contains(&note.to_string()), "{texts:?}");
     assert_eq!(settings.node("TextInput", "New name")["aria"]["value"], name.as_str());
     settings.finish();
 }
@@ -272,20 +279,18 @@ async fn a_failed_people_read_shows_no_admin_changes(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn albums_pop_up_asks_for_hearts(_cx: &mut TestAppContext) {
-    pop_up_asks_for_hearts("settings-ratings-albums", "Albums Heart").await;
+    pop_up_asks_for_hearts("Albums", "settings-ratings-albums", "Albums Heart").await;
 }
 
 #[gpui::test]
 async fn tracks_pop_up_asks_for_hearts(_cx: &mut TestAppContext) {
-    pop_up_asks_for_hearts("settings-ratings-tracks", "Tracks Heart").await;
+    pop_up_asks_for_hearts("Tracks", "settings-ratings-tracks", "Tracks Heart").await;
 }
 
-async fn pop_up_asks_for_hearts(pop_up: &'static str, write: &str) {
+async fn pop_up_asks_for_hearts(label: &str, pop_up: &'static str, write: &str) {
     let mut settings = open_pane(library()).await;
-    settings.window.click(pop_up);
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut("down");
-    settings.app.settle().expect("the menu marks Heart");
+    assert_eq!(settings.chosen(label), "Stars");
+    settings.mark_choice(pop_up, "down");
     let reads = asked(&settings, "subscribe_rating_systems");
 
     let budget = WorkBudget::discrete("pop_up_asks_for_hearts")
@@ -294,7 +299,7 @@ async fn pop_up_asks_for_hearts(pop_up: &'static str, write: &str) {
 
     assert_eq!(settings.writes("set_rating_system"), [write]);
     assert_eq!(asked(&settings, "subscribe_rating_systems"), reads);
-    assert!(settings.texts().contains(&"Heart".to_string()));
+    assert_eq!(settings.chosen(label), "Heart");
     settings.finish();
 }
 

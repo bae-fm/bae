@@ -92,7 +92,7 @@ async fn delete_asks_first(_cx: &mut TestAppContext) {
     let budget = WorkBudget::discrete("delete_asks_first");
     let calls = settings.calls_of(budget, |window| window.click("settings-delete-old-library"));
     assert_eq!(calls, []);
-    settings.read_aloud();
+    settings.node("AlertDialog", "Delete the old library?");
     assert_eq!(
         settings.window.alert_message().as_deref(),
         Some(

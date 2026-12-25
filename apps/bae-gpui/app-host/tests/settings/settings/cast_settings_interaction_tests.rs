@@ -13,6 +13,13 @@ async fn with_receiver(playing: bool) -> Settings {
     open_pane(library).await
 }
 
+/// Opens the receiver's ⋯ menu.
+fn open_receiver_menu(settings: &mut Settings) {
+    let budget = WorkBudget::discrete("Open the receiver's menu");
+    settings.interaction(budget, |window| window.click("more-receiver"));
+    settings.read_aloud();
+}
+
 #[gpui::test]
 async fn playing_on_a_receiver_updates_its_row(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(false).await;
@@ -44,17 +51,16 @@ async fn playing_on_a_receiver_updates_its_row(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn disconnecting_shows_the_receiver_kind(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(true).await;
-    settings.window.click("more-receiver");
-    settings.app.settle().expect("the menu opens");
-    settings.read_aloud();
+    open_receiver_menu(&mut settings);
 
     let budget = WorkBudget::discrete("disconnecting_shows_the_receiver_kind");
     settings
         .interaction(budget, |window| window.screen_reader_click("MenuItemRadio", "Disconnect"));
 
     assert_eq!(settings.writes("stop_casting"), [""]);
-    settings.app.host.libraries[0].set_receivers(vec![receiver(false)]);
-    settings.app.settle().expect("core lists playback here");
+    let host = settings.app.host.clone();
+    let budget = WorkBudget::discrete("disconnecting_shows_the_receiver_kind: the receiver list");
+    settings.interaction(budget, |_| host.libraries[0].set_receivers(vec![receiver(false)]));
     let texts = settings.texts();
     assert!(texts.contains(&"Chromecast".to_string()), "{texts:?}");
     assert!(!texts.contains(&"Playing".to_string()), "{texts:?}");
@@ -64,9 +70,12 @@ async fn disconnecting_shows_the_receiver_kind(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn opening_details_shows_the_receiver_popover(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(false).await;
-    settings.window.click("more-receiver");
-    settings.app.settle().expect("the menu opens");
-    settings.read_aloud();
+    // The receiver's row names its kind before the popover does.
+    let kinds = |settings: &mut Settings| {
+        settings.texts().iter().filter(|text| *text == "Chromecast").count()
+    };
+    let kinds_in_row = kinds(&mut settings);
+    open_receiver_menu(&mut settings);
 
     let budget = WorkBudget::discrete("opening_details_shows_the_receiver_popover")
         .allow_draws(3, "the choice, the popover and its view taking the keys");
@@ -76,6 +85,8 @@ async fn opening_details_shows_the_receiver_popover(_cx: &mut TestAppContext) {
     for shown in ["Test Room", "Chromecast", "Test Model", "192.0.2.27"] {
         assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
     }
+    settings.node("Group", "Test Room");
+    assert_eq!(kinds(&mut settings), kinds_in_row + 1);
     settings.finish();
 }
 
@@ -97,6 +108,8 @@ async fn turning_off_while_playing_shows_the_receiver_name(_cx: &mut TestAppCont
 #[gpui::test]
 async fn confirming_turn_off_hides_the_receiver_settings(_cx: &mut TestAppContext) {
     let mut settings = with_receiver(true).await;
+    let texts = settings.texts();
+    assert!(texts.contains(&"Test Room".to_string()), "{texts:?}");
     settings.window.click("settings-play-on-other-devices");
     settings.app.settle().expect("the question opens");
     settings.read_aloud();

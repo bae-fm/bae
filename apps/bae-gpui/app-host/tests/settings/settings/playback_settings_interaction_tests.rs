@@ -90,11 +90,8 @@ async fn enabling_pauses_enables_the_countdown(_cx: &mut TestAppContext) {
 async fn changing_countdown_shows_the_new_delay(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library(|config| config.pause_between_sides = true)).await;
     assert!(settings.texts().contains(&"Never".to_string()));
-    settings.window.click("settings-resume-automatically");
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut("down");
-    settings.window.shortcut("down");
-    settings.app.settle().expect("the menu marks 15 seconds");
+    // Two lines down is 15 seconds.
+    settings.mark_choice("settings-resume-automatically", "down down");
 
     let budget = write_budget("changing_countdown_shows_the_new_delay");
     settings.interaction(budget, |window| window.shortcut("enter"));
@@ -217,6 +214,8 @@ async fn choosing_per_track_selects_it(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library(|_| ())).await;
     let label = "Per track bae evens out the volume across tracks for shuffle and playlists.";
 
+    assert_eq!(settings.node("RadioButton", label)["aria"]["toggled"], "False");
+
     let budget = write_budget("choosing_per_track_selects_it");
     settings.interaction(budget, |window| window.click("settings-loudness-track"));
 
@@ -278,16 +277,15 @@ async fn turning_off_play_on_hides_the_format(_cx: &mut TestAppContext) {
     assert_eq!(settings.writes("set_cast_enabled"), ["false"]);
     let texts = settings.texts();
     assert!(!texts.contains(&"Convert to".to_string()), "{texts:?}");
+    assert!(!settings.switched_on("Play on other devices"));
     settings.finish();
 }
 
 #[gpui::test]
 async fn choosing_wav_shows_the_new_format(_cx: &mut TestAppContext) {
     let mut settings = open_pane(library(|config| config.cast_enabled = true)).await;
-    settings.window.click("settings-convert-to");
-    settings.app.settle().expect("the menu opens");
-    settings.window.shortcut("down");
-    settings.app.settle().expect("the menu marks WAV");
+    // One line down is WAV.
+    settings.mark_choice("settings-convert-to", "down");
 
     let budget = write_budget("choosing_wav_shows_the_new_format");
     settings.interaction(budget, |window| window.shortcut("enter"));

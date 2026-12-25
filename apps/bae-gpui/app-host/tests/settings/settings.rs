@@ -114,10 +114,13 @@ impl Settings {
 
     /// Opens the pop-up `id` and moves its menu's mark by `keys`.
     fn mark_choice(&mut self, id: &'static str, keys: &str) {
-        self.window.click(id);
-        self.app.settle().expect("the menu opens");
-        self.window.shortcut(keys);
-        self.app.settle().expect("the menu marks the choice");
+        let budget = WorkBudget::discrete("Open a pop-up menu")
+            .allow_draws(3, "the press, the release and the menu taking the keys");
+        self.interaction(budget, |window| window.click(id));
+        for key in keys.split(' ') {
+            let budget = WorkBudget::discrete("Move a pop-up menu's mark");
+            self.interaction(budget, |window| window.shortcut(key));
+        }
     }
 
     /// The names of the writes the fake core has taken, in order.
