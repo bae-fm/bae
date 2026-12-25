@@ -33,6 +33,14 @@ fn resort_budget() -> WorkBudget {
     )
 }
 
+fn resort_with_a_detail_budget() -> WorkBudget {
+    resort_budget().allow_draws(
+        8,
+        "a resort's seven draws, and the list's rows again for the open album's card, which the \
+         new view is sent when it opens",
+    )
+}
+
 /// The work limit of turning grouping on or off with a card down the list on
 /// top.
 fn regrouping_down_the_list() -> WorkBudget {
@@ -206,17 +214,21 @@ async fn sorts_in_the_middle_with_a_detail_open(size: (f32, f32)) {
     let row = fixture.rows().swap_remove(0);
     let (top, next) = (row[0], row[1]);
     fixture.click(top);
-    let budget = resort_budget().allow_draws(
-        8,
-        "a resort's seven draws, and the list's rows again for the open album's card, which the \
-         new view is sent when it opens",
-    );
-    let (before, frames) = change_list(&mut fixture, budget, |fixture| {
+    let (before, frames) = change_list(&mut fixture, resort_with_a_detail_budget(), |fixture| {
         fixture.ask_to_sort(BridgeSortDirection::Ascending);
     });
     holds(frame_checks::held_card_stays(&frames, top, &before, &before));
     holds(frame_checks::detail_stays(&frames, &before, &before));
     assert!(leads(&mut fixture, next, top));
+    // A click on a card two rows below the one on top has the grid keep that card instead.
+    fixture.reduce_motion();
+    fixture.click(top);
+    let lower = fixture.rows()[2][0];
+    fixture.click(lower);
+    let (before, frames) = change_list(&mut fixture, resort_with_a_detail_budget(), |fixture| {
+        fixture.ask_to_sort(BridgeSortDirection::Descending);
+    });
+    holds(frame_checks::held_card_stays(&frames, lower, &before, &before));
     fixture.finish();
 }
 
@@ -247,6 +259,32 @@ async fn albums_arriving_at_the_top_show_first(_cx: &mut TestAppContext) {
     assert_eq!(fixture.top_of("album-card-album-31-"), top);
     assert!(fixture.top_of("album-card-album-1-") > top);
     assert_eq!(fixture.open_album().as_deref(), Some("album-1"));
+    fixture.finish();
+}
+
+/// A new artist's group arrives above the card clicked in the second group while the grid is at
+/// its top: the grid stays there, and follows no card.
+#[gpui::test]
+async fn the_top_follows_no_card_past_a_new_group(_cx: &mut TestAppContext) {
+    const FIRST: &str = "album-card-album-1-artist-1";
+    const CLICKED: &str = "album-card-album-2-artist-2";
+    let mut fixture = GridFixture::open(Albums::grouped(&[1, 30])).await;
+    // Tall enough to show the clicked card under the new group.
+    fixture.resize_height(1150.);
+    fixture.group_by_artist();
+    let top = fixture.top_of(FIRST);
+    fixture.click(CLICKED);
+    let clicked = fixture.top_of(CLICKED);
+    let mut added = Albums::grouped(&[1, 30]);
+    let arrived: Vec<_> = (32..=34).map(|number| album(number, "artist-3")).collect();
+    added.flat.splice(1..1, arrived.clone());
+    added.groups.insert(1, ("artist-3".into(), arrived));
+
+    fixture.change(added);
+
+    assert_eq!(fixture.scroll_place().0, 0.);
+    assert_eq!(fixture.top_of(FIRST), top);
+    assert!(fixture.top_of(CLICKED) > clicked);
     fixture.finish();
 }
 

@@ -33,7 +33,7 @@ async fn the_close_button_closes_on_the_spring(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_screen_reader_skips_a_closing_detail(_cx: &mut TestAppContext) {
+async fn a_closing_details_buttons_are_turned_off(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(6)).await;
     fixture.click("album-card-album-1-");
     assert!(!fixture.screen_reader_skips("test-detail-close"));

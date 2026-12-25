@@ -1,9 +1,12 @@
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeErrorCategory};
 use bae_gpui_fake_core::FakeAnswers;
 use bae_gpui_services::app_error_alert::AppAlert;
 
 use super::*;
-use crate::track_actions::{credits, playlists};
+use crate::{
+    test_strings::english,
+    track_actions::{credits, playlists},
+};
 
 #[gpui::test]
 async fn credits_shows_the_tracks_credits(_cx: &mut TestAppContext) {
@@ -43,13 +46,15 @@ async fn save_as_opens_the_save_panel(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn add_to_playlist_details_shows_why_the_read_failed(_cx: &mut TestAppContext) {
+async fn playlist_read_details_shows_the_cause(_cx: &mut TestAppContext) {
+    let failure = BridgeError::Diagnostic {
+        category: BridgeErrorCategory::DatabaseBusy,
+        detail: "Test read failure".into(),
+    };
+    let cause = failure.display_error(&english()).expect("a failed read has a line").line;
     let mut stage = Stage::open(one_side(4, BridgeTrackRating::Hidden), |library| {
         playlists(library);
-        library.playlists.add_targets_failure = Some(BridgeError::Diagnostic {
-            category: BridgeErrorCategory::DatabaseBusy,
-            detail: "Test read failure".into(),
-        });
+        library.playlists.add_targets_failure = Some(failure);
     })
     .await;
     stage.open_menu(2);
@@ -57,14 +62,15 @@ async fn add_to_playlist_details_shows_why_the_read_failed(_cx: &mut TestAppCont
     // takes no choice and then Details….
     stage.window.press_in_menu("down down down down right", 0);
     let id = stage.window.window.window_id();
-    let (title, detail) = stage.window.app.cx.read(|cx| {
+    let (title, line, detail) = stage.window.app.cx.read(|cx| {
         let alert = stage.alert.read(cx).shown(id).expect("Details… shows an alert");
         let AppAlert::Error { error, title, .. } = &alert.alert else {
             panic!("the alert asks a question")
         };
-        (title.clone(), error.detail.clone())
+        (title.clone(), error.line.clone(), error.detail.clone())
     });
     assert_eq!(title.as_deref(), Some("Could not read your library"));
+    assert_eq!(line, cause);
     assert_eq!(detail.as_deref(), Some("Test read failure"));
     stage.finish();
 }

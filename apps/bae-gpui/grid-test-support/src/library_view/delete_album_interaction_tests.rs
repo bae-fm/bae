@@ -65,9 +65,7 @@ fn assert_page_whole_or_closed(stage: &mut LibraryStage) {
 }
 
 #[gpui::test]
-async fn deleting_the_open_album_from_its_card_keeps_its_page_until_it_closes(
-    cx: &mut TestAppContext,
-) {
+async fn deleting_the_open_album_keeps_its_page(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     stage.click_opening("album-card-album-38-");
     stage.answer_album_page(38);
@@ -92,7 +90,7 @@ async fn deleting_the_open_album_from_its_card_keeps_its_page_until_it_closes(
 }
 
 #[gpui::test]
-async fn an_open_album_deleted_elsewhere_keeps_its_page_until_it_closes(cx: &mut TestAppContext) {
+async fn the_open_albums_detail_keeps_its_page(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture::default(), cx).await;
     stage.click_opening("album-card-album-38-");
     stage.answer_album_page(38);
@@ -110,8 +108,38 @@ async fn an_open_album_deleted_elsewhere_keeps_its_page_until_it_closes(cx: &mut
     stage.close();
 }
 
+/// Open the only album of a grid grouped by artist and have it leave. The list's count and its
+/// artists' groups answer apart, `first` ahead of the other.
+async fn the_last_album_of_a_grouped_grid_leaves(cx: &mut TestAppContext, first: &str) {
+    let mut stage = LibraryStage::open(Fixture { albums: 1, ..Fixture::default() }, cx).await;
+    stage.group_albums(vec![1], &[("Singer", 1)]);
+    stage.click_named("Group by artist");
+    stage.click_opening("album-card-album-1-Singer");
+    stage.answer_album_page(1);
+
+    stage.group_albums_answering_first(Vec::new(), &[], first);
+
+    assert!(stage.paints("No albums"), "{:?}", stage.words());
+    assert_eq!(stage.open_album(), None);
+    stage.close();
+}
+
 #[gpui::test]
-async fn a_failed_delete_keeps_the_album_open(cx: &mut TestAppContext) {
+async fn the_last_album_of_a_grouped_grid_leaves_as_the_sections_answer_first(
+    cx: &mut TestAppContext,
+) {
+    the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_album_sections").await;
+}
+
+#[gpui::test]
+async fn the_last_album_of_a_grouped_grid_leaves_as_the_count_answers_first(
+    cx: &mut TestAppContext,
+) {
+    the_last_album_of_a_grouped_grid_leaves(cx, "subscribe_list_count").await;
+}
+
+#[gpui::test]
+async fn failed_delete_says_delete_failed(cx: &mut TestAppContext) {
     let fixture = Fixture { delete_fails: true, ..Fixture::default() };
     let mut stage = LibraryStage::open(fixture, cx).await;
     stage.click_opening("album-card-album-38-");

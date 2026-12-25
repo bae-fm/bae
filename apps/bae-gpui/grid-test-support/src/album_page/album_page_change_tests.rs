@@ -128,12 +128,12 @@ async fn refuse_after_close(line: &'static str, call: &str, argument: &str) {
 }
 
 #[gpui::test]
-async fn failing_a_release_delete_after_the_page_closed(_cx: &mut TestAppContext) {
+async fn failing_a_delete_after_the_page_closed_for_a_release(_cx: &mut TestAppContext) {
     refuse_after_close("menu-line-9", "delete_release", "release-4").await;
 }
 
 #[gpui::test]
-async fn failing_an_album_delete_after_the_page_closed(_cx: &mut TestAppContext) {
+async fn failing_a_delete_after_the_page_closed_for_the_album(_cx: &mut TestAppContext) {
     refuse_after_close("menu-line-10", "delete_album", "album-4").await;
 }
 

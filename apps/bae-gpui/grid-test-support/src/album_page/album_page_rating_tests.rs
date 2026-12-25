@@ -122,7 +122,7 @@ async fn hearting_the_album_draws_a_heart_once(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn unhearting_the_album_draws_no_heart_once(_cx: &mut TestAppContext) {
+async fn unhearting_the_album_takes_the_heart_off_once(_cx: &mut TestAppContext) {
     choose_heart(false).await;
 }
 

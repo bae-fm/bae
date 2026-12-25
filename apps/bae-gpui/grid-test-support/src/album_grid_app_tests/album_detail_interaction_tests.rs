@@ -169,7 +169,9 @@ fn with_an_album_added(count: usize) -> Albums {
 /// detail under that card as the list and core's place of the card answer the
 /// write, in either order.
 #[gpui::test]
-async fn a_detail_stays_under_its_card_as_an_album_comes_before(_cx: &mut TestAppContext) {
+async fn an_album_added_before_the_last_card_of_a_row_as_the_rows_answer_first(
+    _cx: &mut TestAppContext,
+) {
     const CARD: &str = "album-card-album-3-";
     let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
     fixture.change_by_steps(with_an_album_added(8), |fixture| assert_detail_under(fixture, CARD));
@@ -177,7 +179,9 @@ async fn a_detail_stays_under_its_card_as_an_album_comes_before(_cx: &mut TestAp
 }
 
 #[gpui::test]
-async fn a_detail_stays_under_its_card_as_the_place_answers_first(_cx: &mut TestAppContext) {
+async fn an_album_added_before_the_last_card_of_a_row_as_the_place_answers_first(
+    _cx: &mut TestAppContext,
+) {
     const CARD: &str = "album-card-album-3-";
     let mut fixture = open_under_the_first_album(Albums::flat(8), CARD).await;
     fixture.change_place_first(with_an_album_added(8), |fixture| {
@@ -342,9 +346,7 @@ async fn the_open_album_moves_to_another_artists_group_as_the_place_answers_firs
 /// While the card of an album that moves far down the list is in view, its
 /// detail stays under it, and once the card has left, no detail shows.
 #[gpui::test]
-async fn a_detail_stays_under_its_card_as_the_album_leaves_the_loaded_rows(
-    _cx: &mut TestAppContext,
-) {
+async fn the_open_album_leaves_the_loaded_rows(_cx: &mut TestAppContext) {
     const CARD: &str = "album-card-album-3-";
     let mut fixture = open_under_the_first_album(Albums::flat(60), CARD).await;
     let mut moved = Albums::flat(60);
@@ -358,6 +360,7 @@ async fn a_detail_stays_under_its_card_as_the_album_leaves_the_loaded_rows(
         }
     });
     assert_eq!(fixture.bounds(CARD), None);
+    assert_eq!(fixture.open_album(), Some("album-3".into()));
     fixture.finish();
 }
 

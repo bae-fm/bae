@@ -32,7 +32,7 @@ async fn comes_back(size: (f32, f32)) {
     fixture.finish();
 }
 
-mod the_library_comes_back_with_its_detail_open_and_nothing_moving {
+mod library_comes_back_with_its_detail_open_and_nothing_moving {
     use super::*;
 
     in_both_windows! {

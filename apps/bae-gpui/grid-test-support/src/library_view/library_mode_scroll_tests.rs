@@ -108,13 +108,13 @@ async fn expanded_after_the_artists(
 }
 
 #[gpui::test]
-async fn heading_expands_over_an_empty_composers_view(cx: &mut TestAppContext) {
+async fn heading_expands_over_a_view_with_no_list_empty(cx: &mut TestAppContext) {
     let fixture = Fixture { composers: Vec::new(), ..Fixture::default() };
     expanded_after_the_artists(fixture, false, "No composer credits in your library", cx).await;
 }
 
 #[gpui::test]
-async fn heading_expands_over_an_unreadable_composers_view(cx: &mut TestAppContext) {
+async fn heading_expands_over_a_view_with_no_list_unreadable(cx: &mut TestAppContext) {
     expanded_after_the_artists(Fixture::default(), true, "Could not read your library", cx).await;
 }
 
@@ -134,7 +134,7 @@ fn expanded_over_albums(mut stage: LibraryStage, expanded: gpui::Pixels, words: 
 }
 
 #[gpui::test]
-async fn heading_expands_over_empty_albums(cx: &mut TestAppContext) {
+async fn heading_expands_over_albums_with_no_grid_empty(cx: &mut TestAppContext) {
     let fixture = Fixture { albums: 0, ..Fixture::default() };
     let mut stage = LibraryStage::open(fixture, cx).await;
     let expanded = stage.heading();
@@ -142,7 +142,7 @@ async fn heading_expands_over_empty_albums(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn heading_expands_over_unreadable_albums(cx: &mut TestAppContext) {
+async fn heading_expands_over_albums_with_no_grid_unreadable(cx: &mut TestAppContext) {
     let fixture = Fixture { lists_fail: true, ..Fixture::default() };
     let mut stage = LibraryStage::open(fixture, cx).await;
     let expanded = stage.heading();
@@ -184,13 +184,15 @@ async fn scroll_gives_the_heading_no_input(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// Once the albums have taken the heading through its collapse, it stays where it is while they
-/// scroll on.
+/// The albums take the heading through its collapse, and once they have, it stays where it is
+/// while they scroll on.
 #[gpui::test]
 async fn a_collapsed_heading_stays_where_it_is(cx: &mut TestAppContext) {
     let mut stage = LibraryStage::open(Fixture { albums: 80, ..Fixture::default() }, cx).await;
+    let expanded = stage.heading();
     scroll_down(&mut stage);
     let collapsed = stage.heading();
+    assert!(collapsed < expanded - px(5.), "the heading went from {expanded:?} to {collapsed:?}");
 
     stage.within(scroll_under_collapsed_heading(), |stage| stage.wheel(-1.));
 

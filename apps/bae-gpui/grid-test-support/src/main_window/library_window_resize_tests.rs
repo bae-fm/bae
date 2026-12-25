@@ -31,6 +31,12 @@ async fn resize_renders_each_part_once_a_draw(_cx: &mut TestAppContext) {
         fixture.answer_before_any_frame();
     });
     assert_ne!(fixture.rows()[0].len(), columns, "the drag crosses a column count");
+    fixture.within(drag_budget("Drag the main window's bottom edge", 10), |fixture| {
+        for index in 1..=10u16 {
+            fixture.resize_height_to_first_draw(WIDE.1 - 10. * f32::from(index));
+        }
+        fixture.answer_before_any_frame();
+    });
     fixture.finish();
 }
 

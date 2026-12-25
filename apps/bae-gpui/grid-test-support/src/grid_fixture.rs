@@ -557,6 +557,13 @@ impl GridFixture {
         self.app.cx.run_until_parked();
     }
 
+    /// [`Self::resize_to_first_draw`], of the window's height, keeping its width.
+    pub(crate) fn resize_height_to_first_draw(&mut self, height: f32) {
+        let width = self.window.visual.update(|window, _| window.viewport_size().width);
+        self.window.resize(size(width, px(height)));
+        self.app.cx.run_until_parked();
+    }
+
     /// Hand the grid the answers it waits for, and draw each, before any frame
     /// of a motion.
     pub(crate) fn answer_before_any_frame(&mut self) {

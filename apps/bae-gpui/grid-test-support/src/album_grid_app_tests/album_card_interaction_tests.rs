@@ -1,10 +1,14 @@
 use bae_gpui_album_grid::AlbumCardCommand;
+use bae_gpui_bae_kit::frame_checks;
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, size, Modifiers, TestAppContext};
 
-use crate::grid_fixture::{
-    album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
+use crate::{
+    grid_fixture::{
+        album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
+    },
+    grid_motion_frame::holds,
 };
 
 const ALBUM_1: &str = "album-card-album-1-";
@@ -149,17 +153,33 @@ async fn regrouping_with_an_album_open_scrolls_once(_cx: &mut TestAppContext) {
 /// A drag of the scroll bar's thumb moves further than the view in one step,
 /// to rows the grid has not drawn yet.
 #[gpui::test]
-async fn grouping_after_a_jump_keeps_the_card_on_top(_cx: &mut TestAppContext) {
+async fn group_by_artist_after_a_jump_keeps_the_top_album(_cx: &mut TestAppContext) {
+    const FLAT: &str = "album-card-album-7-";
+    const GROUPED: &str = "album-card-album-7-artist-1";
     let mut fixture = GridFixture::open(grouped_the_other_way_round()).await;
     fixture.scroll(10_000.);
-    let top = fixture.bounds("album-card-album-7-").expect("album 7 is in view").origin.y;
+    fixture.allow_motion();
+    let top = fixture.top_of(FLAT);
+    let before = fixture.shown();
     let regroup = grouping_budget().allow_draws(
         7,
         "grouping's six draws and the list's rows at the positions the card on top moves to",
     );
-    fixture.within(regroup, |fixture| fixture.group_by_artist());
-    let after = fixture.bounds("album-card-album-7-artist-1").expect("album 7 is in view");
-    assert_eq!(after.origin.y, top);
+    let mut frames = Vec::new();
+    fixture.within(regroup, |fixture| {
+        fixture.ask_to_group(true);
+        frames = fixture.answer_reading_each(GridFixture::shown);
+        fixture.settle();
+        frames.extend(fixture.motion());
+    });
+    assert_eq!(fixture.top_of(GROUPED), top);
+    // Grouping changes the card's name, which the check finds it by.
+    for frame in &mut frames {
+        if let Some(card) = frame.cards.remove(GROUPED) {
+            frame.cards.insert(FLAT.into(), card);
+        }
+    }
+    holds(frame_checks::held_card_stays(&frames, FLAT, &before, &before));
     fixture.finish();
 }
 

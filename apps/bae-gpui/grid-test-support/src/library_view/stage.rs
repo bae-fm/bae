@@ -475,10 +475,28 @@ impl LibraryStage {
     /// While the grid is grouped, list its albums under `groups`, each an artist and how many
     /// albums they have, in the order the albums are sorted.
     pub(super) fn group_albums(&mut self, numbers: Vec<usize>, groups: &[(&str, u64)]) {
+        self.list_groups(numbers, groups);
+        self.settle();
+    }
+
+    /// [`Self::group_albums`], handing the window `first`'s new answer before the others.
+    pub(super) fn group_albums_answering_first(
+        &mut self,
+        numbers: Vec<usize>,
+        groups: &[(&str, u64)],
+        first: &str,
+    ) {
+        self.list_groups(numbers, groups);
+        self.window.visual.run_until_parked();
+        assert!(self.browse.line.hand_on(first), "{first} has a new answer");
+        self.window.visual.run_until_parked();
+        self.settle();
+    }
+
+    fn list_groups(&mut self, numbers: Vec<usize>, groups: &[(&str, u64)]) {
         let sections = artist_sections(groups.iter().copied());
         let rows = rows(numbers, self.artists.clone(), self.composers.clone());
         self.browse.listing.change(rows, sections);
-        self.settle();
     }
 
     /// Make each read of a list fail, or answer again.
