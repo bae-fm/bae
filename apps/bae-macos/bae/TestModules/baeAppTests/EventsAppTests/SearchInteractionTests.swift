@@ -566,8 +566,7 @@ extension SearchInteractionTests {
             run.window.contentView?
                 .firstDescendant(ofType: SearchDismissMonitor.MonitorView.self)
         )
-        let onScrollAway = try #require(monitor.onScrollAway)
-        onScrollAway()
+        monitor.dismissal.onScrollAway()
     }
 
     fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool

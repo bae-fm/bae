@@ -1,13 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Dismisses the search dropdown on any interaction outside it — without
+/// Dismisses the search dropdown on any interaction outside it, without
 /// swallowing that interaction. A local event monitor watches mouse-downs and
 /// scrolls in the hosting window: events inside the card or the search field
 /// pass untouched; events outside trigger the dismiss callback and are still
-/// returned to AppKit, so the click also lands on whatever was clicked. This
-/// replaces a transparent full-window scrim, whose swallowed first click made
-/// everything under the dropdown feel dead.
+/// returned to AppKit, so the click also lands on whatever was clicked.
 ///
 /// Mount it as a background of the card: the view fills the card, so an event
 /// inside the view's bounds is inside the card, at the card's size as it is
@@ -22,26 +20,28 @@ struct SearchDismissMonitor: NSViewRepresentable {
     let onScrollAway: () -> Void
 
     func makeNSView(context _: Context) -> MonitorView {
-        let view = MonitorView()
-        apply(to: view)
-        return view
+        MonitorView(dismissal: self)
     }
 
     func updateNSView(_ view: MonitorView, context _: Context) {
-        apply(to: view)
-    }
-
-    private func apply(to view: MonitorView) {
-        view.searchField = searchField
-        view.onClickAway = onClickAway
-        view.onScrollAway = onScrollAway
+        view.dismissal = self
     }
 
     final class MonitorView: NSView {
-        var searchField: TrailingRegion?
-        var onClickAway: (() -> Void)?
-        var onScrollAway: (() -> Void)?
+        /// The field's region and what an outside event calls, as the view's
+        /// latest update gave them.
+        var dismissal: SearchDismissMonitor
         private var monitor: Any?
+
+        init(dismissal: SearchDismissMonitor) {
+            self.dismissal = dismissal
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable)
+        required init?(coder _: NSCoder) {
+            fatalError("init(coder:) is not supported")
+        }
 
         // Top-left origin, matching the SwiftUI space the field's region is
         // measured in.
@@ -81,16 +81,16 @@ struct SearchDismissMonitor: NSViewRepresentable {
             }
             let point = convert(event.locationInWindow, from: nil)
             if bounds.contains(point)
-                || searchField?.rect(inWidth: bounds.width).contains(point)
-                    == true
+                || dismissal.searchField.rect(inWidth: bounds.width)
+                    .contains(point)
             {
                 return event
             }
             if event.type == .scrollWheel {
-                onScrollAway?()
+                dismissal.onScrollAway()
             }
             else {
-                onClickAway?()
+                dismissal.onClickAway()
             }
             return event
         }
