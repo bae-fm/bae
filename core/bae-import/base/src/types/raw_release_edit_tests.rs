@@ -143,34 +143,14 @@ fn parses_year_and_trims_pressing_fields() {
     assert_eq!(pressing.typed.labels[0].name(), Some("Label"));
 }
 
-/// A label row an editor sends keeps the catalog ids of the stated row of
-/// its name, at its own place or another, and shapes with them; a row
-/// whose name was changed, or typed, carries none.
 #[test]
-fn a_label_row_keeps_its_ids_while_it_keeps_its_name() {
-    let row = |name: &str, catalog_number: &str| RawLabelEdit {
-        name: name.to_string(),
-        catalog_number: catalog_number.to_string(),
-        ..RawLabelEdit::stated(0, String::new(), String::new())
-    };
-    let stated = vec![
-        RawLabelEdit { discogs_label_id: Some("7190".to_string()), ..row("Label Name", "R2 1") },
-        RawLabelEdit { musicbrainz_label_id: Some("mb-harbor".to_string()), ..row("Harbor", "") },
-    ];
-    let sent = vec![row("Harbor", "H 2"), row("Label Name Records", "R2 1"), row("New", "")];
-    let kept = RawLabelEdit::kept_ids(sent, &stated);
-    assert_eq!(
-        kept.iter()
-            .map(|row| (row.musicbrainz_label_id.as_deref(), row.discogs_label_id.as_deref()))
-            .collect::<Vec<_>>(),
-        [(Some("mb-harbor"), None), (None, None), (None, None)]
-    );
+fn a_label_row_shapes_with_its_catalog_ids() {
     let mut form = valid_form();
-    form.pressing.labels = kept;
+    form.pressing.labels[0].musicbrainz_label_id = Some("mb-label".to_string());
     assert_eq!(
         form.shape().expect("shapes").pressing().typed.labels[0],
-        bae_types::pressing::ReleaseLabel::of(Some("Harbor"), Some("H 2"))
-            .with_ids(Some("mb-harbor".to_string()), None)
+        bae_types::pressing::ReleaseLabel::of(Some("Label Name"), Some("CAT-123"))
+            .with_ids(Some("mb-label".to_string()), None)
     );
 }
 
@@ -289,8 +269,8 @@ fn from_user_edit_round_trips_through_shape() {
 }
 
 /// The session's form takes each edit as the import pane's draft does: a
-/// field's text as typed, label rows keeping the ids of the row with their
-/// name, and a track row's title and artists by its id, its audio kept.
+/// field's text as typed, a change of a label row by its id, and a track
+/// row's title and artists by its id, its audio kept.
 #[test]
 fn a_form_takes_each_edit_by_its_field_or_row() {
     let mut form = valid_form();
@@ -304,15 +284,16 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         },
         &mut || "added".to_string(),
     );
+    let label_row = form.pressing.labels[0].id.clone();
     form.set_field(
-        DraftFieldEdit::Labels(vec![
-            RawLabelEdit {
-                name: "Label Name".to_string(),
-                ..RawLabelEdit::stated(0, String::new(), String::new())
+        DraftFieldEdit::LabelChanges(vec![
+            crate::LabelChange::CatalogNumber {
+                id: label_row,
+                catalog_number: "CAT-2".to_string(),
             },
-            RawLabelEdit {
+            crate::LabelChange::Add {
                 name: "Other Label".to_string(),
-                ..RawLabelEdit::stated(0, String::new(), String::new())
+                catalog_number: String::new(),
             },
         ]),
         &mut || "added".to_string(),
@@ -328,9 +309,9 @@ fn a_form_takes_each_edit_by_its_field_or_row() {
         form.pressing
             .labels
             .iter()
-            .map(|label| label.musicbrainz_label_id.as_deref())
+            .map(|label| (&*label.catalog_number, label.musicbrainz_label_id.as_deref()))
             .collect::<Vec<_>>(),
-        [Some("mb-label"), None]
+        [("CAT-2", Some("mb-label")), ("", None)]
     );
     assert_eq!(form.tracks[0].title, "Renamed");
     assert_eq!(artists_before_the_add, valid_form().tracks[0].person_assignments);

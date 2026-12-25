@@ -1,8 +1,8 @@
 //! The rows of the lists of the pressing, its labels and its barcodes, and
-//! what a person does to them.
+//! the changes a person or an automation makes to them.
 //!
 //! Each row has an id that no other row of its list has. A change and a removal
-//! name their row by it, so they reach the row the person acted on whatever
+//! name their row by it, so they reach the row the caller named whatever
 //! other writes did to the list, and change nothing once the list no longer has
 //! that row. A row read from a source takes its id from its place and text, and
 //! a row added later takes a new one from whoever keeps the list.
@@ -31,11 +31,11 @@ impl RawBarcodeEdit {
     }
 }
 
-/// What the person does to the label rows.
+/// One change to the label rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LabelChange {
-    /// Put a blank row after the rows.
-    Add,
+    /// Put a row with this text after the rows, blank when both are empty.
+    Add { name: String, catalog_number: String },
     /// Type a row's label name.
     Name { id: String, name: String },
     /// Type a row's catalog number.
@@ -44,11 +44,11 @@ pub enum LabelChange {
     Remove { id: String },
 }
 
-/// What the person does to the barcode rows.
+/// One change to the barcode rows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BarcodeChange {
-    /// Put a blank row after the rows.
-    Add,
+    /// Put a row with this code after the rows, blank when it is empty.
+    Add { code: String },
     /// Type a row's barcode.
     Code { id: String, code: String },
     /// Take a row out.
@@ -59,22 +59,14 @@ impl LabelChange {
     /// Make this change to `rows`; `new_id` names an added row.
     pub fn apply(self, rows: &mut Vec<RawLabelEdit>, new_id: &mut dyn FnMut() -> String) {
         match self {
-            Self::Add => rows.push(RawLabelEdit::added(new_id())),
+            Self::Add { name, catalog_number } => {
+                let row = RawLabelEdit { catalog_number, ..RawLabelEdit::added(new_id()) };
+                rows.push(named(row, name, rows));
+            }
             Self::Name { id, name } => {
                 if let Some(at) = position(rows, &id, |row| &row.id) {
                     if rows[at].name != name {
-                        // The catalog ids come with the name, from the
-                        // list's row that has it.
-                        let source = rows.iter().find(|row| row.name == name);
-                        let musicbrainz =
-                            source.and_then(|source| source.musicbrainz_label_id.clone());
-                        let discogs = source.and_then(|source| source.discogs_label_id.clone());
-                        rows[at] = RawLabelEdit {
-                            name,
-                            musicbrainz_label_id: musicbrainz,
-                            discogs_label_id: discogs,
-                            ..rows[at].clone()
-                        };
+                        rows[at] = named(rows[at].clone(), name, rows);
                     }
                 }
             }
@@ -96,7 +88,7 @@ impl BarcodeChange {
     /// Make this change to `rows`; `new_id` names an added row.
     pub fn apply(self, rows: &mut Vec<RawBarcodeEdit>, new_id: &mut dyn FnMut() -> String) {
         match self {
-            Self::Add => rows.push(RawBarcodeEdit { id: new_id(), code: String::new() }),
+            Self::Add { code } => rows.push(RawBarcodeEdit { id: new_id(), code }),
             Self::Code { id, code } => {
                 if let Some(at) = position(rows, &id, |row| &row.id) {
                     rows[at].code = code;
@@ -108,6 +100,18 @@ impl BarcodeChange {
                 }
             }
         }
+    }
+}
+
+/// `row` reading `name`. The catalog ids come with the name, from the row of
+/// `rows` that has it.
+fn named(row: RawLabelEdit, name: String, rows: &[RawLabelEdit]) -> RawLabelEdit {
+    let source = rows.iter().find(|row| row.name == name);
+    RawLabelEdit {
+        musicbrainz_label_id: source.and_then(|source| source.musicbrainz_label_id.clone()),
+        discogs_label_id: source.and_then(|source| source.discogs_label_id.clone()),
+        name,
+        ..row
     }
 }
 

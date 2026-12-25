@@ -870,7 +870,9 @@ async fn a_pick_replaces_typed_fields_with_the_catalog_metadata() {
     handle
         .set_candidate_edit_field(
             &key,
-            crate::DraftFieldEdit::Barcodes(vec!["5099749".to_string()]),
+            crate::DraftFieldEdit::BarcodeChanges(vec![crate::BarcodeChange::Add {
+                code: "5099749".to_string(),
+            }]),
         )
         .await
         .unwrap();

@@ -9,6 +9,7 @@ pub(crate) struct AutomationCandidateEdit {
     pub album_person_assignments: Vec<AutomationCredited>,
     /// As typed; empty is unset.
     pub album_year: String,
+    /// Each label row and barcode row has the id a change names it by.
     pub pressing: bae_import::RawPressingEdit,
     pub tracks: Vec<AutomationTrackUserEdit>,
     /// Why an import refuses the form; null when the form shapes.

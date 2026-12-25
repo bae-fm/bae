@@ -287,3 +287,39 @@ mod pressing_fact_input {
         assert!(refused.is_err());
     }
 }
+
+mod pressing_row_change_input {
+    use super::*;
+
+    #[test]
+    fn a_label_change_request_is_cores_change() {
+        let input: CandidateLabelChangeInput = serde_json::from_value(serde_json::json!({
+            "candidate_key": "key",
+            "change": { "kind": "catalog_number", "id": "row", "catalog_number": "CAT-1" },
+        }))
+        .unwrap();
+        assert_eq!(
+            input.change.into_core(),
+            bae_import::LabelChange::CatalogNumber {
+                id: "row".to_string(),
+                catalog_number: "CAT-1".to_string(),
+            }
+        );
+    }
+
+    #[test]
+    fn a_barcode_change_request_is_cores_change() {
+        let input: CandidateBarcodeChangeInput = serde_json::from_value(serde_json::json!({
+            "candidate_key": "key",
+            "change": { "kind": "code", "id": "row", "code": "0123456789012" },
+        }))
+        .unwrap();
+        assert_eq!(
+            input.change.into_core(),
+            bae_import::BarcodeChange::Code {
+                id: "row".to_string(),
+                code: "0123456789012".to_string(),
+            }
+        );
+    }
+}

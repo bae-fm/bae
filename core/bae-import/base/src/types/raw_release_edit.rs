@@ -58,12 +58,6 @@ impl RawReleaseEdit {
                 };
                 *slot = value;
             }
-            DraftFieldEdit::Labels(labels) => {
-                self.pressing.labels = RawLabelEdit::kept_ids(labels, &self.pressing.labels);
-            }
-            DraftFieldEdit::Barcodes(barcodes) => {
-                self.pressing.barcodes = stated_barcodes(barcodes);
-            }
             DraftFieldEdit::LabelChanges(changes) => {
                 for change in changes {
                     change.apply(&mut self.pressing.labels, new_id);
@@ -167,9 +161,9 @@ impl RawPressingEdit {
 
 /// One label row of the form, each field as typed, empty meaning "not set",
 /// with the ids the catalog that stated the row knows its label by. The ids
-/// belong to the name they came with: the editors show and change the name and
-/// number alone, and a row renamed takes the ids of the row of the list that
-/// has its new name, else none.
+/// belong to the name they came with: a change states the name and number
+/// alone, and a row renamed, or added with a name, takes the ids of the row of
+/// the list that has that name, else none.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RawLabelEdit {
@@ -202,34 +196,10 @@ impl RawLabelEdit {
     pub fn is_blank(&self) -> bool {
         self.name.trim().is_empty() && self.catalog_number.trim().is_empty()
     }
-
-    /// `rows` as an automation states the whole list, each with the catalog
-    /// ids of the row of `stated` that has its name: the row at its own place
-    /// where that one has it, else the first. A row whose name no stated row
-    /// has carries none, so a label it names is found by its name.
-    pub(super) fn kept_ids(rows: Vec<Self>, stated: &[Self]) -> Vec<Self> {
-        rows.into_iter()
-            .enumerate()
-            .map(|(position, row)| {
-                let same_name = |stated: &&Self| stated.name == row.name;
-                let source = stated
-                    .get(position)
-                    .filter(same_name)
-                    .or_else(|| stated.iter().find(same_name));
-                Self {
-                    id: stated_row_id("label", position, &[&row.name, &row.catalog_number]),
-                    musicbrainz_label_id: source
-                        .and_then(|source| source.musicbrainz_label_id.clone()),
-                    discogs_label_id: source.and_then(|source| source.discogs_label_id.clone()),
-                    ..row
-                }
-            })
-            .collect()
-    }
 }
 
 /// The barcode rows a source states as `codes`, in its order.
-pub(super) fn stated_barcodes(codes: Vec<String>) -> Vec<RawBarcodeEdit> {
+fn stated_barcodes(codes: Vec<String>) -> Vec<RawBarcodeEdit> {
     codes
         .into_iter()
         .enumerate()

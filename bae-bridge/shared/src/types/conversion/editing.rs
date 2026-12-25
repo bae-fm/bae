@@ -137,7 +137,9 @@ impl BridgeRawBarcodeEdit {
 impl BridgeLabelChange {
     pub fn into_core(self) -> bae_import::LabelChange {
         match self {
-            Self::Add => bae_import::LabelChange::Add,
+            Self::Add => {
+                bae_import::LabelChange::Add { name: String::new(), catalog_number: String::new() }
+            }
             Self::Name { id, name } => bae_import::LabelChange::Name { id, name },
             Self::CatalogNumber { id, catalog_number } => {
                 bae_import::LabelChange::CatalogNumber { id, catalog_number }
@@ -150,7 +152,7 @@ impl BridgeLabelChange {
 impl BridgeBarcodeChange {
     pub fn into_core(self) -> bae_import::BarcodeChange {
         match self {
-            Self::Add => bae_import::BarcodeChange::Add,
+            Self::Add => bae_import::BarcodeChange::Add { code: String::new() },
             Self::Code { id, code } => bae_import::BarcodeChange::Code { id, code },
             Self::Remove { id } => bae_import::BarcodeChange::Remove { id },
         }

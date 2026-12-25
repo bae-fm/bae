@@ -7,8 +7,8 @@ use crate::handle::tests::*;
 use crate::list::{FollowedImportList, ImportListRead};
 use crate::selection::SingleSelection;
 use crate::{
-    CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView, PendingFilter,
-    PersonAssignment, PressingFactEdit, RawLabelEdit,
+    BarcodeChange, CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView,
+    LabelChange, PendingFilter, PersonAssignment, PressingFactEdit,
 };
 use bae_util::test_channels::HANG_GUARD;
 
@@ -98,67 +98,70 @@ async fn an_album_not_in_the_library_cannot_be_picked() {
 }
 
 /// The draft keeps its barcode rows as the form holds them, in order, a blank
-/// row the person has not filled yet included, and keeps only what the next
-/// edit leaves.
+/// row the person has not filled yet included, and a removal takes only the
+/// row it names.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_draft_keeps_its_barcode_rows_as_typed() {
     let (fixture, hash) = three_track_draft().await;
-    let set = |barcodes: &[&str]| {
-        let barcodes = barcodes.iter().map(|code| code.to_string()).collect();
+    let change = |changes: Vec<BarcodeChange>| {
         let handle = fixture.handle.clone();
         let key = fixture.key.clone();
         async move {
             handle
-                .set_candidate_edit_field(&key, crate::DraftFieldEdit::Barcodes(barcodes))
+                .set_candidate_edit_field(&key, DraftFieldEdit::BarcodeChanges(changes))
                 .await
                 .unwrap();
         }
     };
+    let stored = || async { stored_draft(&fixture.handle, &hash).await.pressing.barcodes };
+    let add = |code: &str| BarcodeChange::Add { code: code.to_string() };
 
-    let stored = || async {
-        let barcodes = stored_draft(&fixture.handle, &hash).await.pressing.barcodes;
-        barcodes.into_iter().map(|row| row.code).collect::<Vec<_>>()
-    };
-    set(&["0123456789012", "", "5012345678900"]).await;
-    assert_eq!(stored().await, ["0123456789012", "", "5012345678900"]);
+    change(vec![add("0123456789012"), add(""), add("5012345678900")]).await;
+    let added = stored().await;
+    assert_eq!(
+        added.iter().map(|row| &*row.code).collect::<Vec<_>>(),
+        ["0123456789012", "", "5012345678900"]
+    );
 
-    set(&["5012345678900"]).await;
-    assert_eq!(stored().await, ["5012345678900"]);
+    let removed = |row: usize| BarcodeChange::Remove { id: added[row].id.clone() };
+    change(vec![removed(0), removed(1)]).await;
+    assert_eq!(stored().await, added[2..]);
 }
 
 /// The draft keeps its label rows as the form holds them, in order, each field
-/// as typed, a blank row the person has not filled yet included, and keeps
-/// only what the next edit leaves.
+/// as typed, a blank row the person has not filled yet included, and a change
+/// or a removal reaches only the row it names.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_draft_keeps_its_label_rows_as_typed() {
     let (fixture, hash) = three_track_draft().await;
-    let rows = |labels: &[(&str, &str)]| -> Vec<crate::RawLabelEdit> {
-        labels
-            .iter()
-            .enumerate()
-            .map(|(position, (name, number))| {
-                crate::RawLabelEdit::stated(position, name.to_string(), number.to_string())
-            })
-            .collect()
-    };
-    let set = |labels: Vec<crate::RawLabelEdit>| {
+    let change = |changes: Vec<LabelChange>| {
         let handle = fixture.handle.clone();
         let key = fixture.key.clone();
         async move {
             handle
-                .set_candidate_edit_field(&key, crate::DraftFieldEdit::Labels(labels))
+                .set_candidate_edit_field(&key, DraftFieldEdit::LabelChanges(changes))
                 .await
                 .unwrap();
         }
     };
+    let stored = || async { stored_draft(&fixture.handle, &hash).await.pressing.labels };
+    let add = |name: &str, number: &str| LabelChange::Add {
+        name: name.to_string(),
+        catalog_number: number.to_string(),
+    };
+    let read = |rows: &[crate::RawLabelEdit]| {
+        rows.iter().map(|row| (row.name.clone(), row.catalog_number.clone())).collect::<Vec<_>>()
+    };
+    let pair = |name: &str, number: &str| (name.to_string(), number.to_string());
 
-    let typed = rows(&[(" Label Name ", "CAT-001"), ("", ""), ("", "CAT 002")]);
-    set(typed.clone()).await;
-    assert_eq!(stored_draft(&fixture.handle, &hash).await.pressing.labels, typed);
+    change(vec![add(" Label Name ", "CAT-001"), add("", ""), add("", "CAT 002")]).await;
+    let added = stored().await;
+    assert_eq!(read(&added), [pair(" Label Name ", "CAT-001"), pair("", ""), pair("", "CAT 002")]);
 
-    let kept = rows(&[("Other Label", "")]);
-    set(kept.clone()).await;
-    assert_eq!(stored_draft(&fixture.handle, &hash).await.pressing.labels, kept);
+    let removed = |row: usize| LabelChange::Remove { id: added[row].id.clone() };
+    let named = LabelChange::Name { id: added[1].id.clone(), name: "Other Label".to_string() };
+    change(vec![named, removed(0), removed(2)]).await;
+    assert_eq!(read(&stored().await), [pair("Other Label", "")]);
 }
 
 /// The next snapshot the list delivers, with the selection of `selected`.
@@ -193,12 +196,13 @@ fn field_edits() -> Vec<DraftFieldEdit> {
         DraftFieldEdit::Text { field: CandidateEditField::PressingYear, value: "1997".to_string() },
         DraftFieldEdit::Text { field: CandidateEditField::PressingYear, value: "1998".to_string() },
         DraftFieldEdit::Text { field: CandidateEditField::AlbumYear, value: "1995".to_string() },
-        DraftFieldEdit::Labels(vec![RawLabelEdit {
+        DraftFieldEdit::LabelChanges(vec![LabelChange::Add {
             name: "Label Name".to_string(),
             catalog_number: "CAT-2".to_string(),
-            ..RawLabelEdit::stated(0, String::new(), String::new())
         }]),
-        DraftFieldEdit::Barcodes(vec!["0123456789012".to_string()]),
+        DraftFieldEdit::BarcodeChanges(vec![BarcodeChange::Add {
+            code: "0123456789012".to_string(),
+        }]),
         DraftFieldEdit::PressingFact(PressingFactEdit::Status(Some(
             bae_types::pressing::ReleaseStatus::Promotion,
         ))),

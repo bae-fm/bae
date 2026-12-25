@@ -256,16 +256,28 @@ mirror_enum! {
     },
 }
 
-/// The label rows as an agent types them, each a name and a number. The core
-/// gives each row the catalog ids of the draft's row that has its name.
-impl AutomationLabelRow {
-    pub(crate) fn rows(rows: Vec<Self>) -> Vec<bae_import::RawLabelEdit> {
-        rows.into_iter()
-            .enumerate()
-            .map(|(position, row)| {
-                bae_import::RawLabelEdit::stated(position, row.name, row.catalog_number)
-            })
-            .collect()
+impl AutomationLabelChange {
+    pub(crate) fn into_core(self) -> bae_import::LabelChange {
+        use bae_import::LabelChange;
+        match self {
+            Self::Add { name, catalog_number } => LabelChange::Add { name, catalog_number },
+            Self::Name { id, name } => LabelChange::Name { id, name },
+            Self::CatalogNumber { id, catalog_number } => {
+                LabelChange::CatalogNumber { id, catalog_number }
+            }
+            Self::Remove { id } => LabelChange::Remove { id },
+        }
+    }
+}
+
+impl AutomationBarcodeChange {
+    pub(crate) fn into_core(self) -> bae_import::BarcodeChange {
+        use bae_import::BarcodeChange;
+        match self {
+            Self::Add { code } => BarcodeChange::Add { code },
+            Self::Code { id, code } => BarcodeChange::Code { id, code },
+            Self::Remove { id } => BarcodeChange::Remove { id },
+        }
     }
 }
 

@@ -649,9 +649,9 @@ pub(crate) struct CandidateReleaseInput {
 }
 
 /// One text field of a candidate's metadata form. Years are text because the
-/// form is text; the commit parses them. The labels are set with
-/// `import_candidate_labels_set`, the barcodes with
-/// `import_candidate_barcodes_set`, and what the pressing is is chosen with
+/// form is text; the commit parses them. The labels are changed with
+/// `import_candidate_label_change`, the barcodes with
+/// `import_candidate_barcode_change`, and what the pressing is is chosen with
 /// `import_candidate_pressing_fact_set`.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -661,18 +661,26 @@ pub(crate) enum AutomationCandidateEditField {
     PressingYear,
 }
 
-/// One label row of a candidate's metadata form, as typed; empty is unset.
+/// One change to the label rows of a candidate's metadata form. `id` names a
+/// row as `import_candidate_get` gives it, and the other rows stay as they are.
+/// Text is as typed; empty is unset.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub(crate) struct AutomationLabelRow {
-    pub name: String,
-    pub catalog_number: String,
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub(crate) enum AutomationLabelChange {
+    /// Add a row after the others.
+    Add { name: String, catalog_number: String },
+    /// Set a row's label name.
+    Name { id: String, name: String },
+    /// Set a row's catalog number.
+    CatalogNumber { id: String, catalog_number: String },
+    /// Remove a row.
+    Remove { id: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub(crate) struct CandidateLabelsInput {
+pub(crate) struct CandidateLabelChangeInput {
     pub candidate_key: String,
-    /// Every label row, in order.
-    pub labels: Vec<AutomationLabelRow>,
+    pub change: AutomationLabelChange,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -683,11 +691,24 @@ pub(crate) struct CandidateAlbumInput {
     pub album_id: Option<String>,
 }
 
+/// One change to the barcode rows of a candidate's metadata form. `id` names a
+/// row as `import_candidate_get` gives it, and the other rows stay as they are.
+/// A barcode is as typed; empty is unset.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub(crate) struct CandidateBarcodesInput {
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub(crate) enum AutomationBarcodeChange {
+    /// Add a row after the others.
+    Add { code: String },
+    /// Set a row's barcode.
+    Code { id: String, code: String },
+    /// Remove a row.
+    Remove { id: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub(crate) struct CandidateBarcodeChangeInput {
     pub candidate_key: String,
-    /// Every barcode row, in order, as typed; a blank row is unset.
-    pub barcodes: Vec<String>,
+    pub change: AutomationBarcodeChange,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

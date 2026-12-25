@@ -85,6 +85,10 @@ fn change_labels(rows: &mut Vec<RawLabelEdit>, changes: impl IntoIterator<Item =
     }
 }
 
+fn add(name: &str, number: &str) -> LabelChange {
+    LabelChange::Add { name: name.to_string(), catalog_number: number.to_string() }
+}
+
 fn number(id: &str, number: &str) -> LabelChange {
     LabelChange::CatalogNumber { id: id.to_string(), catalog_number: number.to_string() }
 }
@@ -111,12 +115,27 @@ fn a_label_change_reaches_the_row_it_names() {
 }
 
 #[test]
-fn an_added_label_is_a_blank_row_after_the_others() {
+fn an_added_label_has_its_text() {
     let mut rows = vec![picked("a", "Picked", "1")];
-    change_labels(&mut rows, [LabelChange::Add]);
-    assert_eq!(rows.len(), 2);
-    assert_eq!(rows[0], picked("a", "Picked", "1"));
-    assert_eq!(rows[1], label("new", "", ""));
+    change_labels(&mut rows, [add("Other", "A1")]);
+    assert_eq!(rows, [picked("a", "Picked", "1"), label("new", "Other", "A1")]);
+}
+
+#[test]
+fn an_added_label_takes_the_ids_of_its_name() {
+    let mut rows = vec![picked("a", "Picked", "1")];
+    change_labels(&mut rows, [add("Picked", "A1")]);
+    assert_eq!(
+        rows[1],
+        RawLabelEdit { catalog_number: "A1".to_string(), ..picked("new", "Picked", "1") }
+    );
+}
+
+#[test]
+fn an_added_barcode_has_its_code() {
+    let mut rows = vec![barcode("a", "1")];
+    BarcodeChange::Add { code: "2".to_string() }.apply(&mut rows, &mut || "new".to_string());
+    assert_eq!(rows, [barcode("a", "1"), barcode("new", "2")]);
 }
 
 /// A row keeps its own catalog ids when another row of its name goes, and when
@@ -151,8 +170,6 @@ fn a_barcode_change_reaches_the_row_it_names() {
         change.apply(&mut rows, &mut || "new".to_string());
     }
     assert_eq!(rows, [barcode("b", "2")]);
-    BarcodeChange::Add.apply(&mut rows, &mut || "new".to_string());
-    assert_eq!(rows, [barcode("b", "2"), barcode("new", "")]);
 }
 
 /// One source states the same rows under the same ids each time it is read,

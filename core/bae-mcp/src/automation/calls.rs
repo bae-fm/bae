@@ -202,17 +202,17 @@ impl Automation {
         Ok(EmptyResponse {})
     }
 
-    /// Set the candidate's label rows.
-    pub(crate) async fn set_candidate_labels(
+    /// Add, change or remove one of the candidate's label rows.
+    pub(crate) async fn change_candidate_label(
         &self,
         candidate_key: String,
-        labels: Vec<AutomationLabelRow>,
+        change: AutomationLabelChange,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
         self.import
             .set_candidate_edit_field(
                 &key,
-                bae_import::DraftFieldEdit::Labels(AutomationLabelRow::rows(labels)),
+                bae_import::DraftFieldEdit::LabelChanges(vec![change.into_core()]),
             )
             .await?;
         Ok(EmptyResponse {})
@@ -233,15 +233,18 @@ impl Automation {
         Ok(EmptyResponse {})
     }
 
-    /// Set the candidate's barcode rows.
-    pub(crate) async fn set_candidate_barcodes(
+    /// Add, change or remove one of the candidate's barcode rows.
+    pub(crate) async fn change_candidate_barcode(
         &self,
         candidate_key: String,
-        barcodes: Vec<String>,
+        change: AutomationBarcodeChange,
     ) -> Result<EmptyResponse, AutomationError> {
         let key = self.known_key(candidate_key).await?;
         self.import
-            .set_candidate_edit_field(&key, bae_import::DraftFieldEdit::Barcodes(barcodes))
+            .set_candidate_edit_field(
+                &key,
+                bae_import::DraftFieldEdit::BarcodeChanges(vec![change.into_core()]),
+            )
             .await?;
         Ok(EmptyResponse {})
     }
@@ -554,17 +557,17 @@ impl Automation {
                         .await?,
                 )
             }
-            AutomationTool::ImportCandidateLabelsSet => {
-                let input: CandidateLabelsInput = from_value(args)?;
-                to_value(self.set_candidate_labels(input.candidate_key, input.labels).await?)
+            AutomationTool::ImportCandidateLabelChange => {
+                let input: CandidateLabelChangeInput = from_value(args)?;
+                to_value(self.change_candidate_label(input.candidate_key, input.change).await?)
             }
             AutomationTool::ImportCandidateAlbumSet => {
                 let input: CandidateAlbumInput = from_value(args)?;
                 to_value(self.set_candidate_album(input.candidate_key, input.album_id).await?)
             }
-            AutomationTool::ImportCandidateBarcodesSet => {
-                let input: CandidateBarcodesInput = from_value(args)?;
-                to_value(self.set_candidate_barcodes(input.candidate_key, input.barcodes).await?)
+            AutomationTool::ImportCandidateBarcodeChange => {
+                let input: CandidateBarcodeChangeInput = from_value(args)?;
+                to_value(self.change_candidate_barcode(input.candidate_key, input.change).await?)
             }
             AutomationTool::ImportCandidatePressingFactSet => {
                 let input: CandidatePressingFactInput = from_value(args)?;

@@ -530,8 +530,10 @@ a time: a change sets how many of one carrier the pressing holds, zero removes
 the carrier, a carrier the list lacks joins its end, and the other counts stay
 as they are. They change the details one at a time too: a change adds one
 detail at the end of the list or removes one, and the other details stay as
-they are. A saved
-CUE sheet's `CATALOG` line states the barcode when every one names the same
+they are. They change a draft's labels and barcodes one row at a time too: a
+change adds one row at the end of the list, sets one row's label name, catalog
+number or barcode, or removes one row, and the other rows stay as they are. A
+saved CUE sheet's `CATALOG` line states the barcode when every one names the same
 product, and none otherwise.
 
 Ana imports her 1979 CD. bae makes an album, *Album Title*, and under it a
@@ -3655,8 +3657,9 @@ thirteen. The draft's labels and barcodes are kept as the form holds them,
 one row each as typed (a label's name and catalog number each as typed), a
 row added and not filled yet included. A label row applied from a catalog
 keeps that catalog's label ids while its name stays the one the catalog
-gave; edited to another name, it carries none, and the import decides the
-label by name (§2.3).
+gave. A row renamed to, or added with, the name of another row of the list
+takes that row's ids. With any other name the row carries none, and the import
+decides the label by name (§2.3).
 
 **Track order.** The units play in the order the files' own numbers give
 them. A file's disc and track numbers come from its tags (`DISCNUMBER` and
@@ -12310,14 +12313,14 @@ Each is served at `/rest/<name>` and `/rest/<name>.view`.
 |---|---|
 | `config_get` | read the library's automation settings |
 | `watched_folders_list`, `watched_folder_add`, `watched_folder_remove`, `watched_folders_scan` | manage and scan watched folders; the list gives each folder's path as text and a key, the hex of its path's bytes, which `watched_folder_remove` takes, so a folder whose name isn't UTF-8 is removed as surely as any other; `watched_folder_add` takes a path as text |
-| `import_candidates_list`, `import_candidate_get` | read the import list and a candidate. Each answer reads the candidates the import list lists, in key order, with one statement over every candidate the answer gives, and no statement for each candidate. A candidate bae can import, until this device imports it, comes with its draft's form as stored: the album title and artists, the pressing with its labels, barcodes and what it is, and each track's title and artists, each text as typed and both years as text. Beside them `error` says why an import refuses the form (an empty album title, no album artist, a blank artist name, or a year that is not a number), and is null when none of these holds; the read succeeds either way. Imported and invalid candidates have no form |
+| `import_candidates_list`, `import_candidate_get` | read the import list and a candidate. Each answer reads the candidates the import list lists, in key order, with one statement over every candidate the answer gives, and no statement for each candidate. A candidate bae can import, until this device imports it, comes with its draft's form as stored: the album title and artists, the pressing with its labels, barcodes and what it is, each label and barcode with its id, and each track's title and artists, each text as typed and both years as text. Beside them `error` says why an import refuses the form (an empty album title, no album artist, a blank artist name, or a year that is not a number), and is null when none of these holds; the read succeeds either way. Imported and invalid candidates have no form |
 | `import_candidate_skip_set` | skip or restore a candidate |
 | `import_search` | search MusicBrainz or Discogs; its input names no other catalog |
 | `import_candidate_release_select` | link a candidate to a MusicBrainz or Discogs release and read its draft from it; its input names no other catalog |
 | `import_candidate_file_tags_read` | read a candidate's draft from its tags, keeping its link |
 | `import_candidate_edit_field_set` | type one album field |
-| `import_candidate_labels_set` | set its labels and catalog numbers |
-| `import_candidate_barcodes_set` | set its barcodes |
+| `import_candidate_label_change` | add a label row with its name and catalog number, set one row's name or catalog number, or remove one row; a change or a removal names its row by the id `import_candidate_get` gives, and the other rows stay |
+| `import_candidate_barcode_change` | add a barcode row with its barcode, set one row's barcode, or remove one row; a change or a removal names its row by the id `import_candidate_get` gives, and the other rows stay |
 | `import_candidate_album_set` | pick the library album it joins, or leave it to its records |
 | `import_candidate_pressing_fact_set` | choose its area, status or packaging, add or remove one Discogs detail, or set one medium's count: zero removes the medium, a medium the draft lacks is added after the others, and the other counts stay |
 | `import_candidate_cover_set` | choose its cover |
