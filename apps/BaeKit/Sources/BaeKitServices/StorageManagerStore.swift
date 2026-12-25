@@ -10,14 +10,18 @@ private let storageStoreLogger = Logger.bae("StorageManagerStore")
 @MainActor
 @Observable
 public final class StorageManagerStore {
-    /// The sort, filter and search text a list shows.
+    /// A list with the sort, filter and search text it reads.
     private struct ShownList {
+        let list: StorageList
         let sort: BridgeStorageSort
         let filter: BridgeStorageFilter
         let search: String
     }
 
-    public private(set) var list: StorageList?
+    /// The list on screen, `nil` until the first one's reads answer. Each
+    /// read about its releases passes its sort, filter and search to core.
+    private var shown: ShownList?
+    public var list: StorageList? { shown?.list }
     /// The upload queue, by its read's last answer: `nil` while it holds no
     /// file, and until the read answers.
     public private(set) var uploadQueue: BridgeUploadQueueRun?
@@ -49,10 +53,12 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private let onError: (any Error) -> Void
     private let rebuildTask = CancellableTaskSlot()
+    /// Advances when the person asks for another list and when the list on
+    /// screen changes, so that an answer asked for before then is dropped.
     @ObservationIgnored
     private var generation = 0
     /// Which of the selection the list holds, read live for the list
-    /// shown: a new sort, filter or search opens another.
+    /// shown: each new list on screen opens another.
     @ObservationIgnored
     private var selectionQuery: StorageSelectionQuery?
     @ObservationIgnored
@@ -69,10 +75,6 @@ public final class StorageManagerStore {
     @ObservationIgnored
     private var outputQueueDeliveries:
         ScreenSubscription<PulledValues<BridgeReleaseQueueRun?>>?
-    /// The sort, filter and search text the list shows, which each read about
-    /// the list's releases passes to core.
-    @ObservationIgnored
-    private var shown: ShownList?
     /// The releases selected in the list. The store asks the selection read
     /// which of them the list holds.
     @ObservationIgnored
@@ -88,37 +90,46 @@ public final class StorageManagerStore {
 
     /// Show the list under `filter`, `sort` and the `search` text, which
     /// core reads as library search reads its query; blank text narrows
-    /// nothing.
+    /// nothing. The list on screen stays until the new one's reads answer.
     public func update(
         filter: BridgeStorageFilter,
         sort: BridgeStorageSort,
         search: String
     ) {
         generation += 1
-        let currentGeneration = generation
-        shown = ShownList(sort: sort, filter: filter, search: search)
         openQueues()
-        openSelection(filter: filter, search: search)
-        let newList = StorageList(
-            queries: library.storageManagerReads.storageList(
-                sort,
-                filter,
-                search
+        let next = ShownList(
+            list: StorageList(
+                queries: library.storageManagerReads.storageList(
+                    sort,
+                    filter,
+                    search
+                ),
+                onError: onError
             ),
-            onError: onError
+            sort: sort,
+            filter: filter,
+            search: search
         )
         rebuildTask.replace { [weak self] in
-            await newList.load(replacing: self?.list)
-            guard !Task.isCancelled,
-                self?.generation == currentGeneration
-            else {
-                newList.cancel()
+            await next.list.load(replacing: self?.list)
+            guard !Task.isCancelled, let self else {
+                next.list.cancel()
                 return
             }
-            let old = self?.list
-            self?.list = newList
-            old?.cancel()
+            show(next)
         }
+    }
+
+    /// Put `next` on screen in place of the list shown, and open the selection
+    /// read for it, so that the selection and each read about the releases
+    /// answer for the rows the person sees.
+    private func show(_ next: ShownList) {
+        generation += 1
+        let old = list
+        shown = next
+        old?.cancel()
+        openSelection(filter: next.filter, search: next.search)
     }
 
     /// Ask which of `selection` the list holds.
@@ -245,10 +256,10 @@ public final class StorageManagerStore {
         }
     }
 
-    /// Ask core about the list on screen with `read`. `nil` before `update`
-    /// shows a list; when another sort, filter or search replaces the list
-    /// before the answer comes, which answers for releases the person no
-    /// longer looks at; and when the read fails, which goes to `onError`.
+    /// Ask core about the list on screen with `read`. `nil` before the first
+    /// list shows; when the person asks for another list, or one takes its
+    /// place, before the answer comes, which then answers for releases the
+    /// person has left; and when the read fails, which goes to `onError`.
     private func askAboutShownList<Answer>(
         _ read: (ShownList) async throws -> Answer?
     ) async -> Answer? {
@@ -282,13 +293,15 @@ public final class StorageManagerStore {
         return answer
     }
 
+    /// End the reads and drop the list, so that the next `update` reads a
+    /// first list.
     public func cancel() {
         generation += 1
         selection = []
         answer = nil
-        shown = nil
         rebuildTask.cancel()
         list?.cancel()
+        shown = nil
         selectionDeliveries?.stop()
         selectionDeliveries = nil
         selectionQuery = nil

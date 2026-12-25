@@ -289,6 +289,7 @@ struct StorageManagerStoreTests {
             "before the list shows, there is no list to ask about"
         )
         store.update(filter: .local, sort: bySize, search: "tide")
+        try await Wait.until { store.list != nil }
         let run = await store.idsBetween(from: rows[0].id, to: rows[2].id)
         #expect(run == [rows[0].id, rows[2].id])
         #expect(

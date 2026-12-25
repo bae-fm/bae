@@ -112,21 +112,7 @@ extension StorageManagerListTests {
     func aLaterReadThatFailsIsReportedAndKeepsTheRows() async throws {
         try await StorageManagerFixture.open { run, table in
             try await run.withKeyFocus {
-                run.app.handle.fakeTransfers.failStorageListCount(
-                    StorageManagerFixture.busy
-                )
-                let over = try await run.overBudget(
-                    .storageManager(.showCloudReleasesThatCannotBeRead),
-                    settling: "the error alert to open",
-                    until: { run.window.attachedSheet != nil }
-                ) {
-                    try run.press("Cloud", as: .tab)
-                }
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
-                try await run.closeAlert(
-                    saying: StorageManagerFixture.busyWords
-                )
-                #expect(run.window.attachedSheet == nil)
+                try await Self.chooseCloudThatCannotBeRead(run)
                 #expect(table.numberOfRows == 4)
                 #expect(
                     try StorageManagerFixture.shownTitles(in: run) == [
@@ -135,6 +121,50 @@ extension StorageManagerListTests {
                 )
             }
         }
+    }
+
+    @Test("A click on a row that a failed switch keeps opens its release")
+    func aRowKeptByAFailedSwitchStillOpensItsRelease() async throws {
+        try await StorageManagerFixture.open { run, table in
+            try await run.withKeyFocus {
+                try await Self.chooseCloudThatCannotBeRead(run)
+                try #require(HostedInput.focus(table, in: run.window))
+                // Album 01 is on this Mac only, so Cloud does not list it.
+                let file = StorageManagerFixture.audioName(of: "rel-row-1")
+                let over = try await run.overBudget(
+                    .storageManager(.selectRelease),
+                    settling: "the inspector to show the release's files",
+                    until: {
+                        (try? run.nodes()
+                            .contains {
+                                run.isRow($0, titled: file)
+                            }) == true
+                    }
+                ) {
+                    try HostedInput.click(row: 0, in: table)
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    /// Chooses Cloud while the count read of its list fails, and closes the
+    /// alert that the failure opens.
+    private static func chooseCloudThatCannotBeRead(
+        _ run: HarnessWindow
+    ) async throws {
+        run.app.handle.fakeTransfers.failStorageListCount(
+            StorageManagerFixture.busy
+        )
+        let over = try await run.overBudget(
+            .storageManager(.showCloudReleasesThatCannotBeRead),
+            settling: "the error alert to open",
+            until: { run.window.attachedSheet != nil },
+            { try run.press("Cloud", as: .tab) }
+        )
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        try await run.closeAlert(saying: StorageManagerFixture.busyWords)
+        #expect(run.window.attachedSheet == nil)
     }
 
     @Test("A live read that fails again is reported again")

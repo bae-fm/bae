@@ -5266,7 +5266,10 @@ instead. On desktop an empty list says *No releases*, and *No matches* while
 the filter's text narrows it to none. When a read of
 the list fails before it shows anything, the failure shows in its place, with
 *Retry* when trying again can help; a later read that fails shows in the
-window's error alert, and the rows stay. A
+window's error alert, and the rows stay. When
+the read that fails is for a new sort, filter or search, the rows that stay are
+the earlier list's, and clicks, keys and the inspector keep answering for them
+until the new list's reads succeed. A
 release reads as pinned, here and in the album and release details, once this
 device keeps every one of its files whole, and the views change as each pin
 finishes.
