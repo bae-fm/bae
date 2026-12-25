@@ -124,13 +124,11 @@ struct LibraryDetailSwitchTests {
                         run.calls("albumHead.setId").last == otherId
                             && answers.isSettled
                     }
-                    let taken = try await run.opacity(
+                    // Returns once a sample shows the motion from now on,
+                    // the last of the samples checked below.
+                    _ = try await run.opacity(
                         of: slot,
                         "the slot that is taken"
-                    )
-                    #expect(
-                        abs(taken - fading) < 0.1,
-                        "the slot was at \(fading), then at \(taken)"
                     )
                     let shown = run.recording.samples().dropFirst(samples)
                         .map { $0.opacities[slot] }
