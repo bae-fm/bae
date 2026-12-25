@@ -118,9 +118,8 @@ struct SidePane {
 }
 
 /// The album whose detail is to show, or why none is.
-#[derive(Default, PartialEq)]
+#[derive(PartialEq)]
 enum AlbumSlot {
-    #[default]
     Closed,
     Open(String),
     /// The library no longer has the album that the detail showed.
@@ -161,7 +160,7 @@ impl UiStore {
             section: MainSection::default(),
             mode: LibraryBrowserMode::default(),
             pages: Vec::new(),
-            album: AlbumSlot::default(),
+            album: AlbumSlot::Closed,
             releases: HashMap::new(),
             revealed_tracks: HashMap::new(),
             picked_tracks,

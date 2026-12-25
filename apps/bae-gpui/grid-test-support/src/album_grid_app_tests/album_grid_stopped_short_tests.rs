@@ -5,7 +5,9 @@ use bae_gpui_bae_kit::BridgeSortDirection;
 use gpui::{px, Pixels, TestAppContext};
 
 use crate::{
-    grid_fixture::{album, columns_budget, Albums, GridFixture},
+    grid_fixture::{
+        album, card_on_top, columns_budget, is_more_than_half_past, Albums, GridFixture,
+    },
     grid_motion_frame::FAR,
     grid_window::{HEIGHT, WIDTH},
 };
@@ -27,7 +29,7 @@ const NARROW_TOP: &str = "album-card-album-59-";
 /// Whether more than half of the card `id` is scrolled past the grid's top.
 fn more_than_half_past(fixture: &mut GridFixture, id: &'static str) -> bool {
     let card = fixture.bounds(id).unwrap_or_else(|| panic!("no control {id}"));
-    card.origin.y < -card.size.height / 2.
+    is_more_than_half_past(card, px(0.))
 }
 
 /// Where the person left the grid.
@@ -332,18 +334,6 @@ async fn the_open_album_leaving_keeps_the_way_back(_cx: &mut TestAppContext) {
     fixture.finish();
 }
 
-/// The id of the first card of the row that shows on top of the grid of 61 albums: the first row
-/// that is not more than half scrolled past.
-fn card_on_top(fixture: &mut GridFixture) -> &'static str {
-    let cards = (1..=61).filter_map(|number| {
-        let id: &'static str = format!("album-card-album-{number}-").leak();
-        Some((id, fixture.bounds(id)?))
-    });
-    let shown = cards.filter(|(_, card)| card.origin.y >= -card.size.height / 2.);
-    let first = shown.min_by_key(|(_, card)| (card.origin.y, card.origin.x));
-    first.expect("the grid shows a card").0
-}
-
 #[gpui::test]
 async fn an_album_leaving_with_its_detail_on_top_keeps_the_row_on_top(_cx: &mut TestAppContext) {
     let mut fixture = GridFixture::open(Albums::flat(61)).await;
@@ -355,7 +345,7 @@ async fn an_album_leaving_with_its_detail_on_top_keeps_the_row_on_top(_cx: &mut 
     fewer.flat.remove(0);
     fixture.change(fewer);
     assert_eq!(fixture.open_album(), None);
-    let on_top = card_on_top(&mut fixture);
+    let on_top = card_on_top(61, px(0.), |id| fixture.bounds(id));
     let stood = fixture.top_of(on_top);
     // The grid keeps what shows on top through a new column count.
     fixture.within(columns_budget(), |fixture| fixture.resize(NARROW, HEIGHT));

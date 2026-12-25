@@ -4,7 +4,7 @@ use bae_gpui_work_budgets::{library_open_album_leaves, library_press, library_qu
 use gpui::{px, size, Pixels, TestAppContext};
 
 use super::stage::{Fixture, LibraryStage};
-use crate::grid_fixture::columns_budget;
+use crate::grid_fixture::{card_on_top, columns_budget};
 
 /// Ask to delete album 38 from its card's menu.
 fn ask_to_delete(stage: &mut LibraryStage) {
@@ -45,38 +45,25 @@ async fn cancel_closes_the_question_and_keeps_the_albums_card(cx: &mut TestAppCo
     stage.close();
 }
 
-/// Hand on the answers of album 38's page one at a time, ahead of the grid's read of where the
-/// list has the album. After each, the page is closed or still paints the album's tracks.
-fn hand_on_page_answers(stage: &mut LibraryStage) {
+/// Hand on the answers of the open album's page one at a time, ahead of the grid's read of where
+/// the list has the album, and run `check` after each.
+fn hand_on_page_answers(stage: &mut LibraryStage, check: fn(&mut LibraryStage)) {
     assert!(stage.browse.line.hand_on("subscribe_album_head"), "the head owes no answer");
     for read in
         ["subscribe_album_release_choices", "subscribe_album_release", "subscribe_album_track_list"]
     {
-        assert_page_whole_or_closed(stage);
+        check(stage);
         // A page that has closed has ended its reads, which then owe nothing.
         stage.browse.line.hand_on(read);
     }
-    assert_page_whole_or_closed(stage);
+    check(stage);
 }
 
+/// Album 38's page is closed or still paints the album's tracks.
 fn assert_page_whole_or_closed(stage: &mut LibraryStage) {
     stage.window.visual.run_until_parked();
     let open = stage.open_album();
     assert!(open.is_none() || stage.paints("Album 38 Track 1-01"), "{:?}", stage.words());
-}
-
-/// Hand on the answers that the library has no such album to the open page, which closes.
-fn hand_on_page_answers_of_a_gone_album(stage: &mut LibraryStage) {
-    for read in [
-        "subscribe_album_head",
-        "subscribe_album_release_choices",
-        "subscribe_album_release",
-        "subscribe_album_track_list",
-    ] {
-        // A page that has closed has ended its reads, which then owe nothing.
-        stage.browse.line.hand_on(read);
-        stage.window.visual.run_until_parked();
-    }
 }
 
 #[gpui::test]
@@ -94,7 +81,7 @@ async fn deleting_the_open_album_keeps_its_page(cx: &mut TestAppContext) {
         // The delete makes its change, and answers after the reads.
         assert!(stage.browse.line.hand_on("delete_album"), "the delete was not asked for");
         stage.window.visual.run_until_parked();
-        hand_on_page_answers(stage);
+        hand_on_page_answers(stage, assert_page_whole_or_closed);
         stage.settle();
     });
 
@@ -113,7 +100,7 @@ async fn the_open_albums_detail_keeps_its_page(cx: &mut TestAppContext) {
 
     stage.within(library_open_album_leaves(), |stage| {
         leaves();
-        hand_on_page_answers(stage);
+        hand_on_page_answers(stage, assert_page_whole_or_closed);
         stage.settle();
     });
 
@@ -173,19 +160,6 @@ async fn failed_delete_says_delete_failed(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// The id of the first card of the row that shows on top of the grid: the first row that is not
-/// more than half scrolled past.
-fn card_on_top(stage: &mut LibraryStage) -> &'static str {
-    let top = stage.bounds("grid-view").origin.y;
-    let cards = (1..=40).filter_map(|number| {
-        let id: &'static str = format!("album-card-album-{number}-").leak();
-        Some((id, stage.window.visual.debug_bounds(id)?))
-    });
-    let shown = cards.filter(|(_, card)| card.origin.y - top >= -card.size.height / 2.);
-    let first = shown.min_by_key(|(_, card)| (card.origin.y, card.origin.x));
-    first.expect("the grid shows a card").0
-}
-
 fn resize(stage: &mut LibraryStage, width: f32, height: f32) {
     stage.window.resize(size(px(width), px(height)));
     stage.settle();
@@ -210,14 +184,15 @@ async fn an_album_the_page_finds_gone_keeps_the_way_back(cx: &mut TestAppContext
     stage.answer_album_page(40);
     stage.wheel(-1000.);
     stage.settle();
-    let on_top = card_on_top(&mut stage);
+    let view_top = stage.bounds("grid-view").origin.y;
+    let on_top = card_on_top(40, view_top, |id| stage.window.visual.debug_bounds(id));
     let left = top_of(&mut stage, on_top);
     resize(&mut stage, 1600., 1200.);
     assert_ne!(top_of(&mut stage, on_top), left, "the larger window reached the card on top");
 
     stage.browse.line.hold("subscribe_album_place");
     stage.album_leaves(40)();
-    hand_on_page_answers_of_a_gone_album(&mut stage);
+    hand_on_page_answers(&mut stage, |stage| stage.window.visual.run_until_parked());
     assert_eq!(stage.open_album(), None);
     stage.browse.line.release("subscribe_album_place");
     stage.settle();

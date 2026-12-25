@@ -218,6 +218,28 @@ pub(crate) fn bounds(fixture: &mut GridFixture, id: &'static str) -> Bounds<Pixe
     fixture.bounds(id).unwrap_or_else(|| panic!("the window draws no {id}"))
 }
 
+/// Whether more than half of `card` is scrolled past `top`, where the grid's view starts.
+pub(crate) fn is_more_than_half_past(card: Bounds<Pixels>, top: Pixels) -> bool {
+    card.origin.y - top < -card.size.height / 2.
+}
+
+/// The id of the first card of the row that shows on top of a grid of the albums numbered 1 to
+/// `albums`, whose view starts at `top`: the first row that is not more than half scrolled past.
+/// `bounds` answers where a card stands, for each card that the window draws.
+pub(crate) fn card_on_top(
+    albums: u32,
+    top: Pixels,
+    mut bounds: impl FnMut(&'static str) -> Option<Bounds<Pixels>>,
+) -> &'static str {
+    let cards = (1..=albums).filter_map(|number| {
+        let id: &'static str = format!("album-card-album-{number}-").leak();
+        Some((id, bounds(id)?))
+    });
+    let shown = cards.filter(|&(_, card)| !is_more_than_half_past(card, top));
+    let first = shown.min_by_key(|(_, card)| (card.origin.y, card.origin.x));
+    first.expect("the grid shows a card").0
+}
+
 /// The work limit of one press on the grid or a menu of it.
 pub(crate) fn press_budget(interaction: &'static str) -> WorkBudget {
     WorkBudget::discrete(interaction).allow_draws(
