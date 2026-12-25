@@ -630,7 +630,10 @@ mod bridge_lifecycle;
 mod add_device_pairing;
 mod s3_key_replacement;
 
-pub use add_device_pairing::{AddDeviceCalls, AddDeviceFace, AddDevicePairing, AddDevicePhase};
+pub use add_device_pairing::{
+    AddDeviceCalls, AddDeviceFace, AddDeviceFaceChanged, AddDevicePairing, AddDevicePhase,
+    StartedPairing,
+};
 pub use s3_key_replacement::{S3KeyCalls, S3KeyFailure, S3KeyFields, S3KeyLine, S3KeyReplacement};
 
 mod restore_code_reveal;

@@ -4,9 +4,9 @@ use bae_gpui_bae_kit::{
     BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
-use gpui::{App, AppContext, Context, Entity, Task};
+use gpui::{App, Context, Entity, EventEmitter, Task};
 
-use crate::{playback_store::write, MembershipReads, MembershipStore};
+use crate::{MembershipReads, MembershipStore};
 
 pub trait AddDeviceCalls: Send + Sync + 'static {
     fn add_device(
@@ -26,9 +26,36 @@ pub trait AddDeviceCalls: Send + Sync + 'static {
 pub enum AddDevicePhase {
     Closed,
     Starting,
-    Started(BridgeAddDevice),
+    Started(StartedPairing),
     Failed(BridgeError),
 }
+
+/// A pairing that core started, with its status and the person's answer to a new device's request.
+pub struct StartedPairing {
+    /// The pairing's id and its code, as core made them.
+    pub adding: BridgeAddDevice,
+    /// Where the pairing is, none until it reports.
+    status: Option<BridgeAddDeviceStatus>,
+    /// What Add device shows of `status`.
+    face: AddDeviceFace,
+    /// Why the last answer of the read of `status` was a failure, until that read answers again.
+    read_error: Option<BridgeError>,
+    decision: Decision,
+}
+
+/// Where the person's answer to a new device's request stands.
+enum Decision {
+    /// No answer runs, and the last one went through or none was given.
+    Idle,
+    /// Add or Decline runs; closing Add device drops its task.
+    Running { _answer: Task<()> },
+    /// The last answer failed, for this reason.
+    Failed(BridgeError),
+}
+
+/// What Add device shows of a started pairing has changed: its face, or why its status couldn't be
+/// read. A status that changes neither sends none.
+pub struct AddDeviceFaceChanged;
 
 #[derive(Debug, PartialEq)]
 pub enum AddDeviceFace {
@@ -63,14 +90,11 @@ pub struct AddDevicePairing<C: AddDeviceCalls, R: MembershipReads + 'static> {
     unanswered: UnansweredCount,
     phase: AddDevicePhase,
     attempt: u64,
-    /// Where the pairing is, none until it reports.
-    status: Option<BridgeAddDeviceStatus>,
-    /// What Add device shows of `status`. It changes only when what a view shows does.
-    face: Entity<AddDeviceFace>,
-    /// Why the last answer of the read of `status` was a failure, until that read answers again.
-    read_error: Entity<Option<BridgeError>>,
-    decision: Option<Task<()>>,
-    decision_error: Option<BridgeError>,
+}
+
+impl<C: AddDeviceCalls, R: MembershipReads + 'static> EventEmitter<AddDeviceFaceChanged>
+    for AddDevicePairing<C, R>
+{
 }
 
 impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
@@ -78,59 +102,43 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
         calls: Arc<C>,
         store: Entity<MembershipStore<R>>,
         unanswered: UnansweredCount,
-        cx: &mut Context<Self>,
+        cx: &Context<Self>,
     ) -> Self {
         cx.on_release(Self::finish).detach();
-        Self {
-            calls,
-            store,
-            unanswered,
-            phase: AddDevicePhase::Closed,
-            attempt: 0,
-            status: None,
-            face: cx.new(|_| AddDeviceFace::Code),
-            read_error: cx.new(|_| None),
-            decision: None,
-            decision_error: None,
-        }
+        Self { calls, store, unanswered, phase: AddDevicePhase::Closed, attempt: 0 }
     }
 
     pub fn phase(&self) -> &AddDevicePhase {
         &self.phase
     }
 
-    /// What Add device shows of the pairing: its code until the pairing has started and reports.
-    pub fn face<'a>(&self, cx: &'a App) -> &'a AddDeviceFace {
-        match self.phase {
-            AddDevicePhase::Started(_) => self.face.read(cx),
-            _ => &AddDeviceFace::Code,
-        }
-    }
-
-    /// Why the status of this pairing couldn't be read, until its read answers again.
-    pub fn read_error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
-        match self.phase {
-            AddDevicePhase::Started(_) => self.read_error.read(cx).as_ref(),
+    /// The pairing, while it is started.
+    fn started(&self) -> Option<&StartedPairing> {
+        match &self.phase {
+            AddDevicePhase::Started(started) => Some(started),
             _ => None,
         }
     }
 
-    /// What a view observes to draw again when `face` changes.
-    pub fn face_shown(&self) -> &Entity<AddDeviceFace> {
-        &self.face
+    /// What Add device shows of the pairing: its code until the pairing has started and reports.
+    pub fn face(&self) -> &AddDeviceFace {
+        self.started().map_or(&AddDeviceFace::Code, |started| &started.face)
     }
 
-    /// What a view observes to draw again when `read_error` changes.
-    pub fn read_error_shown(&self) -> &Entity<Option<BridgeError>> {
-        &self.read_error
+    /// Why the status of this pairing couldn't be read, until its read answers again.
+    pub fn read_error(&self) -> Option<&BridgeError> {
+        self.started()?.read_error.as_ref()
     }
 
     pub fn is_deciding(&self) -> bool {
-        self.decision.is_some()
+        matches!(self.started(), Some(StartedPairing { decision: Decision::Running { .. }, .. }))
     }
 
     pub fn decision_error(&self) -> Option<&BridgeError> {
-        self.decision_error.as_ref()
+        match &self.started()?.decision {
+            Decision::Failed(error) => Some(error),
+            _ => None,
+        }
     }
 
     pub fn open(&mut self, cx: &mut Context<Self>) {
@@ -187,10 +195,13 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
 
     fn follow(&mut self, adding: BridgeAddDevice, cx: &mut Context<Self>) {
         let id = adding.id.clone();
-        self.phase = AddDevicePhase::Started(adding);
-        self.status = None;
-        write(&self.face, AddDeviceFace::Code, cx);
-        write(&self.read_error, None, cx);
+        self.phase = AddDevicePhase::Started(StartedPairing {
+            adding,
+            status: None,
+            face: AddDeviceFace::Code,
+            read_error: None,
+            decision: Decision::Idle,
+        });
         let pairing = cx.weak_entity();
         let heard = move |answer: Result<BridgeAddDeviceStatus, BridgeError>, cx: &mut App| {
             // A released pairing has ended its read.
@@ -205,44 +216,62 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
     }
 
     fn hear(&mut self, answer: Result<BridgeAddDeviceStatus, BridgeError>, cx: &mut Context<Self>) {
-        match answer {
+        // A status that arrives after the close reaches no view.
+        let AddDevicePhase::Started(started) = &mut self.phase else {
+            return;
+        };
+        let changed = match answer {
             Ok(status) => {
-                write(&self.read_error, None, cx);
-                write(&self.face, AddDeviceFace::from(&status), cx);
-                self.status = Some(status);
+                let face = AddDeviceFace::from(&status);
+                let changed = face != started.face || started.read_error.is_some();
+                started.face = face;
+                started.read_error = None;
+                started.status = Some(status);
+                changed
             }
             // A cancelled read shows nothing.
-            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
-            Err(error) => write(&self.read_error, Some(error), cx),
+            Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => false,
+            Err(error) => {
+                let changed = started.read_error.as_ref() != Some(&error);
+                started.read_error = Some(error);
+                changed
+            }
+        };
+        if changed {
+            cx.emit(AddDeviceFaceChanged);
+            cx.notify();
         }
     }
 
     pub fn decide(&mut self, approve: bool, cx: &mut Context<Self>) {
-        if self.is_deciding() {
+        // A pairing that has not started, or has closed, has no request.
+        let AddDevicePhase::Started(started) = &mut self.phase else {
+            return;
+        };
+        if matches!(started.decision, Decision::Running { .. }) {
             return;
         }
-        // A closed pairing keeps what it showed last.
-        if !matches!(self.phase, AddDevicePhase::Started(_)) {
-            return;
-        }
-        let Some(BridgeAddDeviceStatus::Waiting { request: Some(request) }) = &self.status else {
+        let Some(BridgeAddDeviceStatus::Waiting { request: Some(request) }) = &started.status
+        else {
             return;
         };
         let decide = self.calls.clone().decide_add_device(request.clone(), approve);
-        self.decision_error = None;
         let mut command = self.unanswered.command();
-        self.decision = Some(cx.spawn(async move |owner, cx| {
-            let error = match command.run(decide).await {
-                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => None,
-                Err(error) => Some(error),
+        let answer = cx.spawn(async move |owner, cx| {
+            let decision = match command.run(decide).await {
+                Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => Decision::Idle,
+                Err(error) => Decision::Failed(error),
             };
             drop(owner.update(cx, |model, cx| {
-                model.decision = None;
-                model.decision_error = error;
-                cx.notify();
+                // Closing Add device drops this task, so the pairing that asked is still started.
+                if let AddDevicePhase::Started(started) = &mut model.phase {
+                    started.decision = decision;
+                    cx.notify();
+                }
             }));
             drop(command);
-        }));
+        });
+        started.decision = Decision::Running { _answer: answer };
         cx.notify();
     }
 
@@ -254,13 +283,12 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> AddDevicePairing<C, R> {
     }
 
     fn finish(&mut self, cx: &mut App) {
-        self.decision = None;
-        self.decision_error = None;
-        if let AddDevicePhase::Started(adding) =
+        if let AddDevicePhase::Started(started) =
             std::mem::replace(&mut self.phase, AddDevicePhase::Closed)
         {
-            let end = self.calls.clone().end_add_device(adding.id.clone());
-            self.store.update(cx, |store, cx| store.end_add_device(&adding.id, end, cx));
+            let id = &started.adding.id;
+            let end = self.calls.clone().end_add_device(id.clone());
+            self.store.update(cx, |store, cx| store.end_add_device(id, end, cx));
         }
     }
 }

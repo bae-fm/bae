@@ -105,9 +105,9 @@ fn code_once_started(cx: &mut TestAppContext) {
     test.open(cx);
     test.model.read_with(cx, |model, _| assert!(matches!(model.phase(), AddDevicePhase::Starting)));
     test.wait(cx);
-    test.model.read_with(cx, |model, cx| {
-        assert!(matches!(model.phase(), AddDevicePhase::Started(adding) if adding.id == PAIRING));
-        assert_eq!(model.face(cx), &AddDeviceFace::Code);
+    test.model.read_with(cx, |model, _| {
+        assert!(matches!(model.phase(), AddDevicePhase::Started(started) if started.adding.id == PAIRING));
+        assert_eq!(model.face(), &AddDeviceFace::Code);
     });
     test.close(cx);
     test.wait(cx);
@@ -121,7 +121,7 @@ fn a_read_that_cannot_start_shows_why(cx: &mut TestAppContext) {
     test.line.refuse_next("follow_add_device", failure.clone());
     test.open(cx);
     test.wait(cx);
-    test.model.read_with(cx, |model, cx| assert_eq!(model.read_error(cx), Some(&failure)));
+    test.model.read_with(cx, |model, _| assert_eq!(model.read_error(), Some(&failure)));
     // The page behind the sheet shows no failure of the pairing.
     test.store.read_with(cx, |store, cx| assert_eq!(*store.error().read(cx), None));
     test.close(cx);
@@ -138,8 +138,8 @@ fn says_when_the_new_device_is_added(cx: &mut TestAppContext) {
     let added = BridgeAddDeviceEnd::Added { name: "New Phone".into() };
     test.calls.deliver(BridgeAddDeviceStatus::Ended { end: added.clone() });
     test.wait(cx);
-    test.model.read_with(cx, |model, cx| {
-        assert_eq!(model.face(cx), &AddDeviceFace::Ended(added));
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.face(), &AddDeviceFace::Ended(added));
     });
     test.close(cx);
     test.wait(cx);
@@ -163,9 +163,9 @@ fn closing_delivers_no_status_after_it(cx: &mut TestAppContext) {
             RecordedCall::new("end_add_device", PAIRING),
         ],
     );
-    test.model.read_with(cx, |model, cx| {
+    test.model.read_with(cx, |model, _| {
         assert!(matches!(model.phase(), AddDevicePhase::Closed));
-        assert_eq!(model.face(cx), &AddDeviceFace::Code);
+        assert_eq!(model.face(), &AddDeviceFace::Code);
     });
     test.check("Stop following a pairing before ending it");
 }
@@ -226,10 +226,10 @@ fn a_request_to_one_pairing_leaves_the_others_code(cx: &mut TestAppContext) {
     let other = test.open_another(cx);
     test.calls.deliver_to(PAIRING, asking("Tablet", 412_778));
     test.wait(cx);
-    test.model.read_with(cx, |model, cx| {
-        assert_eq!(model.face(cx), &request_face("Tablet", "412 778"));
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.face(), &request_face("Tablet", "412 778"));
     });
-    other.read_with(cx, |model, cx| assert_eq!(model.face(cx), &AddDeviceFace::Code));
+    other.read_with(cx, |model, _| assert_eq!(model.face(), &AddDeviceFace::Code));
     other.update(cx, |model, cx| model.close(cx));
     test.close(cx);
     test.wait(cx);
@@ -249,11 +249,11 @@ fn add_answers_the_request_of_its_own_pairing(cx: &mut TestAppContext) {
     test.wait(cx);
     let approved = test.line.calls().into_iter().filter(|call| call.name == "approve_add_device");
     assert_eq!(approved.collect::<Vec<_>>(), [RecordedCall::new("approve_add_device", "Tablet")]);
-    test.model.read_with(cx, |model, cx| {
-        assert_eq!(model.face(cx), &AddDeviceFace::Adding("Tablet".into()));
+    test.model.read_with(cx, |model, _| {
+        assert_eq!(model.face(), &AddDeviceFace::Adding("Tablet".into()));
     });
-    other.read_with(cx, |model, cx| {
-        assert_eq!(model.face(cx), &request_face("Phone", "041 778"));
+    other.read_with(cx, |model, _| {
+        assert_eq!(model.face(), &request_face("Phone", "041 778"));
     });
     other.update(cx, |model, cx| model.close(cx));
     test.close(cx);

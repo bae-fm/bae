@@ -12,8 +12,8 @@ use bae_gpui_bae_kit::{
     BridgeAddDeviceEnd, BugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    AddDeviceCalls, AddDeviceFace, AddDevicePairing, AddDevicePhase, MembershipReads,
-    MembershipStore,
+    AddDeviceCalls, AddDeviceFace, AddDeviceFaceChanged, AddDevicePairing, AddDevicePhase,
+    MembershipReads, MembershipStore,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, shot_elements::shot_text, ButtonAction, ButtonKind, FailureNotice,
@@ -67,7 +67,7 @@ pub struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static
     decline: FocusHandle,
     add: FocusHandle,
     details: FocusHandle,
-    _subscriptions: [Subscription; 3],
+    _subscriptions: [Subscription; 2],
 }
 
 impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R> {
@@ -82,18 +82,15 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
     ) {
         let unanswered = parts.unanswered().clone();
         let pairing = cx.new(|cx| AddDevicePairing::new(calls, membership, unanswered, cx));
-        let (face, read_error) = {
-            let pairing = pairing.read(cx);
-            (pairing.face_shown().clone(), pairing.read_error_shown().clone())
-        };
         let presentations = parts.presentations.clone();
         let sheet = cx.new(|cx: &mut Context<Self>| {
             let subscriptions = [
                 cx.observe(&pairing, |_, _, cx| cx.notify()),
-                cx.observe_in(&face, window, |sheet, _, window, cx| sheet.face_changed(window, cx)),
-                cx.observe_in(&read_error, window, |sheet, _, window, cx| {
-                    sheet.face_changed(window, cx)
-                }),
+                cx.subscribe_in(
+                    &pairing,
+                    window,
+                    |sheet, _, _: &AddDeviceFaceChanged, window, cx| sheet.face_changed(window, cx),
+                ),
             ];
             Self {
                 pairing: pairing.clone(),
@@ -133,7 +130,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
 
     /// A decline closes the sheet. Another step gives the keys to its main button.
     fn face_changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let face = self.pairing.read(cx).face(cx);
+        let face = self.pairing.read(cx).face();
         if matches!(face, AddDeviceFace::Ended(BridgeAddDeviceEnd::Declined)) {
             return self.close(window, cx);
         }
@@ -162,14 +159,14 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
 
     fn shows(&self, cx: &App) -> Shows {
         let pairing = self.pairing.read(cx);
-        let face = pairing.face(cx);
+        let face = pairing.face();
         // A failed read of the status takes the place of each step a later status can move on
         // from. The last steps stay.
         if matches!(
             face,
             AddDeviceFace::Code | AddDeviceFace::Request { .. } | AddDeviceFace::Adding(_)
         ) {
-            if let Some(error) = pairing.read_error(cx) {
+            if let Some(error) = pairing.read_error() {
                 let error = error.display_error(self.parts.strings.read(cx));
                 return Shows::Step(Step::Failed(error));
             }
@@ -191,9 +188,9 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
             AddDeviceFace::Code | AddDeviceFace::Ended(BridgeAddDeviceEnd::Declined) => {
                 match pairing.phase() {
                     AddDevicePhase::Starting | AddDevicePhase::Closed => Step::Making,
-                    AddDevicePhase::Started(adding) => Step::Code {
-                        code: adding.code.clone().into(),
-                        qr: adding.qr_text.clone().into(),
+                    AddDevicePhase::Started(started) => Step::Code {
+                        code: started.adding.code.clone().into(),
+                        qr: started.adding.qr_text.clone().into(),
                     },
                     AddDevicePhase::Failed(error) => {
                         Step::Failed(error.display_error(self.parts.strings.read(cx)))
