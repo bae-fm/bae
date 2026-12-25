@@ -63,7 +63,16 @@
             )
 
             private let countReads = CallLog<FakeImportCounts>()
+            private let counts = Recorded(
+                BridgeImportCounts(
+                    identified: 0,
+                    admitted: 0,
+                    identifiedFraction: 0,
+                    importsInFlight: 0
+                )
+            )
             private let scanningReads = CallLog<FakeScanningFolders>()
+            private let scanningFolders = Recorded<[BridgeScanningFolder]>([])
 
             private let pictureBytes: Data?
             private let releaseCoverRefresh = Recorded<String?>(nil)
@@ -533,10 +542,15 @@
                                 "The fake has no answer for \(action.rawValue)."
                         )
                     }
-                    let scans = try answer(action, path)
-                    folders.change { $0 = scans }
-                    for read in folderReads.all { read.values.owe(scans) }
+                    publishFolders(try answer(action, path))
                 }
+            }
+
+            /// Makes `scans` the folders' scans, and owes them to each read
+            /// of them.
+            private func publishFolders(_ scans: BridgeFolderScans) {
+                folders.change { $0 = scans }
+                for read in folderReads.all { read.values.owe(scans) }
             }
 
             public override func subscribeScanningFolders()
@@ -544,25 +558,26 @@
             {
                 let read = FakeScanningFolders(line: line)
                 scanningReads.record(read)
-                read.values.owe([])
+                read.values.owe(scanningFolders.value)
                 return read
             }
 
-            /// Owes each read of the scans `scans`, and each read of the
-            /// folders being scanned `scanning`.
+            /// Makes `scans` the folders' scans and `scanning` the folders
+            /// being scanned, and owes them to each read of them.
             public func publishScans(
                 _ scans: BridgeFolderScans,
                 scanning: [BridgeScanningFolder]
             ) {
-                folders.change { $0 = scans }
-                for read in folderReads.all { read.values.owe(scans) }
+                publishFolders(scans)
+                scanningFolders.change { $0 = scanning }
                 for read in scanningReads.all { read.values.owe(scanning) }
             }
 
-            /// Owes each read of how far identifications and imports have
-            /// got `counts`.
-            public func publishCounts(_ counts: BridgeImportCounts) {
-                for read in countReads.all { read.values.owe(counts) }
+            /// Makes `next` how far identifications and imports have got,
+            /// and owes it to each read of that.
+            public func publishCounts(_ next: BridgeImportCounts) {
+                counts.change { $0 = next }
+                for read in countReads.all { read.values.owe(next) }
             }
 
             public override func cancelAllIdentification() async throws {
@@ -578,14 +593,7 @@
             {
                 let read = FakeImportCounts(line: line)
                 countReads.record(read)
-                read.values.owe(
-                    BridgeImportCounts(
-                        identified: 0,
-                        admitted: 0,
-                        identifiedFraction: 0,
-                        importsInFlight: 0
-                    )
-                )
+                read.values.owe(counts.value)
                 return read
             }
 
