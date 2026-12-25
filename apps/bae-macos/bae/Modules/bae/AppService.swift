@@ -243,6 +243,14 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         revalidateDiscogsToken()
     }
 
+    /// Call `changed` as the library's name arrives and each time it changes,
+    /// whichever computer renamed the library.
+    func followLibraryName(
+        _ changed: @escaping @MainActor @Sendable () -> Void
+    ) {
+        desktopSubscriptions.followLibraryName(changed)
+    }
+
     public func installEnvironment<Content: View>(_ content: Content)
         -> some View
     {

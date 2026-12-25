@@ -25,6 +25,7 @@ extension FakeApp {
         delegate.uiStore = service.mainAppMenuTarget.uiStore
         delegate.librarySession = .open(service)
         delegate.screen = .home
+        delegate.followLibraryName(of: service)
         return delegate
     }
 }

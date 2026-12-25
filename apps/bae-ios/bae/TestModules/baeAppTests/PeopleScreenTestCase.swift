@@ -27,7 +27,6 @@ class PeopleScreenTestCase: HostedTestCase {
         view: BridgeMembersView = Fixture.view()
     ) async throws -> PeopleScreenRun {
         let library = FakeLibrary(people: view, recordedStorage: .fakeS3())
-        library.handle.fakeSettings.libraryName = "Fake Library"
         let screen = try await HostedScreen.fakeLibrary(
             library,
             opening: route,

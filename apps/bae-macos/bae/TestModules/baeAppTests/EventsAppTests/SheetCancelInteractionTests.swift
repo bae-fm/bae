@@ -129,6 +129,43 @@ struct SheetCancelInteractionTests {
         }
     }
 
+    /// Spec, §6.2: bae reads the list of libraries again when the open
+    /// library takes a new name, such as one that a sync brings.
+    @Test("A library name that a sync brings reads the libraries again")
+    func aNameThatASyncBringsReadsTheLibrariesAgain() async throws {
+        let handle = FakeAppHandle(albumRows: [])
+        try await FakeApp.with(handle: handle) { app in
+            let delegate = app.appDelegate()
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                delegate.openLocalLibrary(id: "another-library")
+                try await run.settled("the other library to open") {
+                    delegate.appService !== app.service
+                        && delegate.appService != nil
+                }
+                let reads = run.calls("listLibraries").count
+                app.host.libraries = [
+                    .fake(
+                        id: "another-library",
+                        name: "Synced",
+                        isActive: true
+                    )
+                ]
+                try #require(app.host.openedHandle.value)
+                    .fakeSettings.takeLibraryName("Synced")
+                try await run.settled("Open Library to list the new name") {
+                    delegate.openLibraryMenu.menu.items
+                        .contains { $0.title == "Synced" }
+                }
+                #expect(run.calls("listLibraries").count == reads + 1)
+            }
+        }
+    }
+
     @Test("A cancelled Edit playlist sheet stays closed")
     func editPlaylistStaysClosed() async throws {
         let playlist = FakePlaylistState.Playlist(

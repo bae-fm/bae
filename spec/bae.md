@@ -7251,10 +7251,13 @@ place of the account, and offers no Open for it. A store whose name can't be rea
 instead of failing the listing, with no Open either. Launch and switching
 libraries pass over it. A switch to the next or previous library opens the one
 after or before the active one among those that open, wrapping at the ends,
-and does nothing when no other library opens. The phones' Libraries screen
-lists every library on the device, in any state. Switching keeps the open library until the next one
-has opened; a switch whose open fails leaves the open library on screen with
-the failure shown over it.
+and does nothing when no other library opens. On a Mac, *Open Library* in the
+*File* menu lists the libraries, and bae reads the list again when a library
+opens, when the open library takes a new name and when bae becomes the active
+app. When bae cannot read the list or the name, the menu keeps the last list.
+The phones' Libraries screen lists every library on the device, in any state.
+Switching keeps the open library until the next one has opened; a switch whose
+open fails leaves the open library on screen with the failure shown over it.
 
 ### 6.3 How bae declares its tables
 

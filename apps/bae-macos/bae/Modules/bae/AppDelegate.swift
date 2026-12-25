@@ -633,7 +633,7 @@ extension AppDelegate {
         screen = .home
         waitForCopyReset(service)
         service.reportScreen(.library)
-        reloadLibraries()
+        followLibraryName(of: service)
         showAddLibrarySheet = false
     }
 
@@ -832,6 +832,12 @@ extension AppDelegate {
         return true
     }
 
+    /// Reload the library list as `service`'s library answers its name and
+    /// each time it takes a new one, so File ▸ Open Library lists it.
+    func followLibraryName(of service: AppService) {
+        service.followLibraryName { [weak self] in self?.reloadLibraries() }
+    }
+
     /// Reload the library list, keeping the last good one on failure.
     func reloadLibraries() {
         let host = requiredApplicationServices.host
@@ -889,7 +895,6 @@ extension AppDelegate {
             do {
                 try await appService.renameLibrary(to: trimmed)
                 if renameLibrarySheet === sheet { renameLibrarySheet = nil }
-                reloadLibraries()
             }
             catch {
                 baeAppLogger.error(

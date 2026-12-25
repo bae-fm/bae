@@ -173,7 +173,7 @@ extension AppDelegate {
         // Before the `appService` gate: having no service is the whole state.
         retryOpenIfKeychainWasLocked(trigger: "app activation")
         // Refresh the library list so the Open Library submenu reflects
-        // libraries created, renamed, or removed elsewhere. Only meaningful
+        // libraries that another program made or removed. Only meaningful
         // once a library is open — the menu that consumes it exists only then.
         guard appService != nil else { return }
         reloadLibraries()

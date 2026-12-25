@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import Foundation
+import os.log
+
+private let logger = Logger.bae("DesktopSubscriptions")
 
 /// How the reads behind the selected import candidate are opened: the head,
 /// and one read for each part of the draft. Each opens a query whose key
@@ -535,6 +538,17 @@ public final class DesktopSubscriptions {
     private var scanningFolders:
         ScreenSubscription<ScanningFoldersSubscription>?
     private var subsonic: ScreenSubscription<SubsonicSubscription>?
+    private var libraryName: ScreenSubscription<LibraryNameSubscription>?
+    /// What `followLibraryName` last called its caller for, nil before its
+    /// first call.
+    private var followedName: FollowedName?
+
+    private enum FollowedName: Equatable {
+        case name(String)
+        /// A read that failed before the first name.
+        case unreadable
+    }
+
     /// The fast streams' feeds, which stop with these subscriptions.
     private var feeds: [LatestFeed] = []
 
@@ -718,5 +732,30 @@ public final class DesktopSubscriptions {
             onError: { [uiStore] error in uiStore.showError(error) }
         )
         importList.startLoad()
+    }
+
+    /// Call `changed` as the library's name arrives, and each time it differs
+    /// from the last one. A read that fails before the first name calls it
+    /// once.
+    public func followLibraryName(
+        _ changed: @escaping @MainActor @Sendable () -> Void
+    ) {
+        libraryName = ScreenSubscription(
+            appHandle.settings().subscribeLibraryName(),
+            unanswered: unanswered,
+            onValue: { [weak self] name in
+                guard let self, followedName != .name(name) else { return }
+                followedName = .name(name)
+                changed()
+            },
+            onError: { [weak self] error in
+                logger.error(
+                    "library name read failed: \(String(reflecting: error))"
+                )
+                guard let self, followedName == nil else { return }
+                followedName = .unreadable
+                changed()
+            }
+        )
     }
 }

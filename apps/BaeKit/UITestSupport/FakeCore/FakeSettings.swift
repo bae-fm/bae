@@ -15,7 +15,7 @@
         private let ratingChanged: @Sendable (BridgeRatingTarget) -> Void
         private let restoreCode: BridgeRestoreCodeShare?
         /// The library's name, which a read of it owes as its first value.
-        public var libraryName: String?
+        public var libraryName = "Fake Library"
         /// What this device keeps, which a read of it owes as its first value.
         public var deviceStorage: BridgeDeviceStorage?
         /// What a rename of the library fails with, when a test sets it.
@@ -148,7 +148,7 @@
         public override func subscribeLibraryName() -> LibraryNameSubscription {
             record("libraryName")
             let read = SilentLibraryName(line: line)
-            if let libraryName { read.values.owe(libraryName) }
+            read.values.owe(libraryName)
             nameReads.record(read)
             return read
         }
@@ -188,14 +188,14 @@
         }
 
         public override func libraryName() async throws -> String {
-            try await line.call("libraryName") {
-                guard let libraryName else {
-                    preconditionFailure(
-                        "the fake core has no library name for this library"
-                    )
-                }
-                return libraryName
-            }
+            try await line.call("libraryName") { libraryName }
+        }
+
+        /// The library takes `name`, as a rename or a sync gives it one, and
+        /// each open read of the name owes it.
+        public func takeLibraryName(_ name: String) {
+            libraryName = name
+            for read in nameReads.all { read.values.owe(name) }
         }
 
         public override func renameLibrary(name: String) async throws {
@@ -204,8 +204,7 @@
                 name,
                 failing: renameLibraryError
             ) {
-                libraryName = name
-                for read in nameReads.all { read.values.owe(name) }
+                takeLibraryName(name)
             }
         }
 
