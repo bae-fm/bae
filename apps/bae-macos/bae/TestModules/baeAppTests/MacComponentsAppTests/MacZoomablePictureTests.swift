@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import BaeKitStore
 import FakeCore
 import SwiftUI
 import Testing
@@ -286,15 +287,15 @@ extension MacZoomablePictureTests {
     )
     func aZoomedPictureIsReadOnceItRestsAndItsTilesAreHere() async throws {
         let clock = ManualClock()
-        var rasters: [[Int]] = []
+        let rasters = Recorded<[[Int]]>([])
         let load = LightboxImageLoad(
             textReader: LiveTextReader { image in
-                rasters.append([image.width, image.height])
+                rasters.change { $0.append([image.width, image.height]) }
                 return nil
             }
         )
         try await LightboxStage.open(load: load, clock: clock) { stage in
-            #expect(rasters == [[64, 64]], "the fitted copy is read")
+            #expect(rasters.value == [[64, 64]], "the fitted copy is read")
             let middle = try stage.middle
 
             try await stage.component.interact(
@@ -303,31 +304,41 @@ extension MacZoomablePictureTests {
             ) {
                 try stage.doubleClick(at: middle)
                 try await stage.taken()
-                // The levels arrive, and their tile stays in the fake.
+                // The levels arrive, which starts the rest again, and their
+                // tile stays in the fake.
+                let rests = clock.sleepsBegun
                 #expect(stage.line.handOnNext())
-                try await stage.taken()
+                await clock.untilSleeps(begun: rests + 1)
                 clock.advance(by: .milliseconds(300))
                 try await stage.taken()
                 #expect(
-                    rasters == [[64, 64]],
+                    rasters.value == [[64, 64]],
                     "a rested picture waits for its tiles"
                 )
             }
-            try #require(rasters.count == 2, "what is on screen is read")
-            let screen = rasters[1]
+            try await Wait.until("what is on screen to be read") {
+                rasters.value.count == 2
+            }
+            let screen = rasters.value[1]
             #expect(screen != [64, 64])
 
             let pan = CGSize(width: -30, height: -20)
             for _ in 1...2 {
+                let rests = clock.sleepsBegun
                 try HostedInput.sendScroll(pan, at: middle, in: stage.window)
-                try await stage.component.settle()
+                await clock.untilSleeps(begun: rests + 1)
                 clock.advance(by: .milliseconds(200))
                 try await stage.component.settle()
             }
-            #expect(rasters.count == 2, "the rest counts from the last pan")
+            #expect(
+                rasters.value.count == 2,
+                "the rest counts from the last pan"
+            )
             clock.advance(by: .milliseconds(100))
-            try await stage.component.settle()
-            #expect(rasters == [[64, 64], screen, screen])
+            try await Wait.until("what the pans left on screen to be read") {
+                rasters.value.count == 3
+            }
+            #expect(rasters.value == [[64, 64], screen, screen])
         }
     }
 
@@ -337,11 +348,10 @@ extension MacZoomablePictureTests {
     func aZoomedScreenThatCannotBeReadHasNoTextToSelect() async throws {
         let analysis = try await analysisOfABlankPicture()
         let clock = ManualClock()
-        var reads = 0
+        let reads = Counter()
         let load = LightboxImageLoad(
             textReader: LiveTextReader { _ in
-                reads += 1
-                guard reads == 1 else { throw UnreadableText() }
+                guard reads.increment() == 1 else { throw UnreadableText() }
                 return analysis
             }
         )
@@ -354,12 +364,19 @@ extension MacZoomablePictureTests {
                 callNames: ["pictureTiles", "pictureTile"]
             ) {
                 try stage.doubleClick(at: middle)
+                try await stage.taken()
+                // The levels arrive, which starts the rest again.
+                let rests = clock.sleepsBegun
+                #expect(stage.line.handOnNext())
+                await clock.untilSleeps(begun: rests + 1)
                 try await stage.component.settle()
                 try #expect(overlay(in: stage).analysis === analysis)
-                #expect(reads == 1)
+                #expect(reads.count == 1)
                 clock.advance(by: .milliseconds(300))
             }
-            #expect(reads == 2, "what is on screen is read")
+            try await Wait.until("what is on screen to be read") {
+                reads.count == 2
+            }
             try #expect(overlay(in: stage).analysis == nil)
             try #expect(!stage.says("Could not load the image"))
 

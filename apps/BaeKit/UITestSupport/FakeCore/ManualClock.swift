@@ -40,6 +40,9 @@ public final class ManualClock: Clock, @unchecked Sendable {
     public var now: Instant { lock.withLock { current } }
     public var minimumResolution: Duration { .zero }
 
+    /// How many sleeps have begun on this clock, ended or not.
+    public var sleepsBegun: Int { lock.withLock { begun } }
+
     /// Return once `count` sleeps have begun on this clock, ended or not.
     public func untilSleeps(begun count: Int) async {
         await withCheckedContinuation { continuation in
