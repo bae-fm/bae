@@ -238,7 +238,7 @@ pub fn show(gallery: &mut BridgeReleaseGallery, key: &BridgeCoverKey) {
         group: all[at].0.clone(),
         position: at as u32,
         total: all.len() as u32,
-        neighbours: Some(BridgeGalleryNeighbours {
+        neighbours: (all.len() > 1).then(|| BridgeGalleryNeighbours {
             previous: neighbor(all.len() - 1),
             next: neighbor(1),
         }),

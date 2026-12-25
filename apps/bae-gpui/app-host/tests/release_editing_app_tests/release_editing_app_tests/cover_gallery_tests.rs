@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use bae_gpui_app_host::component_window::takes_clicks;
 use bae_gpui_bae_kit::{
     BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest, BridgeCoverGroup,
     BridgeCoverImageType, BridgeCoverItemLabel, BridgeCoverShown, BridgeError, BridgeErrorCategory,
@@ -268,6 +269,24 @@ async fn use_as_cover_is_off_without_a_picture(_cx: &mut TestAppContext) {
     let off = WorkBudget::discrete("use_as_cover_is_off");
     sheet.app.counted(off, |_| window.click("cover-use"));
     assert!(sheet.saved.borrow().is_empty());
+    sheet.finish();
+}
+
+/// With one picture there is no other to step to, so Previous image and Next image are off.
+#[gpui::test]
+async fn the_steps_are_off_with_one_picture(_cx: &mut TestAppContext) {
+    let mut sheet = CoverSheet::open(vec![file("front", true)]).await;
+    sheet.opened.window.activate_accessibility();
+    sheet.app.settle().expect("the tree draws");
+    for label in ["Previous image", "Next image"] {
+        let node = sheet.opened.window.accessible_node("Button", label);
+        assert!(!takes_clicks(&node), "{node}");
+    }
+
+    let asked = sheet.gallery_requests();
+    sheet.click(WorkBudget::discrete("the_step_back_is_off"), "cover-previous");
+    sheet.click(WorkBudget::discrete("the_step_on_is_off"), "cover-next");
+    assert_eq!(sheet.gallery_requests(), asked);
     sheet.finish();
 }
 

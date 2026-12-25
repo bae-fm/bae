@@ -2,11 +2,11 @@
 
 use bae_gpui_bae_kit::{
     BridgeCatalog, BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverImageType, BridgeCoverKey,
-    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGalleryNeighbours,
-    BridgeGallerySource, BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
-    BridgeReleasePicture, BridgeReleasePictureGroup, BridgeReleaseShown,
-    BridgeRemoteCoverSelection, BridgeRemoteImageSet,
+    BridgeCoverLabel, BridgeCoverSelection, BridgeGalleryGroupKind, BridgeGallerySource,
+    BridgePictureName, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeReleasePicture,
+    BridgeReleasePictureGroup, BridgeRemoteCoverSelection, BridgeRemoteImageSet,
 };
+use bae_gpui_fixtures::release_gallery::show;
 
 /// The release whose pictures these are.
 pub const RELEASE: &str = "release-test";
@@ -60,11 +60,6 @@ pub fn discogs(name: &str, picture_type: BridgeCoverImageType) -> Sample {
 
 /// The gallery core reads for `samples`, showing the one `focus` names.
 pub fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGallery {
-    let at = samples
-        .iter()
-        .position(|sample| sample.picture.key == *focus)
-        .expect("the focused picture is listed");
-    let around = |step: usize| samples[(at + step) % samples.len()].picture.key.clone();
     let mut groups: Vec<BridgeReleasePictureGroup> = Vec::new();
     for sample in samples {
         match groups.iter_mut().find(|group| group.kind == sample.group) {
@@ -81,24 +76,17 @@ pub fn gallery(samples: &[Sample], focus: &BridgeCoverKey) -> BridgeReleaseGalle
         }
     }
     let cover = samples.iter().find(|sample| sample.picture.choice == BridgeCoverChoice::Cover);
-    BridgeReleaseGallery {
+    let mut gallery = BridgeReleaseGallery {
         groups,
         pending: Vec::new(),
         catalog_linked: true,
         waiting: false,
         cover: cover.map(|sample| sample.picture.key.clone()),
         shows_strip: samples.len() > 1,
-        shown: Some(BridgeReleaseShown {
-            picture: samples[at].picture.clone(),
-            group: samples[at].group.clone(),
-            position: at as u32,
-            total: samples.len() as u32,
-            neighbours: (samples.len() > 1).then(|| BridgeGalleryNeighbours {
-                previous: around(samples.len() - 1),
-                next: around(1),
-            }),
-        }),
-    }
+        shown: None,
+    };
+    show(&mut gallery, focus);
+    gallery
 }
 
 pub fn request(focus: Option<BridgeCoverKey>) -> BridgeReleaseGalleryRequest {
