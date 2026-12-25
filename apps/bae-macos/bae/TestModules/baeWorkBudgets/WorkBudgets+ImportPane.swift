@@ -114,6 +114,7 @@ extension WorkBudgets {
         askToClearSelectionMetadataExceptions,
         clearSelectionMetadataExceptions,
         importOverTitleOfReturnedFolderExceptions,
+        refuseImportOverStoppedSelectionTitleExceptions,
     ]
 }
 

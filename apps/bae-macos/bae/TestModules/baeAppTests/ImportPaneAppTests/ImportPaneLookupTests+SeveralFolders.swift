@@ -17,6 +17,8 @@ import Testing
 /// to answer a write of the first. Spec §3.6.
 extension ImportPaneLookupTests {
     private static let selectionCall = "importList.runSelectionAction"
+    private static let oneFolderNotChanged =
+        "bae could not save a change in one of the selected folders"
 
     /// `keys` as a call records them.
     private static func recorded(_ keys: [Data]) -> String {
@@ -289,13 +291,10 @@ extension ImportPaneLookupTests {
                     #expect(run.app.line.handOnHeld(call: unlink))
                 }
                 try await run.settled()
-                #expect(table.selectedRowIndexes == [1])
+                #expect(table.selectedRowIndexes == [0])
                 #expect(run.calls(Self.selectionCall).isEmpty)
                 #expect(run.calls("import.startImport").isEmpty)
-                try await run.closeAlert(
-                    saying:
-                        "bae could not save a change in one of the selected folders"
-                )
+                try await run.closeAlert(saying: Self.oneFolderNotChanged)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -435,6 +434,65 @@ extension ImportPaneLookupTests {
                 try await run.settled()
                 #expect(run.calls(clear.call) == [ImportPaneFixture.encodedKey])
                 #expect(run.window.attachedSheet == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "The other folder's Import behind a selection's Clear metadata that a refused title stops sends nothing, and the refused folder is selected"
+    )
+    func anImportOfTheOtherFolderSendsNothingBehindAStoppedClear()
+        async throws
+    {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        let title = LaterChange.typedTitle.call
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(
+                on: fake,
+                refusing: false,
+                refusingLater: .typedTitle
+            )
+            ImportPaneFixture.addSecondFolder(
+                to: fake,
+                offeringBoth: .clearMetadata
+            )
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: title)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    LaterChange.title,
+                    in: run
+                )
+                try HostedInput.keyDown(.return, in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls(title).count == 1
+                }
+                let table = try await Self.selectBothRows(in: run)
+                try await Self.clearBothFolders(in: run)
+                try await Self.importOtherFolder(of: table, in: run)
+                try await run.settled()
+                let over = try await run.overBudget(
+                    .importPane(.refuseImportOverStoppedSelectionTitle),
+                    settling: "the alert to show",
+                    until: { run.window.attachedSheet != nil }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: title))
+                }
+                try await run.settled()
+                #expect(table.selectedRowIndexes == [0])
+                #expect(run.calls(Self.selectionCall).isEmpty)
+                #expect(run.calls("import.startImport").isEmpty)
+                try await run.closeAlert(saying: refusal.line)
+                try await run.settled("the command's alert to show") {
+                    run.window.attachedSheet != nil
+                }
+                try await run.closeAlert(saying: Self.oneFolderNotChanged)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

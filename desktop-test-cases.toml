@@ -4604,7 +4604,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_clear_behind_a_refused_cover_sends_nothing::from_the_pane",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cover_refused_after_a_clear_does_not_stop_it::from_the_list_row",
     "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::a_cover_refused_after_a_clear_does_not_stop_it::from_the_pane",
-    "apps/bae-gpui/app-host/tests/import_window/import_window/import_refused_folders_tests.rs::an_import_of_the_other_folder_sends_nothing_behind_a_stopped_clear",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_failed_first_read_is_retried_in_its_place",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_list_with_no_credits_says_so",
     "apps/bae-gpui/app-host/tests/library_browse_app_tests/library_browse_app_tests/browse_list_kept_scroll_tests.rs::a_reversed_sort_keeps_the_rows_until_the_new_ones_arrive",

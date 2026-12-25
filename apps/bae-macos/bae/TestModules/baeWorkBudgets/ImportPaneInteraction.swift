@@ -279,4 +279,7 @@ enum ImportPaneInteraction: Hashable {
     case writeListClearAfterDroppedCover
     /// Core's refusal of a dropped cover, which a *Clear metadata* waited for.
     case refuseClearOverDroppedCover
+    /// Core's refusal of one folder's title, which stopped a selection's
+    /// command that the other folder's *Import* waited behind.
+    case refuseImportOverStoppedSelectionTitle
 }

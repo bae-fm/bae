@@ -187,11 +187,16 @@ extension MacImportWindow {
     /// the import commits: those asked for before this call, and those the
     /// person makes while it waits, the text they type meanwhile in a field
     /// included. Answers `notStored` when core refused one of them or a
-    /// field's text, or when the calling task is cancelled.
+    /// field's text, or when the calling task is cancelled. When
+    /// `selectingRefused`, as a selection's *Import* asks, the folders core
+    /// refused a change of become the selection. The pane's *Import* leaves
+    /// the selection where it is: the pane shows its folder, and a command
+    /// that moved the selection off it has said why.
     ///
     /// Call it from a task, as `commitAndEndEditing(of:)`.
     func commitAndEndEditing(
-        toImport candidateKeys: Set<Data>
+        toImport candidateKeys: Set<Data>,
+        selectingRefused: Bool
     ) async -> CommitAnswer {
         let importer = importer
         let refused = { importer.refusedChanges(to: [$0]) }
@@ -202,10 +207,11 @@ extension MacImportWindow {
             let text = await EditingCommitCommands.answer(of: field)
             await importer.changesAnswered(for: candidateKeys)
             guard !Task.isCancelled else { return .notStored }
-            let refusedFolders = showRefusedFolders(since: before, by: refused)
-            guard text == .stored, refusedFolders == 0 else {
-                return .notStored
-            }
+            let refusedSince =
+                selectingRefused
+                ? showRefusedFolders(since: before, by: refused) > 0
+                : refusals(of: candidateKeys, by: refused) != before
+            guard text == .stored, !refusedSince else { return .notStored }
             // A field the person went to meanwhile may have text core has
             // not got.
             field = editingCommands.sendActiveEdits()

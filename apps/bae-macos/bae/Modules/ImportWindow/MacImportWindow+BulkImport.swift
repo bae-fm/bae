@@ -65,7 +65,11 @@ extension MacImportWindow {
             importSelection.start(offer.action, uiStore: uiStore) {
                 keys,
                 run in
-                guard await commitAndEndEditing(toImport: keys) == .stored
+                guard
+                    await commitAndEndEditing(
+                        toImport: keys,
+                        selectingRefused: true
+                    ) == .stored
                 else { return }
                 _ = await run()
             }

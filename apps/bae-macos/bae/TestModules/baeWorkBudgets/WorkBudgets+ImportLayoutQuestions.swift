@@ -168,7 +168,8 @@ extension WorkBudgets {
         .importPane(.refuseListCommandOverTypedTitle): 0,
         .importPane(.writeTitleRetypedDuringListAction): 0,
         .importPane(.refuseImportOverStoppedListCommand): 0,
-        .importPane(.refuseImportOverStoppedSelectionCommand): 0,
+        // The selection's pane becomes the folder's pane, all of it new.
+        .importPane(.refuseImportOverStoppedSelectionCommand): 907,
         .importPane(.refuseSelectionImportOverTwoUnlinks): 0,
         .importPane(.cancelSelectionSkipOverUnlink): 0,
         .importPane(.importOverJustConfirmedListAction): 34,
@@ -201,6 +202,8 @@ extension WorkBudgets {
         .importPane(.importOverTitleOfReturnedFolder): 52,
         .importPane(.writeTitleTypedWhileRowImportWaits): 0,
         .importPane(.cancelSelectionClearBeforePaneClear): 32,
+        // The selection's pane becomes the folder's pane, all of it new.
+        .importPane(.refuseImportOverStoppedSelectionTitle): 873,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,

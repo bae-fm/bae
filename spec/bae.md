@@ -4539,7 +4539,9 @@ command selects that folder alone, whose pane says why. When core has
 refused such changes to several of those folders, the command selects those
 folders, and an alert says that each has a change bae could not save. A command that the
 person cancelled while it waited leaves the selection as it is, and does not
-count as refused. A pick that a newer pick replaced stops neither a command nor
+count as refused. The pane's *Import* selects no folder: when a command over a
+selection that it waited for has selected the folder core refused, that folder
+stays selected. A pick that a newer pick replaced stops neither a command nor
 an import.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
