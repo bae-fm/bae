@@ -520,32 +520,18 @@ extension WelcomeInteractionTests {
 
     @Test("Sign in again on the reset screen signs in, then resets")
     func signingInAgainOnTheResetScreenResets() async throws {
-        let damaged = BridgeOpenError.ResetFromCloud(
-            error: .Diagnostic(category: .databaseDamaged, detail: "damaged")
-        )
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
             welcome in
-            welcome.host.openError.change { $0 = damaged }
             welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
             try await welcome.withKeyFocus {
-                try welcome.clickLibrary(Self.syncedLibrary.title)
-                try await welcome.settle {
-                    try welcome.control("Reset from cloud…") != nil
-                }
-                try welcome.press("Reset from cloud…")
-                try await welcome.settle {
-                    try welcome.control("Cancel") != nil
-                }
+                try await welcome.openResetScreen(of: Self.syncedLibrary)
                 #expect(try welcome.shows("Could not open"))
                 #expect(
                     try welcome.shows(
                         "Something is wrong with this library’s data."
                     )
                 )
-                try welcome.press("Reset from cloud…")
-                try await welcome.settle {
-                    welcome.window.attachedSheet != nil
-                }
+                try await welcome.askToReset()
                 try welcome.press("Reset")
                 try await welcome.settle {
                     try welcome.control("Sign in again…") != nil
@@ -658,26 +644,12 @@ extension WelcomeInteractionTests {
 
     @Test("Cancel gives up a reset's sign-in and shows its failure again")
     func cancellingASignInOnTheResetScreen() async throws {
-        let damaged = BridgeOpenError.ResetFromCloud(
-            error: .Diagnostic(category: .databaseDamaged, detail: "damaged")
-        )
         try await WelcomeWindow.with(libraries: [Self.syncedLibrary]) {
             welcome in
-            welcome.host.openError.change { $0 = damaged }
             welcome.host.bootstrapError.change { $0 = Self.signedOutOfDropbox }
             try await welcome.withKeyFocus {
-                try welcome.clickLibrary(Self.syncedLibrary.title)
-                try await welcome.settle {
-                    try welcome.control("Reset from cloud…") != nil
-                }
-                try welcome.press("Reset from cloud…")
-                try await welcome.settle {
-                    try welcome.control("Cancel") != nil
-                }
-                try welcome.press("Reset from cloud…")
-                try await welcome.settle {
-                    welcome.window.attachedSheet != nil
-                }
+                try await welcome.openResetScreen(of: Self.syncedLibrary)
+                try await welcome.askToReset()
                 try welcome.press("Reset")
                 try await welcome.settle {
                     try welcome.control("Sign in again…") != nil

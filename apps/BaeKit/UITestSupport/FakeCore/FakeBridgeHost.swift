@@ -32,12 +32,9 @@
         public let prepareResetError = Recorded<BridgeError?>(nil)
         /// Where each restore, join and pairing says it stands, in order.
         public let bootstrapStates = Recorded<[BridgeBootstrapState]>([])
-        /// The states read that the app made last for a restore, join,
-        /// pairing or reset.
-        private let followedStates =
-            Recorded<PullQueue<BridgeBootstrapState>?>(nil)
-        /// The steps stream that the app made last for one of those.
-        private let followedSteps = Recorded<FakeFastValueStream?>(nil)
+        /// What the app follows of the restore, join, pairing or reset it set
+        /// up last.
+        private let followed = FollowedSetup()
         /// The handle of the library `wiring` opened last.
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
         /// The restore codes saved in the keychain.
@@ -486,7 +483,7 @@
         /// The running restore, join, pairing or reset now says it stands at
         /// `state`, once the test hands the answer on.
         public func moveBootstrap(to state: BridgeBootstrapState) {
-            guard let states = followedStates.value else {
+            guard let states = followed.states.value else {
                 line.fail(
                     "No restore, join, pairing or reset follows its state"
                 )
@@ -498,7 +495,7 @@
         /// The running restore, join, pairing or reset now runs `step`, once
         /// the test hands the answer on.
         public func showBootstrapStep(_ step: BridgeBootstrapStep) {
-            guard let steps = followedSteps.value else {
+            guard let steps = followed.steps.value else {
                 line.fail(
                     "No restore, join, pairing or reset follows its steps"
                 )
@@ -526,11 +523,7 @@
         @MainActor
         public func resetSteps() -> DeviceResetSteps {
             DeviceResetSteps(
-                setup: FakeLibrarySetup(
-                    line: line,
-                    followed: followedStates,
-                    followedSteps: followedSteps
-                ),
+                setup: FakeLibrarySetup(line: line, followed: followed),
                 bugReporter: RecordingBugReporter(),
                 cancellation: FakeCancellation()
             )
@@ -571,12 +564,11 @@
                 host: self,
                 deviceName: deviceName,
                 bugReporter: bugReporter,
-                makeSetup: { [bootstrapStates, followedStates, followedSteps] in
+                makeSetup: { [bootstrapStates, followed] in
                     FakeLibrarySetup(
                         line: line,
                         states: bootstrapStates.value,
-                        followed: followedStates,
-                        followedSteps: followedSteps
+                        followed: followed
                     )
                 },
                 makeOpening: { FakeLibraryOpening(line: line) }
@@ -602,24 +594,28 @@
         }
     }
 
+    /// The states read and the steps stream that the app made last of a
+    /// setup, where a test moves a restore, join, pairing or reset on.
+    final class FollowedSetup: Sendable {
+        let states = Recorded<PullQueue<BridgeBootstrapState>?>(nil)
+        let steps = Recorded<FakeFastValueStream?>(nil)
+    }
+
     /// A setup whose steps stream carries the steps a test gives it, and
     /// whose states are those its test gives.
     final class FakeLibrarySetup: BridgeLibrarySetup, @unchecked Sendable {
         private let line: OwedAnswers
         private let states: [BridgeBootstrapState]
-        private let followed: Recorded<PullQueue<BridgeBootstrapState>?>?
-        private let followedSteps: Recorded<FakeFastValueStream?>?
+        private let followed: FollowedSetup?
 
         init(
             line: OwedAnswers,
             states: [BridgeBootstrapState] = [],
-            followed: Recorded<PullQueue<BridgeBootstrapState>?>? = nil,
-            followedSteps: Recorded<FakeFastValueStream?>? = nil
+            followed: FollowedSetup? = nil
         ) {
             self.line = line
             self.states = states
             self.followed = followed
-            self.followedSteps = followedSteps
             super.init(noHandle: BridgeLibrarySetup.NoHandle())
         }
 
@@ -629,13 +625,13 @@
 
         override func feedSetupSteps() -> FastValueStream {
             let stream = FakeFastValueStream(line: line)
-            followedSteps?.change { $0 = stream }
+            followed?.steps.change { $0 = stream }
             return stream
         }
 
         override func subscribeStates() -> SetupStatesSubscription {
             let subscription = FakeSetupStates(line: line, states: states)
-            followed?.change { $0 = subscription.values }
+            followed?.states.change { $0 = subscription.values }
             return subscription
         }
     }

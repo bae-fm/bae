@@ -11,7 +11,7 @@ import Testing
 @testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §5.6: the reset of this Mac's copy of a library from the cloud, and
+/// Spec, §6.4: the reset of this Mac's copy of a library from the cloud, and
 /// the reset or restore that stopped partway.
 @MainActor
 @Suite("The welcome screen's resets", .serialized)
@@ -26,10 +26,6 @@ struct WelcomeResetTests {
                 profile: nil
             )
         )
-    )
-
-    private static let damaged = BridgeOpenError.ResetFromCloud(
-        error: .Diagnostic(category: .databaseDamaged, detail: "damaged")
     )
 
     private static let unreachable = BridgeError.Diagnostic(
@@ -48,7 +44,7 @@ struct WelcomeResetTests {
     func aFailedOpenOffersResetFromCloud() async throws {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
-                try await Self.openResetScreen(welcome)
+                try await welcome.openResetScreen(of: Self.library)
                 #expect(try welcome.shows("Could not open"))
                 #expect(
                     try welcome.shows(
@@ -56,7 +52,7 @@ struct WelcomeResetTests {
                     )
                 )
                 #expect(try welcome.control("Retry") == nil)
-                try await Self.askToReset(welcome)
+                try await welcome.askToReset()
                 #expect(
                     try welcome.shows(
                         "Resetting will discard edits on this device that have not\u{00a0}synced."
@@ -79,7 +75,7 @@ struct WelcomeResetTests {
     func cancelLeavesTheResetScreen() async throws {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
-                try await Self.openResetScreen(welcome)
+                try await welcome.openResetScreen(of: Self.library)
                 try await welcome.countPress(
                     .welcomeRecovery(.cancelReset),
                     "Cancel"
@@ -101,8 +97,8 @@ struct WelcomeResetTests {
         try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             welcome.host.bootstrapError.change { $0 = Self.unreachable }
             try await welcome.withKeyFocus {
-                try await Self.openResetScreen(welcome)
-                try await Self.askToReset(welcome)
+                try await welcome.openResetScreen(of: Self.library)
+                try await welcome.askToReset()
                 try welcome.press("Reset")
                 try await welcome.settle {
                     try welcome.control("Retry") != nil
@@ -253,23 +249,5 @@ struct WelcomeResetTests {
             state: .replacementUnfinished(by: by, lineKey: lineKey),
             offersOpen: false
         )
-    }
-
-    /// Clicks the library, whose open fails as damaged, and goes on from its
-    /// notice to the reset screen.
-    private static func openResetScreen(_ welcome: WelcomeWindow) async throws {
-        welcome.host.openError.change { $0 = damaged }
-        try welcome.clickLibrary(library.title)
-        try await welcome.settle {
-            try welcome.control("Reset from cloud…") != nil
-        }
-        try welcome.press("Reset from cloud…")
-        try await welcome.settle { try welcome.control("Cancel") != nil }
-    }
-
-    /// Presses Reset from cloud… on the reset screen, which shows its warning.
-    private static func askToReset(_ welcome: WelcomeWindow) async throws {
-        try welcome.press("Reset from cloud…")
-        try await welcome.settle { welcome.window.attachedSheet != nil }
     }
 }

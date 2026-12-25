@@ -125,7 +125,7 @@
 
         /// Fails the hosted test at its next check and names the request.
         @discardableResult
-        func fail(_ message: String) -> FixtureFailure {
+        public func fail(_ message: String) -> any Error {
             let error = FixtureFailure(description: message)
             failure.change { if $0 == nil { $0 = error } }
             return error

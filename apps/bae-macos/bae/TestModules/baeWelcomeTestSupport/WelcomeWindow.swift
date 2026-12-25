@@ -52,8 +52,12 @@ final class WelcomeHost: FakeBridgeHost, @unchecked Sendable {
                     "\(id), \(restore), \(progressArgument(progress))"
                 )
                 let handle = try base.openHandle(id, restore, progress)
-                let fake = handle as? FakeAppHandle
-                fake?.removalError.change { $0 = removalError.value }
+                guard let fake = handle as? FakeAppHandle else {
+                    throw line.fail(
+                        "The wiring opened a handle that is not a fake's"
+                    )
+                }
+                fake.removalError.change { $0 = removalError.value }
                 removalHandle.change { $0 = fake }
                 return handle
             }
@@ -290,6 +294,29 @@ extension WelcomeWindow {
     func openCodeSheet() async throws {
         try press("Enter code")
         try await settle { window.attachedSheet?.isKeyWindow == true }
+    }
+
+    /// Clicks `library`, whose open fails as damaged, and goes on from its
+    /// notice to the reset screen.
+    func openResetScreen(of library: BridgeLibrary) async throws {
+        host.openError.change {
+            $0 = .ResetFromCloud(
+                error: .Diagnostic(
+                    category: .databaseDamaged,
+                    detail: "damaged"
+                )
+            )
+        }
+        try clickLibrary(library.title)
+        try await settle { try control("Reset from cloud…") != nil }
+        try press("Reset from cloud…")
+        try await settle { try control("Cancel") != nil }
+    }
+
+    /// Presses Reset from cloud… on the reset screen, which shows its warning.
+    func askToReset() async throws {
+        try press("Reset from cloud…")
+        try await settle { window.attachedSheet != nil }
     }
 
     /// Clicks the row of the library titled `title`. A click reaches the

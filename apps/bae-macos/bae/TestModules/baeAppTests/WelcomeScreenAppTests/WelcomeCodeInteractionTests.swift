@@ -853,11 +853,8 @@ extension WelcomeCodeInteractionTests {
     private static func restoreBar(_ welcome: WelcomeWindow)
         -> ProgressTrackNSView?
     {
-        welcome.window.contentView.flatMap {
-            SnapshotTestSupport.descendants(of: $0)
-                .compactMap { $0 as? ProgressTrackNSView }
-                .first
-        }
+        welcome.window.contentView?
+            .firstDescendant(ofType: ProgressTrackNSView.self)
     }
 
     /// Continues on the invite's code and types the person's name.
