@@ -26,10 +26,12 @@ public final class HostForeground {
         // Get the runner's permission before setting up the test display.
         do {
             connection = try address.map(Self.connect)
-            if let connection {
-                try Self.sendCrashes(to: connection.fileDescriptor)
+            do {
+                if let connection {
+                    try Self.sendCrashes(to: connection.fileDescriptor)
+                }
+                try prepare()
             }
-            do { try prepare() }
             catch { Self.endHost(error, telling: connection) }
             if let connection {
                 try Self.exchange(connection, request: "P", reply: "R")
