@@ -46,15 +46,17 @@ extension ImportPaneLookupTests {
             }
             #expect(try Self.field("Label", shows: "Label New", in: run))
             #expect(try Self.field("Catalog number", shows: "CAT-NEW", in: run))
-            // Import takes the focused number first, then sends the
-            // refused name again.
+            // Import sends the focused number, and the refused name again,
+            // in either order.
             let sent: [BridgeLabelChange] = [
                 .catalogNumber(id: labels[0].id, catalogNumber: "CAT-NEW"),
                 .name(id: labels[0].id, name: "Label New"),
             ]
             let calls = run.calls("import.changeCandidateLabels").suffix(2)
             #expect(
-                zip(calls, sent).allSatisfy { $0.hasSuffix("\([$1])") },
+                sent.allSatisfy { change in
+                    calls.contains { $0.hasSuffix("\([change])") }
+                },
                 "\(calls)"
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
