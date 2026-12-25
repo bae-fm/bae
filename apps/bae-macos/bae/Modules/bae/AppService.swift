@@ -284,6 +284,11 @@ final class AppService: BaeKitServices.AppService, @unchecked Sendable {
         var hasDisplayedErrorForTesting: Bool {
             uiStore.lastError != nil
         }
+
+        // periphery:ignore - called by baeTests
+        var previewStateForTesting: BridgePreviewState {
+            importStore.previewState
+        }
     #endif
 
     /// Re-check a Discogs key that was saved while offline. App-launch half of

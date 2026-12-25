@@ -1,6 +1,9 @@
 #if DEBUG
     import BaeKit
 
+    // One override for each call of the bridge's playback object that the
+    // tests use.
+    // swiftlint:disable type_body_length
     /// A `BridgePlayback` that answers the playback reads the apps' `AppService`
     /// starts, and the queue's adds. A suspending call waits in the line for its
     /// turn.
@@ -144,6 +147,14 @@
         /// The window stops any preview when it appears.
         public override func previewStop() {
             line.record(.previewStop)
+        }
+
+        public override func previewSetPaused(paused: Bool) {
+            line.record(.previewSetPaused, "\(paused)")
+        }
+
+        public override func previewSeekByRatio(ratio: Double) {
+            line.record(.previewSeekByRatio, "\(ratio)")
         }
 
         public override func subscribePlaybackTimeline()
@@ -312,6 +323,7 @@
             return mediaControl
         }
     }
+    // swiftlint:enable type_body_length
 
     /// The commands that the app sends the playback area. The area's fakes
     /// record a command only under one of these, so `commandNames` has each.
@@ -326,6 +338,8 @@
         case addPickedToQueue
         case addPickedNext
         case previewStop
+        case previewSetPaused
+        case previewSeekByRatio
         case pause
         case resume
         case cancelSidePauseCountdown

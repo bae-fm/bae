@@ -4,15 +4,23 @@ import BaeKit
     @MainActor
     final class AppServiceTestAccess {
         private let playbackStore: PlaybackStore
+        private let castStore: CastStore
 
-        init(playbackStore: PlaybackStore) {
+        init(playbackStore: PlaybackStore, castStore: CastStore) {
             self.playbackStore = playbackStore
+            self.castStore = castStore
         }
 
         var state: AppServiceTestState {
             AppServiceTestState(
                 nowPlaying: playbackStore.nowPlaying,
-                failure: playbackStore.failure
+                failure: playbackStore.failure,
+                manualQueue: playbackStore.manualQueue,
+                receivers: castStore.receivers,
+                listsNothing: castStore.listsNothing,
+                castingDevice: castStore.castingDevice,
+                castingDeviceName: castStore.castingDeviceName,
+                receiverWithoutVolume: castStore.receiverWithoutVolume
             )
         }
     }

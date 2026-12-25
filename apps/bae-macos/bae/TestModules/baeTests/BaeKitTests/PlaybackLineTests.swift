@@ -2,6 +2,8 @@ import BaeKit
 import Foundation
 import Testing
 
+@testable import baeTestSupport
+
 private let start = Date(timeIntervalSince1970: 1_000_000)
 
 private func line(
@@ -65,6 +67,24 @@ struct PlaybackLineTests {
         )
         #expect(second.holds(over: line(90_000, seeks: 4)))
         #expect(!second.holds(over: line(45_000, seeks: 5)))
+    }
+
+    @MainActor
+    @Test("the clock of a playing line wakes once, when its next second starts")
+    func clockWakesOnceAtItsNextSecond() {
+        let clock = ManualLineClock()
+        let ticker = LineTicker(clock: clock)
+        defer { ticker.stop() }
+        let ticks = Counter()
+
+        ticker.schedule(line(45_250), faces: .elapsed) { ticks.increment() }
+        #expect(clock.wakes == [start + 0.75])
+        clock.advance(by: 0.5)
+        #expect(ticks.count == 0)
+        clock.advance(by: 0.25)
+        #expect(ticks.count == 1)
+        clock.advance(by: 2)
+        #expect(ticks.count == 1)
     }
 
     @Test("a track of unknown length takes no drop")

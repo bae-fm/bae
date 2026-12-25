@@ -119,7 +119,7 @@ extension MediaControlService {
         handle(.set(command))
     }
 
-    private func handle(_ command: RemoteTransport)
+    func handle(_ command: RemoteTransport)
         -> MPRemoteCommandHandlerStatus
     {
         guard let activeSession,

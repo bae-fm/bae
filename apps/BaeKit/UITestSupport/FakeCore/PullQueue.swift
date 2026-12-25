@@ -198,6 +198,7 @@
                     slot.state = .open(.init())
                 }
             }
+            slot.line.readsMade.record(slot.name)
             slot.line.register(slot, named: slot.name)
         }
 
@@ -205,6 +206,7 @@
         /// The test hands on one call's answer at a time, so the line numbers
         /// the read at the same place on every run.
         public func madeByCallsAnswer() {
+            slot.line.readsMade.record(slot.name)
             slot.line.register(slot, named: slot.name, answeringCall: true)
         }
 

@@ -911,6 +911,12 @@ reason = "The GPUI app's list keeps the place of the row at its top, and a Swift
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::a_line_follower_hears_its_own_tracks_line",
+]
+reason = "The Mac's views read the one line of the playing track from the playback store, and SwiftUI hands the seek bar each new one, so the Mac has no follower of a single track's line."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::held_rows_move_the_window",
 ]
 reason = "The GPUI app reads the upcoming tracks as one window that moves with the rows on screen, and the Mac reads them in pages."
@@ -3880,6 +3886,15 @@ reason = "Both check that a closed invite leaves no failure. The Mac's sheet als
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeTests/AppServiceSubscriptionTests.swift::eachPlaybackReadOpensOnceAndEndsWithItsLibrarySession",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_session_tests.rs::each_playback_read_opens_once_and_ends_before_library_close",
+]
+reason = "The Mac app leaves its playback reads open while core closes the library, which ends them, and ends its own side as it releases the library's session, and the GPUI app ends each read before it closes the library."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/AccentPlainButtonStyleTests.swift::dimOnce",
 ]
 gpui = [
@@ -4661,7 +4676,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/album_page_reader_tests.rs::discards_old_release_answers_and_retries_the_current_request",
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
-    "apps/bae-gpui/app-host/tests/media_session/media_session/media_control_service_tests.rs::preview_skip_stops_the_preview_before_a_later_library_skip",
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_decline_closes_the_sheet",
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::a_decline_while_an_approval_runs_sends_nothing",
     "apps/bae-gpui/app-host/tests/membership/membership/add_device_tests.rs::closing_the_window_ends_the_pairing",
@@ -4764,16 +4778,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests.rs::tracks_dropped_on_an_empty_playlist_start_it",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/delete_tests.rs::a_failed_delete_shows_what_the_reads_answered_meanwhile",
     "apps/bae-gpui/app-host/tests/playback_panes_app_tests/playback_panes_app_tests/playlist_interaction_tests/delete_tests.rs::a_playlist_opened_again_while_its_delete_runs_shows_its_page",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::a_list_with_no_receivers_lists_nothing",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::a_receiver_with_no_volume_is_named",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::the_device_that_plays_is_the_casting_device",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::the_receivers_read_fills_the_list",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_line_tests.rs::ticking::clock_wakes_once_at_its_next_second",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_session_tests.rs::each_playback_read_opens_once_and_ends_before_library_close",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::a_line_follower_hears_its_own_tracks_line",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::a_volume_change_notifies_no_observer_of_the_queue",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_store_tests.rs::the_open_order_is_not_opened_again",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/preview_tests.rs::pause_and_scrub_a_preview_over_the_live_queue",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_quick_change_ends_the_earlier_read",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::a_scroll_loads_the_pictures_near_the_view",
     "apps/bae-gpui/app-host/tests/release_editing_app_tests/release_editing_app_tests/cover_gallery_tests.rs::arrows_browse_without_saving",

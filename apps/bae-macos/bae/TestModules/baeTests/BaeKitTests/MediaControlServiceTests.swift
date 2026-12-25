@@ -438,6 +438,43 @@ extension MediaControlServiceTests {
         #expect(calls.all == ["seekByRatio(1.0)"])
     }
 
+    @Test(
+        "Next during a preview ends the preview, and the Next after it goes to the library"
+    )
+    func previewSkipStopsThePreviewBeforeALaterLibrarySkip() {
+        let infoCenter = MPNowPlayingInfoCenter.default()
+        infoCenter.nowPlayingInfo = nil
+        defer { infoCenter.nowPlayingInfo = nil }
+        let calls = RemoteCalls()
+        let playbackStore = PlaybackStore()
+        let playback = Playback(nextTrack: { calls.add("nextTrack") })
+        let previewAudio = PreviewAudio(
+            previewStop: { calls.add("previewStop") }
+        )
+        let service = MediaControlService(now: TestClock().now)
+        service.activate(
+            playback: playback,
+            previewAudio: previewAudio,
+            playbackStore: playbackStore
+        )
+        defer { service.deactivate(playbackStore: playbackStore) }
+
+        service.applyMedia(
+            previewMedia(durationMs: 120_000, isPlaying: true),
+            images: noArt
+        )
+        _ = service.handle(.next)
+        #expect(calls.all == ["previewStop"])
+
+        // Core's media controls show the library once the preview has ended.
+        service.applyMedia(
+            .library(state: playingState(trackId: "track-1")),
+            images: noArt
+        )
+        _ = service.handle(.next)
+        #expect(calls.all == ["previewStop", "nextTrack"])
+    }
+
     @Test("Now Playing's artwork is the image store's picture of the cover")
     func artworkComesFromTheImageStore() async throws {
         let infoCenter = MPNowPlayingInfoCenter.default()

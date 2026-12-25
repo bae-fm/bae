@@ -110,6 +110,9 @@
         /// not among them. A wait can find the app settled while such a call
         /// is on its way here.
         public let uncountedCalls = CallLog<RecordedCall>()
+        /// The name of each read, as `openReads` gives it, once for each time
+        /// the app made it.
+        public let readsMade = CallLog<String>()
         /// Screen reads and images waiting for this fake's answers.
         public let unanswered = UnansweredCount(includesInProcessTotal: false)
 

@@ -68,6 +68,12 @@ public struct AppServiceComponents {
     public struct AppServiceTestState {
         public let nowPlaying: BridgePlaybackValueState
         public let failure: BridgePlaybackErrorReason?
+        public let manualQueue: [BridgeQueueEntry]
+        public let receivers: [BridgeListedCastReceiver]
+        public let listsNothing: Bool
+        public let castingDevice: BridgeCastReceiver?
+        public let castingDeviceName: String?
+        public let receiverWithoutVolume: String?
     }
 #endif
 
@@ -206,7 +212,8 @@ open class AppService: @unchecked Sendable, Observable {
         )
         #if DEBUG
             testAccess = AppServiceTestAccess(
-                playbackStore: components.playbackStore
+                playbackStore: components.playbackStore,
+                castStore: components.castStore
             )
         #endif
     }

@@ -6,6 +6,7 @@ import Testing
 
 @testable import Fixtures
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 private func makeTrack(_ id: String) -> BridgeNowPlayingTrack {
     BridgeNowPlayingTrack(
@@ -159,6 +160,25 @@ struct PlaybackStoreUpcomingListTests {
     }
 
     @MainActor
+    @Test("a status with the order the list already shows opens no second read")
+    func theOpenOrderIsNotOpenedAgain() async throws {
+        let opened = OpenedLists()
+        let queue = opened.queue()
+        let store = PlaybackStore()
+        store.applyQueueStatus(contextStatus(shuffled: true))
+        let first = Task { @MainActor in await store.showUpcoming(queue: queue)
+        }
+        try await Wait.until { opened.openedOrders.count == 1 }
+        opened.latest.show([queueEntry("e0")])
+        await first.value
+
+        store.applyQueueStatus(contextStatus(shuffled: true))
+        await store.showUpcoming(queue: queue)
+
+        #expect(opened.openedOrders == [true])
+    }
+
+    @MainActor
     @Test("a queue with no context ends the list and empties the lane")
     func noContextEndsTheList() async throws {
         let opened = OpenedLists()
@@ -212,6 +232,36 @@ struct PlaybackStoreUpcomingListTests {
         )
         #expect(store.queueContext == nil)
         #expect(store.shuffled)
+    }
+
+    @MainActor
+    @Test("a change of volume wakes nothing that reads the queue")
+    func aVolumeChangeNotifiesNoObserverOfTheQueue() throws {
+        let store = PlaybackStore()
+        store.applyLevel(volume: 0.4, isMuted: false)
+        store.applyQueueStatus(contextStatus())
+        let level = try #require(store.controls).level
+        let queueWakes = Counter()
+        let levelWakes = Counter()
+        withObservationTracking {
+            _ = (
+                store.manualQueue, store.upNextCount, store.queueIsEmpty,
+                store.queueContext, store.shuffled, store.upcomingTotal,
+                store.controls?.repeating.mode
+            )
+        } onChange: {
+            queueWakes.increment()
+        }
+        withObservationTracking {
+            _ = level.volume
+        } onChange: {
+            levelWakes.increment()
+        }
+
+        store.applyLevel(volume: 0.6, isMuted: false)
+
+        #expect(levelWakes.count == 1)
+        #expect(queueWakes.count == 0)
     }
 
     @MainActor

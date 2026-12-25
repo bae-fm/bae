@@ -677,6 +677,103 @@ struct AppServiceMediaControlTests {
     }
 }
 
+@MainActor
+@Suite("AppService preview", .serialized)
+struct AppServicePreviewTests {
+    @Test(
+        "a paused preview leaves the playing track and the queue as they were"
+    )
+    func pauseAndScrubAPreviewOverTheLiveQueue() async throws {
+        let handle = FakeAppHandle()
+        let appService = makeAppService(handle: handle)
+        appService.startCommonSubscriptions()
+        let playing = BridgePlaybackValueState.playing(
+            track: FakePlaybackState.track("First Track")
+        )
+        let queued = [
+            FakePlaybackState.entry("Second Track"),
+            FakePlaybackState.entry("Third Track"),
+        ]
+        let target = BridgePreviewTarget(
+            path: Data("/preview.wav".utf8),
+            name: "preview.wav",
+            startSample: 96_000,
+            endSample: 192_000
+        )
+        let paused = BridgePreviewState.paused(
+            target: target,
+            durationMs: 2_000
+        )
+        handle.deliverPlayback(playbackValues(state: playing))
+        handle.deliverUpNext(queued)
+        handle.deliverPreview(.playing(target: target, durationMs: 2_000))
+        try await Wait.until {
+            appService.stateForTesting.nowPlaying == playing
+                && appService.stateForTesting.manualQueue == queued
+                && appService.previewStateForTesting != .idle
+        }
+
+        let preview = PreviewAudio(handle: handle)
+        preview.previewSetPaused(true)
+        preview.previewSeekByRatio(0.5)
+        handle.deliverPreview(paused)
+        try await Wait.until { appService.previewStateForTesting == paused }
+
+        #expect(
+            handle.line.calls.all.filter { $0.name.hasPrefix("preview") }
+                == [
+                    RecordedCall("previewSetPaused", "true"),
+                    RecordedCall("previewSeekByRatio", "0.5"),
+                ]
+        )
+        #expect(appService.stateForTesting.nowPlaying == playing)
+        #expect(appService.stateForTesting.manualQueue == queued)
+    }
+}
+
+@MainActor
+@Suite("AppService playback reads", .serialized)
+struct AppServicePlaybackReadTests {
+    @Test("each playback read opens once and ends with the library's session")
+    func eachPlaybackReadOpensOnceAndEndsWithItsLibrarySession() async throws {
+        let reads = [
+            "CastPickerListsNothingSubscription",
+            "CastReceiversSubscription",
+            "MediaControlSubscription",
+            "PlaybackTimelineSubscription",
+            "PlaybackValuesSubscription",
+            "PreviewSubscription",
+            "QueueStatusSubscription",
+            "TrackBufferedStream",
+            "UpNextSubscription",
+        ]
+        let handle = FakeAppHandle()
+        var appService: bae.AppService? = makeAppService(handle: handle)
+        appService?.startCommonSubscriptions()
+        var open: [String] {
+            handle.line.openReads.map(\.subscription.name)
+                .filter(reads.contains)
+                .sorted()
+        }
+        try await Wait.until {
+            handOnAnswers(of: handle)
+            return handle.line.isSettled
+        }
+        #expect(
+            handle.line.readsMade.all.filter(reads.contains).sorted() == reads
+        )
+        #expect(open == reads)
+
+        try await appService?.close(showing: nil)
+        appService = nil
+
+        try await Wait.until {
+            handOnAnswers(of: handle)
+            return handle.line.isSettled && open.isEmpty
+        }
+    }
+}
+
 /// A library line core's timeline tells.
 private func line(trackId: String, positionMs: Int64)
     -> BridgePlaybackTimeline
@@ -718,15 +815,16 @@ private func playing(trackId: String) -> BridgePlaybackValueState {
     )
 }
 
-private func playbackValues(
+func playbackValues(
     state: BridgePlaybackValueState,
+    remote: BridgeRemotePlayback = .local,
     failure: BridgePlaybackErrorReason? = nil
 ) -> BridgePlaybackValues {
     BridgePlaybackValues(
         state: state,
         volume: 1,
         isMuted: false,
-        remote: .local,
+        remote: remote,
         failure: failure
     )
 }
@@ -736,7 +834,7 @@ private func playbackValues(
 /// Hands on each call the fake core owes as the calls arrive: the wait that
 /// reads the log of calls runs again on each arrival.
 @MainActor
-private func handOnAnswers(of handle: FakeAppHandle) {
+func handOnAnswers(of handle: FakeAppHandle) {
     _ = handle.line.calls.all
     handle.line.handOnEverythingOwed()
 }
@@ -749,7 +847,7 @@ private let fixedInstant = ContinuousClock.now
 private let fixedDate = Date(timeIntervalSince1970: 1_000_000)
 
 @MainActor
-private func makeAppService(
+func makeAppService(
     handle: FakeAppHandle = FakeAppHandle(),
     uiStore: UiStore = UiStore()
 ) -> bae.AppService {
