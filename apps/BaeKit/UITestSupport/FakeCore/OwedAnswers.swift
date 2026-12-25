@@ -221,8 +221,9 @@
             counts.value.firstAnswersAwaited
         }
 
-        /// How many image fetches wait in the line for their answer, held calls
-        /// apart: the app's images that wait for a picture wait for such a call.
+        /// How many image fetches wait in the line for their answer, held ones
+        /// included: the app's images that wait for a picture wait for such a
+        /// call.
         public var imagesOwed: Int { counts.value.imagesOwed }
 
         /// How many answers the line handed on and the app has not taken.
@@ -665,7 +666,7 @@
             let readsOwed = unheld.filter { $0.isOwed }.count
             let callsOwed = parked.filter { isOwed($0) }
             owedNow = readsOwed + callsOwed.count
-            imagesOwedNow = callsOwed.count {
+            imagesOwedNow = parked.count {
                 ImageFetch(rawValue: $0.name) != nil
             }
             owedBeforePullNow = unheld.filter { $0.owesBeforePull }.count
