@@ -10430,7 +10430,9 @@ awaited between two pulls of one task waits for itself.
   leak. Events from one installation share an id bae makes once and keeps in
   `~/.bae/install-id`, never coven's device id, and each launch adds an id of
   its own. The baeium edition sends none. Development builds of the Windows
-  and Linux app keep diagnostics on the device. As the Mac app or the Windows
+  and Linux app keep diagnostics on the device. A build of the Mac or iPhone
+  app that lacks one of the values telemetry needs, as a development build
+  does, sends none and logs which values it lacks. As the Mac app or the Windows
   and Linux app quits, bae sends the events it has not sent yet. bae waits at
   most one second for the send and then quits, even when the send fails. As the
   iPhone app goes to the background, bae sends the events it has not sent yet,
