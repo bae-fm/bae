@@ -10,7 +10,6 @@ pub struct StatusGlyph {
     pub tone: StatusTone,
     pub icon: GpuiThemeIcon,
     pub muted: bool,
-    pub label: Option<SharedString>,
 }
 
 impl StatusGlyph {
@@ -24,24 +23,31 @@ impl StatusGlyph {
         }
     }
 
-    pub fn element(self, theme: GpuiTheme, cx: &App) -> Option<AnyElement> {
-        self.image(None, theme, cx)
+    /// The glyph, which a screen reader reads as `label`, and skips with none.
+    pub fn element(
+        self,
+        label: Option<SharedString>,
+        theme: GpuiTheme,
+        cx: &App,
+    ) -> Option<AnyElement> {
+        self.image(label.map(|label| (label, None)), theme, cx)
     }
 
-    /// The [`element`](Self::element) of a glyph with a label whose help tag says `description`,
+    /// The [`element`](Self::element) of a glyph named `label` whose help tag says `description`,
     /// which a screen reader reads after that label.
     pub fn described_element(
         self,
+        label: SharedString,
         description: SharedString,
         theme: GpuiTheme,
         cx: &App,
     ) -> Option<AnyElement> {
-        self.image(Some(description), theme, cx)
+        self.image(Some((label, Some(description))), theme, cx)
     }
 
     fn image(
         self,
-        description: Option<SharedString>,
+        name: Option<(SharedString, Option<SharedString>)>,
         theme: GpuiTheme,
         cx: &App,
     ) -> Option<AnyElement> {
@@ -59,8 +65,10 @@ impl StatusGlyph {
             self.icon.circle_symbol_size(),
             color,
         ));
-        Some(match self.label {
-            Some(label) => described_image("status-glyph", label, description, graphic, cx),
+        Some(match name {
+            Some((label, description)) => {
+                described_image("status-glyph", label, description, graphic, cx)
+            }
             None => graphic.into_any_element(),
         })
     }

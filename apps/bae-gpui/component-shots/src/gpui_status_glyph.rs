@@ -18,13 +18,8 @@ fn draw(weight: FontWeight, muted: bool, cx: &App) -> AnyElement {
     let tones = [StatusTone::Info, StatusTone::Success, StatusTone::Warning, StatusTone::Danger];
     preview(div().flex().items_center().gap(px(16.)).children(tones.into_iter().filter_map(
         |tone| {
-            StatusGlyph {
-                tone,
-                icon: GpuiThemeIcon { weight, ..GpuiThemeIcon::LARGE },
-                muted,
-                label: None,
-            }
-            .element(theme, cx)
+            StatusGlyph { tone, icon: GpuiThemeIcon { weight, ..GpuiThemeIcon::LARGE }, muted }
+                .element(None, theme, cx)
         },
     )))
 }

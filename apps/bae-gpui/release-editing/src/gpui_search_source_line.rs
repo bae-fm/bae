@@ -66,9 +66,12 @@ impl GpuiSearchSourceLine<'_> {
                         weight: GpuiThemeTextStyle::DETAIL.weight,
                     },
                     muted: false,
-                    label: Some(text!(strings, Localizable, "Failed").into_owned().into()),
                 }
-                .element(theme, cx);
+                .element(
+                    Some(text!(strings, Localizable, "Failed").into_owned().into()),
+                    theme,
+                    cx,
+                );
                 let label = text!(strings, Localizable, "Retry").into_owned();
                 let control = Control::new(self.id.clone(), label, retry_focus);
                 let word = control.element(

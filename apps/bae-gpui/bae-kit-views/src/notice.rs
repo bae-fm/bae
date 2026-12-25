@@ -261,9 +261,8 @@ impl GpuiNotice {
             tone: self.tone,
             icon: notice_glyph_icon(&GpuiThemeTextStyle::BODY),
             muted: false,
-            label: None,
         }
-        .element(theme, cx);
+        .element(None, theme, cx);
 
         let words = self.words(theme, inks, cx);
         let below = buttons == NoticeButtons::Below;
@@ -501,13 +500,8 @@ impl GpuiNotice {
                     .into_any_element()
             })
         } else {
-            StatusGlyph {
-                tone: self.tone,
-                icon: notice_glyph_icon(&heading),
-                muted: true,
-                label: None,
-            }
-            .element(theme, cx)
+            StatusGlyph { tone: self.tone, icon: notice_glyph_icon(&heading), muted: true }
+                .element(None, theme, cx)
         };
         let title_row = direction
             .row(div())

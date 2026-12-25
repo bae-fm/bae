@@ -66,19 +66,15 @@ impl RenderOnce for GpuiReleaseFileRow {
         let beside_name =
             spoken_row_name([self.damage.as_ref(), Some(&self.size)], self.strings.read(cx));
         let damage = self.damage.map(|damage| {
-            let glyph = StatusGlyph {
-                tone: StatusTone::Warning,
-                icon: GpuiThemeIcon::SMALL,
-                muted: false,
-                label: None,
-            };
+            let glyph =
+                StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::SMALL, muted: false };
             direction
                 .row(GpuiThemeTextStyle::DETAIL.styled_div(true))
                 .flex_none()
                 .items_center()
                 .gap(ThemeSpace::INLINE)
                 .text_color(theme.color(GpuiThemeColor::WARNING))
-                .children(glyph.element(theme, cx))
+                .children(glyph.element(None, theme, cx))
                 .child(shot_text(damage, cx))
         });
         let audition = audition.map(|audition| SourceAuditionButton {

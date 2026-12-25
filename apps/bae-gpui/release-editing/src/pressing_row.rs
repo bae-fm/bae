@@ -336,14 +336,13 @@ fn details(pressing: &BridgePressing, strings: &Strings, theme: GpuiTheme, cx: &
             tone: StatusTone::Success,
             icon: GpuiThemeIcon { size: detail.size, weight: detail.weight },
             muted: false,
-            label: None,
         };
         direction
             .row(div())
             .flex_none()
             .items_center()
             .gap(ThemeSpace::INLINE)
-            .children(check.element(theme, cx))
+            .children(check.element(None, theme, cx))
             .child(shot_text(text!(strings, Localizable, "In library").into_owned(), cx))
     });
     GpuiThemeTextStyle::BODY

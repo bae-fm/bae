@@ -187,9 +187,8 @@ impl GpuiFileRow {
                     weight: GpuiThemeTextStyle::BODY.weight,
                 },
                 muted: false,
-                label: None,
             }
-            .element(theme, cx),
+            .element(None, theme, cx),
             FilePlace::QueuedUpload | FilePlace::QueuedDownload(_) => {
                 Some(queued_mark(theme).into_any_element())
             }

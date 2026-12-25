@@ -164,13 +164,8 @@ impl GpuiActivityButton {
         let warning = glyphs
             .attention
             .then(|| {
-                StatusGlyph {
-                    tone: StatusTone::Warning,
-                    icon: GpuiThemeIcon::LARGE,
-                    muted: false,
-                    label: None,
-                }
-                .element(theme, cx)
+                StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::LARGE, muted: false }
+                    .element(None, theme, cx)
             })
             .flatten();
         let view = div()

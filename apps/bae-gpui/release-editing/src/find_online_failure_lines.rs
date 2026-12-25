@@ -35,17 +35,13 @@ impl FindOnlineFailureLines<'_> {
         let direction = TextDirection::translated(strings);
         let failed = text!(strings, Localizable, "Failed").into_owned();
         let lines = self.failures.iter().map(|failure| {
-            let glyph = StatusGlyph {
-                tone: StatusTone::Warning,
-                icon: GpuiThemeIcon::SMALL,
-                muted: false,
-                label: Some(failed.clone().into()),
-            };
+            let glyph =
+                StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::SMALL, muted: false };
             direction
                 .row(div())
                 .items_start()
                 .gap(ThemeSpace::RELATED)
-                .children(glyph.element(theme, cx))
+                .children(glyph.element(Some(failed.clone().into()), theme, cx))
                 .child(div().min_w_0().child(shot_text(failure.line(strings), cx)))
         });
         let label = text!(strings, Localizable, "Retry");

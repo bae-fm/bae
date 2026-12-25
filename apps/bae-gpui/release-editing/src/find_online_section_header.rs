@@ -94,13 +94,14 @@ impl FindOnlineSectionGlyph {
                 }
                 .element(theme, strings, cx),
             ),
-            Self::Failed => StatusGlyph {
-                tone: StatusTone::Warning,
-                icon: GpuiThemeIcon::SMALL,
-                muted: false,
-                label: Some(text!(strings, Localizable, "Failed").into_owned().into()),
+            Self::Failed => {
+                StatusGlyph { tone: StatusTone::Warning, icon: GpuiThemeIcon::SMALL, muted: false }
+                    .element(
+                        Some(text!(strings, Localizable, "Failed").into_owned().into()),
+                        theme,
+                        cx,
+                    )
             }
-            .element(theme, cx),
             Self::Nothing => Some(labelled_image(
                 "find-online-nothing-to-run",
                 SharedString::from(text!(strings, Localizable, "Nothing to run").into_owned()),

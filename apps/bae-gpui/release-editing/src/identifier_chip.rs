@@ -223,13 +223,13 @@ impl ChipTrailing {
                     tone: StatusTone::Warning,
                     icon: GpuiThemeIcon::SMALL,
                     muted: false,
-                    label: Some(text!(strings, Localizable, "Failed").into_owned().into()),
                 };
+                let failed = text!(strings, Localizable, "Failed").into_owned().into();
                 let line = SharedString::from(failure.badge_line(strings));
                 let warning = div()
                     .id(SharedString::from(format!("{id}-warning")))
                     .tooltip(help_tip(line.clone(), theme))
-                    .children(glyph.described_element(line, theme, cx));
+                    .children(glyph.described_element(failed, line, theme, cx));
                 let label: SharedString = text!(strings, Localizable, "Retry").into_owned().into();
                 let control =
                     Control::new(SharedString::from(format!("{id}-retry")), label.clone(), focus)
