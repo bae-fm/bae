@@ -45,13 +45,30 @@ async fn header_names(
     boxes
 }
 
+async fn artists_start_at_the_right(language: &'static str, artists: &'static [&'static str]) {
+    let [first, second, third] = header_names(language, artists).await;
+    assert!(first.left() >= second.right(), "{first:?} {second:?}");
+    assert!(second.left() >= third.right(), "{second:?} {third:?}");
+}
+
 #[gpui::test]
-async fn hebrew_and_arabic_start_the_artists_at_the_right(_cx: &mut TestAppContext) {
-    for (language, artists) in [("he", LATIN), ("he", HEBREW), ("ar", LATIN), ("ar", HEBREW)] {
-        let [first, second, third] = header_names(language, artists).await;
-        assert!(first.left() >= second.right(), "{language} {artists:?}: {first:?} {second:?}");
-        assert!(second.left() >= third.right(), "{language} {artists:?}: {second:?} {third:?}");
-    }
+async fn hebrew_starts_latin_artists_at_the_right(_cx: &mut TestAppContext) {
+    artists_start_at_the_right("he", LATIN).await;
+}
+
+#[gpui::test]
+async fn hebrew_starts_hebrew_artists_at_the_right(_cx: &mut TestAppContext) {
+    artists_start_at_the_right("he", HEBREW).await;
+}
+
+#[gpui::test]
+async fn arabic_starts_latin_artists_at_the_right(_cx: &mut TestAppContext) {
+    artists_start_at_the_right("ar", LATIN).await;
+}
+
+#[gpui::test]
+async fn arabic_starts_hebrew_artists_at_the_right(_cx: &mut TestAppContext) {
+    artists_start_at_the_right("ar", HEBREW).await;
 }
 
 #[gpui::test]
