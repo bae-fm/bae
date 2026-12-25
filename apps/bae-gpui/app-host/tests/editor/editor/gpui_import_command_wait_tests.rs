@@ -2,25 +2,31 @@
 //! the draft, a pick from Find online included, and the changes made while that import waits.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation,
-    BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
+    BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation, BridgeNeedsYouReason,
+    BridgePaneOutcome, BridgeReleaseRecord,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::{
-    gpui_import_folder_tests::{drop_on_the_cover, searching, take_the_picture, unreadable},
-    gpui_import_write_wait_tests::{answer_owed_write, change_the_album_title, import_while_owed},
+    gpui_import_folder_tests::{
+        answer_album_artists, drop_on_the_cover, over, searching, sheet_sides, take_the_picture,
+        unreadable,
+    },
+    gpui_import_write_wait_tests::{
+        answer_owed_write, bind_the_sheet, change_the_album_title, import_while_owed,
+        over_an_unbound_sheet, place_the_sheet, with_reason,
+    },
     import_folder_stage::{FolderStage, Reads, FIRST},
 };
-use crate::test_strings::strings_in;
+use bae_gpui_app_host::credit_fixtures::picked;
 
 const UNLINK: &str = "unlink_candidate_release";
 const CLEAR: &str = "clear_candidate_metadata";
 const RESET: &str = "read_candidate_file_tags";
 
 /// The pane over a draft linked to a catalog record, which Unlink clears.
-async fn linked() -> FolderStage {
+pub(super) async fn linked() -> FolderStage {
     let mut stage = FolderStage::open().await;
     stage.select(FIRST);
     let mut reads = Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft);
@@ -37,7 +43,7 @@ fn record() -> BridgeReleaseRecord {
     }
 }
 
-fn unlink(stage: &mut FolderStage) {
+pub(super) fn unlink(stage: &mut FolderStage) {
     stage.window.input("Unlink", |input| input.click("release-editor-unlink"));
 }
 
@@ -54,7 +60,7 @@ fn reset(stage: &mut FolderStage) {
     replace_metadata(stage, "Reset to file metadata", "menu-line-0");
 }
 
-fn clear(stage: &mut FolderStage) {
+pub(super) fn clear(stage: &mut FolderStage) {
     replace_metadata(stage, "Clear metadata", "menu-line-1");
 }
 
@@ -114,7 +120,7 @@ async fn a_refused_clear_stops_the_import(_cx: &mut TestAppContext) {
     answer_owed_write(&mut stage, CLEAR);
 
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(stage.errors.borrow().len(), 1);
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
     stage.finish();
 }
 
@@ -132,6 +138,9 @@ async fn a_refused_reset_stops_the_import(_cx: &mut TestAppContext) {
 }
 
 const FIELD: &str = "set_candidate_edit_field";
+const PEOPLE: &str = "edit_candidate_album_people";
+const NOT_SAVED: &str = "Could not save that change";
+const NOT_LOADED: &str = "Failed to load release details";
 
 #[gpui::test]
 async fn a_clear_goes_after_the_field_and_the_import_after_both(_cx: &mut TestAppContext) {
@@ -219,7 +228,7 @@ async fn a_refused_pick_stops_the_import(_cx: &mut TestAppContext) {
 
     // The person left the row that states why, so an alert says it.
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(*stage.errors.borrow(), [could_not_load_release()]);
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_LOADED)]);
     stage.finish();
 }
 
@@ -237,14 +246,8 @@ async fn an_unlink_behind_a_refused_pick_sends_nothing(_cx: &mut TestAppContext)
     answer_owed_write(&mut stage, PICK);
 
     assert!(stage.calls(UNLINK).is_empty());
-    assert_eq!(*stage.errors.borrow(), [could_not_load_release()]);
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_LOADED)]);
     stage.finish();
-}
-
-/// The alert's line for a pick that core refused with [`unreadable`].
-fn could_not_load_release() -> String {
-    let reason = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
-    format!("Failed to load release details: {reason}")
 }
 
 #[gpui::test]
@@ -306,25 +309,53 @@ async fn an_import_waits_for_a_pick_that_core_then_refuses(_cx: &mut TestAppCont
     stage.finish();
 }
 
-/// Presses Import while core owes a field's write, then clears the metadata.
-fn import_and_clear(stage: &mut FolderStage) {
+/// Presses Import while core owes a field's write, then makes `change`, whose write `name`
+/// waits for the field's.
+fn import_and_make(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
     import_while_owed(stage, FIELD, change_the_album_title);
-    clear(stage);
-    assert!(stage.calls(CLEAR).is_empty());
+    change(stage);
+    assert!(stage.calls(name).is_empty());
+}
+
+/// Core answers the field's write and then `name`'s, each of which the import waits for.
+fn answer_the_field_and_then(stage: &mut FolderStage, name: &str) {
+    answer_owed_write(stage, FIELD);
+    assert_eq!(stage.calls(name).len(), 1);
+    assert!(stage.imported.borrow().is_empty());
+    answer_owed_write(stage, name);
+    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
 }
 
 #[gpui::test]
 async fn an_import_waits_for_a_clear_made_after_it_was_pressed(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.hold(CLEAR);
-    import_and_clear(&mut stage);
+    import_and_make(&mut stage, CLEAR, clear);
 
-    answer_owed_write(&mut stage, FIELD);
-    assert_eq!(stage.calls(CLEAR).len(), 1);
-    assert!(stage.imported.borrow().is_empty());
-    answer_owed_write(&mut stage, CLEAR);
+    answer_the_field_and_then(&mut stage, CLEAR);
 
-    assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_an_unlink_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = linked().await;
+    stage.window.app.host.line.hold(UNLINK);
+    import_and_make(&mut stage, UNLINK, unlink);
+
+    answer_the_field_and_then(&mut stage, UNLINK);
+
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_sheets_audio_made_after_it_was_pressed(_cx: &mut TestAppContext) {
+    let mut stage = over_an_unbound_sheet().await;
+    stage.window.app.host.line.hold("set_sheet_binding");
+    import_and_make(&mut stage, "set_sheet_binding", bind_the_sheet);
+
+    answer_the_field_and_then(&mut stage, "set_sheet_binding");
+
     stage.finish();
 }
 
@@ -332,23 +363,28 @@ async fn an_import_waits_for_a_clear_made_after_it_was_pressed(_cx: &mut TestApp
 async fn a_refused_change_made_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.app.host.line.refuse_next(CLEAR, unreadable());
-    import_and_clear(&mut stage);
+    import_and_make(&mut stage, CLEAR, clear);
 
     answer_owed_write(&mut stage, FIELD);
 
     assert_eq!(stage.calls(CLEAR).len(), 1);
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(stage.errors.borrow().len(), 1);
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
     stage.finish();
+}
+
+/// Presses Import while core owes a pick's answer, then types a title and sends it with Return.
+fn import_and_type_a_title(stage: &mut FolderStage) {
+    stage.window.app.host.line.hold(FIELD);
+    import_while_owed(stage, PICK, pick_and_go_back);
+    change_the_album_title(stage);
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
 }
 
 #[gpui::test]
 async fn an_import_waits_for_text_typed_after_it_was_pressed(_cx: &mut TestAppContext) {
     let mut stage = searching().await;
-    stage.window.app.host.line.hold(FIELD);
-    import_while_owed(&mut stage, PICK, pick_and_go_back);
-    change_the_album_title(&mut stage);
-    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+    import_and_type_a_title(&mut stage);
 
     answer_owed_write(&mut stage, PICK);
     assert_eq!(stage.calls(FIELD).len(), 1);
@@ -356,6 +392,41 @@ async fn an_import_waits_for_text_typed_after_it_was_pressed(_cx: &mut TestAppCo
     answer_owed_write(&mut stage, FIELD);
 
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_refused_title_typed_after_import_was_pressed_stops_it(_cx: &mut TestAppContext) {
+    let mut stage = searching().await;
+    stage.window.app.host.line.refuse_next(FIELD, unreadable());
+    import_and_type_a_title(&mut stage);
+
+    answer_owed_write(&mut stage, PICK);
+    answer_owed_write(&mut stage, FIELD);
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
+    stage.finish();
+}
+
+/// Removes the album's first credit in its picker, and presses Import while core owes it.
+fn remove_the_first_credit(stage: &mut FolderStage) {
+    stage.window.input("Open the album's artists", |input| input.click("album-artist-field"));
+    stage.window.input("Remove the first credit", |input| input.click("people-credit-0-remove"));
+}
+
+#[gpui::test]
+async fn an_import_stops_at_a_refused_credit_removal(_cx: &mut TestAppContext) {
+    // With no track rows, the release's artist field is the pane's one.
+    let mut stage = over(Vec::new()).await;
+    answer_album_artists(&mut stage, &[picked("Mara Quill"), picked("Juno Vale")]);
+    stage.window.app.host.line.refuse_next(PEOPLE, unreadable());
+    import_while_owed(&mut stage, PEOPLE, remove_the_first_credit);
+
+    answer_owed_write(&mut stage, PEOPLE);
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [with_reason(NOT_SAVED)]);
     stage.finish();
 }
 
@@ -388,13 +459,28 @@ async fn needing_an_answer() -> FolderStage {
     stage
 }
 
+fn keep_own_draft(stage: &mut FolderStage) {
+    stage.window.input("Keep own draft", |input| input.click("find-online-keep-own-draft"));
+    back(stage);
+}
+
+#[gpui::test]
+async fn a_refused_kept_draft_stops_the_import(_cx: &mut TestAppContext) {
+    let mut stage = needing_an_answer().await;
+    stage.window.app.host.line.refuse_next(KEEP, unreadable());
+    import_while_owed(&mut stage, KEEP, keep_own_draft);
+
+    answer_owed_write(&mut stage, KEEP);
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [unreadable().to_string()]);
+    stage.finish();
+}
+
 #[gpui::test]
 async fn an_import_waits_for_a_kept_draft(_cx: &mut TestAppContext) {
     let mut stage = needing_an_answer().await;
-    import_while_owed(&mut stage, KEEP, |stage| {
-        stage.window.input("Keep own draft", |input| input.click("find-online-keep-own-draft"));
-        back(stage);
-    });
+    import_while_owed(&mut stage, KEEP, keep_own_draft);
 
     answer_owed_write(&mut stage, KEEP);
 

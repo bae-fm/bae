@@ -3,24 +3,26 @@
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, BridgeCandidateCards, BridgeCandidateDraftSummary,
     BridgeCandidateImportStatus, BridgeCandidateRuntimeSnapshot, BridgeCandidateStage,
-    BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch, BridgeDurationClock,
-    BridgeError, BridgeErrorCategory, BridgeIdentifyState, BridgeImportCandidateHead,
-    BridgeLookupCatalog, BridgeLookupRef, BridgeMappingFileRow, BridgeMappingImage,
-    BridgeMetadataPresentation, BridgeMetadataProvenance, BridgePaneCommand, BridgePaneFailure,
-    BridgePressingLink, BridgeReleaseLink, BridgeSheetBindingOffer, BridgeSheetGroup,
-    BridgeSheetPlace, BridgeShownIdentifyState, BridgeTrackAudition, BridgeTrackChange,
-    BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun,
-    BridgeTrackTableSide,
+    BridgeCandidateTracks, BridgeCandidateUnplayedFiles, BridgeCoverFetch, BridgeCreditPlace,
+    BridgeCredited, BridgeCreditsEdit, BridgeDurationClock, BridgeError, BridgeErrorCategory,
+    BridgeIdentifyState, BridgeImportCandidateHead, BridgeLookupCatalog, BridgeLookupRef,
+    BridgeMappingFileRow, BridgeMappingImage, BridgeMetadataPresentation, BridgeMetadataProvenance,
+    BridgePaneCommand, BridgePaneFailure, BridgePressingLink, BridgeReleaseLink,
+    BridgeSheetBindingOffer, BridgeSheetGroup, BridgeSheetPlace, BridgeShownIdentifyState,
+    BridgeTrackArtistDisplay, BridgeTrackAudition, BridgeTrackChange, BridgeTrackSide,
+    BridgeTrackSource, BridgeTrackTableRow, BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::{failure_details_open, pressing_answer, read_failure, WorkBudget};
 use gpui::{Modifiers, MouseButton, TestAppContext};
 
 use super::{
+    gpui_import_write_wait_tests::answer_owed_write,
     import_folder_stage::{owe_identify, FolderStage, Reads, FIRST, SECOND},
     release_table_fixtures::{assert_focus_order, named, one_side, owned, preview, track_row},
     sheet_caption_part::{container, disc, offer, one_line_sheet},
 };
 use crate::{import_fixtures::candidate_summary, test_strings::strings_in};
+use bae_gpui_app_host::credit_fixtures::{field_of, picked, typed};
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
@@ -174,6 +176,13 @@ pub(super) async fn over(sides: Vec<BridgeTrackTableSide>) -> FolderStage {
     stage
 }
 
+/// Core answers the album's artists as `credits`.
+pub(super) fn answer_album_artists(stage: &mut FolderStage, credits: &[BridgeCredited]) {
+    stage.window.app.counted(WorkBudget::discrete("Core answers the album's artists"), |_| {
+        stage.candidates.album_artists.answer(FIRST.to_vec(), field_of(credits));
+    });
+}
+
 fn answer_tracks(stage: &mut FolderStage, sides: Vec<BridgeTrackTableSide>) {
     stage.window.app.counted(WorkBudget::discrete("Core answers the table"), |_| {
         stage.candidates.tracks.answer(FIRST.to_vec(), Some(BridgeCandidateTracks { sides }));
@@ -243,6 +252,90 @@ async fn naming_an_unmatched_row_writes_the_row(_cx: &mut TestAppContext) {
     assert!(!stage.window.paints("0 rows still have no name"));
     assert!(stage.fills("Track Title 1"));
     assert!(stage.fills("Hidden Track"));
+    stage.finish();
+}
+
+const TRACK: &str = "change_candidate_track";
+
+#[gpui::test]
+async fn an_artist_pick_keeps_the_typed_title(_cx: &mut TestAppContext) {
+    let mut stage = over(one_side(vec![track_row(1)])).await;
+    let mut titled = track_row(1);
+    titled.track.title = "Hidden Track".into();
+    let mut credited = titled.clone();
+    let field = field_of(&[typed("Guest Four")]).expect("a credit makes a field");
+    credited.artist = BridgeTrackArtistDisplay::Own { field };
+    // Core's answer to each change is a draft that has it.
+    let line = stage.window.app.host.line.clone();
+    let (candidates, after) = (stage.candidates.clone(), line.clone());
+    line.hold(TRACK);
+    line.change_on_next_write(TRACK, move || {
+        let sides = one_side(vec![titled]);
+        candidates.tracks.answer(FIRST.to_vec(), Some(BridgeCandidateTracks { sides }));
+        after.change_on_next_write(TRACK, move || {
+            let sides = one_side(vec![credited]);
+            candidates.tracks.answer(FIRST.to_vec(), Some(BridgeCandidateTracks { sides }));
+        });
+    });
+
+    stage.window.input("Focus the track's title", |input| input.click("track-title-track-1"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("Hidden Track");
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+    assert_eq!(stage.calls(TRACK).len(), 1);
+    // The row's field is drawn after the release's, which shares its id.
+    stage.window.input("Open the track's artists", |input| input.click("album-artist-field"));
+    stage.type_text("Guest Four");
+    stage.window.input("Add the new person", |input| input.click("pick-list-add"));
+    assert_eq!(stage.calls(TRACK).len(), 1, "the artist waits for the title");
+
+    answer_owed_write(&mut stage, TRACK);
+
+    let calls = stage.calls(TRACK);
+    assert_eq!(calls.len(), 2);
+    let added = BridgeCreditsEdit::Add { credit: typed("Guest Four") };
+    let change = BridgeTrackChange::Artists { edit: added };
+    let id = track_row(1).track.id;
+    assert_eq!(calls[1].arguments, format!("{FIRST:?}, {id:?}, None, {change:?}"));
+    assert!(stage.fills("Hidden Track"));
+    assert!(stage.window.paints("Guest Four"));
+    stage.finish();
+}
+
+const PEOPLE: &str = "edit_candidate_album_people";
+
+#[gpui::test]
+async fn a_second_removal_keeps_the_first(_cx: &mut TestAppContext) {
+    let credits = [picked("Mara Quill"), picked("Juno Vale"), picked("Tomas Brell")];
+    // With no track rows, the release's artist field is the pane's one.
+    let mut stage = over(Vec::new()).await;
+    answer_album_artists(&mut stage, &credits);
+    // Core's answer to each removal is the artists it left.
+    let line = stage.window.app.host.line.clone();
+    let (candidates, after, left) = (stage.candidates.clone(), line.clone(), credits.clone());
+    line.hold(PEOPLE);
+    line.change_on_next_write(PEOPLE, move || {
+        candidates.album_artists.answer(FIRST.to_vec(), field_of(&left[1..]));
+        after.change_on_next_write(PEOPLE, move || {
+            candidates.album_artists.answer(FIRST.to_vec(), field_of(&left[2..]));
+        });
+    });
+
+    stage.window.input("Open the album's artists", |input| input.click("album-artist-field"));
+    stage.window.input("Remove the first credit", |input| input.click("people-credit-0-remove"));
+    stage.window.input("Remove the second credit", |input| input.click("people-credit-1-remove"));
+    assert_eq!(stage.calls(PEOPLE).len(), 1, "the second removal waits for the first");
+
+    answer_owed_write(&mut stage, PEOPLE);
+
+    let calls = stage.calls(PEOPLE);
+    assert_eq!(calls.len(), 2);
+    let second = BridgeCreditPlace { at: 1, artist: credits[1].artist.clone() };
+    let removal = BridgeCreditsEdit::Remove { credit: second };
+    assert_eq!(calls[1].arguments, format!("{FIRST:?}, {removal:?}"));
+    assert!(stage.window.paints("Tomas Brell"));
+    assert!(!stage.window.paints("Mara Quill"));
+    assert!(!stage.window.paints("Juno Vale"));
     stage.finish();
 }
 

@@ -2,13 +2,14 @@
 //! a sheet's place or binding, or of the cover.
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, BridgeMetadataPresentation, BridgeTrackSide,
+    bridge_words::LocalizedFailure, BridgeMetadataPresentation, BridgePaneOutcome, BridgeTrackSide,
     BridgeTrackTableRun, BridgeTrackTableSide,
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
 use super::{
+    gpui_import_command_wait_tests::{clear, linked, unlink},
     gpui_import_folder_tests::{
         drop_on_the_cover, over, sheet, sheet_sides, take_the_picture, unreadable,
     },
@@ -31,8 +32,7 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
     // Core refused the field's text, so nothing imports and the person hears why.
     assert_eq!(stage.calls("set_candidate_edit_field").len(), 1);
     assert!(stage.imported.borrow().is_empty());
-    let reason = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
-    let refused = format!("Could not save that change: {reason}");
+    let refused = with_reason(NOT_SAVED);
     assert_eq!(*stage.errors.borrow(), std::slice::from_ref(&refused));
 
     // The field was left and still shows the text, which the next press sends again.
@@ -48,6 +48,14 @@ async fn an_import_waits_for_the_text_a_field_shows_to_be_stored(_cx: &mut TestA
     assert_eq!(*stage.imported.borrow(), [FIRST.to_vec()]);
     stage.finish();
 }
+
+/// The alert's line for what `failed` when core refused it with [`unreadable`].
+pub(super) fn with_reason(failed: &str) -> String {
+    let reason = unreadable().localized_line(&strings_in("en-US")).expect("the failure is worded");
+    format!("{failed}: {reason}")
+}
+
+const NOT_SAVED: &str = "Could not save that change";
 
 /// Makes `change`, whose write `name` core owes the answer to, and then presses Import.
 pub(super) fn import_while_owed(stage: &mut FolderStage, name: &str, change: fn(&mut FolderStage)) {
@@ -127,15 +135,41 @@ async fn an_import_pressed_while_the_shown_folder_is_read_again_runs(_cx: &mut T
 }
 
 /// Puts the sheet of the draft's table on the second disc.
-fn place_the_sheet(stage: &mut FolderStage) {
+pub(super) fn place_the_sheet(stage: &mut FolderStage) {
     stage.window.input("Open the sides and discs", |input| input.click("sheet-place-disc.cue"));
     stage.window.input("Pick Disc 2", |input| input.click("menu-line-1"));
 }
 
 /// Gives the sheet of the draft's table its audio.
-fn bind_the_sheet(stage: &mut FolderStage) {
+pub(super) fn bind_the_sheet(stage: &mut FolderStage) {
     stage.window.input("Open the audio choices", |input| input.click("sheet-audio-disc.cue"));
     stage.window.input("Pick the container", |input| input.click("menu-line-0"));
+}
+
+/// The pane's changes that core got, in their order, of those `names` name.
+fn sent(stage: &FolderStage, names: &[&str]) -> Vec<String> {
+    let calls = stage.window.app.host.line.calls().into_iter();
+    calls.map(|call| call.name).filter(|name| names.contains(&name.as_str())).collect()
+}
+
+#[gpui::test]
+async fn a_title_typed_after_a_command_is_written_after_it(_cx: &mut TestAppContext) {
+    let mut stage = over(sheet_sides()).await;
+    stage.window.app.host.line.hold("set_sheet_place");
+    place_the_sheet(&mut stage);
+    clear(&mut stage);
+    stage.window.input("Focus the album title", |input| input.click("album-title"));
+    stage.window.input("Select it", |input| input.visual.simulate_keystrokes("ctrl-a"));
+    stage.type_text("Harbor Lights");
+    stage.window.input("Return", |input| input.visual.simulate_keystrokes("enter"));
+    let writes = ["set_sheet_place", "clear_candidate_metadata", FIELD];
+    assert_eq!(sent(&stage, &writes), writes[..1]);
+
+    answer_owed_write(&mut stage, "set_sheet_place");
+
+    assert_eq!(sent(&stage, &writes), writes);
+    assert!(stage.fills("Harbor Lights"));
+    stage.finish();
 }
 
 #[gpui::test]
@@ -158,7 +192,10 @@ async fn a_refused_sheet_placement_stops_the_import(_cx: &mut TestAppContext) {
     answer_owed_write(&mut stage, "set_sheet_place");
 
     assert!(stage.imported.borrow().is_empty());
-    assert_eq!(stage.errors.borrow().len(), 1);
+    assert_eq!(
+        *stage.errors.borrow(),
+        [with_reason("Could not change which side or disc disc.cue is on")]
+    );
     stage.finish();
 }
 
@@ -199,12 +236,16 @@ async fn text_typed_after_a_sheet_placement_does_not_hold_it_back(_cx: &mut Test
     stage.finish();
 }
 
-#[gpui::test]
-async fn an_import_waits_for_a_sheet_binding(_cx: &mut TestAppContext) {
+/// The pane over a draft whose table is cut by a sheet that has no audio yet.
+pub(super) async fn over_an_unbound_sheet() -> FolderStage {
     let unbound =
         vec![BridgeTrackTableRun::Sheet { sheet: sheet(false), rows: vec![track_row(1)] }];
-    let mut stage =
-        over(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: unbound }]).await;
+    over(vec![BridgeTrackTableSide { side: BridgeTrackSide::Flat, runs: unbound }]).await
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_sheet_binding(_cx: &mut TestAppContext) {
+    let mut stage = over_an_unbound_sheet().await;
     import_while_owed(&mut stage, "set_sheet_binding", bind_the_sheet);
 
     answer_owed_write(&mut stage, "set_sheet_binding");
@@ -214,12 +255,40 @@ async fn an_import_waits_for_a_sheet_binding(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_refused_sheet_binding_stops_the_import(_cx: &mut TestAppContext) {
+    let mut stage = over_an_unbound_sheet().await;
+    stage.window.app.host.line.refuse_next("set_sheet_binding", unreadable());
+    import_while_owed(&mut stage, "set_sheet_binding", bind_the_sheet);
+
+    answer_owed_write(&mut stage, "set_sheet_binding");
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [with_reason("Could not change what disc.cue describes")]);
+    stage.finish();
+}
+
+fn drop_a_cover(stage: &mut FolderStage) {
+    take_the_picture(stage);
+    drop_on_the_cover(stage);
+}
+
+#[gpui::test]
+async fn a_refused_cover_stops_the_import(_cx: &mut TestAppContext) {
+    let mut stage = FolderStage::showing_a_draft().await;
+    stage.window.app.host.line.refuse_next("set_candidate_cover", unreadable());
+    import_while_owed(&mut stage, "set_candidate_cover", drop_a_cover);
+
+    answer_owed_write(&mut stage, "set_candidate_cover");
+
+    assert!(stage.imported.borrow().is_empty());
+    assert_eq!(*stage.errors.borrow(), [with_reason("Could not change the cover")]);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn an_import_waits_for_a_dropped_cover(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
-    import_while_owed(&mut stage, "set_candidate_cover", |stage| {
-        take_the_picture(stage);
-        drop_on_the_cover(stage);
-    });
+    import_while_owed(&mut stage, "set_candidate_cover", drop_a_cover);
 
     answer_owed_write(&mut stage, "set_candidate_cover");
 
@@ -247,6 +316,24 @@ async fn an_import_does_not_wait_for_another_folders_cover(_cx: &mut TestAppCont
 
     assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
     answer_owed_write(&mut stage, "set_candidate_cover");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn an_import_ignores_another_folders_refused_unlink(_cx: &mut TestAppContext) {
+    let mut stage = linked().await;
+    stage.importer.outcomes.lock().unwrap().push_back(Ok(BridgePaneOutcome::Failed));
+    stage.window.app.host.line.hold("unlink_candidate_release");
+    unlink(&mut stage);
+    stage.select(SECOND);
+    stage.answer(Reads::draft(SECOND, "Southern Sound", BridgeMetadataPresentation::Draft));
+    stage.window.input("Import", |input| input.click("release-editor-identify-import"));
+    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+
+    answer_owed_write(&mut stage, "unlink_candidate_release");
+
+    assert_eq!(*stage.imported.borrow(), [SECOND.to_vec()]);
+    assert!(stage.errors.borrow().is_empty());
     stage.finish();
 }
 
