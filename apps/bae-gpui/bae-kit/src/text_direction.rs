@@ -71,6 +71,23 @@ impl TextDirection {
         }
     }
 
+    /// Gives `view` a margin of `leading` on the side the text starts at and one of `trailing`
+    /// on the side it ends at.
+    pub fn margin<E: Styled>(self, view: E, leading: Pixels, trailing: Pixels) -> E {
+        match self {
+            Self::LeftToRight => view.ml(leading).mr(trailing),
+            Self::RightToLeft => view.mr(leading).ml(trailing),
+        }
+    }
+
+    /// Puts `view`, which has an absolute position, at the side the text ends at.
+    pub fn at_trailing_edge<E: Styled>(self, view: E) -> E {
+        match self {
+            Self::LeftToRight => view.right_0(),
+            Self::RightToLeft => view.left_0(),
+        }
+    }
+
     /// `text` before a strong mark of this direction, which keeps a space or a comma at its
     /// end on the side where the line ends.
     pub fn ended(self, text: &str) -> String {

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use bae_gpui_bae_kit::text_direction::TextDirection;
 use bae_gpui_library_browse::{GpuiListHeading, ListHeadingSeeAll};
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
 use gpui::{div, px, AnyElement, App, ParentElement, Styled};
@@ -18,7 +19,12 @@ fn draw(count: Option<&'static str>, see_all: bool, cx: &mut App) -> AnyElement 
         label: "See all".into(),
         open: Rc::new(|_, _| {}),
     });
-    let heading = GpuiListHeading { title: "Works".into(), count: count.map(Into::into), see_all };
+    let heading = GpuiListHeading {
+        title: "Works".into(),
+        count: count.map(Into::into),
+        see_all,
+        direction: TextDirection::LeftToRight,
+    };
     let width = if count.is_some() { px(480.) } else { px(60.) };
     preview(div().w(width).child(heading.element(BaeShotLook::COMPONENT.theme(), cx)))
 }

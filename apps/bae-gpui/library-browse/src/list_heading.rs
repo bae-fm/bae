@@ -1,9 +1,12 @@
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::{shot_elements::shown_text, WindowAction};
 use bae_gpui_components::GpuiLinkText;
 use gpui::{
-    div, prelude::FluentBuilder, App, ElementId, InteractiveElement, IntoElement, ParentElement,
-    Role, SharedString, StatefulInteractiveElement, Styled,
+    div, prelude::FluentBuilder, px, App, ElementId, InteractiveElement, IntoElement,
+    ParentElement, Role, SharedString, StatefulInteractiveElement, Styled,
 };
 
 /// A page's section heading: the title, how many the section lists, and *See all*
@@ -13,6 +16,7 @@ pub struct GpuiListHeading {
     /// The number, already written for the language.
     pub count: Option<SharedString>,
     pub see_all: Option<ListHeadingSeeAll>,
+    pub direction: TextDirection,
 }
 
 /// The link at a heading's end that opens the whole list.
@@ -24,7 +28,7 @@ pub struct ListHeadingSeeAll {
 
 impl GpuiListHeading {
     pub fn element(self, theme: GpuiTheme, cx: &App) -> impl IntoElement {
-        let Self { title, count, see_all } = self;
+        let Self { title, count, see_all, direction } = self;
         let heading = GpuiThemeTextStyle::HEADING.styled_div(true);
         // The title alone is the heading; the count is a text of its own after it.
         let title = div()
@@ -41,8 +45,8 @@ impl GpuiListHeading {
             .child(title)
             .when_some(count, |heading, count| {
                 heading.child(
-                    div()
-                        .ml(ThemeSpace::RELATED)
+                    direction
+                        .margin(div(), ThemeSpace::RELATED, px(0.))
                         .font_weight(GpuiThemeTextStyle::BODY.weight)
                         .text_color(theme.color(GpuiThemeColor::TEXT_TERTIARY))
                         .child(shown_text(count, cx)),

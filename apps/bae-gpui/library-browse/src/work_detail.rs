@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::BridgeText,
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeTrackList,
 };
@@ -203,8 +204,11 @@ where
 
     fn heading(&self, section: Section, cx: &mut Context<Self>) -> AnyElement {
         let theme = self.services.pictures.theme().read(cx).theme();
-        let title = section.title(self.services.pictures.strings().read(cx));
-        GpuiListHeading { title, count: None, see_all: None }.element(theme, cx).into_any_element()
+        let strings = self.services.pictures.strings().read(cx);
+        let direction = TextDirection::translated(strings);
+        let title = section.title(strings);
+        let heading = GpuiListHeading { title, count: None, see_all: None, direction };
+        heading.element(theme, cx).into_any_element()
     }
 
     fn part(&mut self, at: usize, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {

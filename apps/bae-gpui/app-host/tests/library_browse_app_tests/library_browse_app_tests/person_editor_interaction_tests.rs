@@ -1,16 +1,16 @@
 //! Working in a person's editor, opened from their page over a fake library.
 
 use bae_gpui_bae_kit::{
-    BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange, BridgePersonEditTextRequest,
-    BridgePersonHead, BridgePersonSource, BridgePersonSourcePictures, BridgePictureSection,
-    BridgePictureSectionState,
+    text, theme::ThemeSpace, BridgeFetchedSource, BridgeLookupCatalog, BridgeNameChange,
+    BridgePersonEditTextRequest, BridgePersonHead, BridgePersonSource, BridgePersonSourcePictures,
+    BridgePictureSection, BridgePictureSectionState,
 };
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     person_edit_link, person_edit_picture_kept, person_edit_picture_write, person_edit_press,
     person_edit_read,
 };
-use gpui::TestAppContext;
+use gpui::{Bounds, Pixels, TestAppContext};
 
 use super::{
     person_edit_stage::{
@@ -18,8 +18,9 @@ use super::{
         open_editor, open_link, open_picture_menu, refusal, refusal_line, selected_pictures, text,
         type_name,
     },
-    person_stage::{add_person, PersonStage, PERSON},
+    person_stage::{add_person, box_of, PersonStage, PERSON},
 };
+use crate::test_strings::strings_in;
 
 fn shows(stage: &mut PersonStage, words: &str) -> bool {
     stage.words().iter().any(|painted| painted == words)
@@ -374,6 +375,55 @@ fn a_link_that_fails_keeps_the_sheet(cx: &mut TestAppContext) {
     stage.settle(cx);
     assert!(shows(&mut stage, "Link MusicBrainz"));
     stage.close();
+}
+
+/// The boxes of the editor's Discogs record: its chip, its catalog's name and its number, and
+/// of the link to MusicBrainz after it.
+struct RecordPlaces {
+    chip: Bounds<Pixels>,
+    name: Bounds<Pixels>,
+    number: Bounds<Pixels>,
+    link: Bounds<Pixels>,
+}
+
+fn record_places(mut stage: PersonStage, language: &str, cx: &TestAppContext) -> RecordPlaces {
+    let strings = strings_in(language);
+    let painted = stage.window.painted_elements();
+    let menu = painted.iter().find(|(role, ..)| *role == Role::Popup);
+    let menu = menu.unwrap_or_else(|| panic!("no menu among {painted:?}")).2;
+    stage.click_at(menu.center(), cx);
+    stage.press(Role::Text, &text!(strings, Localizable, "Edit…"), cx);
+    let chip = box_of(&mut stage.window, Role::Link, "Discogs 284731");
+    let texts = stage.window.painted_texts();
+    let [name, number] = ["Discogs", "284731"].map(|words| {
+        let inside = |(text, bounds): &&(String, Bounds<Pixels>)| {
+            text == words && chip.contains(&bounds.center())
+        };
+        let found = texts.iter().find(inside);
+        found.unwrap_or_else(|| panic!("no {words} in the chip among {texts:?}")).1
+    });
+    let link = text!(strings, Localizable, "Link %@…", "MusicBrainz");
+    let link = box_of(&mut stage.window, Role::Button, &link);
+    stage.close();
+    RecordPlaces { chip, name, number, link }
+}
+
+#[gpui::test]
+fn a_linked_records_name_is_right_of_its_number_in_hebrew(cx: &mut TestAppContext) {
+    let stage = PersonStage::open_in_hebrew(editor_fixtures(), cx);
+    let places = record_places(stage, "he", cx);
+    assert_eq!(places.chip.right() - places.name.right(), ThemeSpace::FIELD_INSET);
+    assert_eq!(places.name.left() - places.number.right(), ThemeSpace::COMPACT);
+    assert_eq!(places.chip.left() - places.link.right(), ThemeSpace::RELATED + ThemeSpace::INLINE);
+}
+
+#[gpui::test]
+fn a_linked_records_name_is_left_of_its_number_in_english(cx: &mut TestAppContext) {
+    let stage = PersonStage::open(editor_fixtures(), cx);
+    let places = record_places(stage, "en-US", cx);
+    assert_eq!(places.name.left() - places.chip.left(), ThemeSpace::FIELD_INSET);
+    assert_eq!(places.number.left() - places.name.right(), ThemeSpace::COMPACT);
+    assert_eq!(places.link.left() - places.chip.right(), ThemeSpace::RELATED + ThemeSpace::INLINE);
 }
 
 #[gpui::test]

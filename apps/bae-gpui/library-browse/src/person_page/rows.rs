@@ -251,7 +251,9 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
                 }),
             }
         });
-        let heading = GpuiListHeading { title: title.into(), count: Some(count.into()), see_all };
+        let direction = TextDirection::translated(strings);
+        let count = Some(count.into());
+        let heading = GpuiListHeading { title: title.into(), count, see_all, direction };
         heading.element(theme, cx).into_any_element()
     }
 

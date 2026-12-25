@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{SourceNamed, StatusTone},
     text,
+    text_direction::TextDirection,
     theme::ThemeSpace,
     BridgeWebLink, SiteMarkKind,
 };
@@ -117,6 +118,7 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
         ViewWorkCounter::render(window, cx);
         let theme = self.services.pictures.theme().read(cx).theme();
         let strings = self.services.pictures.strings().read(cx);
+        let direction = TextDirection::translated(strings);
         let more = text!(strings, Localizable, "More").into_owned();
         let edit: SharedString = text!(strings, Localizable, "Edit…").into_owned().into();
         let merge: SharedString = text!(strings, Localizable, "Merge…").into_owned().into();
@@ -173,7 +175,7 @@ impl<S: PersonPageCore, H: ImageCore> Render for GpuiPersonSidebar<S, H> {
             .w(SIDEBAR)
             .tab_group()
             .tab_index(0)
-            .child(div().absolute().top(px(-6.)).right_0().child(menu))
+            .child(direction.at_trailing_edge(div().absolute().top(px(-6.))).child(menu))
             .child(div().flex().flex_col().gap(ThemeSpace::INLINE).children(blocks))
     }
 }

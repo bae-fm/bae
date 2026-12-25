@@ -1,30 +1,80 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    strings::LocalePreferences, theme::ThemeRadius, BridgeError, BridgeErrorCategory,
-    BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows, BridgePersonBio,
-    BridgePersonMember, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
-    BridgePersonSource, BridgeWebLink,
+    bridge_words::Title,
+    strings::LocalePreferences,
+    theme::{ThemeRadius, ThemeSpace},
+    BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows,
+    BridgePersonBio, BridgePersonMember, BridgePersonSectionKind, BridgePersonSections,
+    BridgePersonShownText, BridgePersonSource, BridgeWebLink,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_library_browse::GpuiLibraryPage;
 use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{person_press, person_renamed, person_scroll, person_see_all};
 use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
+use crate::test_strings::strings_in;
+
 use super::person_stage::{
-    add_person, albums, fixtures, head, list_key, section, works, Asked, PersonStage, PERSON,
+    add_person, albums, fixtures, head, list_key, section, works, Asked, PersonStage, PERSON, WIDTH,
 };
 
 const OTHER: &str = "person-2";
 
-/// The page of a person with ten albums, four of them shown.
-fn albums_stage(cx: &mut TestAppContext) -> PersonStage {
+/// The reads of a person with ten albums, four of them shown.
+fn albums_fixtures() -> FakePeopleFixtures {
     let kind = BridgePersonSectionKind::Albums;
     let mut fixtures = fixtures(vec![section(kind.clone(), 10, 4)], Vec::new());
     fixtures.lists.set(list_key(kind), vec![Ok(albums(10))]);
-    PersonStage::open(fixtures, cx)
+    fixtures
+}
+
+/// The page of [`albums_fixtures`].
+fn albums_stage(cx: &mut TestAppContext) -> PersonStage {
+    PersonStage::open(albums_fixtures(), cx)
+}
+
+/// The boxes of the page's menu, and of the albums heading's title and count.
+struct Places {
+    menu: Bounds<Pixels>,
+    title: Bounds<Pixels>,
+    count: Bounds<Pixels>,
+}
+
+fn places(mut stage: PersonStage, language: &str) -> Places {
+    let painted = stage.window.painted_elements();
+    let menu = painted.iter().find(|(role, ..)| *role == Role::Popup);
+    let menu = menu.unwrap_or_else(|| panic!("no menu among {painted:?}")).2;
+    let strings = strings_in(language);
+    let albums = BridgePersonSectionKind::Albums;
+    let [title, count] = [&*albums.title(&strings), "10"].map(|words| {
+        let found = painted.iter().find(|(role, text, _)| *role == Role::Text && text == words);
+        found.unwrap_or_else(|| panic!("no {words} among {painted:?}")).2
+    });
+    stage.close();
+    Places { menu, title, count }
+}
+
+#[gpui::test]
+fn a_persons_options_are_at_the_sidebars_left_edge_in_hebrew(cx: &mut TestAppContext) {
+    let places = places(PersonStage::open_in_hebrew(albums_fixtures(), cx), "he");
+    assert_eq!(places.menu.left(), ThemeSpace::SECTION + GpuiLibraryPage::INSET);
+}
+
+#[gpui::test]
+fn the_lists_count_is_left_of_its_title_in_hebrew(cx: &mut TestAppContext) {
+    let places = places(PersonStage::open_in_hebrew(albums_fixtures(), cx), "he");
+    assert_eq!(places.title.left() - places.count.right(), ThemeSpace::RELATED);
+}
+
+#[gpui::test]
+fn a_persons_options_and_the_lists_count_are_on_the_right_in_english(cx: &mut TestAppContext) {
+    let places = places(albums_stage(cx), "en-US");
+    assert_eq!(places.menu.right(), WIDTH - ThemeSpace::SECTION - GpuiLibraryPage::INSET);
+    assert_eq!(places.count.left() - places.title.right(), ThemeSpace::RELATED);
 }
 
 #[gpui::test]

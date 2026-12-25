@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::{
     bridge_words::SourceNamed,
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, ThemeRadius, ThemeSpace,
     },
@@ -14,7 +15,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_views::{control::symbol, shot_elements::shown_text};
 use bae_gpui_components::{GpuiActionText, LinkControl};
 use gpui::{
-    div, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
+    div, px, App, ElementId, Entity, IntoElement, ParentElement, RenderOnce, SharedString, Styled,
     Window,
 };
 
@@ -42,6 +43,7 @@ impl RenderOnce for GpuiLinkedRecords {
         let theme = self.theme;
         let quiet = theme.color(GpuiThemeColor::TEXT_TERTIARY);
         let strings = self.strings.read(cx);
+        let direction = TextDirection::translated(strings);
         let note: SharedString = text!(
             strings,
             Localizable,
@@ -68,12 +70,9 @@ impl RenderOnce for GpuiLinkedRecords {
             .collect();
         let mut row = div().flex().flex_wrap().items_center().gap(ThemeSpace::RELATED);
         for (record, name) in linked {
-            let view = div()
-                .flex()
-                .items_center()
-                .gap(ThemeSpace::COMPACT)
-                .pl(ThemeSpace::FIELD_INSET)
-                .pr(ThemeSpace::RELATED)
+            let chip = div().flex().items_center().gap(ThemeSpace::COMPACT);
+            let view = direction
+                .pad(chip, ThemeSpace::FIELD_INSET, ThemeSpace::RELATED)
                 .py(ThemeSpace::COMPACT)
                 .rounded(ThemeRadius::CHIP)
                 .bg(theme.surfaces().well)
@@ -97,7 +96,8 @@ impl RenderOnce for GpuiLinkedRecords {
         }
         for (catalog, name, words) in unlinked {
             let link = self.link.clone();
-            row = row.child(div().ml(ThemeSpace::INLINE).child(GpuiActionText {
+            let place = direction.margin(div(), ThemeSpace::INLINE, px(0.));
+            row = row.child(place.child(GpuiActionText {
                 id: ElementId::Name(format!("person-link-{name}").into()),
                 text: words,
                 theme,

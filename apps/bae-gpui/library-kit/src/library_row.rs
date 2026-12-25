@@ -172,10 +172,7 @@ impl GpuiLibraryRow {
             .p(ThemeSpace::RELATED)
             .h(Self::height())
             .rounded(ThemeRadius::CONTROL)
-            .map(|row| match direction {
-                TextDirection::LeftToRight => row.ml(-start).mr(-end),
-                TextDirection::RightToLeft => row.mr(-start).ml(-end),
-            });
+            .map(|row| direction.margin(row, -start, -end));
         match face {
             // The row before it arrives is the row's button, off.
             LibraryRowFace::Loading => {

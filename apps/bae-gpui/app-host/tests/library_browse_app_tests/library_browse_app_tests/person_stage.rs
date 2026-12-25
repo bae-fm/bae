@@ -11,7 +11,8 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgePeopleListRows, BridgeTrackCredits, RecordingBugReporter,
+    BridgeError, BridgePeopleListRows, BridgePersonShownText, BridgeTrackCredits,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -36,8 +37,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, App, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement,
-    Pixels, Point, Render, Styled, TestAppContext, Window,
+    div, px, size, App, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement,
+    ParentElement, Pixels, Point, Render, Styled, TestAppContext, Window,
 };
 
 pub(super) use bae_gpui_app_host::people_fixtures::{
@@ -47,12 +48,15 @@ pub(super) use bae_gpui_app_host::people_fixtures::{
 use crate::{
     browse::Browse,
     stage::theme,
-    test_strings::english,
+    test_strings::strings_in,
     track_actions::{Actions, TrackActionsFixture},
 };
 
 pub(super) type Page = GpuiPersonPage<FakePeople, FakeImages>;
 type WorkPage = GpuiWorkPage<FakePeople, FakeImages, FakeAppHandle, FakeOutputs, FakeAlbumCommands>;
+
+/// The width of the stage's window.
+pub(super) const WIDTH: Pixels = px(1000.);
 
 /// What the page's menu asked its host to open.
 pub(super) enum Asked {
@@ -151,12 +155,22 @@ impl PersonStage {
         pictures: impl FnOnce(&FakeImages),
         cx: &mut TestAppContext,
     ) -> Self {
-        Self::build(fixtures, pictures, None, false, cx)
+        Self::build("en-US", fixtures, pictures, None, false, cx)
+    }
+
+    /// [`PersonStage::open`], in Hebrew.
+    pub(super) fn open_in_hebrew(
+        mut fixtures: FakePeopleFixtures,
+        cx: &mut TestAppContext,
+    ) -> Self {
+        let text = BridgePersonShownText { bio: None, links: Some(Vec::new()) };
+        fixtures.shown_text.set((PERSON.into(), "he".into()), vec![Ok(text)]);
+        Self::build("he", fixtures, |_| {}, None, false, cx)
     }
 
     /// [`PersonStage::open`], whose *Merge…* opens the merge sheet.
     pub(super) fn open_merging(fixtures: FakePeopleFixtures, cx: &mut TestAppContext) -> Self {
-        Self::build(fixtures, |_| {}, None, true, cx)
+        Self::build("en-US", fixtures, |_| {}, None, true, cx)
     }
 
     /// [`PersonStage::open`], which shows the page of each work the Library opens.
@@ -165,10 +179,11 @@ impl PersonStage {
         credits: Credits,
         cx: &mut TestAppContext,
     ) -> Self {
-        Self::build(fixtures, |_| {}, Some(credits), false, cx)
+        Self::build("en-US", fixtures, |_| {}, Some(credits), false, cx)
     }
 
     fn build(
+        language: &str,
         fixtures: FakePeopleFixtures,
         pictures: impl FnOnce(&FakeImages),
         works: Option<Credits>,
@@ -216,7 +231,7 @@ impl PersonStage {
         let read = people.clone();
         let (shown, merges) = (store.clone(), asked.clone());
         let (addresses, refused, slow) = (opened.clone(), refuses.clone(), takes.clone());
-        let strings = cx.update(|cx| english().into_entity(cx));
+        let strings = cx.update(|cx| strings_in(language).into_entity(cx));
         let words = strings.clone();
         let (app, alert, unanswered) =
             (browse.handle.clone(), browse.alert.clone(), browse.count.clone());
@@ -343,7 +358,7 @@ impl PersonStage {
             let window = window.window_handle().window_id();
             alert.update(cx, |alert, cx| alert.place_pending(window, cx));
         });
-        window.resize(size(px(1000.), px(700.)));
+        window.resize(size(WIDTH, px(700.)));
         let mut stage = Self {
             browse,
             window,
@@ -445,11 +460,16 @@ impl PersonStage {
 
 /// The middle of the one control of `role` that `window` paints as `name`.
 pub(super) fn control_of(window: &mut HarnessWindow, role: Role, name: &str) -> Point<Pixels> {
+    box_of(window, role, name).center()
+}
+
+/// The box of the one element of `role` that `window` paints as `name`.
+pub(super) fn box_of(window: &mut HarnessWindow, role: Role, name: &str) -> Bounds<Pixels> {
     let painted = window.painted_elements();
     let mut found = painted.iter().filter(|(painted, label, _)| *painted == role && label == name);
     let (_, _, bounds) = found.next().unwrap_or_else(|| panic!("no {name} among {painted:?}"));
     assert!(found.next().is_none(), "more than one {name} among {painted:?}");
-    bounds.center()
+    *bounds
 }
 
 pub(super) fn albums(count: usize) -> BridgePeopleListRows {
