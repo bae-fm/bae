@@ -8,6 +8,9 @@ import WorkBudgetTable
 /// An interaction the person has with the app, which one interaction test
 /// performs.
 enum Interaction: Hashable, Sendable {
+    /// A launch of the app, already open with its window closed, shows a new
+    /// window.
+    case reopenClosedMainWindow
     /// Close Library returns to the welcome chooser.
     case closeLibrary
     /// Escape closes Rename Library.
@@ -99,6 +102,8 @@ enum Interaction: Hashable, Sendable {
     case openAboutSettings
     /// Choose a theme in the Appearance pane.
     case changeSettingsTheme
+    /// Choose a theme in the Appearance pane with the library's window open.
+    case changeSettingsThemeBesideTheLibrary
     /// Choose a tone in the Appearance pane.
     case changeSettingsTone
     /// Click a swatch to choose an accent.

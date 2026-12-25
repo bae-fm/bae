@@ -16,6 +16,7 @@ extension WorkBudgets {
         .changeSettingsSideCountdown,
         .changeSettingsSubsonicNetwork,
         .changeSettingsTheme,
+        .changeSettingsThemeBesideTheLibrary,
         .changeSettingsTone,
         .changeSettingsUploadLimit,
         .disconnectSettingsReceiver,

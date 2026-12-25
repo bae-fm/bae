@@ -436,6 +436,8 @@ extension WorkBudgets {
         .changeSettingsSubsonicPassword: 8,
         .changeSettingsSubsonicPort: 0,
         .changeSettingsTheme: 36,
+        // The library's window asks 11 beside the pane's 36.
+        .changeSettingsThemeBesideTheLibrary: 47,
         .changeSettingsTone: 29,
         .changeSettingsUploadLimit: 36,
         // The form lays out again as the check returns, after the saved
@@ -777,6 +779,8 @@ extension WorkBudgets {
         // nine of these questions. The closing screen and its container each
         // answer seven.
         .closeLibrary: 234,
+        // The new window lays out the loading screen once.
+        .reopenClosedMainWindow: 68,
         .openCloudHomeSetup: 317,
         .chooseAlbumRatingSystem: 33,
         .chooseTrackRatingSystem: 33,

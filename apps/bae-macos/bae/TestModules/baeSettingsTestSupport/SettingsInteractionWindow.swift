@@ -74,13 +74,36 @@ struct SettingsInteractionWindow {
                     prepare(app)
                 }
             ) { app in
+                // One store for both windows, as the app has one for all.
+                let defaults = ScratchDefaults()
+                if let appearance = choices.appearance {
+                    defaults.set(
+                        appearance.rawValue,
+                        forKey: "appearance.mode"
+                    )
+                }
                 if withMainWindow {
-                    try await MainWindowOverDelegate.with(app) { main in
-                        try await present(app, choices, over: main, body)
+                    try await MainWindowOverDelegate.with(
+                        app,
+                        defaults: defaults
+                    ) { main in
+                        try await present(
+                            app,
+                            choices,
+                            defaults: defaults,
+                            over: main,
+                            body
+                        )
                     }
                 }
                 else {
-                    try await present(app, choices, over: nil, body)
+                    try await present(
+                        app,
+                        choices,
+                        defaults: defaults,
+                        over: nil,
+                        body
+                    )
                 }
             }
         }
@@ -109,15 +132,12 @@ struct SettingsInteractionWindow {
     private static func present(
         _ app: FakeApp,
         _ choices: Choices,
+        defaults: UserDefaults,
         over main: MainWindowOverDelegate?,
         _ body: (SettingsInteractionWindow) async throws -> Void
     ) async throws {
         let navigation = SettingsNavigation()
         navigation.selectedPage = choices.pane
-        let defaults = ScratchDefaults()
-        if let appearance = choices.appearance {
-            defaults.set(appearance.rawValue, forKey: "appearance.mode")
-        }
         let counter = main?.counter ?? ViewWorkCounter()
         let updater = SPUStandardUpdaterController(
             startingUpdater: false,
@@ -158,12 +178,17 @@ struct SettingsInteractionWindow {
                 main.delegate.settingsWindow = try #require(
                     screen.controller as? HostingWindowController
                 )
-                // The app's service keeps the chosen pane.
-                try #require(choices.pane == .library)
-                try settings.click(
-                    settings.control("Library", role: kAXButtonRole)
-                )
-                try await settings.settled()
+                // The app's service keeps the chosen pane, which starts at
+                // Appearance.
+                if choices.pane == .library {
+                    try settings.click(
+                        settings.control("Library", role: kAXButtonRole)
+                    )
+                    try await settings.settled()
+                }
+                else {
+                    try #require(choices.pane == .appearance)
+                }
             }
             try await body(settings)
         }
@@ -482,10 +507,14 @@ private struct MainWindowOverDelegate {
 
     static func with<Result>(
         _ app: FakeApp,
+        defaults: UserDefaults,
         _ body: (MainWindowOverDelegate) async throws -> Result
     ) async throws -> Result {
         let delegate = app.appDelegate()
-        return try await PrimaryWindow.with(over: delegate) { window, counter in
+        return try await PrimaryWindow.with(
+            over: delegate,
+            defaults: defaults
+        ) { window, counter in
             try await body(
                 MainWindowOverDelegate(
                     delegate: delegate,

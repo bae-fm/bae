@@ -295,14 +295,19 @@ struct AppDelegateTests {
     }
 
     /// The installed app's delegate over `host`, before it shows anything.
-    private func delegate(over host: FakeBridgeHost) -> AppDelegate {
+    func delegate(
+        over host: FakeBridgeHost,
+        makeMainWindow: @escaping AppDelegate.MakeMainWindow =
+            AppDelegate.primaryWindow
+    ) -> AppDelegate {
         let wiring = host.wiring()
         return AppDelegate.overFake(
             host,
             wiring: wiring,
             restoresPlaybackOnLaunch: false,
             scannerCamera: { _ in .unavailable },
-            openLocalHandle: wiring.openHandle
+            openLocalHandle: wiring.openHandle,
+            makeMainWindow: makeMainWindow
         )
     }
 }

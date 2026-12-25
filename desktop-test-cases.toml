@@ -3059,6 +3059,16 @@ reason = "One GPUI test checks what several Mac tests check."
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibrarySessionTests.swift::librarySessionFollowsAProfileAndSwitchesInTheSameWindow",
+    "apps/bae-macos/bae/TestModules/baeAppTests/PeoplePageAppTests/PeoplePageChangeTests+BlankName.swift::aBlankNameKeepsSaveOff",
+]
+gpui = [
+    "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
+]
+reason = "One GPUI test on a real core checks what two Mac tests on a fake core check: the second checks that the rename sheet refuses a blank name, and only core answers a rename after a shutdown."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/AlertOverSheetTests.swift::theCallerDoesNotReadTheBinding",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/SystemAlertTests+Failures.swift::aFailureAlertOnASheetOutlastsItsView",
 ]
@@ -5151,8 +5161,5 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/preview_focus_tests.rs::a_preview_that_ends_under_an_alert_gives_the_keys_back_as_it_closes",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
     "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::open_storage_manager_in_activity_opens_its_window",
-    "apps/bae-gpui/src/launch_window.rs::tests::launch_activates_an_existing_window_and_recreates_a_closed_one",
-    "apps/bae-gpui/src/lib_tests.rs::theme_across_windows_updates_once",
-    "apps/bae-gpui/src/library_session_tests.rs::library_session_follows_a_profile_and_switches_in_the_same_window",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
 ]

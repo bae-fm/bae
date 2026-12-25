@@ -129,6 +129,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The main menu's File ▸ Open Library.
     @ObservationIgnored
     let openLibraryMenu = OpenLibraryMenu()
+    /// Makes the primary window.
+    @ObservationIgnored
+    let makeMainWindow: MakeMainWindow
+
+    /// Makes the primary window over a delegate, which calls `onClose` as it
+    /// closes.
+    typealias MakeMainWindow =
+        @MainActor (AppDelegate, _ onClose: @escaping () -> Void)
+        -> MainWindowController
 
     override convenience init() {
         self.init(runtime: AppRuntime(environment: baeAppProcessEnvironment))
@@ -143,12 +152,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         },
         makeApplicationServices: (BugReports) -> ApplicationServices = {
             ApplicationServices(bugReports: $0)
-        }
+        },
+        makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow
     ) {
         self.runtime = runtime
         self.scannerCamera = scannerCamera
         self.restoresPlaybackOnLaunch = restoresPlaybackOnLaunch
         self.bugReports = bugReports
+        self.makeMainWindow = makeMainWindow
         modalWindows = ModalWindows(bugReporter: bugReports)
         applicationServices =
             runtime.startsApplicationServices

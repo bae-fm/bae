@@ -5,6 +5,7 @@ bae_swift_test_library(
     srcs = [
         "MacSettingsPeopleTests.swift",
         "PeoplePageChangeTests.swift",
+        "PeoplePageChangeTests+BlankName.swift",
         "PeoplePageInteractionTests.swift",
         "PeoplePageInteractionTests+HeldInvite.swift",
         "PeoplePageLeavingTests.swift",

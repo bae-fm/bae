@@ -29,6 +29,30 @@ struct MacSettingsAppearanceTests {
         }
     }
 
+    /// Spec, Appendix C: a choice of Theme changes each open window.
+    @Test("Choosing Dark turns the library's window and Settings dark once")
+    func themeAcrossWindowsUpdatesOnce() async throws {
+        try await SettingsInteractionWindow.open(
+            appearance: .light,
+            withMainWindow: true
+        ) { settings in
+            let windows = [try #require(settings.main), settings.window]
+            #expect(windows.map(Self.scheme) == [.aqua, .aqua])
+            try await settings.withKeyFocus {
+                try await settings.choose(
+                    "Dark",
+                    in: "Theme",
+                    .changeSettingsThemeBesideTheLibrary
+                )
+            }
+            #expect(windows.map(Self.scheme) == [.darkAqua, .darkAqua])
+        }
+    }
+
+    private static func scheme(of window: NSWindow) -> NSAppearance.Name? {
+        window.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua])
+    }
+
     @Test("Choosing Slate shows Slate in the Tone pop-up")
     func choosingSlateShowsTheNewTone() async throws {
         try await SettingsInteractionWindow.open { settings in

@@ -414,10 +414,13 @@
 
         /// The wiring of the apps over this host: its fake steps, and for each
         /// library it opens a `FakeAppHandle` whose albums are
-        /// `albums(libraryId)` and whose removal leaves the library out of the
-        /// listing.
+        /// `albums(libraryId)`, whose people are `members(libraryId)` and
+        /// whose removal leaves the library out of the listing.
         public func wiring(
             albums: @escaping @Sendable (String) -> [FakeAlbumPage] = { _ in []
+            },
+            members: @escaping @Sendable (String) -> BridgeMembersView? = { _ in
+                nil
             }
         ) -> HostWiring {
             HostWiring(
@@ -432,6 +435,7 @@
                         line: line,
                         albumRows: pages.map(\.appearance),
                         albumPages: pages,
+                        members: members(libraryId),
                         libraryId: libraryId,
                         removed: { [self] in leave(libraryId) }
                     )

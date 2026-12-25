@@ -14,7 +14,8 @@ extension AppDelegate {
         wiring: HostWiring,
         restoresPlaybackOnLaunch: Bool,
         scannerCamera: @escaping ScannerCamera,
-        openLocalHandle: @escaping FakeWelcomeApp.OpenHandle
+        openLocalHandle: @escaping FakeWelcomeApp.OpenHandle,
+        makeMainWindow: @escaping MakeMainWindow = AppDelegate.primaryWindow
     ) -> AppDelegate {
         AppDelegate(
             runtime: .application,
@@ -35,7 +36,8 @@ extension AppDelegate {
                     openLocalHandle: openLocalHandle,
                     defaults: ScratchDefaults()
                 )
-            }
+            },
+            makeMainWindow: makeMainWindow
         )
     }
 }

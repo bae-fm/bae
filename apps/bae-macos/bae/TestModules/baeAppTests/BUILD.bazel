@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "baeAppTests",
     srcs = [
         "AppDelegateTests.swift",
+        "AppDelegateTests+Reopen.swift",
         "ForcedAppearanceTests.swift",
         "HostingWindowControllerTests.swift",
         "ImportCandidateTablePlaceTests.swift",
@@ -14,6 +15,7 @@ bae_swift_test_library(
         "KeyFocusCheckTests.swift",
         "LastClickTests.swift",
         "LibraryMenuCommandsTests.swift",
+        "LibrarySessionTests.swift",
         "MacImportTabsTests.swift",
         "MacMenuScrollTests.swift",
         "MacS3FormAccessibilityTests.swift",

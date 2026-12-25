@@ -174,6 +174,9 @@ folders wait, and the player takes them into the library that is then open.
 While no library is open, as at the welcome view, the app says to open one and
 takes in none of them.
 
+Opening the macOS app while it runs, as a click on its Dock icon does, brings
+its open windows forward. When no window is open, the app opens its main window.
+
 The macOS app takes in the folders that macOS opens with it, from Finder's Open
 With or a drop on its Dock icon (§3.1). While it finds, opens, closes or resets
 a library, as in the launch that such a folder starts, the folders wait, and
@@ -12398,10 +12401,11 @@ then Accent. Each control shows the current value: on the Mac, Accent names
 the chosen accent in secondary text before its swatches. The apps start with the
 System theme, Plum tone and Pink accent. Accent offers Blue, Orchid, Pink,
 Lime, Mint and Sky, in that order. Every locale uses the labels Theme, Tone
-and Accent and names each accent. The Mac and phone apps use Pink when they
-cannot find the stored accent. On the Mac, Theme and Tone are pop-up buttons.
-On the phones, each opens a screen of checked rows that stays open after a
-choice. On Windows and Linux, Theme and Tone are pop-up buttons, as on the
+and Accent and names each accent. On the Mac, Windows and Linux, a choice of
+Theme, Tone or Accent changes each open window at once. The Mac and phone apps
+use Pink when they cannot find the stored accent. On the Mac, Theme and Tone
+are pop-up buttons. On the phones, each opens a screen of checked rows that
+stays open after a choice. On Windows and Linux, Theme and Tone are pop-up buttons, as on the
 Mac. On the phones, Settings' Playback row names what is on, "Pauses
 between sides · Restores on launch", or says "Off". iOS's About page shows
 the logo at 96 points over the version. Changing the

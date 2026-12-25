@@ -14,6 +14,7 @@ import Testing
 enum PrimaryWindow {
     static func with<Result>(
         over delegate: AppDelegate,
+        defaults: UserDefaults = .standard,
         afterShutdown: () -> Void = {},
         _ body: (NSWindow, ViewWorkCounter) async throws -> Result
     ) async throws -> Result {
@@ -21,7 +22,8 @@ enum PrimaryWindow {
         let controller = controller(
             over: delegate,
             recorder: recorder,
-            panels: SystemPanel.Asked()
+            panels: SystemPanel.Asked(),
+            defaults: defaults
         )
         let window = try #require(controller.window)
         defer {
@@ -39,11 +41,14 @@ enum PrimaryWindow {
         return try await body(window, recorder.viewWork)
     }
 
-    /// Builds the test's primary window with the clock and animations fixed.
+    /// Builds the test's primary window with the clock and animations fixed,
+    /// reading the app's preferences from `defaults`.
     static func controller(
         over delegate: AppDelegate,
         recorder: MotionRecorder,
-        panels: SystemPanel.Asked
+        panels: SystemPanel.Asked,
+        defaults: UserDefaults = .standard,
+        onClose: @escaping () -> Void = {}
     ) -> MainWindowController {
         let controller = MainWindowController(
             appDelegate: delegate,
@@ -58,8 +63,9 @@ enum PrimaryWindow {
                         $0.animation = nil
                         $0.disablesAnimations = true
                     }
+                    .defaultAppStorage(defaults)
             },
-            onClose: {}
+            onClose: onClose
         )
         controller.window?.holdsSpinnersStill = true
         return controller

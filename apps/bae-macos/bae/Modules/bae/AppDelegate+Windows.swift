@@ -11,15 +11,23 @@ extension AppDelegate {
     func showMainWindow() {
         let controller =
             mainWindow
-            ?? MainWindowController(
-                appDelegate: self,
-                library: { [unowned self] in
-                    self.appService?.mainAppMenuTarget
-                },
-                onClose: { [weak self] in self?.mainWindow = nil }
-            )
+            ?? makeMainWindow(self) { [weak self] in self?.mainWindow = nil }
         mainWindow = controller
         controller.showWindow(nil)
+    }
+
+    /// The primary window over `appDelegate`'s session, as the app makes it.
+    static func primaryWindow(
+        over appDelegate: AppDelegate,
+        onClose: @escaping () -> Void
+    ) -> MainWindowController {
+        MainWindowController(
+            appDelegate: appDelegate,
+            library: { [unowned appDelegate] in
+                appDelegate.appService?.mainAppMenuTarget
+            },
+            onClose: onClose
+        )
     }
 
     @objc
