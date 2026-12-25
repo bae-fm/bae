@@ -1,6 +1,6 @@
 use gpui::{
     canvas, App, Context, Entity, Font, Hsla, IntoElement, Pixels, Render, SharedString,
-    StyleRefinement, Styled, TextAlign, TextRun, Window,
+    StyleRefinement, Styled, TextAlign, Window,
 };
 use std::rc::Rc;
 
@@ -10,7 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeDurationClock,
 };
 
-use crate::{line_width, KeptMeasure};
+use crate::{line_width, shaped_line, KeptMeasure};
 
 /// Shapes each value within a box sized by separate samples.
 pub struct TickingLabel {
@@ -123,24 +123,13 @@ impl TickingLabel {
         self.width.keep(width, window);
         width
     }
-
-    fn run(&self, text: &SharedString) -> TextRun {
-        TextRun {
-            len: text.len(),
-            font: self.font.clone(),
-            color: self.color,
-            ..TextRun::default()
-        }
-    }
 }
 
 impl Render for TickingLabel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         crate::view_work_counter::ViewWorkCounter::render(window, cx);
         let width = self.width(window);
-        let text_system = window.text_system();
-        let line =
-            text_system.shape_line(self.text.clone(), self.size, &[self.run(&self.text)], None);
+        let line = shaped_line(self.text.clone(), self.font.clone(), self.size, self.color, window);
         let height = self.height;
         let align = self.align;
         let report_bug = self.report_bug.clone();
