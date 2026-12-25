@@ -8,6 +8,7 @@ bae_swift_test_library(
         "FindOnlineCommandTests+Fixtures.swift",
         "ImportMetadataSourceTests.swift",
         "ImportPaneFailureTests.swift",
+        "ImportPaneFolderTests.swift",
         "ImportPaneLookupTests.swift",
         "ImportPaneLookupTests+Cover.swift",
         "ImportPaneLookupTests+LabelRows.swift",
@@ -18,6 +19,8 @@ bae_swift_test_library(
         "ImportPaneLookupTests+SeveralFolders.swift",
         "ImportPaneLookupTests+StoredField.swift",
         "ImportPaneLookupTests+TrackRows.swift",
+        "ImportPaneSkippedFolderTests.swift",
+        "ImportPaneTrackTableTests.swift",
     ],
     module_name = "ImportPaneAppTests",
     deps = [

@@ -200,6 +200,29 @@ enum ImportPaneInteraction: Hashable {
     case pressPreviousFoldersSearch
     /// The identify bar's *Search* opens Find online on its search form.
     case openFindOnlineSearch
+    /// A picture of the folder dropped on the cover.
+    case dropCover
+    /// Core's refusal of a dropped cover once the pane shows another folder.
+    case refuseCoverAfterLeaving
+    /// A click on the row of the folder the pane showed before.
+    case returnToAFolder
+    /// The last read of the newly selected folder answers, and the pane shows
+    /// that folder.
+    case showTheSecondFolder
+    /// Reveal in Finder shows the folders the release is read from.
+    case revealFolders
+    /// Play on a skipped folder's audio file.
+    case playFolderFile
+    /// Stop on the file the second player holds.
+    case stopFolderFile
+    /// A click on a skipped folder's document opens it.
+    case openFolderDocument
+    /// A click on a skipped folder's picture opens the lightbox.
+    case openFolderPicture
+    /// The tracks' read answers that a row's preview started or stopped.
+    case previewEdge
+    /// A double click on a row's file plays it.
+    case doubleClickARowsFile
 }
 
 extension WorkBudgets {
@@ -217,7 +240,18 @@ extension WorkBudgets {
         importOverTextOfARemovedLabelTurns,
     ]
 
+    static let returnToAFolderExceptions = exceptions(
+        of: .importPane(.returnToAFolder),
+        [
+            (
+                "The pane's part runs as the selection moves, which keeps the folder it shows, and as the other folder's reads answer.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
     static let importPaneExceptions: [[Exception]] = [
+        returnToAFolderExceptions,
         identifyImportFolderExceptions,
         searchImportFolderExceptions,
         pickImportPressingExceptions,

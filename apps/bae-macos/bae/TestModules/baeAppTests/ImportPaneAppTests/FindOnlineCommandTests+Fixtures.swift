@@ -53,12 +53,11 @@ extension FindOnlineCommandTests {
 
     /// Selects the second folder's row and returns once its pane shows.
     static func selectOtherFolder(in run: HarnessWindow) async throws {
-        let table = try ImportListFixture.table(in: run)
-        try HostedInput.click(row: 1, in: table)
-        try await run.settled("the other folder's pane to show") {
-            run.calls("importCandidateLeftOut.setId").last
-                == ImportPaneLookupTests.secondKey.base64EncodedString()
-        }
+        try await ImportPaneFixture.showFolder(
+            row: 1,
+            key: ImportPaneLookupTests.secondKey,
+            in: run
+        )
     }
 
     // MARK: - Identification

@@ -6,7 +6,9 @@ import MacComponents
 import SwiftUI
 import Testing
 
+@testable import Fixtures
 @testable import ImportWindow
+@testable import MacServices
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -185,6 +187,34 @@ enum ImportListFixture {
 
     nonisolated static func key(for title: String) -> Data {
         Data("\(path)/\(title)".utf8)
+    }
+
+    /// A list whose Skipped tab holds `folders`, each of which failed
+    /// validation.
+    static func skipped(
+        _ folders: [BridgeInvalidCandidate]
+    ) -> FakeImportList.Fixture {
+        let rows = folders.map { PreviewData.invalidItem($0) }
+        return .init(
+            summary: .init(hasWatchedFolders: true, hasGroups: false),
+            entries: [],
+            list: { request in
+                let shown = request.view.tab == .skipped ? rows : []
+                return .init(
+                    rows: shown,
+                    count: .init(
+                        rows: UInt64(shown.count),
+                        narrowed: nil,
+                        tabs: .init(
+                            pending: 0,
+                            done: 0,
+                            skipped: UInt32(folders.count)
+                        )
+                    )
+                )
+            },
+            change: { _, _, _ in .init(opening: .top, left: []) }
+        )
     }
 
     /// The list's table in `run`'s window.

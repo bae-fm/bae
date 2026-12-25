@@ -73,6 +73,17 @@ extension WorkBudgets {
         // The menus lay out, and then the Library replaces Import.
         .importList(.leaveImportWhileRevealingAndImporting): 312,
         .importList(.skipRowOverRefusedTitle): 0,
+        .importPane(.dropCover): 0,
+        .importPane(.refuseCoverAfterLeaving): 0,
+        .importPane(.returnToAFolder): 785,
+        .importPane(.showTheSecondFolder): 785,
+        .importPane(.revealFolders): 0,
+        .importPane(.playFolderFile): 0,
+        .importPane(.stopFolderFile): 0,
+        .importPane(.openFolderDocument): 0,
+        .importPane(.openFolderPicture): 0,
+        .importPane(.previewEdge): 0,
+        .importPane(.doubleClickARowsFile): 0,
         .importPane(.identifyAutomatically): 300,
         .importPane(.searchCatalog): 1288,
         // In two of three runs SwiftUI lays out the window's root once more, 8

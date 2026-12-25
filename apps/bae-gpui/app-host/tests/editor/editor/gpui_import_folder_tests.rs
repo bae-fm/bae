@@ -959,7 +959,7 @@ async fn the_folder_button_shows_each_folder_core_lists(_cx: &mut TestAppContext
 }
 
 #[gpui::test]
-async fn the_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
+async fn the_folder_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
     let mut stage = FolderStage::showing_a_draft().await;
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();

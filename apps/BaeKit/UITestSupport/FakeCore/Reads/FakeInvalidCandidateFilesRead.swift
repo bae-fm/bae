@@ -35,6 +35,9 @@
 
         override func setId(id: Data) throws { read.setId(id) }
 
+        /// Owes the read `key`'s files again when it reads them.
+        func changed(_ key: Data) { read.changed(id: key) }
+
         override func next() async throws -> BridgeInvalidCandidateFilesSnapshot
         {
             try await read.next()

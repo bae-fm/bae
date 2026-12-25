@@ -149,6 +149,10 @@
             try await queuePicked(.addPickedNext, list, trackIds)
         }
 
+        public override func previewPlay(target: BridgePreviewTarget) throws {
+            line.record(.previewPlay, "\(target)")
+        }
+
         /// The window stops any preview when it appears.
         public override func previewStop() { line.record(.previewStop) }
 
@@ -335,6 +339,7 @@
         case insertInQueue
         case addPickedToQueue
         case addPickedNext
+        case previewPlay
         case previewStop
         case previewSetPaused
         case previewSeekByRatio

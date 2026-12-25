@@ -64,7 +64,8 @@ enum ImportPaneFixture {
     }
 
     /// Opens the pane in the main window, which shows the app's alerts, with
-    /// `offers` in the folder's row menu and `prepare`'s answers on the fake.
+    /// `offers` in the folder's row menu, `prepare`'s answers on the fake and
+    /// `pictureBytes` as its pictures.
     /// A pause in typing ends only when a caller advances `debounceClock`;
     /// until then a field sends its text only when a command or a focus change
     /// asks.
@@ -72,6 +73,7 @@ enum ImportPaneFixture {
         candidate: FakeImportCandidates.Candidate = ImportPaneFixture.candidate,
         offers: [BridgeSelectionOffer] = [],
         people: FakePeopleState? = nil,
+        pictureBytes: Data? = nil,
         debounceClock: ManualClock = ManualClock(),
         prepare: (FakeImport) -> Void,
         _ body: (HarnessWindow) async throws -> Void
@@ -82,6 +84,7 @@ enum ImportPaneFixture {
                 candidate: candidate,
                 offers: offers,
                 people: people,
+                pictureBytes: pictureBytes,
                 prepare: prepare
             ),
             minimumCardRows: 0,
@@ -239,5 +242,59 @@ enum ImportPaneFixture {
             list: { _ in answer },
             change: { _, _, _ in .init(opening: .top, left: []) }
         )
+    }
+}
+
+/// Other folders, tables and pictures for the pane, and what a test reads
+/// of it.
+extension ImportPaneFixture {
+    /// Clicks the list's row `row` and returns once the pane reads the folder
+    /// at `key`, its row's.
+    static func showFolder(
+        row: Int,
+        key: Data,
+        in run: HarnessWindow
+    ) async throws {
+        try HostedInput.click(row: row, in: ImportListFixture.table(in: run))
+        try await run.settled("the other folder's pane to show") {
+            run.calls("importCandidateLeftOut.setId").last
+                == key.base64EncodedString()
+        }
+    }
+
+    /// The fixture's folder, whose flat table is `runs` and whose pictures are
+    /// `images`.
+    static func candidate(
+        runs: [BridgeTrackTableRun],
+        images: [BridgeMappingImage] = []
+    ) -> FakeImportCandidates.Candidate {
+        FakeImportCandidates.Candidate(
+            MappingFixtures.reads(
+                mapping: PreviewMappingTable(
+                    images: images,
+                    trackSides: [MappingFixtures.flatSide(runs)],
+                    files: [],
+                    untitledTrackCount: 0
+                ),
+                candidateKey: key,
+                folderName: title
+            )
+        )
+    }
+
+    /// The controls of the pane beside the list, each as its role and its
+    /// name, in the order a screen reader reads them.
+    static func paneControls(in run: HarnessWindow) throws -> [String] {
+        let list = try #require(
+            ImportListFixture.table(in: run).enclosingScrollView
+        )
+        let edge = list.convert(list.bounds, to: nil).maxX
+        let roles: [HarnessWindow.Role] = [.button, .popUpButton, .textField]
+        let names = Set(roles.map(\.rawValue))
+        return try run.nodes()
+            .filter {
+                names.contains($0.role) && run.frame(of: $0).minX >= edge
+            }
+            .map { "\($0.role): \(run.names($0).first ?? "")" }
     }
 }

@@ -57,7 +57,7 @@ extension ImportPaneLookupTests {
         ]
         let clock = ManualClock()
         try await ImportPaneFixture.openInMainWindow(
-            candidate: candidate(rows),
+            candidate: ImportPaneFixture.candidate(runs: rows),
             debounceClock: clock
         ) { fake in
             refuseTrackChanges(on: fake)
@@ -105,7 +105,7 @@ extension ImportPaneLookupTests {
         )
         let below = MappingFixtures.pairedRow(2)
         try await ImportPaneFixture.openInMainWindow(
-            candidate: Self.candidate([sheet, below])
+            candidate: ImportPaneFixture.candidate(runs: [sheet, below])
         ) { fake in
             Self.takeTrackChanges(on: fake)
         } _: { run in
@@ -151,24 +151,6 @@ extension ImportPaneLookupTests {
     /// that is gone.
     private static let trackRowGone =
         "Could not change that track: That row no longer exists, so bae did not save your text."
-
-    /// The fixture's folder, whose flat table is `runs`.
-    private static func candidate(
-        _ runs: [BridgeTrackTableRun]
-    ) -> FakeImportCandidates.Candidate {
-        FakeImportCandidates.Candidate(
-            MappingFixtures.reads(
-                mapping: PreviewMappingTable(
-                    images: [],
-                    trackSides: [MappingFixtures.flatSide(runs)],
-                    files: [],
-                    untitledTrackCount: 0
-                ),
-                candidateKey: ImportPaneFixture.key,
-                folderName: ImportPaneFixture.title
-            )
-        )
-    }
 
     /// Hands the pane a table of `runs`, as a write the pane did not make
     /// would.

@@ -165,25 +165,9 @@ extension ImportSelectionInteractionTests {
             )
         }
 
-    private static let skippedFixture: FakeImportList.Fixture = {
-        let rows = invalidFolders.map { PreviewData.invalidItem($0) }
-        return .init(
-            summary: .init(hasWatchedFolders: true, hasGroups: false),
-            entries: [],
-            list: { request in
-                let shown = request.view.tab == .skipped ? rows : []
-                return .init(
-                    rows: shown,
-                    count: .init(
-                        rows: UInt64(shown.count),
-                        narrowed: nil,
-                        tabs: .init(pending: 0, done: 0, skipped: 3)
-                    )
-                )
-            },
-            change: { _, _, _ in .init(opening: .top, left: []) }
-        )
-    }()
+    private static let skippedFixture = ImportListFixture.skipped(
+        invalidFolders
+    )
 
     private static func prepareSkipped(_ fake: FakeImport) {
         let keys = invalidFolders.map(\.candidateKey)

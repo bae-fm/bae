@@ -768,12 +768,11 @@ extension ImportPaneLookupTests {
         try await run.settled("the first write to be sent") {
             run.calls(unlink).count == 1
         }
-        let table = try ImportListFixture.table(in: run)
-        try HostedInput.click(row: 1, in: table)
-        try await run.settled("the other folder's pane to show") {
-            run.calls("importCandidateLeftOut.setId").last
-                == secondKey.base64EncodedString()
-        }
+        try await ImportPaneFixture.showFolder(
+            row: 1,
+            key: secondKey,
+            in: run
+        )
         try await PendingWrite.unlink.press(in: run)
         try await run.settled("the second write to be sent") {
             run.calls(unlink).count == 2

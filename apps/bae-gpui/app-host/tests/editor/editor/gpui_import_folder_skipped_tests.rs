@@ -271,7 +271,7 @@ async fn a_folder_that_leaves_the_list_clears_the_pane(_cx: &mut TestAppContext)
 }
 
 #[gpui::test]
-async fn the_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
+async fn the_skipped_pane_names_its_controls_in_order(_cx: &mut TestAppContext) {
     let mut stage = Stage::showing_a_folder().await;
     stage.window.input.activate_accessibility();
     stage.window.app.settle().unwrap();

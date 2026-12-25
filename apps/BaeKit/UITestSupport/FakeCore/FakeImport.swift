@@ -42,6 +42,22 @@
             public let invalidCandidates = Recorded<
                 [Data: BridgeInvalidCandidate]
             >([:])
+            /// The pictures and the other files of the folders that failed
+            /// validation, by candidate key. A folder with no entry holds none.
+            public let invalidImages = Recorded<[Data: BridgeCandidateImages]>(
+                [:]
+            )
+            public let invalidFiles = Recorded<
+                [Data: BridgeInvalidCandidateFiles]
+            >([:])
+            private let invalidFileReads =
+                CallLog<FakeInvalidCandidateFilesRead>()
+            /// What a folder's lightbox reads for each picture it asks for.
+            public let folderImages = Recorded<
+                (@Sendable (BridgeFolderImagesRequest) -> BridgeFolderImages)?
+            >(nil)
+            /// The text each folder document reads as, by file id.
+            public let documents = Recorded<[String: String]>([:])
             /// The folders each candidate is read from, by candidate key.
             public let sourceFolders = Recorded<[Data: [Data]]>([:])
             private let folderReads = CallLog<FakeFolderScans>()
@@ -240,7 +256,10 @@
                 line.record("import.subscribeInvalidCandidateImages")
                 return FakeInvalidCandidateImagesRead(line: line) {
                     [self] key in
-                    invalidCandidates.value[key].map { _ in .init(images: []) }
+                    invalidCandidates.value[key]
+                        .map { _ in
+                            invalidImages.value[key] ?? .init(images: [])
+                        }
                 }
             }
 
@@ -248,8 +267,51 @@
                 -> InvalidCandidateFilesSubscription
             {
                 line.record("import.subscribeInvalidCandidateFiles")
-                return FakeInvalidCandidateFilesRead(line: line) { [self] key in
-                    invalidCandidates.value[key].map { _ in .init(files: []) }
+                let read = FakeInvalidCandidateFilesRead(line: line) {
+                    [self] key in
+                    invalidCandidates.value[key]
+                        .map { _ in
+                            invalidFiles.value[key] ?? .init(files: [])
+                        }
+                }
+                invalidFileReads.record(read)
+                return read
+            }
+
+            /// Supplies a failed folder's changed files to the reads of its
+            /// pane.
+            public func deliverInvalidFiles(
+                _ files: BridgeInvalidCandidateFiles,
+                for key: Data
+            ) {
+                invalidFiles.change { $0[key] = files }
+                for read in invalidFileReads.all { read.changed(key) }
+            }
+
+            public override func subscribeFolderImages()
+                -> FolderImagesSubscription
+            {
+                line.record("import.subscribeFolderImages")
+                return FakeFolderImagesRead(line: line) { [self] request in
+                    guard let answer = folderImages.value else {
+                        throw line.fail("The test gave no folder pictures.")
+                    }
+                    return answer(request)
+                }
+            }
+
+            public override func readCandidateDocument(
+                candidateKey: Data,
+                fileId: String
+            ) async throws -> String {
+                try await line.read(
+                    "import.readCandidateDocument",
+                    "\(candidateKey.base64EncodedString()), \(fileId)"
+                ) {
+                    guard let text = documents.value[fileId] else {
+                        throw line.fail("The test gave no text for \(fileId).")
+                    }
+                    return text
                 }
             }
 

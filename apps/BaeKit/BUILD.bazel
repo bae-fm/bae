@@ -309,6 +309,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/Reads/FakeAddDeviceStatus.swift",
         "UITestSupport/FakeCore/Reads/FakeConfig.swift",
         "UITestSupport/FakeCore/Reads/FakeDownloadCounts.swift",
+        "UITestSupport/FakeCore/Reads/FakeFolderImagesRead.swift",
         "UITestSupport/FakeCore/Reads/FakeFolderScans.swift",
         "UITestSupport/FakeCore/Reads/FakeCandidateCardsRead.swift",
         "UITestSupport/FakeCore/Reads/FakeCatalogApply.swift",
