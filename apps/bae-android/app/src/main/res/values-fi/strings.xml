@@ -74,7 +74,7 @@
     <string name="search_section_artists">Esittäjät</string>
     <string name="search_section_tracks">Raidat</string>
     <string name="work_detail_load_failed">Tätä teosta ei voitu ladata.</string>
-    <string name="work_detail_not_found">Teoksen tietoja ei löytynyt</string>
+    <string name="work_not_in_library">Tämä teos ei ole enää kirjastossasi.</string>
     <string name="library_read_failed">Kirjastoasi ei voitu lukea</string>
     <string name="search_section_recordings">Äänitteet</string>
     <string name="search_section_releases">Julkaisut</string>
@@ -576,7 +576,7 @@
     <string name="artist_merge_confirm_message">Minkä nimen sivu säilyttää?</string>
     <string name="artist_merge_action">Yhdistä</string>
     <string name="person_load_failed">Henkilöä ei voitu ladata</string>
-    <string name="person_not_found">Henkilöä ei löytynyt</string>
+    <string name="person_not_in_library">Tämä henkilö ei ole enää kirjastossasi.</string>
     <string name="person_also_known_as">Tunnetaan myös nimellä %1$s</string>
     <string name="person_section_members">Jäsenet</string>
     <string name="person_section_member_of">Jäsen yhtyeissä</string>

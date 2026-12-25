@@ -205,8 +205,12 @@ internal class FakeTrackCreditsSubscription(
 
 internal class FakeWorkHeadSubscription(
     val read: FakeDetailRead<String, BridgeWorkSummary>,
+    private val record: (String) -> Unit,
 ) : WorkHeadSubscription(PeopleNoHandle) {
-    override fun setId(id: String) = read.setId(id)
+    override fun setId(id: String) {
+        record(id)
+        read.setId(id)
+    }
 
     override suspend fun next(): BridgeWorkHeadSnapshot = read.next().let { (id, value) -> BridgeWorkHeadSnapshot(id, value) }
 

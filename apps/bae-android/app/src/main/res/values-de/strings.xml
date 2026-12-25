@@ -70,7 +70,7 @@
     <string name="search_section_artists">Künstler</string>
     <string name="search_section_tracks">Tracks</string>
     <string name="work_detail_load_failed">Dieses Werk konnte nicht geladen werden.</string>
-    <string name="work_detail_not_found">Werkdetails nicht gefunden</string>
+    <string name="work_not_in_library">Dieses Werk ist nicht mehr in deiner Mediathek.</string>
     <string name="library_read_failed">Deine Mediathek konnte nicht gelesen werden</string>
     <string name="search_section_recordings">Aufnahmen</string>
     <string name="search_section_releases">Releases</string>
@@ -578,7 +578,7 @@
     <string name="artist_merge_confirm_message">Welchen Namen behält die Seite?</string>
     <string name="artist_merge_action">Zusammenführen</string>
     <string name="person_load_failed">Diese Person konnte nicht geladen werden</string>
-    <string name="person_not_found">Person nicht gefunden</string>
+    <string name="person_not_in_library">Diese Person ist nicht mehr in deiner Mediathek.</string>
     <string name="person_also_known_as">Auch bekannt als %1$s</string>
     <string name="person_section_members">Mitglieder</string>
     <string name="person_section_member_of">Mitglied von</string>

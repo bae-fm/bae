@@ -70,7 +70,7 @@
     <string name="search_section_artists">Interpreti</string>
     <string name="search_section_tracks">Stopy</string>
     <string name="work_detail_load_failed">Toto dílo se nepodařilo načíst.</string>
-    <string name="work_detail_not_found">Detail díla nebyl nalezen</string>
+    <string name="work_not_in_library">Toto dílo už ve vaší knihovně není.</string>
     <string name="library_read_failed">Knihovnu se nepodařilo přečíst</string>
     <string name="search_section_recordings">Nahrávky</string>
     <string name="search_section_releases">Vydání</string>
@@ -596,7 +596,7 @@
     <string name="artist_merge_confirm_message">Které jméno stránka ponechá?</string>
     <string name="artist_merge_action">Sloučit</string>
     <string name="person_load_failed">Tuto osobu se nepodařilo načíst</string>
-    <string name="person_not_found">Osoba nebyla nalezena</string>
+    <string name="person_not_in_library">Tato osoba už ve vaší knihovně není.</string>
     <string name="person_also_known_as">Také známý jako %1$s</string>
     <string name="person_section_members">Členové</string>
     <string name="person_section_member_of">Člen</string>

@@ -123,7 +123,7 @@ fun AndroidLibraryWork(
         DetailAnswer(
             query = query,
             loadFailed = R.string.work_detail_load_failed,
-            notFound = R.string.work_detail_not_found,
+            notFound = R.string.work_not_in_library,
             onRetry = session.libraryQueries::retryWork,
         ) { detail ->
             WorkDetailContent(

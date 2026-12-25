@@ -35,6 +35,7 @@ import uniffi.bae_bridge_shared.BridgeListedTrack
 import uniffi.bae_bridge_shared.BridgeLookupCatalog
 import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import java.util.concurrent.ConcurrentHashMap
 
 internal typealias FakePeoplePages<Row> = FakeListPaging<Row, BridgePeopleListRows, BridgePeopleListCount>
 
@@ -161,13 +162,22 @@ internal class FakePeople(
         pictureId: String,
     ) = pages("removePersonPicture").removePicture(personId, pictureId)
 
-    override fun subscribeWorkHead(): WorkHeadSubscription =
-        FakeWorkHeadSubscription(
-            FakeDetailRead(line) {
-                workHeadsRead += it
-                workHeads[it]
-            },
-        )
+    private val workHeadReads = mutableListOf<FakeDetailRead<String, BridgeWorkSummary>>()
+    private val removedWorks = ConcurrentHashMap.newKeySet<String>()
+
+    /** Take the work [workId] from the library, as a change on another device does: the open head reads answer none. */
+    fun removeWork(workId: String) {
+        removedWorks += workId
+        synchronized(workHeadReads) { workHeadReads.toList() }.forEach { it.reload() }
+    }
+
+    override fun subscribeWorkHead(): WorkHeadSubscription {
+        val requests = workHeadsRead
+        val read =
+            FakeDetailRead<String, BridgeWorkSummary>(line) { id -> workHeads[id].takeUnless { id in removedWorks } }
+        synchronized(workHeadReads) { workHeadReads += read }
+        return FakeWorkHeadSubscription(read) { requests += it }
+    }
 
     // A work with a head has the parts a test gives it, or none.
     override fun subscribeWorkParts(): WorkPartsSubscription =

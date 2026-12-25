@@ -74,7 +74,7 @@
     <string name="search_section_artists">Artistas</string>
     <string name="search_section_tracks">Faixas</string>
     <string name="work_detail_load_failed">Não foi possível carregar esta obra.</string>
-    <string name="work_detail_not_found">Detalhes da obra não encontrados</string>
+    <string name="work_not_in_library">Esta obra já não está na sua biblioteca.</string>
     <string name="library_read_failed">Não foi possível ler a sua biblioteca</string>
     <string name="search_section_recordings">Gravações</string>
     <string name="search_section_releases">Edições</string>
@@ -579,7 +579,7 @@
     <string name="artist_merge_confirm_message">Que nome mantém a página?</string>
     <string name="artist_merge_action">Juntar</string>
     <string name="person_load_failed">Não foi possível carregar esta pessoa</string>
-    <string name="person_not_found">Pessoa não encontrada</string>
+    <string name="person_not_in_library">Esta pessoa já não está na sua biblioteca.</string>
     <string name="person_also_known_as">Também conhecido como %1$s</string>
     <string name="person_section_members">Membros</string>
     <string name="person_section_member_of">Membro de</string>

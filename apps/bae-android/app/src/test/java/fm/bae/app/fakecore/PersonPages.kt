@@ -242,6 +242,13 @@ internal class PersonPages(
         reload(heads)
     }
 
+    /** Take the person [id] from the library, as a change on another device does: the open head reads answer none. */
+    fun remove(id: String) =
+        synchronized(this) {
+            people.remove(id)
+            publishHeads()
+        }
+
     fun openEditText() =
         synchronized(this) {
             FakeDetailRead(line, ::editText).also { editTexts += it }

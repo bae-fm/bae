@@ -70,7 +70,7 @@
     <string name="search_section_artists">Wykonawcy</string>
     <string name="search_section_tracks">Ścieżki</string>
     <string name="work_detail_load_failed">Nie udało się wczytać tego dzieła.</string>
-    <string name="work_detail_not_found">Nie znaleziono szczegółów dzieła</string>
+    <string name="work_not_in_library">Tego dzieła nie ma już w Twojej bibliotece.</string>
     <string name="library_read_failed">Nie udało się odczytać biblioteki</string>
     <string name="search_section_recordings">Nagrania</string>
     <string name="search_section_releases">Wydania</string>
@@ -596,7 +596,7 @@
     <string name="artist_merge_confirm_message">Którą nazwę zachowuje strona?</string>
     <string name="artist_merge_action">Scal</string>
     <string name="person_load_failed">Nie udało się wczytać tej osoby</string>
-    <string name="person_not_found">Nie znaleziono osoby</string>
+    <string name="person_not_in_library">Tej osoby nie ma już w Twojej bibliotece.</string>
     <string name="person_also_known_as">Znany też jako %1$s</string>
     <string name="person_section_members">Członkowie</string>
     <string name="person_section_member_of">Członek zespołów</string>

@@ -87,6 +87,14 @@ class WorkPageInteractionTest : InteractionOnFake() {
     }
 
     @Test
+    fun aWorkThatLeavesTheLibrarySaysSo() {
+        handle.people().removeWork(handle.people().workHeadsRead.last())
+
+        compose.onNodeWithText("This work is not in your library anymore.").assertIsDisplayed()
+        compose.onNodeWithText(FIRST_PART).assertDoesNotExist()
+    }
+
+    @Test
     fun backReturnsToTheComposersPage() {
         val counter = compose.counting { compose.tapBack() }
 

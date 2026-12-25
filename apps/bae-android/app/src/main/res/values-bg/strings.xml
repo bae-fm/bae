@@ -70,7 +70,7 @@
     <string name="search_section_artists">Изпълнители</string>
     <string name="search_section_tracks">Песни</string>
     <string name="work_detail_load_failed">Това произведение не можа да бъде заредено.</string>
-    <string name="work_detail_not_found">Данните за произведението не са намерени</string>
+    <string name="work_not_in_library">Това произведение вече не е във вашата библиотека.</string>
     <string name="library_read_failed">Библиотеката не можа да бъде прочетена</string>
     <string name="search_section_recordings">Записи</string>
     <string name="search_section_releases">Издания</string>
@@ -578,7 +578,7 @@
     <string name="artist_merge_confirm_message">Кое име запазва страницата?</string>
     <string name="artist_merge_action">Обединяване</string>
     <string name="person_load_failed">Човекът не можа да се зареди</string>
-    <string name="person_not_found">Човекът не е намерен</string>
+    <string name="person_not_in_library">Този човек вече не е във вашата библиотека.</string>
     <string name="person_also_known_as">Известен още като %1$s</string>
     <string name="person_section_members">Членове</string>
     <string name="person_section_member_of">Член на</string>

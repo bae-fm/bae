@@ -70,7 +70,7 @@
     <string name="search_section_artists">אמנים</string>
     <string name="search_section_tracks">רצועות</string>
     <string name="work_detail_load_failed">לא ניתן לטעון את היצירה הזו.</string>
-    <string name="work_detail_not_found">פרטי היצירה לא נמצאו</string>
+    <string name="work_not_in_library">היצירה הזאת כבר לא נמצאת בספרייה שלך.</string>
     <string name="library_read_failed">לא ניתן לקרוא את הספרייה שלך</string>
     <string name="search_section_recordings">הקלטות</string>
     <string name="search_section_releases">הוצאות</string>
@@ -587,7 +587,7 @@
     <string name="artist_merge_confirm_message">איזה שם הדף שומר?</string>
     <string name="artist_merge_action">מיזוג</string>
     <string name="person_load_failed">לא ניתן לטעון את האדם הזה</string>
-    <string name="person_not_found">האדם לא נמצא</string>
+    <string name="person_not_in_library">האדם הזה כבר לא נמצא בספרייה שלך.</string>
     <string name="person_also_known_as">ידוע גם בשם %1$s</string>
     <string name="person_section_members">חברים</string>
     <string name="person_section_member_of">חבר ב</string>

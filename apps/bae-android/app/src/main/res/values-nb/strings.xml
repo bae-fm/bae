@@ -74,7 +74,7 @@
     <string name="search_section_artists">Artister</string>
     <string name="search_section_tracks">Spor</string>
     <string name="work_detail_load_failed">Dette verket kunne ikke lastes inn.</string>
-    <string name="work_detail_not_found">Fant ikke detaljer om verket</string>
+    <string name="work_not_in_library">Dette verket er ikke lenger i biblioteket ditt.</string>
     <string name="library_read_failed">Kunne ikke lese biblioteket ditt</string>
     <string name="search_section_recordings">Innspillinger</string>
     <string name="search_section_releases">Utgivelser</string>
@@ -576,7 +576,7 @@
     <string name="artist_merge_confirm_message">Hvilket navn beholder siden?</string>
     <string name="artist_merge_action">Slå sammen</string>
     <string name="person_load_failed">Kunne ikke laste inn personen</string>
-    <string name="person_not_found">Fant ikke personen</string>
+    <string name="person_not_in_library">Denne personen er ikke lenger i biblioteket ditt.</string>
     <string name="person_also_known_as">Også kjent som %1$s</string>
     <string name="person_section_members">Medlemmer</string>
     <string name="person_section_member_of">Medlem av</string>

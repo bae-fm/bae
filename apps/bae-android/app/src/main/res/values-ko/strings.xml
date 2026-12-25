@@ -70,7 +70,7 @@
     <string name="search_section_artists">아티스트</string>
     <string name="search_section_tracks">트랙</string>
     <string name="work_detail_load_failed">이 작품을 불러올 수 없습니다.</string>
-    <string name="work_detail_not_found">작품 세부 정보를 찾을 수 없음</string>
+    <string name="work_not_in_library">이 작품은 더 이상 보관함에 없습니다.</string>
     <string name="library_read_failed">라이브러리를 읽을 수 없습니다</string>
     <string name="search_section_recordings">녹음</string>
     <string name="search_section_releases">릴리스</string>
@@ -569,7 +569,7 @@
     <string name="artist_merge_confirm_message">페이지가 유지할 이름은 무엇인가요?</string>
     <string name="artist_merge_action">병합</string>
     <string name="person_load_failed">이 사람을 불러오지 못했습니다</string>
-    <string name="person_not_found">사람을 찾을 수 없습니다</string>
+    <string name="person_not_in_library">이 사람은 더 이상 보관함에 없습니다.</string>
     <string name="person_also_known_as">다른 이름: %1$s</string>
     <string name="person_section_members">멤버</string>
     <string name="person_section_member_of">소속 밴드</string>

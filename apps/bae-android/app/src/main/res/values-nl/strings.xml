@@ -70,7 +70,7 @@
     <string name="search_section_artists">Artiesten</string>
     <string name="search_section_tracks">Nummers</string>
     <string name="work_detail_load_failed">Kan dit werk niet laden.</string>
-    <string name="work_detail_not_found">Werkdetails niet gevonden</string>
+    <string name="work_not_in_library">Dit werk staat niet meer in je bibliotheek.</string>
     <string name="library_read_failed">Je bibliotheek kon niet worden gelezen</string>
     <string name="search_section_recordings">Opnamen</string>
     <string name="search_section_releases">Releases</string>
@@ -578,7 +578,7 @@
     <string name="artist_merge_confirm_message">Welke naam behoudt de pagina?</string>
     <string name="artist_merge_action">Samenvoegen</string>
     <string name="person_load_failed">Deze persoon kan niet worden geladen</string>
-    <string name="person_not_found">Persoon niet gevonden</string>
+    <string name="person_not_in_library">Deze persoon staat niet meer in je bibliotheek.</string>
     <string name="person_also_known_as">Ook bekend als %1$s</string>
     <string name="person_section_members">Leden</string>
     <string name="person_section_member_of">Lid van</string>

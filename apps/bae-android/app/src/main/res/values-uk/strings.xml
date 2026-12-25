@@ -70,7 +70,7 @@
     <string name="search_section_artists">Виконавці</string>
     <string name="search_section_tracks">Треки</string>
     <string name="work_detail_load_failed">Не вдалося завантажити цей твір.</string>
-    <string name="work_detail_not_found">Відомості про твір не знайдено</string>
+    <string name="work_not_in_library">Цього твору більше немає у вашій фонотеці.</string>
     <string name="library_read_failed">Не вдалося прочитати вашу бібліотеку</string>
     <string name="search_section_recordings">Записи</string>
     <string name="search_section_releases">Релізи</string>
@@ -596,7 +596,7 @@
     <string name="artist_merge_confirm_message">Яку назву зберігає сторінка?</string>
     <string name="artist_merge_action">Об’єднати</string>
     <string name="person_load_failed">Не вдалося завантажити цю особу</string>
-    <string name="person_not_found">Особу не знайдено</string>
+    <string name="person_not_in_library">Цієї людини більше немає у вашій фонотеці.</string>
     <string name="person_also_known_as">Також відомий як %1$s</string>
     <string name="person_section_members">Учасники</string>
     <string name="person_section_member_of">Учасник гуртів</string>

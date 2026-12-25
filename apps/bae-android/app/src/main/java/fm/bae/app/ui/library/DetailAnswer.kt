@@ -1,22 +1,25 @@
 package fm.bae.app.ui.library
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import fm.bae.app.data.LiveQueryState
 import fm.bae.app.displayError
 import fm.bae.app.ui.appearance.ThemeSpace
-import fm.bae.app.ui.components.AndroidErrorLine
+import fm.bae.app.ui.components.AndroidContentUnavailable
 import fm.bae.app.ui.components.AndroidNotice
 import fm.bae.app.ui.components.NoticeLook
 import fm.bae.app.ui.components.retryAction
 
 /**
- * A page as its read answers: the centred notice when the read failed, nothing until it answers, the plain
+ * A page as its read answers: the centred notice when the read failed, nothing until it answers, the centred
  * [notFound] line once no such item exists, else its [content].
  */
 @Composable
@@ -58,7 +61,12 @@ internal fun <Detail : Any> DetailAnswer(
         is LiveQueryState.Answered -> {
             val detail = query.value
             if (detail == null) {
-                AndroidErrorLine(message = stringResource(notFound), modifier = Modifier.padding(ThemeSpace.page))
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AndroidContentUnavailable(
+                        message = stringResource(notFound),
+                        modifier = Modifier.padding(ThemeSpace.page),
+                    )
+                }
             } else {
                 content(detail)
             }

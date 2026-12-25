@@ -105,7 +105,7 @@ fun AndroidLibraryPerson(
         DetailAnswer(
             query = query,
             loadFailed = R.string.person_load_failed,
-            notFound = R.string.person_not_found,
+            notFound = R.string.person_not_in_library,
             onRetry = session.libraryQueries.person::retry,
         ) { shown ->
             PersonPageOf(session, shown, listState, opens, onSeeAll)

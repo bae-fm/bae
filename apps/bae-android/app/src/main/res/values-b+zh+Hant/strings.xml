@@ -70,7 +70,7 @@
     <string name="search_section_artists">藝人</string>
     <string name="search_section_tracks">曲目</string>
     <string name="work_detail_load_failed">無法載入此作品。</string>
-    <string name="work_detail_not_found">找不到作品詳細資料</string>
+    <string name="work_not_in_library">此作品已不在你的資料庫中。</string>
     <string name="library_read_failed">無法讀取你的資料庫</string>
     <string name="search_section_recordings">錄音</string>
     <string name="search_section_releases">發行</string>
@@ -569,7 +569,7 @@
     <string name="artist_merge_confirm_message">頁面保留哪個名稱？</string>
     <string name="artist_merge_action">合併</string>
     <string name="person_load_failed">無法載入此人</string>
-    <string name="person_not_found">找不到此人</string>
+    <string name="person_not_in_library">此人已不在你的資料庫中。</string>
     <string name="person_also_known_as">又名 %1$s</string>
     <string name="person_section_members">成員</string>
     <string name="person_section_member_of">所屬樂團</string>

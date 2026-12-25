@@ -74,6 +74,17 @@ class PersonPageInteractionTest : PersonInteraction() {
     }
 
     @Test
+    fun aPersonWhoLeavesTheLibrarySaysSo() {
+        compose.openArtist(HARBOR_ARTIST)
+
+        peoplePages.remove(personId(HARBOR_ARTIST))
+
+        compose.onNodeWithText("This person is not in your library anymore.").assertIsDisplayed()
+        compose.onNodeWithText(HARBOR_ALBUM).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back to artists").assertIsDisplayed()
+    }
+
+    @Test
     fun aTapOnAnArtistInTheListOpensTheirPage() {
         compose.showArtists()
         perform(

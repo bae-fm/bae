@@ -70,7 +70,7 @@
     <string name="search_section_artists">艺人</string>
     <string name="search_section_tracks">曲目</string>
     <string name="work_detail_load_failed">无法加载此作品。</string>
-    <string name="work_detail_not_found">未找到作品详情</string>
+    <string name="work_not_in_library">此作品已不在你的音乐库中。</string>
     <string name="library_read_failed">无法读取你的资料库</string>
     <string name="search_section_recordings">录音</string>
     <string name="search_section_releases">发行</string>
@@ -569,7 +569,7 @@
     <string name="artist_merge_confirm_message">页面保留哪个名称？</string>
     <string name="artist_merge_action">合并</string>
     <string name="person_load_failed">无法加载此人</string>
-    <string name="person_not_found">未找到此人</string>
+    <string name="person_not_in_library">此人已不在你的音乐库中。</string>
     <string name="person_also_known_as">又名 %1$s</string>
     <string name="person_section_members">成员</string>
     <string name="person_section_member_of">所属乐队</string>

@@ -70,7 +70,7 @@
     <string name="search_section_artists">Izvođači</string>
     <string name="search_section_tracks">Pjesme</string>
     <string name="work_detail_load_failed">Nije moguće učitati ovo djelo.</string>
-    <string name="work_detail_not_found">Detalji djela nisu pronađeni</string>
+    <string name="work_not_in_library">Ovo djelo više nije u vašoj fonoteci.</string>
     <string name="library_read_failed">Nije moguće pročitati vašu fonoteku</string>
     <string name="search_section_recordings">Snimke</string>
     <string name="search_section_releases">Izdanja</string>
@@ -587,7 +587,7 @@
     <string name="artist_merge_confirm_message">Koje ime stranica zadržava?</string>
     <string name="artist_merge_action">Spoji</string>
     <string name="person_load_failed">Osobu nije moguće učitati</string>
-    <string name="person_not_found">Osoba nije pronađena</string>
+    <string name="person_not_in_library">Ova osoba više nije u vašoj fonoteci.</string>
     <string name="person_also_known_as">Poznat i kao %1$s</string>
     <string name="person_section_members">Članovi</string>
     <string name="person_section_member_of">Član grupe</string>

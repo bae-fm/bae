@@ -74,7 +74,7 @@
     <string name="search_section_artists">Καλλιτέχνες</string>
     <string name="search_section_tracks">Κομμάτια</string>
     <string name="work_detail_load_failed">Δεν ήταν δυνατή η φόρτωση αυτού του έργου.</string>
-    <string name="work_detail_not_found">Δεν βρέθηκαν λεπτομέρειες έργου</string>
+    <string name="work_not_in_library">Αυτό το έργο δεν βρίσκεται πλέον στη βιβλιοθήκη σας.</string>
     <string name="library_read_failed">Δεν ήταν δυνατή η ανάγνωση της βιβλιοθήκης σας</string>
     <string name="search_section_recordings">Ηχογραφήσεις</string>
     <string name="search_section_releases">Κυκλοφορίες</string>
@@ -576,7 +576,7 @@
     <string name="artist_merge_confirm_message">Ποιο όνομα κρατά η σελίδα;</string>
     <string name="artist_merge_action">Συγχώνευση</string>
     <string name="person_load_failed">Δεν ήταν δυνατή η φόρτωση αυτού του ατόμου</string>
-    <string name="person_not_found">Το άτομο δεν βρέθηκε</string>
+    <string name="person_not_in_library">Αυτό το άτομο δεν βρίσκεται πλέον στη βιβλιοθήκη σας.</string>
     <string name="person_also_known_as">Επίσης γνωστός ως %1$s</string>
     <string name="person_section_members">Μέλη</string>
     <string name="person_section_member_of">Μέλος των</string>

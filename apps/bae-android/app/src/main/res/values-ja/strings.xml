@@ -70,7 +70,7 @@
     <string name="search_section_artists">アーティスト</string>
     <string name="search_section_tracks">トラック</string>
     <string name="work_detail_load_failed">この作品を読み込めませんでした。</string>
-    <string name="work_detail_not_found">作品の詳細が見つかりません</string>
+    <string name="work_not_in_library">この作品はもうライブラリにありません。</string>
     <string name="library_read_failed">ライブラリを読み取れませんでした</string>
     <string name="search_section_recordings">録音</string>
     <string name="search_section_releases">リリース</string>
@@ -569,7 +569,7 @@
     <string name="artist_merge_confirm_message">ページが残す名前はどちらですか？</string>
     <string name="artist_merge_action">統合</string>
     <string name="person_load_failed">この人物を読み込めませんでした</string>
-    <string name="person_not_found">人物が見つかりません</string>
+    <string name="person_not_in_library">この人物はもうライブラリにありません。</string>
     <string name="person_also_known_as">別名: %1$s</string>
     <string name="person_section_members">メンバー</string>
     <string name="person_section_member_of">所属バンド</string>

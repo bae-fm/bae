@@ -70,7 +70,7 @@
     <string name="search_section_artists">Sanatçılar</string>
     <string name="search_section_tracks">Parçalar</string>
     <string name="work_detail_load_failed">Bu eser yüklenemedi.</string>
-    <string name="work_detail_not_found">Eser ayrıntısı bulunamadı</string>
+    <string name="work_not_in_library">Bu eser artık kitaplığınızda değil.</string>
     <string name="library_read_failed">Kitaplığınız okunamadı</string>
     <string name="search_section_recordings">Kayıtlar</string>
     <string name="search_section_releases">Yayınlar</string>
@@ -578,7 +578,7 @@
     <string name="artist_merge_confirm_message">Sayfa hangi adı korusun?</string>
     <string name="artist_merge_action">Birleştir</string>
     <string name="person_load_failed">Bu kişi yüklenemedi</string>
-    <string name="person_not_found">Kişi bulunamadı</string>
+    <string name="person_not_in_library">Bu kişi artık kitaplığınızda değil.</string>
     <string name="person_also_known_as">Ayrıca şu adla bilinir: %1$s</string>
     <string name="person_section_members">Üyeler</string>
     <string name="person_section_member_of">Üye olduğu gruplar</string>
