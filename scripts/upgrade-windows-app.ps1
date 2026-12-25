@@ -202,18 +202,23 @@ try {
             $staged = Join-Path $folders[0].FullName $package.Name
             (Test-Path $staged) -and (Get-FileHash $staged).Hash -eq $next
         }
-        # The runner's own agent, provjobd, reads each program that starts, and
-        # keeps it open for seconds. Update.exe moves the app's folder as the app
-        # quits and gives up after 10 s, so the app quits once its program is
-        # free.
+        # Update.exe moves the app's folder as the app quits and gives up after
+        # 10 s. The runner's own agent, provjobd, may read the program of a
+        # running app and keep it open for longer: a read starts within about
+        # 10 s of the app, takes up to 14 s and can stop for a moment. Nothing
+        # says whether a read will come, so the app quits once it has run for
+        # 20 s and no program has had its file open for 2 s.
+        $read = @{ last = [datetime]::MinValue }
+        $started = $app.StartTime
         Wait-For 120 "the runner to close $program" {
             try {
                 # An open that shares nothing fails while another program has the file open.
                 [IO.File]::Open($program, 'Open', 'Read', 'None').Dispose()
-                $true
             } catch [IO.IOException] {
-                $false
+                $read.last = Get-Date
             }
+            $now = Get-Date
+            ($now - $started).TotalSeconds -ge 20 -and ($now - $read.last).TotalSeconds -ge 2
         }
         # Update.exe cannot move the app's folder while a program has it or a
         # file in it open.
