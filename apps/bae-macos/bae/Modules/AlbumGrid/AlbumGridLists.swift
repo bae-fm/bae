@@ -128,19 +128,14 @@ struct AlbumGridListChange {
 /// What the grid does with the rows its drawn list has now.
 enum AlbumGridRowsAnswer: Equatable {
     case draws
-    /// The grid keeps what it drew. `loading` is where core places the kept
-    /// card, when the list has no row there yet.
+    /// The grid keeps what it drew. `loading` is where core places the card
+    /// that it keeps on top, or whose detail it does, when the list has no row
+    /// there yet.
     case waits(loading: Int?)
-
-    /// The row of `list`, the drawn list, to load before the grid can draw.
-    @MainActor
-    func keptRow(in list: AlbumList) -> AlbumGridKeptRow? {
-        guard case .waits(loading: let position?) = self else { return nil }
-        return AlbumGridKeptRow(epoch: list.loadEpoch, position: position)
-    }
 }
 
-/// A row of a list that core places the kept card in.
+/// A row of a list that the grid keeps loaded: that of a card it keeps on
+/// top, or of the card under a detail it keeps there.
 struct AlbumGridKeptRow: Equatable {
     // periphery:ignore - compared, never read: a list that replaces the drawn
     // one loads the row again.
@@ -558,11 +553,46 @@ extension AlbumGridLists {
         )
     }
 
+    /// Where `details` place the detail that `anchor` keeps on top, none
+    /// while it keeps no detail there or `details` have no place for it.
+    private func detailOnTop(
+        of anchor: AlbumGridAnchor,
+        among details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)]
+    ) -> BridgeAlbumPlace? {
+        guard case .detail(let albumId) = anchor.shows else { return nil }
+        return details.first { $0.card.albumId == albumId }?.place
+    }
+
+    /// The row that the drawn list keeps loaded for the grid: the one `answer`
+    /// waits for, or that of the card of the detail on top, which the grid
+    /// follows though the card is above the view. That row stays loaded as the
+    /// grid draws the detail at a new place, before the cards there have
+    /// loaded their own rows.
+    func keptRow(
+        for answer: AlbumGridRowsAnswer,
+        details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)],
+        of list: AlbumList,
+        in viewport: AlbumGridViewport
+    ) -> AlbumGridKeptRow? {
+        let awaited: Int? =
+            if case .waits(loading: let loading) = answer { loading }
+            else { nil }
+        let position =
+            awaited
+            ?? viewport.anchor
+            .flatMap { detailOnTop(of: $0, among: details) }
+            .map { Int($0.position) }
+        return position.map {
+            AlbumGridKeptRow(epoch: list.loadEpoch, position: $0)
+        }
+    }
+
     /// Whether the grid draws the rows the drawn list, `source`, has now, or
     /// keeps what it drew: until the list's window is under its artists'
     /// groups, and, while it keeps a card on top, until the window has that
-    /// card. `detailCards` take their places from their details, which agree
-    /// them with the rows.
+    /// card. While it keeps a detail on top, and `details` move it, until the
+    /// list has the row at its card's new place. The cards of `details` take
+    /// their places from their details, which agree them with the rows.
     ///
     /// Rows whose window has the card, or whose list has yet to say whether it
     /// has it, draw with no look at the kept card, so that a scroll draws the
@@ -572,7 +602,7 @@ extension AlbumGridLists {
     func rows(
         of source: AlbumGridSource,
         open: BridgeAlbumCard?,
-        detailCards: [BridgeAlbumCard],
+        details: [(card: BridgeAlbumCard, place: BridgeAlbumPlace)],
         in viewport: AlbumGridViewport,
         models: AlbumGridModels
     ) -> AlbumGridRowsAnswer {
@@ -584,12 +614,24 @@ extension AlbumGridLists {
         ) {
             return .waits(loading: nil)
         }
-        guard let anchor = viewport.anchor,
+        guard let anchor = viewport.anchor else { return .draws }
+        if let place = detailOnTop(of: anchor, among: details) {
+            // The grid draws the detail at another place only with the row
+            // there.
+            guard
+                Int(place.position) != drawn.names.detail?.position,
+                source.list.loadedCards()(Int(place.position)) == nil,
+                !source.list.readFailed
+            else { return .draws }
+            return .waits(loading: Int(place.position))
+        }
+        guard
             case .album(let albumId, let position, let sectionId) = anchor.shows
         else { return .draws }
         let card = BridgeAlbumCard(albumId: albumId, sectionId: sectionId)
         guard let mark = source.windowMark(of: card, keptAt: position),
-            mark.row == nil, card == kept, !detailCards.contains(card),
+            mark.row == nil, card == kept,
+            !details.contains(where: { $0.card == card }),
             !source.list.readFailed
         else { return .draws }
         let (carry, _) = coreCarry(

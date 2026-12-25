@@ -122,7 +122,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         let rows = lists.rows(
             of: drawn,
             open: openAlbumCard,
-            detailCards: shown.places.map(\.card),
+            details: shown.places,
             in: viewport,
             models: held.models
         )
@@ -191,7 +191,17 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         // A view above that turns animations off, such as a shot's, makes
         // the grid's changes land at once.
         .transaction { viewport.animatesChanges = !$0.disablesAnimations }
-        .modifier(Reads(grid: self, keptRow: rows.keptRow(in: list)))
+        .modifier(
+            Reads(
+                grid: self,
+                keptRow: lists.keptRow(
+                    for: rows,
+                    details: shown.places,
+                    of: list,
+                    in: viewport
+                )
+            )
+        )
         .onDisappear {
             endReveal()
             if state == nil {
