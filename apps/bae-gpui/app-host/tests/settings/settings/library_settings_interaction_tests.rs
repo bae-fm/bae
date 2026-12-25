@@ -456,7 +456,6 @@ fn caller(asked: &Asked, open_folder: OpenFolder, cx: &mut App) -> LibraryPaneCa
             cx.new(|_| Empty).into()
         }),
         folders: cx.new(|_| FolderOpener::new(recorded)),
-        reload_libraries: Rc::new(|_| panic!("The pane alone renames nothing")),
     }
 }
 

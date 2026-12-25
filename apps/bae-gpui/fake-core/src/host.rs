@@ -220,7 +220,8 @@ impl PreparedLibrary for FakePreparedLibrary {
 
 pub struct FakeLibrary {
     pub library: BridgeLibrary,
-    /// The name that a rename wrote, which the list of libraries gives in place of `library`'s.
+    /// The name that the library took since it was made, which the list of libraries gives in
+    /// place of `library`'s.
     pub(super) renamed: Arc<Mutex<Option<String>>>,
     pub standing: Result<BridgeLibraryStanding, BridgeError>,
     /// What the sync status read answers first.

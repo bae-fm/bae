@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgePlaybackPauseReason, BridgePlaybackValueState, BridgeSideHeading,
     BridgeSidePausePrompt,
 };
+use bae_gpui_bae_kit_services::LibrarySessionHandle;
 use bae_gpui_fake_core::{fake_current_track, FakeBridgeHost, FakeLibrary};
 use bae_gpui_work_budgets::{self as budgets, WorkBudget};
 use gpui::TestAppContext;
@@ -81,7 +82,29 @@ async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
 
     assert_eq!(calls(&app, "rename_library"), 1);
     assert_eq!(calls(&app, "list_libraries"), reads + 1);
-    // File ▸ Open Library, in the window that never left the front.
+    assert_open_library_lists(&mut app, "Renamed");
+    app.finish();
+}
+
+/// A sync pass applies a rename after core has answered it, and applies other computers' renames.
+#[gpui::test]
+async fn a_name_that_a_sync_applies_reads_the_libraries_again(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
+    app.settle().expect("the library opens");
+    let reads = calls(&app, "list_libraries");
+
+    let settings = app.host.opened_library().settings();
+    settings.personal.publish_library_name(Ok("Synced".into()));
+    app.settle().unwrap();
+
+    assert_eq!(calls(&app, "list_libraries"), reads + 1);
+    assert_open_library_lists(&mut app, "Synced");
+    app.finish();
+}
+
+/// Opens *File ▸ Open Library* in the window that never left the front, finds `name` there and
+/// closes the menus.
+fn assert_open_library_lists(app: &mut FakeApp, name: &str) {
     app.counted(WorkBudget::discrete("Open a menu of the bar"), |app| {
         app.window.click("menu-title-1")
     });
@@ -89,11 +112,10 @@ async fn rename_reads_the_libraries_again(_cx: &mut TestAppContext) {
     app.settle().unwrap();
     app.counted(WorkBudget::discrete("Open a submenu"), |app| app.window.shortcut("right"));
     let painted = app.window.painted_words();
-    assert!(painted.iter().any(|words| words == "Renamed"), "{painted:?}");
+    assert!(painted.iter().any(|words| words == name), "{painted:?}");
     app.window.shortcut("escape");
     app.window.shortcut("escape");
     app.settle().unwrap();
-    app.finish();
 }
 
 #[gpui::test]

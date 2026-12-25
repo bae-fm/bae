@@ -22,7 +22,7 @@ use bae_gpui_services::{
     import_folder_entry::{ImportFolderEntry, OpenTarget},
     import_store::ImportStore,
     importer::ImporterWrites,
-    library_name_store::LibraryNameStore,
+    library_name_store::{LibraryNameFollower, LibraryNameStore},
     network_names::ReadNetworkNames,
     output_store::OutputStore,
     outputs::Outputs,
@@ -35,10 +35,10 @@ use bae_gpui_services::{
 };
 use bae_gpui_settings_window::{
     BuildStamp, ChoosePicture, GpuiSettingsWindow, ImportPaneCalls, LibraryRename,
-    LibrarySettingsStores, ReloadLibraries, ServerPaneStores, SettingsPaneParts, SyncPageApp,
+    LibrarySettingsStores, ServerPaneStores, SettingsPaneParts, SyncPageApp,
 };
 use bae_gpui_storage_manager::{ChooseFolder, GpuiStorageWindow, StorageWindowLibrary};
-use gpui::{App, AppContext, BackgroundExecutor, Entity, Task, Window, WindowId};
+use gpui::{App, AppContext, BackgroundExecutor, Entity, Subscription, Task, Window, WindowId};
 
 use crate::library_commands::LibraryCommands;
 
@@ -92,6 +92,12 @@ pub(super) struct AppService<H: DesktopServices> {
     history_list: Entity<HistoryList>,
     /// The main window over the library, once its home has shown. It leaves with the service.
     drawn_main_window: Option<DrawnMainWindow>,
+    /// The library's name as the list of libraries follows it. A store apart from `library_name`,
+    /// whose read the Library pane ends and starts again after a failure, which a second follower
+    /// would keep it from doing.
+    listed_name: Entity<LibraryNameStore<H::LibraryName>>,
+    /// The follow of `listed_name`, from when the main window is made.
+    listed_name_follow: Option<(LibraryNameFollower, Subscription)>,
 }
 
 impl<H: DesktopServices> AppService<H> {
@@ -210,6 +216,8 @@ impl<H: DesktopServices> AppService<H> {
         browse.update(cx, |browse, cx| browse.start(cx));
         let calls = shared.handle().library_name_calls();
         let library_name = cx.new(|_| LibraryNameStore::new(calls));
+        let calls = shared.handle().library_name_calls();
+        let listed_name = cx.new(|_| LibraryNameStore::new(calls));
         let rating_systems = cx.new(|_| RatingSystemsStore::default());
         let rating_calls = shared.handle().rating_systems_calls();
         let device_storage = {
@@ -265,6 +273,8 @@ impl<H: DesktopServices> AppService<H> {
             history,
             history_list,
             drawn_main_window: None,
+            listed_name,
+            listed_name_follow: None,
         }
     }
 
@@ -276,6 +286,29 @@ impl<H: DesktopServices> AppService<H> {
     /// Keeps the main window over this library until the service closes.
     pub(super) fn keep_main_window(&mut self, drawn: DrawnMainWindow) {
         self.drawn_main_window = Some(drawn);
+    }
+
+    /// Reads the list of libraries with `reload` as this library's name arrives and each time it
+    /// changes, until the library closes. Core answers a rename before the library has the new
+    /// name, which a later sync pass gives it, as it gives the name from a rename on another
+    /// computer.
+    pub(super) fn follow_listed_name(&mut self, reload: Rc<dyn Fn(&mut App)>, cx: &mut App) {
+        // None before the first answer, which has no name when the read failed.
+        let mut listed = None;
+        let changes = cx.observe(&self.listed_name, move |names, cx| {
+            let name = names.read(cx).name().map(str::to_owned);
+            if listed.as_ref() != Some(&name) {
+                listed = Some(name);
+                reload(cx);
+            }
+        });
+        let unanswered = &self.unanswered;
+        let follower = self.listed_name.update(cx, |names, cx| {
+            let on_end_error =
+                |error| super::diagnostics::log_failure("Stop reading the library name", &error);
+            names.follow(unanswered, on_end_error, cx)
+        });
+        self.listed_name_follow = Some((follower, changes));
     }
 
     /// The library's [`Outputs`].
@@ -411,6 +444,11 @@ impl<H: DesktopServices> AppService<H> {
     ) -> impl Future<Output = Result<(), BridgeError>> + use<H> {
         let media = self.release_media(cx);
         drop(self.drawn_main_window);
+        let name_end = self.listed_name_follow.and_then(|(follower, changes)| {
+            drop(changes);
+            self.listed_name.update(cx, |names, cx| names.suspend(follower, cx))
+        });
+        drop(self.listed_name);
         drop(self.discogs_check);
         drop(self.copy_reset_wait);
         if self.held_copy_reset.is_some() {
@@ -447,6 +485,9 @@ impl<H: DesktopServices> AppService<H> {
                 write.await;
             }
             for read in browse_ends {
+                read.wait().await;
+            }
+            if let Some(read) = name_end {
                 read.wait().await;
             }
             storage_end.wait().await;
@@ -547,7 +588,6 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
         presentations: Entity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
-        reload_libraries: ReloadLibraries,
         window: &mut Window,
         cx: &mut App,
     ) -> Task<()> {
@@ -561,8 +601,7 @@ impl<H: DesktopServices + LibraryCalls> AppService<H> {
             self.ui_store.clone(),
             Rc::new(report),
         );
-        let (names, library) = (self.library_name.clone(), self.library.clone());
-        LibraryRename::new(names, library, reload_libraries, parts).open(window, cx)
+        LibraryRename::new(self.library_name.clone(), self.library.clone(), parts).open(window, cx)
     }
 
     /// Shows `page` in the Settings window, as another window of the app does.
@@ -588,7 +627,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         build: BuildStamp,
         network_names: ReadNetworkNames,
         choose_picture: ChoosePicture,
-        reload_libraries: ReloadLibraries,
         window: &mut Window,
         cx: &mut App,
     ) -> Entity<GpuiSettingsWindow> {
@@ -629,7 +667,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 sync_page,
                 build,
                 servers,
-                reload_libraries,
                 window,
                 cx,
             )

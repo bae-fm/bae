@@ -272,17 +272,6 @@ fn library_name_is_kept_after_a_failed_read(cx: &mut TestAppContext) {
     test.finish("Keep the library's name after a failed read");
 }
 
-#[gpui::test]
-async fn common_subscriptions_read_no_name(_cx: &mut TestAppContext) {
-    let app = crate::FakeApp::open(FakeBridgeHost::device_with_a_library()).await;
-    app.settle().unwrap();
-    let calls = app.host.line.calls();
-    assert!(calls.iter().any(|call| call.name == "subscribe_members"));
-    assert!(calls.iter().any(|call| call.name == "subscribe_members_view"));
-    assert!(!calls.iter().any(|call| call.name == "subscribe_library_name"));
-    app.finish();
-}
-
 const EXPORT_FOLDER: &str = "/fixture/exports";
 
 fn preset(id: &str, name: &str, like: &BridgeSavePreset) -> BridgeSavePreset {

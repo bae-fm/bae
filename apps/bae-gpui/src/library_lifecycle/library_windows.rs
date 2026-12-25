@@ -105,8 +105,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls,
     {
-        let open = self.lifecycle.services.as_ref().zip(self.lifecycle.service.as_ref());
-        let Some((services, service)) = open else {
+        let Some(service) = &self.lifecycle.service else {
             let detail = "Rename library was chosen with no library open";
             let pressed = window.window_handle().window_id();
             self.report_impossible_command("Rename the library", detail, pressed, cx);
@@ -116,7 +115,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             self.presentations.clone(),
             self.theme.clone(),
             self.strings.clone(),
-            services.library_reload(),
             window,
             cx,
         );
@@ -225,7 +223,6 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
             services.build,
             services.computer.network_names.clone(),
             choose_picture,
-            services.library_reload(),
             window,
             cx,
         );

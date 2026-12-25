@@ -281,7 +281,11 @@ impl FakePersonalSettings {
         self.line.call("library_name", "", || self.name.lock().unwrap().get()).await
     }
 
+    /// The library takes `name`, which its name reads and the list of libraries give.
     pub fn publish_library_name(&self, name: Result<String, BridgeError>) {
+        if let Ok(name) = &name {
+            *self.renamed.lock().unwrap() = Some(name.clone());
+        }
         self.name.lock().unwrap().deliver(name);
     }
 
@@ -295,8 +299,7 @@ impl FakePersonalSettings {
         self.line
             .write("rename_library", &name, || {
                 self.rename.clone()?;
-                self.name.lock().unwrap().publish(name.clone());
-                *self.renamed.lock().unwrap() = Some(name.clone());
+                self.publish_library_name(Ok(name.clone()));
                 Ok(())
             })
             .await

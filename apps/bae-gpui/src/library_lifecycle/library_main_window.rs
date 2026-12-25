@@ -55,13 +55,14 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         let library = Some(service.library_commands(self.strings.clone(), cx));
         let presentations = self.presentations.clone();
         let bar = self.menu_bar_over(services, library, handlers, presentations, window, cx);
-        // The list says which library is open, and that is now this one.
-        services.library_reload()(cx);
+        let reload_libraries = services.library_reload();
         main.update(cx, |main, cx| main.set_menu_bar(bar.clone(), cx));
         let menu_keys = Box::new(move |root: Div, window: &Window| {
             GpuiMenuBarContainer::listen(&bar, root, window)
         });
         let service = self.lifecycle.service.as_mut().expect("the window is over the open library");
+        // The list says which library is open and what it is called, and that is now this one.
+        service.follow_listed_name(reload_libraries, cx);
         service.keep_main_window(DrawnMainWindow { view: main.into(), menu_keys });
         cx.notify();
     }
