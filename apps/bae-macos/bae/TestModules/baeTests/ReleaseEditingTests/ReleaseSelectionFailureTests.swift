@@ -208,7 +208,7 @@ extension ReleaseSelectionFailureTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(pressing.link)
         )

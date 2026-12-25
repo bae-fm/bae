@@ -451,6 +451,18 @@
                 return candidates.paneOutcome.value
             }
 
+            public override func keepCandidateDraft(candidateKey: Data)
+                async throws -> BridgePaneOutcome
+            {
+                try await candidates.run(
+                    .keepOwnDraft,
+                    on: candidateKey,
+                    calling: "import.keepCandidateDraft",
+                    ""
+                )
+                return candidates.paneOutcome.value
+            }
+
             public override func startImport(candidateKey: Data) async throws
                 -> BridgePaneOutcome
             {

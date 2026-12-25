@@ -174,6 +174,9 @@ public final class ReleaseMetadataEditSession {
     /// The changes made to the form, which takes them in the order they were
     /// made.
     private let changes = SerialCommands()
+    /// The changes to the lists of the pressing, one at a time. Each sends its
+    /// list to the form through `changes`.
+    private let listWrites = SerialCommands()
 
     public init(
         releaseId: String,
@@ -432,6 +435,7 @@ extension ReleaseMetadataEditSession {
                 guard let self else { return .notStored }
                 return await write { try await $0.setBarcodes(barcodes) }
             },
+            listWrites: listWrites,
             setPressingFact: { [weak self] fact in
                 _ = await self?.write { try await $0.setPressingFact(fact) }
             },

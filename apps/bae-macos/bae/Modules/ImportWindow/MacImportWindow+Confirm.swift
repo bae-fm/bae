@@ -21,27 +21,33 @@ extension MacImportWindow {
         else {
             return
         }
-        let failedBefore = importer.draftWrites.failures
-        // Its turn is taken as Import is pressed, so that a command pressed
-        // afterwards is not waited for.
-        let commands = importer.draftCommands.enqueue(
-            counting: importer.unanswered
-        ) {
-            importer.draftWrites.failures == failedBefore
-        }
+        let pick = importStore.pickInFlight(forKey: candidate.key)
         importWaitingForWrites = UnansweredCommand.task(
             counting: importer.unanswered
         ) {
+            let stored = await commitAndEndEditing(of: candidate.key)
             // Asked in this task, which runs after that of a cover dropped
             // before the press.
             let cover = importer.coverWritesEnded(candidate.key)
-            let fields = await commitAndEndEditing()
-            let commandsStored = await commands.value
+            let fields = await stored.value
             let coverStored = await cover.value
+            // The pick's task states its failure in the store as it ends.
+            if fields == .notStored { await pick?.value }
             // Whoever cancelled the wait cleared it.
             guard !Task.isCancelled else { return }
             importWaitingForWrites = nil
-            guard fields == .stored, commandsStored, coverStored else { return }
+            guard fields == .stored, coverStored else {
+                // A pick that failed says why on its Find online row alone,
+                // which the person has left.
+                if pick != nil,
+                    let failure = importStore.releaseSelectionFailure(
+                        forKey: candidate.key
+                    )
+                {
+                    uiStore.showError(failure.error)
+                }
+                return
+            }
             runCandidateMutation(candidate: candidate) {
                 try await importer.startImport(candidate.key)
             }

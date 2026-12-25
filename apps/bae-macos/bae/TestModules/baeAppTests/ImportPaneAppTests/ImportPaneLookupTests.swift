@@ -95,7 +95,7 @@ struct ImportPaneLookupTests {
                 try await run.settled("the search to list its releases") {
                     run.calls("import.startCandidateSearch").count == 1
                 }
-                let pressing = try Self.pressing(in: run)
+                let pressing = try Self.pressing("6006-2", in: run)
                 let over = try await run.overBudget(
                     .importPane(.pickPressing),
                     settling: "the pane to show the picked release",
@@ -260,15 +260,25 @@ struct ImportPaneLookupTests {
     }
 
     /// The results' row of the pressing whose catalog number is 6006-2.
-    static func pressing(in run: HarnessWindow) throws
-        -> AccessibilityTree.Node
-    {
+    static func pressing(
+        _ catalogNumber: String,
+        in run: HarnessWindow
+    ) throws -> AccessibilityTree.Node {
         let nodes = try run.nodes()
         return try #require(
             nodes.first { node in
-                run.words(node).contains { $0.contains("6006-2") }
+                run.words(node).contains { $0.contains(catalogNumber) }
             },
-            "the results list no catalog number 6006-2: \(nodes.flatMap(run.words))"
+            "the results list no catalog number \(catalogNumber): \(nodes.flatMap(run.words))"
         )
+    }
+
+    /// Lists the releases the fake's search answers the query with.
+    static func listReleases(in run: HarnessWindow) async throws {
+        try await fillSearchForm(in: run)
+        try HostedInput.keyDown(.return, in: run.window)
+        try await run.settled("the search to list its releases") {
+            run.calls("import.startCandidateSearch").count == 1
+        }
     }
 }

@@ -340,16 +340,10 @@ public final class Importer: Sendable, Observable {
     private let operations: ImportOperations
     /// The cover saves, one candidate's one at a time.
     private let coverWrites = KeyedSerialCommands<Data>()
-    /// The writes of drafts that the pane's fields, rows and commands ask for,
-    /// one at a time, so that core takes them in the order the person made
-    /// them.
-    public let draftWrites = SerialCommands()
-    /// The pane's commands that store the focused field's text and then write,
-    /// one at a time, in the order the person pressed them, so that Import
-    /// waits for those pressed before it. They are apart from `draftWrites`,
-    /// which each sends its write through: a command first waits for the
-    /// field's writes, and those would wait behind it there.
-    public let draftCommands = SerialCommands()
+    /// The writes of drafts that the pane's fields, rows, commands and picks
+    /// ask for, one candidate's one at a time, so that core takes them in the
+    /// order the person made them.
+    public let draftWrites = KeyedSerialCommands<Data>()
     /// The fake library's counter for the reads this importer opens.
     public let unanswered: UnansweredCount?
 
@@ -785,6 +779,47 @@ extension Importer {
             .perform(counting: unanswered) {
                 try await write(candidateKey, cover)
             }
+    }
+
+    /// Run `write` as the next draft write of `candidateKey`, once core
+    /// stored the pane's field edits. `endEditing` sends those at this call,
+    /// and `write` takes its turn then: behind their writes, and ahead of each
+    /// write asked for later. Answers what core answered `write`, or nil when
+    /// core refused the text or an earlier write, and `write` did not run. A
+    /// cancel of the caller keeps a `write` that has not started from running.
+    /// One that has started goes on: core finishes a write it has begun, so
+    /// the next write waits until this one ends.
+    @MainActor
+    public func writeDraft(
+        _ candidateKey: Data,
+        after endEditing:
+            @MainActor (Data) async -> Task<CommitAnswer, Never>,
+        _ write:
+            @escaping @MainActor () async throws -> BridgePaneOutcome
+    ) async throws -> BridgePaneOutcome? {
+        let stored = await endEditing(candidateKey)
+        let writes = draftWrites[candidateKey]
+        let unanswered = unanswered
+        // Asked in a task of its own, which runs after those of the fields'
+        // writes and of `stored`, made above, so that its turn comes after
+        // theirs.
+        let turn = Task {
+            try await writes.perform(
+                counting: unanswered,
+                refusal: BridgePaneOutcome?.some(.failed)
+            ) { () -> BridgePaneOutcome? in
+                guard await stored.value == .stored else { return nil }
+                try Task.checkCancellation()
+                // In a task of its own: a cancel would drop the call to core
+                // while core goes on with the write.
+                return try await Task { try await write() }.value
+            }
+        }
+        return try await withTaskCancellationHandler {
+            try await turn.value
+        } onCancel: {
+            turn.cancel()
+        }
     }
 
     /// Takes its turn after the covers asked for `candidateKey` before this

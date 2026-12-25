@@ -17,6 +17,20 @@ public final class KeyedSerialCommands<Key: Hashable> {
         commands[key] = new
         return new
     }
+
+    /// How many of the calls of `perform` have failed, over every key.
+    public var failures: Int {
+        commands.values.reduce(0) { $0 + $1.failures }
+    }
+
+    /// Returns once the commands asked for before this call have ended, those
+    /// of every key.
+    public func ended(counting unanswered: UnansweredCount?) async {
+        let turns = commands.values.map {
+            $0.enqueue(counting: unanswered) {}
+        }
+        for turn in turns { await turn.value }
+    }
 }
 
 /// Commands sent one at a time, in the order the person asked for them. A
@@ -30,8 +44,9 @@ public final class SerialCommands {
     private let tasks = SerialTasks()
     /// What the commands that have not ended count as.
     private weak var command: UnansweredCommand?
-    /// How many of the calls of `perform` have failed, so that what waits for
-    /// those before it can tell whether one of them did.
+    /// How many calls of `perform` have failed and calls with a `refusal`
+    /// have answered it, so that what waits for the commands before it can
+    /// tell whether one of them did.
     public private(set) var failures = 0
 
     public nonisolated init() {}
@@ -66,11 +81,11 @@ public final class SerialCommands {
             do {
                 try Task.checkCancellation()
                 let value = try await work()
-                if value == refusal { self.failures += 1 }
+                if value == refusal, !Task.isCancelled { self.failures += 1 }
                 return .success(value)
             }
             catch {
-                if !(error is CancellationError) { self.failures += 1 }
+                if !Task.isCancelled { self.failures += 1 }
                 return .failure(error)
             }
         }
@@ -80,6 +95,20 @@ public final class SerialCommands {
             command.cancel()
         }
         .get()
+    }
+
+    /// `enqueue` of work that answers `refusal` when core refuses it, which
+    /// counts as a failure.
+    public func enqueue<Value: Sendable & Equatable>(
+        counting unanswered: UnansweredCount?,
+        refusal: Value,
+        _ work: @escaping @MainActor () async -> Value
+    ) -> Task<Value, Never> {
+        enqueue(counting: unanswered) { () -> Value in
+            let value = await work()
+            if value == refusal { self.failures += 1 }
+            return value
+        }
     }
 
     /// Run `work` after the work asked for before it has ended, counting it in

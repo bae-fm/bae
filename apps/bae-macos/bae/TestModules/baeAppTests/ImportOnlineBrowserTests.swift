@@ -59,7 +59,7 @@ private struct StoredCandidateBrowser: View {
             ImportOnlineMetadataBrowser(
                 candidate: candidate,
                 importStore: importStore,
-                endEditing: { .stored },
+                endEditing: { _ in Task { .stored } },
                 onMovePane: onMovePane
             )
             .equatable()

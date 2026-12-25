@@ -21,9 +21,10 @@ enum PressingListChange<Sent> {
 /// person typed, so each change to the list reads it from here as it is when it
 /// is sent.
 ///
-/// The lists go to core one at a time. A list that waits its turn has the
-/// entries of the last one core stored, so it keeps each entry an earlier list
-/// added, and each one whose removal core refused.
+/// Each change takes its turn in the queue of the pressing's writes as the
+/// person makes it, so that the lists go to core one at a time. A list that
+/// waits its turn has the entries of the last one core stored, so it keeps each
+/// entry an earlier list added, and each one whose removal core refused.
 @MainActor
 final class PressingListRows<Entry, Fields, Sent> {
     struct Row: Identifiable {
@@ -40,7 +41,6 @@ final class PressingListRows<Entry, Fields, Sent> {
 
     private var rows: [Row] = []
     private var nextId = 0
-    private let lists = SerialCommands()
     /// How many lists core has yet to answer, the ones that wait their turn
     /// included.
     private var unanswered = 0
@@ -76,19 +76,24 @@ final class PressingListRows<Entry, Fields, Sent> {
         return rows
     }
 
-    /// Sends a list with `change` made to it through `write`, once core has
-    /// answered each list sent before it: the entries of the last list core
+    /// Sends a list with `change` made to it through `write`, in a turn of
+    /// `writes` taken now, which `write` runs in: the entries of the last list
+    /// core
     /// stored while this one waited, or of the rows, each as `shown` reads its
     /// row now.
     func send(
         _ change: PressingListChange<Sent>,
+        in writes: SerialCommands,
         counting unansweredCount: UnansweredCount?,
         shown: (Row) -> Sent,
         write: @escaping @MainActor ([Sent]) async -> CommitAnswer
     ) async -> CommitAnswer {
         let read = rows.map { Listed(id: $0.id, sent: shown($0)) }
         unanswered += 1
-        let list = lists.enqueue(counting: unansweredCount) { [self] in
+        let list = writes.enqueue(
+            counting: unansweredCount,
+            refusal: CommitAnswer.notStored
+        ) { [self] in
             var next = listed(after: read)
             var added: Int?
             var removed: Int?
@@ -136,11 +141,14 @@ final class PressingListRows<Entry, Fields, Sent> {
 
     /// Ends once core has answered each list sent so far; `nil` while none
     /// waits for an answer. It answers `notStored` when core refused one of
-    /// them, so that what waits to save or import does not go on.
-    func unansweredLists() -> Task<CommitAnswer, Never>? {
+    /// them, so that what waits to save does not go on. `writes` is the queue
+    /// the lists were sent in.
+    func unansweredLists(
+        in writes: SerialCommands
+    ) -> Task<CommitAnswer, Never>? {
         guard unanswered > 0 else { return nil }
         let refusedBefore = refused
-        return lists.enqueue(counting: nil) { [self] in
+        return writes.enqueue(counting: nil) { [self] in
             refused == refusedBefore ? .stored : .notStored
         }
     }

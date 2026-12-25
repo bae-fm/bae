@@ -12,7 +12,7 @@ extension MacImportWindow {
         ImportMappingServices(
             importer: importer,
             importStore: importStore,
-            endEditing: commitAndEndEditing,
+            endEditing: commitAndEndEditing(of:),
             previewAudio: previewAudio,
             openDocument: { key, name, fileId in
                 openDocument(name: name, fileId: fileId, of: key)

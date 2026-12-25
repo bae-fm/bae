@@ -407,7 +407,7 @@ extension QueueInteractionTests {
             capture.all.first,
             "The row started no drag"
         )
-        let drag = QueueTableTests.FakeDrag(payload: payload, at: edge)
+        let drag = QueueTableTests.queueDrag(payload: payload, at: edge)
         #expect(table.draggingEntered(drag) == .move)
         #expect(table.draggingUpdated(drag) == .move)
         // The insertion line shows at the gap the pointer is over.

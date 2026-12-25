@@ -9,6 +9,7 @@ bae_swift_test_library(
         "AppHostedWindow.swift",
         "AppStores.swift",
         "CountedInteraction.swift",
+        "FakeDrag.swift",
         "ForegroundTest.swift",
         "GridHost.swift",
         "HostedInApp.swift",

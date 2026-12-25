@@ -130,10 +130,11 @@ struct MacReleaseFields: View, @MainActor Equatable {
         // lines, and the card's notices, a row's controls can read out of
         // order.
         .accessibilityElement(children: .contain)
-        .finishesWrites(of: editingCommands) { [labelFields, barcodeFields] in
+        .finishesWrites(of: editingCommands) {
+            [labelFields, barcodeFields, writes = writer.listWrites] in
             [
-                labelFields.unansweredLists(),
-                barcodeFields.unansweredLists(),
+                labelFields.unansweredLists(in: writes),
+                barcodeFields.unansweredLists(in: writes),
             ]
             .compactMap(\.self)
         }
@@ -248,6 +249,7 @@ extension MacReleaseFields {
     ) async -> CommitAnswer {
         await labelFields.send(
             change,
+            in: writer.listWrites,
             counting: commandCount,
             shown: { row in
                 var label = row.entry.label
@@ -328,6 +330,7 @@ extension MacReleaseFields {
     ) async -> CommitAnswer {
         await barcodeFields.send(
             change,
+            in: writer.listWrites,
             counting: commandCount,
             shown: { row in row.fields.unstoredText ?? row.entry.barcode },
             write: writer.setBarcodes

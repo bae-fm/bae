@@ -19,6 +19,7 @@ extension ImportPaneLookupTests {
     enum PendingWrite: CaseIterable {
         case sheetPlace, sheetAudio, droppedCover
         case unlink, clearMetadata, resetToFileMetadata
+        case pickedPressing, keptOwnDraft
 
         var call: String {
             switch self {
@@ -28,6 +29,8 @@ extension ImportPaneLookupTests {
             case .unlink: "import.unlinkCandidateRelease"
             case .clearMetadata: "import.clearCandidateMetadata"
             case .resetToFileMetadata: "import.readCandidateFileTags"
+            case .pickedPressing: "import.selectCandidateRelease"
+            case .keptOwnDraft: "import.keepCandidateDraft"
             }
         }
 
@@ -38,16 +41,46 @@ extension ImportPaneLookupTests {
                 .clearMetadata:
                 .importOverPendingWrite
             case .resetToFileMetadata: .importOverPendingReset
+            case .pickedPressing, .keptOwnDraft: .importOverPendingPick
             }
         }
 
-        /// Whether an alert says why core refused the write. Core states the
-        /// failure of the others on the pane.
-        var refusalShowsAnAlert: Bool {
+        /// The work of an *Import* pressed before core refuses the write.
+        fileprivate var refusalBudget: ImportPaneInteraction {
             switch self {
-            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata: true
-            case .unlink, .resetToFileMetadata: false
+            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata,
+                .pickedPressing:
+                .refuseImportOverPendingWrite
+            case .unlink, .keptOwnDraft: .refuseImportOverPendingCommand
+            case .resetToFileMetadata: .refuseImportOverPendingReset
             }
+        }
+
+        /// The command whose failure core states on the pane, where core
+        /// stores why it refused the write. An alert says why it refused
+        /// each of the others.
+        var paneCommand: BridgePaneCommand? {
+            switch self {
+            case .sheetPlace, .sheetAudio, .droppedCover, .clearMetadata,
+                .pickedPressing:
+                nil
+            case .unlink: .unlink
+            case .resetToFileMetadata: .readFileTags
+            case .keptOwnDraft: .keepOwnDraft
+            }
+        }
+
+        var refusalShowsAnAlert: Bool { paneCommand == nil }
+
+        /// The folder as the pane opens it for the write.
+        @MainActor
+        fileprivate var candidate: FakeImportCandidates.Candidate {
+            var candidate = ImportPaneLookupTests.candidateWithAnUnboundSheet
+            // A folder that waits on the person offers to keep its draft.
+            if self == .keptOwnDraft {
+                candidate.head.live.needsYou = .notFound
+            }
+            return candidate
         }
 
         @MainActor
@@ -81,7 +114,45 @@ extension ImportPaneLookupTests {
                     "Reset to file metadata",
                     in: run
                 )
+            case .pickedPressing:
+                try await ImportPaneLookupTests.listReleases(in: run)
+                try HostedInput.click(
+                    try ImportPaneLookupTests.pressing("6006-2", in: run),
+                    in: run.window
+                )
+                try await goBack(in: run)
+            case .keptOwnDraft:
+                try HostedInput.click(
+                    try run.control("Automatic"),
+                    in: run.window
+                )
+                try await run.settled("Find online to open") {
+                    run.calls("import.subscribeCandidateRuntime").count == 1
+                }
+                run.app.handle.fakeImport.candidateSearch.owe(
+                    runtime: .init(
+                        identifyState: .state(
+                            state: .manualOnly(trackCount: 9, run: nil)
+                        ),
+                        hasGroups: false
+                    ),
+                    of: ImportPaneFixture.key
+                )
+                try await run.settled()
+                try run.press("Keep my info")
+                try await goBack(in: run)
             }
+        }
+
+        /// Goes back from Find online to the draft once core has the answer
+        /// the person gave there.
+        @MainActor
+        private func goBack(in run: HarnessWindow) async throws {
+            try await run.settled("the answer to be sent") {
+                run.calls(call).count == 1
+            }
+            try run.press("Back")
+            try await run.settled()
         }
 
         /// Chooses `command` in the *Metadata* menu and confirms it.
@@ -94,10 +165,7 @@ extension ImportPaneLookupTests {
                 command,
                 fromMenuAt: run.middle(of: "Metadata", as: .popUpButton)
             )
-            try await run.settled("\(command) to ask") {
-                run.window.attachedSheet != nil
-            }
-            let alert = try #require(run.window.attachedSheet)
+            let alert = try await run.openSheet()
             HostedInput.press(try run.button(command, of: alert))
             try await run.settled("the question to close") {
                 run.window.attachedSheet == nil
@@ -112,8 +180,10 @@ extension ImportPaneLookupTests {
         on target: AccessibilityTree.Node,
         in window: NSWindow
     ) throws {
-        let drag = ImageDrag(
-            fileId: fileId,
+        let drag = FakeDrag(
+            payload: fileId,
+            type: .string,
+            operations: [.copy, .generic],
             at: HostedInput.point(of: target, in: window, xOffset: 0)
         )
         let content = try #require(window.contentView)
@@ -133,48 +203,6 @@ extension ImportPaneLookupTests {
         destination.concludeDragOperation(drag)
     }
 
-    /// A drag of an image's file id over a point of a window.
-    private final class ImageDrag: NSObject, NSDraggingInfo,
-        @unchecked Sendable
-    {
-        let pasteboard = NSPasteboard(
-            name: NSPasteboard.Name(UUID().uuidString)
-        )
-        let location: NSPoint
-
-        @MainActor
-        init(fileId: String, at location: NSPoint) {
-            self.location = location
-            super.init()
-            pasteboard.declareTypes([.string], owner: nil)
-            #expect(pasteboard.setString(fileId, forType: .string))
-        }
-
-        var draggingDestinationWindow: NSWindow? { nil }
-        var draggingSourceOperationMask: NSDragOperation { [.copy, .generic] }
-        var draggingLocation: NSPoint { location }
-        var draggedImageLocation: NSPoint { .zero }
-        var draggedImage: NSImage? { nil }
-        var draggingPasteboard: NSPasteboard { pasteboard }
-        var draggingSource: Any? { nil }
-        var draggingSequenceNumber: Int { 0 }
-        var draggingFormation: NSDraggingFormation = .default
-        var animatesToDestination = false
-        var numberOfValidItemsForDrop = 1
-        var springLoadingHighlight: NSSpringLoadingHighlight { .none }
-
-        func slideDraggedImage(to _: NSPoint) {}
-        func resetSpringLoading() {}
-        func enumerateDraggingItems(
-            options _: NSDraggingItemEnumerationOptions,
-            for _: NSView?,
-            classes _: [AnyClass],
-            searchOptions _: [NSPasteboard.ReadingOptionKey: Any],
-            using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) ->
-                Void
-        ) {}
-    }
-
     @Test(
         "Import waits for a write core has yet to answer",
         arguments: PendingWrite.allCases
@@ -192,6 +220,7 @@ extension ImportPaneLookupTests {
                 #expect(run.calls("import.startImport").isEmpty)
                 #expect(run.app.line.handOnHeld(call: write.call))
             }
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -203,14 +232,28 @@ extension ImportPaneLookupTests {
     func anImportAfterARefusedWriteSendsNothing(
         _ write: PendingWrite
     ) async throws {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        let stated =
+            write.paneCommand.flatMap {
+                BridgePaneFailure(
+                    command: $0,
+                    error: ImportPaneFixture.titleRefusal
+                )
+                .displayError?
+                .line
+            } ?? refusal.line
         try await Self.withPendingWrite(write, refusing: true) { run in
             let start = try run.control("Import")
             let over = try await run.overBudget(
-                .importPane(.refuseImportOverPendingWrite),
+                .importPane(write.refusalBudget),
                 settling: "the refusal to show",
                 until: {
-                    !write.refusalShowsAnAlert
-                        || run.window.attachedSheet != nil
+                    write.refusalShowsAnAlert
+                        ? run.window.attachedSheet != nil
+                        : (try? run.windowWords())?
+                            .contains { $0.contains(stated) } == true
                 }
             ) {
                 try HostedInput.click(start, in: run.window)
@@ -219,10 +262,227 @@ extension ImportPaneLookupTests {
             }
             #expect(run.calls("import.startImport").isEmpty)
             if write.refusalShowsAnAlert {
+                let alert = try #require(run.window.attachedSheet)
+                #expect(
+                    try run.alertWords(in: alert)
+                        .contains { $0.contains(stated) }
+                )
                 try await Self.dismissAlert(in: run)
             }
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
+    }
+
+    @Test("Import waits for the pick that replaced a refused one")
+    func anImportWaitsForThePickThatReplacedARefusedOne() async throws {
+        let call = PendingWrite.pickedPressing.call
+        try await Self.openInMainWindow { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            fake.candidates.write.change {
+                $0 = { command, candidate in
+                    var after = candidate
+                    switch command {
+                    case .selectRelease(let link)
+                    where link.record.key == "rel-aaa":
+                        throw ImportPaneFixture.titleRefusal
+                    case .selectRelease:
+                        break
+                    case .startImport:
+                        after.head.importStatus = .importing(
+                            step: ImportPaneFixture.importStep
+                        )
+                    default:
+                        throw ImportPaneFixture.unexpected(command)
+                    }
+                    return after
+                }
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                try await Self.listReleases(in: run)
+                run.app.line.hold(call: call)
+                try HostedInput.click(
+                    try Self.pressing("6006-2", in: run),
+                    in: run.window
+                )
+                try await run.settled("the first pick to be sent") {
+                    run.calls(call).count == 1
+                }
+                try HostedInput.click(
+                    try Self.pressing("AL-1234", in: run),
+                    in: run.window
+                )
+                try await run.settled()
+                try run.press("Back")
+                try await run.settled()
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                #expect(run.app.line.handOnHeld(call: call))
+                try await run.settled("the second pick to be sent") {
+                    run.calls(call).count == 2
+                }
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(run.app.line.handOnHeld(call: call))
+                try await run.settled("the import to be asked for") {
+                    run.calls("import.startImport").count == 1
+                }
+            }
+        }
+    }
+
+    @Test("Import does not wait for another folder's write, nor its refusal")
+    func anImportIgnoresAnotherFoldersWrite() async throws {
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            fake.candidates.paneOutcome.change { $0 = .failed }
+            Self.addSecondFolder(to: fake)
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: PendingWrite.unlink.call)
+                try await PendingWrite.unlink.press(in: run)
+                try await run.settled("the write to be sent") {
+                    run.calls(PendingWrite.unlink.call).count == 1
+                }
+                try HostedInput.click(
+                    row: 1,
+                    in: try ImportListFixture.table(in: run)
+                )
+                try await run.settled("the other folder's pane to show") {
+                    run.calls("importCandidateLeftOut.setId").last
+                        == Self.secondKey.base64EncodedString()
+                }
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled("the import to be asked for") {
+                    run.calls("import.startImport").count == 1
+                }
+                #expect(
+                    run.app.line.handOnHeld(call: PendingWrite.unlink.call)
+                )
+                try await run.settled()
+                #expect(
+                    try run.lists(ImportPaneFixture.importStep.localizedText)
+                )
+            }
+        }
+    }
+
+    @Test("A title typed after Clear metadata is confirmed is written after it")
+    func aTitleTypedAfterACommandIsWrittenAfterIt() async throws {
+        try await Self.withPendingWrite(.sheetPlace) { run in
+            try await PendingWrite.clearMetadata.press(in: run)
+            try await ImportPaneFixture.typeAlbumTitle(
+                "Edited Album Title",
+                in: run
+            )
+            try HostedInput.keyDown(.return, in: run.window)
+            try await run.settled()
+            #expect(
+                run.app.line.handOnHeld(call: PendingWrite.sheetPlace.call)
+            )
+            try await run.settled("both writes to be sent") {
+                run.calls("import.setCandidateEditField").count == 1
+                    && run.calls("import.clearCandidateMetadata").count == 1
+            }
+            #expect(
+                Self.writesSent(in: run) == [
+                    "import.setSheetPlace",
+                    "import.clearCandidateMetadata",
+                    "import.setCandidateEditField",
+                ]
+            )
+        }
+    }
+
+    @Test("Unlink is written after the title typed before it")
+    func aCommandIsWrittenAfterTheTitleTypedBeforeIt() async throws {
+        try await Self.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+        } _: { run in
+            try await run.withKeyFocus {
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Edited Album Title",
+                    in: run
+                )
+                run.app.line.hold(call: "import.setCandidateEditField")
+                try HostedInput.press(run.control("Unlink"), in: run.window)
+                try await run.settled("the title to be sent") {
+                    run.calls("import.setCandidateEditField").count == 1
+                }
+                #expect(run.calls(PendingWrite.unlink.call).isEmpty)
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: "import.setCandidateEditField"
+                    )
+                )
+                try await run.settled("Unlink to be sent") {
+                    run.calls(PendingWrite.unlink.call).count == 1
+                }
+            }
+        }
+    }
+
+    private nonisolated static let secondTitle = "Release 02"
+    private nonisolated static let secondKey = ImportListFixture.key(
+        for: secondTitle
+    )
+
+    /// Lists a second folder under the fixture's, each row of which selects its
+    /// own folder.
+    private static func addSecondFolder(to fake: FakeImport) {
+        let rows = [
+            ImportListFixture.item(ImportPaneFixture.title),
+            ImportListFixture.item(secondTitle),
+        ]
+        fake.list.fixture.change {
+            $0 = .init(
+                summary: .init(hasWatchedFolders: true, hasGroups: false),
+                entries: [],
+                list: { _ in
+                    .init(
+                        rows: rows,
+                        count: .init(
+                            rows: 2,
+                            narrowed: nil,
+                            tabs: .init(pending: 2, done: 0, skipped: 0)
+                        )
+                    )
+                },
+                change: { _, _, _ in .init(opening: .top, left: []) }
+            )
+        }
+        fake.list.selectionSummary.change {
+            $0 = { keys in
+                .init(count: 1, single: .candidate(key: keys[0]), offers: [])
+            }
+        }
+        fake.candidates.candidates.change {
+            $0[secondKey] = .init(
+                MappingFixtures.reads(
+                    mapping: nil,
+                    candidateKey: secondKey,
+                    folderName: secondTitle
+                )
+            )
+        }
+    }
+
+    /// The pane's writes of the folder, in the order core was sent them.
+    private static func writesSent(in run: HarnessWindow) -> [String] {
+        let writes = [
+            "import.setSheetPlace", "import.clearCandidateMetadata",
+            "import.setCandidateEditField",
+        ]
+        return run.app.line.calls.all.map(\.name).filter(writes.contains)
     }
 
     /// Makes `write`, then runs `body` with core's answer to it held.
@@ -231,8 +491,7 @@ extension ImportPaneLookupTests {
         refusing: Bool = false,
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
-        try await openInMainWindow(candidate: candidateWithAnUnboundSheet) {
-            fake in
+        try await openInMainWindow(candidate: write.candidate) { fake in
             answerPendingWrites(on: fake, refusing: refusing)
         } _: { run in
             try await run.withKeyFocus {
@@ -247,7 +506,7 @@ extension ImportPaneLookupTests {
     }
 
     /// The fixture's folder with a CUE sheet that no audio is bound to.
-    private static var candidateWithAnUnboundSheet:
+    fileprivate static var candidateWithAnUnboundSheet:
         FakeImportCandidates.Candidate
     {
         .init(
@@ -259,12 +518,14 @@ extension ImportPaneLookupTests {
         )
     }
 
-    /// Core's answers to the pane's writes and to the import. A write leaves
-    /// the candidate as it was, or throws when `refusing`.
+    /// Core's answers to the pane's searches and writes and to the import. A
+    /// write leaves the candidate as it was. When `refusing`, it throws, or
+    /// stores on the candidate why core refused it.
     private static func answerPendingWrites(
         on fake: FakeImport,
         refusing: Bool
     ) {
+        answerSearch(fake)
         if refusing {
             fake.candidates.paneOutcome.change { $0 = .failed }
         }
@@ -273,19 +534,41 @@ extension ImportPaneLookupTests {
                 var after = candidate
                 switch command {
                 case .setSheetPlace, .setSheetBinding, .setCover,
-                    .clearMetadata:
+                    .clearMetadata, .selectRelease:
                     if refusing { throw ImportPaneFixture.titleRefusal }
-                case .unlinkRelease, .readFileTags:
-                    break
+                case .unlinkRelease:
+                    if refusing { store(.unlink, on: &after) }
+                case .readFileTags:
+                    if refusing { store(.readFileTags, on: &after) }
+                case .keepOwnDraft:
+                    if refusing { store(.keepOwnDraft, on: &after) }
                 case .startImport:
                     after.head.importStatus = .importing(
                         step: ImportPaneFixture.importStep
                     )
+                case .setEditField(.albumTitle, let value):
+                    after.summary?.metadataDraft.albumTitle = value
                 default:
                     throw ImportPaneFixture.unexpected(command)
                 }
                 return after
             }
         }
+    }
+
+    /// Stores that core refused `command`, as core does for a command whose
+    /// failure the pane states.
+    private nonisolated static func store(
+        _ command: BridgePaneCommand,
+        on candidate: inout FakeImportCandidates.Candidate
+    ) {
+        candidate.head.stage = .drafting(
+            failure: nil,
+            paneFailure: .init(
+                command: command,
+                error: ImportPaneFixture.titleRefusal
+            ),
+            opensOn: .draft
+        )
     }
 }

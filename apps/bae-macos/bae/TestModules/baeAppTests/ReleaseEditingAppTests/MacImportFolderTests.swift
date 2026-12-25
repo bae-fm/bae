@@ -111,7 +111,7 @@ private final class Recorder {
         ImportMappingServices(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             previewAudio: previewAudio,
             openDocument: { _, _, _ in },
             openImages: { _, _ in },
@@ -362,7 +362,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(
                 BridgePressingLink(
@@ -560,7 +560,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .fileTags
         )
@@ -588,7 +588,7 @@ extension MacImportFolderTests {
         MacImportIdentify.applyMetadata(
             importer: recorder.importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )

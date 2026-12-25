@@ -19,16 +19,17 @@ extension ImportMappingFlow {
     ) async -> CommitAnswer {
         do {
             let importer = services.importer
-            try await importer.draftWrites.perform(
-                counting: importer.unanswered
-            ) {
-                try await importer.changeCandidateTrack(
-                    key,
-                    track.id,
-                    track.file,
-                    change
-                )
-            }
+            try await importer.draftWrites[key]
+                .perform(
+                    counting: importer.unanswered
+                ) {
+                    try await importer.changeCandidateTrack(
+                        key,
+                        track.id,
+                        track.file,
+                        change
+                    )
+                }
             return .stored
         }
         catch is CancellationError {

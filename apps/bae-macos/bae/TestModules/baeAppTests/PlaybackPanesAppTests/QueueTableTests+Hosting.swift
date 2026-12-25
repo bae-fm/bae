@@ -209,7 +209,7 @@ extension QueueTableTests {
         on table: QueueNSTableView,
         at y: CGFloat
     ) {
-        let drag = FakeDrag(
+        let drag = Self.queueDrag(
             payload: payload,
             at: table.convert(NSPoint(x: 100, y: y), to: nil)
         )
@@ -288,43 +288,14 @@ extension QueueTableTests {
     }
 
     /// A drag of a queue row that the table's drop destination reads.
-    final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
-        let pasteboard = NSPasteboard(
-            name: NSPasteboard.Name(UUID().uuidString)
+    @MainActor
+    static func queueDrag(payload: String, at location: NSPoint) -> FakeDrag {
+        FakeDrag(
+            payload: payload,
+            type: .queueEntry,
+            operations: [.move, .copy],
+            at: location
         )
-        let location: NSPoint
-
-        @MainActor
-        init(payload: String, at location: NSPoint) {
-            self.location = location
-            super.init()
-            pasteboard.declareTypes([.queueEntry], owner: nil)
-            #expect(pasteboard.setString(payload, forType: .queueEntry))
-        }
-
-        var draggingDestinationWindow: NSWindow? { nil }
-        var draggingSourceOperationMask: NSDragOperation { [.move, .copy] }
-        var draggingLocation: NSPoint { location }
-        var draggedImageLocation: NSPoint { .zero }
-        var draggedImage: NSImage? { nil }
-        var draggingPasteboard: NSPasteboard { pasteboard }
-        var draggingSource: Any? { nil }
-        var draggingSequenceNumber: Int { 0 }
-        var draggingFormation: NSDraggingFormation = .default
-        var animatesToDestination = false
-        var numberOfValidItemsForDrop = 1
-        var springLoadingHighlight: NSSpringLoadingHighlight { .none }
-
-        func slideDraggedImage(to _: NSPoint) {}
-        func resetSpringLoading() {}
-        func enumerateDraggingItems(
-            options _: NSDraggingItemEnumerationOptions,
-            for _: NSView?,
-            classes _: [AnyClass],
-            searchOptions _: [NSPasteboard.ReadingOptionKey: Any],
-            using _: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) ->
-                Void
-        ) {}
     }
 
     /// The places the hosted table holds in the list.

@@ -104,7 +104,7 @@ extension MacImportWindow {
             coverContent: candidate.cover,
             editActions: editActions(for: candidate),
             editingCommands: editingCommands,
-            endEditing: commitAndEndEditing,
+            endEditing: commitAndEndEditing(of:),
             onSelectDestination: setImportDestination,
             mappingActions: mappingActions(for: candidate),
             commitActions: commitActions(for: candidate),
@@ -156,7 +156,7 @@ extension MacImportWindow {
         return DraftAlbumActions(
             pick: { pick in
                 UnansweredCommand.task(counting: importer.unanswered) {
-                    await saveCandidateEdit {
+                    await saveCandidateEdit(key) {
                         try await importer.setCandidateAlbum(key, pick)
                     }
                 }
@@ -171,42 +171,64 @@ extension MacImportWindow {
         let key = candidate.key
         return ReleaseFieldWriter(
             setField: { field, value in
-                await saveCandidateEdit {
+                await saveCandidateEdit(key) {
                     try await importer.setCandidateEditField(key, field, value)
                 }
             },
             setLabels: { labels in
-                await saveCandidateEdit {
+                await saveCandidateList {
                     try await importer.setCandidateLabels(key, labels)
                 }
             },
             setBarcodes: { barcodes in
-                await saveCandidateEdit {
+                await saveCandidateList {
                     try await importer.setCandidateBarcodes(key, barcodes)
                 }
             },
+            listWrites: importer.draftWrites[key],
             setPressingFact: { fact in
-                _ = await saveCandidateEdit {
+                _ = await saveCandidateEdit(key) {
                     try await importer.setCandidatePressingFact(key, fact)
                 }
             },
             editAlbumPeople: { edit in
-                _ = await saveCandidateEdit {
+                _ = await saveCandidateEdit(key) {
                     try await importer.editCandidateAlbumPeople(key, edit)
                 }
             }
         )
     }
 
-    /// Run `save` once the draft writes asked for before it have ended.
+    /// Run `save` once the draft writes of `candidateKey` asked for before it
+    /// have ended.
     private func saveCandidateEdit(
+        _ candidateKey: Data,
         _ save: @escaping @MainActor () async throws -> Void
     ) async -> CommitAnswer {
+        await answerCandidateEdit {
+            try await importer.draftWrites[candidateKey]
+                .perform(
+                    counting: importer.unanswered,
+                    save
+                )
+        }
+    }
+
+    /// Run `save`, a list's write, in the turn its change took. It runs in a
+    /// task of its own: a later change to a field cancels this one, which
+    /// would drop core's call and count as a refusal.
+    private func saveCandidateList(
+        _ save: @escaping @MainActor () async throws -> Void
+    ) async -> CommitAnswer {
+        await Task { await answerCandidateEdit(save) }.value
+    }
+
+    /// Run `save` now, and tell the person why core refused it.
+    private func answerCandidateEdit(
+        _ save: @MainActor () async throws -> Void
+    ) async -> CommitAnswer {
         do {
-            try await importer.draftWrites.perform(
-                counting: importer.unanswered,
-                save
-            )
+            try await save()
             return .stored
         }
         catch is CancellationError {

@@ -141,7 +141,7 @@ public final class CandidateMetadataApplicationSession: Equatable,
     /// tags, and where no bridge is behind the pick.
     let apply: (any CatalogApplySource)?
 
-    private var task: Task<Void, Never>?
+    private(set) var task: Task<Void, Never>?
 
     init(application: MetadataApplication, apply: (any CatalogApplySource)?) {
         self.application = application

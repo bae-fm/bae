@@ -70,9 +70,10 @@ private final class MetadataSourceRecorder {
         ImportMappingServices(
             importer: importer,
             importStore: store,
-            endEditing: { [self] in
+            endEditing: { [self] _ in
                 events.append("end editing")
-                return fieldAnswer
+                let answer = fieldAnswer
+                return Task { answer }
             },
             previewAudio: PreviewAudio.stub(),
             openDocument: { _, _, _ in },

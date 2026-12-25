@@ -39,9 +39,20 @@ public final class EditingCommitCommands {
     fileprivate let requests = PassthroughSubject<EditingCommitRequest, Never>()
 
     public func commitActiveEdits() async -> CommitAnswer {
+        await request().perform()
+    }
+
+    /// Ask for the writes of the active field edits, without waiting for
+    /// core's answers. Called from a task, each write is sent by a task made
+    /// before this returns.
+    public func sendActiveEdits() {
+        _ = request()
+    }
+
+    private func request() -> EditingCommitRequest {
         let request = EditingCommitRequest()
         requests.send(request)
-        return await request.perform()
+        return request
     }
 }
 

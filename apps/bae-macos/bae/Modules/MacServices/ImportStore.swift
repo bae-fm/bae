@@ -352,6 +352,15 @@ public class ImportStore {
         return LoadingPick(pressing: link.record, apply: session.apply)
     }
 
+    /// The task of the pick from Find online this candidate is waiting on,
+    /// which ends once this store holds how the pick ended.
+    public func pickInFlight(forKey key: Data) -> Task<Void, Never>? {
+        guard let session = metadataApplicationSession(forKey: key),
+            case .pick = session.application
+        else { return nil }
+        return session.task
+    }
+
     /// How this candidate's last pick failed, on the pressing it was about.
     public func releaseSelectionFailure(
         forKey key: Data

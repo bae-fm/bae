@@ -32,7 +32,7 @@ public struct MacImportFolder: View {
     /// candidate, written as the field is left.
     let editActions: ReleaseFieldWriter
     let editingCommands: EditingCommitCommands
-    let endEditing: @MainActor () async -> CommitAnswer
+    let endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
     /// Send the import destination the person picks.
     let onSelectDestination: (BridgeImportDestination) -> Void
     let mappingActions: ImportMappingActions
@@ -58,7 +58,8 @@ public struct MacImportFolder: View {
         coverContent: ImageContent?,
         editActions: ReleaseFieldWriter,
         editingCommands: EditingCommitCommands,
-        endEditing: @escaping @MainActor () async -> CommitAnswer,
+        endEditing:
+            @escaping @MainActor (Data) async -> Task<CommitAnswer, Never>,
         onSelectDestination: @escaping (BridgeImportDestination) -> Void,
         mappingActions: ImportMappingActions,
         commitActions: ImportCommitActions,

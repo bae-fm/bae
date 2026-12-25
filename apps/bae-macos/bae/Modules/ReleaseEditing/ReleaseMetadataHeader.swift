@@ -14,6 +14,9 @@ public struct ReleaseFieldWriter {
     let setLabels: @MainActor ([BridgeRawLabelEdit]) async -> CommitAnswer
     /// Every barcode row, after one is typed into, added or removed.
     let setBarcodes: @MainActor ([String]) async -> CommitAnswer
+    /// The queue in which each change to the rows takes its turn. `setLabels`
+    /// and `setBarcodes` run in that turn, so they take none of their own.
+    let listWrites: SerialCommands
     /// A choice of what the pressing is, from one of the form's pickers.
     let setPressingFact: @MainActor (BridgePressingFactEdit) async -> Void
     let editAlbumPeople: @MainActor (BridgeCreditsEdit) async -> Void
@@ -31,6 +34,7 @@ public struct ReleaseFieldWriter {
             @escaping @MainActor (
                 [String]
             ) async -> CommitAnswer,
+        listWrites: SerialCommands,
         setPressingFact:
             @escaping @MainActor (
                 BridgePressingFactEdit
@@ -43,6 +47,7 @@ public struct ReleaseFieldWriter {
         self.setField = setField
         self.setLabels = setLabels
         self.setBarcodes = setBarcodes
+        self.listWrites = listWrites
         self.setPressingFact = setPressingFact
         self.editAlbumPeople = editAlbumPeople
     }

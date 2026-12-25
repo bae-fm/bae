@@ -76,8 +76,17 @@ enum ImportPaneInteraction: Hashable {
     case importOverPendingWrite
     /// Import before core answers *Reset to file metadata*.
     case importOverPendingReset
-    /// The same as either, where core refuses the write.
+    /// Import before core answers a pick from Find online: a pressing or
+    /// *Keep my info*.
+    case importOverPendingPick
+    /// The same as any of them, where core refuses the write and an alert
+    /// says why.
     case refuseImportOverPendingWrite
+    /// The same, where core refuses *Unlink* or *Keep my info* and the pane
+    /// states why.
+    case refuseImportOverPendingCommand
+    /// The same, where core refuses *Reset to file metadata*.
+    case refuseImportOverPendingReset
 }
 
 extension WorkBudgets {
@@ -103,6 +112,8 @@ extension WorkBudgets {
         openFindOnlineFailureDetailsExceptions,
         importOverTypedTitleExceptions,
         importOverPendingResetExceptions,
+        importOverPendingPickExceptions,
+        refuseImportOverPendingResetExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,
         removeLabelDuringAPauseExceptions,
@@ -388,6 +399,34 @@ extension WorkBudgets {
             (
                 "The pane's part runs as the reset ends, which turns Identify automatically back on, and as the import starts.",
                 ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
+    static let importOverPendingPickExceptions = exceptions(
+        of: .importPane(.importOverPendingPick),
+        [
+            (
+                "The pane's part runs as the pick ends and as the import starts.",
+                ["SplitPart": [.body: 2]]
+            )
+        ]
+    )
+
+    static let refuseImportOverPendingResetExceptions = exceptions(
+        of: .importPane(.refuseImportOverPendingReset),
+        [
+            (
+                "The draft runs as the pane's failure arrives and as the reset's wait ends.",
+                [
+                    "CardHeader": [.body: 2],
+                    "MacImportFolder": [.body: 2],
+                    "MacReleaseEditor": [.body: 2],
+                    "MacReleaseIdentity": [.body: 2],
+                    "ReleaseEditorCardView": [.body: 2],
+                    "ReleaseMetadataHeader": [.body: 2],
+                    "SplitPart": [.body: 2],
+                ]
             )
         ]
     )

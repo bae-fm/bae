@@ -127,14 +127,15 @@ public final class UnansweredCommand: Sendable {
 
     /// Runs `command` on the main actor in a new task, and counts it in
     /// `unanswered` from now until it ends. The task's value is what
-    /// `command` returns.
+    /// `command` returns. The task reaches what `command` asks for before its
+    /// first wait in the order such tasks were made.
     @discardableResult
     public static func task<Value: Sendable>(
         counting unanswered: UnansweredCount?,
         _ command: sending @escaping @MainActor () async -> Value
     ) -> Task<Value, Never> {
         let sent = pressed(counting: unanswered)
-        return Task { @MainActor in await sent.run(command) }
+        return Task { @MainActor in await sent.runOnMainActor(command) }
     }
 
     /// Runs `command` on the main actor in a new task, counts it in
@@ -153,7 +154,9 @@ public final class UnansweredCommand: Sendable {
         let sent = pressed(counting: unanswered)
         // The command has its own task so that the count ends with it: a task
         // releases what its closure captured once it ends.
-        let counted = Task { @MainActor in try await sent.run(command) }
+        let counted = Task { @MainActor in
+            try await sent.runOnMainActor(command)
+        }
         return Task { @MainActor in
             let ended = await withTaskCancellationHandler {
                 await counted.result
@@ -174,6 +177,20 @@ public final class UnansweredCommand: Sendable {
         _ command: () async throws -> Value
     ) async rethrows -> Value {
         try await pressed(counting: unanswered).run(command)
+    }
+
+    /// `run` of a command of the main actor. `run` takes a command of no
+    /// actor, so a command passed to it goes to the global executor and back
+    /// before it starts, and the commands of two tasks start in either order.
+    @MainActor
+    private func runOnMainActor<Value>(
+        _ command: @MainActor () async throws -> Value
+    ) async rethrows -> Value {
+        #if DEBUG
+            try await Self.$current.withValue(self) { try await command() }
+        #else
+            try await command()
+        #endif
     }
 
     // periphery:ignore:parameters isolation - it runs `command` on the

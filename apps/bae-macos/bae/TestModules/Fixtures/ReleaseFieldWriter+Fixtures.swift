@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import MacServices
 import ReleaseEditing
 
@@ -14,7 +15,8 @@ extension ReleaseFieldWriter {
         ReleaseFieldWriter(
             setField: setField,
             setLabels: { _ in .stored },
-            setBarcodes: { _ in .stored }
+            setBarcodes: { _ in .stored },
+            listWrites: SerialCommands()
         )
     }
 }

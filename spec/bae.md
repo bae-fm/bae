@@ -4266,10 +4266,13 @@ metadata*, and the picks from *Find online*: a pressing, *Keep my info* and *Not
 sure*), and stop when core refuses one. On Windows and Linux, when the person
 makes another pick while an import waits for one, the import waits for the newer
 pick instead, and stops when core refuses that one.
-On the Mac, the pane's *Import* also waits until core has answered what the
-person did before it: a change to a CUE sheet's place, to a sheet's audio or to
-the cover, *Unlink*, *Clear metadata* and *Reset to file metadata*. That
-*Import* starts nothing when core refuses one of these.
+On the Mac, a change to a CUE sheet's place or to a sheet's audio, *Unlink*,
+*Clear metadata*, *Reset to file metadata* and a pick from Find online (a
+pressing, *Keep my info* or *Not sure*) reach core after the folder's changes
+made before them, and do nothing when core refuses one of those. The pane's
+*Import* waits until core has answered these and a change to the cover, and
+starts nothing when core refuses one, saying why. A pick that a newer pick
+replaced stops neither.
 
 **Finding a credit.** To find the credit that a removal or a replacement names,
 core compares whom each credit credits and ignores the artist's other values.

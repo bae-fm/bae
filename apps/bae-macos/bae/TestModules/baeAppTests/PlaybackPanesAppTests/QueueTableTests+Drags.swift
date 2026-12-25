@@ -308,7 +308,7 @@ extension QueueTableTests {
             context.unread = [2, 3]
             try await SnapshotTestSupport.settle(host)
             // Between the third row and the fourth.
-            let drag = FakeDrag(
+            let drag = Self.queueDrag(
                 payload: payload,
                 at: table.convert(
                     NSPoint(x: 100, y: table.rect(ofRow: 4).minY + 2),

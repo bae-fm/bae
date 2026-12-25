@@ -16,7 +16,8 @@ extension MacImportIdentify {
     static func applyMetadata(
         importer: Importer,
         importStore: ImportStore,
-        endEditing: @escaping @MainActor () async -> CommitAnswer,
+        endEditing:
+            @escaping @MainActor (Data) async -> Task<CommitAnswer, Never>,
         key: Data,
         application: MetadataApplication
     ) {
@@ -38,24 +39,17 @@ extension MacImportIdentify {
             return
         }
 
-        let command: @MainActor () async -> Void = { [weak session] in
-            guard await endEditing() == .stored else {
-                guard let session else { return }
-                importStore.metadataApplicationFailed(
-                    key: key,
-                    session: session,
-                    error: nil
-                )
-                return
-            }
-            let result: Result<BridgePaneOutcome, Error>
+        let task = UnansweredCommand.task(counting: importer.unanswered) {
+            [weak session] in
+            let result: Result<BridgePaneOutcome?, Error>
             do {
                 result = .success(
                     try await pick(
                         application,
                         key: key,
                         apply: apply?.bridgeApply,
-                        importer: importer
+                        importer: importer,
+                        endEditing: endEditing
                     )
                 )
             }
@@ -69,43 +63,30 @@ extension MacImportIdentify {
                 importStore: importStore
             )
         }
-        // The files' metadata takes a turn among the pane's commands, which
-        // Import waits for. A catalog's release is read over the network,
-        // and Import waits for no such read.
-        let task =
-            switch application {
-            case .pick:
-                UnansweredCommand.task(counting: importer.unanswered, command)
-            case .fileTags:
-                importer.draftCommands.enqueue(
-                    counting: importer.unanswered,
-                    command
-                )
-            }
         session.install(task)
     }
 
-    /// Run the pick in core. Core writes each network read the pick waits
-    /// on to `apply`'s row while the read runs.
+    /// Run the pick in core, as the candidate's next draft write. Core writes
+    /// each network read the pick waits on to `apply`'s row while the read
+    /// runs. Answers nil when core refused the pane's text or an earlier
+    /// write, and the pick did not run.
     @MainActor
     private static func pick(
         _ application: MetadataApplication,
         key: Data,
         apply: BridgeCatalogApply?,
-        importer: Importer
-    ) async throws -> BridgePaneOutcome {
-        switch application {
-        case .pick(let link):
-            try await importer.applyCandidateExternalMetadata(
-                key,
-                link: link,
-                apply: apply
-            )
-        case .fileTags:
-            try await importer.draftWrites.perform(
-                counting: importer.unanswered,
-                refusal: .failed
-            ) {
+        importer: Importer,
+        endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
+    ) async throws -> BridgePaneOutcome? {
+        try await importer.writeDraft(key, after: endEditing) {
+            switch application {
+            case .pick(let link):
+                try await importer.applyCandidateExternalMetadata(
+                    key,
+                    link: link,
+                    apply: apply
+                )
+            case .fileTags:
                 try await importer.applyCandidateFileMetadata(key)
             }
         }
@@ -117,7 +98,7 @@ extension MacImportIdentify {
     /// other failure is told to the person.
     @MainActor
     private static func settle(
-        _ result: Result<BridgePaneOutcome, Error>,
+        _ result: Result<BridgePaneOutcome?, Error>,
         application: MetadataApplication,
         key: Data,
         session: CandidateMetadataApplicationSession,
@@ -126,7 +107,7 @@ extension MacImportIdentify {
         switch result {
         case .success(.done):
             importStore.metadataApplicationSucceeded(key: key, session: session)
-        case .success(.failed):
+        case .success(.failed), .success(nil):
             importStore.metadataApplicationFailed(
                 key: key,
                 session: session,

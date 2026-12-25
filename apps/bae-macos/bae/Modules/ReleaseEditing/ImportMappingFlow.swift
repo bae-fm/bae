@@ -11,9 +11,10 @@ public struct ImportMappingServices {
     /// it. Nothing about the table is held here — every edit is a row core
     /// stores, and the per-candidate read redraws from it.
     let importStore: ImportStore
-    /// End the main pane's active field edit before replacing its draft, and
-    /// answer whether core stored it.
-    let endEditing: @MainActor () async -> CommitAnswer
+    /// End the main pane's active field edit before a command replaces what
+    /// it edits, in the candidate with this key. The field's write is asked
+    /// for at the call, and the answer says whether core stored it.
+    let endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
     let previewAudio: PreviewAudio
     /// Show a candidate's document (a log, a text file, a track sheet) in the
     /// viewer: the candidate's key, the file's name, then its file id.
@@ -28,7 +29,8 @@ public struct ImportMappingServices {
     public init(
         importer: Importer,
         importStore: ImportStore,
-        endEditing: @escaping @MainActor () async -> CommitAnswer,
+        endEditing:
+            @escaping @MainActor (Data) async -> Task<CommitAnswer, Never>,
         previewAudio: PreviewAudio,
         openDocument: @escaping (Data, String, String) -> Void,
         openImages: @escaping (Data, String) -> Void,
@@ -71,7 +73,9 @@ public enum ImportMappingFlow {
     ) {
         let key = candidate.key
         UnansweredCommand.task(counting: services.importer.unanswered) {
-            guard await services.endEditing() == .stored else { return }
+            guard await services.endEditing(key).value == .stored else {
+                return
+            }
             services.importStore.movePane(.automatic, forKey: key)
             do { try await services.importer.identifyAutomatically(key) }
             catch { services.importStore.reportFailure(error) }
@@ -100,7 +104,7 @@ public enum ImportMappingFlow {
         key: Data,
         services: ImportMappingServices
     ) {
-        replaceMetadata(services: services) {
+        replaceMetadata(key: key, services: services) {
             _ = try await services.importer.clearCandidateMetadata(key)
         }
     }
@@ -110,14 +114,12 @@ public enum ImportMappingFlow {
     @MainActor
     public static func unlink(key: Data, services: ImportMappingServices) {
         start(services) {
-            guard await services.endEditing() == .stored else { return }
             do {
-                let importer = services.importer
-                _ = try await importer.draftWrites.perform(
-                    counting: importer.unanswered,
-                    refusal: .failed
+                _ = try await services.importer.writeDraft(
+                    key,
+                    after: services.endEditing
                 ) {
-                    try await importer.unlinkCandidateRelease(key)
+                    try await services.importer.unlinkCandidateRelease(key)
                 }
             }
             catch is CancellationError {}
@@ -127,17 +129,19 @@ public enum ImportMappingFlow {
 
     @MainActor
     private static func replaceMetadata(
+        key: Data,
         services: ImportMappingServices,
         operation: @escaping @MainActor () async throws -> Void
     ) {
         start(services) {
-            guard await services.endEditing() == .stored else { return }
             do {
-                let importer = services.importer
-                try await importer.draftWrites.perform(
-                    counting: importer.unanswered,
-                    operation
-                )
+                _ = try await services.importer.writeDraft(
+                    key,
+                    after: services.endEditing
+                ) {
+                    try await operation()
+                    return .done
+                }
             }
             catch is CancellationError {}
             catch {
@@ -190,20 +194,17 @@ extension ImportMappingFlow {
         )
     }
 
-    /// Begin a command that writes the candidate. The user asked for it and
-    /// nothing in the pane takes it back, so the work runs to completion on its
-    /// own; the reads it triggers are held on the candidate, where a second
-    /// pick cancels the first. It takes its turn among the pane's commands, and
-    /// the importer counts it among its unanswered commands until it ends.
+    /// Begin one of the table's decisions. The user asked for it and nothing in
+    /// the pane takes it back, so the work runs to completion on its own; the
+    /// reads it triggers are held on the candidate, where a second pick cancels
+    /// the first. The importer counts it among its unanswered commands until
+    /// it ends.
     @MainActor
     private static func start(
         _ services: ImportMappingServices,
         _ work: @escaping @MainActor () async -> Void
     ) {
-        services.importer.draftCommands.enqueue(
-            counting: services.importer.unanswered,
-            work
-        )
+        UnansweredCommand.task(counting: services.importer.unanswered, work)
     }
 
     @MainActor
@@ -254,18 +255,16 @@ extension ImportMappingFlow {
         audioFileId: String?,
         services: ImportMappingServices
     ) async {
-        guard await services.endEditing() == .stored else { return }
         do {
             let importer = services.importer
-            try await importer.draftWrites.perform(
-                counting: importer.unanswered
-            ) {
+            _ = try await importer.writeDraft(key, after: services.endEditing) {
                 try await importer.setSheetBinding(
                     key,
                     sheetFileId,
                     fileReference,
                     audioFileId
                 )
+                return .done
             }
         }
         catch is CancellationError {
@@ -298,13 +297,11 @@ extension ImportMappingFlow {
         place: BridgeSheetPlace,
         services: ImportMappingServices
     ) async {
-        guard await services.endEditing() == .stored else { return }
         do {
             let importer = services.importer
-            try await importer.draftWrites.perform(
-                counting: importer.unanswered
-            ) {
+            _ = try await importer.writeDraft(key, after: services.endEditing) {
                 try await importer.setSheetPlace(key, sheetFileId, place)
+                return .done
             }
         }
         catch is CancellationError {

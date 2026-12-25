@@ -79,18 +79,47 @@ public struct MacImportWindow: View {
             }
     }
 
-    /// Store the field with the focus and end its editing. Returns once the
-    /// pane's earlier draft writes have ended too, so that what the caller
-    /// asks core next comes after them, and answers `notStored` when core
-    /// refused one of them.
+    /// Store the field with the focus and end its editing, before a command
+    /// over several folders or another folder than the pane's. Returns once
+    /// the draft writes of every folder asked for before it have ended, so
+    /// that what the caller asks core next comes after them, and answers
+    /// `notStored` when core refused one of them.
     func commitAndEndEditing() async -> CommitAnswer {
-        let failedBefore = importer.draftWrites.failures
-        let answer = await editingCommands.commitActiveEdits()
+        let writes = importer.draftWrites
+        let unanswered = importer.unanswered
+        let failedBefore = writes.failures
+        editingCommands.sendActiveEdits()
         endEditing()
-        await importer.draftWrites.enqueue(counting: importer.unanswered) {}
+        // In a task of its own, which runs after those of the fields' writes,
+        // made above, so that their turns are taken.
+        await Task { await writes.ended(counting: unanswered) }.value
+        return writes.failures == failedBefore ? .stored : .notStored
+    }
+
+    /// Store the field with the focus and end its editing. The answer comes
+    /// once the draft writes of `candidateKey` asked for before this call have
+    /// ended, those of the fields included, and is `notStored` when core
+    /// refused one of them.
+    ///
+    /// Call it from a task: SwiftUI holds a request sent during a view's action
+    /// until the action returns, after the focused field has lost the focus
+    /// and so sends nothing. `async` keeps an action from calling it.
+    func commitAndEndEditing(
+        of candidateKey: Data
+    ) async -> Task<CommitAnswer, Never> {
+        let writes = importer.draftWrites[candidateKey]
+        let failedBefore = writes.failures
+        editingCommands.sendActiveEdits()
+        endEditing()
+        let unanswered = importer.unanswered
+        // Asked in a task of its own, which runs after those of the fields'
+        // writes, made above, so that its turn comes after theirs.
+        return UnansweredCommand.task(counting: unanswered) {
+            await writes.enqueue(counting: unanswered) { () -> CommitAnswer in
+                writes.failures == failedBefore ? .stored : .notStored
+            }
             .value
-        return importer.draftWrites.failures == failedBefore
-            ? answer : .notStored
+        }
     }
 
     public var body: some View {

@@ -75,7 +75,7 @@ enum ImportMappingPreview {
             coverContent: nil,
             editActions: ReleaseFieldWriter.withoutForm(),
             editingCommands: EditingCommitCommands(),
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             onSelectDestination: { _ in },
             mappingActions: inertMappingActions(),
             commitActions: ImportCommitActions(

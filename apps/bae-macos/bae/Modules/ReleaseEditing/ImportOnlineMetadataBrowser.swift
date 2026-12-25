@@ -13,7 +13,7 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     let candidate: Candidate
     /// The store the candidate comes from, which its form and picks write.
     let importStore: ImportStore
-    let endEditing: @MainActor () async -> CommitAnswer
+    let endEditing: @MainActor (Data) async -> Task<CommitAnswer, Never>
     /// Move the pane of the candidate with this key as the person asked.
     let onMovePane: (Data, PaneMove) -> Void
 
@@ -95,20 +95,10 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
         .countsLayout(countsBody)
     }
 
-    /// Keep the candidate's own draft over what its lookup offered, and go
-    /// back to the draft once core holds it. Its failure is stated on the
-    /// pane, from what core stored.
+    /// Keep the candidate's own draft over what its lookup offered.
     private func keepOwnDraft(_ candidateKey: Data) {
-        UnansweredCommand.task(counting: importer.unanswered) {
-            guard await endEditing() == .stored else { return }
-            do {
-                if try await importer.keepCandidateDraft(candidateKey) == .done
-                {
-                    onMovePane(candidateKey, .picked)
-                }
-            }
-            catch is CancellationError {}
-            catch { importStore.reportFailure(error) }
+        answerLookup(candidateKey) {
+            try await importer.keepCandidateDraft(candidateKey)
         }
     }
 
@@ -126,15 +116,28 @@ struct ImportOnlineMetadataBrowser: View, Equatable {
     }
 
     /// Link the candidate to the album the offered pressings are of, its
-    /// pressing unknown, and go back to the draft once core holds it. Its
-    /// failure is stated on the pane, from what core stored.
+    /// pressing unknown.
     private func linkSharedAlbum(_ candidateKey: Data) {
+        answerLookup(candidateKey) {
+            try await importer.linkCandidateSharedAlbum(candidateKey)
+        }
+    }
+
+    /// Answer the candidate's lookup with `write`, a pane command, and go back
+    /// to the draft once core holds it. Its failure is stated on the pane,
+    /// from what core stored.
+    private func answerLookup(
+        _ candidateKey: Data,
+        _ write:
+            @escaping @MainActor () async throws -> BridgePaneOutcome
+    ) {
         UnansweredCommand.task(counting: importer.unanswered) {
-            guard await endEditing() == .stored else { return }
             do {
-                if try await importer.linkCandidateSharedAlbum(candidateKey)
-                    == .done
-                {
+                if try await importer.writeDraft(
+                    candidateKey,
+                    after: endEditing,
+                    write
+                ) == .done {
                     onMovePane(candidateKey, .picked)
                 }
             }

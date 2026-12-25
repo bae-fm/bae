@@ -52,7 +52,7 @@ struct MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -89,7 +89,7 @@ struct MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -123,7 +123,7 @@ struct MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -170,7 +170,7 @@ extension MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -204,7 +204,7 @@ extension MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -234,7 +234,7 @@ extension MacImportIdentifyMetadataTests {
             MacImportIdentify.applyMetadata(
                 importer: importer,
                 importStore: store,
-                endEditing: { .stored },
+                endEditing: { _ in Task { .stored } },
                 key: MappingFixtures.candidateKey,
                 application: .pick(
                     BridgePressingLink(
@@ -272,7 +272,7 @@ extension MacImportIdentifyMetadataTests {
         MacImportIdentify.applyMetadata(
             importer: importer,
             importStore: store,
-            endEditing: { .stored },
+            endEditing: { _ in Task { .stored } },
             key: MappingFixtures.candidateKey,
             application: .pick(MappingFixtures.link)
         )
@@ -391,10 +391,12 @@ struct MetadataApplicationEditingTests {
             MacImportIdentify.applyMetadata(
                 importer: model.importer,
                 importStore: store,
-                endEditing: {
-                    let answer = await editingCommands.commitActiveEdits()
-                    HostedInput.focus(nil, in: window)
-                    return answer
+                endEditing: { _ in
+                    Task {
+                        let answer = await editingCommands.commitActiveEdits()
+                        HostedInput.focus(nil, in: window)
+                        return answer
+                    }
                 },
                 key: MappingFixtures.candidateKey,
                 application: application
