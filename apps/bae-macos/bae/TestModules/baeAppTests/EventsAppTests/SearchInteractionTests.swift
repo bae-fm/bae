@@ -286,18 +286,18 @@ extension SearchInteractionTests {
         "A click in the card or on the field keeps the results, and one beside them hides them"
     )
     func onlyAClickOutsideHidesTheResults() async throws {
+        let query = "Album 0"
         try await SearchFixture.open(results: SearchFixture.responses) {
             run,
             line,
             clock in
             try await run.withKeyFocus {
                 try await showResults(
-                    for: "Album 0",
+                    for: query,
                     in: run,
                     line: line,
                     clock: clock
                 )
-                let uiStore = run.target.uiStore
                 let heading = run.frame(
                     of: try #require(
                         try run.nodes().first { $0.textWords == "Albums" }
@@ -308,29 +308,44 @@ extension SearchInteractionTests {
                         try run.elements(of: .textField).first
                     )
                 )
+                let calls = line.calls.all
 
                 // The heading is left of the field, where only the card's own
                 // bounds keep a click.
                 #expect(heading.midX < field.minX)
-                try run.queuedClick(
+                let overInCard = try await clickKeepingResults(
+                    of: query,
                     at: CGPoint(x: heading.midX, y: heading.midY),
-                    modifiers: []
+                    as: .clickInSearchResults,
+                    in: run
                 )
-                #expect(uiStore.showSearchPopover)
-
                 // The magnifying glass before the field's text is above the
                 // card.
-                try run.queuedClick(
+                let overOnField = try await clickKeepingResults(
+                    of: query,
                     at: CGPoint(x: field.minX - 8, y: field.midY),
-                    modifiers: []
+                    as: .clickSearchFieldWithResults,
+                    in: run
                 )
-                #expect(uiStore.showSearchPopover)
 
-                try run.queuedClick(
-                    at: CGPoint(x: heading.minX - 60, y: heading.midY),
-                    modifiers: []
-                )
-                #expect(!uiStore.showSearchPopover)
+                let overBeside = try await run.overBudget(
+                    .clickBesideSearchResults,
+                    settling: "the card to hide and the field to give up keys",
+                    until: {
+                        !run.target.uiStore.showSearchPopover
+                            && !run.isEditingText
+                    }
+                ) {
+                    try run.queuedClick(
+                        at: CGPoint(x: heading.minX - 60, y: heading.midY),
+                        modifiers: []
+                    )
+                }
+                #expect(try !listsFarAlbumResult(run))
+
+                #expect(line.calls.all == calls)
+                let over = overInCard + overOnField + overBeside
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
@@ -567,6 +582,24 @@ extension SearchInteractionTests {
                 .firstDescendant(ofType: SearchDismissMonitor.MonitorView.self)
         )
         monitor.dismissal.onScrollAway()
+    }
+
+    /// Clicks at `point`, which keeps the results of `query` showing, and
+    /// returns each view type over `interaction`'s budget.
+    fileprivate func clickKeepingResults(
+        of query: String,
+        at point: CGPoint,
+        as interaction: Interaction,
+        in run: GridWindow
+    ) async throws -> [String] {
+        let over = try await run.overBudget(
+            interaction,
+            settling: "the card to keep the results",
+            until: { showsResults(for: query, in: run) },
+            { try run.queuedClick(at: point, modifiers: []) }
+        )
+        #expect(try listsFarAlbumResult(run))
+        return over
     }
 
     fileprivate func showsResults(for query: String, in run: GridWindow) -> Bool

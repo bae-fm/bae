@@ -304,6 +304,12 @@ enum Interaction: Hashable, Sendable {
     /// *Search* takes the keyboard back to a field whose results are hidden,
     /// and shows them.
     case focusSearchWithResults
+    /// A click in the results card, on no result, keeps the results.
+    case clickInSearchResults
+    /// A click on the search field while the card shows keeps the results.
+    case clickSearchFieldWithResults
+    /// A click beside the card and the field hides the results.
+    case clickBesideSearchResults
     /// A click on an album the search found opens it in the grid.
     case openSearchAlbum
     /// A click on an album the search found while Import shows opens it in

@@ -515,6 +515,9 @@ extension WorkBudgets {
         // The card shows a track's row beside the album's.
         .deleteTypedSearchAfterWheel: 102,
         .focusSearchWithResults: 68,
+        .clickInSearchResults: 0,
+        .clickSearchFieldWithResults: 0,
+        .clickBesideSearchResults: 0,
         .openSearchAlbum: 1842,
         // SwiftUI repeats layout as the grid replaces Import.
         .openSearchAlbumFromImport: 917,
