@@ -134,7 +134,7 @@ private struct FocusProbe: View {
     private var focused: Bool
 
     var body: some View {
-        BoxedField(text: .constant("Home music"), focus: $focused, equals: true)
+        BoxedField(text: .constant("Home music"), focus: $focused)
             .onChange(of: focused) { _, on in onFocus(on) }
     }
 }

@@ -11,7 +11,7 @@ import SwiftUI
 /// A field that owns its focus can take the keyboard whenever it is on: as
 /// it appears, and again each time it turns back on, since turning a field
 /// off takes the keyboard from it and AppKit gives it back to no field.
-public struct BoxedField<Focus: Hashable>: View {
+public struct BoxedField: View {
     @CountsBody(BoxedField.self)
     private var countsBody
 
@@ -21,8 +21,8 @@ public struct BoxedField<Focus: Hashable>: View {
     enum FocusOwner {
         /// The field takes the focus whenever it is on when `whenOn`.
         case own(whenOn: Bool)
-        /// The field is focused when the caller's `FocusState` holds `value`.
-        case shared(FocusState<Focus>.Binding, value: Focus)
+        /// The field is focused when the caller's `FocusState` is true.
+        case shared(FocusState<Bool>.Binding)
     }
 
     let placeholder: LocalizedStringResource?
@@ -76,7 +76,7 @@ public struct BoxedField<Focus: Hashable>: View {
         secret: Bool = false,
         invalid: Bool = false,
         focusesWhenOn: Bool = false
-    ) where Focus == Bool {
+    ) {
         self.placeholder = placeholder
         self.text = TextEdits(text)
         self.secret = secret
@@ -85,23 +85,21 @@ public struct BoxedField<Focus: Hashable>: View {
         owner = .own(whenOn: focusesWhenOn)
     }
 
-    /// A field whose focus the caller owns: it is focused when `focus` holds
-    /// `value`.
+    /// A field whose focus the caller owns: it is focused when `focus` is
+    /// true.
     public init(
         placeholder: LocalizedStringResource? = nil,
         text: Binding<String>,
-        focus: FocusState<Focus>.Binding,
-        equals value: Focus,
-        secret: Bool = false,
+        focus: FocusState<Bool>.Binding,
         invalid: Bool = false,
         contentType: NSTextContentType? = nil
     ) {
         self.placeholder = placeholder
         self.text = TextEdits(text)
-        self.secret = secret
+        secret = false
         self.invalid = invalid
         self.contentType = contentType
-        owner = .shared(focus, value: value)
+        owner = .shared(focus)
     }
 }
 
@@ -120,8 +118,8 @@ final class OwnFocus {
 /// A field that owns its focus draws the ring from `ownFocus`. A caller's
 /// focus binding goes on the editor itself: on a view round it, SwiftUI does
 /// not learn that the AppKit field took the keyboard.
-private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
-    let owner: BoxedField<Focus>.FocusOwner
+private struct BoxedFieldFocus: ViewModifier {
+    let owner: BoxedField.FocusOwner
     let ownFocus: OwnFocus
     let invalid: Bool
 
@@ -129,7 +127,7 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
     private var isEnabled
 
     init(
-        owner: BoxedField<Focus>.FocusOwner,
+        owner: BoxedField.FocusOwner,
         ownFocus: OwnFocus,
         invalid: Bool
     ) {
@@ -144,10 +142,10 @@ private struct BoxedFieldFocus<Focus: Hashable>: ViewModifier {
             chrome(content, focused: ownFocus.editing)
                 .takesKeyboardWhenOn(whenOn ? ownFocus.keyboard : nil)
                 .onTurnedOff { ownFocus.editing = false }
-        case .shared(let binding, let value):
+        case .shared(let binding):
             chrome(
-                content.focused(binding, equals: value),
-                focused: binding.wrappedValue == value
+                content.focused(binding),
+                focused: binding.wrappedValue
             )
         }
     }

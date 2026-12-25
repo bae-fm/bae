@@ -209,8 +209,7 @@ struct ImportSearchFormView: View {
                     BoxedField(
                         placeholder: "e.g. 4943674251780",
                         text: text(\.searchBarcode),
-                        focus: $barcodeHasFocus,
-                        equals: true
+                        focus: $barcodeHasFocus
                     )
                     .onFieldSubmit(submitSearch)
                     // Like the autocomplete fields: serve a pending request

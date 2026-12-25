@@ -78,8 +78,7 @@ struct MacInviteFields: View {
                     FieldBoxRow("Access key ID", labelWidth: labelWidth) {
                         BoxedField(
                             text: $accessKeyId,
-                            focus: $focused,
-                            equals: true
+                            focus: $focused
                         )
                         .accessibilityLabel("Access key ID")
                     }
@@ -159,7 +158,6 @@ struct MacInviteFields: View {
                 BoxedField(
                     text: $email,
                     focus: $focused,
-                    equals: true,
                     contentType: .emailAddress
                 )
                 .accessibilityLabel(Text(label))

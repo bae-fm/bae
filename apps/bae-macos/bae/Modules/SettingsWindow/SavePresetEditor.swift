@@ -139,7 +139,6 @@ struct SavePresetEditor: View {
                 BoxedField(
                     text: $nameDraft,
                     focus: $nameFocused,
-                    equals: true,
                     invalid: nameTaken
                 )
                 .onFieldSubmit(commitName)
