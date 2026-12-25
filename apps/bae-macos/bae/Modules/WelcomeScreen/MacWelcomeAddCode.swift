@@ -13,7 +13,7 @@ import SwiftUI
 /// join or pairing that ends without letting this device in takes it with one
 /// step that says so. A restore or join that stops, or a code that doesn't
 /// read, brings the sheet back with why.
-/// Cancel on the sheet, or leaving the scanner, closes the screen.
+/// Cancel on the sheet or on the scanner closes the screen.
 struct MacWelcomeAddCode<Background: View>: View {
     @CountsBody(MacWelcomeAddCode.self)
     private var countsBody
@@ -21,7 +21,7 @@ struct MacWelcomeAddCode<Background: View>: View {
     @State
     private var form: BootstrapCodeForm
     /// Whether the scanner shows in place of Enter code, as it does until a
-    /// code is scanned.
+    /// code is scanned or the person chooses the scanner's Enter code.
     @State
     private var scanning: Bool
     /// Whether the person left the code sheet or the scanner: the sheet
@@ -104,6 +104,7 @@ struct MacWelcomeAddCode<Background: View>: View {
                     scanning = false
                     form.acceptCode(code)
                 },
+                onEnterCode: { scanning = false },
                 onDismiss: { leaving = true }
             )
         }

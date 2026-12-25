@@ -319,7 +319,8 @@ extension WelcomeWindow {
         -> AccessibilityTree.Node
     {
         let node = try #require(
-            try control(title, role: role),
+            try reachableNodes()
+                .first { $0.role == role && $0.names.contains(title) },
             "the window has no \(title) control"
         )
         try #require(node.enabled)
@@ -369,6 +370,12 @@ extension WelcomeWindow {
         try nodes(in: layer).flatMap(\.namesAndValueWords)
     }
 
+    /// The words that a press reaches: the sheet's while one is up, else the
+    /// window's.
+    func reachableWords() throws -> [String] {
+        try reachableNodes().flatMap(\.namesAndValueWords)
+    }
+
     func fieldValues() throws -> [String] {
         try nodes()
             .compactMap { node in
@@ -376,6 +383,16 @@ extension WelcomeWindow {
                 else { return nil }
                 return value
             }
+    }
+
+    /// The elements that a press reaches: the sheet's while one is up, since
+    /// the screen under it may have a button of the same title, else the
+    /// window's.
+    private func reachableNodes() throws -> [AccessibilityTree.Node] {
+        let all = try nodes()
+        guard window.attachedSheet != nil else { return all }
+        let sheet = try #require(all.firstIndex { $0.role == "AXSheet" })
+        return AccessibilityTree.nodes(under: sheet, in: all)
     }
 
     private func nodes(in layer: NSWindow? = nil) throws -> [AccessibilityTree

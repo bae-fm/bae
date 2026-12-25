@@ -12,7 +12,7 @@ private let logger = Logger.bae("CodeField")
 /// tall and monospaced, showing the code in groups of four with a space
 /// between, as Settings shows a restore code. An edit that moves the groups
 /// keeps the caret after the character it followed. The field takes the
-/// keyboard whenever it is on.
+/// keyboard whenever it is on, and when its screen asks through `focus`.
 struct CodeField: View {
     @CountsBody(CodeField.self)
     private var countsBody
@@ -26,7 +26,12 @@ struct CodeField: View {
     @State
     private var focused = false
     @State
-    private var focus = FieldFocus()
+    private var focus: FieldFocus
+
+    init(form: BootstrapCodeForm, focus: FieldFocus = FieldFocus()) {
+        self.form = form
+        _focus = State(initialValue: focus)
+    }
 
     /// The field's least height: three lines of the code.
     private static let leastHeight: CGFloat = 3 * 20

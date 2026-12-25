@@ -27,6 +27,12 @@ struct FakeWelcomeApp {
     /// Runs the File menu's New Library….
     func chooseNewLibrary() { delegate.newLibrary(nil) }
 
+    /// Shows Restore this library, as after another of the person's devices
+    /// replaced their keys.
+    func restoreOver(libraryId: String) {
+        delegate.presentDeviceRestore(libraryId: libraryId)
+    }
+
     static func with<Result>(
         host: FakeBridgeHost,
         wiring: HostWiring,

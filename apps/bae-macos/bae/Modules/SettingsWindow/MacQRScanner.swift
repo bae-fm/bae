@@ -53,16 +53,11 @@ public struct MacQRScanner: View {
                 placeholder(
                     String(
                         localized:
-                            "Camera access is off. Enable it in System Settings, or paste the code below."
+                            "Camera access is off. Turn it on in System Settings."
                     )
                 )
             case .unavailable:
-                placeholder(
-                    String(
-                        localized:
-                            "No camera available. Paste the code below instead."
-                    )
-                )
+                placeholder(String(localized: "No camera available."))
             }
         }
         .countsLayout(countsBody)
@@ -225,8 +220,8 @@ public final class CameraCapture: @unchecked Sendable {
     }
 }
 
-/// A sheet hosting `MacQRScanner` over a screen whose paste field stays the
-/// fallback.
+/// A sheet hosting `MacQRScanner`. Without a camera picture it offers Enter
+/// code, and `onEnterCode` goes to where its presenter takes a typed code.
 public struct MacWelcomeAddCodeScanning: View {
     @CountsBody(MacWelcomeAddCodeScanning.self)
     private var countsBody
@@ -235,15 +230,18 @@ public struct MacWelcomeAddCodeScanning: View {
     private var presentation = ScannerPresentation(state: .requesting)
     private let camera: ScannerCamera
     private let onScan: MacQRScanner.ScanResult
+    private let onEnterCode: () -> Void
     private let onDismiss: () -> Void
 
     public init(
         camera: @escaping ScannerCamera,
         onScan: @escaping MacQRScanner.ScanResult,
+        onEnterCode: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.camera = camera
         self.onScan = onScan
+        self.onEnterCode = onEnterCode
         self.onDismiss = onDismiss
     }
 
@@ -259,10 +257,37 @@ public struct MacWelcomeAddCodeScanning: View {
                     onDismiss()
                 }
                 .keyboardShortcut(.cancelAction)
+                ScannerEnterCodeButton(
+                    presentation: presentation,
+                    action: onEnterCode
+                )
             }
         }
         .onAppear { presentation.start(camera, onScan: onScan) }
         .onDisappear { presentation.stop() }
+        .countsLayout(countsBody)
+    }
+}
+
+/// The sheet's Enter code, which shows while the scanner has no camera
+/// picture to show.
+private struct ScannerEnterCodeButton: View {
+    @CountsBody(ScannerEnterCodeButton.self)
+    private var countsBody
+
+    let presentation: ScannerPresentation
+    let action: () -> Void
+
+    var body: some View {
+        Group {
+            switch presentation.state {
+            case .denied, .unavailable:
+                MacButton("Enter code", kind: .primary, action: action)
+                    .keyboardShortcut(.defaultAction)
+            case .requesting, .ready:
+                EmptyView()
+            }
+        }
         .countsLayout(countsBody)
     }
 }

@@ -7027,6 +7027,14 @@ which opens the sheet for a typed or pasted code and opens no camera. An
 accepted code, **Cancel**, Escape, **Enter code** and closing the window stop the
 camera. bae writes no picture to disk or to a log.
 
+On a Mac the scanner is a sheet titled **Scan a code** too, with the camera's
+picture and **Cancel**. When camera access is off, the sheet says in place of
+the picture *Camera access is off. Turn it on in System Settings.*, and when no
+camera is available *No camera available.* In each of these two cases the sheet
+adds **Enter code**. On the welcome screen **Enter code** opens the sheet for a
+typed or pasted code. Over a screen that has a code field, it closes the scanner
+and puts the keyboard in that field.
+
 On the Mac, Windows and Linux, a screen reader reads the scanner's live camera
 picture as an image named *Camera*.
 

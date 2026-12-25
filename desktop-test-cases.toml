@@ -5104,4 +5104,5 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacComponentsAppTests/MacPickListTests.swift::aPersonWhoArrivesAboveLeavesThePickersRowsStill",
+    "apps/bae-macos/bae/TestModules/baeAppTests/WelcomeScreenAppTests/WelcomeCodeInteractionTests.swift::enterCodeOverARestoreGoesBackToTheCodeField",
 ]

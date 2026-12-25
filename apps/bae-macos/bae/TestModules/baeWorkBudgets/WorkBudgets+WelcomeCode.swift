@@ -9,6 +9,10 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
     case openScanner
     case cancelScanner
     case scanRestoreCode
+    /// Enter code on the welcome's scanner shows the Enter code sheet.
+    case enterCodeFromScanner
+    /// Enter code on the scanner over a restore closes it on the code field.
+    case returnToCodeField
     /// Escape on the S3 key goes back to the code.
     case leaveS3Key
 }
@@ -16,9 +20,9 @@ enum WelcomeCodeInteraction: Hashable, Sendable {
 extension WorkBudgets {
     static let openScannerTurns = TurnException(
         interaction: .welcomeCode(.openScanner),
-        turns: 3,
+        turns: 4,
         reason:
-            "the chooser lays out under the sheet, and the scanner lays out first while starting and again when it reports no camera"
+            "the chooser lays out under the sheet, and the scanner lays out first while starting and again when it reports no camera and shows Enter code; one of six repeated runs lays that out over two turns"
     )
 
     static let scanRestoreCodeTurns = TurnException(
@@ -33,8 +37,20 @@ extension WorkBudgets {
             of: .welcomeCode(.openScanner),
             [
                 (
-                    "the scanner replaces Starting camera with the unavailable message",
-                    ["MacQRScanner": [.body: 2]]
+                    "the scanner replaces Starting camera with the message that says why it has no picture, and the footer adds Enter code",
+                    [
+                        "MacQRScanner": [.body: 2],
+                        "ScannerEnterCodeButton": [.body: 2],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .welcomeCode(.enterCodeFromScanner),
+            [
+                (
+                    "the code field draws again as it takes the keyboard and shows it has it",
+                    ["CodeField": [.body: 2]]
                 )
             ]
         ),

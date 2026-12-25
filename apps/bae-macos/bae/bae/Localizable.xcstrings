@@ -869,6 +869,179 @@
         }
       }
     },
+    "Camera access is off. Turn it on in System Settings." : {
+      "comment" : "QR scanner: camera permission denied",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Достъпът до камерата е изключен. Включете го в системните настройки."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přístup ke kameře je vypnutý. Zapněte ho v nastavení systému."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adgang til kameraet er slået fra. Slå det til i Systemindstillinger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η πρόσβαση στην κάμερα είναι απενεργοποιημένη. Ενεργοποιήστε τη στις Ρυθμίσεις συστήματος."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera access is off. Turn it on in System Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El acceso a la cámara está desactivado. Actívalo en Ajustes del Sistema."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameran käyttöoikeus on pois päältä. Laita se päälle Järjestelmäasetuksissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accès à la caméra est désactivé. Activez-le dans Réglages Système."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגישה למצלמה כבויה. הפעל אותה בהגדרות המערכת."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pristup kameri je isključen. Uključite ga u postavkama sustava."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kamera hozzáférése ki van kapcsolva. Kapcsold be a Rendszerbeállításokban."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accesso alla fotocamera è disattivato. Attivalo in Impostazioni di Sistema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラへのアクセスがオフです。システム設定で有効にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "카메라 접근이 꺼져 있습니다. 시스템 설정에서 켜세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameratilgangen er av. Slå den på i Systeminnstillinger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cameratoegang staat uit. Zet dit aan in Systeeminstellingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostęp do kamery jest wyłączony. Włącz go w Ustawieniach systemowych."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O acesso à câmera está desativado. Ative-o nos Ajustes do Sistema."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O acesso à câmara está desligado. Ative-o nas Definições do Sistema."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesul la cameră este dezactivat. Activează-l în Configurări sistem."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prístup ku kamere je vypnutý. Zapni ho v Nastaveniach systému."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraåtkomsten är avstängd. Slå på den i Systeminställningar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera erişimi kapalı. Sistem Ayarları’ndan aç."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ до камери вимкнено. Увімкніть його в системних налаштуваннях."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机访问权限已关闭。请在系统设置中启用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相機取用權限已關閉。請在系統設定中啟用。"
+          }
+        }
+      }
+    },
     "Decline failed" : {
       "comment" : "People and devices: alert title when declining a request to join failed after the person left the page",
       "localizations" : {
@@ -7753,6 +7926,179 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Needs a key"
+          }
+        }
+      }
+    },
+    "No camera available." : {
+      "comment" : "QR scanner: no camera on this Mac",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا تتوفر كاميرا."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Няма налична камера."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Není k dispozici žádná kamera."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intet kamera tilgængeligt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Kamera verfügbar."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν υπάρχει διαθέσιμη κάμερα."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No camera available."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna cámara disponible."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kameraa ei ole käytettävissä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune caméra disponible."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אין מצלמה זמינה."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nema dostupne kamere."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs elérhető kamera."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna fotocamera disponibile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用できるカメラがありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 수 있는 카메라가 없습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen kamera tilgjengelig."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen camera beschikbaar."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak dostępnego aparatu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma câmera disponível."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma câmara disponível."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicio cameră disponibilă."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie je dostupná žiadna kamera."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingen kamera tillgänglig."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kullanılabilir kamera yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Немає доступної камери."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的相机。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有可用的相機。"
           }
         }
       }
@@ -42480,179 +42826,6 @@
         }
       }
     },
-    "Camera access is off. Enable it in System Settings, or paste the code below." : {
-      "comment" : "QR scanner: camera permission denied; offers the paste fallback",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "الوصول إلى الكاميرا متوقف. فعّله من إعدادات النظام، أو الصق الرمز أدناه."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Достъпът до камерата е изключен. Включете го в системните настройки или поставете кода по-долу."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přístup ke kameře je vypnutý. Zapněte ho v nastavení systému, nebo vložte kód níže."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adgang til kameraet er slået fra. Slå det til i Systemindstillinger, eller indsæt koden nedenfor."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera access is off. Enable it in System Settings, or paste the code below."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der Kamerazugriff ist aus. Aktiviere ihn in den Systemeinstellungen oder füge den Code unten ein."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Η πρόσβαση στην κάμερα είναι απενεργοποιημένη. Ενεργοποιήστε τη στις Ρυθμίσεις συστήματος ή επικολλήστε τον παρακάτω κωδικό."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El acceso a la cámara está desactivado. Actívalo en Ajustes del Sistema o pega el código abajo."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kameran käyttöoikeus on pois päältä. Laita se päälle Järjestelmäasetuksissa tai liitä alla oleva koodi."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accès à la caméra est désactivé. Activez-le dans Réglages Système, ou collez le code ci-dessous."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הגישה למצלמה כבויה. הפעל אותה בהגדרות המערכת, או הדבק את הקוד למטה."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pristup kameri je isključen. Uključite ga u postavkama sustava ili zalijepite kôd ispod."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A kamera hozzáférése ki van kapcsolva. Kapcsold be a Rendszerbeállításokban, vagy illeszd be az alábbi kódot."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’accesso alla fotocamera è disattivato. Attivalo in Impostazioni di Sistema, oppure incolla il codice qui sotto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カメラへのアクセスがオフです。システム設定で有効にするか、下にコードを貼り付けてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "카메라 접근이 꺼져 있습니다. 시스템 설정에서 켜거나 아래에 코드를 붙여넣으세요."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kameratilgangen er av. Slå den på i Systeminnstillinger, eller lim inn koden nedenfor."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cameratoegang staat uit. Zet dit aan in Systeeminstellingen, of plak de code hieronder."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dostęp do kamery jest wyłączony. Włącz go w Ustawieniach systemowych lub wklej kod poniżej."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O acesso à câmera está desativado. Ative-o nos Ajustes do Sistema ou cole o código abaixo."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O acesso à câmara está desligado. Ative-o nas Definições do Sistema ou cole o código abaixo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accesul la cameră este dezactivat. Activează-l în Configurări sistem sau lipește codul de mai jos."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prístup ku kamere je vypnutý. Zapni ho v Nastaveniach systému alebo prilep kód nižšie."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kameraåtkomsten är avstängd. Slå på den i Systeminställningar, eller klistra in koden nedan."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kamera erişimi kapalı. Sistem Ayarları’ndan aç veya kodu aşağıya yapıştır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доступ до камери вимкнено. Увімкніть його в системних налаштуваннях або вставте код нижче."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "相机访问权限已关闭。请在系统设置中启用，或在下方粘贴代码。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "相機取用權限已關閉。請在系統設定中啟用，或在下方貼上代碼。"
-          }
-        }
-      }
-    },
     "Cancel" : {
       "comment" : "Generic cancel button",
       "localizations" : {
@@ -66781,179 +66954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有藝人"
-          }
-        }
-      }
-    },
-    "No camera available. Paste the code below instead." : {
-      "comment" : "QR scanner: no camera on this machine; offers the paste fallback",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "لا توجد كاميرا متاحة. الصق الرمز أدناه بدلاً من ذلك."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Няма налична камера. Вместо това поставете кода по-долу."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Není k dispozici žádná kamera. Vložte místo toho kód níže."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Der er intet kamera til rådighed. Indsæt koden nedenfor i stedet."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No camera available. Paste the code below instead."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Kamera verfügbar. Füge stattdessen den Code unten ein."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δεν υπάρχει διαθέσιμη κάμερα. Επικολλήστε τον παρακάτω κωδικό αντ’ αυτού."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay cámara disponible. Pega el código abajo en su lugar."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kameraa ei ole käytettävissä. Liitä sen sijaan alla oleva koodi."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune caméra disponible. Collez plutôt le code ci-dessous."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "אין מצלמה זמינה. הדבק את הקוד למטה במקום זאת."
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nema dostupne kamere. Umjesto toga zalijepite kôd ispod."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nincs elérhető kamera. Illeszd be inkább az alábbi kódot."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessuna fotocamera disponibile. Incolla invece il codice qui sotto."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カメラがありません。代わりに下にコードを貼り付けてください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용 가능한 카메라가 없습니다. 대신 아래에 코드를 붙여넣으세요."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingen kamera tilgjengelig. Lim inn koden nedenfor i stedet."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen camera beschikbaar. Plak in plaats daarvan de code hieronder."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak dostępnej kamery. Zamiast tego wklej kod poniżej."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma câmera disponível. Cole o código abaixo em vez disso."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não há câmara disponível. Cole antes o código abaixo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nicio cameră disponibilă. Lipește codul de mai jos în schimb."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nie je k dispozícii kamera. Namiesto toho prilep kód nižšie."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ingen kamera tillgänglig. Klistra in koden nedan i stället."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kamera yok. Bunun yerine kodu aşağıya yapıştır."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Немає доступної камери. Натомість вставте код нижче."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有可用的相机。请改为在下方粘贴代码。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有可用的相機。請改為在下方貼上代碼。"
           }
         }
       }
@@ -146375,7 +146375,7 @@
       }
     },
     "Enter code" : {
-      "comment" : "Welcome: the button on a new Mac, and the title of the code screen, to type or paste a restore code or an invite",
+      "comment" : "Welcome: the button on a new Mac, the QR scanner's button when it has no camera picture, and the title of the code screen, to type or paste a restore code or an invite",
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {

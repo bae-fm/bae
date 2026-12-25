@@ -628,6 +628,7 @@ extension ShotScene {
                     MacWelcomeAddCodeScanning(
                         camera: { _ in .requesting },
                         onScan: { _ in },
+                        onEnterCode: {},
                         onDismiss: {}
                     )
                 )

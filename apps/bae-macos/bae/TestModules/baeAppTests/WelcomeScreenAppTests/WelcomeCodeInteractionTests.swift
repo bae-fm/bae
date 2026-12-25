@@ -361,8 +361,7 @@ extension WelcomeCodeInteractionTests {
         let camera = FakeScannerCamera(showing: .unavailable)
         try await Self.open(scannerCamera: camera.source) { welcome in
             try await welcome.withKeyFocus {
-                let message =
-                    "No camera available. Paste the code below instead."
+                let message = "No camera available."
                 try await welcome.countPress(
                     .welcomeCode(.openScanner),
                     "Scan code"
@@ -372,6 +371,7 @@ extension WelcomeCodeInteractionTests {
                 }
                 #expect(try welcome.words().contains("Scan a code"))
                 #expect(try welcome.control("Cancel")?.enabled == true)
+                #expect(try welcome.reachableWords().contains("Enter code"))
                 #expect(camera.requests == 1)
                 Self.expectNoCodeAction(welcome)
                 try welcome.press("Cancel")
@@ -386,6 +386,7 @@ extension WelcomeCodeInteractionTests {
         try await Self.open(scannerCamera: camera.source) { welcome in
             try await welcome.withKeyFocus {
                 let receive = try await Self.openScanner(camera, in: welcome)
+                #expect(try !welcome.reachableWords().contains("Enter code"))
                 try await welcome.countPress(
                     .welcomeCode(.cancelScanner),
                     "Cancel",
@@ -404,20 +405,19 @@ extension WelcomeCodeInteractionTests {
         }
     }
 
-    @Test("With camera access off, the scanner says so and offers the code")
+    @Test("With camera access off, the scanner says so and offers Enter code")
     func accessOffOffersTheCodeField() async throws {
         try await Self.offersTheCodeField(
             showing: .denied,
-            saying:
-                "Camera access is off. Enable it in System Settings, or paste the code below."
+            saying: "Camera access is off. Turn it on in System Settings."
         )
     }
 
-    @Test("With no camera, the scanner says so and offers the code")
+    @Test("With no camera, the scanner says so and offers Enter code")
     func noCameraOffersTheCodeField() async throws {
         try await Self.offersTheCodeField(
             showing: .unavailable,
-            saying: "No camera available. Paste the code below instead."
+            saying: "No camera available."
         )
     }
 
@@ -438,6 +438,7 @@ extension WelcomeCodeInteractionTests {
                 }
                 #expect(try welcome.shows("Scan a code"))
                 #expect(try welcome.control("Cancel")?.enabled == true)
+                #expect(try !welcome.reachableWords().contains("Enter code"))
                 let sheet = try #require(welcome.window.attachedSheet)
                 try HostedInput.dispatch(.tab, in: sheet)
                 try await welcome.settle()
@@ -483,8 +484,48 @@ extension WelcomeCodeInteractionTests {
         }
     }
 
+    @Test("Enter code over Restore this library types in its code field")
+    func enterCodeOverARestoreGoesBackToTheCodeField() async throws {
+        let camera = FakeScannerCamera(showing: .unavailable)
+        try await Self.open(scannerCamera: camera.source) { welcome in
+            welcome.app.restoreOver(libraryId: "library-1")
+            try await welcome.settle { try welcome.control("Scan") != nil }
+            try await welcome.withKeyFocus {
+                // The S3 key that the code lacks takes the keyboard from the
+                // code field.
+                try welcome.type(Codes.restoreCodeWithoutKey)
+                try await welcome.settle {
+                    try welcome.control("Restore")?.enabled == true
+                }
+                try welcome.press("Restore")
+                try await welcome.settle {
+                    try welcome.control("Access key ID", role: "AXTextField")
+                        != nil
+                }
+                try await welcome.fill("Access key ID", "AKIAEXAMPLE")
+                try welcome.press("Scan")
+                try await welcome.settle {
+                    try welcome.window.attachedSheet?.isKeyWindow == true
+                        && welcome.words().contains("No camera available.")
+                }
+                try await welcome.countPress(
+                    .welcomeCode(.returnToCodeField),
+                    "Enter code",
+                    closesSheet: true
+                ) {
+                    welcome.window.attachedSheet == nil
+                }
+                try welcome.type("NEW")
+                try await welcome.settle()
+                #expect(try welcome.fieldValues().contains("NEW"))
+                #expect(camera.requests == 1)
+                Self.expectNoCodeAction(welcome)
+            }
+        }
+    }
+
     /// Opens the scanner over a camera that shows `state`, reads `message`
-    /// on it, and reaches the code field from the first screen.
+    /// on it, and goes on to the code field through its Enter code.
     private static func offersTheCodeField(
         showing state: MacQRScanner.CameraState,
         saying message: String
@@ -499,10 +540,13 @@ extension WelcomeCodeInteractionTests {
                     try welcome.window.attachedSheet?.isKeyWindow == true
                         && welcome.words().contains(message)
                 }
-                try welcome.press("Cancel")
-                try await welcome.settle { welcome.window.attachedSheet == nil }
-                try await welcome.openCodeSheet()
-                #expect(welcome.codeEditor() != nil)
+                try await welcome.countPress(
+                    .welcomeCode(.enterCodeFromScanner),
+                    "Enter code"
+                ) {
+                    welcome.codeEditor() != nil
+                }
+                #expect(try welcome.control("Continue") != nil)
                 #expect(camera.requests == 1)
                 Self.expectNoCodeAction(welcome)
             }

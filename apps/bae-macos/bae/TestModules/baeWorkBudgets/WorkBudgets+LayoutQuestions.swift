@@ -239,8 +239,8 @@ extension WorkBudgets {
         // Three repeats of the case give this count each time.
         .welcomeCode(.cancelRestore): 427,
         // MacWelcomeLibraries and the sheet lay out before the unavailable
-        // message.
-        .welcomeCode(.openScanner): 239,
+        // message, and the sheet's Enter code lays out with it.
+        .welcomeCode(.openScanner): 272,
         // MacWelcomeLibraries lays out its logo and welcome actions when it
         // returns.
         .welcomeCode(.cancelScanner): 176,
@@ -250,6 +250,10 @@ extension WorkBudgets {
         .welcomeCode(.scanRestoreCode): 75,
         // Eight repeats of the case give this count each time.
         .welcomeCode(.leaveS3Key): 108,
+        // The Enter code sheet lays out in the scanner's place.
+        .welcomeCode(.enterCodeFromScanner): 100,
+        // Not yet counted.
+        .welcomeCode(.returnToCodeField): 1,
         .cloudHomeSetup(.chooseProvider): 0,
         .cloudHomeSetup(.continueToProvider): 262,
         // The list's rows come back, and MacRadioRows counts each of them

@@ -1,6 +1,7 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import FormFields
 import MacComponents
 import SettingsWindow
 import SwiftUI
@@ -19,6 +20,10 @@ public struct BootstrapCodeView: View {
     private var form: BootstrapCodeForm
     @State
     private var showScanner = false
+    /// Asks for the keyboard in the code field, which the scanner's Enter code
+    /// goes back to.
+    @State
+    private var codeFocus = FieldFocus()
     private let screen: Screen
 
     /// What the screen says for each entry it is made for.
@@ -60,8 +65,9 @@ public struct BootstrapCodeView: View {
     }
 
     private var codeForm: some View {
-        @Bindable
-        var form = form
+        // The buttons' actions hold the form alone, not this view, so a button
+        // runs its body again only when what it shows changes.
+        let form = form
         return VStack(spacing: 0) {
             Text(title)
                 .themeText(.title)
@@ -75,11 +81,7 @@ public struct BootstrapCodeView: View {
             Form {
                 codeSection
                 if let attempt = form.attempt {
-                    AttemptDetailsSection(
-                        attempt: attempt,
-                        accessKey: $form.accessKey,
-                        secretKey: $form.secretKey
-                    )
+                    AttemptDetailsSection(attempt: attempt, form: form)
                 }
             }
             .formStyle(.grouped)
@@ -120,6 +122,10 @@ public struct BootstrapCodeView: View {
                 onScan: { code in
                     form.acceptCode(code)
                     showScanner = false
+                },
+                onEnterCode: {
+                    showScanner = false
+                    codeFocus.request()
                 },
                 onDismiss: { showScanner = false }
             )
@@ -164,7 +170,7 @@ public struct BootstrapCodeView: View {
         }
         else {
             MacSection("Code") {
-                CodeField(form: form)
+                CodeField(form: form, focus: codeFocus)
                 MacButton("Scan") { showScanner = true }
                 if let decodeError = form.decodeError {
                     MacNotice(error: decodeError)
@@ -181,10 +187,10 @@ private struct AttemptDetailsSection: View {
     private var countsBody
 
     let attempt: BootstrapAttempt
-    @Binding
-    var accessKey: String
-    @Binding
-    var secretKey: String
+    /// Where the S3 key goes. The section takes the form and makes its own
+    /// bindings, so a screen that draws again leaves the section as it is.
+    @Bindable
+    var form: BootstrapCodeForm
 
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
@@ -205,7 +211,10 @@ private struct AttemptDetailsSection: View {
                 signInNote(invite.metadata)
             }
             if attempt.needsS3Key {
-                MacS3KeyFields(accessKey: $accessKey, secretKey: $secretKey)
+                MacS3KeyFields(
+                    accessKey: $form.accessKey,
+                    secretKey: $form.secretKey
+                )
             }
         }
     }
