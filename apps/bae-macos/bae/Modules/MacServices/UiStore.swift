@@ -361,16 +361,17 @@ public class UiStore: @unchecked Sendable {
 
     // MARK: - Search methods
 
-    /// Stores an answer of the title bar's search. An answer for new text
-    /// shows the card again, such as after a turn of the wheel hid it, while
-    /// the field has the keyboard: a late answer must not put the card back
-    /// over what a press outside it opened. An answer for the same text comes
-    /// when the library changes, and leaves a hidden card hidden.
+    /// Stores an answer of the title bar's search. `answersNewText` says that
+    /// the text changed since the last answer. Such an answer shows the card
+    /// again, such as after a turn of the wheel hid it, while the field has
+    /// the keyboard: a late answer must not put the card back over what a
+    /// press outside it opened. An answer for unchanged text comes when the
+    /// library changes, and leaves a hidden card hidden.
     public func takeSearchResults(
         _ results: SearchResults,
+        answersNewText: Bool,
         fieldHasKeyboard: Bool
     ) {
-        let answersNewText = results.query != searchResults?.query
         searchResults = results
         if answersNewText, fieldHasKeyboard {
             showSearchPopover = true
