@@ -471,7 +471,18 @@ extension ImportPaneLookupTests {
                 #expect(
                     run.app.line.handOnHeld(call: "import.setCandidateLabels")
                 )
+                try await run.settled("the reason to show") {
+                    run.window.attachedSheet != nil
+                }
             }
+            let alert = try #require(run.window.attachedSheet)
+            #expect(
+                try run.alertWords(in: alert)
+                    .contains(
+                        "Another change removed that row, so your text was not saved."
+                    )
+            )
+            try await Self.dismissAlert(in: run)
             #expect(run.calls("import.setCandidateLabels").count == 1)
             #expect(run.calls("import.startImport").isEmpty)
             #expect(try !Self.field("Label", shows: "Label New", in: run))

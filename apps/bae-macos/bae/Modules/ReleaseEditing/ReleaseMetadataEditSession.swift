@@ -448,6 +448,7 @@ extension ReleaseMetadataEditSession {
             listWrites: listWrites,
             pressing: { [weak self] in self?.values.pressing },
             listChanging: { [weak self] in self?.failure = nil },
+            listNotSent: { [weak self] in self?.failure = $0 },
             setPressingFact: { [weak self] fact in
                 _ = await self?.write { try await $0.setPressingFact(fact) }
             },

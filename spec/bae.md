@@ -3782,11 +3782,12 @@ selection. *Identify automatically*, *Import* and a library release's *Save* and
 does nothing. The field keeps that text, also after the person leaves it, and
 the next of these commands stores it again first. A label or barcode row that
 another write removes before core takes the row's text leaves with that text:
-bae stores nothing of it, and the command that waits for it does nothing. While
-*Import* or *Retry import* waits for the field to be stored, or for a write of
-the folder that core has not answered, another press starts no second import,
-and leaving the folder starts none, while an import already sent goes on. Since
-each edit is written as it is made,
+bae stores nothing of it, says that another change removed the row, and the
+command that waits for it does nothing. While *Import* or *Retry import* waits
+for the field to be stored, or for a write of the folder that core has not
+answered, another press starts no second import, and leaving the folder starts
+none, while an import already sent goes on. Since each edit is written as it is
+made,
 the pane has no reset and no undo: to start over, the person applies a source
 again (a catalog release, or the files' tags) or clears the metadata, and the
 file decisions stay as they are. The release editor offers the same two

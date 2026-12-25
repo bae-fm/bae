@@ -113,24 +113,24 @@ final class PressingListRows<Entry, Fields, Sent> {
     }
 
     /// Sends a list with `change` made to it through `write`, in a turn of
-    /// `writes` taken now, which `write` runs in. The list has the rows of
-    /// what `entries` reads at that turn, each as `shown` reads its row then.
-    /// `entries` reads nil when nothing reads the pressing any more, and the
-    /// list then has the last one core stored while it waited, or else the
+    /// `writer`'s list writes taken now, which `write` runs in. The list has
+    /// the rows of the `entries` of `writer`'s pressing at that turn, each as
+    /// `shown` reads its row then. When nothing reads the pressing any more,
+    /// the list has the last one core stored while it waited, or else the
     /// rows as they are now.
     ///
-    /// An edit of a row that another write removed sends nothing and answers
-    /// `notStored`, so the field keeps its text.
+    /// An edit of a row that another write removed sends nothing, tells the
+    /// person through `writer` and answers `notStored`.
     func send(
         _ change: PressingListChange<Sent>,
-        in writes: SerialCommands,
+        through writer: ReleaseFieldWriter,
         counting unansweredCount: UnansweredCount?,
-        entries: @escaping @MainActor () -> [Entry]?,
+        entries: KeyPath<BridgeRawPressingEdit, [Entry]> & Sendable,
         write: @escaping @MainActor ([Sent]) async -> CommitAnswer
     ) async -> CommitAnswer {
         let drawn = listed(rows)
         unanswered += 1
-        let list = writes.enqueue(
+        let list = writer.listWrites.enqueue(
             counting: unansweredCount,
             refusal: CommitAnswer.notStored
         ) { [self] in
@@ -142,9 +142,12 @@ final class PressingListRows<Entry, Fields, Sent> {
                 }
             }
             let current =
-                if let entries = entries() { listed(showing(entries)) }
+                if let pressing = writer.pressing() {
+                    listed(showing(pressing[keyPath: entries]))
+                }
                 else { listed(after: drawn) }
             guard let next = making(change, to: current) else {
+                writer.listNotSent(Self.rowRemoved)
                 return CommitAnswer.notStored
             }
             leaving = next.removed
@@ -176,6 +179,16 @@ final class PressingListRows<Entry, Fields, Sent> {
         } onCancel: {
             list.cancel()
         }
+    }
+
+    /// Why text typed in a row that another write removed is not stored.
+    private static var rowRemoved: DisplayError {
+        DisplayError(
+            line: String(
+                localized:
+                    "Another change removed that row, so your text was not saved."
+            )
+        )
     }
 
     /// `current` with `change` made to it; nil for an edit of a row that

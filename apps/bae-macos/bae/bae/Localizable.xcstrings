@@ -1,6 +1,179 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Another change removed that row, so your text was not saved." : {
+      "comment" : "Alert: another change removed the label or barcode row the person was typing in, so the typed text is not stored",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أزال تغيير آخر ذلك الصف، لذا لم يُحفظ النص الذي كتبته."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Друга промяна премахна този ред, затова текстът ви не беше запазен."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jiná změna tento řádek odstranila, takže váš text nebyl uložen."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En anden ændring fjernede rækken, så din tekst blev ikke gemt."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine andere Änderung hat diese Zeile entfernt, daher wurde dein Text nicht gesichert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μια άλλη αλλαγή αφαίρεσε αυτήν τη γραμμή, οπότε το κείμενό σας δεν αποθηκεύτηκε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another change removed that row, so your text was not saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro cambio eliminó esa fila, así que tu texto no se ha guardado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toinen muutos poisti sen rivin, joten tekstiäsi ei tallennettu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une autre modification a supprimé cette ligne : votre texte n’a pas été enregistré."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שינוי אחר הסיר את השורה הזו, ולכן הטקסט שלך לא נשמר."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druga promjena uklonila je taj redak, pa vaš tekst nije spremljen."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy másik módosítás eltávolította azt a sort, ezért a szöveged nem lett elmentve."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un’altra modifica ha rimosso quella riga, quindi il tuo testo non è stato salvato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別の変更でその行が削除されたため、入力したテキストは保存されませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 변경 사항이 해당 행을 삭제하여 입력한 텍스트가 저장되지 않았습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En annen endring fjernet den raden, så teksten din ble ikke lagret."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een andere wijziging heeft die rij verwijderd, dus je tekst is niet bewaard."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inna zmiana usunęła ten wiersz, więc Twój tekst nie został zapisany."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra alteração removeu essa linha, então seu texto não foi salvo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra alteração removeu essa linha, pelo que o seu texto não foi guardado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O altă modificare a eliminat rândul, așa că textul dvs. nu a fost salvat."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iná zmena tento riadok odstránila, takže váš text sa neuložil."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En annan ändring tog bort raden, så din text sparades inte."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka bir değişiklik o satırı kaldırdığı için metniniz kaydedilmedi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інша зміна вилучила цей рядок, тому ваш текст не збережено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一项更改移除了该行，因此未存储您的文本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另一項變更移除了該列，因此未儲存您輸入的文字。"
+          }
+        }
+      }
+    },
     "Another copy of bae replaced this Mac in the library." : {
       "comment" : "Reset screen, opened from the Sync page after another copy of bae took this Mac's place in the library",
       "localizations" : {

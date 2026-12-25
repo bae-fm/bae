@@ -192,6 +192,7 @@ extension MacImportWindow {
                 importStore.candidate(forKey: key)?.draft.summary?
                     .metadataDraft.pressing
             },
+            listNotSent: { uiStore.showError($0) },
             setPressingFact: { fact in
                 _ = await saveCandidateEdit(key) {
                     try await importer.setCandidatePressingFact(key, fact)

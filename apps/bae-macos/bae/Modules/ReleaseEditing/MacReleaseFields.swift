@@ -254,9 +254,9 @@ extension MacReleaseFields {
         writer.listChanging()
         return await labelFields.send(
             change,
-            in: writer.listWrites,
+            through: writer,
             counting: commandCount,
-            entries: { writer.pressing()?.labels },
+            entries: \.labels,
             write: writer.setLabels
         )
     }
@@ -341,9 +341,9 @@ extension MacReleaseFields {
         writer.listChanging()
         return await barcodeFields.send(
             change,
-            in: writer.listWrites,
+            through: writer,
             counting: commandCount,
-            entries: { writer.pressing()?.barcodes },
+            entries: \.barcodes,
             write: writer.setBarcodes
         )
     }
