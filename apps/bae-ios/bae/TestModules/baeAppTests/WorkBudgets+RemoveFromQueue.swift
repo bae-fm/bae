@@ -10,7 +10,13 @@ extension WorkBudgets {
                 [
                     "IosTrackRow": [.body: 6]
                 ]
-            )
+            ),
+            (
+                "the new count and the new rows of what's playing from arrive one after the other",
+                [
+                    "QueueLaneRows": [.body: 2]
+                ]
+            ),
         ]
     )
 }

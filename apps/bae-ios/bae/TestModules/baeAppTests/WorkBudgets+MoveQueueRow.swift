@@ -6,12 +6,18 @@ extension WorkBudgets {
         of: .moveQueueRow,
         [
             (
-                "the lifted row and the move run its sheet again",
+                "the new playing track and the new count of what's playing from run its sheet again",
                 [
-                    "IosQueueSheet": [.body: 3],
-                    "IosSheet": [.body: 3],
+                    "IosQueueSheet": [.body: 2],
+                    "IosSheet": [.body: 2],
                 ]
-            )
+            ),
+            (
+                "the pending drop and then the new count of what's playing from run its rows",
+                [
+                    "QueueLaneRows": [.body: 2]
+                ]
+            ),
         ]
     )
 }

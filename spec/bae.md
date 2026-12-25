@@ -8128,10 +8128,11 @@ read them again.
 Dragging a row in the queue sends nothing until it is dropped: the drop is the
 one reorder, however many rows the held row passed. On a Mac, Windows and
 Linux, the dropped row shows once, where the person dropped it, while bae
-stores the move. On a Mac, Windows, Linux and Android, when playback moves on
-during the drag, the drop still moves the row the person dragged. On Android
-and iOS a long press opens a row's menu and moving the held row moves it, and a
-tap on a row skips to it and closes the sheet. While the person drags, the
+stores the move. When playback moves on during the drag, the drop still moves
+the row the person dragged. On Android and iOS a long press opens a row's menu
+and moving the held row moves it, and a tap on a row skips to it and closes the
+sheet. On iOS, when a second finger adds a row to the drag, the drop moves the
+row the person lifted last. While the person drags, the
 queue indicates where the entry will land. On a Mac, Windows and Linux it gives
 no indication if the entry would stay where it is or if bae has read neither
 row beside the gap. There an entry moves only within its own part, and an entry
@@ -8159,9 +8160,11 @@ client makes in the meantime shows when the move returns, a row the person
 removes leaves at once, and a part that empties shows no rows. While a move of
 an Up next row is out, Up next there takes no dropped tracks and shows no line
 for them, since its rows may differ from the stored ones. When the dragged row
-has left the part before the drop, the queue on a Mac, Windows and Linux still
-shows it at the place where the person dropped it until the move returns.
-During the move, the iPhone keeps the lifted track in the gap where the person
+has left the part before the drop, the queue on a Mac, the iPhone, Windows and
+Linux still shows it at the place where the person dropped it until the move
+returns. On the iPhone, when playback took the lifted track, the drop moves
+nothing, and the part shows its stored rows once the move returns. During the
+move, the iPhone keeps the lifted track in the gap where the person
 dropped it, even if playback advances. The lane accepts another drag when the
 move finishes. When the move returns, the part draws its rows, which show what
 is stored: the row in its new place, or where it was when the move failed or

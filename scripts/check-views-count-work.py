@@ -49,6 +49,10 @@ MOVING_ROW = (
     "its body is a row of a list whose rows move, which the list reads one "
     "row at a time"
 )
+MOVING_ROWS = (
+    "its body is the rows of a list that move, and the counting layout around "
+    "them hides their move from the list"
+)
 ONE_FACE = (
     "its body is one equatable view, whose own count counts the same size, "
     "placement and alignment questions"
@@ -99,6 +103,7 @@ BODY_ONLY = {
     f"{IOS}IosComponents/IosInviteFields.swift:InviteChoice": ONE_COUNTED_VIEW,
     f"{IOS}IosLibrary/TrackRow.swift:TrackRow": MOVING_ROW,
     f"{IOS}IosComponents/IosTrackRow.swift:IosTrackRow": MOVING_ROW,
+    f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueueLaneRows": MOVING_ROWS,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:QueuedTrack": MOVING_ROW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:UpNextHeading": ONE_COUNTED_VIEW,
     f"{IOS}IosPlayback/IosPlaybackQueue.swift:PlayingFromHeading": ONE_COUNTED_VIEW,

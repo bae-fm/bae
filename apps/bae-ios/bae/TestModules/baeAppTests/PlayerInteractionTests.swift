@@ -321,25 +321,25 @@ final class QueueInteractionTests: HostedTestCase {
         )
     }
 
+    private static let tail = ["Third Song", "Fourth Song", "Fifth Song"]
+
     private func playerWithQueue(
-        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")]
+        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")],
+        playingFrom: [String] = QueueInteractionTests.tail
     ) async throws -> PlayerFixture {
         try await PlayerFixture.open(
             for: self,
             fullPlayer: true,
             upNext: upNext,
-            playingFrom: [
-                FakePlaybackState.entry("Third Song"),
-                FakePlaybackState.entry("Fourth Song"),
-                FakePlaybackState.entry("Fifth Song"),
-            ]
+            playingFrom: playingFrom.map(FakePlaybackState.entry)
         )
     }
 
     private func openQueue(
-        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")]
+        upNext: [BridgeQueueEntry] = [FakePlaybackState.entry("Second Song")],
+        playingFrom: [String] = QueueInteractionTests.tail
     ) async throws -> PlayerFixture {
-        let player = try await playerWithQueue(upNext: upNext)
+        let player = try await playerWithQueue(upNext: upNext, playingFrom: playingFrom)
         try await player.screen.settledTap(HostedScreen.fullPlayerQueue)
         try expandQueue(player.screen)
         return player
@@ -490,5 +490,111 @@ final class QueueInteractionTests: HostedTestCase {
         XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
         try await player.screen.untilSettled("the move to finish")
         try checkOrder()
+    }
+}
+
+// MARK: - A drop after playback took a track
+
+extension QueueInteractionTests {
+    /// A queue with no up next and a fourth track in what's playing from, so
+    /// that a slot keeps a track after playback takes one.
+    private func openLongerQueue() async throws -> PlayerFixture {
+        let player = try await openQueue(upNext: [], playingFrom: Self.tail + ["Sixth Song"])
+        try await player.screen.untilSettled("the queue to expand")
+        return player
+    }
+
+    private func playbackTakesThirdSong(_ player: PlayerFixture) async throws {
+        let playback = player.library.handle.fakePlayback
+        playback.owePlaybackValues(.fakePlaying(FakePlaybackState.track("Third Song")))
+        playback.oweUpcomingCount(3)
+        playback.oweUpcomingRows(
+            ["Fourth Song", "Fifth Song", "Sixth Song"].map(FakePlaybackState.entry)
+        )
+        try await player.screen.untilSettled("Third Song to start")
+    }
+
+    /// The titles of the rows of the longer queue's tracks, top to bottom.
+    private func shownTracks(_ screen: HostedScreen) -> [String] {
+        let shown = screen.elements
+        return (Self.tail + ["Sixth Song"])
+            .flatMap { title in
+                shown.filter(queueRow(title).matches).map { (title: title, top: $0.frame.minY) }
+            }
+            .sorted { $0.top < $1.top }
+            .map(\.title)
+    }
+
+    func testADropMovesTheLiftedTrackAfterPlaybackTakesTheTrackAboveIt() async throws {
+        let player = try await openLongerQueue()
+        let fifth = queueRow("Fifth Song")
+        let row = try XCTUnwrap(player.screen.find(fifth))
+        let view = try player.screen.rowView(of: row)
+        let lifted = try player.screen.liftRow(row)
+        try await playbackTakesThirdSong(player)
+        XCTAssertIdentical(
+            try player.screen.rowView(of: XCTUnwrap(player.screen.find(fifth))),
+            view,
+            "Fifth Song's row keeps its view"
+        )
+        let target = try XCTUnwrap(player.screen.find(queueRow("Fourth Song")))
+        let reorder = "reorderEntry"
+        player.library.line.hold(call: reorder)
+        let over = try await player.screen.performing(
+            .moveQueueRow,
+            settling: "the queue to show the drop"
+        ) {
+            try player.screen.dropRow(lifted, on: target)
+            try await player.untilCalled(reorder)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let gap = BridgeQueueGap.above(
+            entryId: FakePlaybackState.entry("Fourth Song").entryId
+        )
+        XCTAssertEqual(
+            player.library.calls(startingWith: reorder),
+            [RecordedCall(reorder, "\(FakePlaybackState.entry("Fifth Song").entryId), \(gap)")]
+        )
+        // Third Song is the playing track's row, above the lane.
+        XCTAssertEqual(
+            shownTracks(player.screen),
+            ["Third Song", "Fifth Song", "Fourth Song", "Sixth Song"]
+        )
+    }
+
+    func testADropOfTheTrackPlaybackTookSendsItAndShowsTheStoredRows() async throws {
+        let player = try await openLongerQueue()
+        let row = try XCTUnwrap(player.screen.find(queueRow("Third Song")))
+        let lifted = try player.screen.liftRow(row)
+        try await playbackTakesThirdSong(player)
+        let target = try XCTUnwrap(player.screen.find(queueRow("Fifth Song")))
+        let reorder = "reorderEntry"
+        player.library.line.hold(call: reorder)
+        let over = try await player.screen.performing(
+            .moveQueueRow,
+            settling: "the queue to show the drop"
+        ) {
+            try player.screen.dropRow(lifted, on: target)
+            try await player.untilCalled(reorder)
+        }
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
+        let gap = BridgeQueueGap.between(
+            above: FakePlaybackState.entry("Fifth Song").entryId,
+            below: FakePlaybackState.entry("Sixth Song").entryId
+        )
+        XCTAssertEqual(
+            player.library.calls(startingWith: reorder),
+            [RecordedCall(reorder, "\(FakePlaybackState.entry("Third Song").entryId), \(gap)")]
+        )
+        XCTAssertEqual(
+            shownTracks(player.screen),
+            ["Third Song", "Fourth Song", "Fifth Song", "Third Song", "Sixth Song"]
+        )
+        XCTAssertTrue(player.library.line.handOnHeld(call: reorder))
+        try await player.screen.untilSettled("the move to finish")
+        XCTAssertEqual(
+            shownTracks(player.screen),
+            ["Third Song", "Fourth Song", "Fifth Song", "Sixth Song"]
+        )
     }
 }

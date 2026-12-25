@@ -55,17 +55,9 @@ private struct IosQueueSheet: View {
     private var playbackStore
     @Environment(Queue.self)
     private var queue
-    @Environment(BugReports.self)
-    private var bugReports
 
-    /// Each lane's move on its way to core, which the lane draws until it
-    /// returns.
-    @State
-    private var moves: [BridgeQueueLane: LaneMove] = [:]
     @State
     private var commands = QueueCommands()
-    @Environment(SessionMessages.self)
-    private var messages
     @Environment(\.commandCount)
     private var commandCount
     @State
@@ -116,7 +108,6 @@ private struct IosQueueSheet: View {
         }
         .onDisappear {
             commands.end()
-            moves.removeAll()
             retryRead.cancel()
         }
         .countsLayout(countsBody)
@@ -144,8 +135,7 @@ private struct IosQueueSheet: View {
     private var upNext: some View {
         if playbackStore.upNextCount > 0 {
             Section {
-                let rows = playbackStore.manualQueue
-                laneRows(.manual, count: rows.count) { rows[$0] }
+                QueueLaneRows(lane: .manual, opener: opener, commands: commands)
             } header: {
                 UpNextHeading(commands: commands)
                     .queueListRow()
@@ -156,9 +146,8 @@ private struct IosQueueSheet: View {
     @ViewBuilder
     private var playingFrom: some View {
         if let context = playbackStore.queueContext, playbackStore.upcomingTotal > 0 {
-            let total = playbackStore.upcomingTotal
             Section {
-                laneRows(.context, count: total) { playbackStore.upcomingItem(at: $0) }
+                QueueLaneRows(lane: .context, opener: opener, commands: commands)
                 if let readFailure = playbackStore.upcomingFailure {
                     UpcomingFailureNotice(error: readFailure) {
                         retryRead.replace(counting: commandCount) {
@@ -177,37 +166,48 @@ private struct IosQueueSheet: View {
             }
         }
     }
+}
 
-    // periphery:ignore - a `.task(id:)` identity: compared, never read.
-    /// A row's hold on the tail's list, which starts again when a new list
-    /// replaces it.
-    private struct UpcomingHold: Hashable {
-        let epoch: LoadEpoch?
-        let index: Int?
-    }
+/// The rows of one lane of the queue. A row's identity is its entry's, so the
+/// row keeps its view when the rows above it leave. A pending drop presents
+/// the lifted entry in the gap that received it, and its source row leaves the
+/// space to the drop. Neither a changed count nor a different window of rows
+/// can make us lose the lifted entry.
+private struct QueueLaneRows: View {
+    @CountsBody(QueueLaneRows.self)
+    private var countsBody
 
-    /// A pending drop presents the lifted entry in the gap that received it.
-    /// Its source row leaves the space to the drop. Neither a changed count
-    /// nor a different window of rows can make us lose the lifted entry.
-    private func laneRows(
-        _ lane: BridgeQueueLane,
-        count: Int,
-        entryAt: @escaping (Int) -> BridgeQueueEntry?
-    ) -> some View {
-        let drop = moves[lane]
-        let gap = drop.map { min($0.gap, count) }
-        let slots = count + (drop == nil ? 0 : 1)
-        return ForEach(0..<slots, id: \.self) { slot in
-            let source = slot > (gap ?? count) ? slot - 1 : slot
-            let lifted = gap == slot
-            let entry = lifted ? drop?.entry : entryAt(source)
+    let lane: BridgeQueueLane
+    let opener: TrackMenuOpener
+    let commands: QueueCommands
+
+    @Environment(PlaybackStore.self)
+    private var playbackStore
+    @Environment(Queue.self)
+    private var queue
+    @Environment(SessionMessages.self)
+    private var messages
+    @Environment(BugReports.self)
+    private var bugReports
+
+    /// The lane's move on its way to core, which the lane draws until it
+    /// returns.
+    @State
+    private var drop: LaneMove?
+    @State
+    private var lift = QueueLift()
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        ForEach(slots) { slot in
             Group {
-                if let entry {
-                    if lifted || entry.entryId != drop?.entry.entryId {
+                if let entry = slot.entry {
+                    if slot.id != .left {
                         QueuedTrack(
                             entry: entry,
                             opener: opener,
-                            dragging: lifted,
+                            dragging: slot.source == nil,
                             commands: commands
                         )
                     }
@@ -217,35 +217,90 @@ private struct IosQueueSheet: View {
                 }
             }
             .queueListRow()
-            .moveDisabled(entry == nil)
+            .moveDisabled(slot.entry == nil)
+            .itemProvider(drop == nil ? slot.entry.map(lifting) : nil)
             .task(
                 id: UpcomingHold(
                     epoch: lane == .context ? playbackStore.upcomingEpoch : nil,
-                    index: lifted ? nil : source
+                    index: slot.source
                 )
             ) {
-                if lane == .context, !lifted {
+                if lane == .context, let source = slot.source {
                     await playbackStore.holdUpcoming(at: source)
                 }
             }
         }
-        .onTrackMove(
-            perform: drop == nil ? { from, to in move(in: lane, from: from, to: to) } : nil
-        )
+        .onTrackMove(perform: drop == nil ? { from, to in move(from: from, to: to) } : nil)
     }
 
-    private func move(in lane: BridgeQueueLane, from: IndexSet, to destination: Int) {
-        guard let from = from.first else { return }
-        logger.debug("A drop in the \(lane) lane moves the row at \(from) to \(destination)")
-        let entryAt: (Int) -> BridgeQueueEntry?
+    // periphery:ignore - a `.task(id:)` identity: compared, never read.
+    /// A row's hold on the tail's list, which starts again when a new list
+    /// replaces it.
+    private struct UpcomingHold: Hashable {
+        let epoch: LoadEpoch?
+        let index: Int?
+    }
+
+    /// The lane's entries as the store has them now.
+    private var entries: LaneEntries {
         switch lane {
-        case .manual: entryAt = { playbackStore.manualQueue[safe: $0] }
-        case .context: entryAt = { playbackStore.upcomingItem(at: $0) }
+        case .manual:
+            let rows = playbackStore.manualQueue
+            return LaneEntries(count: rows.count) { rows[safe: $0] }
+        case .context:
+            let window = playbackStore.upcomingWindow
+            return LaneEntries(count: playbackStore.upcomingTotal) { window?.row(at: $0) }
         }
-        guard let entry = entryAt(from) else {
-            // The sheet lifts only rows it has read, so a drop always names
-            // one.
-            let detail = "a drop in the \(lane) lane from \(from) found no row"
+    }
+
+    /// The list's slots: the lane's entries, and while a drop is pending, the
+    /// gap that received it.
+    private var slots: some RandomAccessCollection<LaneSlot> {
+        let entries = entries
+        let drop = drop
+        let gap = drop.map { min($0.gap, entries.count) }
+        return (0..<entries.count + (drop == nil ? 0 : 1)).lazy
+            .map { slot -> LaneSlot in
+                if let drop, slot == gap {
+                    return LaneSlot(
+                        id: .entry(drop.entry.entryId),
+                        entry: drop.entry,
+                        source: nil
+                    )
+                }
+                let source = slot > (gap ?? entries.count) ? slot - 1 : slot
+                let entry = entries.at(source)
+                let id: LaneRowID =
+                    if let entry {
+                        entry.entryId == drop?.entry.entryId ? .left : .entry(entry.entryId)
+                    }
+                    else {
+                        .unread(slot: slot)
+                    }
+                return LaneSlot(id: id, entry: entry, source: source)
+            }
+    }
+
+    /// What the list runs as it lifts the row of `entry`: the drop moves that
+    /// entry, wherever playback has moved the rows by then.
+    private func lifting(_ entry: BridgeQueueEntry) -> () -> NSItemProvider? {
+        { [lift] in
+            lift.entry = entry
+            return NSItemProvider()
+        }
+    }
+
+    /// Move the lifted entry to `destination`, a place among the rows as they
+    /// are now. SwiftUI's `source` can name another entry's row by now, so
+    /// only the log reads it.
+    private func move(from source: IndexSet, to destination: Int) {
+        logger.debug(
+            "A drop in the \(lane) lane from \(Array(source)) goes to \(destination)"
+        )
+        guard let entry = lift.entry else {
+            // The list lifts a row through `lifting`, so a drop always
+            // follows one.
+            let detail = "a drop in the \(lane) lane to \(destination) followed no lift"
             logger.error("Reorder sent nothing: \(detail)")
             bugReports.report(operation: "move a queued track", detail: detail)
             commands.failure = DisplayError(
@@ -253,21 +308,23 @@ private struct IosQueueSheet: View {
             )
             return
         }
+        lift.entry = nil
+        let entries = entries
         let entryId = entry.entryId
-        let above = entryAt(destination - 1)?.entryId
-        let below = entryAt(destination)?.entryId
+        let above = entries.at(destination - 1)?.entryId
+        let below = entries.at(destination)?.entryId
         // The row stays where it is, or goes back when neither row beside
         // the gap has been read.
         guard above != entryId, below != entryId,
             let gap = bridgeQueueGap(above: above, below: below)
         else { return }
         let move = LaneMove(entry: entry, gap: destination)
-        moves[lane] = move
+        drop = move
         commands.send(
             messages,
             "Reorder \(entryId)",
             finished: {
-                if moves[lane]?.id == move.id { moves[lane] = nil }
+                if drop?.id == move.id { drop = nil }
             }
         ) {
             if try await queue.reorderEntry(entryId, gap) == nil {
@@ -275,7 +332,6 @@ private struct IosQueueSheet: View {
             }
         }
     }
-
 }
 
 /// The heading of Up next, with Clear. It takes the sheet's stable command
@@ -473,6 +529,39 @@ private struct NowPlayingQueueRow: View {
         }
         .countsLayout(countsBody)
     }
+}
+
+/// A lane's entries: how many it has, and the one at each place bae has read.
+private struct LaneEntries {
+    let count: Int
+    let at: (Int) -> BridgeQueueEntry?
+}
+
+/// One slot of a lane's list.
+private struct LaneSlot: Identifiable {
+    let id: LaneRowID
+    /// The entry of the slot; nil while bae has not read it.
+    let entry: BridgeQueueEntry?
+    /// The entry's place in the lane; nil in the gap of a pending drop, which
+    /// shows the lifted entry.
+    let source: Int?
+}
+
+/// What tells a lane's row apart from its other rows.
+private enum LaneRowID: Hashable {
+    /// An entry's row, in the gap too while its drop is pending.
+    case entry(String)
+    /// A slot whose entry bae has not read.
+    case unread(slot: Int)
+    /// The row the lifted entry left, which draws nothing while its drop is
+    /// pending.
+    case left
+}
+
+/// The entry of the row the list lifted last, which the drop moves. No view
+/// reads it, so a lift runs no body.
+private final class QueueLift {
+    var entry: BridgeQueueEntry?
 }
 
 /// The queued entry and its destination while core handles a drop.

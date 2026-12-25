@@ -249,6 +249,13 @@ extension PlaybackStore {
         upcoming?.list.row(at: index)
     }
 
+    /// The rows the upcoming list has read, with their place in the tail; `nil`
+    /// until its view delivers.
+    @MainActor
+    public var upcomingWindow: ListViewDelivery<BridgeQueueEntry>? {
+        upcoming?.list.delivered
+    }
+
     /// Names the open upcoming list, which changes when a new one replaces it
     /// and so restarts the rows' holds; `nil` while none is open.
     @MainActor
