@@ -151,8 +151,9 @@ public final class ImportSelection {
         single: nil,
         offers: []
     )
-    /// The running bulk action, while one runs.
+    /// The running bulk action, from its press until it ends.
     public private(set) var running: RunningSelectionAction?
+    /// The last action's task, which `cancel` cancels.
     @ObservationIgnored
     private var task: Task<Void, Never>?
     @ObservationIgnored
@@ -189,7 +190,7 @@ public final class ImportSelection {
         self.onError = onError
     }
 
-    public var isRunning: Bool { task != nil || running != nil }
+    public var isRunning: Bool { running != nil }
 
     /// Read what the selected rows hold through `query`, on a list the
     /// selection starts empty on.
@@ -368,13 +369,19 @@ public final class ImportSelection {
         guard !isRunning else { return nil }
         // The person may select other rows while `around` waits.
         let chosen = keys
+        let progress = operations.progressStream()
+        running = RunningSelectionAction(
+            action: action,
+            progress: progress.only
+        )
         task = UnansweredCommand.task(counting: unanswered) { [self] in
-            defer { task = nil }
+            defer { running = nil }
             await around(chosen) {
                 guard !Task.isCancelled else { return [] }
                 return await self.perform(
                     action,
                     on: chosen,
+                    progress: progress,
                     uiStore: uiStore
                 )
             }
@@ -386,19 +393,13 @@ public final class ImportSelection {
 
     /// Ask core for `action` over the rows of `chosen`, and answer with the
     /// keys of the rows it failed on: every one when the call itself fails,
-    /// and none when it is cancelled.
-    @discardableResult
-    func perform(
+    /// and none when it is cancelled. Core's progress goes to `progress`.
+    private func perform(
         _ action: BridgeCandidateAction,
         on chosen: Set<Data>,
+        progress: LatestStream<BridgeSelectionActionProgress>,
         uiStore: UiStore
     ) async -> Set<Data> {
-        let progress = operations.progressStream()
-        running = RunningSelectionAction(
-            action: action,
-            progress: progress.only
-        )
-        defer { running = nil }
         let failures: [BridgeSelectionActionFailure]
         do {
             failures = try await operations.run(

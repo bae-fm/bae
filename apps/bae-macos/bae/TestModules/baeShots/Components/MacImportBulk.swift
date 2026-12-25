@@ -96,12 +96,8 @@ extension ShotScene {
                 run: { _, _, _, _ in try await Task.neverAnswers() }
             )
         )
-        Task {
-            await selection.perform(
-                .identify,
-                on: selection.keys,
-                uiStore: UiStore()
-            )
+        selection.start(.identify, uiStore: UiStore()) { _, run in
+            _ = await run()
         }
         return selection
     }

@@ -29,7 +29,10 @@ struct ImportSelectionTests {
             try await selection.sourceFolders()
         }
         let uiStore = UiStore()
-        await selection.perform(.skip, on: selection.keys, uiStore: uiStore)
+        await selection.start(.skip, uiStore: uiStore) { _, run in
+            _ = await run()
+        }?
+        .value
         #expect(uiStore.lastError != nil)
     }
 
@@ -162,7 +165,10 @@ struct ImportSelectionTests {
         )
         selection.select([album, other])
         let uiStore = UiStore()
-        await selection.perform(.import, on: selection.keys, uiStore: uiStore)
+        await selection.start(.import, uiStore: uiStore) { _, run in
+            _ = await run()
+        }?
+        .value
 
         #expect(requested.all == [.import])
         #expect(sent.all.map(Set.init) == [[album, other]])

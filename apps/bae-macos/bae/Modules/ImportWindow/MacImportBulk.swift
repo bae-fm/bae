@@ -52,20 +52,15 @@ struct MacImportBulk: View {
                 onSelectDestination: onSelectDestination,
                 onPerform: onPerform
             )
-            if selection.isRunning {
+            if let running = selection.running {
                 HStack(alignment: .bottom, spacing: ThemeSpace.group) {
-                    if let running = selection.running {
-                        SelectionActionProgressLine(
-                            action: running.action,
-                            progress: running.progress
-                        )
-                        // The label and its bar read together, then Cancel,
-                        // though Cancel sits level with the label.
-                        .accessibilityElement(children: .contain)
-                    }
-                    else {
-                        Spacer(minLength: 0)
-                    }
+                    SelectionActionProgressLine(
+                        action: running.action,
+                        progress: running.progress
+                    )
+                    // The label and its bar read together, then Cancel,
+                    // though Cancel sits level with the label.
+                    .accessibilityElement(children: .contain)
                     MacButton("Cancel") { selection.cancel() }
                 }
             }

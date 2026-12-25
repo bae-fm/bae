@@ -225,7 +225,14 @@ extension WorkBudgets {
             (
                 "The list's split gives its pane the selection's pane, then the refused folder's.",
                 ["SplitPart": [.body: 2]]
-            )
+            ),
+            (
+                "The selection's pane takes the Import's progress and Cancel away as it ends, then runs again as the selection's read answers.",
+                [
+                    "MacImportBulk": [.body: 2],
+                    "MacImportSeveral": [.body: 2],
+                ]
+            ),
         ]
     )
 
