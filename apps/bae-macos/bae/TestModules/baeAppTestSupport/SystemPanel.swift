@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import MacComponents
+import Testing
 
 @testable import ShotsHarness
 
@@ -31,8 +32,17 @@ enum SystemPanel {
     /// A panel that stays open until the test answers it.
     struct OpenPanel {
         let panel: NSSavePanel
-        fileprivate let answered:
-            CheckedContinuation<NSApplication.ModalResponse, Never>
+        fileprivate let answered: CheckedContinuation<Answer, Never>
+    }
+
+    /// How the person answers a panel.
+    enum Answer {
+        case cancel
+        /// They accept a save panel as it stands: its folder and name.
+        case save
+        /// They choose this in an open panel, which has no URL of its own
+        /// for it when it never shows.
+        case choose(URL)
     }
 
     /// The panels the window asked to show.
@@ -40,10 +50,7 @@ enum SystemPanel {
     final class Asked: FilePanelPresenter {
         private(set) var shown: Shown?
         /// How the panels answer: cancelled, unless a test goes on past one.
-        var answer: NSApplication.ModalResponse = .cancel
-        /// The folder the person chooses in a folder panel they answer with
-        /// `.OK`: a panel that never shows has no URL of its own for one.
-        var chosenFolder: URL?
+        var answer: Answer = .cancel
         /// Whether a panel that begins stays open until `answerOpen`, for a
         /// test that acts in it.
         var staysOpen = false
@@ -81,17 +88,32 @@ enum SystemPanel {
             guard staysOpen else {
                 return chosen(in: panel, answered: answer)
             }
-            let response = await withCheckedContinuation {
+            let later = await withCheckedContinuation {
                 open = OpenPanel(panel: panel, answered: $0)
             }
-            return chosen(in: panel, answered: response)
+            return chosen(in: panel, answered: later)
         }
 
         private func chosen(
             in panel: NSSavePanel,
-            answered response: NSApplication.ModalResponse
+            answered answer: Answer
         ) -> URL? {
-            response == .OK ? chosenFolder ?? panel.url : nil
+            switch answer {
+            case .cancel:
+                return nil
+            case .save:
+                guard !(panel is NSOpenPanel), let url = panel.url else {
+                    Issue.record("only a save panel can be saved as it stands")
+                    return nil
+                }
+                return url
+            case .choose(let url):
+                guard panel is NSOpenPanel else {
+                    Issue.record("only an open panel takes a chosen URL")
+                    return nil
+                }
+                return url
+            }
         }
 
         /// Answers the panel that stays open with `answer`.

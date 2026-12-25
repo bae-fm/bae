@@ -175,7 +175,7 @@ extension AlbumPageTrackMenuTests {
                     $0 = Self.refusal
                 }
                 run.app.line.hold(call: "saveTrack")
-                run.panels.answer = .OK
+                run.panels.answer = .save
                 let row = try run.textFrame(PageAlbum.track)
                 let over = try await run.overBudget(
                     .leaving(.closeAlbumPageWhileSavingTrack)
@@ -230,7 +230,7 @@ extension AlbumPageTrackMenuTests {
                 run.app.handle.fakeTransfers.saveTrackError.change {
                     $0 = Self.refusal
                 }
-                run.panels.answer = .OK
+                run.panels.answer = .save
                 let row = try run.textFrame(PageAlbum.track)
                 let over = try await run.overBudget(.refuseTrackSave) {
                     try run.rightClick(at: row.center)

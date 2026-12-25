@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import MacComponents
 @testable import MacServices
 @testable import StorageManager
 @testable import baeAppHost
@@ -395,8 +396,7 @@ extension StorageManagerActionTests {
                 )
 
                 let folder = try Self.folder(run)
-                run.panels.chosenFolder = folder
-                run.panels.answer = .OK
+                run.panels.answer = .choose(folder)
                 try await Self.openMenu(ofRow: 2, run, table)
                 let overMoving = try await run.overBudget(
                     .storageManager(.moveToThisMac),
@@ -443,8 +443,7 @@ extension StorageManagerActionTests {
             try await run.withKeyFocus {
                 Self.keepExportFolder(run)
                 let folder = try Self.folder(run)
-                run.panels.chosenFolder = folder
-                run.panels.answer = .OK
+                run.panels.answer = .choose(folder)
                 try await Self.select(rows: [0, 1], run, table)
                 try await Self.openMenu(ofRow: 1, run, table)
                 try await run.chooseInMenu("Export…")
@@ -591,7 +590,7 @@ extension StorageManagerActionTests {
 
     /// Puts the app's last export folder back once the window has closed.
     private static func keepExportFolder(_ run: HarnessWindow) {
-        let key = "lastOutputFolder"
+        let key = OutputTarget.lastOutputFolderKey
         let kept = UserDefaults.standard.string(forKey: key)
         run.afterwards { UserDefaults.standard.set(kept, forKey: key) }
     }
