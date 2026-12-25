@@ -17,6 +17,8 @@ extension WorkBudgets {
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,
         .notice(.pickChoice): 0,
+        .notice(.pressButton): 0,
+        .notice(.pressOffButton): 0,
         // The alert's panel of causes answers as the alert opens.
         .notice(.openDetails): 8,
         .notice(.copyAlertDetails): 0,

@@ -122,6 +122,13 @@ struct HostedComponent {
         .nodes
     }
 
+    /// The words of the window's texts, with the no-break spaces that keep a
+    /// line's last words together read as plain ones.
+    func words() throws -> [String] {
+        try elements().compactMap(\.textWords)
+            .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+    }
+
     /// The one element named `name`, or saying it.
     func element(_ name: String) throws -> AccessibilityTree.Node {
         let all = try elements()

@@ -97,7 +97,7 @@ struct SidePauseAccessibilityTests {
             try await card.interact(.sidePause(.clickCard)) {
                 try HostedInput.click(at: onCard, in: card.window)
             }
-            let words = try card.elements().compactMap(\.textWords)
+            let words = try card.words()
             #expect(!words.contains(hint), "\(words)")
 
             try await card.interact(.sidePause(.clearKeepPausing)) {

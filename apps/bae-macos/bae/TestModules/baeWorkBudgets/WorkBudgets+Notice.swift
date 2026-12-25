@@ -5,6 +5,10 @@ import WorkBudgetTable
 enum NoticeInteraction: Hashable, Sendable {
     /// A notice's button with several targets opens its menu.
     case openChoices
+    /// A notice's button with one target, such as View in library, runs it.
+    case pressButton
+    /// A click on a notice's button that is off runs nothing.
+    case pressOffButton
     /// A line of the button's menu runs its target.
     case pickChoice
     /// Details opens the alert of the causes.

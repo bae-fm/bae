@@ -87,8 +87,7 @@ struct MacNoticeTests {
                 )
             }
             let sheet = try #require(window.attachedSheet)
-            let words = try notice.elements().compactMap(\.textWords)
-                .map { $0.replacingOccurrences(of: "\u{00a0}", with: " ") }
+            let words = try notice.words()
             for shown in [
                 "Key not checked", "Your key is saved.",
                 "Could not reach the cloud.",

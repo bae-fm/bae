@@ -13,6 +13,7 @@ bae_swift_test_library(
         "CoverPickerTests.swift",
         "FindOnlinePaneTests.swift",
         "FindOnlineSearchingTests.swift",
+        "ImportConfirmationBannersTests.swift",
         "ImportMappingTracksLayoutTests.swift",
         "ImportMappingTracksLayoutTests+SheetAssignments.swift",
         "ImportTableResizeTests.swift",
@@ -47,5 +48,6 @@ bae_swift_test_library(
         "//apps/bae-macos/bae/TestModules/baeAppTestSupport",
         "//apps/bae-macos/bae/TestModules/baeGalleryTestSupport",
         "//apps/bae-macos/bae/TestModules/baeTestSupport",
+        "//apps/bae-macos/bae/TestModules/baeWorkBudgets",
     ],
 )
