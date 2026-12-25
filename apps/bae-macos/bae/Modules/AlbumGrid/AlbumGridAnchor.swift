@@ -1,5 +1,8 @@
 import BaeKit
 import CoreGraphics
+import os.log
+
+private let albumGridAnchorLogger = Logger.bae("AlbumGridAnchor")
 
 /// A grid slot the scroll can keep on top.
 enum AlbumGridSlot: Hashable {
@@ -119,27 +122,34 @@ struct AlbumGridScrollState: Equatable {
         placed: BridgeAlbumPlace??
     ) {
         guard let short = stoppedShortOf else { return }
-        let place: AlbumGridAnchor? =
-            switch (short.shows, placed) {
-            case (.album(let albumId, _, _), .some(let answer)):
-                answer.map {
-                    AlbumGridAnchor(
-                        shows: .album(
-                            albumId: albumId,
-                            position: Int($0.position),
-                            sectionId: $0.sectionId
-                        ),
-                        delta: short.delta
-                    )
-                }
-            case (.album, nil), (.placeholder, _), (.detail, _):
-                short
+        let place: AlbumGridAnchor
+        switch (short.shows, placed) {
+        case (.album(let albumId, _, _), .some(let answer)):
+            guard let answer else {
+                albumGridAnchorLogger.info(
+                    "Core places no card for the album the columns stopped short of, \(albumId); the grid does not go back to it"
+                )
+                stoppedShortOf = nil
+                return
             }
-        if let place, names.place(of: place.slot) != nil {
-            keep(place)
+            place = AlbumGridAnchor(
+                shows: .album(
+                    albumId: albumId,
+                    position: Int(answer.position),
+                    sectionId: answer.sectionId
+                ),
+                delta: short.delta
+            )
+        case (.album, nil), (.placeholder, _), (.detail, _):
+            place = short
         }
-        else {
+        guard names.place(of: place.slot) != nil else {
+            albumGridAnchorLogger.warning(
+                "The rows hold no place for what the columns stopped short of, \(String(describing: place.shows)); the grid does not go back to it"
+            )
             stoppedShortOf = nil
+            return
         }
+        keep(place)
     }
 }
