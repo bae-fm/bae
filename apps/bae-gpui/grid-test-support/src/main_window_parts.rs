@@ -8,7 +8,7 @@ use bae_gpui_album_grid::{
     AlbumGridHeading, GpuiAlbumGrid, GpuiHeadingBesidePane, GpuiLibraryHeading,
     GpuiLibraryViewTitle,
 };
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, AnchorBounds};
 use bae_gpui_components::SidePaneMotion;
@@ -150,6 +150,7 @@ impl<I: ImageCore> MainWindowParts<I> {
         &self,
         state: Rc<MainWindowLayoutState>,
         theme: GpuiTheme,
+        direction: TextDirection,
     ) -> GpuiMainWindowLayout {
         let section = if self.other_section_shown {
             MainWindowSection { view: self.other_section.clone().into(), moves_itself: false }
@@ -163,6 +164,7 @@ impl<I: ImageCore> MainWindowParts<I> {
             section,
             side_pane: self.side_pane.clone().into_any_element(),
             playback_bar: self.playback_bar.clone().into_any_element(),
+            direction,
             theme,
         }
     }

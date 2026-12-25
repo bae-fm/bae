@@ -58,6 +58,22 @@ pub(super) async fn open_beside(
     others: Vec<FakeLibrary>,
     script: impl FnOnce(&mut FakeLibrary),
 ) -> FakeApp {
+    open_library("en-US", others, script).await
+}
+
+/// [`open`] on a computer whose language is `language`.
+pub(super) async fn open_in(
+    language: &'static str,
+    script: impl FnOnce(&mut FakeLibrary),
+) -> FakeApp {
+    open_library(language, Vec::new(), script).await
+}
+
+async fn open_library(
+    language: &'static str,
+    others: Vec<FakeLibrary>,
+    script: impl FnOnce(&mut FakeLibrary),
+) -> FakeApp {
     let mut host = FakeBridgeHost::empty_device();
     let mut library = FakeLibrary::new("library-1");
     let (rows, sections) = Albums::flat(ALBUMS).listed();
@@ -80,7 +96,7 @@ pub(super) async fn open_beside(
     script(&mut library);
     host.libraries = vec![Arc::new(library)];
     host.libraries.extend(others.into_iter().map(Arc::new));
-    let mut app = FakeApp::open(host).await;
+    let mut app = FakeApp::open_in(host, language).await;
     app.window.resize(WINDOW_SIZE);
     app.window.visual.update(|window, _| window.activate_window());
     app.settle().unwrap();

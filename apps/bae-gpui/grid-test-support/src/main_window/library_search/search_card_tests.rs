@@ -4,18 +4,20 @@
 use std::num::NonZeroU32;
 
 use bae_gpui_app_host::FakeApp;
-use bae_gpui_bae_kit::{BridgeError, BridgeStars, BridgeTrackList, BridgeTrackRating};
+use bae_gpui_bae_kit::{
+    theme::ThemeSpace, BridgeError, BridgeStars, BridgeTrackList, BridgeTrackRating,
+};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_work_budgets::{
     add_search_picks_to_queue, answer_dismissed_search, click_back_into_search, close_search_alert,
     dismiss_search, dismiss_search_from_field, extend_search_picks, focus_search_by_click,
     open_search_album, open_search_track_menu, pick_search_track, search_typed, WorkBudget,
 };
-use gpui::{point, px, Modifiers, MouseButton, Pixels, Point, TestAppContext};
+use gpui::{point, px, Bounds, Modifiers, MouseButton, Pixels, Point, TestAppContext};
 
 use super::{
-    album, answer_album_page, draws, field_text, focus_field, open, pause_typing, search, searches,
-    shows_open_album, track, type_and_answer, Found,
+    album, answer_album_page, draws, field_text, focus_field, open, open_in, pause_typing, search,
+    searches, shows_open_album, track, type_and_answer, Found,
 };
 use crate::main_window::app_stage::{at, click, paints, redraw, FIRST_ALBUM};
 
@@ -320,4 +322,34 @@ async fn a_screen_reader_reads_the_card_after_the_window(_cx: &mut TestAppContex
     let heading = named("Heading", "Tracks");
     assert!(tab < heading && heading < track, "{tab} {heading} {track}");
     app.finish();
+}
+
+/// Searches for an album on a computer whose language is `language`, and reads where the card's
+/// row and the person's menu button, after the search field, are painted.
+async fn card_and_menu(language: &'static str) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let mut app = open_in(language, |_| {}).await;
+    let painted = app.window.painted_elements();
+    let field = painted.iter().find(|(role, ..)| *role == Role::Field).expect("a search field");
+    let field = field.2.center();
+    app.counted(focus_search_by_click(), |app| click(&mut app.window, field));
+    app.counted(search_typed(QUERY.len()), |app| {
+        type_and_answer(app, QUERY, QUERY, 1, album_found().results())
+    });
+    let mut bounds = |id| app.window.visual.debug_bounds(id).expect("the window draws it");
+    let painted = (bounds(ROW), bounds("avatar-button"));
+    app.finish();
+    painted
+}
+
+#[gpui::test]
+async fn the_search_card_opens_under_its_field_in_english(_cx: &mut TestAppContext) {
+    let (row, menu) = card_and_menu("en-US").await;
+    // The card ends where the field does, a gap before the menu button.
+    assert_eq!(row.right() + ThemeSpace::RELATED, menu.left() - ThemeSpace::GROUP);
+}
+
+#[gpui::test]
+async fn the_search_card_opens_under_its_field_in_hebrew(_cx: &mut TestAppContext) {
+    let (row, menu) = card_and_menu("he").await;
+    assert_eq!(row.left() - ThemeSpace::RELATED, menu.right() + ThemeSpace::GROUP);
 }

@@ -199,7 +199,8 @@ screens with the same layout, colours and controls, with these differences:
   angle because GPUI draws the full-colour picture without rotation.
   The glow stays in place. The logo rests with reduced motion or a fixed clock.
 - The app keeps the section tabs centred and narrows the search field to fit
-  the caption buttons when it draws them at the top right.
+  the caption buttons when it draws them at the top right, which is the top left
+  in Arabic and Hebrew.
 - Shortcuts use Ctrl where the macOS app's use ⌘. The Windows and Linux
   app keeps the Mac's reading order for settings groups and its keyboard
   access to disclosure headers and Copy buttons (§9.5, §9.6).
@@ -1271,19 +1272,21 @@ content area keeps its right edge at the window's right edge.
 
 On Windows and Linux the main window lays the title bar across the top, the
 section and the side pane side by side under it, and the playback bar under
-both, and screen readers read them in that order. The pane is 420 points wide
-and moves on a spring of 0.24 s with a bounce of 0.12. The album grid works out
-its new places once for a toggle, and its cards, its open album and the
-library's heading move from the time the pane does, on the pane's spring, the
-heading's left edge in line with the cards of the first column on every frame. A
-card on its way out of view shows until it arrives. Any other section takes the
-width the pane leaves it on each frame, so Import's divider keeps its distance
-to its list. A second toggle turns the pane and the cards from where they
-stand, with the speed they have. A pane that opens from closed shows its plain
-surface in the first frame and its content after it. A closed pane leaves the
-window, and takes no pointer while it moves out. A change of section fades the
-section that leaves over 200 ms, and that section takes no pointer. With reduced
-motion the pane, the cards and the section stand at their places at once.
+both, and screen readers read them in that order. The pane is at the right,
+and in Arabic and Hebrew at the left, where it slides in from the window's
+left edge. The pane is 420 points wide and moves on a spring of 0.24 s with a
+bounce of 0.12. The album grid works out its new places once for a toggle, and
+its cards, its open album and the library's heading move from the time the
+pane does, on the pane's spring, the heading's left edge in line with the
+cards of the first column on every frame. A card on its way out of view shows
+until it arrives. Any other section takes the width the pane leaves it on each
+frame, so Import's divider keeps its distance to its list. A second toggle
+turns the pane and the cards from where they stand, with the speed they have.
+A pane that opens from closed shows its plain surface in the first frame and
+its content after it. A closed pane leaves the window, and takes no pointer
+while it moves out. A change of section fades the section that leaves over 200
+ms, and that section takes no pointer. With reduced motion the pane, the cards
+and the section stand at their places at once.
 
 The album grid keeps an open album's detail associated with the entry the person
 opened. When the grid groups by artist, the association uses that artist's

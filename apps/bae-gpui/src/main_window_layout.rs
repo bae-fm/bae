@@ -1,5 +1,6 @@
 //! The main window's parts as the window lays them out: the title bar across the top, the
-//! section and the side pane side by side under it, and the playback bar along the bottom.
+//! section and the side pane side by side under it, the pane at the trailing side, and the
+//! playback bar along the bottom.
 
 use std::{
     cell::{Cell, RefCell},
@@ -7,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bae_gpui_bae_kit::theme::GpuiTheme;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiTheme};
 use bae_gpui_components::{SidePaneMotion, WindowFrame, SIDE_PANE_WIDTH};
 use gpui::{
     div, ease_in_out, fill, point, px, size, AnyElement, AnyView, App, AvailableSpace, Bounds,
@@ -98,6 +99,7 @@ pub struct GpuiMainWindowLayout {
     pub section: MainWindowSection,
     pub side_pane: AnyElement,
     pub playback_bar: AnyElement,
+    pub direction: TextDirection,
     pub theme: GpuiTheme,
 }
 
@@ -158,18 +160,21 @@ impl Element for GpuiMainWindowLayout {
         let bar_height = parts.playback_bar.layout_as_root(across, window, cx).height;
         let height = (bounds.size.height - title_height - bar_height).max(px(0.));
         let top = bounds.origin.y + title_height;
-        let origin = point(bounds.origin.x, top);
+        let direction = parts.direction;
         // A screen reader reads the parts in the order they are prepainted.
         parts.title_bar.prepaint_at(bounds.origin, window, cx);
 
         let taken = pane.taken(now);
         let ends = pane.width_at_rest();
-        let section_size = |section: &MainWindowSection| {
-            size(width - if section.moves_itself { ends } else { taken }, height)
+        // The section is at the leading side, and leaves the pane the trailing side.
+        let section_bounds = |section: &MainWindowSection| {
+            let pane_width = if section.moves_itself { ends } else { taken };
+            let left = direction.left_from_trailing(bounds, pane_width, width - pane_width);
+            Bounds::new(point(left, top), size(width - pane_width, height))
         };
         let place =
             |section: &MainWindowSection, opacity: f32, window: &mut Window, cx: &mut App| {
-                let size = section_size(section);
+                let Bounds { origin, size } = section_bounds(section);
                 let mut element = div()
                     .w(size.width)
                     .h(size.height)
@@ -184,18 +189,17 @@ impl Element for GpuiMainWindowLayout {
             let element = place(&section, opacity, window, cx);
             // The section that left takes no pointer: the one that stays is prepainted
             // over what blocks it.
-            window.insert_hitbox(
-                Bounds::new(origin, section_size(&section)),
-                HitboxBehavior::BlockMouse,
-            );
+            window.insert_hitbox(section_bounds(&section), HitboxBehavior::BlockMouse);
             element
         });
         let section = place(&parts.section, 1., window, cx);
 
         let shows_pane = pane.is_open() || pane.is_moving(now);
         let pane_part = shows_pane.then(|| {
-            let area =
-                Bounds::new(point(bounds.right() - taken, top), size(SIDE_PANE_WIDTH, height));
+            // The pane comes in from beyond the window's trailing edge.
+            let left =
+                direction.left_from_trailing(bounds, taken - SIDE_PANE_WIDTH, SIDE_PANE_WIDTH);
+            let area = Bounds::new(point(left, top), size(SIDE_PANE_WIDTH, height));
             // Nothing under the pane takes the pointer.
             if pane.is_open() {
                 window.insert_hitbox(area, HitboxBehavior::BlockMouse);

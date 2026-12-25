@@ -6,6 +6,7 @@ use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeIcon, ThemeRadius, ThemeSize, ThemeSpace},
 };
 use bae_gpui_bae_kit_services::ActivityProblems;
@@ -81,7 +82,11 @@ impl GpuiActivityButton {
             None => (px(0.), px(0.)),
         };
         let room = size(width, ThemeSize::HIT_TARGET);
-        div().flex_none().mr(gap).child(leaf(button.clone(), room)).into_any_element()
+        let direction = TextDirection::translated(button.read(cx).parts.look.strings.read(cx));
+        direction
+            .margin(div().flex_none(), px(0.), gap)
+            .child(leaf(button.clone(), room))
+            .into_any_element()
     }
 
     pub fn new(

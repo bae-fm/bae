@@ -31,6 +31,8 @@ use gpui::{
 
 #[cfg(test)]
 use crate::main_window_parts::MainWindowParts;
+#[cfg(test)]
+use bae_gpui_bae_kit::text_direction::TextDirection;
 
 /// The view the tests draw the grid in.
 pub const WIDTH: f32 = 800.;
@@ -45,6 +47,8 @@ pub struct GridHost<I: ImageCore> {
     _error_alert: Entity<ErrorAlert>,
     #[cfg(test)]
     pub(crate) theme: Entity<GpuiWindowTheme>,
+    #[cfg(test)]
+    pub(crate) strings: Entity<Strings>,
     #[cfg(test)]
     layout: Rc<MainWindowLayoutState>,
     /// The other parts of the main window, around the grid once a test of this crate stands it
@@ -61,7 +65,9 @@ impl<I: ImageCore> Render for GridHost<I> {
         let shown = match &self.parts {
             None => shown,
             Some(parts) => {
-                parts.layout(self.layout.clone(), self.theme.read(cx).theme()).into_any_element()
+                let direction = TextDirection::translated(self.strings.read(cx));
+                let theme = self.theme.read(cx).theme();
+                parts.layout(self.layout.clone(), theme, direction).into_any_element()
             }
         };
         let content = div().size_full().relative().child(shown).child(self.stack.clone());
@@ -160,7 +166,7 @@ where
                 alert,
                 stack: stack.clone(),
                 theme: theme.clone(),
-                strings,
+                strings: strings.clone(),
             };
             let host = host(parts);
             let stores =
@@ -174,6 +180,8 @@ where
                 _error_alert: error_alert,
                 #[cfg(test)]
                 theme,
+                #[cfg(test)]
+                strings,
                 #[cfg(test)]
                 layout,
                 #[cfg(test)]

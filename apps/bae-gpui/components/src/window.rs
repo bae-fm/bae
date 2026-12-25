@@ -3,6 +3,7 @@ use std::{cell::Cell, rc::Rc};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeIcon, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -110,7 +111,9 @@ impl GpuiWindow {
         let buttons = self.buttons(frame, inactive, theme, strings, cx);
         let client = buttons.is_some();
         let WindowToolbar { tabs, search, controls, controls_room, search_place } = toolbar;
+        let direction = TextDirection::translated(strings);
         let trailing = TitleTrailing {
+            direction,
             drag: drag_region(client).size_full().into_any_element(),
             search: Some(search),
             controls,
@@ -131,9 +134,9 @@ impl GpuiWindow {
             .child(side().child(drag_region(client)))
             .child(div().flex_none().flex().items_center().child(tabs))
             .child(
-                side().child(trailing).children(
-                    buttons.map(|buttons| buttons.items_center().ml(ThemeSpace::SECTION)),
-                ),
+                side()
+                    .child(trailing)
+                    .children(buttons.map(|buttons| after_the_bar(buttons, direction))),
             )
             .child(
                 div()
@@ -168,11 +171,14 @@ impl GpuiWindow {
         cx: &App,
     ) -> Div {
         let body = Self::body(theme);
+        let direction = TextDirection::translated(strings);
         let WindowFrame::Client { .. } = frame else {
             return match bar {
                 TitleBar::Empty => body,
                 TitleBar::Titled(toolbar) => body.child(
-                    title_row(TitleBar::Titled(toolbar), None).h(TITLED_BAR).px(ThemeSpace::EDGE),
+                    title_row(TitleBar::Titled(toolbar), None, direction)
+                        .h(TITLED_BAR)
+                        .px(ThemeSpace::EDGE),
                 ),
             }
             .child(content);
@@ -180,9 +186,8 @@ impl GpuiWindow {
 
         let buttons = self.buttons(frame, false, theme, strings, cx);
         let titled = matches!(bar, TitleBar::Titled(_));
-        let caption = title_row(bar, buttons)
-            .pr(ThemeSpace::EDGE)
-            .when(titled, |caption| caption.pl(ThemeSpace::EDGE));
+        let leading = if titled { ThemeSpace::EDGE } else { px(0.) };
+        let caption = direction.pad(title_row(bar, buttons, direction), leading, ThemeSpace::EDGE);
         let caption = if titled { caption.h(TITLED_BAR) } else { caption.py(ThemeSpace::RELATED) };
 
         Self::decorated(body.child(caption).child(content), frame, theme)
@@ -294,7 +299,12 @@ fn hairline(frame: WindowFrame, theme: GpuiTheme) -> Deferred {
     )
 }
 
-fn title_row(bar: TitleBar, buttons: Option<Div>) -> Div {
+/// The caption buttons at the trailing end of a bar, apart from what is before them.
+fn after_the_bar(buttons: Div, direction: TextDirection) -> Div {
+    direction.margin(buttons.items_center(), ThemeSpace::SECTION, px(0.))
+}
+
+fn title_row(bar: TitleBar, buttons: Option<Div>, direction: TextDirection) -> Div {
     let client = buttons.is_some();
     let row = div().flex().items_stretch().flex_none();
     match bar {
@@ -312,9 +322,7 @@ fn title_row(bar: TitleBar, buttons: Option<Div>) -> Div {
                     .items_stretch()
                     .child(drag_region(client))
                     .child(div().flex_none().flex().items_center().child(controls))
-                    .children(
-                        buttons.map(|buttons| buttons.items_center().ml(ThemeSpace::SECTION)),
-                    ),
+                    .children(buttons.map(|buttons| after_the_bar(buttons, direction))),
             ),
     }
 }

@@ -4,7 +4,10 @@
 use std::rc::Rc;
 
 use bae_gpui::{GpuiMainWindowLayout, MainWindowLayoutState, MainWindowSection};
-use bae_gpui_bae_kit::theme::{GpuiThemeColor, ThemeSpace};
+use bae_gpui_bae_kit::{
+    text_direction::TextDirection,
+    theme::{GpuiThemeColor, ThemeSpace},
+};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
 use bae_gpui_services::ui_store::MainSection;
@@ -110,6 +113,7 @@ fn draw(shown: Shown, window: &mut Window, cx: &mut App) -> AnyElement {
         section: MainWindowSection { view: slot.into(), moves_itself: false },
         side_pane: div().into_any_element(),
         playback_bar: playback_bar::view(shown.bar, window, cx).into_any_element(),
+        direction: TextDirection::LeftToRight,
         theme: BaeShotLook::COMPONENT.theme(),
     };
     let theme = BaeShotLook::COMPONENT.theme();

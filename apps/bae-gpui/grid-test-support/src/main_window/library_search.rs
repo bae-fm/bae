@@ -32,7 +32,12 @@ const COMPOSER: &str = "Composer One";
 /// The app's main window over a library of forty albums, with an artist, a composer and a
 /// work to search for.
 async fn open(script: impl FnOnce(&mut FakeLibrary)) -> FakeApp {
-    app_stage::open(|library| {
+    open_in("en-US", script).await
+}
+
+/// [`open`] on a computer whose language is `language`.
+async fn open_in(language: &'static str, script: impl FnOnce(&mut FakeLibrary)) -> FakeApp {
+    app_stage::open_in(language, |library| {
         let mut people = FakePeopleFixtures { works: Some(work_pages()), ..Default::default() };
         add_person(&mut people, "guest", ARTIST, Vec::new(), Vec::new());
         add_person(&mut people, "composer", COMPOSER, Vec::new(), Vec::new());

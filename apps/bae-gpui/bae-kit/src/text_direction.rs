@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use gpui::{LayoutDirection, Pixels, Styled, TextAlign};
+use gpui::{Bounds, LayoutDirection, Pixels, Styled, TextAlign};
 use icu_locale::{Direction, LanguageIdentifier, LocaleDirectionality};
 use unicode_bidi::get_base_direction;
 use unicode_bidi::BidiInfo;
@@ -94,6 +94,28 @@ impl TextDirection {
         match self {
             Self::LeftToRight => leading,
             Self::RightToLeft => space - leading - wide,
+        }
+    }
+
+    /// The left edge of a box `width` wide that ends `inset` inside the side of `within` where
+    /// the text ends.
+    pub fn left_from_trailing(
+        self,
+        within: Bounds<Pixels>,
+        inset: Pixels,
+        width: Pixels,
+    ) -> Pixels {
+        match self {
+            Self::LeftToRight => within.right() - inset - width,
+            Self::RightToLeft => within.left() + inset,
+        }
+    }
+
+    /// How far inside the side of `within` where the text ends `part` ends.
+    pub fn trailing_inset(self, part: Bounds<Pixels>, within: Bounds<Pixels>) -> Pixels {
+        match self {
+            Self::LeftToRight => within.right() - part.right(),
+            Self::RightToLeft => part.left() - within.left(),
         }
     }
 

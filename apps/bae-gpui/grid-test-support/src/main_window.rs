@@ -24,6 +24,7 @@ mod release_editor_leaving_tests;
 mod release_editor_play_tests;
 mod release_editor_tests;
 mod sheet_cancel_interaction_tests;
+mod side_pane_direction_tests;
 mod title_bar_interaction_tests;
 
 use bae_gpui_bae_kit::BridgeAlbumGridFrame;

@@ -70,12 +70,13 @@ impl Element for UnderSearchField {
         let field = self.field.get().expect("the title bar placed its search field");
         let room = size(AvailableSpace::Definite(face::WIDTH), AvailableSpace::MinContent);
         let card = self.card.layout_as_root(room, window, cx);
-        let right = window.viewport_size().width - field.trailing_inset;
-        let origin: Point<Pixels> =
-            point(right - face::WIDTH, field.bar_bottom + ThemeSpace::INLINE);
+        let origin: Point<Pixels> = point(
+            field.left_ending_with_field(window, face::WIDTH),
+            field.bar_bottom + ThemeSpace::INLINE,
+        );
         self.card.prepaint_at(origin, window, cx);
-        let field =
-            Bounds::new(point(right - field.width, field.top), size(field.width, field.height));
+        let left = field.left_ending_with_field(window, field.width);
+        let field = Bounds::new(point(left, field.top), size(field.width, field.height));
         [Bounds::new(origin, card), field]
     }
 

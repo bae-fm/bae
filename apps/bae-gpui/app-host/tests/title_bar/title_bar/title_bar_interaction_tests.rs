@@ -8,8 +8,9 @@ use bae_gpui::{
     PersonMenuHandlers, PersonParts, TitleBarParts,
 };
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, BridgeMemberRef, BridgeMemberRole, BridgeMembersView,
-    BridgeSearchResults, BridgeSyncIndicator, RecordingBugReporter,
+    strings::DesktopTimeZone, text_direction::TextDirection, theme::ThemeSpace, BridgeMemberRef,
+    BridgeMemberRole, BridgeMembersView, BridgeSearchResults, BridgeSyncIndicator,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
@@ -17,7 +18,8 @@ use bae_gpui_bae_kit_services::{
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
-    focus,
+    focus::{self, ToggleWindowMaximized},
+    shot_elements::Role,
     view_work_counter::{ViewWorkCounter, WindowWork},
     Presentations, WindowAction,
 };
@@ -37,8 +39,9 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
 use bae_gpui_work_budgets::{activity_push, title_bar_push, WorkBudget};
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
-    Task, TestAppContext, Tiling, Window, WindowId,
+    div, point, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    Modifiers, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, Styled, Task,
+    TestAppContext, Tiling, Window, WindowId,
 };
 
 use crate::test_strings::strings_in;
@@ -57,6 +60,7 @@ struct BarHost {
     root: FocusHandle,
     followed: Followed,
     members: Entity<MembershipStore<FakeMemberSettings>>,
+    asked: Rc<RefCell<Vec<Asked>>>,
 }
 
 impl Render for BarHost {
@@ -70,7 +74,11 @@ impl Render for BarHost {
         };
         let bar = self.bar.element(&self.buttons, frame, false, window, cx);
         let content = div().size_full().relative().child(bar).child(self.stack.clone());
-        ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
+        let asked = self.asked.clone();
+        let root = focus::window_root(content, &self.root).on_action(
+            move |_: &ToggleWindowMaximized, _, _| asked.borrow_mut().push(Asked::Maximize),
+        );
+        ViewWorkCounter::root(root, cx)
     }
 }
 
@@ -81,6 +89,7 @@ enum Asked {
     AddDevice,
     Invite,
     Settings,
+    Maximize,
 }
 
 struct Bar {
@@ -106,6 +115,11 @@ fn person(role: BridgeMemberRole) -> BridgeMembersView {
 
 impl Bar {
     async fn open() -> Self {
+        Self::open_in("en-US").await
+    }
+
+    /// The bar of a computer whose language is `language`.
+    async fn open_in(language: &'static str) -> Self {
         let host = Arc::new(FakeBridgeHost::device_with_a_library());
         // The window's app answers on the library's line, so that it settles the bar's reads.
         let mut screen = FakeBridgeHost::empty_device();
@@ -118,6 +132,7 @@ impl Bar {
         let count = unanswered.clone();
         let asked = Rc::new(RefCell::new(Vec::new()));
         let heard = asked.clone();
+        let toggles = asked.clone();
         let app = FakeApp::open(screen).await;
         let ui = app.cx.update(|cx| {
             let alert = cx.new(AppErrorAlert::new);
@@ -125,7 +140,9 @@ impl Bar {
         });
         let shown_ui = ui.clone();
         let opened = library.clone();
-        let layers = LayerWindow::open_in(app, "en-US", move |parts, window, cx| {
+        let layers = LayerWindow::open_in(app, language, move |parts, window, cx| {
+            let direction = TextDirection::translated(parts.strings.read(cx));
+            cx.set_layout_direction(direction.layout_direction());
             let followed = follow_library(
                 idle_sources(stopped_sources(), sources, &line),
                 &line,
@@ -226,6 +243,7 @@ impl Bar {
                 root: parts.root,
                 followed,
                 members,
+                asked: toggles,
             }
         })
         .await;
@@ -506,5 +524,78 @@ async fn a_screen_reader_reads_the_bar_from_the_tabs_to_close(_cx: &mut TestAppC
             control("Button", "Close"),
         ]
     );
+    bar.finish();
+}
+
+/// The box around the elements of `role` that the bar paints.
+fn painted_as(bar: &mut Bar, role: Role) -> Bounds<Pixels> {
+    let painted = bar.layers.component.input.painted_elements();
+    let of_role = painted.into_iter().filter(|(found, ..)| *found == role);
+    of_role
+        .map(|(.., bounds)| bounds)
+        .reduce(|all, bounds| all.union(&bounds))
+        .unwrap_or_else(|| panic!("the bar paints no {role:?}"))
+}
+
+/// The box of the control `id`.
+fn control(bar: &mut Bar, id: &'static str) -> Bounds<Pixels> {
+    let bounds = bar.layers.component.input.visual.debug_bounds(id);
+    bounds.unwrap_or_else(|| panic!("the bar draws no {id}"))
+}
+
+/// Checks that the bar of a computer whose language is `language`, while bytes move, has its
+/// parts in order from the side where the language starts: the tabs, the search field, the
+/// controls and the caption buttons, with Close outermost.
+async fn parts_stand_in_order(language: &'static str) {
+    let mut bar = Bar::open_in(language).await;
+    let sync = bar.sync.clone();
+    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
+        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
+    });
+    let width = bar.layers.component.input.visual.update(|window, _| window.viewport_size().width);
+    let tabs = painted_as(&mut bar, Role::Tab);
+    let field = painted_as(&mut bar, Role::Field);
+    let [activity, avatar, minimize, zoom, close] =
+        ["activity-button", "avatar-button", "window-minimize", "window-zoom", "window-close"]
+            .map(|id| control(&mut bar, id));
+    // How far a part starts and ends from the window's edge where the language starts.
+    let from_start = |part: Bounds<Pixels>| match language {
+        "he" => (width - part.right(), width - part.left()),
+        _ => (part.left(), part.right()),
+    };
+    let parts = [tabs, field, activity, avatar, minimize, zoom, close].map(from_start);
+    assert!(parts.windows(2).all(|pair| pair[0].1 <= pair[1].0), "{parts:?}");
+    assert_eq!(width - from_start(close).1, ThemeSpace::EDGE);
+    assert_eq!(from_start(avatar).0 - from_start(activity).1, ThemeSpace::GROUP);
+    assert_eq!(from_start(minimize).0 - from_start(avatar).1, ThemeSpace::SECTION);
+    bar.finish();
+}
+
+#[gpui::test]
+async fn the_title_bar_runs_from_the_left_in_english(_cx: &mut TestAppContext) {
+    parts_stand_in_order("en-US").await;
+}
+
+#[gpui::test]
+async fn the_title_bar_mirrors_in_hebrew(_cx: &mut TestAppContext) {
+    parts_stand_in_order("he").await;
+}
+
+#[gpui::test]
+async fn the_room_beside_the_search_field_drags_the_window_in_hebrew(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open_in("he").await;
+    let tabs = painted_as(&mut bar, Role::Tab);
+    let field = painted_as(&mut bar, Role::Field);
+    let position = point((field.right() + tabs.left()) / 2., field.center().y);
+    let visual = &mut bar.layers.component.input.visual;
+    visual.simulate_event(MouseDownEvent {
+        button: MouseButton::Left,
+        position,
+        modifiers: Modifiers::none(),
+        click_count: 2,
+        first_mouse: false,
+    });
+    bar.layers.component.app.settle().unwrap();
+    assert_eq!(*bar.asked.borrow(), [Asked::Maximize]);
     bar.finish();
 }

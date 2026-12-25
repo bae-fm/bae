@@ -7,7 +7,7 @@ use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_album_tracks::ChooseSaveFile;
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{strings::Strings, text_direction::TextDirection, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{
     CastStart, ImageCore, LaunchProblems, LibraryCalls, PlaybackStore, PreviewAudio,
 };
@@ -404,6 +404,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
                 cx,
             ))
             .children(self.menu_bar.as_ref().map(GpuiMenuBarContainer::cached));
+        let direction = TextDirection::translated(self.views.strings.read(cx));
         let layout = GpuiMainWindowLayout {
             state: self.layout.clone(),
             side_pane_open,
@@ -411,6 +412,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> Render for GpuiMainWindow<H>
             section,
             side_pane,
             playback_bar: self.views.playback_bar.clone().into_any_element(),
+            direction,
             theme: self.views.theme.read(cx).theme(),
         };
         let main = cx.weak_entity();

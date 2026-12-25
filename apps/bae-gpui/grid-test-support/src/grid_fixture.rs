@@ -16,10 +16,10 @@ use bae_gpui_album_grid::{AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, Gp
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeError, BridgeErrorCategory,
-    BridgeLibraryBrowseSection, BridgeSortCriterion, BridgeSortDirection, BridgeSortField,
-    RecordingBugReporter,
+    strings::LocalePreferences, BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
+    BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection, BridgeSortCriterion,
+    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -675,6 +675,18 @@ impl GridFixture {
     /// Follow the library's full-width setting.
     pub(crate) fn set_full_width(&mut self, full_width: bool) {
         self.grid.update(&mut self.app.cx, |grid, cx| grid.set_full_width(full_width, cx));
+    }
+
+    /// Change the app's language to `language`.
+    pub(crate) fn read_in(&mut self, language: &str) {
+        let locales =
+            LocalePreferences { languages: vec![language.into()], ..Default::default() }.resolve();
+        self.host
+            .update(&mut self.app.cx, |host, _, cx| {
+                host.strings.update(cx, |strings, cx| strings.refresh(locales, cx));
+            })
+            .unwrap();
+        self.settle();
     }
 
     /// Stand the grid in the main window's layout, under the library's heading.
