@@ -207,11 +207,104 @@ extension PeoplePageInteractionTests {
             detail: "The status could not be read"
         )
         let why = try #require(DisplayError(failure)).line
-        settings.app.handle.fakeSettings.failAddDeviceStatus(failure)
+        settings.app.handle.fakeSettings.failAddDeviceStatus(failure, of: "1")
         try await settings.settled("the sheet to say why") {
             try settings.nodes(in: sheet).contains { $0.textWords == why }
         }
         return why
+    }
+
+    /// A new device's request, as a pairing's status gives it.
+    private static func request(
+        from deviceName: String,
+        confirmation: String
+    ) -> BridgeAddDeviceStatus {
+        .waiting(
+            request: FakeAddDeviceRequest(
+                BridgeAddDeviceRequestInfo(
+                    deviceName: deviceName,
+                    confirmation: confirmation
+                )
+            )
+        )
+    }
+
+    /// Chooses Add device… from the person's menu in the library's window and
+    /// returns once its sheet is open there.
+    private static func openAddDeviceInLibraryWindow(
+        _ settings: SettingsInteractionWindow
+    ) async throws -> NSWindow {
+        let main = try #require(settings.main)
+        try await settings.screen.focus(main)
+        try settings.click(
+            settings.control("Your menu", role: kAXPopUpButtonRole, in: main),
+            in: main
+        )
+        try await OpenMenu.choose("Add device…")
+        // The library's window has the keys, so the Settings sheet has none,
+        // and `settled` would wait for it.
+        try await Wait.untilLaidOut(#require(main.contentView)) {
+            main.attachedSheet != nil
+        }
+        return try #require(main.attachedSheet)
+    }
+
+    @Test("Add on one of two sheets approves that sheet's device")
+    func addAnswersTheRequestOfItsOwnSheet() async throws {
+        try await PeoplePageWindow.openDevices(withMainWindow: true) {
+            settings in
+            let (sheet, other) = try await settings.withKeyFocus {
+                let sheet = try await Self.openAddDevice(settings)
+                let other = try await Self.openAddDeviceInLibraryWindow(
+                    settings
+                )
+                return (sheet, other)
+            }
+            let fake = settings.app.handle.fakeSettings
+            fake.deliverAddDeviceStatus(
+                Self.request(from: "Tablet", confirmation: "041 778"),
+                to: "1"
+            )
+            fake.deliverAddDeviceStatus(
+                Self.request(from: "Laptop", confirmation: "302 915"),
+                to: "2"
+            )
+            try await settings.settled("each sheet to show its request") {
+                try [sheet, other]
+                    .allSatisfy { window in
+                        try settings.nodes(in: window)
+                            .contains { $0.controlName == "Add" }
+                    }
+            }
+            try settings.expectText("Tablet wants to join", in: sheet)
+            try settings.expectText("041 778", in: sheet)
+            try settings.expectText("Laptop wants to join", in: other)
+            try settings.expectText("302 915", in: other)
+            let add = try settings.control(
+                "Add",
+                role: kAXButtonRole,
+                in: sheet
+            )
+
+            try await settings.interact(
+                .peoplePage(.approveDevice),
+                calls: [RecordedCall("approveAddDevice", "1")]
+            ) {
+                try settings.click(add, in: sheet)
+                try await settings.settled("the sheet to add the device") {
+                    try settings.nodes(in: sheet)
+                        .contains { $0.textWords == "Adding Tablet…" }
+                }
+            } check: {
+                try settings.expectText("Adding Tablet…", in: sheet)
+                try settings.expectText("Laptop wants to join", in: other)
+                _ = try settings.control(
+                    "Add",
+                    role: kAXButtonRole,
+                    in: other
+                )
+            }
+        }
     }
 
     @Test("A failed read of the pairing takes the code's place, with Done")

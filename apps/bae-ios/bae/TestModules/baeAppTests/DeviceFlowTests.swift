@@ -53,7 +53,7 @@ final class DeviceFlowTests: PeopleScreenTestCase {
     private func openPairingRequest() async throws -> PeopleScreenRun {
         let people = try await openDevices()
         try await people.screen.settledTap(.button("Add device"))
-        people.settings.deliverAddDeviceStatus(request())
+        people.settings.deliverAddDeviceStatus(request(), to: "1")
         _ = try await people.screen.element(.button("Add"))
         try await people.screen.untilSettled()
         return people
@@ -75,13 +75,13 @@ final class DeviceFlowTests: PeopleScreenTestCase {
             detail: "The status could not be read"
         )
 
-        people.settings.failAddDeviceStatus(failure)
+        people.settings.failAddDeviceStatus(failure, of: "1")
         _ = try await screen.element(.text(try XCTUnwrap(DisplayError(failure)).line))
         _ = try await screen.element(.button("Done"))
         try await screen.gone(.button("Add"))
         try await screen.untilSettled()
 
-        people.settings.deliverAddDeviceStatus(request())
+        people.settings.deliverAddDeviceStatus(request(), to: "1")
         _ = try await screen.element(.button("Add"))
         try await screen.gone(.button("Done"))
         try await screen.untilSettled()
@@ -93,7 +93,8 @@ final class DeviceFlowTests: PeopleScreenTestCase {
         let screen = people.screen
         try await screen.settledTap(.button("Add device"))
         people.settings.failAddDeviceStatus(
-            BridgeError.Diagnostic(category: .database, detail: "The status could not be read")
+            BridgeError.Diagnostic(category: .database, detail: "The status could not be read"),
+            of: "1"
         )
         _ = try await screen.element(.button("Details"))
         try await screen.untilSettled()
@@ -109,14 +110,14 @@ final class DeviceFlowTests: PeopleScreenTestCase {
     func testAddOnANewDevicesRequestApprovesIt() async throws {
         let people = try await openPairingRequest()
         try await people.screen.checkWork(.people(.approveDevice), activating: .button("Add"))
-        XCTAssertTrue(people.calls.contains(RecordedCall("approveAddDevice")))
+        XCTAssertTrue(people.calls.contains(RecordedCall("approveAddDevice", "1")))
         _ = try await people.screen.element(.text("Adding Den tablet…"))
     }
 
     func testDeclineOnANewDevicesRequestDeclinesIt() async throws {
         let people = try await openPairingRequest()
         try await people.screen.checkWork(.people(.declineDevice), activating: .button("Decline"))
-        XCTAssertTrue(people.calls.contains(RecordedCall("declineAddDevice")))
+        XCTAssertTrue(people.calls.contains(RecordedCall("declineAddDevice", "1")))
         try await people.screen.gone(.button("Decline"))
     }
 

@@ -243,6 +243,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/BridgeRestoreCodeShare+Fake.swift",
         "UITestSupport/FakeCore/BridgeSyncStatusSnapshot+Fake.swift",
         "UITestSupport/FakeCore/CallLog.swift",
+        "UITestSupport/FakeCore/FakeAddDevicePairings.swift",
         "UITestSupport/FakeCore/FakeAlbums+Lists.swift",
         "UITestSupport/FakeCore/FakeAlbums.swift",
         "UITestSupport/FakeCore/FakeAppHandle+Deliveries.swift",

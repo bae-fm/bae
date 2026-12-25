@@ -45,6 +45,8 @@ enum PeoplePageInteraction: Hashable, Sendable {
     case closeAddDevice
     /// Escape on Add a device closes the sheet, which ends the pairing.
     case escapeAddDevice
+    /// Add on a new device's request approves it.
+    case approveDevice
     /// Done on an invite's code closes the sheet, which ends the invite's
     /// read and its sync.
     case closeInviteCode
@@ -127,6 +129,18 @@ extension WorkBudgets {
                     [
                         "MacPageHeading": [.body: 2],
                         "MacSettingsPeople": [.body: 2],
+                    ]
+                )
+            ]
+        ),
+        exceptions(
+            of: .peoplePage(.approveDevice),
+            [
+                (
+                    "Add and Decline turn off while the approval runs, and then the sheet says that it adds the device",
+                    [
+                        "MacSettingsAddDevice": [.body: 2],
+                        "MacSettingsAddDeviceContent": [.body: 2],
                     ]
                 )
             ]

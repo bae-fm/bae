@@ -39,7 +39,7 @@
             CallLog<(id: String, read: FakeMember)>()
         private let adminChangeReadList =
             CallLog<(place: String, read: SilentAdminChanges)>()
-        private let addDeviceReadList = CallLog<FakeAddDeviceStatus>()
+        private let pairings: FakeAddDevicePairings
         private let removalState = Recorded(
             BridgeDeviceRemoval(instruction: nil, offersCutOff: false)
         )
@@ -234,39 +234,35 @@
         }
 
         public override func addDevice() async throws -> BridgeAddDevice {
-            try await line.write("addDevice") {
-                BridgeAddDevice(
-                    id: "1",
-                    code: "PAIR-CODE",
-                    qrText: "PAIR-CODE"
-                )
+            try await line.write("addDevice") { [pairings] in
+                pairings.start()
             }
         }
 
         public override func followAddDevice(pairing: String) throws
             -> AddDeviceStatusSubscription
         {
-            let read = FakeAddDeviceStatus(line: line, pairing: pairing)
-            addDeviceReadList.record(read)
-            return read
+            pairings.follow(pairing)
         }
 
         public override func approveAddDevice(request: BridgeAddDeviceRequest)
             async throws
         {
-            try await line.write("approveAddDevice") {
-                oweAddDeviceStatus(
-                    .approved(deviceName: request.info().deviceName)
-                )
-            }
+            try await pairings.answer(
+                "approveAddDevice",
+                to: request,
+                moving: .approved(deviceName: request.info().deviceName)
+            )
         }
 
         public override func declineAddDevice(request: BridgeAddDeviceRequest)
             async throws
         {
-            try await line.write("declineAddDevice") {
-                oweAddDeviceStatus(.ended(end: .declined))
-            }
+            try await pairings.answer(
+                "declineAddDevice",
+                to: request,
+                moving: .ended(end: .declined)
+            )
         }
 
         public override func endAddDevice(pairing: String) async throws {
@@ -288,6 +284,7 @@
                 )
             }
             invites = FakeInvites(line: line)
+            pairings = FakeAddDevicePairings(line: line)
             super.init(line: line, libraryId: libraryId, seed: seed)
         }
 
@@ -353,14 +350,20 @@
             }
         }
 
-        /// The pairing's status moved to `status`.
-        public func deliverAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
-            for read in addDeviceReadList.all { read.values.deliver(status) }
+        /// The status of the pairing `pairing` moved to `status`.
+        public func deliverAddDeviceStatus(
+            _ status: BridgeAddDeviceStatus,
+            to pairing: String
+        ) {
+            pairings.deliver(status, to: pairing)
         }
 
-        /// A read of the pairing's status failed with `error`.
-        public func failAddDeviceStatus(_ error: any Error) {
-            for read in addDeviceReadList.all { read.values.fail(error) }
+        /// A read of the status of the pairing `pairing` failed with `error`.
+        public func failAddDeviceStatus(
+            _ error: any Error,
+            of pairing: String
+        ) {
+            pairings.fail(error, of: pairing)
         }
 
         /// A new read of the invite with the id `invite`, or `inviteReadError`
@@ -381,12 +384,6 @@
             for (_, read) in adminChangeReadList.all {
                 read.values.owe(changes)
             }
-        }
-
-        /// The pairing's status moved to `status`, which the fake owes to each
-        /// read of it.
-        private func oweAddDeviceStatus(_ status: BridgeAddDeviceStatus) {
-            for read in addDeviceReadList.all { read.values.owe(status) }
         }
 
         /// Applies a write to the people, as core does, and tells their reads.

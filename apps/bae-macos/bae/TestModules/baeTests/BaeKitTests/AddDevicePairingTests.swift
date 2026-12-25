@@ -275,19 +275,15 @@ struct AddDevicePairingTests {
         )
     }
 
-    private static let tablet = BridgeAddDeviceRequestInfo(
-        deviceName: "Tablet",
-        confirmation: "041 778"
-    )
-    private static let laptop = BridgeAddDeviceRequestInfo(
-        deviceName: "Laptop",
-        confirmation: "302 915"
-    )
-
-    private static func request(
-        _ info: BridgeAddDeviceRequestInfo = tablet
-    ) -> BridgeAddDeviceStatus {
-        .waiting(request: FakeAddDeviceRequest(info))
+    private static func request() -> BridgeAddDeviceStatus {
+        .waiting(
+            request: FakeAddDeviceRequest(
+                BridgeAddDeviceRequestInfo(
+                    deviceName: "Tablet",
+                    confirmation: "041 778"
+                )
+            )
+        )
     }
 
     /// Two pairings that one store follows, as each of the Mac's windows has.
@@ -395,31 +391,6 @@ extension AddDevicePairingTests {
         }
 
         #expect(second.pairing.face == .code)
-        first.pairing.close()
-        second.pairing.close()
-    }
-
-    @Test("Add answers the request of its own pairing")
-    func addAnswersItsOwnRequest() async throws {
-        let (first, second) = try await Self.followingTwo()
-        first.statuses.deliver(Self.request(Self.tablet))
-        try await Wait.until {
-            first.pairing.face.isRequest
-        }
-        second.statuses.deliver(Self.request(Self.laptop))
-        try await Wait.until {
-            second.pairing.face
-                == .request(deviceName: "Laptop", confirmation: "302 915")
-        }
-
-        let approved = CallLog<BridgeAddDeviceRequestInfo>()
-        first.pairing.decide(
-            with: { approved.record($0.info()) },
-            counting: nil
-        )
-
-        try await Wait.until { !approved.all.isEmpty }
-        #expect(approved.all == [Self.tablet])
         first.pairing.close()
         second.pairing.close()
     }
