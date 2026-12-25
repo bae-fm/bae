@@ -69,6 +69,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:dev_baeium": [
@@ -77,6 +78,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:dev_linux": [
@@ -85,6 +87,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:gpui_windows": [
@@ -93,6 +96,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:dev_windows": [
@@ -101,6 +105,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:dev_windows_baeium": [
@@ -109,6 +114,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:windows": [
@@ -117,6 +123,7 @@ rust_library(
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:unicode-bidi-0.3.18",
             "@crates_bridge//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:windows_baeium": [
@@ -125,6 +132,7 @@ rust_library(
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:unicode-bidi-0.3.18",
             "@crates_bridge//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:gpui_linux_release": [
@@ -133,6 +141,7 @@ rust_library(
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:unicode-bidi-0.3.18",
             "@crates_bridge//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:gpui_linux_baeium_release": [
@@ -141,6 +150,7 @@ rust_library(
             "@crates_bridge//:gpui-0.3.0",
             "@crates_bridge//:serde-1.0.230",
             "@crates_bridge//:serde_json-1.0.157",
+            "@crates_bridge//:unicode-bidi-0.3.18",
             "@crates_bridge//:unicode-segmentation-1.14.0",
         ],
         "//bazel/config:app_lint": [
@@ -149,6 +159,7 @@ rust_library(
             "@crates//:gpui-0.3.0",
             "@crates//:serde-1.0.230",
             "@crates//:serde_json-1.0.157",
+            "@crates//:unicode-bidi-0.3.18",
             "@crates//:unicode-segmentation-1.14.0",
         ],
         "//conditions:default": [],

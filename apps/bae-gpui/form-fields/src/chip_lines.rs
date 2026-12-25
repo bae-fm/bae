@@ -1,17 +1,14 @@
 //! The lines of a field with chips. A line breaks before or after a chip, and in typed text
-//! after a space. A word wider than the line breaks between its graphemes.
-
-use bae_gpui_bae_kit::theme::ThemeSpace;
-use bae_gpui_bae_kit_views::shaped_line;
-use gpui::{
-    point, px, size, App, Bounds, Pixels, Point, Rgba, ShapedLine, SharedString, TextAlign, Window,
-};
-use unicode_segmentation::UnicodeSegmentation;
+//! where a row of text does (`row_breaks`).
 
 use crate::{
     chips::{chip_index, ChipValue},
-    GpuiToken, TextEditor,
+    field_line::{FieldLine, Places},
+    letter_order::LetterOrder,
+    row_breaks, GpuiToken, TextEditor,
 };
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::ThemeSpace};
+use gpui::{point, px, size, App, Bounds, Pixels, Point, Rgba, TextAlign, Window};
 
 /// The space between two lines of a field with chips.
 pub(super) const LINE_GAP: Pixels = ThemeSpace::COMPACT;
@@ -26,20 +23,11 @@ pub(super) struct Placed {
 }
 
 enum Content {
-    Words(ShapedLine),
+    Words(FieldLine),
     Chip(GpuiToken),
 }
 
 impl Placed {
-    /// The place across the line of the caret before the byte at `offset`.
-    pub(super) fn x_for(&self, offset: usize) -> Pixels {
-        match &self.content {
-            Content::Chip(_) if offset <= self.start => self.x,
-            Content::Chip(_) => self.x + self.width,
-            Content::Words(line) => self.x + line.x_for_index(offset.min(self.end) - self.start),
-        }
-    }
-
     pub(super) fn is_chip(&self) -> bool {
         matches!(self.content, Content::Chip(_))
     }
@@ -53,23 +41,32 @@ impl Placed {
     }
 }
 
-/// The caret's place across `placed` before the byte at `offset`.
-pub(super) fn x_for(placed: &[Placed], offset: usize) -> Pixels {
-    let index = placed.partition_point(|part| part.start <= offset);
-    index.checked_sub(1).map_or(px(0.), |index| placed[index].x_for(offset))
-}
-
-/// The caret stop of the line `placed` nearest to `x`, or `start` in an empty line.
-pub(super) fn index_at(placed: &[Placed], x: Pixels, start: usize) -> usize {
-    let index = placed.partition_point(|part| part.x <= x);
-    let Some(part) = placed.get(index.saturating_sub(1)) else {
-        return start;
-    };
-    match &part.content {
-        Content::Chip(_) if x < part.x + part.width * 0.5 => part.start,
-        Content::Chip(_) => part.end,
-        Content::Words(line) => part.start + line.closest_index_for_x(x - part.x),
+/// The places of the line `placed`, whose text `text` starts at `start`.
+pub(super) fn places(placed: &[Placed], text: &str, start: usize) -> Places {
+    let order = LetterOrder::chip_line(text, start);
+    // The line reads from left to right, so each part's letters follow those of the part
+    // before it.
+    let mut letters = order.letters();
+    let mut edges = Vec::with_capacity(letters.len() + 1);
+    let mut right = px(0.);
+    for part in placed {
+        let count = letters.iter().take_while(|letter| letter.bytes.start < part.end).count();
+        let (own, rest) = letters.split_at(count);
+        match &part.content {
+            Content::Chip(_) => {
+                edges.push(part.x);
+                right = part.x + part.width;
+            }
+            Content::Words(line) => {
+                let mut of_line = line.edges(own, part.start);
+                right = part.x + of_line.pop().expect("a line has an edge");
+                edges.extend(of_line.into_iter().map(|x| part.x + x));
+            }
+        }
+        letters = rest;
     }
+    edges.push(right);
+    Places { order, edges }
 }
 
 /// Paints one line of chips and typed text at `origin`.
@@ -87,6 +84,7 @@ pub(super) fn paint(
                 token.paint(Bounds::new(at, size(part.width, height)), window, cx);
             }
             Content::Words(line) => line
+                .line
                 .paint(at, height, TextAlign::Left, None, window, cx)
                 .expect("the field's laid out text can paint"),
         }
@@ -112,9 +110,10 @@ struct Wrap<'a> {
 }
 
 impl Wrap<'_> {
-    fn shape(&self, text: &str, color: Rgba, window: &Window) -> ShapedLine {
-        let text = SharedString::from(text.to_owned());
-        shaped_line(text, self.editor.font(), self.editor.style.size, color.into(), window)
+    fn shape(&self, text: &str, color: Rgba, window: &Window) -> FieldLine {
+        let size = self.editor.style.size;
+        let font = self.editor.font();
+        FieldLine::shape(text, TextDirection::LeftToRight, font, size, color.into(), window)
     }
 
     fn break_line(&mut self, at: usize) {
@@ -145,54 +144,30 @@ impl Wrap<'_> {
 
     fn words(&mut self, start: usize, text: &str, width: Pixels, window: &Window) {
         let line = self.shape(text, self.ink, window);
-        let advance = line.width();
+        let advance = line.line.width();
         let end = start + text.len();
         let content = Content::Words(line);
         self.place(Placed { start, end, x: self.x, width, content }, advance);
-    }
-
-    /// The width of `text` without the spaces after its last word, which may hang past the
-    /// line's end.
-    fn inked_width(&self, text: &str, window: &Window) -> Pixels {
-        self.shape(text.trim_end(), self.ink, window).width()
     }
 
     /// Places the typed text that starts at `start`, over as many lines as it takes.
     fn text(&mut self, mut start: usize, mut text: &str, window: &Window) {
         while !text.is_empty() {
             let room = self.width - self.x;
-            let whole = self.inked_width(text, window);
-            if whole <= room {
-                self.words(start, text, whole, window);
-                return;
-            }
-            let after_space = text
-                .char_indices()
-                .zip(text.chars().skip(1))
-                .filter(|((_, space), next)| space.is_whitespace() && !next.is_whitespace())
-                .map(|((at, space), _)| at + space.len_utf8())
-                .collect::<Vec<_>>();
-            let fits = after_space
-                .into_iter()
-                .rev()
-                .find(|&at| self.inked_width(&text[..at], window) <= room);
-            let cut = match fits {
+            // The spaces after a line's last word hang past it.
+            let width_of =
+                |words: &str| self.shape(words.trim_end(), self.ink, window).line.width();
+            let cut = match row_breaks::after_words(text, room, width_of) {
                 Some(cut) => cut,
                 // The first word gets a line of its own before it is cut.
                 None if !self.line.placed.is_empty() => {
                     self.break_line(start);
                     continue;
                 }
-                None => text
-                    .grapheme_indices(true)
-                    .map(|(at, grapheme)| at + grapheme.len())
-                    .take_while(|&at| self.inked_width(&text[..at], window) <= room)
-                    .last()
-                    .or_else(|| text.graphemes(true).next().map(str::len))
-                    .expect("the text is not empty"),
+                None => row_breaks::inside_word(text, room, width_of),
             };
             let (head, rest) = text.split_at(cut);
-            let width = self.inked_width(head, window);
+            let width = width_of(head);
             self.words(start, head, width, window);
             start += cut;
             text = rest;

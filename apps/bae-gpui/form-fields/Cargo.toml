@@ -12,6 +12,7 @@ bae-gpui-bae-kit-views = { workspace = true }
 gpui = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+unicode-bidi = { workspace = true }
 unicode-segmentation = { workspace = true }
 
 [lints]

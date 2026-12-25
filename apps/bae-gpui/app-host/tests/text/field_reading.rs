@@ -5,8 +5,8 @@ use bae_gpui_bae_kit::theme::{AccentChoice, GpuiWindowTheme};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_form_fields::{EditorOptions, InputKind, TextEditor};
 use gpui::{
-    div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, Focusable, IntoElement,
-    Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
+    accesskit::Rect, div, px, AppContext, Bounds, Context, Entity, EntityInputHandler, Focusable,
+    IntoElement, Modifiers, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
 };
 
 use crate::component_window::{dark_theme, painted_caret, ComponentWindow};
@@ -16,6 +16,23 @@ const LONG_WORD: &str = "lanternlanternlanternlanternlanternlanternlanternlanter
 /// One paragraph, which the field wraps over three lines or more.
 const PARAGRAPH: &str = "Paper kites drift above the quiet harbour wall while the evening ferry \
     counts its lamps and the gulls settle on the long breakwater until the tide turns back";
+
+/// The boxes a screen reader reads are those the field reports, at the window's scale of 2.
+fn assert_boxes_match(read: &[Rect], painted: &[Bounds<Pixels>]) {
+    assert_eq!(read.len(), painted.len(), "{read:?} for {painted:?}");
+    for (read, painted) in read.iter().zip(painted) {
+        let painted = painted.scale(2.);
+        let edges = [
+            (read.x0, painted.left()),
+            (read.y0, painted.top()),
+            (read.x1, painted.right()),
+            (read.y1, painted.bottom()),
+        ];
+        for (read, painted) in edges {
+            assert!((read - f64::from(painted)).abs() < 0.01, "{read} for {painted:?}");
+        }
+    }
+}
 
 pub(crate) struct EditorWindow {
     editor: Entity<TextEditor>,
@@ -213,19 +230,30 @@ async fn the_caret_and_the_selection_read_where_the_field_shows_them(_cx: &mut T
             editor.selection_bounds_for_range(12..14, Bounds::default(), window, cx)
         })
     });
-    assert_eq!(read.len(), painted.len(), "{read:?} for {painted:?}");
-    for (read, painted) in read.iter().zip(painted) {
-        let painted = painted.scale(2.);
-        let edges = [
-            (read.x0, painted.left()),
-            (read.y0, painted.top()),
-            (read.x1, painted.right()),
-            (read.y1, painted.bottom()),
-        ];
-        for (read, painted) in edges {
-            assert!((read - f64::from(painted)).abs() < 0.01, "{read} for {painted:?}");
-        }
-    }
+    assert_boxes_match(&read, &painted);
+}
+
+#[gpui::test]
+async fn a_text_of_both_directions_reads_where_it_shows(_cx: &mut TestAppContext) {
+    let mut field = Field::open(InputKind::Text, "ab אבג cd").await;
+    field.base.input.scale(2.);
+    field.base.app.settle().unwrap();
+    assert_eq!(field.read(), "ab אבג cd");
+
+    let tree = field.base.input.reader_tree();
+    let notes = reader_field(&tree, "Notes");
+    let at = |index| notes.text_position_from_global_usv_index(index).expect("a place");
+    let mut word = at(3).to_degenerate_range();
+    word.set_end(at(6));
+    assert_eq!(word.text(), "אבג");
+    let read = word.bounding_boxes();
+    let editor = field.editor.clone();
+    let painted = field.base.input.visual.update(|window, cx| {
+        editor.update(cx, |editor, cx| {
+            editor.selection_bounds_for_range(3..6, Bounds::default(), window, cx)
+        })
+    });
+    assert_boxes_match(&read, &painted);
 }
 
 #[gpui::test]

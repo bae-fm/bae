@@ -5,7 +5,10 @@ mod chip_lines;
 mod chips;
 mod editor;
 mod editor_layout;
+mod field_line;
+mod letter_order;
 mod pin_cells;
+mod row_breaks;
 mod text_buffer;
 mod token;
 

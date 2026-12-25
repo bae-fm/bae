@@ -5,20 +5,22 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
 };
-use bae_gpui_bae_kit_views::{
-    shaped_line,
-    shot_elements::{paint_element, Role, Semantics},
-};
+use bae_gpui_bae_kit_views::shot_elements::{paint_element, Role, Semantics};
 use gpui::{
-    canvas, fill, point, px, size, App, Bounds, Font, IntoElement, Pixels, Rgba, ShapedLine,
-    SharedString, Styled, TextAlign, TextStyle, Window,
+    canvas, fill, point, px, size, App, Bounds, Font, IntoElement, Pixels, Rgba, SharedString,
+    Styled, TextAlign, TextStyle, Window,
+};
+
+use crate::{
+    field_line::{FieldLine, Places},
+    letter_order::{line_direction, LetterOrder},
 };
 
 pub struct GpuiToken {
     name: SharedString,
     font: Font,
     accent: Rgba,
-    line: ShapedLine,
+    line: FieldLine,
 }
 
 impl GpuiToken {
@@ -28,29 +30,32 @@ impl GpuiToken {
     /// The token of the value named `name`, in `font` at the size of body text.
     pub fn new(name: SharedString, font: Font, accent: Rgba, window: &Window) -> Self {
         let size = GpuiThemeTextStyle::BODY.size;
-        let line = shaped_line(name.clone(), font.clone(), size, accent.into(), window);
+        let direction = line_direction(&name);
+        let line = FieldLine::shape(&name, direction, font.clone(), size, accent.into(), window);
         Self { name, font, accent, line }
     }
 
     /// The width of the chip, without the space outside it.
     pub(crate) fn width(&self) -> Pixels {
-        self.line.width() + ThemeSpace::RELATED * 2.
+        self.line.line.width() + ThemeSpace::RELATED * 2.
     }
 
     pub(crate) fn name(&self) -> &str {
         &self.name
     }
 
-    /// The place across the chip of the byte at `at` of its name, whose ends are at the chip's
-    /// edges.
-    pub(crate) fn name_x(&self, at: usize) -> Pixels {
-        if at == 0 {
-            px(0.)
-        } else if at == self.name.len() {
-            self.width()
-        } else {
-            ThemeSpace::RELATED + self.line.x_for_index(at)
-        }
+    /// The places of the name's letters across the chip, whose ends are at the chip's edges.
+    pub(crate) fn name_places(&self) -> Places {
+        let order = LetterOrder::line(&self.name, 0, line_direction(&self.name));
+        let mut edges = self
+            .line
+            .edges(order.letters(), 0)
+            .into_iter()
+            .map(|x| ThemeSpace::RELATED + x)
+            .collect::<Vec<_>>();
+        *edges.first_mut().expect("a line has an edge") = px(0.);
+        *edges.last_mut().expect("a line has an edge") = self.width();
+        Places { order, edges }
     }
 
     /// Paints the chip in `bounds`, which are as wide as [`Self::width`].
@@ -58,9 +63,10 @@ impl GpuiToken {
         let tint = self.accent.opacity(ThemeOpacity::TINT);
         window.paint_quad(fill(bounds, tint).corner_radii(ThemeRadius::CHIP));
         let at = bounds.origin + point(ThemeSpace::RELATED, px(0.));
-        let name = Bounds::new(at, size(self.line.width(), bounds.size.height));
+        let name = Bounds::new(at, size(self.line.line.width(), bounds.size.height));
         paint_element(self.semantics(), name, window, cx, |window, cx| {
             self.line
+                .line
                 .paint(at, bounds.size.height, TextAlign::Left, None, window, cx)
                 .expect("the token's shaped name can paint");
         });

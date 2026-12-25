@@ -13,6 +13,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use super::{EditorLayout, Row, RowContent};
 use crate::{
     chip_lines::Placed,
+    field_line::Places,
     pin_cells,
     text_buffer::{Caret, InputKind, Selection},
     GpuiToken, TextEditor,
@@ -64,11 +65,13 @@ struct Character<'a> {
     /// Its edges across its row.
     left: Pixels,
     right: Pixels,
+    /// The bidi level it shows at. An odd level reads from right to left.
+    level: u8,
     starts_word: bool,
 }
 
 /// What one or more runs read: a row, or one chip or stretch of typed text of a field with
-/// chips.
+/// chips. Each run reads characters of one level.
 struct Stretch<'a> {
     /// The first offset of the editor's text whose caret is read in these runs.
     from: usize,
@@ -179,7 +182,11 @@ impl EditorLayout {
         for (index, row) in self.rows.iter().enumerate() {
             let row_end = self.caret_on(index, row.end);
             for stretch in self.stretches(row, text, secret, &words) {
-                let mut chunks = stretch.characters.chunks(RUN_CHARACTERS).collect::<Vec<_>>();
+                let mut chunks = stretch
+                    .characters
+                    .chunk_by(|before, after| before.level == after.level)
+                    .flat_map(|level| level.chunks(RUN_CHARACTERS))
+                    .collect::<Vec<_>>();
                 if chunks.is_empty() {
                     chunks.push(&[]);
                 }
@@ -234,24 +241,32 @@ impl EditorLayout {
         secret: bool,
         words: &[usize],
     ) -> Vec<Stretch<'a>> {
-        // The characters of the typed text from `start` to `end`, whose places `x_for` gives.
-        let typed = |start: usize, end: usize, x_for: &dyn Fn(usize) -> Pixels| {
+        let letters = row.places.in_text_order();
+        // The characters of the typed text from `start` to `end`.
+        let typed = |start: usize, end: usize| {
             let characters = characters(&text[start..end])
                 .into_iter()
                 .enumerate()
                 .map(|(index, (offset, character, grapheme))| {
                     let at = start + offset;
-                    let (left, right) = match self.pin {
-                        Some(_) => {
-                            let left = pin_cells::CELL_STEP * index;
-                            (left, left + pin_cells::CELL_WIDTH)
+                    let (mut left, mut right, level) = match letters.covering(at) {
+                        Some((letter, left, right)) if at < row.shown => {
+                            (left, right, letter.level)
                         }
-                        None => (x_for(at), x_for(at + character.len())),
+                        // A cut value shows no letter for the character.
+                        _ => {
+                            let after = row.x_for(row.shown);
+                            (after, after, row.places.order.level())
+                        }
                     };
+                    if self.pin.is_some() {
+                        left = pin_cells::CELL_STEP * index;
+                        right = left + pin_cells::CELL_WIDTH;
+                    }
                     let starts_word = words.binary_search(&at).is_ok();
                     let text = if secret { "•" } else { character };
                     let stands_for = start + grapheme.start..start + grapheme.end;
-                    Character { at, stands_for, text, left, right, starts_word }
+                    Character { at, stands_for, text, left, right, level, starts_word }
                 })
                 .collect();
             Stretch { from: start, chip_end: None, characters }
@@ -261,17 +276,20 @@ impl EditorLayout {
                 .iter()
                 .map(|part| match part.token() {
                     Some(token) => chip(part, token),
-                    None => typed(part.start, part.end, &|offset| part.x_for(offset)),
+                    None => typed(part.start, part.end),
                 })
                 .collect(),
-            _ => vec![typed(row.start, row.end, &|offset| row.x_for(offset))],
+            _ => vec![typed(row.start, row.end)],
         }
     }
 
     /// The node of one run of the row at `row`.
     fn run_node(&self, row: usize, characters: &[Character], scale: f32) -> Node {
-        let left = characters.first().map_or(px(0.), |character| character.left);
-        let right = characters.last().map_or(px(0.), |character| character.right);
+        let lefts = characters.iter().map(|character| character.left);
+        let left = lefts.reduce(Pixels::min).unwrap_or(px(0.));
+        let rights = characters.iter().map(|character| character.right);
+        let right = rights.reduce(Pixels::max).unwrap_or(px(0.));
+        let right_to_left = characters.first().is_some_and(|character| character.level % 2 == 1);
         let (origin, height) = match self.pin {
             Some(_) => (self.bounds.origin, pin_cells::CELL_HEIGHT),
             None => (self.origin(row), self.height),
@@ -295,8 +313,18 @@ impl EditorLayout {
                 .map(|(index, _)| u8::try_from(index).expect("a run was cut to fit"))
                 .collect::<Vec<_>>(),
         );
+        // AccessKit counts each character's place from the side where the run starts.
         node.set_character_positions(
-            characters.iter().map(|character| device(character.left - left)).collect::<Vec<_>>(),
+            characters
+                .iter()
+                .map(|character| {
+                    device(if right_to_left {
+                        right - character.right
+                    } else {
+                        character.left - left
+                    })
+                })
+                .collect::<Vec<_>>(),
         );
         node.set_character_widths(
             characters
@@ -304,7 +332,11 @@ impl EditorLayout {
                 .map(|character| device(character.right - character.left))
                 .collect::<Vec<_>>(),
         );
-        node.set_text_direction(TextDirection::LeftToRight);
+        node.set_text_direction(if right_to_left {
+            TextDirection::RightToLeft
+        } else {
+            TextDirection::LeftToRight
+        });
         node.set_bounds(Rect {
             x0: device(origin.x + left).into(),
             y0: device(origin.y).into(),
@@ -317,15 +349,22 @@ impl EditorLayout {
 
 /// A chip, which reads as its value's name.
 fn chip<'a>(part: &Placed, token: &'a GpuiToken) -> Stretch<'a> {
+    let places: Places = token.name_places();
+    let letters = places.in_text_order();
     let characters = characters(token.name())
         .into_iter()
-        .map(|(offset, character, _)| Character {
-            at: part.start,
-            stands_for: part.start..part.end,
-            text: character,
-            left: part.x + token.name_x(offset),
-            right: part.x + token.name_x(offset + character.len()),
-            starts_word: offset == 0,
+        .map(|(offset, character, _)| {
+            let (letter, left, right) =
+                letters.covering(offset).expect("a chip's name has a letter at each character");
+            Character {
+                at: part.start,
+                stands_for: part.start..part.end,
+                text: character,
+                left: part.x + left,
+                right: part.x + right,
+                level: letter.level,
+                starts_word: offset == 0,
+            }
         })
         .collect();
     Stretch { from: part.start, chip_end: Some(part.end), characters }

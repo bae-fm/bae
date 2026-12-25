@@ -1,4 +1,4 @@
-use std::{ops::Range, rc::Rc, time::Duration};
+use std::{borrow::Cow, ops::Range, rc::Rc, time::Duration};
 
 use bae_gpui_bae_kit::theme::{
     AppearanceColor, GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize,
@@ -16,6 +16,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::{
     chips::{self, ChipValue, FieldPiece},
     editor_layout::EditorLayout,
+    letter_order::{line_direction, LetterOrder},
     text_buffer::{to_utf16, Caret, InputKind, Selection, TextBuffer},
     FieldChrome,
 };
@@ -560,6 +561,26 @@ impl TextEditor {
         }
     }
 
+    /// The bytes and the letters of the row that shows `caret`. Until the field has drawn its
+    /// newest text whole, all of the text is that row.
+    fn row_order(&self, caret: Caret) -> (Range<usize>, Cow<'_, LetterOrder>) {
+        let text = self.display_text();
+        if let Some(layout) = &self.layout {
+            if let Some((row, order)) = layout.row_order(text, caret) {
+                return (row, Cow::Borrowed(order));
+            }
+        }
+        let order = if self.chips.is_some() {
+            LetterOrder::chip_line(text, 0)
+        } else if self.kind() == InputKind::Secret {
+            LetterOrder::dots(text)
+        } else {
+            LetterOrder::line(text, 0, line_direction(text))
+        };
+        (0..text.len(), Cow::Owned(order))
+    }
+
+    /// Moves the caret, or the selection's moving end, the way the key points.
     fn move_cursor(&mut self, right: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
         if self.marked().is_some() {
             return;
@@ -567,11 +588,24 @@ impl TextEditor {
         let selection = self.selection();
         let range = selection.range();
         let head = if extend || range.is_empty() {
-            self.adjacent(selection.head.offset, right)
-        } else if right {
-            range.end
+            let (_, order) = self.row_order(selection.head);
+            order.beside(selection.head.offset, right).unwrap_or_else(|| {
+                // Past the row's end comes the next caret stop, and past its start the one
+                // before.
+                self.adjacent(selection.head.offset, right != order.direction().is_rtl())
+            })
         } else {
-            range.start
+            let (row, order) = self.row_order(selection.caret_before(range.start));
+            let to_end = if self.row_order(selection.caret_before(range.end)).0 == row {
+                (order.edge_of(range.end) > order.edge_of(range.start)) == right
+            } else {
+                right != order.direction().is_rtl()
+            };
+            if to_end {
+                range.end
+            } else {
+                range.start
+            }
         };
         let anchor = if extend { selection.anchor } else { head };
         self.select(Selection::new(anchor, head), window, cx);

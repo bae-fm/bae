@@ -227,6 +227,18 @@ screens with the same layout, colours and controls, with these differences:
   replaces the field's note and wraps below the editor. A disabled field
   leaves keyboard traversal. A password field masks its text and disables cut
   and copy from the selection.
+- A field's text reads from right to left when its first letter does, as in
+  Arabic and Hebrew, and from left to right otherwise, on each row where the
+  field wraps it. A field with chips reads from left to right. The caret, a
+  selection and a click follow the letters, also in a line with letters of both
+  directions, where a selection can show as several blocks. Where the two
+  directions meet, the caret is beside the letter that reads as the line does.
+  The Left and Right arrow keys move the caret the way they point, and with
+  text selected they put it at the selection's end on that side. Home and End
+  go to the line's first and last letter, and Backspace deletes the letter
+  before the caret in reading order. In a line with right-to-left letters, a
+  tab shows as a space, and a pasted embedding, override or isolate character
+  has no effect.
 - One Undo in a field takes back a run of typing, with the completion or the
   grouping that the typing brought. A deletion, a paste, a cut, a drop, an
   added chip, a value that a screen reader or voice control sets and a move of

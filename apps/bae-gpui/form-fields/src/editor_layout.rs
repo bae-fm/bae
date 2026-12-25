@@ -1,17 +1,18 @@
 use std::ops::Range;
 
-use bae_gpui_bae_kit::theme::GpuiThemeColor;
+use bae_gpui_bae_kit::{text_direction::TextDirection, theme::GpuiThemeColor};
 use gpui::{
     fill, point, px, size, App, Bounds, ContentMask, Pixels, Point, ShapedLine, TextAlign, TextRun,
     Window,
 };
-use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
     chip_lines::{self, Placed},
     chips::ChipValue,
     editor::CARET_WIDTH,
-    pin_cells,
+    field_line::{FieldLine, Places},
+    letter_order::{line_direction, LetterOrder},
+    pin_cells, row_breaks,
     text_buffer::{Affinity, Caret, InputKind, Selection},
     TextEditor,
 };
@@ -25,8 +26,11 @@ const CARET_RADIUS: Pixels = px(1.);
 const CHIP_FIELD_MIN_HEIGHT: Pixels = px(17.);
 const SECRET_DOT_SIZE: Pixels = px(6.);
 const SECRET_DOT_STEP: Pixels = px(8.11);
+const ELLIPSIS: &str = "\u{2026}";
 
 pub(super) struct EditorLayout {
+    /// The text that the rows show, or an empty field's text while they show its hint.
+    text: String,
     bounds: Bounds<Pixels>,
     viewport: Bounds<Pixels>,
     rows: Vec<Row>,
@@ -42,14 +46,21 @@ pub(super) struct EditorLayout {
 struct Row {
     start: usize,
     end: usize,
+    /// The offset after the last letter the row shows, which is before `end` in a cut value.
+    shown: usize,
+    /// Where the words end in a row of typed text that reads from left to right, before the
+    /// spaces that can hang past a wrapping field's edge. A row that reads from right to left
+    /// starts at the left of its box, where its last spaces are, so none of them hang.
+    words_end: Option<usize>,
+    places: Places,
     content: RowContent,
 }
 
 enum RowContent {
     /// One shaped line of the text.
     Line(ShapedLine),
-    /// The dots of a password, whose graphemes start at these places, and its end.
-    Secret(Vec<usize>),
+    /// The dots of a password.
+    Secret,
     /// The hint of an empty field.
     Placeholder(ShapedLine),
     /// Typed text and chips in one line.
@@ -58,43 +69,24 @@ enum RowContent {
 
 impl Row {
     fn x_for(&self, offset: usize) -> Pixels {
-        let local = offset.saturating_sub(self.start).min(self.end - self.start);
-        match &self.content {
-            RowContent::Placeholder(_) => px(0.),
-            RowContent::Line(line) => line.x_for_index(local),
-            RowContent::Secret(offsets) => {
-                let index = offsets.partition_point(|offset| *offset <= local);
-                SECRET_DOT_STEP * index.saturating_sub(1)
-            }
-            RowContent::Chips(placed) => chip_lines::x_for(placed, offset),
-        }
+        self.places.x_for(offset.min(self.shown))
     }
 
     fn index_at(&self, x: Pixels) -> usize {
-        match &self.content {
-            RowContent::Placeholder(_) => self.start,
-            RowContent::Line(line) => self.start + line.closest_index_for_x(x),
-            RowContent::Secret(offsets) => {
-                let index = ((x / SECRET_DOT_STEP).round() as usize).min(offsets.len() - 1);
-                self.start + offsets[index]
-            }
-            RowContent::Chips(placed) => chip_lines::index_at(placed, x, self.start),
-        }
+        self.places.nearest(x).min(self.shown)
     }
 
     /// Where the row's words end, before the spaces that hang past a wrapping field's edge.
     fn words_width(&self) -> Pixels {
-        match &self.content {
-            RowContent::Line(line) => line.x_for_index(line.text.trim_end().len()),
-            _ => self.width(),
-        }
+        self.words_end.map_or_else(|| self.width(), |end| self.x_for(end))
     }
 
     fn width(&self) -> Pixels {
         match &self.content {
-            RowContent::Line(line) | RowContent::Placeholder(line) => line.width(),
-            RowContent::Secret(offsets) => SECRET_DOT_STEP * (offsets.len() - 1),
+            RowContent::Placeholder(line) => line.width(),
+            // The spaces at a line's end hang past its last part.
             RowContent::Chips(placed) => placed.last().map_or(px(0.), |part| part.x + part.width),
+            _ => *self.places.edges.last().expect("a row has an edge"),
         }
     }
 
@@ -110,9 +102,9 @@ impl Row {
             RowContent::Line(line) | RowContent::Placeholder(line) => line
                 .paint(origin, height, TextAlign::Left, None, window, cx)
                 .expect("the field's laid out text can paint"),
-            RowContent::Secret(offsets) => {
+            RowContent::Secret => {
                 let y = (height - SECRET_DOT_SIZE) * 0.5;
-                for index in 0..offsets.len() - 1 {
+                for index in 0..self.places.order.letters().len() {
                     let x = SECRET_DOT_STEP * index + px(1.);
                     let bounds =
                         Bounds::new(origin + point(x, y), size(SECRET_DOT_SIZE, SECRET_DOT_SIZE));
@@ -140,6 +132,9 @@ fn chip_rows(
         .map(|line| Row {
             start: line.start,
             end: line.end,
+            shown: line.end,
+            words_end: None,
+            places: chip_lines::places(&line.placed, &source[line.start..line.end], line.start),
             content: RowContent::Chips(line.placed),
         })
         .collect()
@@ -148,84 +143,86 @@ fn chip_rows(
 /// The rows of a field's text, or of its hint while it has none, in `width`.
 fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) -> Vec<Row> {
     let theme = editor.theme(cx);
-    let text = editor.display_text();
-    let placeholder = text.is_empty();
-    let text_system = window.text_system();
+    let source = editor.display_text();
+    let placeholder = source.is_empty();
     let color =
         if placeholder { theme.color(GpuiThemeColor::TEXT_TERTIARY) } else { editor.ink(theme) };
-    let mut secret_offsets = Vec::new();
-    let display = if placeholder {
-        editor.placeholder(window).to_owned()
-    } else if editor.kind() == InputKind::Secret {
-        secret_offsets.extend(text.grapheme_indices(true).map(|(offset, _)| offset));
-        secret_offsets.push(text.len());
-        String::new()
-    } else {
-        text.to_owned()
+    let shape = |text: &str, direction: TextDirection, window: &Window| {
+        let size = editor.style.size;
+        FieldLine::shape(text, direction, editor.font(), size, color.into(), window)
     };
-    let runs = [TextRun {
-        len: display.len(),
-        font: editor.font(),
-        color: color.into(),
-        ..TextRun::default()
-    }];
-    let mut line = text_system.shape_line(display.clone().into(), editor.style.size, &runs, None);
+    if placeholder {
+        let hint = editor.placeholder(window).to_owned();
+        let line = shape(&hint, line_direction(&hint), window);
+        let order = LetterOrder::line("", 0, TextDirection::LeftToRight);
+        let places = Places { order, edges: vec![px(0.)] };
+        let content = RowContent::Placeholder(line.line);
+        return vec![Row { start: 0, end: 0, shown: 0, words_end: None, places, content }];
+    }
+    let end = source.len();
+    if editor.kind() == InputKind::Secret {
+        let order = LetterOrder::dots(source);
+        let edges = (0..=order.letters().len()).map(|dot| SECRET_DOT_STEP * dot).collect();
+        let places = Places { order, edges };
+        let content = RowContent::Secret;
+        return vec![Row { start: 0, end, shown: end, words_end: None, places, content }];
+    }
+    // A row that shows `text`, which starts at `start`, as `line`.
+    let row = |start: usize, text: &str, direction, line: FieldLine| {
+        let order = LetterOrder::line(text, start, direction);
+        let places = Places::of_line(order, &line, start);
+        let end = start + text.len();
+        let words_end = (!direction.is_rtl()).then(|| start + text.trim_end().len());
+        Row { start, end, shown: end, words_end, places, content: RowContent::Line(line.line) }
+    };
+    let direction = line_direction(source);
+    let line = shape(source, direction, window);
     let room = editor.words_room(width, window);
     // Layout sizes a box in whole device pixels, so a value that gave the box its width
     // fits it at any scale.
     let scale = window.scale_factor();
-    let overflows = line.width().as_f32() * scale > (room.as_f32() * scale).round();
+    let overflows = line.line.width().as_f32() * scale > (room.as_f32() * scale).round();
     if editor.cuts_long_value(window) && overflows {
-        let (cut, cut_runs) = window
+        let runs =
+            [TextRun { len: end, font: editor.font(), color: color.into(), ..TextRun::default() }];
+        let (cut, _) = window
             .text_system()
             .line_wrapper(editor.font(), editor.style.size)
             .truncate_shaped_lines(
                 window.text_system(),
-                display.into(),
+                source.to_owned().into(),
                 room,
                 None,
-                "\u{2026}",
+                ELLIPSIS,
                 &runs,
             );
-        line = window.text_system().shape_line(cut, editor.style.size, &cut_runs, None);
+        let line = shape(&cut, direction, window);
+        let mut cut_row = row(0, &cut, direction, line);
+        cut_row.end = end;
+        cut_row.shown = if cut.as_ref() == source { end } else { cut.len() - ELLIPSIS.len() };
+        return vec![cut_row];
     }
-    if editor.kind() == InputKind::GroupedCode && !placeholder && line.width() > width {
-        let wrapped = text_system
-            .shape_text(line.text.clone(), editor.style.size, &runs, Some(width), None)
-            .expect("the field shaped the same text as a single line");
-        let wrapped = &wrapped[0];
-        let mut cursor = line.cursor();
-        let mut start = 0;
-        let mut edges = wrapped
-            .wrap_boundaries
-            .iter()
-            .map(|boundary| {
-                wrapped.unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
-            })
-            .collect::<Vec<_>>();
-        edges.sort_unstable();
-        edges.dedup();
-        edges
-            .into_iter()
-            .filter(|edge| *edge > 0 && *edge < text.len())
-            .chain(std::iter::once(text.len()))
-            .map(|end| {
-                let content = RowContent::Line(cursor.take_until(end));
-                let row = Row { start, end, content };
-                start = end;
-                row
-            })
-            .collect()
-    } else {
-        let content = if placeholder {
-            RowContent::Placeholder(line)
-        } else if editor.kind() == InputKind::Secret {
-            RowContent::Secret(secret_offsets)
-        } else {
-            RowContent::Line(line)
-        };
-        vec![Row { start: 0, end: text.len(), content }]
+    if editor.kind() != InputKind::GroupedCode || line.line.width() <= width {
+        return vec![row(0, source, direction, line)];
     }
+    // A space after a row's last word hangs past the end of a row that reads from left to right.
+    // A row that reads from right to left starts at the left of its box, where the space is, so
+    // the space takes room in it.
+    let width_of = |words: &str| {
+        let words = if direction.is_rtl() { words } else { words.trim_end() };
+        shape(words, direction, window).line.width()
+    };
+    let mut rows = Vec::new();
+    let mut start = 0;
+    while start < end {
+        let rest = &source[start..];
+        let cut = row_breaks::after_words(rest, width, width_of)
+            .unwrap_or_else(|| row_breaks::inside_word(rest, width, width_of));
+        let text = &rest[..cut];
+        rows.push(row(start, text, direction, shape(text, direction, window)));
+        start += cut;
+    }
+    rows
 }
 
 impl EditorLayout {
@@ -260,6 +257,7 @@ impl EditorLayout {
         let viewport = bounds.intersect(&window.content_mask().bounds);
         let pin = editor.pin_cells().map(|cells| (cells, editor.text().len()));
         let mut layout = Self {
+            text: editor.display_text().to_owned(),
             bounds,
             viewport,
             rows,
@@ -391,21 +389,35 @@ impl EditorLayout {
         let (first, _) = self.row_at(Caret::downstream(range.start));
         let (last, _) = self.row_at(Caret::downstream(range.end));
         (first..=last)
-            .filter_map(|index| {
+            .flat_map(|index| {
                 let row = &self.rows[index];
                 let start = range.start.max(row.start);
-                let end = range.end.min(row.end);
-                if start >= end {
-                    return None;
-                }
-                let a = row.x_for(start);
-                let b = row.x_for(end);
+                let end = range.end.min(row.shown);
+                let stretches =
+                    if start < end { row.places.stretches(start..end) } else { Vec::new() };
                 let origin = self.origin(index);
-                let selected =
-                    Bounds::new(origin + point(a.min(b), px(0.)), size((b - a).abs(), self.height));
-                Some(selected.intersect(&self.viewport))
+                stretches.into_iter().map(move |(left, right)| {
+                    let selected =
+                        Bounds::new(origin + point(left, px(0.)), size(right - left, self.height));
+                    selected.intersect(&self.viewport)
+                })
             })
             .collect()
+    }
+
+    /// The bytes and the letters of the row that shows `caret`, when the field has drawn `text`
+    /// and the row is not cut.
+    pub(super) fn row_order(
+        &self,
+        text: &str,
+        caret: Caret,
+    ) -> Option<(Range<usize>, &LetterOrder)> {
+        if self.text != text {
+            return None;
+        }
+        let (_, row) = self.row_at(caret);
+        // A cut row's letters are those of the cut text, so their offsets are not the text's.
+        (row.shown == row.end).then_some((row.start..row.end, &row.places.order))
     }
 
     pub(super) fn paint(&self, editor: &TextEditor, window: &mut Window, cx: &mut App) {
