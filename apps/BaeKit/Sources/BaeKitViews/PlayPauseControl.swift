@@ -9,8 +9,6 @@ public struct PlayPauseControl: View {
 
     /// How the control is drawn.
     public enum Look {
-        /// The glyph alone, in the colours of what contains it.
-        case bare
         /// The queue's now-playing card: the glyph in secondary text on a
         /// rounded hover fill.
         case card
@@ -21,16 +19,16 @@ public struct PlayPauseControl: View {
     public let isPlaying: Bool
     public let glyphFont: Font
     /// A fixed footprint for the glyph, which also pads the tappable region
-    /// out past it. `nil` keeps the intrinsic size.
-    public let targetSize: CGFloat?
+    /// out past it.
+    public let targetSize: CGFloat
     public let look: Look
     public let onToggle: () -> Void
 
     public init(
         isPlaying: Bool,
         glyphFont: Font,
-        targetSize: CGFloat? = nil,
-        look: Look = .bare,
+        targetSize: CGFloat,
+        look: Look,
         onToggle: @escaping () -> Void
     ) {
         self.isPlaying = isPlaying
@@ -43,8 +41,6 @@ public struct PlayPauseControl: View {
     public var body: some View {
         Group {
             switch look {
-            case .bare:
-                button
             case .disc:
                 button
                     .background(Theme.tile, in: Circle())
