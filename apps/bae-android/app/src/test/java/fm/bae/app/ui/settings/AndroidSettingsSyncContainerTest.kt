@@ -176,6 +176,19 @@ class AndroidSettingsSyncContainerTest {
             .assertExists()
     }
 
+    /** A wait for a fresh copy and an offline device each say when syncing goes on, in this device's words. */
+    @Test
+    fun theWaitsOnOtherDevicesAndTheNetworkAreWordedForThisDevice() {
+        assertCauseLines(
+            BridgeSyncCause.AwaitingFreshCopy to
+                "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes " +
+                "out. Open bae on one of them so it can save one.",
+            BridgeSyncCause.Offline(unsentChanges = false) to "Syncing resumes when this device reconnects.",
+            BridgeSyncCause.Offline(unsentChanges = true) to
+                "Syncing resumes when this device reconnects. Your changes stay here until then.",
+        )
+    }
+
     /** A device that another copy of bae replaced says so beside the reset. */
     @Test
     fun aReplacedDeviceSaysWhyItNeedsAReset() {
@@ -369,6 +382,30 @@ class AndroidSettingsSyncContainerTest {
             fix = BridgeSyncFix.EnterAccessKey,
             lastSynced = null,
         )
+
+    /** Shows the sync status with each cause in turn and checks that the page reads that cause's line. */
+    private fun assertCauseLines(vararg lines: Pair<BridgeSyncCause, String>) {
+        var shownCause by mutableStateOf(lines.first().first)
+        compose.setContent {
+            TestTheme {
+                val shown =
+                    BridgeSyncShown(
+                        statusKey = "core.sync.status.waiting_to_sync",
+                        shortStatusKey = "core.sync.status.waiting_to_sync",
+                        tone = BridgeSyncTone.NEUTRAL,
+                        cause = shownCause,
+                        fix = null,
+                        lastSynced = null,
+                    )
+                AndroidSyncStatus(line = SyncLine.Read(shown), onFix = {})
+            }
+        }
+
+        for ((cause, text) in lines) {
+            compose.runOnIdle { shownCause = cause }
+            compose.onNodeWithText(text).assertExists()
+        }
+    }
 
     private fun actions(onRestoreFromCode: () -> Unit = {}) =
         SessionActions(

@@ -28,6 +28,16 @@ internal fun syncCauseText(
             context.coreString(cause.message)
         }
 
+        BridgeSyncCause.AwaitingFreshCopy -> {
+            context.getString(R.string.sync_cause_fresh_copy)
+        }
+
+        is BridgeSyncCause.Offline -> {
+            context.getString(
+                if (cause.unsentChanges) R.string.sync_cause_offline_unsent else R.string.sync_cause_offline,
+            )
+        }
+
         BridgeSyncCause.DeviceDiskFull -> {
             context.getString(R.string.sync_cause_disk_full)
         }

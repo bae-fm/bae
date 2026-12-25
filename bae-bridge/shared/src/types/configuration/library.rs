@@ -12,15 +12,24 @@ pub enum BridgeSyncTone {
 /// Why a sync state is what it is. Most causes are a catalog message, whose
 /// arguments are the message's own; a cause that names a moment sync waits
 /// for also carries a countdown to it, the line under the message. The causes
-/// that name the device (its disk, its saved keys, its library, its
-/// replacement, its restore from a new restore code, the changes it keeps) are
-/// worded by each platform in its own terms ("this Mac" and the keychain, "this
-/// device").
+/// that name the device (its disk, its saved keys, its library, its network,
+/// its replacement, its restore from a new restore code, the changes it keeps)
+/// are worded by each platform in its own terms ("this Mac" and the keychain,
+/// "this device").
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgeSyncCause {
     Message {
         message: BridgeMessage,
         countdown: Option<BridgeCountdown>,
+    },
+    /// This device needs a copy of the library that another of the person's
+    /// devices has yet to save, and nothing comes in or goes out until one
+    /// does.
+    AwaitingFreshCopy,
+    /// The provider gave no response.
+    Offline {
+        /// Changes or files wait on this device to go out.
+        unsent_changes: bool,
     },
     /// The disk on this device is full.
     DeviceDiskFull,
@@ -136,12 +145,26 @@ fn provider_name(provider: coven::CloudProvider) -> &'static str {
     }
 }
 
+/// The catalog key of the sentence saying the library is gone from the
+/// provider.
+fn folder_missing_key(provider: coven::CloudProvider) -> &'static str {
+    match provider {
+        coven::CloudProvider::S3 => "core.sync.cause.folder_missing_s3",
+        coven::CloudProvider::Dropbox => "core.sync.cause.folder_missing_dropbox",
+        coven::CloudProvider::OneDrive => "core.sync.cause.folder_missing_onedrive",
+        coven::CloudProvider::CloudKit => "core.sync.cause.folder_missing_icloud",
+    }
+}
+
 impl BridgeSyncCause {
     pub fn from_core(cause: bae_sync_status::SyncCauseLine) -> Self {
         use bae_sync_status::SyncCauseLine as C;
         let plain = |key: &str| BridgeMessage { key: key.to_string(), args: Vec::new() };
         let mut countdown = None;
         let message = match cause {
+            C::FolderMissing(provider) => plain(folder_missing_key(provider)),
+            C::AwaitingFreshCopy => return Self::AwaitingFreshCopy,
+            C::Offline { unsent_changes } => return Self::Offline { unsent_changes },
             C::UploadFailedWillRetry => plain("core.sync.cause.upload_failed"),
             C::ProviderWait { provider, until } => {
                 countdown = Some(BridgeCountdown {

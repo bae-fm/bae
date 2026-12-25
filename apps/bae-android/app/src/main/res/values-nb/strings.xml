@@ -473,6 +473,9 @@
     <string name="sync_cause_device_replaced">En annen kopi av bae har erstattet denne enheten i biblioteket.</string>
     <string name="sync_cause_keys_unreadable">bae kunne ikke lese de lagrede nøklene sine på denne enheten.</string>
     <string name="sync_cause_bae_problem">bae støtte på et problem på denne enheten. Hvis det ikke går over, start bae på nytt.</string>
+    <string name="sync_cause_fresh_copy">Denne enheten trenger en ny kopi av biblioteket fra de andre enhetene dine, så ingenting kommer inn eller går ut. Åpne bae på en av dem, så den kan lagre en.</string>
+    <string name="sync_cause_offline">Synkroniseringen fortsetter når denne enheten kobler til igjen.</string>
+    <string name="sync_cause_offline_unsent">Synkroniseringen fortsetter når denne enheten kobler til igjen. Endringene dine blir værende her til da.</string>
     <string name="sync_cause_enter_new_restore_code">Skriv inn den nye gjenopprettingskoden for å gjenopprette biblioteket på denne enheten. Gjenopprettingen forkaster alle endringer som denne enheten ikke har sendt.</string>
     <string name="pins_at_once">Samtidige festinger</string>
     <string name="pinning_empty">Ingenting å feste</string>

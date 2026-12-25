@@ -467,6 +467,9 @@
     <string name="sync_cause_device_replaced">另一份 bae 在資料庫中取代了此裝置。</string>
     <string name="sync_cause_keys_unreadable">bae 無法讀取此裝置上儲存的金鑰。</string>
     <string name="sync_cause_bae_problem">bae 在此裝置上遇到了問題。如果問題沒有消除，請重新啟動 bae。</string>
+    <string name="sync_cause_fresh_copy">此裝置需要從你的其他裝置取得資料庫的新副本，因此不會接收或傳送任何內容。請在其中一台裝置上打開 bae，讓它儲存一份副本。</string>
+    <string name="sync_cause_offline">此裝置重新連線後會繼續同步。</string>
+    <string name="sync_cause_offline_unsent">此裝置重新連線後會繼續同步。在此之前，你的變更會保留在這裡。</string>
     <string name="sync_cause_enter_new_restore_code">輸入新的還原碼，以還原此裝置上的資料庫。還原會捨棄此裝置尚未傳送的所有變更。</string>
     <string name="pins_at_once">同時釘選數</string>
     <string name="pinning_empty">沒有要釘選的內容</string>

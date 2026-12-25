@@ -491,6 +491,9 @@
     <string name="sync_cause_device_replaced">Jiná kopie bae nahradila toto zařízení v knihovně.</string>
     <string name="sync_cause_keys_unreadable">bae nemohl na tomto zařízení přečíst své uložené klíče.</string>
     <string name="sync_cause_bae_problem">bae narazil na tomto zařízení na problém. Pokud problém nezmizí, restartujte bae.</string>
+    <string name="sync_cause_fresh_copy">Toto zařízení potřebuje novou kopii knihovny z vašich dalších zařízení, takže nic nepřichází ani neodchází. Otevřete bae na jednom z nich, aby ji mohlo uložit.</string>
+    <string name="sync_cause_offline">Synchronizace bude pokračovat, až se toto zařízení znovu připojí.</string>
+    <string name="sync_cause_offline_unsent">Synchronizace bude pokračovat, až se toto zařízení znovu připojí. Do té doby zůstanou vaše změny tady.</string>
     <string name="sync_cause_enter_new_restore_code">Zadejte nový kód pro obnovení a obnovte tak knihovnu v tomto zařízení. Obnovení zahodí všechny změny, které toto zařízení neodeslalo.</string>
     <string name="pins_at_once">Souběžná připnutí</string>
     <string name="pinning_empty">Nic k připnutí</string>

@@ -99,6 +99,15 @@ impl SyncWords for BridgeSyncShown {
     fn cause_line(&self, strings: &Strings) -> Option<Cow<'static, str>> {
         Some(match self.cause.as_ref()? {
             BridgeSyncCause::Message { message, .. } => strings.message(message),
+            BridgeSyncCause::AwaitingFreshCopy => {
+                text!(strings, Core, "ui.gpui.sync.cause.fresh_copy")
+            }
+            BridgeSyncCause::Offline { unsent_changes: false } => {
+                text!(strings, Core, "ui.gpui.sync.cause.offline")
+            }
+            BridgeSyncCause::Offline { unsent_changes: true } => {
+                text!(strings, Core, "ui.gpui.sync.cause.offline_unsent")
+            }
             BridgeSyncCause::DeviceDiskFull => {
                 text!(strings, Core, "ui.gpui.sync.cause.disk_full")
             }

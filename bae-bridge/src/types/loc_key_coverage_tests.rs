@@ -750,6 +750,10 @@ fn playback_error_reason_lines() -> Vec<BridgeMessage> {
 fn sync_cause_messages() -> Vec<BridgeMessage> {
     use bae_sync_status::SyncCauseLine as C;
     [
+        C::FolderMissing(coven::CloudProvider::S3),
+        C::FolderMissing(coven::CloudProvider::Dropbox),
+        C::FolderMissing(coven::CloudProvider::OneDrive),
+        C::FolderMissing(coven::CloudProvider::CloudKit),
         C::UploadFailedWillRetry,
         C::ProviderWait { provider: coven::CloudProvider::Dropbox, until: std::time::UNIX_EPOCH },
         C::UpdateBae,
@@ -796,6 +800,16 @@ fn new_code_made_on() -> Option<BridgeMessage> {
 #[test]
 fn device_causes_are_the_platforms_to_word() {
     use bae_sync_status::SyncCauseLine as C;
+    assert_eq!(
+        BridgeSyncCause::from_core(C::AwaitingFreshCopy),
+        BridgeSyncCause::AwaitingFreshCopy
+    );
+    for unsent_changes in [false, true] {
+        assert_eq!(
+            BridgeSyncCause::from_core(C::Offline { unsent_changes }),
+            BridgeSyncCause::Offline { unsent_changes }
+        );
+    }
     assert_eq!(BridgeSyncCause::from_core(C::DeviceDiskFull), BridgeSyncCause::DeviceDiskFull);
     assert_eq!(
         BridgeSyncCause::from_core(C::DeviceKeysUnreadable),

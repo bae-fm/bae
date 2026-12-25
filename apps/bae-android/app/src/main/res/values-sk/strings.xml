@@ -489,6 +489,9 @@
     <string name="sync_cause_device_replaced">Iná kópia bae nahradila toto zariadenie v knižnici.</string>
     <string name="sync_cause_keys_unreadable">bae nemohol na tomto zariadení prečítať svoje uložené kľúče.</string>
     <string name="sync_cause_bae_problem">bae narazil na tomto zariadení na problém. Ak problém nezmizne, reštartujte bae.</string>
+    <string name="sync_cause_fresh_copy">Toto zariadenie potrebuje novú kópiu knižnice z vašich ďalších zariadení, takže nič neprichádza ani neodchádza. Otvorte bae na jednom z nich, aby ju mohlo uložiť.</string>
+    <string name="sync_cause_offline">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí.</string>
+    <string name="sync_cause_offline_unsent">Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí. Dovtedy vaše zmeny zostávajú tu.</string>
     <string name="sync_cause_enter_new_restore_code">Zadajte nový kód na obnovenie a obnovte tak knižnicu v tomto zariadení. Obnovenie zahodí všetky zmeny, ktoré toto zariadenie neodoslalo.</string>
     <string name="pins_at_once">Súbežné pripnutia</string>
     <string name="pinning_empty">Nič na pripnutie</string>

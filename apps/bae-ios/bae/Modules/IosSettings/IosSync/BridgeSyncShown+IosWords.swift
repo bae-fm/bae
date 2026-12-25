@@ -16,6 +16,26 @@ extension BridgeSyncCause {
         switch self {
         case .message(let message, _):
             message.localizedLine
+        case .awaitingFreshCopy:
+            String(
+                localized:
+                    "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one.",
+                comment:
+                    "Sync status line while this iPhone needs a fresh copy of the library that another of the person's devices has yet to save."
+            )
+        case .offline(unsentChanges: false):
+            String(
+                localized: "Syncing resumes when this device reconnects.",
+                comment:
+                    "Sync status line while this iPhone cannot reach the storage provider, with no changes waiting to go out."
+            )
+        case .offline(unsentChanges: true):
+            String(
+                localized:
+                    "Syncing resumes when this device reconnects. Your changes stay here until then.",
+                comment:
+                    "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out."
+            )
         case .deviceDiskFull:
             String(
                 localized: "This device is out of space. Free some up and bae will try again.",

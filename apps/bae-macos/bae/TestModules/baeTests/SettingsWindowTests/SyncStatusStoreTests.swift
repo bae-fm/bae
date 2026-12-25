@@ -90,6 +90,18 @@ struct SyncStatusStoreTests {
     @Test("the causes that name the device are worded for the Mac")
     func deviceCausesAreWordedForTheMac() {
         #expect(
+            BridgeSyncCause.awaitingFreshCopy.macLine
+                == "This Mac needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one."
+        )
+        #expect(
+            BridgeSyncCause.offline(unsentChanges: false).macLine
+                == "Syncing resumes when this Mac reconnects."
+        )
+        #expect(
+            BridgeSyncCause.offline(unsentChanges: true).macLine
+                == "Syncing resumes when this Mac reconnects. Your changes stay here until then."
+        )
+        #expect(
             BridgeSyncCause.deviceDiskFull.macLine
                 == "There is no space left on this Mac. Free some space and bae will try again."
         )

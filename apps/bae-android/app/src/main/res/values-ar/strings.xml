@@ -507,6 +507,9 @@
     <string name="sync_cause_device_replaced">حلّت نسخة أخرى من bae محلّ هذا الجهاز في المكتبة.</string>
     <string name="sync_cause_keys_unreadable">تعذّر على bae قراءة مفاتيحه المحفوظة على هذا الجهاز.</string>
     <string name="sync_cause_bae_problem">واجه bae مشكلة على هذا الجهاز. إذا لم تزل المشكلة، أعد تشغيل bae.</string>
+    <string name="sync_cause_fresh_copy">يحتاج هذا الجهاز إلى نسخة جديدة من المكتبة من أجهزتك الأخرى، لذا لا يدخل شيء ولا يخرج. افتح bae على أحدها ليتمكن من حفظ نسخة.</string>
+    <string name="sync_cause_offline">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال.</string>
+    <string name="sync_cause_offline_unsent">تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال. ستبقى تغييراتك هنا حتى ذلك الحين.</string>
     <string name="sync_cause_enter_new_restore_code">أدخل رمز الاستعادة الجديد لاستعادة المكتبة على هذا الجهاز. تحذف الاستعادة أي تغييرات لم يرسلها هذا الجهاز.</string>
     <string name="pins_at_once">عمليات التثبيت المتزامنة</string>
     <string name="pinning_empty">لا شيء للتثبيت</string>

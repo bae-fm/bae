@@ -50964,6 +50964,354 @@
         }
       }
     },
+    "Syncing resumes when this device reconnects." : {
+      "comment" : "Sync status line while this iPhone cannot reach the storage provider, with no changes waiting to go out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронизирането продължава, когато това устройство се свърже отново."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizace bude pokračovat, až se toto zařízení znovu připojí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsætter, når denne enhed får forbindelse igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Synchronisierung geht weiter, sobald dieses Gerät wieder verbunden ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο συγχρονισμός συνεχίζεται όταν αυτή η συσκευή συνδεθεί ξανά."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing resumes when this device reconnects."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización se reanudará cuando este dispositivo se vuelva a conectar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkronointi jatkuu, kun tämä laite saa taas yhteyden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation reprendra quand cet appareil se reconnectera."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szinkronizálás folytatódik, amint ez az eszköz újra kapcsolódik."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione riprende quando questo dispositivo si riconnette."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスが再接続すると、同期が再開されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기가 다시 연결되면 동기화가 다시 시작됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsetter når denne enheten kobler til igjen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het synchroniseren gaat verder zodra dit apparaat weer verbinding heeft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização será retomada quando este dispositivo se reconectar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização é retomada quando este dispositivo voltar a ligar-se."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizarea se reia când acest dispozitiv se reconectează."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsätter när den här enheten ansluter igen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşitleme, bu cihaz yeniden bağlandığında devam eder."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронізація відновиться, коли цей пристрій знову під’єднається."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备重新连接后将继续同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置重新連線後會繼續同步。"
+          }
+        }
+      }
+    },
+    "Syncing resumes when this device reconnects. Your changes stay here until then." : {
+      "comment" : "Sync status line while this iPhone cannot reach the storage provider and has changes waiting to go out.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تُستأنف المزامنة عندما يعاود هذا الجهاز الاتصال. ستبقى تغييراتك هنا حتى ذلك الحين."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронизирането продължава, когато това устройство се свърже отново. Дотогава промените ви остават тук."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizace bude pokračovat, až se toto zařízení znovu připojí. Do té doby zůstanou vaše změny tady."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsætter, når denne enhed får forbindelse igen. Indtil da bliver dine ændringer her."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Synchronisierung geht weiter, sobald dieses Gerät wieder verbunden ist. Deine Änderungen bleiben bis dahin hier."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ο συγχρονισμός συνεχίζεται όταν αυτή η συσκευή συνδεθεί ξανά. Μέχρι τότε, οι αλλαγές σας παραμένουν εδώ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing resumes when this device reconnects. Your changes stay here until then."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronización se reanudará cuando este dispositivo se vuelva a conectar. Hasta entonces, tus cambios se quedan aquí."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkronointi jatkuu, kun tämä laite saa taas yhteyden. Muutoksesi pysyvät täällä siihen asti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La synchronisation reprendra quand cet appareil se reconnectera. D’ici là, vos modifications restent ici."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסנכרון יימשך כשהמכשיר הזה יתחבר מחדש. עד אז השינויים שלכם נשארים כאן."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sinkronizacija se nastavlja kad se ovaj uređaj ponovno poveže. Do tada vaše promjene ostaju ovdje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A szinkronizálás folytatódik, amint ez az eszköz újra kapcsolódik. Addig a módosításaid itt maradnak."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione riprende quando questo dispositivo si riconnette. Fino ad allora le tue modifiche restano qui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスが再接続すると、同期が再開されます。それまで、変更内容はここに残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기가 다시 연결되면 동기화가 다시 시작됩니다. 그때까지 변경 사항은 여기에 남습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsetter når denne enheten kobler til igjen. Endringene dine blir værende her til da."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het synchroniseren gaat verder zodra dit apparaat weer verbinding heeft. Tot die tijd blijven je wijzigingen hier."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy. Do tego czasu Twoje zmiany pozostają tutaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização será retomada quando este dispositivo se reconectar. Até lá, suas alterações ficam aqui."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A sincronização é retomada quando este dispositivo voltar a ligar-se. Até lá, as suas alterações ficam aqui."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizarea se reia când acest dispozitiv se reconectează. Până atunci, modificările tale rămân aici."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronizácia bude pokračovať, keď sa toto zariadenie znova pripojí. Dovtedy vaše zmeny zostávajú tu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synkroniseringen fortsätter när den här enheten ansluter igen. Dina ändringar finns kvar här tills dess."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eşitleme, bu cihaz yeniden bağlandığında devam eder. O zamana kadar değişiklikleriniz burada kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Синхронізація відновиться, коли цей пристрій знову під’єднається. До того часу ваші зміни залишаються тут."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备重新连接后将继续同步。在此之前，你的更改会保留在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置重新連線後會繼續同步。在此之前，你的變更會保留在這裡。"
+          }
+        }
+      }
+    },
     "Tell %@ this code" : {
       "comment" : "Join: the waiting step's headline; %@ is the name of the person who invited",
       "localizations" : {
@@ -52863,6 +53211,180 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此裝置空間不足。釋放一些空間後，bae 會重試。"
+          }
+        }
+      }
+    },
+    "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one." : {
+      "comment" : "Sync status line while this iPhone needs a fresh copy of the library that another of the person's devices has yet to save.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يحتاج هذا الجهاز إلى نسخة جديدة من المكتبة من أجهزتك الأخرى، لذا لا يدخل شيء ولا يخرج. افتح bae على أحدها ليتمكن من حفظ نسخة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Това устройство се нуждае от ново копие на библиотеката от другите ви устройства, затова нищо не влиза и не излиза. Отворете bae на едно от тях, за да може да запази копие."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zařízení potřebuje novou kopii knihovny z vašich dalších zařízení, takže nic nepřichází ani neodchází. Otevřete bae na jednom z nich, aby ji mohlo uložit."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enhed har brug for en ny kopi af biblioteket fra dine andre enheder, så intet kommer ind eller går ud. Åbn bae på en af dem, så den kan gemme en."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät braucht eine neue Kopie der Bibliothek von deinen anderen Geräten, deshalb wird nichts empfangen oder gesendet. Öffne bae auf einem davon, damit es eine speichern kann."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συσκευή χρειάζεται ένα νέο αντίγραφο της βιβλιοθήκης από τις άλλες συσκευές σας, οπότε δεν εισέρχεται και δεν εξέρχεται τίποτα. Ανοίξτε το bae σε μία από αυτές ώστε να μπορέσει να αποθηκεύσει ένα."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo necesita una copia nueva de la biblioteca de tus otros dispositivos, así que no entra ni sale nada. Abre bae en uno de ellos para que pueda guardar una."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä laite tarvitsee uuden kopion kirjastosta muilta laitteiltasi, joten mitään ei tule sisään eikä mene ulos. Avaa bae jollakin niistä, jotta se voi tallentaa kopion."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil a besoin d’une nouvelle copie de la bibliothèque provenant de vos autres appareils, donc rien n’arrive ni ne part. Ouvrez bae sur l’un d’eux pour qu’il puisse en enregistrer une."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "המכשיר הזה צריך עותק חדש של הספרייה מהמכשירים האחרים שלך, ולכן שום דבר לא נכנס ולא יוצא. פתחו את bae באחד מהם כדי שיוכל לשמור עותק."
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj uređaj treba novu kopiju biblioteke s vaših drugih uređaja, pa ništa ne dolazi i ne odlazi. Otvorite bae na jednom od njih kako bi je mogao spremiti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek az eszköznek a könyvtár friss példányára van szüksége a többi eszközödről, ezért semmi sem érkezik és semmi sem megy ki. Nyisd meg a bae-t az egyiken, hogy el tudja menteni."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo dispositivo ha bisogno di una nuova copia della libreria dagli altri tuoi dispositivi, quindi non entra né esce nulla. Apri bae su uno di essi perché possa salvarne una."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスにはほかのデバイスから新しいライブラリのコピーが必要なため、何も送受信されません。そのうちの 1 台で bae を開き、コピーを保存できるようにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기는 다른 기기에서 보관함의 새 사본을 받아야 해서 아무것도 들어오거나 나가지 않습니다. 그중 한 기기에서 bae를 열어 사본을 저장할 수 있게 하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne enheten trenger en ny kopi av biblioteket fra de andre enhetene dine, så ingenting kommer inn eller går ut. Åpne bae på en av dem, så den kan lagre en."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit apparaat heeft een nieuwe kopie van de bibliotheek van je andere apparaten nodig, dus er komt niets binnen en er gaat niets uit. Open bae op een ervan, zodat het er een kan opslaan."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To urządzenie potrzebuje nowej kopii biblioteki z Twoich innych urządzeń, więc nic nie przychodzi ani nie wychodzi. Otwórz bae na jednym z nich, aby mogło ją zapisać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo precisa de uma cópia nova da biblioteca vinda dos seus outros dispositivos, por isso nada entra nem sai. Abra o bae em um deles para que ele possa salvar uma."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo precisa de uma cópia nova da biblioteca vinda dos seus outros dispositivos, por isso nada entra nem sai. Abra o bae num deles para que possa guardar uma."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest dispozitiv are nevoie de o copie nouă a bibliotecii de pe celelalte dispozitive ale tale, așa că nu primește și nu trimite nimic. Deschide bae pe unul dintre ele ca să poată salva una."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toto zariadenie potrebuje novú kópiu knižnice z vašich ďalších zariadení, takže nič neprichádza ani neodchádza. Otvorte bae na jednom z nich, aby ju mohlo uložiť."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här enheten behöver en ny kopia av biblioteket från dina andra enheter, så inget kommer in eller går ut. Öppna bae på en av dem så att den kan spara en."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu cihazın diğer cihazlarınızdan kitaplığın yeni bir kopyasına ihtiyacı var, bu yüzden hiçbir şey gelmiyor ve gitmiyor. Bir kopya kaydedebilmesi için onlardan birinde bae’yi açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цьому пристрою потрібна свіжа копія бібліотеки з інших ваших пристроїв, тому нічого не надходить і не надсилається. Відкрийте bae на одному з них, щоб він міг її зберегти."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备需要从你的其他设备获取资料库的新副本，因此不会接收或发送任何内容。请在其中一台设备上打开 bae，让它保存一份副本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置需要從你的其他裝置取得資料庫的新副本，因此不會接收或傳送任何內容。請在其中一台裝置上打開 bae，讓它儲存一份副本。"
           }
         }
       }

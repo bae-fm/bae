@@ -467,6 +467,9 @@
     <string name="sync_cause_device_replaced">別の bae が、ライブラリでこのデバイスに置き換わりました。</string>
     <string name="sync_cause_keys_unreadable">bae がこのデバイスに保存されたキーを読み取れませんでした。</string>
     <string name="sync_cause_bae_problem">bae でこのデバイス上の問題が発生しました。解消しない場合は bae を再起動してください。</string>
+    <string name="sync_cause_fresh_copy">このデバイスにはほかのデバイスから新しいライブラリのコピーが必要なため、何も送受信されません。そのうちの 1 台で bae を開き、コピーを保存できるようにしてください。</string>
+    <string name="sync_cause_offline">このデバイスが再接続すると、同期が再開されます。</string>
+    <string name="sync_cause_offline_unsent">このデバイスが再接続すると、同期が再開されます。それまで、変更内容はここに残ります。</string>
     <string name="sync_cause_enter_new_restore_code">新しい復元コードを入力すると、このデバイスのライブラリを復元できます。復元すると、このデバイスがまだ送信していない変更は破棄されます。</string>
     <string name="pins_at_once">同時ピン留め数</string>
     <string name="pinning_empty">ピン留めするものはありません</string>

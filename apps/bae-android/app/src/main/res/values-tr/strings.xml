@@ -475,6 +475,9 @@
     <string name="sync_cause_device_replaced">Başka bir bae kopyası kitaplıkta bu cihazın yerini aldı.</string>
     <string name="sync_cause_keys_unreadable">bae, bu cihazda kayıtlı anahtarlarını okuyamadı.</string>
     <string name="sync_cause_bae_problem">bae bu cihazda bir sorunla karşılaştı. Sorun geçmezse bae’yi yeniden başlatın.</string>
+    <string name="sync_cause_fresh_copy">Bu cihazın diğer cihazlarınızdan kitaplığın yeni bir kopyasına ihtiyacı var, bu yüzden hiçbir şey gelmiyor ve gitmiyor. Bir kopya kaydedebilmesi için onlardan birinde bae’yi açın.</string>
+    <string name="sync_cause_offline">Eşitleme, bu cihaz yeniden bağlandığında devam eder.</string>
+    <string name="sync_cause_offline_unsent">Eşitleme, bu cihaz yeniden bağlandığında devam eder. O zamana kadar değişiklikleriniz burada kalır.</string>
     <string name="sync_cause_enter_new_restore_code">Bu cihazdaki kitaplığı geri yüklemek için yeni geri yükleme kodunu girin. Geri yükleme, bu cihazın göndermediği tüm değişiklikleri atar.</string>
     <string name="pins_at_once">Eşzamanlı sabitlemeler</string>
     <string name="pinning_empty">Sabitlenecek bir şey yok</string>

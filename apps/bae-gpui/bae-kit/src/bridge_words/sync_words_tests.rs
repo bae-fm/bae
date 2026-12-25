@@ -93,6 +93,27 @@ fn computer_line(cause: BridgeSyncCause) -> String {
 }
 
 #[test]
+fn a_wait_for_a_fresh_copy_says_what_to_open() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::AwaitingFreshCopy),
+        "This computer needs a fresh copy of the library from your other devices, so nothing comes \
+         in or goes out. Open bae on one of them so it can save one."
+    );
+}
+
+#[test]
+fn offline_says_when_syncing_resumes_and_what_stays() {
+    assert_eq!(
+        computer_line(BridgeSyncCause::Offline { unsent_changes: false }),
+        "Syncing resumes when this computer reconnects."
+    );
+    assert_eq!(
+        computer_line(BridgeSyncCause::Offline { unsent_changes: true }),
+        "Syncing resumes when this computer reconnects. Your changes stay here until then."
+    );
+}
+
+#[test]
 fn a_full_disk_is_worded_for_the_computer() {
     assert_eq!(
         computer_line(BridgeSyncCause::DeviceDiskFull),

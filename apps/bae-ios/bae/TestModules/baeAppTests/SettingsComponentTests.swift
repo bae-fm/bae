@@ -73,6 +73,28 @@ final class SettingsComponentTests: HostedTestCase {
         )
     }
 
+    /// The causes that name the device are worded for an iPhone.
+    @MainActor
+    func testDeviceCausesAreWordedForTheDevice() {
+        let line = { (cause: BridgeSyncCause) in
+            var shown = BridgeSyncShown.fixtureOffline
+            shown.cause = cause
+            return shown.iosCauseLine
+        }
+        XCTAssertEqual(
+            line(.awaitingFreshCopy),
+            "This device needs a fresh copy of the library from your other devices, so nothing comes in or goes out. Open bae on one of them so it can save one."
+        )
+        XCTAssertEqual(
+            line(.offline(unsentChanges: false)),
+            "Syncing resumes when this device reconnects."
+        )
+        XCTAssertEqual(
+            line(.offline(unsentChanges: true)),
+            "Syncing resumes when this device reconnects. Your changes stay here until then."
+        )
+    }
+
     /// The reset's question says what the reset costs, so the page's line is
     /// where an iPhone says why sync stopped.
     @MainActor

@@ -475,6 +475,9 @@
     <string name="sync_cause_device_replaced">Outra cópia do bae substituiu este dispositivo na biblioteca.</string>
     <string name="sync_cause_keys_unreadable">O bae não conseguiu ler as chaves guardadas neste dispositivo.</string>
     <string name="sync_cause_bae_problem">O bae encontrou um problema neste dispositivo. Se não se resolver, reinicie o bae.</string>
+    <string name="sync_cause_fresh_copy">Este dispositivo precisa de uma cópia nova da biblioteca vinda dos seus outros dispositivos, por isso nada entra nem sai. Abra o bae num deles para que possa guardar uma.</string>
+    <string name="sync_cause_offline">A sincronização é retomada quando este dispositivo voltar a ligar-se.</string>
+    <string name="sync_cause_offline_unsent">A sincronização é retomada quando este dispositivo voltar a ligar-se. Até lá, as suas alterações ficam aqui.</string>
     <string name="sync_cause_enter_new_restore_code">Introduza o novo código de restauração para restaurar a biblioteca neste dispositivo. O restauro descarta as alterações que este dispositivo ainda não enviou.</string>
     <string name="pins_at_once">Fixações em simultâneo</string>
     <string name="pinning_empty">Nada para fixar</string>

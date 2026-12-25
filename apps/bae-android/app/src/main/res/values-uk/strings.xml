@@ -491,6 +491,9 @@
     <string name="sync_cause_device_replaced">Інша копія bae замінила цей пристрій у бібліотеці.</string>
     <string name="sync_cause_keys_unreadable">bae не зміг прочитати збережені ключі на цьому пристрої.</string>
     <string name="sync_cause_bae_problem">bae зіткнувся з проблемою на цьому пристрої. Якщо проблема не зникне, перезапустіть bae.</string>
+    <string name="sync_cause_fresh_copy">Цьому пристрою потрібна свіжа копія бібліотеки з інших ваших пристроїв, тому нічого не надходить і не надсилається. Відкрийте bae на одному з них, щоб він міг її зберегти.</string>
+    <string name="sync_cause_offline">Синхронізація відновиться, коли цей пристрій знову під’єднається.</string>
+    <string name="sync_cause_offline_unsent">Синхронізація відновиться, коли цей пристрій знову під’єднається. До того часу ваші зміни залишаються тут.</string>
     <string name="sync_cause_enter_new_restore_code">Введіть новий код відновлення, щоб відновити бібліотеку на цьому пристрої. Відновлення відкидає всі зміни, які цей пристрій не надіслав.</string>
     <string name="pins_at_once">Одночасні закріплення</string>
     <string name="pinning_empty">Нічого закріплювати</string>

@@ -491,6 +491,9 @@
     <string name="sync_cause_device_replaced">Inna kopia bae zastąpiła to urządzenie w bibliotece.</string>
     <string name="sync_cause_keys_unreadable">bae nie mógł odczytać zapisanych kluczy na tym urządzeniu.</string>
     <string name="sync_cause_bae_problem">bae napotkał problem na tym urządzeniu. Jeśli problem nie zniknie, uruchom bae ponownie.</string>
+    <string name="sync_cause_fresh_copy">To urządzenie potrzebuje nowej kopii biblioteki z Twoich innych urządzeń, więc nic nie przychodzi ani nie wychodzi. Otwórz bae na jednym z nich, aby mogło ją zapisać.</string>
+    <string name="sync_cause_offline">Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy.</string>
+    <string name="sync_cause_offline_unsent">Synchronizacja zostanie wznowiona, gdy to urządzenie znów się połączy. Do tego czasu Twoje zmiany pozostają tutaj.</string>
     <string name="sync_cause_enter_new_restore_code">Wprowadź nowy kod przywracania, aby przywrócić bibliotekę na tym urządzeniu. Przywracanie odrzuca wszystkie zmiany, których to urządzenie nie wysłało.</string>
     <string name="pins_at_once">Równoczesne przypinania</string>
     <string name="pinning_empty">Nic do przypięcia</string>

@@ -54,6 +54,16 @@ pub enum SyncStatusWord {
 /// Why a state is what it is, in words.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SyncCauseLine {
+    /// The library's folder, bucket or zone is gone from the provider.
+    FolderMissing(CloudProvider),
+    /// This device needs a copy of the library that another device has yet to
+    /// save, and nothing comes in or goes out until one does.
+    AwaitingFreshCopy,
+    /// The provider gave no response.
+    Offline {
+        /// Changes or files wait on this device to go out.
+        unsent_changes: bool,
+    },
     UploadFailedWillRetry,
     /// The provider asked every request to wait until `until`.
     ProviderWait {
@@ -158,8 +168,10 @@ impl SyncShown {
         Self { status, tone, cause: None, fix: None, last_synced: None }
     }
 
-    fn because(mut self, cause: SyncCauseLine) -> Self {
-        self.cause = Some(cause);
+    /// The state with `cause`; none when the sentence names a provider and
+    /// no location is recorded.
+    fn because(mut self, cause: impl Into<Option<SyncCauseLine>>) -> Self {
+        self.cause = cause.into();
         self
     }
 
@@ -209,9 +221,11 @@ impl SyncStatusSnapshot {
             SyncState::Syncing(_) => SyncShown::new(W::Syncing, T::Neutral),
             SyncState::Synced => SyncShown::new(W::Synced, T::Success),
             SyncState::WaitingToSync(wait) => self.waiting(wait),
-            SyncState::Offline(_) => SyncShown::new(W::Offline, T::Warning),
+            SyncState::Offline(_) => SyncShown::new(W::Offline, T::Warning)
+                .because(SyncCauseLine::Offline { unsent_changes: false }),
             SyncState::OfflineWithUnsentChanges(_) => {
                 SyncShown::new(W::OfflineWithUnsentChanges, T::Warning)
+                    .because(SyncCauseLine::Offline { unsent_changes: true })
             }
             SyncState::SignedOut { provider, cause } => self.signed_out(*provider, cause.as_ref()),
             SyncState::NoAccess(_) => SyncShown::new(W::NoAccess, T::Danger)
@@ -220,9 +234,9 @@ impl SyncStatusSnapshot {
             SyncState::StorageFull(_) => SyncShown::new(W::StorageFull, T::Danger)
                 .because(SyncCauseLine::FreeStorageSpace)
                 .fixed_by(self.full_storage_fix()),
-            SyncState::FolderMissing(_) => {
-                SyncShown::new(W::FolderMissing, T::Danger).fixed_by(SyncFix::Reconnect)
-            }
+            SyncState::FolderMissing(_) => SyncShown::new(W::FolderMissing, T::Danger)
+                .because(self.provider().map(SyncCauseLine::FolderMissing))
+                .fixed_by(SyncFix::Reconnect),
             SyncState::ClockWrong(_) => SyncShown::new(W::ClockWrong, T::Danger)
                 .because(SyncCauseLine::CheckTheClock)
                 .fixed_by(SyncFix::Reconnect),
@@ -304,14 +318,13 @@ impl SyncStatusSnapshot {
             }
             SyncWait::CoolingDown { until } => {
                 let amber = SyncShown::new(WaitingToSync, SyncTone::Warning);
-                match self.provider() {
-                    Some(provider) => {
-                        amber.because(SyncCauseLine::ProviderWait { provider, until: *until })
-                    }
-                    None => amber,
-                }
+                amber.because(
+                    self.provider()
+                        .map(|provider| SyncCauseLine::ProviderWait { provider, until: *until }),
+                )
             }
-            SyncWait::NotSyncing | SyncWait::KeyCopy { .. } | SyncWait::Snapshot { .. } => neutral,
+            SyncWait::Snapshot { .. } => neutral.because(SyncCauseLine::AwaitingFreshCopy),
+            SyncWait::NotSyncing | SyncWait::KeyCopy { .. } => neutral,
         }
     }
 

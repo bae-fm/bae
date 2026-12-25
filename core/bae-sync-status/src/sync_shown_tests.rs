@@ -89,7 +89,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
     let waits = |wait| dropbox(coven::SyncState::WaitingToSync(wait));
     check(waits(coven::SyncWait::NotSyncing), W::WaitingToSync, T::Neutral, None, None);
     let snapshot = coven::SyncWait::Snapshot { audience: coven::Audience::Store };
-    check(waits(snapshot), W::WaitingToSync, T::Neutral, None, None);
+    check(waits(snapshot), W::WaitingToSync, T::Neutral, Some(C::AwaitingFreshCopy), None);
     check(
         waits(coven::SyncWait::Retrying { at: finished() }),
         W::WaitingToSync,
@@ -104,12 +104,14 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         Some(C::ProviderWait { provider: P::Dropbox, until: finished() }),
         None,
     );
-    check(dropbox(offline()), W::Offline, T::Warning, None, None);
+    let waiting = Some(C::Offline { unsent_changes: false });
+    check(dropbox(offline()), W::Offline, T::Warning, waiting, None);
     let unsent = ended(
         coven::LastPass::Offline { failure: coven::StorageFailure::Network, error: "".into() },
         coven::SyncState::OfflineWithUnsentChanges,
     );
-    check(dropbox(unsent), W::OfflineWithUnsentChanges, T::Warning, None, None);
+    let kept = Some(C::Offline { unsent_changes: true });
+    check(dropbox(unsent), W::OfflineWithUnsentChanges, T::Warning, kept, None);
 
     let update = failed_status(
         coven::StatusFailure::UpdateRequired(coven::RequiredUpdate::AppSchema { version: 9 }),
@@ -220,16 +222,19 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         Some(C::AskForAccess),
         Some(F::Reconnect),
     );
-    check(
-        by_pass(
-            coven::StatusFailure::Storage(coven::StorageFailure::ContainerNotFound),
-            coven::SyncState::FolderMissing,
-        ),
-        W::FolderMissing,
-        T::Danger,
-        None,
-        Some(F::Reconnect),
+    let gone = failed_status(
+        coven::StatusFailure::Storage(coven::StorageFailure::ContainerNotFound),
+        coven::SyncState::FolderMissing,
     );
+    for provider in [P::Dropbox, P::OneDrive, P::CloudKit, P::S3] {
+        check(
+            shown_on(provider, gone.clone()),
+            W::FolderMissing,
+            T::Danger,
+            Some(C::FolderMissing(provider)),
+            Some(F::Reconnect),
+        );
+    }
     check(
         by_pass(
             coven::StatusFailure::Storage(coven::StorageFailure::ClockSkew),

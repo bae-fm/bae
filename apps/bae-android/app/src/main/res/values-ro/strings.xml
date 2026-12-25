@@ -481,6 +481,9 @@
     <string name="sync_cause_device_replaced">O altă copie bae a înlocuit acest dispozitiv în bibliotecă.</string>
     <string name="sync_cause_keys_unreadable">bae nu a putut citi cheile salvate pe acest dispozitiv.</string>
     <string name="sync_cause_bae_problem">bae a întâmpinat o problemă pe acest dispozitiv. Dacă nu se rezolvă, repornește bae.</string>
+    <string name="sync_cause_fresh_copy">Acest dispozitiv are nevoie de o copie nouă a bibliotecii de pe celelalte dispozitive ale tale, așa că nu primește și nu trimite nimic. Deschide bae pe unul dintre ele ca să poată salva una.</string>
+    <string name="sync_cause_offline">Sincronizarea se reia când acest dispozitiv se reconectează.</string>
+    <string name="sync_cause_offline_unsent">Sincronizarea se reia când acest dispozitiv se reconectează. Până atunci, modificările tale rămân aici.</string>
     <string name="sync_cause_enter_new_restore_code">Introdu noul cod de restaurare pentru a restaura biblioteca pe acest dispozitiv. Restaurarea renunță la toate modificările pe care acest dispozitiv nu le-a trimis.</string>
     <string name="pins_at_once">Fixări simultane</string>
     <string name="pinning_empty">Nimic de fixat</string>
