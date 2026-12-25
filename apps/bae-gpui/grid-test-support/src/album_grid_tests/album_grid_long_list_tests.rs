@@ -3,7 +3,7 @@
 
 use gpui::TestAppContext;
 
-use crate::grid_fixture::{shaped_cards, Albums, GridFixture, NEAR};
+use crate::grid_fixture::{reveal_budget, shaped_cards, Albums, GridFixture, NEAR};
 
 const COUNT: usize = 100_000;
 
@@ -38,7 +38,7 @@ async fn pass(
     assert!((1..=NEAR).contains(&built), "the grid built {built} cards");
     assert!(fixture.bounds(first_card).is_none());
     fixture.assert_asked_for_at_most(before, NEAR);
-    fixture.reveal("album-50001", None);
+    fixture.within(reveal_budget(), |fixture| fixture.reveal("album-50001", None));
     let card = fixture.bounds(middle_card).expect("the open album's card is in view");
     let detail = fixture.bounds("album-detail").expect("a detail shows");
     assert!(detail.top() >= card.bottom(), "the detail {detail:?} covers its card {card:?}");

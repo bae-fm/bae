@@ -5,7 +5,8 @@ use gpui::{px, size, Modifiers, TestAppContext};
 
 use crate::{
     grid_fixture::{
-        album, grouping_budget, opening_budget, press_budget, shaped_cards, Albums, GridFixture,
+        album, grouping_budget, opening_budget, press_budget, scroll_budget, shaped_cards, Albums,
+        GridFixture,
     },
     grid_motion_frame::{album_stays, regroup},
 };
@@ -239,9 +240,11 @@ fn shared_by_artists_far_apart() -> Albums {
 async fn the_other_card_stays_closed_while_the_open_one_is_out_of_view(_cx: &mut TestAppContext) {
     let mut fixture = grouped_by_artist(shared_by_artists_far_apart()).await;
     fixture.scroll(10_000.);
-    fixture.click(ALBUM_1_BY_ARTIST_2);
+    fixture.within(opening_budget("Press a card"), |fixture| {
+        fixture.click(ALBUM_1_BY_ARTIST_2);
+    });
     fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_2]);
-    fixture.scroll(-10_000.);
+    fixture.within(scroll_budget(), |fixture| fixture.scroll(-10_000.));
     assert!(fixture.bounds(ALBUM_1_BY_ARTIST_1).is_some());
     fixture.assert_shows_open(&[]);
     fixture.finish();
