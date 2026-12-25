@@ -89,15 +89,19 @@ fn summary(count: u64, single: Option<BridgeSingleSelection>) -> BridgeSelection
     BridgeSelectionSummary { count, single, offers: Vec::new() }
 }
 
+/// The offer to run `action` over `count` folders.
+fn offer(action: BridgeCandidateAction, count: u64) -> BridgeSelectionOffer {
+    let group = match action {
+        BridgeCandidateAction::ClearMetadata => BridgeCandidateActionGroup::Metadata,
+        BridgeCandidateAction::Skip => BridgeCandidateActionGroup::Placement,
+        _ => BridgeCandidateActionGroup::Importing,
+    };
+    BridgeSelectionOffer { action, count, enabled: true, group }
+}
+
 /// The offer to clear the metadata of `count` folders.
 fn clear_offers(count: u64) -> Vec<BridgeSelectionOffer> {
-    let offer = BridgeSelectionOffer {
-        action: BridgeCandidateAction::ClearMetadata,
-        count,
-        enabled: true,
-        group: BridgeCandidateActionGroup::Metadata,
-    };
-    vec![offer]
+    vec![offer(BridgeCandidateAction::ClearMetadata, count)]
 }
 
 /// Two folders selected, whose metadata the person can clear.
@@ -412,14 +416,36 @@ impl SectionStage {
         list_parts::counted(self, |stage| &mut stage.app, budget, action);
     }
 
+    /// The section whose selection of both folders offers `actions`, which core answers with no
+    /// failure.
+    pub(super) async fn offering_both(actions: &[BridgeCandidateAction]) -> Self {
+        let mut fixtures = fixtures(true);
+        let keys = vec![FIRST.to_vec(), SECOND.to_vec()];
+        let offers = actions.iter().map(|&action| offer(action, 2)).collect();
+        let both = BridgeSelectionSummary { offers, ..summary(2, None) };
+        fixtures.selection.set(keys.clone(), vec![Ok(both)]);
+        for &action in actions {
+            fixtures.action.set((request(), action, keys.clone()), vec![Ok(Vec::new())]);
+        }
+        Self::open_with(fixtures).await
+    }
+
     /// The section of a library whose Found tab lists the folder at [`FIRST`], whose row offers
     /// *Clear metadata*, which core answers for each set of folders with a failure for each
     /// folder of `refused`.
     pub(super) async fn listing_first(refused: &[&[u8]]) -> Self {
+        Self::listing_first_offering(BridgeCandidateAction::ClearMetadata, refused).await
+    }
+
+    /// Does what [`Self::listing_first`] does, where the row offers `action` alone.
+    pub(super) async fn listing_first_offering(
+        action: BridgeCandidateAction,
+        refused: &[&[u8]],
+    ) -> Self {
         let mut fixtures = fixtures(true);
         let row = BridgeTriageRow {
             candidate_key: FIRST.to_vec(),
-            live: BridgeTriageListLiveState { offers: clear_offers(1), ..live(None) },
+            live: BridgeTriageListLiveState { offers: vec![offer(action, 1)], ..live(None) },
             ..folder_row("first")
         };
         let item = BridgeImportListItem::Candidate { stable_key: "row".into(), row, group: None };
@@ -442,14 +468,13 @@ impl SectionStage {
                     },
                 })
                 .collect();
-            let clear = (request(), BridgeCandidateAction::ClearMetadata, keys);
-            fixtures.action.set(clear, vec![Ok(failures)]);
+            fixtures.action.set((request(), action, keys), vec![Ok(failures)]);
         }
         Self::open_with(fixtures).await
     }
 
-    /// Opens the menu of the list's row and picks its *Clear metadata*, and confirms.
-    pub(super) fn clear_from_the_row_menu(&mut self) {
+    /// Opens the menu of the list's row and picks the action it offers.
+    pub(super) fn pick_from_the_row_menu(&mut self) {
         let texts = self.window.painted_texts();
         let (_, bounds) =
             texts.into_iter().find(|(text, _)| text == "Release").expect("the folder's row");
@@ -459,6 +484,11 @@ impl SectionStage {
         self.settle();
         self.window.click("menu-line-0");
         self.settle();
+    }
+
+    /// [`Self::pick_from_the_row_menu`] of a row that offers *Clear metadata*, and confirms.
+    pub(super) fn clear_from_the_row_menu(&mut self) {
+        self.pick_from_the_row_menu();
         self.click("Confirm", "alert-answer-0", 1);
     }
 
@@ -526,6 +556,16 @@ impl SectionStage {
         self.alert.read_with(&self.app.cx, |alert, _| {
             alert.shown_error(window).map(|error| error.line.clone())
         })
+    }
+
+    /// Dismisses the error the window's alert shows, which has the next one show.
+    pub(super) fn dismiss_error(&mut self) {
+        let window = self.window.visual.update(|window, _| window.window_handle().window_id());
+        self.alert.update(&mut self.app.cx, |alert, cx| {
+            let id = alert.shown(window).expect("an alert shows").id;
+            alert.dismiss(id, cx);
+        });
+        self.app.settle().unwrap();
     }
 
     /// Draws the window's alerts from here on, as the app's windows do.

@@ -221,6 +221,22 @@ pub fn import_pane_start_import() -> WorkBudget {
     )
 }
 
+/// Core refuses a change that a command over the selected folders waits for, which then selects
+/// the one folder it refused.
+pub fn import_selection_show_refused_folder() -> WorkBudget {
+    WorkBudget::discrete("core refuses one folder's change").allow_draws(
+        3,
+        "GPUI draws core's refusal, the move to the folder's pane and that pane's first answers",
+    )
+}
+
+/// Core refuses the changes of several folders that a command over them waits for, which then
+/// says so in an alert.
+pub fn import_selection_show_refused_folders() -> WorkBudget {
+    WorkBudget::discrete("core refuses two folders' changes")
+        .allow_draws(1, "GPUI draws the pane of the selected folders once core has refused both")
+}
+
 /// *Use as cover* in the *Change cover* sheet of a folder.
 pub fn import_pane_use_cover() -> WorkBudget {
     WorkBudget::discrete("use as cover").allow_draws(

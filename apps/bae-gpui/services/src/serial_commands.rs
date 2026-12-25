@@ -2,7 +2,7 @@
 //! that wait for them.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::HashMap,
     future::Future,
     rc::{Rc, Weak},
@@ -32,16 +32,39 @@ type Awaited = RefCell<Vec<Shared<Task<Stored>>>>;
 #[derive(Clone, Default)]
 pub struct CommitRequest {
     writes: Rc<Awaited>,
+    /// Whether the request asks for the fields' texts alone, so that no [`SerialCommands`]
+    /// joins it.
+    texts_only: bool,
 }
 
 impl CommitRequest {
+    /// A request for the fields' texts alone.
+    pub fn for_texts() -> Self {
+        Self { texts_only: true, ..Self::default() }
+    }
+
     pub fn add(&self, write: Shared<Task<Stored>>) {
         self.writes.borrow_mut().push(write);
     }
 
-    /// The writes added since the last take, which the request now waits for.
-    pub fn take(&self) -> Vec<Shared<Task<Stored>>> {
-        std::mem::take(&mut *self.writes.borrow_mut())
+    /// Whether the request has a write it has yet to wait for.
+    pub fn is_waiting(&self) -> bool {
+        !self.writes.borrow().is_empty()
+    }
+
+    /// Answers once each write of the request has, those added while this waits included:
+    /// whether core stored each.
+    pub async fn answered(&self) -> Stored {
+        let mut stored = Ok(());
+        // Each write asked for while this waits is added, so an empty list says that none has
+        // an unanswered write.
+        loop {
+            let writes = std::mem::take(&mut *self.writes.borrow_mut());
+            if writes.is_empty() {
+                return stored;
+            }
+            stored = stored.and(all_stored(writes).await);
+        }
     }
 
     /// A handle the commands keep to add their later writes, which does not keep the request
@@ -56,7 +79,8 @@ struct WeakCommitRequest(Weak<Awaited>);
 impl WeakCommitRequest {
     /// The request, unless it has answered or nothing waits for its answer any more.
     fn upgrade(&self) -> Option<CommitRequest> {
-        self.0.upgrade().map(|writes| CommitRequest { writes })
+        // No commands join a request for texts, so none keeps a handle to one.
+        self.0.upgrade().map(|writes| CommitRequest { writes, texts_only: false })
     }
 }
 
@@ -68,6 +92,9 @@ pub struct SerialCommands {
     writes: Rc<RefCell<Vec<Shared<Task<Stored>>>>>,
     /// The commit requests that wait until no write is unanswered.
     requests: Rc<RefCell<Vec<WeakCommitRequest>>>,
+    /// How many writes core has refused, one that did not run because core refused a write
+    /// before it included.
+    refused: Rc<Cell<usize>>,
 }
 
 impl SerialCommands {
@@ -81,19 +108,24 @@ impl SerialCommands {
     ) -> Shared<Task<Stored>> {
         self.writes.borrow_mut().retain(|write| write.peek().is_none());
         let previous = self.writes.borrow().last().cloned();
+        let refused = self.refused.clone();
         let task = window
             .spawn(cx, async move |cx| {
                 if let Some(previous) = previous {
                     // Its own caller hears whether it was stored.
                     let (Ok(()) | Err(FieldNotStored)) = previous.await;
                 }
-                match cx.update(write) {
+                let stored = match cx.update(write) {
                     Ok(write) => write.await,
                     Err(error) => {
                         warn_unsent_write(&error);
                         Err(FieldNotStored)
                     }
+                };
+                if stored.is_err() {
+                    refused.set(refused.get() + 1);
                 }
+                stored
             })
             .shared();
         cx.spawn({
@@ -134,6 +166,12 @@ impl SerialCommands {
         )
     }
 
+    /// How many writes core has refused, which tells a command that waits for the writes before
+    /// it whether core refused one of them.
+    pub fn refused(&self) -> usize {
+        self.refused.get()
+    }
+
     /// Answers once core has answered the writes that have not answered now: whether it stored
     /// each.
     pub fn drain(&self) -> impl Future<Output = Stored> + 'static {
@@ -149,6 +187,9 @@ impl SerialCommands {
     /// Has `request` wait until no write is unanswered here: it gets the writes that have not
     /// answered now, and each one asked for while it waits.
     pub fn join(&self, request: &CommitRequest) {
+        if request.texts_only {
+            return;
+        }
         for write in self.unanswered() {
             request.add(write);
         }

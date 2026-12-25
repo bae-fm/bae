@@ -26,3 +26,7 @@ pub type Stored = Result<(), FieldNotStored>;
 /// form is unanswered, the changes made while this waits included. It ends at once when there
 /// is no such write.
 pub type CommitFields = Rc<dyn Fn(&mut App) -> Task<Stored>>;
+
+/// Sends the text of the field with the focus, and again a refused text that a field still shows,
+/// and ends once core has answered the fields' writes. It waits for no other change.
+pub type SendFieldTexts = Rc<dyn Fn(&mut App) -> Task<Stored>>;

@@ -1,6 +1,6 @@
 use bae_gpui_services::{
     commit_fields::Stored,
-    serial_commands::{all_stored, CommitRequest, SerialCommands},
+    serial_commands::{CommitRequest, SerialCommands},
 };
 use gpui::{App, AppContext, Context, Entity, EventEmitter, Task};
 
@@ -36,20 +36,19 @@ impl EditingCommitCommands {
     /// the writes asked for while this waits included: whether core stored each, as
     /// [`CommittedTextField::drain`](crate::CommittedTextField::drain) counts a field's.
     pub fn commit_active_edits(&self, cx: &mut App) -> Task<Stored> {
-        let request = CommitRequest::default();
+        self.ask(CommitRequest::default(), cx)
+    }
+
+    /// Does what [`Self::commit_active_edits`] does, but waits for the fields' writes alone and
+    /// not for the followed [`SerialCommands`], for a command that waits for the writes it
+    /// follows itself.
+    pub fn send_active_texts(&self, cx: &mut App) -> Task<Stored> {
+        self.ask(CommitRequest::for_texts(), cx)
+    }
+
+    fn ask(&self, request: CommitRequest, cx: &mut App) -> Task<Stored> {
         self.requests.update(cx, |_, cx| cx.emit(request.clone()));
         // The fields and followed commands take the request before this task first runs.
-        cx.spawn(async move |_| {
-            let mut stored = Ok(());
-            // Followed commands add each write asked for while this waits, so an empty list
-            // says that none has an unanswered write.
-            loop {
-                let writes = request.take();
-                if writes.is_empty() {
-                    return stored;
-                }
-                stored = stored.and(all_stored(writes).await);
-            }
-        })
+        cx.spawn(async move |_| request.answered().await)
     }
 }

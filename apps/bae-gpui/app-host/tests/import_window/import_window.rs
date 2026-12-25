@@ -5,6 +5,7 @@ mod gpui_preview_overlay_tests;
 mod import_list_action_wait_tests;
 mod import_pane_lookup_tests;
 mod import_pane_lookup_tests_cover;
+mod import_refused_folders_tests;
 mod import_window_leaving_tests;
 mod modal_focus_tests;
 mod section_stage;

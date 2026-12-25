@@ -13,7 +13,7 @@ use bae_gpui_services::{
     app_error_alert::ShowWordedError,
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
-    commit_fields::{CommitFields, FieldNotStored, Stored},
+    commit_fields::{CommitFields, FieldNotStored, SendFieldTexts, Stored},
     desktop_subscriptions::{move_pane_of, Candidate, ImportSelectionObservation},
     importer::{Importer, ImporterWrites},
     serial_commands::{all_stored, SerialCommands},
@@ -254,39 +254,45 @@ impl ImportMappingFlow {
             window,
             cx,
             move || own,
-            move |before, cx| vec![(draft, command(before, cx))],
+            // The fields' writes are among the folder's, so `before` answers for them.
+            move |_, before, cx| vec![(draft, command(before, cx))],
         );
     }
 
     /// Runs `action`, which replaces the drafts of the folders at `keys`, as one change to each
     /// of them, after the text of the field with the focus and the changes and dropped covers of
-    /// every folder sent before it. `action` takes the task that answers whether core stored
-    /// those, and answers the keys of the folders core failed on, or `None` when it ends with no
-    /// answer from core. The commit requests and later changes of each folder at `keys` wait for
-    /// that answer, and take a folder core did not change as a refused change.
+    /// those folders sent before it. `action` takes the task that answers whether core stored the
+    /// text, once core has answered those changes too: the caller counts the changes core
+    /// refused. It answers the keys of the folders core did not change. The commit requests and
+    /// later changes of each folder at `keys` wait for that answer, and take a folder among those
+    /// keys as a refused change.
     pub fn replace_drafts(
-        commit: &CommitFields,
+        send_texts: &SendFieldTexts,
         writes: &ImporterWrites,
         keys: Vec<Vec<u8>>,
         window: &Window,
         cx: &mut App,
-        action: impl FnOnce(Task<Stored>, &mut App) -> Task<Option<Vec<Vec<u8>>>> + 'static,
+        action: impl FnOnce(Task<Stored>, &mut App) -> Task<Vec<Vec<u8>>> + 'static,
     ) {
-        let folders = writes.clone();
-        let ahead = move || {
-            let mut sent = folders.draft_writes.all();
-            sent.extend(folders.cover_writes.all());
-            sent
-        };
+        let (folders, replacing) = (writes.clone(), keys.clone());
+        let ahead = move || folders.of_candidates(&replacing);
         let writes = writes.clone();
-        Self::replace_behind(commit, window, cx, ahead, move |before, cx| {
+        Self::replace_behind(send_texts, window, cx, ahead, move |text, ahead, cx| {
+            let before = cx.spawn(async move |_| {
+                // A refused one counts for its folder.
+                let (Ok(()) | Err(FieldNotStored)) = ahead.await;
+                text.await
+            });
             let answered = action(before, cx).shared();
             let replaced = keys.into_iter().map(|key| {
                 let draft = writes.draft_writes.of(&key);
                 let answered = answered.clone();
-                let change = cx.spawn(async move |_| match answered.await {
-                    Some(failed) if !failed.contains(&key) => Ok(()),
-                    Some(_) | None => Err(FieldNotStored),
+                let change = cx.spawn(async move |_| {
+                    if answered.await.contains(&key) {
+                        Err(FieldNotStored)
+                    } else {
+                        Ok(())
+                    }
                 });
                 (draft, change)
             });
@@ -296,39 +302,41 @@ impl ImportMappingFlow {
 
     /// Asks core for `command`, which replaces what folders' fields and covers show, after the
     /// text of the field with the focus and the writes of `ahead` sent before it. `command` takes
-    /// the task that answers whether core stored those, and answers, for each folder it replaces,
-    /// the writes of its draft with whether core did what it asks there. The command gets a place
-    /// among those writes, where commit requests and later changes wait for it.
+    /// what `commit` answers for the field and the task that answers whether core stored the
+    /// writes of `ahead`, and answers, for each folder it replaces, the writes of its draft with
+    /// whether core did what it asks there. The command gets a place among those writes, where
+    /// commit requests and later changes wait for it.
     fn replace_behind(
         commit: &CommitFields,
         window: &Window,
         cx: &mut App,
         ahead: impl FnOnce() -> Vec<SerialCommands> + 'static,
-        command: impl FnOnce(Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)> + 'static,
+        command: impl FnOnce(Task<Stored>, Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)>
+            + 'static,
     ) {
-        Self::behind_field(commit, window, cx, move |window, cx| {
+        Self::behind_field(commit, window, cx, move |field, window, cx| {
             // Taken before the command joins the writes, so that it does not wait for itself.
             let sent: Vec<_> = ahead().iter().map(SerialCommands::drain).collect();
             let before = cx.spawn(async move |_| all_stored(sent).await);
-            for (draft, answered) in command(before, cx) {
+            for (draft, answered) in command(field, before, cx) {
                 drop(draft.push(move |_, _| answered, window, cx));
             }
         });
     }
 
     /// Calls `send`, which puts a change among a folder's writes, once the field with the focus
-    /// has sent its text there.
+    /// has sent its text there. `send` takes what `commit` answers. A `commit` that waits for
+    /// the folder's changes waits for the change `send` puts among them too, so that change
+    /// does not wait for the answer.
     fn behind_field(
         commit: &CommitFields,
         window: &Window,
         cx: &mut App,
-        send: impl FnOnce(&mut Window, &mut App) + 'static,
+        send: impl FnOnce(Task<Stored>, &mut Window, &mut App) + 'static,
     ) {
-        // Asked only to send the field's text. The answer waits until no change is unanswered,
-        // so a change that waited for it would wait for itself.
-        drop(commit(cx));
+        let field = commit(cx);
         // The field takes the commit request before this runs.
-        window.defer(cx, send);
+        window.defer(cx, move |window, cx| send(field, window, cx));
     }
 
     /// Makes the candidate's picture, named by its file id, its cover.
@@ -470,7 +478,7 @@ impl ImportMappingFlow {
         cx: &mut App,
     ) {
         let writer = writer.clone();
-        Self::behind_field(commit, window, cx, move |window, cx| {
+        Self::behind_field(commit, window, cx, move |_, window, cx| {
             writer.send_if_stored(change, window, cx)
         });
     }

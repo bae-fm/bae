@@ -184,9 +184,10 @@ impl<I: Importer> Render for ImportCombinedSourceView<I> {
                 .enabled(shown.can_separate),
             theme,
             ButtonAction::Press,
-            move |_, cx| {
+            move |window, cx| {
                 let key = key.clone();
-                commands.update(cx, |commands, cx| commands.separate_shown_candidate(key, cx))
+                commands
+                    .update(cx, |commands, cx| commands.separate_shown_candidate(key, window, cx))
             },
             cx,
         );

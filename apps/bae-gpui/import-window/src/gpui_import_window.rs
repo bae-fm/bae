@@ -33,7 +33,7 @@ use bae_gpui_services::{
     app_error_alert::ShowWordedError,
     candidate_action_label::CandidateActionLabel,
     candidate_picks::CandidatePicks,
-    commit_fields::CommitFields,
+    commit_fields::{CommitFields, SendFieldTexts},
     desktop_subscriptions::{ImportSelectionObservation, InvalidCandidateSelectionObservation},
     import_folder_entry::ImportFolderEntry,
     import_list_slot::{ImportListSlot, ImportRows},
@@ -280,6 +280,10 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             let editing = editing.clone();
             Rc::new(move |cx| editing.commit_active_edits(cx))
         };
+        let send_texts: SendFieldTexts = {
+            let editing = editing.clone();
+            Rc::new(move |cx| editing.send_active_texts(cx))
+        };
         let mapping = Rc::new(ImportMappingServices::new(
             importer.clone(),
             observation.clone(),
@@ -299,7 +303,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
                 selection.clone(),
                 ui.clone(),
                 strings.clone(),
-                commit,
+                send_texts,
                 writes.clone(),
                 reveal,
                 unanswered.clone(),

@@ -15,7 +15,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::pulled;
 
-use crate::serial_commands::KeyedSerialCommands;
+use crate::serial_commands::{KeyedSerialCommands, SerialCommands};
 
 /// The importer's writes to the found folders. Each open library has one set, which its import
 /// list and a folder's pane share, so each change to a folder takes its turn behind the ones
@@ -28,6 +28,24 @@ pub struct ImporterWrites {
     /// that another one overtook. core runs one to its end, so nothing cancels one, and the
     /// person is told of a refused one whatever the pane shows by then.
     pub cover_writes: KeyedSerialCommands,
+}
+
+impl ImporterWrites {
+    /// How many changes to the draft of the candidate at `key` core has refused.
+    pub fn refused_draft_changes(&self, key: &[u8]) -> usize {
+        self.draft_writes.of(key).refused()
+    }
+
+    /// How many changes to the draft and the cover of the candidate at `key` core has refused.
+    pub fn refused_changes(&self, key: &[u8]) -> usize {
+        self.refused_draft_changes(key) + self.cover_writes.of(key).refused()
+    }
+
+    /// The writes of the drafts and covers of the candidates at `keys`.
+    pub fn of_candidates(&self, keys: &[Vec<u8>]) -> Vec<SerialCommands> {
+        let drafts = keys.iter().map(|key| self.draft_writes.of(key));
+        drafts.chain(keys.iter().map(|key| self.cover_writes.of(key))).collect()
+    }
 }
 
 /// The bridge's objects behind an open library's [`Importer`].

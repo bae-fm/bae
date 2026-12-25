@@ -14,9 +14,8 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeWatchedFolder,
 };
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
-use bae_gpui_release_editing::ImportMappingFlow;
 use bae_gpui_services::{
-    commit_fields::CommitFields,
+    commit_fields::SendFieldTexts,
     import_candidate_action_offer::ImportCandidateActionOffer,
     import_candidate_combine_action::ImportCandidateCombineAction,
     import_selection::ImportSelection,
@@ -24,6 +23,8 @@ use bae_gpui_services::{
     ui_store::{run_command, show_error, show_reworded_error, UiStore},
 };
 use gpui::{App, Entity, Task, Window};
+
+mod commit_editing;
 
 /// Shows the folder at a path in the system's file manager.
 pub type RevealFolder = Rc<dyn Fn(&Path, &mut App)>;
@@ -56,7 +57,8 @@ pub struct ImportCandidateCommands<I: Importer> {
     selection: Entity<ImportSelection>,
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
-    commit: CommitFields,
+    /// Sends the text of the field with the focus before a command.
+    send_texts: SendFieldTexts,
     /// The writes of each folder's draft and cover, which the folder's pane shares.
     writes: ImporterWrites,
     reveal: RevealFolder,
@@ -70,7 +72,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
         selection: Entity<ImportSelection>,
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
-        commit: CommitFields,
+        send_texts: SendFieldTexts,
         writes: ImporterWrites,
         reveal: RevealFolder,
         unanswered: UnansweredCount,
@@ -80,7 +82,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
             selection,
             ui,
             strings,
-            commit,
+            send_texts,
             writes,
             reveal,
             unanswered,
@@ -130,33 +132,34 @@ impl<I: Importer> ImportCandidateCommands<I> {
                 return;
             }
         }
+        let keys: Vec<_> = self.selection.read(cx).keys().iter().cloned().collect();
+        let id = window.window_handle().window_id();
         match offer.action {
             BridgeCandidateAction::Combine => {
-                let committed = (self.commit)(cx);
+                let committed = self.commit_and_end_editing_over(keys, id, cx);
                 ImportCandidateCombineAction::run(&self.selection, &self.ui, committed, cx);
             }
             BridgeCandidateAction::RevealFolder => self.reveal_selection_sources(window, cx),
             action @ (BridgeCandidateAction::ResetToFileMetadata
             | BridgeCandidateAction::ClearMetadata) => {
-                let keys = self.selection.read(cx).keys().iter().cloned().collect();
                 let selection = self.selection.clone();
-                let (commit, writes) = (&self.commit, &self.writes);
-                ImportMappingFlow::replace_drafts(commit, writes, keys, window, cx, {
-                    move |before, cx| {
-                        selection
-                            .update(cx, |selection, cx| selection.run_answering(action, before, cx))
-                    }
+                self.change_drafts(keys, window, cx, move |before, cx| {
+                    selection
+                        .update(cx, |selection, cx| selection.run_answering(action, before, cx))
                 });
             }
-            action @ (BridgeCandidateAction::Import
-            | BridgeCandidateAction::Identify
+            action @ BridgeCandidateAction::Import => {
+                let committed = self.commit_and_end_editing_to_import(keys, id, cx);
+                self.selection.update(cx, |selection, cx| selection.run(action, committed, cx));
+            }
+            action @ (BridgeCandidateAction::Identify
             | BridgeCandidateAction::CancelIdentification
             | BridgeCandidateAction::CancelImport
             | BridgeCandidateAction::RetryIdentification
             | BridgeCandidateAction::Separate
             | BridgeCandidateAction::Skip
             | BridgeCandidateAction::Restore) => {
-                let committed = (self.commit)(cx);
+                let committed = self.commit_and_end_editing_over(keys, id, cx);
                 self.selection.update(cx, |selection, cx| selection.run(action, committed, cx));
             }
         }
@@ -203,7 +206,8 @@ impl<I: Importer> ImportCandidateCommands<I> {
     /// Reads the release at `key` as the folders it is made of: a broken combined row's *Keep as
     /// separate releases*.
     pub fn separate_candidate(&mut self, key: Vec<u8>, window: &mut Window, cx: &mut App) {
-        let committed = (self.commit)(cx);
+        let id = window.window_handle().window_id();
+        let committed = self.commit_and_end_editing_over(vec![key.clone()], id, cx);
         let importer = self.importer.clone();
         let candidate = key.clone();
         let separate = async move {
@@ -215,8 +219,9 @@ impl<I: Importer> ImportCandidateCommands<I> {
 
     /// Reads the release at `key`, which the pane shows, as the folders it is made of: the pane's
     /// *Keep as separate releases*. [`ImportSelection`] selects the releases it returns.
-    pub fn separate_shown_candidate(&mut self, key: Vec<u8>, cx: &mut App) {
-        let committed = (self.commit)(cx);
+    pub fn separate_shown_candidate(&mut self, key: Vec<u8>, window: &Window, cx: &mut App) {
+        let id = window.window_handle().window_id();
+        let committed = self.commit_and_end_editing_over(vec![key.clone()], id, cx);
         self.selection.update(cx, |selection, cx| selection.separate(key, committed, cx));
     }
 
@@ -228,7 +233,7 @@ impl<I: Importer> ImportCandidateCommands<I> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        let committed = (self.commit)(cx);
+        let committed = self.commit_and_end_editing_before_combining_folder(cx);
         let importer = self.importer.clone();
         let ui = self.ui.clone();
         let folder = key.clone();
@@ -312,7 +317,8 @@ impl<I: Importer> ImportCandidateCommands<I> {
     /// Imports the candidate at `key`; core holds everything it imports. The pane states why an
     /// import did not start, from what core stored.
     pub fn start_import(&mut self, key: Vec<u8>, window: &mut Window, cx: &mut App) {
-        let committed = (self.commit)(cx);
+        let id = window.window_handle().window_id();
+        let committed = self.commit_and_end_editing_to_import(vec![key.clone()], id, cx);
         let importer = self.importer.clone();
         let candidate = key.clone();
         let import = async move {

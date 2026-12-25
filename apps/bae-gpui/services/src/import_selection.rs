@@ -393,8 +393,8 @@ impl ImportSelection {
         cx: &mut Context<Self>,
     ) {
         let keys = self.byte_ordered_keys();
-        let then = move |result: &SelectionResult, cx: &mut App| {
-            if let SelectionResult::Combined(release) = result {
+        let then = move |result: Option<&SelectionResult>, cx: &mut App| {
+            if let Some(SelectionResult::Combined(release)) = result {
                 combined(release.clone(), cx);
             }
         };
@@ -440,34 +440,40 @@ impl ImportSelection {
         self.run_then(action, before, |_, _| {}, cx);
     }
 
-    /// Does what [`Self::run`] does, and answers the keys of the rows core failed on once core
-    /// answers, or `None` when the action ends with no answer from core.
+    /// Does what [`Self::run`] does, and answers the keys of the rows core did not change once
+    /// the action ends: those it failed on, each selected one when it did not run the action,
+    /// and none when the person cancelled it.
     pub fn run_answering(
         &mut self,
         action: BridgeCandidateAction,
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
-    ) -> Task<Option<Vec<Vec<u8>>>> {
+    ) -> Task<Vec<Vec<u8>>> {
         let (answer, answered) = async_channel::bounded(1);
-        let then = move |result: &SelectionResult, _: &mut App| {
-            if let SelectionResult::Failures(_, failures) = result {
-                let failed: Vec<_> =
-                    failures.iter().map(|failure| failure.candidate_key.clone()).collect();
-                if answer.try_send(failed).is_err() {
-                    tracing::debug!("Nothing waits for the action's answer");
+        let chosen = self.byte_ordered_keys();
+        let then = move |result: Option<&SelectionResult>, _: &mut App| {
+            let failed = match result {
+                None => chosen,
+                Some(SelectionResult::Failures(_, failures)) => {
+                    failures.iter().map(|failure| failure.candidate_key.clone()).collect()
                 }
+                // `run_then` asks for the rows the action failed on.
+                Some(SelectionResult::Select(_) | SelectionResult::Combined(_)) => return,
+            };
+            if answer.try_send(failed).is_err() {
+                tracing::debug!("Nothing waits for the action's answer");
             }
         };
         self.run_then(action, before, then, cx);
-        // An action that ends with no answer drops the sender, which closes the channel.
-        cx.spawn(async move |_, _| answered.recv().await.ok())
+        // A cancelled action drops the sender with no answer sent, which closes the channel.
+        cx.spawn(async move |_, _| answered.recv().await.unwrap_or_default())
     }
 
     fn run_then(
         &mut self,
         action: BridgeCandidateAction,
         before: Task<Result<(), FieldNotStored>>,
-        then: impl FnOnce(&SelectionResult, &mut App) + 'static,
+        then: impl FnOnce(Option<&SelectionResult>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
         let keys = self.byte_ordered_keys();
@@ -570,12 +576,15 @@ impl ImportSelection {
         (self.alert)(DisplayError { detail, ..DisplayError::new(line) }, cx);
     }
 
+    /// Asks core for what `run` answers once `before` stores the field. `then` takes what core
+    /// answered, or `None` when core did not do it: `before` refused it, or the call failed. It
+    /// does not run for a cancelled command.
     fn start(
         &mut self,
         action: Option<BridgeCandidateAction>,
         keys: ImportKeys,
         before: Task<Result<(), FieldNotStored>>,
-        then: impl FnOnce(&SelectionResult, &mut App) + 'static,
+        then: impl FnOnce(Option<&SelectionResult>, &mut App) + 'static,
         cx: &mut Context<Self>,
         run: impl FnOnce(
             &ImportListHandle,
@@ -602,15 +611,15 @@ impl ImportSelection {
             &self.count,
             async move {
                 Ok(match await_answer(before).await {
-                    Ok(()) => command.await,
-                    Err(not_stored) => Err(not_stored.into()),
+                    Ok(()) => Some(command.await),
+                    Err(FieldNotStored) => None,
                 })
             },
             cx,
             move |selection, answer, cx| {
                 selection.command = None;
                 match answer {
-                    CommandAnswer::Returned(Ok(result)) => {
+                    CommandAnswer::Returned(Some(Ok(result))) => {
                         match &result {
                             SelectionResult::Select(keys) => {
                                 selection.select_only(keys.iter().cloned().collect(), cx);
@@ -622,13 +631,15 @@ impl ImportSelection {
                                 selection.show_failures(*action, failures, cx);
                             }
                         }
-                        then(&result, cx);
+                        then(Some(&result), cx);
                     }
-                    CommandAnswer::Returned(Err(
+                    CommandAnswer::Returned(None) => then(None, cx),
+                    CommandAnswer::Returned(Some(Err(
                         BridgeError::Cancelled | BridgeError::ShuttingDown,
-                    )) => {}
-                    CommandAnswer::Returned(Err(error)) | CommandAnswer::Failed(error) => {
+                    ))) => {}
+                    CommandAnswer::Returned(Some(Err(error))) | CommandAnswer::Failed(error) => {
                         (selection.report)(error, cx);
+                        then(None, cx);
                     }
                 }
                 cx.notify();

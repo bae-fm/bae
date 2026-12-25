@@ -38,5 +38,5 @@ fn two_waits_for_an_empty_queue_end(cx: &mut TestAppContext) {
     assert!(matches!((first.get(), second.get()), (Some(Ok(())), Some(Ok(())))));
     let after = CommitRequest::default();
     writes.join(&after);
-    assert!(after.take().is_empty(), "a write is still unanswered");
+    assert!(!after.is_waiting(), "a write is still unanswered");
 }
