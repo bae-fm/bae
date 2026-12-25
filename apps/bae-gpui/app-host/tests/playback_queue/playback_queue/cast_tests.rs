@@ -1,15 +1,12 @@
-use std::sync::Arc;
-
 use bae_gpui_bae_kit::{
-    BridgeBrowsingFor, BridgeCastReceiver, BridgeCastTranscodeFormat, BridgeError,
-    BridgeListedCastReceiver, BridgePlaybackValueState, BridgePlaybackValues, BridgeRemotePlayback,
-    BridgeRendererKind,
+    BridgeCastReceiver, BridgeListedCastReceiver, BridgePlaybackValueState, BridgePlaybackValues,
+    BridgeRemotePlayback, BridgeRendererKind,
 };
-use bae_gpui_bae_kit_services::{fixed_value, Cast, CastStart, PlaybackSources};
+use bae_gpui_bae_kit_services::{fixed_value, PlaybackSources};
 use bae_gpui_bae_kit_store::UnansweredCount;
-use bae_gpui_fake_core::{FakeCast, FakeCastSettingWrites, OwedAnswers, RecordedCall};
+use bae_gpui_fake_core::OwedAnswers;
 use bae_gpui_test_support::Settling;
-use gpui::{AppContext, TestAppContext};
+use gpui::TestAppContext;
 
 use crate::followed_stores::{follow_playback, no_failure, stopped_sources, Followed};
 
@@ -44,74 +41,6 @@ fn casting_to(device: BridgeCastReceiver) -> PlaybackSources {
         }),
         ..stopped_sources()
     }
-}
-
-async fn written(
-    cx: &TestAppContext,
-    write: impl FnOnce(Arc<FakeCast>) -> gpui::Task<Result<(), BridgeError>>,
-) -> Vec<RecordedCall> {
-    let line = OwedAnswers::default();
-    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-    let setting_writes = Some(FakeCastSettingWrites::Answer(Ok(())));
-    let cast = Arc::new(FakeCast { line: line.clone(), setting_writes, ..Default::default() });
-    let answer = write(cast);
-    settling.wait(cx, |_| 0).unwrap();
-    answer.await.unwrap();
-    line.calls()
-}
-
-#[test]
-fn start_discovery_names_the_asker() {
-    let cast = FakeCast::default();
-    cast.start_discovery(BridgeBrowsingFor::Picker);
-    assert_eq!(cast.line.calls(), [RecordedCall::new("start_discovery", "Picker")]);
-}
-
-#[test]
-fn stop_discovery_names_the_asker() {
-    let cast = FakeCast::default();
-    cast.stop_discovery(BridgeBrowsingFor::SettingsPage);
-    assert_eq!(cast.line.calls(), [RecordedCall::new("stop_discovery", "SettingsPage")]);
-}
-
-#[gpui::test]
-fn cast_to_names_the_receiver(cx: &mut TestAppContext) {
-    let line = OwedAnswers::default();
-    let settling = cx.update(|cx| Settling::install(cx, line.clone()));
-    let cast =
-        Arc::new(FakeCast { line: line.clone(), outcome: Some(Ok(())), ..Default::default() });
-    let start =
-        cx.new(|_| CastStart::new(cast, UnansweredCount::default(), |error, _| panic!("{error}")));
-    start.update(cx, |start, cx| start.cast(receiver(true), cx));
-    settling.wait(cx, |_| 0).unwrap();
-    assert_eq!(
-        line.calls(),
-        [RecordedCall::new("cast_to", "desk"), RecordedCall::new("cast_answer", "desk")]
-    );
-}
-
-#[test]
-fn stop_casting_is_recorded() {
-    let cast = FakeCast::default();
-    cast.stop_casting();
-    assert_eq!(cast.line.calls(), [RecordedCall::new("stop_casting", "")]);
-}
-
-#[gpui::test]
-async fn set_enabled_writes_the_switch(cx: &mut TestAppContext) {
-    let executor = cx.executor();
-    let calls = written(cx, |cast| executor.spawn(cast.set_enabled(false))).await;
-    assert_eq!(calls, [RecordedCall::new("set_enabled", "false")]);
-}
-
-#[gpui::test]
-async fn set_transcode_format_writes_the_format(cx: &mut TestAppContext) {
-    let executor = cx.executor();
-    let calls = written(cx, |cast| {
-        executor.spawn(cast.set_transcode_format(BridgeCastTranscodeFormat::Mp3))
-    })
-    .await;
-    assert_eq!(calls, [RecordedCall::new("set_transcode_format", "Mp3")]);
 }
 
 #[gpui::test]

@@ -14,10 +14,9 @@ use crate::progress::Progress;
 use crate::FakeImages;
 use crate::{
     fake_alone, fake_config, fake_library, fake_seed, FakeAlbumBrowse, FakeAlbumCommands,
-    FakeAlbums, FakeAnswers, FakeCast, FakeCastSettingWrites, FakeClosing, FakeOpening, FakePeople,
-    FakePeopleFixtures, FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio,
-    FakeQueue, FakeSearch, FakeSettings, FakeTrackLists, FakeUpcoming, FakeUpcomingAnswer,
-    OwedAnswers, RecordedCall,
+    FakeAlbums, FakeAnswers, FakeCast, FakeClosing, FakeOpening, FakePeople, FakePeopleFixtures,
+    FakePlayback, FakePlaylistWrites, FakePlaylists, FakePreviewAudio, FakeQueue, FakeSearch,
+    FakeSettings, FakeTrackLists, FakeUpcoming, FakeUpcomingAnswer, OwedAnswers, RecordedCall,
 };
 
 use crate::{storage::StockStorage, FakeStream};
@@ -705,7 +704,7 @@ impl LibrarySessionHandle for FakeAppHandle {
     fn cast(&self) -> Arc<FakeCast> {
         Arc::new(FakeCast {
             line: self.settings.line.clone(),
-            setting_writes: Some(FakeCastSettingWrites::Library(self.settings.clone())),
+            settings: Some(self.settings.clone()),
             owner_decides: self.settings.library.receiver_owner_decides,
             outcome: Some(self.settings.library.cast_outcome.clone()),
             ..Default::default()

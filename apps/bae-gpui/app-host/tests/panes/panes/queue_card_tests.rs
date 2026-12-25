@@ -1,80 +1,15 @@
-//! The queue's card of the playing track, and the line of an empty queue.
+//! The queue's card of the playing track.
 
 use bae_gpui_bae_kit::{
     theme::{ThemeSize, ThemeSpace},
-    BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackPauseReason, BridgePlaybackTimeline,
-    BridgePlaybackValueState, BridgeTimelinePoint,
+    BridgeCreditLine, BridgeNowPlayingDisplay, BridgePlaybackTimeline, BridgePlaybackValueState,
+    BridgeTimelinePoint,
 };
 use bae_gpui_fake_core::fake_current_track;
-use bae_gpui_work_budgets::{answered_input, WorkBudget};
+use bae_gpui_work_budgets::WorkBudget;
 use gpui::{px, Modifiers, MouseButton, TestAppContext};
 
-use super::queue_window::{entries, playing, renders, QueueWindow};
-
-/// Press the card's button `label` and take core's `answer`, holding the draws
-/// to the budget of `interaction`, which core answers with `answers` values.
-fn press_counted(
-    queue: &mut QueueWindow,
-    label: &str,
-    interaction: &'static str,
-    answer: Option<BridgePlaybackValueState>,
-) {
-    let at = queue.button(label).expect("the button shows");
-    queue.counted(
-        answered_input(interaction, usize::from(answer.is_some())),
-        |window| window.visual.simulate_click(at, Modifiers::none()),
-        |store, cx| {
-            if let Some(state) = answer {
-                store.apply(state, cx);
-            }
-        },
-    );
-}
-
-/// The paused state of a track titled `title`.
-fn paused(title: &str) -> BridgePlaybackValueState {
-    let BridgePlaybackValueState::Playing { track } = playing(title) else {
-        unreachable!("a playing state")
-    };
-    BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
-}
-
-#[gpui::test]
-async fn the_card_names_the_track_and_goes_to_it(_cx: &mut TestAppContext) {
-    let mut queue = QueueWindow::open(Vec::new(), None).await;
-    queue.plays("Current song");
-    let words = queue.words();
-    assert!(words.contains(&"Current song".into()), "{words:?}");
-    assert!(words.contains(&"Artist Name".into()), "{words:?}");
-    assert!(words.contains(&"No tracks in the queue".into()), "{words:?}");
-    press_counted(&mut queue, "Go to now playing", "go_to_now_playing", None);
-    assert_eq!(queue.went.get(), 1);
-    queue.finish();
-}
-
-#[gpui::test]
-async fn the_cards_pause_pauses_and_goes_nowhere(_cx: &mut TestAppContext) {
-    let mut queue = QueueWindow::open(Vec::new(), None).await;
-    queue.plays("Current song");
-    press_counted(&mut queue, "Pause", "pause_from_queue_card", Some(paused("Current song")));
-    assert_eq!(queue.window.calls("pause").len(), 1);
-    assert!(queue.button("Play").is_some());
-    assert_eq!(queue.went.get(), 0);
-    queue.finish();
-}
-
-#[gpui::test]
-async fn the_cards_play_resumes_and_goes_nowhere(_cx: &mut TestAppContext) {
-    let mut queue = QueueWindow::open(Vec::new(), None).await;
-    queue.reports(paused("Current song"));
-    press_counted(&mut queue, "Play", "resume_from_queue_card", Some(playing("Current song")));
-    assert_eq!(queue.window.calls("resume").len(), 1);
-    assert!(queue.button("Pause").is_some());
-    let words = queue.words();
-    assert!(words.contains(&"Current song".into()), "{words:?}");
-    assert_eq!(queue.went.get(), 0);
-    queue.finish();
-}
+use super::queue_window::{entries, paused, playing, renders, QueueWindow};
 
 /// The queue whose card shows the playing track, with `artist_line` as its
 /// credit.

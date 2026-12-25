@@ -12,8 +12,9 @@ use bae_gpui_bae_kit::{
     line_clock::LineNow,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeError, BridgeErrorCategory, BridgeNowPlayingDisplay, BridgePlayOutcome,
-    BridgePlaybackContext, BridgePlaybackSourceKind, BridgePlaybackValueState, BridgeQueueEntry,
-    BridgeQueueStatus, BridgeRepeatMode, BridgeTrackList,
+    BridgePlaybackContext, BridgePlaybackPauseReason, BridgePlaybackSourceKind,
+    BridgePlaybackValueState, BridgeQueueEntry, BridgeQueueStatus, BridgeRepeatMode,
+    BridgeTrackList,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PlaybackStore, PreparedLibrary};
 use bae_gpui_bae_kit_views::{
@@ -103,6 +104,14 @@ pub(super) fn playing(title: &str) -> BridgePlaybackValueState {
         track.display.title = title.into();
     }
     BridgePlaybackValueState::Playing { track }
+}
+
+/// The paused state of a track titled `title`.
+pub(super) fn paused(title: &str) -> BridgePlaybackValueState {
+    let BridgePlaybackValueState::Playing { track } = playing(title) else {
+        unreachable!("a playing state")
+    };
+    BridgePlaybackValueState::Paused { track, reason: BridgePlaybackPauseReason::Manual }
 }
 
 /// Core's queue status, and Up next's entries, into `store`.

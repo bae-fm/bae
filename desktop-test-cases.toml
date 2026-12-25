@@ -905,16 +905,6 @@ reason = "After a failed read of the playlists or of a playlist's tracks, the Wi
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::set_enabled_writes_the_switch",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::set_transcode_format_writes_the_format",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::start_discovery_names_the_asker",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::stop_casting_is_recorded",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::stop_discovery_names_the_asker",
-]
-reason = "These check which calls the GPUI app's fake of core's casting records, and the Mac's tests run against a fake written in Swift."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/history_store_tests.rs::plays_shown_again_forget_where_the_last_page_was",
 ]
 reason = "The GPUI app's list keeps the place of the row at its top, and a SwiftUI list that shows again starts at its first row."
@@ -3376,31 +3366,7 @@ mac = [
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/panes/panes/queue_card_tests.rs::a_pause_renders_only_the_cards_button",
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_card_tests.rs::the_cards_pause_pauses_and_goes_nowhere",
     "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::pause_in_queue_card_shows_play",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/SidePaneInteractionTests.swift::playInQueueCardShowsPause",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_card_tests.rs::the_cards_play_resumes_and_goes_nowhere",
-    "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::play_in_queue_card_shows_pause",
-]
-reason = "GPUI checks in several tests what one Mac test checks."
-
-[[pair]]
-mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/SidePaneInteractionTests.swift::queueCardRevealsThePlayingTrack",
-]
-gpui = [
-    "apps/bae-gpui/app-host/tests/panes/panes/queue_card_tests.rs::the_card_names_the_track_and_goes_to_it",
-    "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::queue_card_reveals_the_playing_track::from_its_artwork",
-    "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::queue_card_reveals_the_playing_track::from_its_edge",
-    "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::queue_card_reveals_the_playing_track::from_its_progress_strip",
-    "apps/bae-gpui/app-host/tests/panes/panes/side_pane_interaction_tests.rs::queue_card_reveals_the_playing_track::from_its_title",
 ]
 reason = "GPUI checks in several tests what one Mac test checks."
 
@@ -4822,7 +4788,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_rows_tests.rs::the_wait_shows_on_the_row_of_its_receiver",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::a_list_with_no_receivers_lists_nothing",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::a_receiver_with_no_volume_is_named",
-    "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::cast_to_names_the_receiver",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::the_device_that_plays_is_the_casting_device",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/cast_tests.rs::the_receivers_read_fills_the_list",
     "apps/bae-gpui/app-host/tests/playback_queue/playback_queue/playback_line_tests.rs::ticking::clock_wakes_once_at_its_next_second",

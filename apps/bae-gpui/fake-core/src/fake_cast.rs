@@ -26,16 +26,9 @@ pub struct FakeCast {
     pub expects_codes: Vec<FakeCode>,
     /// How a cast ends.
     pub outcome: Option<Result<(), BridgeError>>,
-    /// What a write of a casting setting does. A test that gives none fails on such a write.
-    pub setting_writes: Option<FakeCastSettingWrites>,
-}
-
-/// What a write of a casting setting does.
-pub enum FakeCastSettingWrites {
-    /// Changes the open library's settings, so that the settings read answers with the write.
-    Library(Arc<FakeSettings>),
-    /// Answers this.
-    Answer(Result<(), BridgeError>),
+    /// The open library's settings, which a write of a casting setting changes, so that the
+    /// settings read answers with the write. A test that gives none fails on such a write.
+    pub settings: Option<Arc<FakeSettings>>,
 }
 
 impl Cast for FakeCast {
@@ -81,27 +74,22 @@ impl Cast for FakeCast {
     }
 
     async fn set_enabled(self: Arc<Self>, enabled: bool) -> Result<(), BridgeError> {
-        let answer = match &self.setting_writes {
-            Some(FakeCastSettingWrites::Library(settings)) => {
-                return settings.config.set_cast_enabled(enabled).await
-            }
-            Some(FakeCastSettingWrites::Answer(answer)) => Some(answer.clone()),
-            None => None,
-        };
-        self.line.write_answer("set_enabled", &enabled.to_string(), &answer).await
+        match &self.settings {
+            Some(settings) => settings.config.set_cast_enabled(enabled).await,
+            None => self.line.write_answer("set_enabled", &enabled.to_string(), &None).await,
+        }
     }
 
     async fn set_transcode_format(
         self: Arc<Self>,
         format: BridgeCastTranscodeFormat,
     ) -> Result<(), BridgeError> {
-        let answer = match &self.setting_writes {
-            Some(FakeCastSettingWrites::Library(settings)) => {
-                return settings.config.set_cast_transcode_format(format).await
+        match &self.settings {
+            Some(settings) => settings.config.set_cast_transcode_format(format).await,
+            None => {
+                let format = format!("{format:?}");
+                self.line.write_answer("set_transcode_format", &format, &None).await
             }
-            Some(FakeCastSettingWrites::Answer(answer)) => Some(answer.clone()),
-            None => None,
-        };
-        self.line.write_answer("set_transcode_format", &format!("{format:?}"), &answer).await
+        }
     }
 }

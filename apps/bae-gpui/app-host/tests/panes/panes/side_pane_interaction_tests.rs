@@ -17,7 +17,7 @@ use gpui::{
 
 use super::{
     history_stage::{give_three, play, title, GUEST},
-    queue_window::{answer, entries, playing, renders},
+    queue_window::{answer, entries, paused, playing, renders},
     side_pane_window::{SidePaneWindow, PLAYLIST},
 };
 
@@ -132,11 +132,7 @@ async fn pause_in_queue_card_shows_play(_cx: &mut TestAppContext) {
 /// Press the card's *Play* or *Pause*, then give core's answer.
 async fn card_playback(was_playing: bool, call: &str) {
     let mut window = open(SidePaneTab::Queue).await;
-    let paused = BridgePlaybackValueState::Paused {
-        track: fake_current_track("playing"),
-        reason: bae_gpui_bae_kit::BridgePlaybackPauseReason::Manual,
-    };
-    let playing = BridgePlaybackValueState::Playing { track: fake_current_track("playing") };
+    let (playing, paused) = (playing("Current song"), paused("Current song"));
     let (before, after) = if was_playing { (playing, paused) } else { (paused, playing) };
     window.reports(before);
     let (pressed, offered) = if was_playing { ("Pause", "Play") } else { ("Play", "Pause") };
@@ -146,6 +142,7 @@ async fn card_playback(was_playing: bool, call: &str) {
 
     assert_eq!(window.window.calls(call).len(), 1);
     assert!(window.find(Role::Button, offered).is_some());
+    assert!(window.shows("Current song"), "{:?}", window.words());
     let ui = window.ui.clone();
     assert!(window.window.app.cx.read(|cx| ui.read(cx).album_request().is_none()));
     window.finish();
