@@ -108,6 +108,12 @@ pub(super) fn run_while_held(app: &mut FakeApp) {
     line.drawn_at_each_answer(|| app.window.visual.run_until_parked());
 }
 
+/// Clicks the control `id` and waits for the app.
+pub(super) fn press(app: &mut FakeApp, id: &'static str, wait: Wait) {
+    app.window.click(id);
+    wait(app);
+}
+
 /// Draws the window again, so that the words of its cached views are recorded.
 pub(super) fn redraw(app: &mut FakeApp) {
     redraw_waiting(app, settle);

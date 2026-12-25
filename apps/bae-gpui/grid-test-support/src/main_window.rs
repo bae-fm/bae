@@ -22,6 +22,7 @@ mod playing_fixture_tests;
 mod preview_focus_tests;
 mod release_editor_leaving_tests;
 mod release_editor_play_tests;
+mod release_editor_tests;
 mod sheet_cancel_interaction_tests;
 mod title_bar_interaction_tests;
 

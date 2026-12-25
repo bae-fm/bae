@@ -110,7 +110,7 @@ pub use {
     pull_queue::PullQueue,
     release_editing::{
         FakeReleaseEdit, FakeReleaseEditForm, FakeReleaseEditSnapshot, FakeReleaseEditing,
-        ReleaseEditPart,
+        LibraryReleaseEditChange, LibraryReleaseEditSave, ReleaseEditPart,
     },
     search::FakeSearch,
     storage::{

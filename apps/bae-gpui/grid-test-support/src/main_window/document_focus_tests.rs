@@ -1,9 +1,7 @@
 //! The document viewer gives the keys back to the control that had them as it closes.
 
-use bae_gpui_app_host::{editor_fixtures::opening, release_gallery::RELEASE};
-use bae_gpui_bae_kit::{
-    BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole, BridgeReleaseEditHead,
-};
+use bae_gpui_app_host::{editor_fixtures::saved, release_gallery::RELEASE};
+use bae_gpui_bae_kit::{BridgeMappingFile, BridgeMappingFileRow, BridgeMappingRole};
 use bae_gpui_fake_core::FakeLibrary;
 use bae_gpui_work_budgets::close_document_in_main_window;
 use gpui::TestAppContext;
@@ -12,9 +10,7 @@ use super::app_stage::{called, open, open_release_editor};
 
 /// A release of one document, which its editor opens on.
 fn one_document(library: &mut FakeLibrary) {
-    let mut form = opening();
-    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
-    form.tracks = Some(Vec::new());
+    let mut form = saved(Vec::new());
     let log = BridgeMappingFile {
         file_id: "rip.log".into(),
         name: "rip.log".into(),

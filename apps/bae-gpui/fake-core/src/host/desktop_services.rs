@@ -103,9 +103,16 @@ impl DesktopServices for FakeAppHandle {
 
     fn release_editing(&self) -> Rc<crate::FakeReleaseEditing> {
         let line = self.settings.line.clone();
-        let given =
-            self.settings.library.release_edit.lock().expect("the fake library's release editor");
-        crate::FakeReleaseEditing::over(line, given.clone(), |form, _| Ok(form.clone()))
+        let library = &self.settings.library;
+        let given = library.release_edit.lock().expect("the fake library's release editor");
+        let change = library.release_edit_change.clone();
+        let editing = crate::FakeReleaseEditing::over(line, given.clone(), move |form, edit| {
+            change(form, edit)
+        });
+        if let Some(save) = library.release_edit_save.clone() {
+            editing.answer_saves(move |form, accepts| save(form, accepts));
+        }
+        editing
     }
 
     fn identify_reads(&self) -> Rc<dyn CandidateIdentifyReads> {

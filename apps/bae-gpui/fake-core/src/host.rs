@@ -230,6 +230,10 @@ pub struct FakeLibrary {
     /// The release the release editor opens on and the form it opens with, for a test that
     /// opens the editor.
     pub release_edit: Mutex<Option<(String, crate::FakeReleaseEditSnapshot)>>,
+    /// What the release editor's form makes of each change, which by default changes nothing.
+    pub release_edit_change: crate::LibraryReleaseEditChange,
+    /// What each save of the release editor answers with, for a test that saves.
+    pub release_edit_save: Option<crate::LibraryReleaseEditSave>,
     pub(super) config_refusals: Arc<Mutex<Vec<BridgeError>>>,
     pub(super) download_counts: Mutex<SessionRead<BridgeDownloadCounts>>,
     pub(super) device_storage: Arc<Mutex<SessionRead<BridgeDeviceStorage>>>,
@@ -358,6 +362,8 @@ impl FakeLibrary {
             config: Ok(fake_config(id)),
             config_edit: Ok(()),
             release_edit: Mutex::default(),
+            release_edit_change: Arc::new(|form, _| Ok(form.clone())),
+            release_edit_save: None,
             config_refusals: Arc::default(),
             download_counts: Mutex::new(SessionRead::new(Ok(BridgeDownloadCounts {
                 total: BridgeDownloadProgress { queued: 0, active: 0, failed: 0 },

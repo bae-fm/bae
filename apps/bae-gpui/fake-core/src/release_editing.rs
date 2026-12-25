@@ -76,6 +76,23 @@ pub enum FakeReleaseEdit {
     Clear,
 }
 
+/// What a test makes of each change to the release editor of its fake library.
+pub type LibraryReleaseEditChange = Arc<
+    dyn Fn(
+            &FakeReleaseEditSnapshot,
+            &FakeReleaseEdit,
+        ) -> Result<FakeReleaseEditSnapshot, BridgeError>
+        + Send
+        + Sync,
+>;
+
+/// What a test answers each save of its fake library's release editor with.
+pub type LibraryReleaseEditSave = Arc<
+    dyn Fn(&FakeReleaseEditSnapshot, bool) -> Result<(String, FakeReleaseEditSnapshot), BridgeError>
+        + Send
+        + Sync,
+>;
+
 type Change = Rc<
     dyn Fn(
         &FakeReleaseEditSnapshot,

@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
-use bae_gpui_app_host::{editor_fixtures::opening, pictures::png, release_gallery, FakeApp};
+use bae_gpui_app_host::{editor_fixtures::saved, pictures::png, release_gallery, FakeApp};
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeCoverKey, BridgeError, BridgeGallerySource, BridgePictureFit,
-    BridgeReleaseEditHead, BridgeReleaseImage,
+    BridgeReleaseImage,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore, LibrarySessionHandle};
 use bae_gpui_fake_core::{FakeImages, FakeLibrary};
@@ -16,8 +16,8 @@ use gpui::TestAppContext;
 use release_gallery::{file, gallery, request, RELEASE};
 
 use super::app_stage::{
-    called, open, open_release_editor, open_release_editor_waiting, run_while_held, says, settle,
-    Wait,
+    called, open, open_release_editor, open_release_editor_waiting, press, run_while_held, says,
+    settle, Wait,
 };
 
 fn key(id: &str) -> BridgeCoverKey {
@@ -26,9 +26,7 @@ fn key(id: &str) -> BridgeCoverKey {
 
 /// A release of two pictures, the front one its cover, which its editor opens on.
 fn two_pictures(library: &mut FakeLibrary) {
-    let mut form = opening();
-    form.head = Some(BridgeReleaseEditHead { cover: None, source_audio: None, records: None });
-    form.tracks = Some(Vec::new());
+    let mut form = saved(Vec::new());
     let image = |id: &str| BridgeReleaseImage {
         file_id: id.into(),
         name: format!("{id}.png"),
@@ -57,12 +55,6 @@ fn two_pictures(library: &mut FakeLibrary) {
         let shown = key(focus.unwrap_or("front"));
         galleries.set(request(focus.map(key)), vec![Ok(Some(gallery(&pictures, &shown)))]);
     }
-}
-
-/// Clicks the control `id` and waits for the app.
-fn press(app: &mut FakeApp, id: &'static str, wait: Wait) {
-    app.window.click(id);
-    wait(app);
 }
 
 /// Opens the sheet of the editor's cover and picks the back picture in it.
