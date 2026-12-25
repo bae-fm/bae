@@ -4,7 +4,7 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui::{
-    ActivityParts, GpuiActivityButton, GpuiAvatarButton, GpuiSectionTabs, GpuiTitleBar,
+    ActivityParts, GpuiActivityButton, GpuiAvatarButton, GpuiSectionTabs, GpuiTitleBar, MainWindow,
     PersonMenuHandlers, PersonParts, TitleBarParts,
 };
 use bae_gpui_bae_kit::{
@@ -38,9 +38,9 @@ use bae_gpui_services::{
 use bae_gpui_storage_manager::{QueuePauses, StorageBarLook};
 use bae_gpui_work_budgets::{activity_push, title_bar_push, WorkBudget};
 use gpui::{
-    div, point, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    Modifiers, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, Styled, Task,
-    TestAppContext, Tiling, Window, WindowId,
+    div, point, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement,
+    IntoElement, Modifiers, MouseButton, MouseDownEvent, ParentElement, Pixels, Render, Styled,
+    Task, TestAppContext, Tiling, Window, WindowId,
 };
 
 use crate::test_strings::strings_in;
@@ -274,6 +274,18 @@ impl Bar {
         self.layers.component.counted(budget, |_| sync.set_status(snapshot));
     }
 
+    /// Core says bytes started to move.
+    fn start_moving_bytes(&mut self) {
+        let sync = &self.sync;
+        self.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
+            sync.indicator.owe(Ok(BridgeSyncIndicator {
+                moving: true,
+                held: false,
+                failure: None,
+            }));
+        });
+    }
+
     fn painted(&mut self, words: &str) -> bool {
         self.layers.component.paints(words)
     }
@@ -470,10 +482,7 @@ async fn a_change_of_the_persons_role_leaves_the_activity_button_as_drawn(
     _cx: &mut TestAppContext,
 ) {
     let mut bar = Bar::open().await;
-    let sync = bar.sync.clone();
-    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
-        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
-    });
+    bar.start_moving_bytes();
     let library = &bar.host.libraries[0];
     let budget = title_bar_push("Change the person's role");
     let work = bar
@@ -490,10 +499,7 @@ async fn a_change_of_the_persons_role_leaves_the_activity_button_as_drawn(
 #[gpui::test]
 async fn a_screen_reader_reads_the_bar_from_the_tabs_to_close(_cx: &mut TestAppContext) {
     let mut bar = Bar::open().await;
-    let sync = bar.sync.clone();
-    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
-        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
-    });
+    bar.start_moving_bytes();
     bar.layers.component.input.activate_accessibility();
     bar.layers.component.app.settle().unwrap();
     let read = bar.layers.component.input.read_aria();
@@ -545,10 +551,7 @@ fn control(bar: &mut Bar, id: &'static str) -> Bounds<Pixels> {
 /// controls and the caption buttons, with Close outermost.
 async fn parts_stand_in_order(language: &'static str) {
     let mut bar = Bar::open_in(language).await;
-    let sync = bar.sync.clone();
-    bar.layers.component.app.counted(activity_push("Start moving bytes"), |_| {
-        sync.indicator.owe(Ok(BridgeSyncIndicator { moving: true, held: false, failure: None }));
-    });
+    bar.start_moving_bytes();
     let width = bar.layers.component.input.visual.update(|window, _| window.viewport_size().width);
     let tabs = painted_as(&mut bar, Role::Tab);
     let field = painted_as(&mut bar, Role::Field);
@@ -562,6 +565,8 @@ async fn parts_stand_in_order(language: &'static str) {
     };
     let parts = [tabs, field, activity, avatar, minimize, zoom, close].map(from_start);
     assert!(parts.windows(2).all(|pair| pair[0].1 <= pair[1].0), "{parts:?}");
+    // The tabs' edges are rounded to whole pixels.
+    assert!((tabs.center().x - width / 2.).abs() <= px(0.5), "{tabs:?} in {width:?}");
     assert_eq!(width - from_start(close).1, ThemeSpace::EDGE);
     assert_eq!(from_start(avatar).0 - from_start(activity).1, ThemeSpace::GROUP);
     assert_eq!(from_start(minimize).0 - from_start(avatar).1, ThemeSpace::SECTION);
@@ -576,6 +581,20 @@ async fn the_title_bar_runs_from_the_left_in_english(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn the_title_bar_mirrors_in_hebrew(_cx: &mut TestAppContext) {
     parts_stand_in_order("he").await;
+}
+
+#[gpui::test]
+async fn the_activity_button_leaves_the_fields_width(_cx: &mut TestAppContext) {
+    let mut bar = Bar::open().await;
+    // At its least width the main window has less room than the field asks for.
+    let budget = WorkBudget::resize("Resize the window to its least width");
+    bar.layers.component.counted(budget, |window| window.resize(MainWindow::MIN_SIZE));
+    let before = painted_as(&mut bar, Role::Field).size.width;
+    assert!(!bar.layers.component.shows("activity-button"));
+    bar.start_moving_bytes();
+    assert!(bar.layers.component.shows("activity-button"));
+    assert_eq!(painted_as(&mut bar, Role::Field).size.width, before);
+    bar.finish();
 }
 
 #[gpui::test]

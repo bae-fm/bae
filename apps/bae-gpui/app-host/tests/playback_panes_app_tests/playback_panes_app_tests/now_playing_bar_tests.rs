@@ -25,7 +25,7 @@ use bae_gpui_services::drag_payload::AlbumDragPayload;
 use bae_gpui_work_budgets::{
     answered_input, queue_add_badge_at_120_hz, queue_add_badge_at_60_hz, WorkBudget,
 };
-use gpui::{px, Bounds, Modifiers, MouseButton, Pixels, TestAppContext};
+use gpui::{point, px, Bounds, Modifiers, MouseButton, Pixels, TestAppContext};
 
 /// The tracks of the dropped albums, in the order core reads them.
 const ORDERED: [&str; 3] = ["track-7", "track-8", "track-9"];
@@ -400,9 +400,44 @@ async fn the_queues_badge_is_at_its_right_corner_in_english(_cx: &mut TestAppCon
 async fn the_transport_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
     let mut stage = bar_in_hebrew().await;
     let hebrew = strings_in("he");
-    let previous = stage.bounds_of(&text!(hebrew, Localizable, "Previous"));
-    let next = stage.bounds_of(&text!(hebrew, Localizable, "Next"));
-    assert!(previous.right() <= next.left(), "{previous:?} {next:?}");
+    // The track plays, so the play button pauses.
+    let buttons = [
+        text!(hebrew, Localizable, "Shuffle"),
+        text!(hebrew, Localizable, "Previous"),
+        text!(hebrew, Localizable, "Pause"),
+        text!(hebrew, Localizable, "Next"),
+        text!(hebrew, Localizable, "Repeat"),
+    ]
+    .map(|name| stage.bounds_of(&name));
+    assert!(buttons.windows(2).all(|pair| pair[0].right() <= pair[1].left()), "{buttons:?}");
+    stage.finish();
+}
+
+#[gpui::test]
+async fn the_volume_keeps_its_order_in_hebrew(_cx: &mut TestAppContext) {
+    let mut stage = bar_in_hebrew().await;
+    let hebrew = strings_in("he");
+    let mute = stage.bounds_of(&text!(hebrew, Localizable, "Mute"));
+    let volume = stage.bounds_of(&text!(hebrew, Localizable, "Volume"));
+    assert!(mute.right() <= volume.left(), "{mute:?} {volume:?}");
+    for x in [volume.left() + px(2.), volume.right() - px(2.)] {
+        let budget = WorkBudget::discrete("Click the volume slider")
+            .allow_draws(3, "GPUI draws the press, the release and the write's answer");
+        let calls = stage.calls.clone();
+        let input = &mut stage.window.input;
+        stage.window.app.counted(budget, move |app| {
+            input.visual.simulate_click(point(x, volume.center().y), Modifiers::none());
+            app.cx.run_until_parked();
+            assert!(calls.hand_on_next(), "the write of the volume owes its answer");
+        });
+    }
+    let asked: Vec<f32> = stage
+        .calls
+        .arguments("set_volume")
+        .iter()
+        .map(|volume| volume.parse().expect("a volume"))
+        .collect();
+    assert!(matches!(asked[..], [left, right] if left < right), "{asked:?}");
     stage.finish();
 }
 

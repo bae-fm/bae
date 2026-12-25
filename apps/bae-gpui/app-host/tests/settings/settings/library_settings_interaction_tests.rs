@@ -4,8 +4,8 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, theme::GpuiWindowTheme, BridgeAdminChange,
     BridgeAdminChangeKind, BridgeAdminChangeState, BridgeAdminChanges, BridgeError,
-    BridgeErrorCategory, BridgeMemberRole, BridgeRatingSystem, BridgeRatingSystems,
-    BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
+    BridgeErrorCategory, BridgeMemberRef, BridgeMemberRole, BridgeRatingSystem,
+    BridgeRatingSystems, BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, Library, LibrarySessionHandle, MembershipStore, PreparedLibrary, SyncStatusStore,
@@ -14,7 +14,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, Presentations};
 use bae_gpui_components::ErrorAlert;
 use bae_gpui_fake_core::{
-    fake_config, fake_with_other_person, with_storage, FakeAppHandle, FakeLibrary,
+    fake_alone, fake_config, fake_with_other_person, with_storage, FakeAppHandle, FakeLibrary,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -336,6 +336,22 @@ async fn a_member_sees_plain_values(_cx: &mut TestAppContext) {
         .filter(|node| node["aria"]["label"] == "Albums" || node["aria"]["label"] == "Tracks")
         .count();
     assert_eq!(pop_ups, 0, "{tree}");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn one_person_with_one_device_reads_in_the_singular(_cx: &mut TestAppContext) {
+    let library = synced_library();
+    library.set_members(Ok(fake_alone(BridgeMemberRef {
+        member: "member-1".into(),
+        name: "Ines Hart".into(),
+        initials: "IH".into(),
+        avatar_version: None,
+    })));
+    let mut settings = open_pane(library).await;
+
+    let texts = settings.texts();
+    assert!(texts.contains(&"1 person · 1 device".to_string()), "{texts:?}");
     settings.finish();
 }
 
