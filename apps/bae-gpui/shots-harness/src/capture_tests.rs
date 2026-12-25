@@ -1,7 +1,9 @@
 use std::{path::PathBuf, sync::Arc};
 
 use bae_gpui_bae_kit::theme::GpuiThemeTextStyle;
-use bae_gpui_bae_kit_views::shot_elements::{observed, scroll_clip, shot_root, Role, Semantics};
+use bae_gpui_bae_kit_views::shot_elements::{
+    observed, scroll_clip, shot_root, shot_slot, Role, Semantics,
+};
 use gpui::{
     canvas, div, img, point, px, rgb, AppContext, Context, InteractiveElement, IntoElement,
     ParentElement, Render, RenderImage, ScrollHandle, StatefulInteractiveElement, Styled, Window,
@@ -138,6 +140,51 @@ fn gpui_capture_matches_a_fresh_draw_at_two_x() {
     assert!(elements
         .iter()
         .any(|element| { element["role"] == "button" && element["label"] == "Open tile" }));
+}
+
+/// Three 72 by 40 slots when `slotted`: one inside the window, one that runs
+/// past its right edge and one wholly past it.
+struct Slots {
+    slotted: bool,
+}
+
+impl Render for Slots {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let slots = self.slotted.then(|| {
+            [(10., 10.), (140., 60.), (200., 10.)].map(|(x, y)| {
+                let slot = div().w(px(72.)).h(px(40.)).border_1();
+                div().absolute().left(px(x)).top(px(y)).child(shot_slot(slot, cx))
+            })
+        });
+        shot_root(div().size_full().relative().children(slots.into_iter().flatten()), cx)
+    }
+}
+
+fn slots_of(renderer: &ShotRenderer, slotted: bool) -> Option<serde_json::Value> {
+    let shot = renderer
+        .capture(
+            "gpui.capture-test",
+            BoardSize { width: 160., height: 100. },
+            BaeShotLook::COMPONENT,
+            |_, cx| cx.new(|_| Slots { slotted }),
+            component_settle,
+        )
+        .unwrap();
+    let json: serde_json::Value = serde_json::from_slice(&shot.json).unwrap();
+    json.get("slots").cloned()
+}
+
+#[test]
+fn a_shot_states_the_box_of_each_slot() {
+    let renderer = ShotRenderer::new().unwrap();
+    assert_eq!(
+        slots_of(&renderer, true),
+        Some(serde_json::json!([
+            {"x":10.0,"y":10.0,"width":72.0,"height":40.0},
+            {"x":140.0,"y":60.0,"width":72.0,"height":40.0},
+        ]))
+    );
+    assert_eq!(slots_of(&renderer, false), None);
 }
 
 struct PanicsInPaint;

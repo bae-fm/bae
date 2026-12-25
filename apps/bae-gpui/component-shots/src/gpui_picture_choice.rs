@@ -3,10 +3,13 @@ use bae_gpui_bae_kit::{
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius},
 };
-use bae_gpui_bae_kit_views::choice_group::{Choice, ChoiceGroup};
+use bae_gpui_bae_kit_views::{
+    choice_group::{Choice, ChoiceGroup},
+    shot_elements::shot_slot,
+};
 use bae_gpui_components::GpuiPictureChoice;
 use bae_gpui_shots_harness::{BaeShotLook, Scene};
-use gpui::{px, AnyElement, App, IntoElement, ParentElement, Styled, Window};
+use gpui::{px, AnyElement, App, ParentElement, Styled, Window};
 
 use crate::scenes::{component, preview, ComponentDraw};
 
@@ -30,15 +33,15 @@ fn draw(selected: &'static str, window: &mut Window, cx: &mut App) -> AnyElement
                 theme,
             },
             choices: [Choice::new("less", "Less"), Choice::new("more", "More")]
-                .map(|choice| (choice, picture(theme)))
+                .map(|choice| (choice, picture(theme, cx)))
                 .into(),
         }
         .element(|_, _, _| {}, window, cx),
     )
 }
 
-fn picture(theme: GpuiTheme) -> AnyElement {
-    GpuiThemeTextStyle::BODY
+fn picture(theme: GpuiTheme, cx: &App) -> AnyElement {
+    let picture = GpuiThemeTextStyle::BODY
         .styled_div(true)
         .w(px(69.))
         .h(px(42.))
@@ -50,6 +53,6 @@ fn picture(theme: GpuiTheme) -> AnyElement {
         .items_center()
         .justify_center()
         .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-        .child("Picture")
-        .into_any_element()
+        .child("Picture");
+    shot_slot(picture, cx)
 }

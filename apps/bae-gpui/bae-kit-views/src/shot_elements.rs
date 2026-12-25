@@ -65,6 +65,7 @@ pub enum Paint {
     Frame,
     Element(PaintedElement),
     ScrollClip(Bounds<Pixels>),
+    Slot(Bounds<Pixels>),
 }
 
 type ObservePaint = dyn FnMut(Paint) -> Option<usize>;
@@ -147,6 +148,12 @@ pub fn shot_selected(element: impl IntoElement, cx: &App) -> AnyElement {
     observe(element, Observation::Selected, cx)
 }
 
+/// Records the box of `element`, the stand-in a preview paints for content that
+/// its component does not paint.
+pub fn shot_slot(element: impl IntoElement, cx: &App) -> AnyElement {
+    observe(element, Observation::Slot, cx)
+}
+
 /// Marks the start of a paint of the captured window.
 pub fn shot_root(element: impl IntoElement, cx: &App) -> AnyElement {
     observe(element, Observation::Frame, cx)
@@ -206,6 +213,7 @@ enum Observation {
     Text(SharedString),
     Button { semantics: Semantics, focus: FocusHandle },
     Selected,
+    Slot,
     Frame,
 }
 
@@ -282,6 +290,15 @@ impl Element for Observed {
                 let before = std::mem::replace(&mut cx.global_mut::<ShotPaint>().selected, true);
                 self.element.paint(window, cx);
                 cx.global_mut::<ShotPaint>().selected = before;
+            }
+            Observation::Slot => {
+                let bounds = window.pixel_snap_bounds(bounds);
+                // The box is not cut at the window's edge: the board's box of a
+                // stand-in that runs past the frame is not cut either.
+                if bounds.intersects(&window.content_mask().bounds) {
+                    (cx.global::<ShotPaint>().observe.borrow_mut())(Paint::Slot(bounds));
+                }
+                self.element.paint(window, cx);
             }
             // A frame inside another is a second window's content, part of one picture.
             Observation::Frame => {

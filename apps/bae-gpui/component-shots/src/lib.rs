@@ -407,7 +407,7 @@ mod storage_preview;
 #[cfg(target_os = "linux")]
 mod scenes {
     use bae_gpui_bae_kit::theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace};
-    use bae_gpui_bae_kit_views::shot_elements::shot_text;
+    use bae_gpui_bae_kit_views::shot_elements::{shot_slot, shot_text};
     use bae_gpui_shot_staging::ShotStaging;
     use bae_gpui_shots_harness::{BaeShotLook, BoardSize, CapturedShot, Scene, ShotRenderer};
     use gpui::{
@@ -679,7 +679,7 @@ mod scenes {
 
     pub(super) fn preview_slot(label: &'static str, cx: &App) -> AnyElement {
         let theme = BaeShotLook::COMPONENT.theme();
-        GpuiThemeTextStyle::BODY
+        let slot = GpuiThemeTextStyle::BODY
             .styled_div(true)
             .p(ThemeSpace::GROUP)
             .border_1()
@@ -687,8 +687,8 @@ mod scenes {
             .rounded(ThemeRadius::CARD)
             .border_color(theme.color(GpuiThemeColor::HAIRLINE_STRONG))
             .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-            .children((!label.is_empty()).then(|| shot_text(label, cx)))
-            .into_any_element()
+            .children((!label.is_empty()).then(|| shot_text(label, cx)));
+        shot_slot(slot, cx)
     }
 
     pub fn capture_component(
