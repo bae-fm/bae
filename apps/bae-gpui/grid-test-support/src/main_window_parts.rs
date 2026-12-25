@@ -10,12 +10,14 @@ use bae_gpui_album_grid::{
 };
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_services::ImageCore;
-use bae_gpui_bae_kit_views::{control::Control, view_work_counter::ViewWorkCounter, AnchorBounds};
+use bae_gpui_bae_kit_views::{
+    control::Control, view_work_counter::ViewWorkCounter, AnchorBounds, MeasuredHeight,
+};
 use bae_gpui_components::SidePaneMotion;
 use bae_gpui_services::header_collapse::HeaderCollapse;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, StatefulInteractiveElement, Styled, Window,
+    div, px, AnyView, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Render, StatefulInteractiveElement, StyleRefinement, Styled, Window,
 };
 
 pub(crate) const TITLE_HEIGHT: f32 = 52.;
@@ -49,16 +51,18 @@ impl Render for Panel {
     }
 }
 
-/// The library's heading above the grid, which collapses as the grid scrolls.
-pub(crate) struct LibrarySection<I: ImageCore> {
-    grid: Entity<GpuiAlbumGrid<I>>,
+/// The library's heading, a view of its own as on the library screen, which collapses as the
+/// grid scrolls.
+struct Heading {
     side_pane: Rc<SidePaneMotion>,
     collapse: Rc<RefCell<HeaderCollapse>>,
     title: FocusHandle,
     theme: GpuiTheme,
+    /// What the heading last laid out at, forgotten when it changes.
+    height: MeasuredHeight,
 }
 
-impl<I: ImageCore> Render for LibrarySection<I> {
+impl Render for Heading {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let heading = GpuiLibraryHeading::Titled {
@@ -73,14 +77,34 @@ impl<I: ImageCore> Render for LibrarySection<I> {
             full_width: false,
             collapse: self.collapse.clone(),
         };
+        let measure = self.height.measure_for_the_next_draw(cx).absolute().size_full();
+        div().relative().w_full().child(heading.element(self.theme)).child(measure)
+    }
+}
+
+/// The library's heading above the grid, each cached as the library screen caches them.
+pub(crate) struct LibrarySection<I: ImageCore> {
+    grid: Entity<GpuiAlbumGrid<I>>,
+    heading: Entity<Heading>,
+}
+
+impl<I: ImageCore> Render for LibrarySection<I> {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let heading = self.heading.read(cx);
+        let cached = heading.height.cached(&self.heading, StyleRefinement::default().w_full());
         let heading = GpuiHeadingBesidePane {
-            side_pane: self.side_pane.clone(),
+            side_pane: heading.side_pane.clone(),
             full_width: false,
-            heading: heading.element(self.theme),
+            heading: cached,
         };
-        div().size_full().flex().flex_col().child(heading).child(
-            div().debug_selector(|| "grid-view".into()).flex_1().min_h_0().child(self.grid.clone()),
-        )
+        let grid = AnyView::from(self.grid.clone()).cached(StyleRefinement::default().size_full());
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(heading)
+            .child(div().debug_selector(|| "grid-view".into()).flex_1().min_h_0().child(grid))
     }
 }
 
@@ -110,7 +134,7 @@ impl<I: ImageCore> MainWindowParts<I> {
         let playback_bar = panel("playback-bar", Some(BAR_HEIGHT));
         let side_pane_panel = panel("side-pane", None);
         let other_section = panel("other-section", None);
-        let library = cx.new(|cx| {
+        let heading = cx.new(|cx| {
             let collapse = Rc::<RefCell<HeaderCollapse>>::default();
             let scrolled = collapse.clone();
             cx.subscribe(&grid, move |_, _, event: &AlbumGridScrolled, cx| {
@@ -119,8 +143,12 @@ impl<I: ImageCore> MainWindowParts<I> {
                 }
             })
             .detach();
-            LibrarySection { grid, side_pane, collapse, title: cx.focus_handle(), theme }
+            // A step of the collapse moves the heading's height.
+            cx.observe_self(|heading: &mut Heading, _| heading.height.forget()).detach();
+            let title = cx.focus_handle();
+            Heading { side_pane, collapse, title, theme, height: MeasuredHeight::default() }
         });
+        let library = cx.new(|_| LibrarySection { grid, heading });
         Self {
             side_pane_open: false,
             other_section_shown: false,
