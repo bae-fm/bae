@@ -249,29 +249,16 @@ extension ReleaseEditorPressingInteractionTests {
             let (viewer, zoom) = try await EditorMedia.openZoomableLightbox(
                 in: run
             )
-            let content = try #require(viewer.contentView)
             let visible = zoom.documentVisibleRect
             try await run.focus(viewer)
             let over = try await run.overBudget(
                 .releaseEditor(.zoomEditorLightbox)
             ) {
-                let location = zoom.convert(zoom.bounds.center, to: nil)
-                let frameView = try #require(content.superview)
-                let responder = try #require(frameView.hitTest(location))
-                let pinch: [(NSEvent.Phase, CGFloat)] = [
-                    (.began, 0), (.changed, 1), (.ended, 0),
-                ]
-                for (step, (phase, amount)) in pinch.enumerated() {
-                    responder.magnify(
-                        with: MagnificationEvent(
-                            phase: phase,
-                            amount: amount,
-                            location: location,
-                            window: viewer,
-                            timestamp: TimeInterval(step + 1)
-                        )
-                    )
-                }
+                try HostedInput.pinch(
+                    by: 1,
+                    at: zoom.convert(zoom.bounds.center, to: nil),
+                    in: viewer
+                )
             }
             let picture = EditorMedia.backPicture
             #expect(run.calls("pictureTiles") == ["\(picture)"])
@@ -679,39 +666,4 @@ enum EditorMedia {
         )
         .shown(focus: request.focus)
     }
-}
-
-// AppKit delivers a pinch to the view under the gesture through magnify(with:).
-// NSEvent does not expose a factory for a magnification gesture.
-private final class MagnificationEvent: NSEvent, @unchecked Sendable {
-    private let gesturePhase: Phase
-    private let amount: CGFloat
-    private let location: NSPoint
-    private let target: NSWindow
-    private let time: TimeInterval
-
-    init(
-        phase: Phase,
-        amount: CGFloat,
-        location: NSPoint,
-        window: NSWindow,
-        timestamp: TimeInterval
-    ) {
-        time = timestamp
-        gesturePhase = phase
-        self.amount = amount
-        self.location = location
-        target = window
-        super.init()
-    }
-
-    required init?(coder: NSCoder) { return nil }
-
-    override var type: EventType { .magnify }
-    override var phase: Phase { gesturePhase }
-    override var magnification: CGFloat { amount }
-    override var locationInWindow: NSPoint { location }
-    override var window: NSWindow? { target }
-    override var timestamp: TimeInterval { time }
-    override var modifierFlags: ModifierFlags { [] }
 }

@@ -54,6 +54,7 @@ extension WorkBudgets {
         .lightbox(.zoomBeforeTiles): 0,
         .lightbox(.zoomToUnreadableScreen): 0,
         .lightbox(.zoomAndDragBeforeSize): 0,
+        .lightbox(.pinchBeforeSize): 0,
         .releaseEditor(.openLibraryReleaseEditor): 1913,
         // The dropdown's face, its backdrop and its shadow answer again as the
         // panel shrinks to the artists left.

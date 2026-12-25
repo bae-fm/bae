@@ -423,6 +423,60 @@ extension MacZoomablePictureTests {
         }
     }
 
+    @Test(
+        "A zoom past the limit that the picture's size sets stays, and a pinch goes no higher"
+    )
+    func theLevelsLeaveAZoomPastTheirLimit() async throws {
+        // A picture with few more pixels than the stage shows of it, which
+        // a pinch stops at twice its fitted size.
+        try await LightboxStage.open { stage in
+            let middle = try stage.middle
+            let zoom = try stage.zoom
+
+            try await stage.component.interact(
+                .lightbox(.pinchBeforeSize),
+                callNames: ["pictureTiles", "pictureTile"]
+            ) {
+                // The levels stay in the fake while the pinch runs.
+                try await pinch(by: 7, at: middle, of: zoom)
+                #expect(zoom.magnification == 8)
+            }
+            #expect(zoom.magnification == 8)
+
+            try await pinch(by: 0.5, at: middle, of: zoom)
+            #expect(zoom.magnification == 8)
+        }
+    }
+
+    /// Pinches `zoom` by `amount` at `point`, and returns once the pinch
+    /// ended, the spring back from a limit that it stretched past included.
+    private func pinch(
+        by amount: CGFloat,
+        at point: CGPoint,
+        of zoom: ZoomScrollView
+    ) async throws {
+        let window = try #require(zoom.window)
+        let ends = PinchEnds()
+        let observer = NotificationCenter.default.addObserver(
+            forName: NSScrollView.didEndLiveMagnifyNotification,
+            object: zoom,
+            queue: nil
+        ) { _ in
+            MainActor.assumeIsolated { ends.count += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        try HostedInput.pinch(by: amount, at: point, in: window)
+        try await Wait.until(
+            "the pinch to end",
+            notices: [
+                Wait.Notice(
+                    NSScrollView.didEndLiveMagnifyNotification,
+                    of: zoom
+                )
+            ]
+        ) { ends.count > 0 }
+    }
+
     /// Live Text's overlay over the shown picture.
     private func overlay(in stage: LightboxStage) throws
         -> ImageAnalysisOverlayView
@@ -448,6 +502,12 @@ extension MacZoomablePictureTests {
                 ])
             )
     }
+}
+
+/// How many pinches of a zoomed picture ended.
+@MainActor
+private final class PinchEnds {
+    var count = 0
 }
 
 /// A reading of a picture's text that fails.

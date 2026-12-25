@@ -31,4 +31,7 @@ enum LightboxInteraction: Hashable, Sendable {
     case zoomAndDragBeforeSize
     /// The Right key shows the next picture fitted after a zoom.
     case showNextAfterZoom
+    /// A pinch before the picture's size arrives zooms it past the size's
+    /// limit, which the size leaves.
+    case pinchBeforeSize
 }

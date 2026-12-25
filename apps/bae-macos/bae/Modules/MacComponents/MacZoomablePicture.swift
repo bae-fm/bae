@@ -279,7 +279,18 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
     /// once the view is in a window and changes when it moves to another.
     private func knowBackingScale() {
         picture.backingScale = window?.backingScaleFactor
-        maxMagnification = picture.maxZoom
+        limitZoom()
+    }
+
+    /// Stop a zoom at the picture's limit, or where it already is when it
+    /// went past that before the picture's size said so: NSScrollView would
+    /// otherwise snap it back at the next pinch. A pinch that stretches past
+    /// a limit before it springs back raises none.
+    private func limitZoom() {
+        maxMagnification = max(
+            picture.maxZoom,
+            min(magnification, maxMagnification)
+        )
     }
 
     override func layout() {
@@ -298,7 +309,7 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         )
         if picture.frame.size != size {
             picture.sized(to: size)
-            maxMagnification = picture.maxZoom
+            limitZoom()
         }
     }
 
@@ -327,7 +338,7 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
 
     func levelsArrived(_ tiles: BridgePictureTiles) {
         picture.levelsArrived(tiles)
-        maxMagnification = picture.maxZoom
+        limitZoom()
         if let point = zoomAwaitingSize {
             zoomAwaitingSize = nil
             zoom(to: doubleClickZoom, about: point)
@@ -377,9 +388,11 @@ final class ZoomScrollView: NSScrollView, NSGestureRecognizerDelegate {
         reflectScrolledClipView(contentView)
     }
 
-    /// A pinch replaces the zoom that a double-click still waits to make.
+    /// A pinch replaces the zoom that a double-click still waits to make,
+    /// and stops at the limit that holds from where it starts.
     func personPinched() {
         zoomAwaitingSize = nil
+        limitZoom()
     }
 
     /// The zoom a double-click goes to: one picture pixel for each screen
