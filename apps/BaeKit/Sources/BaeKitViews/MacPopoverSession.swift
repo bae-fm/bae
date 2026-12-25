@@ -56,7 +56,7 @@ import BaeKit
     final class MacPopoverSession {
         private let parent: NSWindow
         private let anchor: WindowAnchor
-        private let edge: Edge
+        private let edge: VerticalEdge
         private let model: MacPopoverModel
         private let panel: MacTransientPanel
         private let host: MacPopoverHostingView
@@ -67,15 +67,14 @@ import BaeKit
         private let onClose: @MainActor () -> Void
 
         /// Opens a popover on `edge` of `anchor`: below it for `.bottom`,
-        /// above it for `.top`, and so on. `content` is the whole of what
-        /// the popover shows. Its face and content draw in the anchor's
-        /// environment.
+        /// above it for `.top`. `content` is the whole of what the popover
+        /// shows. Its face and content draw in the anchor's environment.
         init(
             content: AnyView,
             environment: HostedEnvironment,
             over parent: NSWindow,
             anchor: WindowAnchor,
-            edge: Edge,
+            edge: VerticalEdge,
             takesKeyboard: Bool,
             onClose: @escaping @MainActor () -> Void
         ) {
@@ -126,12 +125,11 @@ import BaeKit
 
         /// The side of the popover its arrow is on, for the side of the
         /// anchor the popover sits on.
-        private static func arrowSide(facing edge: Edge) -> Edge {
+        private static func arrowSide(facing edge: VerticalEdge) -> VerticalEdge
+        {
             switch edge {
             case .top: .bottom
             case .bottom: .top
-            case .leading: .trailing
-            case .trailing: .leading
             }
         }
 
@@ -283,8 +281,11 @@ import BaeKit
             }
         }
 
-        private func frame(_ size: NSSize, side: Edge, anchor: NSRect) -> NSRect
-        {
+        private func frame(
+            _ size: NSSize,
+            side: VerticalEdge,
+            anchor: NSRect
+        ) -> NSRect {
             let gap = MacPopoverMetrics.gap
             switch side {
             case .bottom:
@@ -301,20 +302,6 @@ import BaeKit
                     width: size.width,
                     height: size.height
                 )
-            case .leading:
-                return NSRect(
-                    x: anchor.minX - gap - size.width,
-                    y: anchor.midY - size.height / 2,
-                    width: size.width,
-                    height: size.height
-                )
-            case .trailing:
-                return NSRect(
-                    x: anchor.maxX + gap,
-                    y: anchor.midY - size.height / 2,
-                    width: size.width,
-                    height: size.height
-                )
             }
         }
 
@@ -325,14 +312,8 @@ import BaeKit
                 MacPopoverMetrics.cornerRadius + MacPopoverMetrics.arrowWidth
                 / 2
                 + 2
-            switch model.arrowSide {
-            case .top, .bottom:
-                let limit = face.width / 2 - margin
-                return min(max(anchor.midX - face.midX, -limit), limit)
-            case .leading, .trailing:
-                let limit = face.height / 2 - margin
-                return min(max(face.midY - anchor.midY, -limit), limit)
-            }
+            let limit = face.width / 2 - margin
+            return min(max(anchor.midX - face.midX, -limit), limit)
         }
     }
 #endif

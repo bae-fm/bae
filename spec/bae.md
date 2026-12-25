@@ -340,7 +340,11 @@ screens with the same layout, colours and controls, with these differences:
   there, and when the system could not show it.
 
 In Arabic and Hebrew, the Mac app's controls and its AppKit views put their
-leading content on the right.
+leading content on the right. A menu that the Mac app opens under a button puts
+its leading edge on the button's, a right-click menu opens with its top leading
+corner at the pointer, and a submenu opens at its parent's trailing side. The
+Right arrow key opens a submenu and the Left arrow key closes it, and in Arabic
+and Hebrew the two keys change places.
 
 The GPUI app uses the first device language preference that matches a shipped
 translation. It tries each preference's language and script or region before
@@ -1785,7 +1789,8 @@ with their source where the survivor has none, and the survivor takes the
 kept name with that name's source, the survivor's own or the other artist's. Opening the menu asks
 every linked source (Wikipedia, Discogs, MusicBrainz) for its value as it is
 now, and each source shows a spinner until it answers. On a Mac, Windows and
-Linux the menu opens under the field, with its right edge on the pop-up's. A
+Linux the menu opens under the field, with its right edge on the pop-up's, and
+in Arabic and Hebrew with its left edge on the pop-up's. A
 source that is still asking shows its name in full but can't be picked yet, and the menu checks the
 field's source only once that source has answered. The menu has a row
 for each linked source that can give the field, Wikimedia Commons, which gives

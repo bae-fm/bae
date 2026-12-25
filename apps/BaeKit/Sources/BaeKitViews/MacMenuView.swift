@@ -467,7 +467,7 @@ import BaeKit
                     if let accessory {
                         accessoryGlyph(accessory, highlighted)
                     }
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .themeIcon(.badge)
                         .accessibilityHidden(true)
                 }
@@ -583,6 +583,7 @@ import BaeKit
         let kind: MacMenuKind
         let appearance: HostedAppearance
         let colorScheme: ColorScheme
+        let layoutDirection: LayoutDirection
         let hover: (Int, Bool) -> Void
         let pick: (Int) -> Void
 
@@ -597,6 +598,7 @@ import BaeKit
             .padding(MacMenuMetrics.shadowRoom)
             .hostedAppearance(appearance)
             .environment(\.colorScheme, colorScheme)
+            .environment(\.layoutDirection, layoutDirection)
             .countsLayout(countsBody)
         }
     }

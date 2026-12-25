@@ -32,25 +32,30 @@ import BaeKit
     @Observable
     final class MacPopoverModel {
         /// The side of the popover that carries the arrow.
-        var arrowSide: Edge
-        /// How far the arrow's centre is from the middle of that side, right
-        /// or down: zero unless a screen edge keeps the popover from
-        /// centring on its anchor.
+        var arrowSide: VerticalEdge
+        /// How far right of the middle of that side, on the screen, the
+        /// arrow's centre is: zero unless a screen edge keeps the popover
+        /// from centring on its anchor.
         var arrowShift: CGFloat = 0
         /// What the popover shows, drawn again when the view that opened it
         /// has new state to show.
         var content: AnyView
 
-        init(arrowSide: Edge, content: AnyView) {
+        init(arrowSide: VerticalEdge, content: AnyView) {
             self.arrowSide = arrowSide
             self.content = content
         }
     }
 
-    /// The popover's outline: a rounded rectangle with an arrow on one side.
+    /// The popover's outline: a rounded rectangle with an arrow on its top or
+    /// bottom.
     struct MacPopoverOutline: Shape {
-        let arrowSide: Edge
+        let arrowSide: VerticalEdge
         let arrowShift: CGFloat
+
+        /// `arrowShift` is a distance on the screen, so the outline doesn't
+        /// mirror from right to left.
+        var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 
         func path(in rect: CGRect) -> Path {
             let length = MacPopoverMetrics.arrowLength
@@ -61,10 +66,6 @@ import BaeKit
                 body.origin.y += length
                 body.size.height -= length
             case .bottom: body.size.height -= length
-            case .leading:
-                body.origin.x += length
-                body.size.width -= length
-            case .trailing: body.size.width -= length
             }
             let rounded = Path(
                 roundedRect: body,
@@ -83,16 +84,6 @@ import BaeKit
                 arrow.move(to: CGPoint(x: x - half, y: body.maxY - 1))
                 arrow.addLine(to: CGPoint(x: x, y: rect.maxY))
                 arrow.addLine(to: CGPoint(x: x + half, y: body.maxY - 1))
-            case .leading:
-                let y = rect.midY + arrowShift
-                arrow.move(to: CGPoint(x: body.minX + 1, y: y - half))
-                arrow.addLine(to: CGPoint(x: rect.minX, y: y))
-                arrow.addLine(to: CGPoint(x: body.minX + 1, y: y + half))
-            case .trailing:
-                let y = rect.midY + arrowShift
-                arrow.move(to: CGPoint(x: body.maxX - 1, y: y - half))
-                arrow.addLine(to: CGPoint(x: rect.maxX, y: y))
-                arrow.addLine(to: CGPoint(x: body.maxX - 1, y: y + half))
             }
             arrow.closeSubpath()
             return rounded.union(arrow)
@@ -131,7 +122,7 @@ import BaeKit
 
         func body(content: Content) -> some View {
             content.padding(
-                Edge.Set(model.arrowSide),
+                model.arrowSide == .top ? .top : .bottom,
                 MacPopoverMetrics.arrowLength
             )
         }
@@ -174,14 +165,14 @@ import BaeKit
         @CountsBody(MacPopoverInPlace.self)
         private var countsBody
 
-        let arrowSide: Edge
+        let arrowSide: VerticalEdge
         let arrowShift: CGFloat
         let content: Content
 
-        /// `arrowShift` is how far the arrow's centre is from the middle of
-        /// its side, right or down.
+        /// `arrowShift` is how far right of the middle of its side, on the
+        /// screen, the arrow's centre is.
         public init(
-            arrowSide: Edge = .top,
+            arrowSide: VerticalEdge = .top,
             arrowShift: CGFloat = 0,
             @ViewBuilder content: () -> Content
         ) {
@@ -213,7 +204,7 @@ import BaeKit
     private struct MacPopover<Popover: View>: ViewModifier {
         @Binding
         var isPresented: Bool
-        let arrowEdge: Edge
+        let arrowEdge: VerticalEdge
         let takesKeyboard: Bool
         let popover: () -> Popover
 
@@ -299,7 +290,7 @@ import BaeKit
         /// `takesKeyboard` false.
         public func macPopover<Content: View>(
             isPresented: Binding<Bool>,
-            arrowEdge: Edge = .bottom,
+            arrowEdge: VerticalEdge = .bottom,
             takesKeyboard: Bool = true,
             @ViewBuilder content: @escaping () -> Content
         ) -> some View {

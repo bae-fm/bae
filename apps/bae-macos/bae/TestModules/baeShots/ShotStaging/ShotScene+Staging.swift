@@ -327,7 +327,7 @@ let popoverShadowRoom = MacPopoverMetrics.shadowRoom
 /// edge `arrowFromTrailing` points in from the right edge.
 private struct PlacedPopover<Content: View>: View {
     let content: Content
-    let arrowSide: Edge
+    let arrowSide: VerticalEdge
     let arrowFromTrailing: CGFloat
 
     @State

@@ -93,6 +93,36 @@ struct MacPopoverTests {
         }
     }
 
+    /// The outline's arrow points where the session measured it, a distance
+    /// on the screen, which the layout direction leaves alone.
+    @Test("a popover moved aside points at its control from right to left")
+    func theArrowPointsAtItsControlFromRightToLeft() async throws {
+        let leftToRight = try await pictureBesideAScreenEdge(.leftToRight)
+        let rightToLeft = try await pictureBesideAScreenEdge(.rightToLeft)
+        #expect(leftToRight == rightToLeft, "the two arrows differ")
+    }
+
+    /// The picture of a popover with nothing in it, which a screen edge
+    /// moves aside.
+    private func pictureBesideAScreenEdge(
+        _ layoutDirection: LayoutDirection
+    ) async throws -> Data {
+        var picture: Data?
+        try await withPopover(
+            mode: .dark,
+            x: \.maxX,
+            layoutDirection: layoutDirection,
+            content: Color.clear.frame(width: 200, height: 100)
+        ) { _, panel, _ in
+            picture =
+                try SnapshotTestSupport.bitmap(
+                    of: try #require(panel.contentView)
+                )
+                .tiffRepresentation
+        }
+        return try #require(picture)
+    }
+
     /// Opens a popover from the whole of a window whose centre is at `x` of
     /// the screen, or as near as the window fits, and whose bottom is at `y`
     /// of it. Gives `check` the window, the popover's panel and the count of
@@ -102,12 +132,15 @@ struct MacPopoverTests {
         mode: AppearanceMode,
         x: KeyPath<NSRect, CGFloat>,
         y: KeyPath<NSRect, CGFloat> = \.midY,
+        layoutDirection: LayoutDirection = .leftToRight,
+        content: some View = HalfAccent(),
         check: (NSWindow, NSWindow, ViewWorkCounter) throws -> Void
     ) async throws {
         let counter = ViewWorkCounter()
         let presentation = PopoverPresentation()
         let controller = HostingWindowController(
-            content: PopoverOpener(presentation: presentation)
+            content: PopoverOpener(presentation: presentation, content: content)
+                .environment(\.layoutDirection, layoutDirection)
                 .appearance(mode: mode, accent: .mint, tone: .midnight)
                 .layerEnvironment {
                     $0.environment(\.viewWorkCounter, counter)
@@ -159,9 +192,11 @@ private final class PopoverPresentation {
 
 /// The raised colour beside the accent, with a popover open over it whose
 /// content is clear beside the accent.
-private struct PopoverOpener: View {
+private struct PopoverOpener<Popover: View>: View {
     @Bindable
     var presentation: PopoverPresentation
+
+    let content: Popover
 
     var body: some View {
         HStack(spacing: 0) {
@@ -172,11 +207,18 @@ private struct PopoverOpener: View {
             isPresented: $presentation.isPresented,
             takesKeyboard: false
         ) {
-            HStack(spacing: 0) {
-                Color.clear
-                Rectangle().fill(Theme.accent)
-            }
-            .frame(width: 200, height: 100)
+            content
         }
+    }
+}
+
+/// Clear beside the accent.
+private struct HalfAccent: View {
+    var body: some View {
+        HStack(spacing: 0) {
+            Color.clear
+            Rectangle().fill(Theme.accent)
+        }
+        .frame(width: 200, height: 100)
     }
 }

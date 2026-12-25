@@ -180,7 +180,8 @@ extension MacTable.Coordinator {
             columnEntries(),
             over: window,
             at: .atClick(event),
-            appearance: appearance
+            appearance: appearance,
+            layoutDirection: layoutDirection
         )
     }
 

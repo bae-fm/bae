@@ -49,6 +49,8 @@ struct MacTable: NSViewRepresentable {
     private var tone
     @Environment(\.accentChoice)
     private var accent
+    @Environment(\.layoutDirection)
+    private var layoutDirection
     @Environment(\.commandCount)
     private var commandCount
 
@@ -65,6 +67,7 @@ struct MacTable: NSViewRepresentable {
             downloadStore: downloadStore,
             outboxStore: outboxStore,
             appearance: appearance,
+            layoutDirection: layoutDirection,
             counting: commandCount
         )
     }
@@ -162,6 +165,7 @@ struct MacTable: NSViewRepresentable {
             outboxStore: outboxStore,
         )
         let appearanceChanged = coordinator.updateAppearance(appearance)
+        coordinator.layoutDirection = layoutDirection
 
         // A new generation or changed count means the rows changed identity or
         // length, so the table must reload from the list; each cell follows
@@ -229,6 +233,9 @@ extension MacTable {
         /// The tone and accent of the window the table is in, which its
         /// hosted cells draw in.
         private(set) var appearance: HostedAppearance
+        /// The layout direction of the window the table is in, which its
+        /// menus open in.
+        var layoutDirection: LayoutDirection
         /// The table the coordinator serves, for as long as the coordinator
         /// lives.
         let table: StorageTable
@@ -259,6 +266,7 @@ extension MacTable {
             downloadStore: DownloadStore,
             outboxStore: OutboxStore,
             appearance: HostedAppearance,
+            layoutDirection: LayoutDirection,
             counting commandCount: UnansweredCount?
         ) {
             self.commandCount = commandCount
@@ -274,6 +282,7 @@ extension MacTable {
             self.downloadStore = downloadStore
             self.outboxStore = outboxStore
             self.appearance = appearance
+            self.layoutDirection = layoutDirection
             table = StorageTable()
         }
 
@@ -519,7 +528,8 @@ extension MacTable.Coordinator {
             rowMenu.entries,
             over: window,
             at: .atClick(event),
-            appearance: appearance
+            appearance: appearance,
+            layoutDirection: layoutDirection
         )
         if let clickedId = rowMenu.readingFor, let menu {
             showOfferOnceAnswered(in: menu, inspecting: clickedId)

@@ -8,17 +8,18 @@ import BaeKitConcurrency
 
     private let menuLog = Logger.bae("menu")
 
-    /// Where a menu opens.
+    /// Where a menu opens. From right to left its place is the mirror of its
+    /// place from left to right.
     enum MacMenuPlacement {
-        /// Under the anchor, its left edges together.
+        /// Under the anchor, their leading edges together.
         case below(anchor: NSRect)
-        /// Under the anchor, its right edges together, as a field opens the
-        /// menu of the pop-up at its end.
+        /// Under the anchor, their trailing edges together, as a field opens
+        /// the menu of the pop-up at its end.
         case underTrailing(anchor: NSRect)
         /// Over the anchor as a pop-up opens: the line `chosen` on the
         /// anchor's line, the words of its lines over the anchor's value.
         case over(anchor: NSRect, chosen: Int?)
-        /// Its top left corner at a point, as a context menu opens.
+        /// Its top leading corner at a point, as a context menu opens.
         case at(NSPoint)
 
         /// The anchor a menu opens under, which it flips above when the
@@ -30,9 +31,9 @@ import BaeKitConcurrency
             }
         }
 
-        /// The point whose display the menu opens on: the anchor's centre,
-        /// or the point itself.
-        var displayPoint: NSPoint {
+        /// The anchor's centre, or the point itself: the menu opens on the
+        /// display that shows it, and from right to left mirrors about it.
+        var centre: NSPoint {
             switch self {
             case .below(let rect), .underTrailing(let rect), .over(let rect, _):
                 NSPoint(x: rect.midX, y: rect.midY)
@@ -43,23 +44,26 @@ import BaeKitConcurrency
         /// The index of the frame that shows the point the menu opens from,
         /// whatever display the pointer is on.
         func displayIndex(in frames: [NSRect]) -> Int? {
-            frames.firstIndex { $0.contains(displayPoint) }
+            frames.firstIndex { $0.contains(centre) }
         }
     }
 
     /// What a menu takes from where it opens: the tone and accent it draws
-    /// in, and what the view that opens it installs on its content
-    /// (`HostedWork`). Code that draws with AppKit opens a menu from no
-    /// SwiftUI view, and its menus install nothing.
+    /// in, its layout direction, and what the view that opens it installs on
+    /// its content (`HostedWork`). Code that draws with AppKit opens a menu
+    /// from no SwiftUI view, and its menus install nothing.
     struct MacMenuOrigin {
         let appearance: HostedAppearance
+        let layoutDirection: LayoutDirection
         let hosting: @MainActor (AnyView) -> AnyView
 
         init(
             appearance: HostedAppearance,
+            layoutDirection: LayoutDirection,
             hosting: @escaping @MainActor (AnyView) -> AnyView
         ) {
             self.appearance = appearance
+            self.layoutDirection = layoutDirection
             self.hosting = hosting
         }
     }
@@ -154,6 +158,7 @@ import BaeKitConcurrency
         /// The screen a menu goes on when its position is on none.
         private let fallbackScreen: NSScreen
         private let appearance: HostedAppearance
+        private let layoutDirection: LayoutDirection
         /// Installs what the content takes from the view that opened the
         /// menu: its window's work counter (`HostedWork`).
         private let hosting: @MainActor (AnyView) -> AnyView
@@ -212,6 +217,7 @@ import BaeKitConcurrency
             self.parent = parent
             self.fallbackScreen = screen
             self.appearance = origin.appearance
+            self.layoutDirection = origin.layoutDirection
             self.hosting = origin.hosting
             self.kind = kind
             self.onClose = onClose
@@ -273,6 +279,7 @@ import BaeKitConcurrency
                 kind: kind,
                 appearance: appearance,
                 colorScheme: colorScheme,
+                layoutDirection: layoutDirection,
                 hover: { [weak self] row, inside in
                     self?.hovered(row, inside: inside, level: index)
                 },
@@ -283,19 +290,7 @@ import BaeKitConcurrency
             let host = MenuHostingView(rootView: hosting(AnyView(content)))
             // The content goes in its panel before it is measured, so that it
             // is measured where it draws.
-            let panel = MacMenuPanel(
-                contentRect: .zero,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            panel.isReleasedWhenClosed = false
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.animationBehavior = .none
-            panel.appearance = parent.effectiveAppearance
-            panel.contentView = host
+            let panel = makePanel(around: host)
             let room = MacMenuMetrics.shadowRoom
             let fitting = host.fittingSize
             // A window is on whole points.
@@ -333,6 +328,24 @@ import BaeKitConcurrency
             )
         }
 
+        /// A clear panel around `host`, in the parent's appearance.
+        private func makePanel(around host: MenuHostingView) -> MacMenuPanel {
+            let panel = MacMenuPanel(
+                contentRect: .zero,
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            panel.isReleasedWhenClosed = false
+            panel.isOpaque = false
+            panel.backgroundColor = .clear
+            panel.hasShadow = false
+            panel.animationBehavior = .none
+            panel.appearance = parent.effectiveAppearance
+            panel.contentView = host
+            return panel
+        }
+
         /// The face's frame in screen coordinates, kept on the screen, with
         /// the tallest face the screen allows. A face taller than the
         /// screen's visible frame is cut to fit it, and scrolls its lines.
@@ -352,7 +365,8 @@ import BaeKitConcurrency
                 fullSize,
                 placement: placement,
                 entries: entries,
-                visible: visible
+                visible: visible,
+                layoutDirection: layoutDirection
             )
             return FacePlacement(face: face, tallest: tallest, visible: visible)
         }
@@ -419,7 +433,8 @@ import BaeKitConcurrency
             _ fullSize: NSSize,
             placement: MacMenuPlacement,
             entries: [MacMenuEntry],
-            visible: NSRect
+            visible: NSRect,
+            layoutDirection: LayoutDirection
         ) -> (face: NSRect, tallest: CGFloat) {
             func originFor(height: CGFloat) -> NSPoint {
                 switch placement {
@@ -451,6 +466,9 @@ import BaeKitConcurrency
                 tallest: tallest
             )
             var origin = originFor(height: size.height)
+            if layoutDirection == .rightToLeft {
+                origin.x = 2 * placement.centre.x - origin.x - size.width
+            }
             // Flip above the anchor, or up from the point, when there is no
             // room below.
             if origin.y < visible.minY, let rect = placement.anchorBelow {
@@ -636,6 +654,11 @@ import BaeKitConcurrency
         private func key(_ event: NSEvent) {
             guard let level = levels.last else { return }
             let model = level.model
+            // The arrow toward a submenu's side opens it, and the other one
+            // closes it.
+            let rightToLeft = layoutDirection == .rightToLeft
+            let openKey: UInt16 = rightToLeft ? 123 : 124
+            let closeKey: UInt16 = rightToLeft ? 124 : 123
             defer { reveal(level: levels.count - 1) }
             switch event.keyCode {
             case 126: move(model, by: -1)
@@ -644,13 +667,13 @@ import BaeKitConcurrency
             case 49 where typed.isEmpty:
                 activate(model, level: levels.count - 1)
             case 53: close(.escape)
-            case 124:
+            case openKey:
                 if let row = model.highlighted,
                     case .submenu = model.entries[row]
                 {
                     openSubmenu(row, level: levels.count - 1)
                 }
-            case 123:
+            case closeKey:
                 if levels.count > 1 { closeLevels(after: levels.count - 2) }
             case 115: highlight(model, first: true)
             case 119: highlight(model, first: false)
@@ -818,23 +841,22 @@ import BaeKitConcurrency
             )
             let rowFrame = frames[row]
             // The submenu's first line sits level with the row, its face
-            // overlapping the parent's edge by a few points.
+            // overlapping the parent's trailing edge by a few points.
+            let parentFace = parentLevel.placement.face
             let top =
-                parentLevel.placement.face.maxY
+                parentFace.maxY
                 - (rowFrame.minY - parentLevel.model.scrollOffset)
                 + MacMenuMetrics.padding
-            let anchor = NSRect(
-                x: parentLevel.placement.face.maxX - 4,
-                y: top - MacMenuMetrics.itemHeight,
-                width: 0,
-                height: MacMenuMetrics.itemHeight
-            )
+            let edge =
+                layoutDirection == .rightToLeft
+                ? parentFace.minX + 4 : parentFace.maxX - 4
             let next = makeLevel(
                 entries,
-                placement: .at(NSPoint(x: anchor.minX, y: top)),
+                placement: .at(NSPoint(x: edge, y: top)),
                 highlighted: entries.firstIndex { $0.isChoosable }
             )
-            // Open to the left when there is no room on the right.
+            // Open on the leading side when there is no room on the
+            // trailing one.
             let placed = flippedIfCrowded(next, parentLevel: parentLevel)
             levels.append(placed)
             openSubmenuRows.append(row)
@@ -852,18 +874,31 @@ import BaeKitConcurrency
             parentLevel: OpenLevel
         ) -> OpenLevel {
             let visible = level.placement.visible
-            guard
-                level.placement.face.maxX > visible.maxX - 4
-                    || level.placement.face.minX < parentLevel.placement.face
-                        .maxX - 8
-            else { return level }
+            let crowdedFace = level.placement.face
+            let parentFace = parentLevel.placement.face
+            // Crowded: past the screen's trailing side, or moved back over
+            // its parent to stay on the screen.
+            let crowded: Bool
+            let x: CGFloat
+            if layoutDirection == .rightToLeft {
+                crowded =
+                    crowdedFace.minX < visible.minX + 4
+                    || crowdedFace.maxX > parentFace.minX + 8
+                x = parentFace.maxX - 4
+            }
+            else {
+                crowded =
+                    crowdedFace.maxX > visible.maxX - 4
+                    || crowdedFace.minX < parentFace.maxX - 8
+                x = parentFace.minX - crowdedFace.width + 4
+            }
+            guard crowded else { return level }
             let room = MacMenuMetrics.shadowRoom
             let face = NSRect(
-                x: parentLevel.placement.face.minX - level.placement.face.width
-                    + 4,
-                y: level.placement.face.minY,
-                width: level.placement.face.width,
-                height: level.placement.face.height
+                x: x,
+                y: crowdedFace.minY,
+                width: crowdedFace.width,
+                height: crowdedFace.height
             )
             level.panel.setFrame(
                 face.insetBy(dx: -room, dy: -room),

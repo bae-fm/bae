@@ -243,6 +243,64 @@ struct MacMenuAccessibilityTests {
     }
 }
 
+/// How bae's menu opens from right to left.
+extension MacMenuAccessibilityTests {
+    @Test(
+        "a submenu from right to left opens at its parent's left",
+        AppHost.foreground
+    )
+    func aSubmenuFromRightToLeftOpensAtTheLeft() throws {
+        let window = try Self.openWindow(x: 700)
+        let session = try #require(
+            Self.present(
+                over: window,
+                Self.linesWithSubmenu,
+                layoutDirection: .rightToLeft
+            )
+        )
+        defer {
+            session.close(.byOpener)
+            window.close()
+        }
+
+        try OpenMenu.press("More")
+
+        let room = MacMenuMetrics.shadowRoom
+        let parent = try Self.face(listing: "More", inset: room)
+        let submenu = try Self.face(listing: "Inside", inset: room)
+        #expect(
+            submenu.maxX == parent.minX + 4,
+            "the submenu is at \(submenu), its parent at \(parent)"
+        )
+    }
+
+    @Test(
+        "the Left key opens a submenu from right to left, and Right closes it",
+        AppHost.foreground
+    )
+    func theLeftKeyOpensASubmenuFromRightToLeft() throws {
+        let window = try Self.openWindow(x: 700)
+        let session = try #require(
+            Self.present(
+                over: window,
+                Self.linesWithSubmenu,
+                layoutDirection: .rightToLeft
+            )
+        )
+        defer {
+            session.close(.byOpener)
+            window.close()
+        }
+
+        try HostedInput.dispatch(.downArrow, in: window)
+        try HostedInput.dispatch(.leftArrow, in: window)
+        #expect(OpenMenu.titles().contains("Inside"))
+
+        try HostedInput.dispatch(.rightArrow, in: window)
+        #expect(OpenMenu.titles() == ["More"])
+    }
+}
+
 /// The window each test opens its menu over, and the menu.
 extension MacMenuAccessibilityTests {
     /// A titled window shown `x` points from the leased display's left edge,
@@ -266,6 +324,36 @@ extension MacMenuAccessibilityTests {
         return window
     }
 
+    /// A line that opens a submenu of one line.
+    private static var linesWithSubmenu: [MacMenuEntry] {
+        [
+            .submenu(
+                "More",
+                [.item(MacMenuItem(verbatim: "Inside") {})],
+                nil
+            )
+        ]
+    }
+
+    /// The face of the open menu that lists `title`, on the screen, inside
+    /// the `inset` its panel keeps for the shadow.
+    private static func face(
+        listing title: String,
+        inset: CGFloat
+    ) throws -> NSRect {
+        let content = try #require(
+            NSApp.windows.filter(\.isVisible)
+                .compactMap(\.contentView)
+                .first { content in
+                    content.accessibilityRole() == .menu
+                        && (content.accessibilityChildren() ?? [])
+                            .compactMap { $0 as? NSAccessibilityElement }
+                            .contains { $0.accessibilityLabel() == title }
+                }
+        )
+        return try #require(content.window).frame.insetBy(dx: inset, dy: inset)
+    }
+
     /// Opens a menu of `entries`, two one-line items unless given, over
     /// `window`.
     private static func present(
@@ -273,7 +361,8 @@ extension MacMenuAccessibilityTests {
         _ entries: [MacMenuEntry] = [
             .item(MacMenuItem(verbatim: "First") {}),
             .item(MacMenuItem(verbatim: "Second") {}),
-        ]
+        ],
+        layoutDirection: LayoutDirection = .leftToRight
     ) -> MacMenuSession? {
         MacMenuSession.present(
             entries,
@@ -286,6 +375,7 @@ extension MacMenuAccessibilityTests {
                     tone: .standard,
                     accent: .standard
                 ),
+                layoutDirection: layoutDirection,
                 hosting: { $0 }
             ),
             kind: .menu

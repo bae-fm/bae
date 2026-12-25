@@ -45,7 +45,7 @@ extension ShotScene {
     /// its right edge, around the preview's placeholder for content.
     private static func popover(
         _ id: String,
-        arrowSide: Edge,
+        arrowSide: VerticalEdge,
         arrowFromTrailing: CGFloat = 40,
         padded: Bool = true
     ) -> ShotScene {

@@ -13,6 +13,10 @@ import Testing
 /// scroll.
 private let menuTestAnchor = NSRect(x: -3000, y: 500, width: 120, height: 24)
 
+/// A control in the middle of a screen, and a menu wider than it.
+private let rtlAnchor = NSRect(x: 600, y: 500, width: 120, height: 24)
+private let rtlMenuWidth: CGFloat = 200
+
 @MainActor
 @Suite("Mac menu taller than the screen")
 struct MacMenuScrollTests {
@@ -55,7 +59,8 @@ struct MacMenuScrollTests {
             NSSize(width: 200, height: 100),
             placement: placement,
             entries: Self.lines(5),
-            visible: [first, second][index]
+            visible: [first, second][index],
+            layoutDirection: .leftToRight
         )
         #expect(second.contains(face), "\(placement) gave \(face)")
     }
@@ -68,7 +73,8 @@ struct MacMenuScrollTests {
             NSSize(width: 200, height: 100),
             placement: .below(anchor: anchor),
             entries: Self.lines(3),
-            visible: screen
+            visible: screen,
+            layoutDirection: .leftToRight
         )
         #expect(face.minY >= anchor.maxY)
         #expect(screen.contains(face))
@@ -261,6 +267,7 @@ struct MacMenuScrollTests {
                         tone: .standard,
                         accent: .standard
                     ),
+                    layoutDirection: .leftToRight,
                     hosting: {
                         AnyView($0.environment(\.viewWorkCounter, counter))
                     }
@@ -287,8 +294,56 @@ extension MacMenuScrollTests {
             NSSize(width: 200, height: 100),
             placement: placement,
             entries: Self.lines(5),
-            visible: NSRect(x: 0, y: 0, width: 1600, height: 1000)
+            visible: NSRect(x: 0, y: 0, width: 1600, height: 1000),
+            layoutDirection: .leftToRight
         )
         #expect(face.integral == face, "\(placement) gave \(face)")
+    }
+}
+
+extension MacMenuScrollTests {
+    @Test(
+        "a menu from right to left lines up with its control's right edge",
+        arguments: [
+            (MacMenuPlacement.below(anchor: rtlAnchor), rtlAnchor.maxX),
+            // Under the field's left edge, which is its trailing one.
+            (
+                .underTrailing(anchor: rtlAnchor),
+                rtlAnchor.minX + rtlMenuWidth
+            ),
+            (
+                .over(anchor: rtlAnchor, chosen: 1),
+                rtlAnchor.maxX + MacMenuMetrics.wordsInset
+            ),
+            (.at(NSPoint(x: 700, y: 500)), 700),
+        ]
+    )
+    func aMenuFromRightToLeftLinesUpWithTheRightEdge(
+        placement: MacMenuPlacement,
+        right: CGFloat
+    ) {
+        let (face, _) = MacMenuSession.face(
+            NSSize(width: rtlMenuWidth, height: 100),
+            placement: placement,
+            entries: Self.lines(3),
+            visible: NSRect(x: 0, y: 0, width: 1600, height: 1000),
+            layoutDirection: .rightToLeft
+        )
+        #expect(face.maxX == right, "\(placement) gave \(face)")
+    }
+
+    @Test("a menu from right to left stays on its screen")
+    func aMenuFromRightToLeftStaysOnItsScreen() {
+        let screen = NSRect(x: 0, y: 0, width: 1600, height: 1000)
+        let (face, _) = MacMenuSession.face(
+            NSSize(width: rtlMenuWidth, height: 100),
+            placement: .below(
+                anchor: NSRect(x: 40, y: 500, width: 120, height: 24)
+            ),
+            entries: Self.lines(3),
+            visible: screen,
+            layoutDirection: .rightToLeft
+        )
+        #expect(face.minX == MacMenuMetrics.screenMargin, "\(face)")
     }
 }

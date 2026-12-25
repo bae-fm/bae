@@ -55,7 +55,7 @@ import BaeKit
 
     extension View {
         /// Opens the menu of each pop-up inside the view under the view,
-        /// the menu's right edge on the view's, as a field opens the menu
+        /// their trailing edges together, as a field opens the menu
         /// of the pop-up at its end, where a pop-up alone opens its menu
         /// over itself.
         public func popUpMenusOpenUnder() -> some View {
@@ -84,6 +84,8 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        @Environment(\.layoutDirection)
+        private var layoutDirection
         private var hostedWork = HostedWork()
 
         init(
@@ -130,6 +132,7 @@ import BaeKit
                 placement: .below(anchor: frame),
                 origin: MacMenuOrigin(
                     appearance: appearance,
+                    layoutDirection: layoutDirection,
                     hosting: hostedWork.install
                 ),
                 kind: .menu
@@ -173,6 +176,8 @@ import BaeKit
         private var presentation = MacPopUpPresentation()
         @Environment(\.popUpMenuAnchor)
         private var openUnder
+        @Environment(\.layoutDirection)
+        private var layoutDirection
         @Environment(BugReports.self)
         private var bugReports
         /// Why the menu didn't open, until the person dismisses it.
@@ -352,6 +357,7 @@ import BaeKit
                 placement: placement,
                 origin: MacMenuOrigin(
                     appearance: appearance,
+                    layoutDirection: layoutDirection,
                     hosting: hostedWork.install
                 ),
                 kind: kind
@@ -416,6 +422,8 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        @Environment(\.layoutDirection)
+        private var layoutDirection
         private var hostedWork = HostedWork()
 
         func body(content: Content) -> some View {
@@ -428,6 +436,7 @@ import BaeKit
                             placement: .at(point),
                             origin: MacMenuOrigin(
                                 appearance: appearance,
+                                layoutDirection: layoutDirection,
                                 hosting: hostedWork.install
                             ),
                             kind: .menu
@@ -451,9 +460,9 @@ import BaeKit
 #if canImport(AppKit)
     /// Where a menu opened by AppKit code appears.
     public enum MacMenuAnchoring {
-        /// Under a view, their left edges together.
+        /// Under a view, their leading edges together.
         case below(NSView)
-        /// Its top left corner where the click `event` happened, as a
+        /// Its top leading corner where the click `event` happened, as a
         /// context menu opens.
         case atClick(NSEvent)
     }
@@ -485,13 +494,15 @@ import BaeKit
     @MainActor
     public enum MacMenus {
         /// Opens `entries` over `window`, drawn in `appearance`'s tone and
-        /// accent, or does nothing when there are none.
+        /// accent and in `layoutDirection`, or does nothing when there are
+        /// none.
         @discardableResult
         public static func present(
             _ entries: [MacMenuEntry],
             over window: NSWindow,
             at anchoring: MacMenuAnchoring,
-            appearance: HostedAppearance
+            appearance: HostedAppearance,
+            layoutDirection: LayoutDirection
         ) -> MacMenuHandle? {
             let placement: MacMenuPlacement
             switch anchoring {
@@ -512,6 +523,7 @@ import BaeKit
                     placement: placement,
                     origin: MacMenuOrigin(
                         appearance: appearance,
+                        layoutDirection: layoutDirection,
                         hosting: { $0 }
                     ),
                     kind: .menu

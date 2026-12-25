@@ -74,13 +74,18 @@ final class CandidateListMenuController {
     }
 
     /// Opens the menu under `view`.
-    func present(from view: NSView, appearance: HostedAppearance) {
+    func present(
+        from view: NSView,
+        appearance: HostedAppearance,
+        layoutDirection: LayoutDirection
+    ) {
         guard let window = view.window else { return }
         handle = MacMenus.present(
             entries,
             over: window,
             at: .below(view),
-            appearance: appearance
+            appearance: appearance,
+            layoutDirection: layoutDirection
         )
     }
 

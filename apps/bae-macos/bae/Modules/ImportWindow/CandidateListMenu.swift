@@ -103,12 +103,14 @@ private struct CandidateListMenuTrigger: NSViewRepresentable {
     func makeNSView(context: Context) -> TriggerView {
         TriggerView(
             controller: context.coordinator,
-            appearance: appearance
+            appearance: appearance,
+            layoutDirection: context.environment.layoutDirection
         )
     }
 
     func updateNSView(_ view: TriggerView, context: Context) {
         view.menuAppearance = appearance
+        view.menuLayoutDirection = context.environment.layoutDirection
         context.coordinator.actions = actions
         context.coordinator.show(state)
     }
@@ -118,13 +120,16 @@ private struct CandidateListMenuTrigger: NSViewRepresentable {
     final class TriggerView: NSView {
         private let controller: CandidateListMenuController
         var menuAppearance: HostedAppearance
+        var menuLayoutDirection: LayoutDirection
 
         init(
             controller: CandidateListMenuController,
-            appearance: HostedAppearance
+            appearance: HostedAppearance,
+            layoutDirection: LayoutDirection
         ) {
             self.controller = controller
             menuAppearance = appearance
+            menuLayoutDirection = layoutDirection
             super.init(frame: .zero)
             let label = String(
                 localized: "Sorting, filtering and watched folders"
@@ -155,7 +160,11 @@ private struct CandidateListMenuTrigger: NSViewRepresentable {
         }
 
         private func popUp() {
-            controller.present(from: self, appearance: menuAppearance)
+            controller.present(
+                from: self,
+                appearance: menuAppearance,
+                layoutDirection: menuLayoutDirection
+            )
         }
     }
 }
