@@ -1,6 +1,9 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{bridge_words::LocalizedFailure, BridgeError, BridgeMetadataPresentation};
+use bae_gpui_bae_kit::{
+    bridge_words::LocalizedFailure, BridgeError, BridgeMetadataPresentation,
+    BridgeMetadataProvenance,
+};
 use bae_gpui_fake_core::{FakeImporter, FakePreviewAudio};
 use bae_gpui_release_editing::{ImportMappingFlow, ImportMappingServices};
 use bae_gpui_services::{
@@ -12,7 +15,7 @@ use bae_gpui_services::{
 use gpui::{AnyWindowHandle, AppContext, Empty, Subscription, TestAppContext, Window};
 
 use super::{commands_sent, commit_fields, head, Pane, KEY};
-use crate::test_strings::english;
+use crate::{import_fixtures::candidate_summary, test_strings::english};
 
 type Services = ImportMappingServices<FakeImporter, FakePreviewAudio>;
 
@@ -109,6 +112,7 @@ fn clear_reports_failure(cx: &mut TestAppContext) {
 
     let line = refused.display_error(&english()).unwrap().line;
     assert_eq!(*test.errors.borrow(), [format!("Could not save that change: {line}")]);
+    test.assert_sent(&["end_editing", "clear_candidate_metadata"], cx);
 }
 
 #[gpui::test]
@@ -131,6 +135,7 @@ fn reset_to_file_metadata_applies_the_folders_own_metadata(cx: &mut TestAppConte
     test.reset(cx);
 
     test.assert_sent(&["end_editing", "read_candidate_file_tags"], cx);
+    assert_eq!(test.pane.line.arguments("read_candidate_file_tags"), [format!("{KEY:?}")]);
     test.assert_no_errors();
 }
 
@@ -185,6 +190,11 @@ fn the_draft_can_be_reset_to_tags_again_without_clearing_metadata(cx: &mut TestA
         test.move_pane(PaneMove::FindOnline, cx);
         test.reset(cx);
         test.pane.settle(cx);
+        // Core reads the draft from the files and sends it to the open read.
+        let mut draft = candidate_summary("Album", "2000");
+        draft.metadata_provenance = Some(BridgeMetadataProvenance::FileMetadata);
+        test.pane.reads.summary.answer(KEY.to_vec(), Some(draft));
+        test.pane.settle(cx);
         assert_eq!(test.pane.presentation(cx), BridgeMetadataPresentation::Draft);
     }
 
@@ -192,4 +202,11 @@ fn the_draft_can_be_reset_to_tags_again_without_clearing_metadata(cx: &mut TestA
         &["end_editing", "read_candidate_file_tags", "end_editing", "read_candidate_file_tags"],
         cx,
     );
+    let key = format!("{KEY:?}");
+    assert_eq!(test.pane.line.arguments("read_candidate_file_tags"), [key.clone(), key]);
+    let provenance = test.pane.pane.read_with(cx, |pane, cx| {
+        let shown = pane.shown(cx).expect("the pane shows a candidate");
+        shown.summary.read(cx).as_ref().and_then(|draft| draft.metadata_provenance.clone())
+    });
+    assert_eq!(provenance, Some(BridgeMetadataProvenance::FileMetadata));
 }
