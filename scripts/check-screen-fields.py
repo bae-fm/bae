@@ -8,6 +8,11 @@ their own bridge (bae-uniffi-bindgen's `screen-fields`):
         --bindings-module BaeBridge --sources <folder>...
     check-screen-fields.py android --fields <json> --classes <folder or jar>...
 
+a branch's checks run it over the Mac app's sources, with no app compile
+(//scripts:mac_screen_fields_in_sources):
+
+    check-screen-fields.py mac-sources --fields <json> --sources <folder>...
+
 and the commit hook runs
 
     check-screen-fields.py kept
@@ -28,13 +33,20 @@ value, a pattern that binds it. The Mac's compile records each reference in the
 index store of its modules. A Kotlin read is a call of the field's getter or of
 its destructuring function in the app's compiled classes. Reads in the generated
 bindings, tests and shots do not count.
+
+`mac-sources` reads the fields that the Mac's sources may read: a file refers to
+a member of a bridge type when it has the member's name as an identifier other
+than an argument label. It fails a field that no list names and no source may
+read, and a listed name that no screen read answers. A name in a source can
+belong to another type, so sources don't show that the Mac reads a listed field,
+and a field whose name a file uses for another type passes: the Mac's build
+judges both.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import struct
 import subprocess
 import sys
@@ -44,11 +56,11 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-from source_tokens import bracket_pairs, tokenize  # noqa: E402
+from source_tokens import CLOSING, OPENING, bracket_pairs, tokenize  # noqa: E402
 
 REPO = Path(__file__).absolute().parent.parent
 LISTS = REPO / "screen-fields.toml"
-APPS = {"mac": "the Mac app", "android": "the Android app"}
+APPS = {"mac": "the Mac app", "mac-sources": "the Mac app", "android": "the Android app"}
 
 
 def read_lists(path: Path) -> dict[str, set[str]]:
@@ -69,11 +81,12 @@ def parse_lists(text: str, path: Path) -> dict[str, set[str]]:
 def problems(
     app: str, fields: list[dict], read: set[str], lists: dict[str, set[str]]
 ) -> list[str]:
-    """What fails the build of `app`, which reads `read` of `fields`."""
+    """What fails the check of `app`, which reads `read` of `fields`, or, for
+    `mac-sources`, may read them."""
     answered = {field["id"]: field for field in fields}
     listed = lists["unread"] | lists["android"] | lists["ios"]
-    # The lists this app's build holds to account.
-    own = listed if app == "mac" else lists[app]
+    # The lists this app's check holds to account.
+    own = lists[app] if app == "android" else listed
     found = []
 
     def say(name: str, what: str) -> None:
@@ -81,16 +94,7 @@ def problems(
         where = f" (answered by {', '.join(reads)})" if reads else ""
         found.append(f"{name}{where}: {what}")
 
-    if app == "mac":
-        for name in sorted(set(answered) - read - listed):
-            say(
-                name,
-                "the Mac app does not read it. Cut the field and what only it reads, "
-                f"or, if a phone app reads it, name it in `android` or `ios` in {LISTS.name}.",
-            )
-        for name in sorted(listed & read):
-            say(name, f"the Mac app reads it. Remove it from {LISTS.name}.")
-    else:
+    if app == "android":
         for name in sorted(lists[app] & set(answered)):
             if name not in read:
                 say(
@@ -100,6 +104,16 @@ def problems(
                 )
         for name in sorted(lists["unread"] & read):
             say(name, f"{APPS[app]} reads it. Remove it from `unread` in {LISTS.name}.")
+    else:
+        for name in sorted(set(answered) - read - listed):
+            say(
+                name,
+                "the Mac app does not read it. Cut the field and what only it reads, "
+                f"or, if a phone app reads it, name it in `android` or `ios` in {LISTS.name}.",
+            )
+        if app == "mac":
+            for name in sorted(listed & read):
+                say(name, f"the Mac app reads it. Remove it from {LISTS.name}.")
     for name in sorted(own - set(answered)):
         say(name, f"no screen read answers it. Remove it from {LISTS.name}.")
     return found
@@ -158,30 +172,70 @@ def index_uses(stores: list[Path], sources: list[Path]) -> dict[Path, set]:
                     raise SystemExit(f"{source}: the index names it, and it is not here.")
                 found.setdefault(source, set()).update(uses)
                 break
+    if not found:
+        folders = ", ".join(str(folder) for folder in sources)
+        raise SystemExit(f"the build compiled no source under {folders}.")
     return found
 
 
-def swift_reads(
-    fields: list[dict], uses: dict[Path, set], module: str, sources: list[Path]
-) -> set[str]:
-    """The fields of the bindings' module `module` that the Swift files under
-    `sources` read, from the members each file looks up (`uses`: the file and
-    the members of the types, each as the demangler shows it).
+def module_members(uses: dict[Path, set], module: str) -> dict[Path, set[tuple[str, str]]]:
+    """The members of the types of the bindings' module `module` that each file
+    of `uses` looks up, each as its type and name."""
+    prefix = module + "."
+    return {
+        source: {
+            (use.context[len(prefix) :], use.name) for use in found if use.context.startswith(prefix)
+        }
+        for source, found in uses.items()
+    }
+
+
+def source_members(fields: list[dict], sources: list[Path]) -> dict[Path, set[tuple[str, str]]]:
+    """The members of the `fields`' types that each Swift file under `sources`
+    may look up: those whose name the file has as an identifier other than an
+    argument label."""
+    declared = {(field["type"], field["swift_variant"] or field["property"]) for field in fields}
+    found = {}
+    for folder in sources:
+        for source in folder.rglob("*.swift"):
+            names = unlabelled_names(tokenize(source.read_text(), "swift"))
+            found[source] = {member for member in declared if member[1] in names}
+    return found
+
+
+def unlabelled_names(tokens) -> set[str]:
+    """The identifiers of the file other than its argument labels. A label has
+    `:` after it and `(` or `,` before it, and its innermost open bracket is
+    `(`."""
+    names = set()
+    opened = []
+    for at, token in enumerate(tokens):
+        if token.kind == "punct":
+            if token.text in OPENING:
+                opened.append(token.text)
+            elif token.text in CLOSING:
+                opened.pop()
+        elif token.kind == "id":
+            label = (
+                opened[-1:] == ["("]
+                and tokens[at - 1].text in ("(", ",")
+                and tokens[at + 1].text == ":"
+            )
+            if not label:
+                names.add(token.text)
+    return names
+
+
+def swift_reads(fields: list[dict], members: dict[Path, set[tuple[str, str]]]) -> set[str]:
+    """The fields that the app's Swift files read, from the members of the
+    bindings' types that each file looks up (`members`: the file, and each
+    member's type and name).
 
     A file looks up each member whether it reads it, writes it, makes a key
     path of it or conforms to a protocol it answers. The file's own tokens then
     tell a read from a write: a member every mention of which in the file is
     assigned to is not read there. An enum case's value is read where a pattern
     of the case binds or compares it."""
-    roots = [os.path.realpath(folder) + os.sep for folder in sources]
-    app_files = {
-        source: found for source, found in uses.items() if os.path.realpath(source).startswith(tuple(roots))
-    }
-    if not app_files:
-        raise SystemExit(f"the build compiled no source under {', '.join(roots)}.")
-
-    prefix = module + "."
-
     properties = {
         (field["type"], field["property"]): field["id"]
         for field in fields
@@ -193,25 +247,21 @@ def swift_reads(
             cases.setdefault((field["type"], field["swift_variant"]), []).append(field["id"])
 
     parsed = {}
-    for source in app_files:
+    for source in members:
         tokens = tokenize(source.read_text(), "swift")
         parsed[source] = (tokens, bracket_pairs(tokens))
     requirements = protocol_requirements(parsed.values())
 
     read = set()
-    for source, found in app_files.items():
+    for source, looked_up in members.items():
         tokens, pairs = parsed[source]
-        members = {
-            (use.context[len(prefix) :], use.name) for use in found if use.context.startswith(prefix)
-        }
+        found = set(looked_up)
         # A type that conforms to a protocol answers its requirements, which
         # the index store records as no reference.
         for type_name, protocols in conformances(tokens):
             for protocol in protocols:
-                members.update((type_name, name) for name in requirements.get(protocol, ()))
-        if not members:
-            continue
-        for member in members:
+                found.update((type_name, name) for name in requirements.get(protocol, ()))
+        for member in found:
             if member in properties and not only_written(tokens, member[1]):
                 read.add(properties[member])
             values = cases.get(member)
@@ -264,14 +314,19 @@ def conformances(tokens) -> list[tuple[str, list[str]]]:
 
 
 def only_written(tokens, name: str) -> bool:
-    """Whether the file mentions `name` and each mention, other than as an
-    argument's label, is the target of an assignment."""
+    """Whether the file mentions `name` and each mention is the target of an
+    assignment. A name before a `:` is a label or a declaration's name, and no
+    mention, unless it follows a `.` or a `?`, as a ternary's value does."""
     mentions = [
         at
         for at, token in enumerate(tokens)
         if token.kind == "id"
         and token.text == name
-        and not (at + 1 < len(tokens) and tokens[at + 1].text == ":")
+        and not (
+            at + 1 < len(tokens)
+            and tokens[at + 1].text == ":"
+            and tokens[at - 1].text not in (".", "?.", "?")
+        )
     ]
     return bool(mentions) and all(
         at + 1 < len(tokens) and tokens[at + 1].text == "=" for at in mentions
@@ -449,20 +504,25 @@ def main() -> None:
         if not arguments.classes:
             parser.error("android takes --classes")
         read = kotlin_reads(fields, arguments.classes)
+    elif arguments.app == "mac-sources":
+        if not arguments.sources:
+            parser.error("mac-sources takes --sources")
+        read = swift_reads(fields, source_members(fields, arguments.sources))
     else:
         if not (arguments.bindings_module and arguments.sources):
             parser.error(f"{arguments.app} takes --bindings-module and --sources")
         if not arguments.index_stores:
             parser.error("mac takes --index-stores")
         uses = index_uses(arguments.index_stores, arguments.sources)
-        read = swift_reads(fields, uses, arguments.bindings_module, arguments.sources)
+        read = swift_reads(fields, module_members(uses, arguments.bindings_module))
 
     found = problems(arguments.app, fields, read, read_lists(LISTS))
     for problem in found:
         print(f"screen field: {problem}", file=sys.stderr)
     if found:
         raise SystemExit(f"{len(found)} screen field problems in {APPS[arguments.app]}.")
-    print(f"{APPS[arguments.app]} reads {len(read)} of {len(fields)} screen fields.")
+    reads = "may read" if arguments.app == "mac-sources" else "reads"
+    print(f"{APPS[arguments.app]} {reads} {len(read)} of {len(fields)} screen fields.")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Exercise the screen field check: its verdicts, its Swift reader over the
-index store of a compiled source, and its Kotlin reader over a class file."""
+index store of a compiled source and over sources alone, and its Kotlin reader
+over a class file."""
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import struct
 import subprocess
@@ -80,6 +82,20 @@ class VerdictTests(unittest.TestCase):
     def test_a_phone_judges_no_field_its_list_leaves_out(self) -> None:
         self.assertEqual(self.found("android", set(), lists(ios=["Row.count"])), [])
 
+    def test_the_source_check_fails_an_unread_field_and_an_unanswered_name_as_the_mac_does(
+        self,
+    ) -> None:
+        listed = lists(unread=["Row.gone"])
+        found = self.found("mac-sources", {"Row.title"}, listed)
+        self.assertEqual(len(found), 2)
+        self.assertEqual(found, self.found("mac", {"Row.title"}, listed))
+
+    def test_the_source_check_passes_a_listed_field_that_a_source_names(self) -> None:
+        self.assertEqual(
+            self.found("mac-sources", {"Row.title", "Row.count"}, lists(unread=["Row.count"])),
+            [],
+        )
+
 
 class KeptTests(unittest.TestCase):
     def written(self, *unread: str) -> str:
@@ -139,6 +155,17 @@ func use(_ rows: [Row], _ place: Place) -> String {
 
 
 class SwiftReadTests(unittest.TestCase):
+    FIELDS = [
+        field("Row", name) for name in ("id", "title", "unread", "keyPath", "written")
+    ] + [
+        field("Place", "driveId", "Drive", 0),
+        field("Place", "folderId", "Drive", 1),
+        field("Place", "label", "Drive", 2),
+        field("Place", "name", "Bucket", 0),
+        field("Place", "host", "Share", 0),
+    ]
+    READ = {"Row.id", "Row.title", "Row.keyPath", "Place::Drive.folderId"}
+
     def test_the_reads_an_index_store_records(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -158,34 +185,60 @@ class SwiftReadTests(unittest.TestCase):
                 cwd=root,
                 check=True,
             )
-            # As Bazel compiles a module with `swift.index_while_building`.
+            # As Bazel compiles a module with `swift.index_while_building`,
+            # which records each source by its path from the compile's folder.
             store = root / "App.indexstore"
             subprocess.run(
                 [
-                    "xcrun", "swiftc", "-c", str(app), "-index-store-path", str(store),
+                    "xcrun", "swiftc", "-c", "app/App.swift", "-index-store-path", str(store),
                     "-sdk", sdk, "-I", str(root), "-module-name", "App",
                     "-o", str(root / "App.o"),
                 ],
                 cwd=root,
                 check=True,
             )
-            fields = [
-                field("Row", name)
-                for name in ("id", "title", "unread", "keyPath", "written")
-            ] + [
-                field("Place", "driveId", "Drive", 0),
-                field("Place", "folderId", "Drive", 1),
-                field("Place", "label", "Drive", 2),
-                field("Place", "name", "Bucket", 0),
-                field("Place", "host", "Share", 0),
-            ]
-            uses = {
-                Path(source): found
-                for source, found in swift_index.uses([store]).items()
+            with contextlib.chdir(root):
+                uses = CHECK.index_uses([store], [Path("app")])
+                read = CHECK.swift_reads(self.FIELDS, CHECK.module_members(uses, "Bindings"))
+        self.assertEqual(read, self.READ)
+
+    def source_reads(self, fields: list[dict], source: str) -> set[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, "App.swift").write_text(source)
+            return CHECK.swift_reads(fields, CHECK.source_members(fields, [Path(directory)]))
+
+    def test_sources_may_read_each_field_that_the_index_records(self) -> None:
+        self.assertLessEqual(self.READ, self.source_reads(self.FIELDS, APP))
+
+    def test_a_field_that_sources_name_as_an_argument_label_alone_is_unread(self) -> None:
+        source = """
+        let detail = Detail(title: "", waitingFile: nil)
+        """
+        self.assertEqual(self.source_reads([field("Inspector", "waitingFile")], source), set())
+
+    def test_a_case_matched_without_its_value_is_unread(self) -> None:
+        source = """
+        func use(_ fix: Fix) {
+            switch fix {
+            case .resetDevice: break
             }
-            read = CHECK.swift_reads(fields, uses, "Bindings", [app.parent])
+        }
+        """
+        fields = [field("Fix", "cause", "ResetDevice")]
+        self.assertEqual(self.source_reads(fields, source), set())
+
+    def test_a_name_before_a_colon_that_is_no_label_may_be_read(self) -> None:
+        source = """
+        func use(_ row: inout Row, _ other: Row?, _ flag: Bool) {
+            row.count = 1
+            row.size = 1
+            _ = max(flag ? row.count : 0, flag ? other?.size : 0)
+            _ = [row.id: 1]
+        }
+        """
+        fields = [field("Row", name) for name in ("count", "size", "id")]
         self.assertEqual(
-            read, {"Row.id", "Row.title", "Row.keyPath", "Place::Drive.folderId"}
+            self.source_reads(fields, source), {"Row.count", "Row.size", "Row.id"}
         )
 
 

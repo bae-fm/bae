@@ -18,7 +18,7 @@ load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel/macos:swift_outputs.bzl", "swift_index_stores", "swift_localized_strings")
 load("//bazel/macos:swift_sources.bzl", "swift_sources")
 load("//bazel/macos:tests.bzl", "bae_mac_test", "bae_mac_ui_test")
-load("//scripts:checks.bzl", "files_under")
+load("//scripts:checks.bzl", "APP_SWIFT", "APP_SWIFT_FOLDERS", "files_under")
 load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
 
 # Gazelle writes the BUILD file of each folder of Swift files below this one
@@ -575,23 +575,6 @@ bae_mac_test(
 # ---- The checks of the Mac app's build, which `bazel test --config=check` runs.
 # Each reads the compile of the dev app and runs on a Mac, since a check's tool
 # is a Mac program or reads the Swift compiler's index store. ----
-
-# The Swift of the app's own modules and of the BaeKit modules it links, which
-# the checks read beside the compile's outputs.
-APP_SWIFT_FOLDERS = [
-    "apps/bae-macos/bae/Modules",
-    "apps/BaeKit/Sources/BaeKit",
-    "apps/BaeKit/Sources/BaeKitConcurrency",
-    "apps/BaeKit/Sources/BaeKitStore",
-    "apps/BaeKit/Sources/BaeKitServices",
-    "apps/BaeKit/Sources/BaeKitViews",
-]
-
-APP_SWIFT = [
-    file
-    for folder in APP_SWIFT_FOLDERS
-    for file in files_under(folder, "swift")
-]
 
 # The program of a check, which a test runs from the top of its runfiles.
 py_binary(

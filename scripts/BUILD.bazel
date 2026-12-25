@@ -12,6 +12,8 @@ load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel:rust_targets.bzl", "RUST_TARGETS")
 load(
     ":checks.bzl",
+    "APP_SWIFT",
+    "APP_SWIFT_FOLDERS",
     "app_packages",
     "check_sh_test",
     "checker_program",
@@ -883,6 +885,30 @@ mac_sh_test(
         ),
     ],
     tags = ["checker-test"],
+)
+
+# The screen fields that the Mac app's sources may read, with no app compile.
+# builds leaves the checks of an app's folder out of a branch with no work on
+# that app, such as one that only adds a bridge field, so the check is here.
+mac_sh_test(
+    name = "mac_screen_fields_in_sources",
+    srcs = ["run-check.sh"],
+    args = [
+        "$(rootpath :mac_screen_fields_in_sources_checker)",
+        "mac-sources",
+        "--fields",
+        "$(rootpath //bazel/bridge:screen_fields)",
+        "--sources",
+    ] + APP_SWIFT_FOLDERS,
+    data = APP_SWIFT + [
+        "//:screen-fields.toml",
+        "//bazel/bridge:screen_fields",
+        checker_program(
+            name = "mac_screen_fields_in_sources",
+            main = "check-screen-fields.py",
+        ),
+    ],
+    tags = ["check"],
 )
 
 checker_py_test(

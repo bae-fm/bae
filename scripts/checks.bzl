@@ -48,6 +48,23 @@ def files_under(folder, kind):
         if (package == folder or package.startswith(folder + "/")) and kind in held
     ]
 
+# The Swift of the Mac app's own modules and of the BaeKit modules it links,
+# which the checks of the Mac app's Swift read.
+APP_SWIFT_FOLDERS = [
+    "apps/bae-macos/bae/Modules",
+    "apps/BaeKit/Sources/BaeKit",
+    "apps/BaeKit/Sources/BaeKitConcurrency",
+    "apps/BaeKit/Sources/BaeKitStore",
+    "apps/BaeKit/Sources/BaeKitServices",
+    "apps/BaeKit/Sources/BaeKitViews",
+]
+
+APP_SWIFT = [
+    file
+    for folder in APP_SWIFT_FOLDERS
+    for file in files_under(folder, "swift")
+]
+
 def check_sh_test(name, script, args = [], data = [], env = {}, mac = False):
     """The shell checker `script`, with `data` the files it reads. `mac` is for
     one whose tool is a Mac binary (a downloaded actionlint or node)."""
