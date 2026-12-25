@@ -248,10 +248,11 @@ extension MacReleaseFields {
     ) {
         UnansweredCommand.task(counting: commandCount) {
             removals.send(id)
-            // A task made now runs after that of the field's write, made
-            // above.
-            await Task {}.value
-            _ = await remove()
+            // Tasks of the main actor start in the order they are made, so the
+            // removal's starts after that of the field's write, made above.
+            UnansweredCommand.task(counting: commandCount) {
+                _ = await remove()
+            }
         }
     }
 
