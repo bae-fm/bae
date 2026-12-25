@@ -257,7 +257,8 @@ async fn header_pinned_while_its_group_leaves(_cx: &mut TestAppContext) {
     let to_second = header_height() + row_height() * 19.;
     table.scroll(to_second);
     assert_eq!(table.place().position, 20);
-    assert_eq!(table.painted_at("Group 20"), [resting, resting]);
+    // The pinned header stands over the group's own row, and the two read as one.
+    assert_eq!(table.top_of("Group 20"), resting);
 
     // The first group's last row is part way off the top: its header is still the one pinned,
     // and leaves with the row.

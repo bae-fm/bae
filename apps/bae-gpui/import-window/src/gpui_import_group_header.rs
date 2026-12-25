@@ -41,7 +41,7 @@ impl GpuiImportGroupHeader {
     ) -> AnyElement {
         let theme: GpuiTheme = environment.theme.read(cx).theme();
         let name: SharedString = self.group.name.clone().into();
-        let line = self.line(theme, environment, cx);
+        let line = self.line(theme, shot_text(name.clone(), cx), environment, cx);
         let focus = kept_focus(self.id.clone(), window, cx);
         let control = Control::new(self.id.clone(), name, &focus);
         let view = control.element(line, Role::Button, theme).aria_expanded(self.expanded);
@@ -61,8 +61,10 @@ impl GpuiImportGroupHeader {
     ) -> AnyElement {
         let theme: GpuiTheme = environment.theme.read(cx).theme();
         let press = self.fold(actions);
+        // The shots read the name from the row under this header, so this one records none.
+        let name = SharedString::from(self.group.name.clone()).into_any_element();
         let line = self
-            .line(theme, environment, cx)
+            .line(theme, name, environment, cx)
             .id((self.id.clone(), "drawn-over"))
             .cursor_pointer()
             .on_click(move |_, window, cx| press(window, cx));
@@ -74,6 +76,7 @@ impl GpuiImportGroupHeader {
     fn line<H>(
         &self,
         theme: GpuiTheme,
+        name: AnyElement,
         environment: &ImportListRowEnvironment<H>,
         cx: &App,
     ) -> Div {
@@ -103,7 +106,7 @@ impl GpuiImportGroupHeader {
                     .whitespace_nowrap()
                     .text_overflow(LineCut::FileName.overflow())
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
-                    .child(shot_text(SharedString::from(self.group.name.clone()), cx)),
+                    .child(name),
             )
             // Opaque, so that a header pinned over the rows below hides them.
             .bg(theme.surfaces().surface)
