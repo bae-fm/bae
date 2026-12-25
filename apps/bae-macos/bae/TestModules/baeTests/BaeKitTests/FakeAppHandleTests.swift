@@ -41,13 +41,19 @@ struct FakeAppHandleTests {
         let first = handle.fakeSync.subscribeSyncIndicator()
         let second = handle.fakeSync.subscribeSyncStatus()
         let arrived = CallLog<String>()
-        _ = Task {
-            _ = try await first.next()
-            arrived.record("indicator")
+        Task {
+            do {
+                _ = try await first.next()
+                arrived.record("indicator")
+            }
+            catch { Issue.record(error) }
         }
-        _ = Task {
-            _ = try await second.next()
-            arrived.record("status")
+        Task {
+            do {
+                _ = try await second.next()
+                arrived.record("status")
+            }
+            catch { Issue.record(error) }
         }
         try await Wait.until { handle.line.owed == 2 }
 
