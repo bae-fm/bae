@@ -284,7 +284,8 @@
 /* A note sits 8pt under the box it explains: a section's 6pt gap and its own 2pt, or, under a pane's bare box, the same 6pt as its margin. */
 .bae-m-main > .bae-m-note, .bae-m-main > .sc-host-x > .bae-m-note { margin-top: var(--space-compact); }
 .bae-m-popupbutton-open { position: relative; display: inline-flex; }
-.bae-m-popupbutton-menu { position: absolute; left: -31px; z-index: 6; }
+/* An open menu is a window of its own, so it covers the lit edge (z-index 12) of the sheet or window it opens from. */
+.bae-m-popupbutton-menu { position: absolute; left: -31px; z-index: 13; }
 /* The menu's words line up with the value's, 12 pt into the bezel. */
 .bae-m-popupbutton-open-native > .bae-m-popupbutton-menu { left: -19px; }
 .bae-m-box:has(.bae-m-popupbutton-open) { overflow: visible; }
