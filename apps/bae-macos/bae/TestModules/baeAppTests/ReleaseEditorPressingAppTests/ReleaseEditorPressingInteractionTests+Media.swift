@@ -292,7 +292,7 @@ extension ReleaseEditorPressingInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.doubleClickEditorLightbox)
             ) {
-                try EditorMedia.doubleClick(at: pointer, in: viewer)
+                try HostedInput.doubleClick(at: pointer, in: viewer)
                 try await run.settled(
                     "the double-click to zoom to the picture's pixels"
                 ) { EditorMedia.showsOwnPixels(zoom) }
@@ -326,7 +326,7 @@ extension ReleaseEditorPressingInteractionTests {
                 to: nil
             )
             try await run.focus(viewer)
-            try EditorMedia.doubleClick(at: pointer, in: viewer)
+            try HostedInput.doubleClick(at: pointer, in: viewer)
             try await run.settled(
                 "the double-click to zoom to the picture's pixels"
             ) { EditorMedia.showsOwnPixels(zoom) }
@@ -334,7 +334,7 @@ extension ReleaseEditorPressingInteractionTests {
             let over = try await run.overBudget(
                 .releaseEditor(.doubleClickZoomedEditorLightbox)
             ) {
-                try EditorMedia.doubleClick(at: pointer, in: viewer)
+                try HostedInput.doubleClick(at: pointer, in: viewer)
                 try await run.settled(
                     "the double-click on the zoomed picture to fit it"
                 ) { zoom.magnification == 1 }
@@ -361,7 +361,7 @@ extension ReleaseEditorPressingInteractionTests {
             let pointer = picture.convert(clicked, to: nil)
             try await run.focus(viewer)
 
-            try EditorMedia.doubleClick(at: pointer, in: viewer)
+            try HostedInput.doubleClick(at: pointer, in: viewer)
             // The wait hands on no answer, so the levels stay in the fake.
             try await Wait.until(
                 "the double-click to zoom to twice the fit",
@@ -577,14 +577,6 @@ enum EditorMedia {
             x: picture.bounds.width * 0.4,
             y: picture.bounds.height * 0.4
         )
-    }
-
-    /// A double click at `point` in `window`'s coordinates.
-    @MainActor
-    static func doubleClick(at point: NSPoint, in window: NSWindow) throws {
-        for count in 1...2 {
-            try HostedInput.click(at: point, in: window, count: count)
-        }
     }
 
     /// Whether `zoom` shows one pixel of `largeTiles`' picture on each screen

@@ -166,9 +166,7 @@ struct LightboxStage {
     }
 
     func doubleClick(at point: CGPoint) throws {
-        for count in 1...2 {
-            try HostedInput.click(at: point, in: window, count: count)
-        }
+        try HostedInput.doubleClick(at: point, in: window)
     }
 
     /// A drag of the left button from `start`, moved by `distance`.

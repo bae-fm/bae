@@ -106,6 +106,13 @@ enum HostedInput {
         )
     }
 
+    /// A double click at `point` in `window`'s coordinates.
+    static func doubleClick(at point: NSPoint, in window: NSWindow) throws {
+        for count in 1...2 {
+            try click(at: point, in: window, count: count)
+        }
+    }
+
     /// Press what is drawn at `point` in `window`'s coordinates: the enabled
     /// control there through its own action, since SwiftUI's native buttons
     /// run no mouse-tracking loop for a synthetic click, and a click where
