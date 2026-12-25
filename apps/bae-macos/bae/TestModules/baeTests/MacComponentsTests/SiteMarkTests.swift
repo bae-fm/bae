@@ -21,22 +21,26 @@ struct SiteMarkTests {
 
     /// MusicBrainz's logo is a music note, which bae draws nowhere, and the
     /// other owners' terms do not allow their logos as bae draws marks.
-    @Test("a site without a mark draws the website mark")
-    func aSiteWithoutAMarkDrawsTheWebsiteMark() {
-        let catalogs: [BridgeCatalog] = [
-            .musicBrainz, .discogs, .allMusic, .appleMusic, .genius, .spotify,
-            .wikidata,
+    @Test(
+        "a catalog without a mark draws the website mark",
+        arguments: [
+            BridgeCatalog.musicBrainz, .discogs, .allMusic, .appleMusic,
+            .genius, .spotify, .wikidata,
         ]
-        let sites: [BridgeLinkSite] = [
-            .wikipedia, .wikidata, .discogs, .musicBrainz, .allMusic, .youTube,
-            .soundCloud, .facebook,
+    )
+    func aCatalogWithoutAMarkDrawsTheWebsiteMark(catalog: BridgeCatalog) {
+        #expect(SiteMarkKind(catalog: catalog) == .website)
+    }
+
+    @Test(
+        "a site without a mark draws the website mark",
+        arguments: [
+            BridgeLinkSite.wikipedia, .wikidata, .discogs, .musicBrainz,
+            .allMusic, .youTube, .soundCloud, .facebook,
         ]
-        for catalog in catalogs {
-            #expect(SiteMarkKind(catalog: catalog) == .website)
-        }
-        for site in sites {
-            #expect(SiteMarkKind(site: site) == .website)
-        }
+    )
+    func aSiteWithoutAMarkDrawsTheWebsiteMark(site: BridgeLinkSite) {
+        #expect(SiteMarkKind(site: site) == .website)
     }
 
     /// Rate Your Music's mark is drawn in code, and a website's is the

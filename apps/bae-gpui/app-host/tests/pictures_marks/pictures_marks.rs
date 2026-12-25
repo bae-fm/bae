@@ -292,44 +292,71 @@ fn a_catalog_with_a_mark_has_one_of_its_own() {
     assert!(!kinds.contains(&SiteMarkKind::Website));
 }
 
-#[test]
-fn a_site_without_a_mark_draws_the_website_mark() {
-    let catalogs = [
-        BridgeCatalog::MusicBrainz,
-        BridgeCatalog::Discogs,
-        BridgeCatalog::AllMusic,
-        BridgeCatalog::AppleMusic,
-        BridgeCatalog::Genius,
-        BridgeCatalog::Spotify,
-        BridgeCatalog::Wikidata,
-    ];
-    let sites = [
-        BridgeLinkSite::Wikipedia,
-        BridgeLinkSite::Wikidata,
-        BridgeLinkSite::Discogs,
-        BridgeLinkSite::MusicBrainz,
-        BridgeLinkSite::AllMusic,
-        BridgeLinkSite::YouTube,
-        BridgeLinkSite::SoundCloud,
-        BridgeLinkSite::Facebook,
-    ];
-    let kinds = catalogs.map(SiteMarkKind::from).into_iter().chain(sites.map(SiteMarkKind::from));
-    for kind in kinds {
-        assert_eq!(kind, SiteMarkKind::Website);
-    }
+/// One test of `$check` for each case, in a module of the check's name. A `gpui` check also
+/// takes the test's app context.
+macro_rules! for_each_case {
+    (gpui $check:ident: $($case:ident => $value:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[gpui::test]
+                fn $case(cx: &mut TestAppContext) {
+                    super::$check($value, cx);
+                }
+            )+
+        }
+    };
+    ($check:ident: $($case:ident => $value:expr),+ $(,)?) => {
+        mod $check {
+            use super::*;
+
+            $(
+                #[test]
+                fn $case() {
+                    super::$check($value);
+                }
+            )+
+        }
+    };
 }
 
-#[gpui::test]
-fn the_catalog_has_the_mark(cx: &mut TestAppContext) {
-    let kinds =
-        CATALOGS_WITH_MARKS.map(SiteMarkKind::from).into_iter().chain([SiteMarkKind::Instagram]);
+fn draws_the_website_mark(kind: SiteMarkKind) {
+    assert_eq!(kind, SiteMarkKind::Website);
+}
+
+for_each_case!(draws_the_website_mark:
+    catalog_music_brainz => BridgeCatalog::MusicBrainz.into(),
+    catalog_discogs => BridgeCatalog::Discogs.into(),
+    catalog_all_music => BridgeCatalog::AllMusic.into(),
+    catalog_apple_music => BridgeCatalog::AppleMusic.into(),
+    catalog_genius => BridgeCatalog::Genius.into(),
+    catalog_spotify => BridgeCatalog::Spotify.into(),
+    catalog_wikidata => BridgeCatalog::Wikidata.into(),
+    site_wikipedia => BridgeLinkSite::Wikipedia.into(),
+    site_wikidata => BridgeLinkSite::Wikidata.into(),
+    site_discogs => BridgeLinkSite::Discogs.into(),
+    site_music_brainz => BridgeLinkSite::MusicBrainz.into(),
+    site_all_music => BridgeLinkSite::AllMusic.into(),
+    site_youtube => BridgeLinkSite::YouTube.into(),
+    site_soundcloud => BridgeLinkSite::SoundCloud.into(),
+    site_facebook => BridgeLinkSite::Facebook.into(),
+);
+
+fn the_catalog_has_the_mark(kind: SiteMarkKind, cx: &mut TestAppContext) {
     cx.read(|cx| {
-        for kind in kinds {
-            let bytes = site_mark_bytes(kind).unwrap();
-            assert!(cx.svg_renderer().parse_svg(bytes).is_ok(), "{kind:?}");
-        }
+        let bytes = site_mark_bytes(kind).unwrap();
+        assert!(cx.svg_renderer().parse_svg(bytes).is_ok());
     });
 }
+
+for_each_case!(gpui the_catalog_has_the_mark:
+    bandcamp => SiteMarkKind::Bandcamp,
+    deezer => SiteMarkKind::Deezer,
+    instagram => SiteMarkKind::Instagram,
+    musik_sammler => SiteMarkKind::MusikSammler,
+    rate_your_music => SiteMarkKind::RateYourMusic,
+);
 
 #[test]
 fn the_word_is_whole_points_wide() {
