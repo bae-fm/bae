@@ -219,6 +219,29 @@ async fn the_detail_stays_under_its_card_until_the_other_is_placed(_cx: &mut Tes
     fixture.finish();
 }
 
+/// Album 1 is credited to both artists, with thirty albums of the first between its two cards.
+fn shared_by_artists_far_apart() -> Albums {
+    let first: Vec<_> = (1..=31).map(|number| album(number, "artist-1")).collect();
+    Albums {
+        flat: first.clone(),
+        groups: vec![("artist-1".into(), first), ("artist-2".into(), vec![album(1, "artist-1")])],
+    }
+}
+
+/// With the open card far below the view, the last group the list's window names is the first
+/// artist's, which doesn't make that artist's card of the album the open one.
+#[gpui::test]
+async fn the_other_card_stays_closed_while_the_open_one_is_out_of_view(_cx: &mut TestAppContext) {
+    let mut fixture = grouped_by_artist(shared_by_artists_far_apart()).await;
+    fixture.scroll(10_000.);
+    fixture.click(ALBUM_1_BY_ARTIST_2);
+    fixture.assert_shows_open(&[ALBUM_1_BY_ARTIST_2]);
+    fixture.scroll(-10_000.);
+    assert!(fixture.bounds(ALBUM_1_BY_ARTIST_1).is_some());
+    fixture.assert_shows_open(&[]);
+    fixture.finish();
+}
+
 #[gpui::test]
 async fn the_open_card_follows_its_album_to_another_artist(_cx: &mut TestAppContext) {
     let mut fixture = grouped_by_artist(Albums::grouped(&[2, 1])).await;

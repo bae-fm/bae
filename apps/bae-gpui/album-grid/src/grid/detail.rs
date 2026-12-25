@@ -18,6 +18,7 @@ use gpui::{
 
 use super::{
     cards::{Layer, Placed},
+    frame::loaded_card,
     GpuiAlbumGrid,
 };
 use crate::AlbumOrder;
@@ -348,21 +349,31 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
                 _ => None,
             })
         };
-        // The artist of the group that the list's latest window has a row in.
-        let section_at = |position: usize| {
-            self.stores.list.read(cx).window_section_at(position).map(str::to_owned)
+        // The artist in whose group the rows have `card` at `position`: the list's latest
+        // window says it of a row it has, and outside the window core's place, which gave
+        // that position, says it.
+        let section_at = |card: &AlbumCard, position: usize| {
+            if let Some((loaded, _)) = loaded_card(self.stores.list.read(cx), position) {
+                return loaded.section_id;
+            }
+            let request = Self::place_request(order, card.clone());
+            let Some(Ok(Some(place))) = self.places.read(cx).answer(&request) else {
+                unreachable!("only core's place gives a card a position outside the window")
+            };
+            place.section_id.clone()
         };
         if !self.waiting && open_shows {
             if let Some(position) = position_of(&card) {
-                let section_id = section_at(position);
+                let section_id = section_at(&card, position);
                 return Some(ShownDetail { detail, card, position, section_id });
             }
         }
         if self.waiting {
             return self.shown.take();
         }
-        let position = position_of(&self.shown.as_ref()?.card)?;
-        let section_id = section_at(position);
+        let drawn = &self.shown.as_ref()?.card;
+        let position = position_of(drawn)?;
+        let section_id = section_at(drawn, position);
         let shown = self.shown.take()?;
         Some(ShownDetail { position, section_id, ..shown })
     }
