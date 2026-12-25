@@ -261,6 +261,7 @@ async fn a_pane_with_nothing_to_offer_has_no_results_scroller(_cx: &mut TestAppC
 
     assert!(stage.has("search-manually"));
     assert!(!stage.has("find-online-automatic-scroll"));
+    assert!(!stage.has("find-online-search-results"));
     stage.finish();
 }
 

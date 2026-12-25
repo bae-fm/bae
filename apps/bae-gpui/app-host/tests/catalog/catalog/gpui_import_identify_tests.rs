@@ -4,8 +4,8 @@
 use std::{cell::Cell, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    theme::AccentChoice, BridgeCandidateDraftSummary, BridgeCoverImageSource, BridgeImageRef,
-    BridgeLibraryImageType,
+    bridge_words::BridgeText, theme::AccentChoice, BridgeCandidateDraftSummary,
+    BridgeCoverImageSource, BridgeImageRef, BridgeLibraryImageType,
 };
 use bae_gpui_bae_kit_views::{focus, view_work_counter::ViewWorkCounter};
 use bae_gpui_release_editing::FindOnlineDiscogsBar;
@@ -204,6 +204,7 @@ async fn failed_read_keeps_its_error_on_the_release(_cx: &mut TestAppContext) {
     assert!(stage.has(FIRST_RETRY), "the row offers the retry");
     assert!(!stage.has("find-online-failure"), "the pane states no failure");
     assert!(stage.errors.borrow().is_empty(), "the person is told on the row alone");
+    assert_eq!(stage.presentation(), BridgeMetadataPresentation::FindOnline);
     stage.finish();
 }
 
@@ -252,9 +253,10 @@ async fn failure_line_saying_it_all_has_no_diagnostic(_cx: &mut TestAppContext) 
     };
     let detail =
         "the release's [Disc { disc: 2 }, Disc { disc: 4 }] fit the folder's audio equally";
-    let mut stage = failed_pick(diagnostic(tied, detail)).await;
+    let mut stage = failed_pick(diagnostic(tied.clone(), detail)).await;
 
     let line = stage.failure_line();
+    assert!(line.contains(&tied.text(&english())), "{line}");
     assert_eq!(stage.times_painted(&line), 1);
     assert!(!stage.has(FIRST_DETAILS));
     assert_eq!(stage.times_painted("Details"), 0);

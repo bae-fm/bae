@@ -4,18 +4,27 @@ use bae_gpui_bae_kit::{
     BridgePictureFit, BridgePictureName, BridgeReleasePicture,
 };
 use bae_gpui_bae_kit_services::ImageContent;
-use bae_gpui_work_budgets::{cover_browse, cover_lightbox_open, cover_lightbox_update, cover_save};
+use bae_gpui_work_budgets::{
+    cover_browse, cover_lightbox_close, cover_lightbox_open, cover_lightbox_update, cover_save,
+};
 use gpui::TestAppContext;
 
 use super::cover_sheet::{discogs, file, gallery, request, selects, CoverSheet, Sample, RELEASE};
 use crate::pictures::png;
 
-/// The right arrow shows the next picture without looking the covers up again, and Return then
-/// saves it.
+/// Space opens the lightbox over the grid and Escape closes it. The right arrow then shows the
+/// next picture without looking the covers up again, and Return saves it.
 #[gpui::test]
 async fn grid_saves_the_pick(_cx: &mut TestAppContext) {
     let art = discogs("Booklet", BridgeCoverImageType::Booklet);
     let mut sheet = CoverSheet::open(vec![file("front", true), art.clone()]).await;
+
+    sheet.press(cover_lightbox_open("open_with_space", 3), "space");
+    assert!(sheet.lightbox_is_up());
+    sheet.press(cover_lightbox_close("escape_closes_the_lightbox"), "escape");
+    assert!(!sheet.lightbox_is_up());
+    assert!(sheet.shows("Change cover"));
+    assert!(sheet.lookups.borrow().is_empty());
 
     sheet.browse(
         cover_browse("right_arrow_shows_the_next_picture"),
