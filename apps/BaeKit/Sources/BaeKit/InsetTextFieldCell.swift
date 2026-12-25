@@ -1,5 +1,8 @@
 #if canImport(AppKit)
     import AppKit
+    import OSLog
+
+    private let insetCellLogger = Logger.bae("InsetCell")
 
     /// A text field cell whose text sits inside the field's bounds by `insets`,
     /// so the field itself spans its whole chrome: its accessibility frame, its
@@ -14,13 +17,23 @@
     extension InsetCell {
         /// Puts `selectionColor` behind the selection of the field editor
         /// `editor`, which AppKit sets to the Mac's accent each time it sets
-        /// the editor up.
+        /// the editor up. An edited cell with no colour, or an editor with no
+        /// selection to colour, keeps the editor as it is and reports the bug.
         public func colouringSelection(of editor: NSText) -> NSText {
-            if let selectionColor, let textView = editor as? NSTextView {
-                textView.selectedTextAttributes = [
-                    .backgroundColor: selectionColor
-                ]
+            guard let selectionColor, let textView = editor as? NSTextView
+            else {
+                insetCellLogger.reportBug(
+                    operation: "Colour a field's selection",
+                    detail: selectionColor == nil
+                        ? "the edited cell has no selection colour"
+                        : "the field editor is a \(Swift.type(of: editor))",
+                    to: nil
+                )
+                return editor
             }
+            textView.selectedTextAttributes = [
+                .backgroundColor: selectionColor
+            ]
             return editor
         }
 
