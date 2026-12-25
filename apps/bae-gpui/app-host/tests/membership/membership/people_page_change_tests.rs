@@ -11,7 +11,7 @@ use gpui::TestAppContext;
 
 use super::{
     leaving_a_step,
-    settings_people::{library_taking_a_picture, refusal, SettingsPeople},
+    settings_people::{library_taking_a_picture, refusal, SettingsPeople, REFUSAL_LINE},
     Page,
 };
 
@@ -168,8 +168,7 @@ async fn a_failed_picture_removal_says_so_on_the_page(_cx: &mut TestAppContext) 
 
     assert_eq!(settings.calls("set_avatar"), ["none"]);
     let texts = settings.texts();
-    let line = "Something went wrong with your settings.";
-    assert!(texts.contains(&line.to_string()), "{texts:?}");
+    assert!(texts.contains(&REFUSAL_LINE.to_string()), "{texts:?}");
     assert!(texts.contains(&"Remove".to_string()), "{texts:?}");
     settings.finish();
 }
