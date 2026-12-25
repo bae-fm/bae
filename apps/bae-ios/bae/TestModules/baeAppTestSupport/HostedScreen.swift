@@ -109,14 +109,18 @@ final class HostedScreen {
         )
     }
 
-    /// Puts `debounceClock` and `openURL`, when given, in the environment of
-    /// the open library's root.
+    /// Puts `debounceClock`, `openURL` and `dayClock`, when given, in the
+    /// environment of the open library's root.
     static func environment(
         openURL: (@MainActor (URL) -> Void)?,
-        debounceClock: (any Clock<Duration>)?
+        debounceClock: (any Clock<Duration>)?,
+        dayClock: DayClock? = nil
     ) -> (AnyView) -> AnyView {
         { root in
             var installed = root
+            if let dayClock {
+                installed = AnyView(installed.environment(\.dayClock, dayClock))
+            }
             if let debounceClock {
                 installed = AnyView(
                     installed.environment(\.debounceClock, DebounceClock(debounceClock))

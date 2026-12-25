@@ -26,6 +26,7 @@ extension WorkBudgets {
         .showAPersonsPlays: 139,
         .showAPersonWithNoPlays: 144,
         .openPlayedAlbum: 548,
+        .changeDayInHistory: 0,
         .openLibraries: 345,
         .leaveLibraries: 128,
         .openLibraryDetails: 481,

@@ -292,6 +292,7 @@ parallel_swift_library(
         "UITestSupport/FakeCore/People/FakePersonShownTextRead.swift",
         "UITestSupport/FakeCore/People/FakePersonSourcePicturesRead.swift",
         "UITestSupport/FakeCore/ManualClock.swift",
+        "UITestSupport/FakeCore/ManualDayClock.swift",
         "UITestSupport/FakeCore/ReleaseEditPartRead.swift",
         "UITestSupport/FakeCore/OwedAnswers.swift",
         "UITestSupport/FakeCore/Playlists/FakeCanCreatePlaylistRead.swift",
@@ -394,6 +395,7 @@ parallel_swift_library(
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
     ],
 )
 

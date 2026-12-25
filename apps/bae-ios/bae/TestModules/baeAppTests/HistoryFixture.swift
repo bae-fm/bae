@@ -9,12 +9,12 @@ enum HistoryFixture {
     static let cleo = FakeHistory.person("Cleo")
 
     static let newerDay = BridgeDay(year: 2026, month: 3, day: 14)
-    static let olderDay = BridgeDay(year: 2026, month: 3, day: 12)
+    static let olderDay = BridgeDay(year: 2026, month: 3, day: 13)
 
     static let people = [ana, ben, cleo]
 
     /// Three plays of the twelve-disc album's tracks, newest first: Ana's
-    /// and Ben's on one day and Ana's on an earlier one.
+    /// and Ben's on one day and Ana's on the day before.
     static let plays = [
         FakeHistory.play(
             of: .twelveDiscs,

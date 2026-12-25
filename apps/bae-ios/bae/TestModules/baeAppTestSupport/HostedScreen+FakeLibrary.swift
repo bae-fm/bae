@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import FakeCore
 import IosComponents
 import IosLibrary
@@ -58,6 +59,7 @@ extension HostedScreen {
         showing query: HostedQuery,
         openURL: (@MainActor (URL) -> Void)? = nil,
         debounceClock: (any Clock<Duration>)? = nil,
+        dayClock: DayClock? = nil,
         for test: HostedTestCase
     ) async throws -> HostedScreen {
         let browse = LibraryBrowse()
@@ -70,7 +72,11 @@ extension HostedScreen {
                 opening: route.map { [$0] } ?? []
             ),
             in: library,
-            customize: environment(openURL: openURL, debounceClock: debounceClock),
+            customize: environment(
+                openURL: openURL,
+                debounceClock: debounceClock,
+                dayClock: dayClock
+            ),
             for: test
         )
         try await screen.untilSettled("\(query) to show") {

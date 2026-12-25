@@ -28,6 +28,8 @@ enum Interaction: Hashable {
     case showAPersonWithNoPlays
     /// A tap on a play in History opens the play's album.
     case openPlayedAlbum
+    /// The calendar day changes while History shows.
+    case changeDayInHistory
     /// Choosing Libraries in the library screen's More menu opens the screen
     /// that lists the device's libraries.
     case openLibraries

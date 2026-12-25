@@ -67,39 +67,22 @@ struct HistoryPaneInteractionTests {
 
     @Test("The day headings change as the calendar day changes")
     func midnightChangesTodayOnce() async throws {
-        let calendar = Calendar.current
         let newest = Self.historyFixture.plays[0].playedOn
         let older = Self.historyFixture.plays[2].playedOn
-        let noon = try #require(
-            calendar.date(
-                from: DateComponents(
-                    year: Int(newest.year),
-                    month: Int(newest.month),
-                    day: Int(newest.day),
-                    hour: 12
-                )
-            )
-        )
-        let pastMidnight = try #require(
-            calendar.date(byAdding: .minute, value: 12 * 60 + 1, to: noon)
-        )
-        let moment = MovableMoment(noon)
-        let center = NotificationCenter()
-        let clock = DayClock(now: { moment.now }, center: center)
-        try await Self.open(dayClock: clock) { _, run in
+        let dayClock = ManualDayClock(noonOf: newest)
+        try await Self.open(dayClock: dayClock.clock) { _, run in
             try await run.showHistory()
             #expect(try run.lists("Today"))
             #expect(try run.lists("Yesterday"))
 
             let over = try await run.overBudget(.changeDayInHistory) {
-                moment.now = pastMidnight
-                center.post(name: .NSCalendarDayChanged, object: nil)
+                dayClock.passMidnight()
             }
 
             #expect(try !run.lists("Today"))
             #expect(try run.lists("Yesterday"))
             #expect(
-                try run.lists(HistoryWords.day(older, now: pastMidnight))
+                try run.lists(HistoryWords.day(older, now: dayClock.now))
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -330,16 +313,6 @@ extension HistoryPaneInteractionTests {
     /// everyone.
     private static func history(_ member: String?) -> RecordedCall {
         RecordedCall("listView.history", member ?? "everyone")
-    }
-}
-
-/// The moment a test's day clock reads, which the test moves.
-@MainActor
-private final class MovableMoment {
-    var now: Date
-
-    init(_ now: Date) {
-        self.now = now
     }
 }
 

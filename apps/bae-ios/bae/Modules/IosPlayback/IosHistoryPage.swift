@@ -174,19 +174,17 @@ private struct HistoryPlays: View {
     let epoch: LoadEpoch
     let opener: TrackMenuOpener
 
-    @Environment(\.clockNow)
-    private var clockNow
-
     var body: some View {
-        let now = CurrentMoment.resolve(clockNow)
-        LazyVStack(spacing: 0) {
-            if let positionCount = store.positionCount {
-                ForEach(0..<positionCount, id: \.self) { position in
-                    let rowID = RowLoadID(epoch: epoch, index: position)
-                    row(store.row(at: position), now: now)
-                        .task(id: rowID) {
-                            await store.hold(rowID)
-                        }
+        CalendarDayReader { now in
+            LazyVStack(spacing: 0) {
+                if let positionCount = store.positionCount {
+                    ForEach(0..<positionCount, id: \.self) { position in
+                        let rowID = RowLoadID(epoch: epoch, index: position)
+                        row(store.row(at: position), now: now)
+                            .task(id: rowID) {
+                                await store.hold(rowID)
+                            }
+                    }
                 }
             }
         }

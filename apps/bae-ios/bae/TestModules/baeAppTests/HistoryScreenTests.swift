@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitViews
 import FakeCore
 import XCTest
 
@@ -25,14 +26,17 @@ final class HistoryScreenTests: HostedTestCase {
     /// History by its route, so that the case opens no menu to reach it,
     /// once it shows `query`.
     @MainActor
-    private func history(_ history: FakeHistory, showing query: HostedQuery) async throws
-        -> (HostedScreen, FakeLibrary)
-    {
+    private func history(
+        _ history: FakeHistory,
+        showing query: HostedQuery,
+        dayClock: DayClock? = nil
+    ) async throws -> (HostedScreen, FakeLibrary) {
         let library = FakeLibrary(history: history, people: .fakeAlone(HistoryFixture.ana))
         let screen = try await HostedScreen.fakeLibrary(
             library,
             opening: .history,
             showing: query,
+            dayClock: dayClock,
             for: self
         )
         return (screen, library)
@@ -52,6 +56,31 @@ final class HistoryScreenTests: HostedTestCase {
             library.line.calls.all.map(\.name).filter { $0 == "listView.history" },
             ["listView.history"]
         )
+    }
+
+    @MainActor
+    func testTheDayHeadingsChangeAsTheCalendarDayChanges() async throws {
+        let dayClock = ManualDayClock(noonOf: HistoryFixture.newerDay)
+        let (screen, _) = try await history(
+            HistoryFixture.withPlays,
+            showing: .button(containing: "Track 3-02"),
+            dayClock: dayClock.clock
+        )
+        XCTAssertNotNil(screen.find(.text("Today")))
+        XCTAssertNotNil(screen.find(.text("Yesterday")))
+
+        let over = try await screen.performing(
+            .changeDayInHistory,
+            settling: "History to word its days again"
+        ) {
+            dayClock.passMidnight()
+        }
+
+        XCTAssertNil(screen.find(.text("Today")))
+        XCTAssertNotNil(screen.find(.text("Yesterday")))
+        let older = HistoryWords.day(HistoryFixture.olderDay, now: dayClock.now)
+        XCTAssertNotNil(screen.find(.text(older)), older)
+        XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
     }
 
     @MainActor
