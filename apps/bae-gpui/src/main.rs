@@ -78,6 +78,7 @@ fn main() -> io::Result<ExitCode> {
     #[cfg(windows)]
     if let Ok(request) = &request {
         if located.hand_over_to_install(restarted, request) {
+            log_console_failure(console);
             return Ok(ExitCode::SUCCESS);
         }
     }
@@ -95,9 +96,7 @@ fn main() -> io::Result<ExitCode> {
     );
     let (process_diagnostics, bridge, reporter) = diagnostics::start(capture, telemetry);
     #[cfg(windows)]
-    if let Err(error) = console {
-        diagnostics::log_failure("Attach to the parent console", &error);
-    }
+    log_console_failure(console);
     let primary = match launch {
         Ok(Launch::Primary(primary)) => primary,
         Ok(Launch::Forwarded) => return Ok(ExitCode::SUCCESS),
@@ -181,6 +180,14 @@ fn main() -> io::Result<ExitCode> {
     }
     drop(primary);
     Ok(ExitCode::from(status))
+}
+
+/// Logs that bae could not attach to the console of the program that started it.
+#[cfg(windows)]
+fn log_console_failure(attached: io::Result<()>) {
+    if let Err(error) = attached {
+        diagnostics::log_failure("Attach to the parent console", &error);
+    }
 }
 
 /// Says in a window of its own why bae can't start, and ends the launch once the person closes it.
