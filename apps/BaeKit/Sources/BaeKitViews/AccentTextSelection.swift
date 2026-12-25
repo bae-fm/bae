@@ -45,13 +45,10 @@ import BaeKit
                     let editor = window?.fieldEditor(true, for: nil)
                         as? NSTextView
                 else { return }
-                let color = accent.appKitColor
                 editor.selectedTextAttributes = [
-                    .backgroundColor: color.withAlphaComponent(
-                        ThemeOpacity.tintStrong
-                    )
+                    .backgroundColor: accent.textSelectionColor
                 ]
-                editor.insertionPointColor = color
+                editor.insertionPointColor = accent.appKitColor
             }
         }
     }

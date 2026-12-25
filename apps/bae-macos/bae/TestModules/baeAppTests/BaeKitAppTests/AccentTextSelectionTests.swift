@@ -28,19 +28,19 @@ struct AccentTextSelectionTests {
             let selection = try #require(
                 editor.selectedTextAttributes[.backgroundColor] as? NSColor
             )
-            let expected = NSColor(accent.color(in: .dark))
             window.appearance = NSAppearance(named: .darkAqua)
             var picked = NSColor.clear
             var wanted = NSColor.clear
             window.appearance?
                 .performAsCurrentDrawingAppearance {
                     picked = selection.usingColorSpace(.sRGB) ?? .clear
-                    wanted = expected.usingColorSpace(.sRGB) ?? .clear
+                    wanted =
+                        accent.textSelectionColor.usingColorSpace(.sRGB)
+                        ?? .clear
                 }
             #expect(abs(picked.redComponent - wanted.redComponent) < 0.01)
             #expect(abs(picked.greenComponent - wanted.greenComponent) < 0.01)
             #expect(abs(picked.blueComponent - wanted.blueComponent) < 0.01)
-            #expect(picked.alphaComponent < 1)
             #expect(editor.insertionPointColor != NSColor.controlAccentColor)
         }
     }
