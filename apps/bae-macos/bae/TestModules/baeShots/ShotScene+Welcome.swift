@@ -741,7 +741,7 @@ extension ShotScene {
                 onFinishReplacement: { _, _ in },
                 onResetFromCloud: { _ in },
                 onRetry: { _ in },
-                initialMode: .choose,
+                step: WelcomeStep(),
                 canDeleteActiveLibrary: true
             )
         }

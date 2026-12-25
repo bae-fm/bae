@@ -47,7 +47,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     var uiStore = UiStore()
     var screen: AppScreen = .loading(.findingLibraries) {
-        didSet { takeInOpenedFolders() }
+        didSet {
+            // Another screen takes the first screen's place, which ends its
+            // step.
+            if case .home = screen {
+            }
+            else {
+                firstScreenStep = WelcomeStep()
+            }
+            takeInOpenedFolders()
+        }
     }
     /// The folders macOS opened with the app that it has yet to take in, which
     /// wait while the screen is loading.
@@ -63,13 +72,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// What launch found wrong. Set once, at launch, and kept for the run
     /// whatever opens or fails after.
     var launchProblems = LaunchProblems.none
-    /// The welcome mode a menu item asked for; nil is the chooser.
-    var welcomeInitialMode: WelcomeView.Mode?
+    /// The step of the first screen's welcome. A new one takes its place when
+    /// another screen shows or the primary window closes.
+    var firstScreenStep = WelcomeStep()
     /// Whether a library is open, so the window shows its shell in place of
     /// the bootstrap screens.
     var hasShell: Bool { appService != nil }
-    /// Presents the welcome sheet over an open library.
-    var showAddLibrarySheet: Bool = false
+    /// The step of the welcome in the Add library sheet, while the sheet shows
+    /// over an open library.
+    var addLibrarySheet: WelcomeStep?
+    /// Whether the welcome that shows is at a step that adds a library.
+    var showsAddLibraryStep: Bool {
+        switch (hasShell ? addLibrarySheet : firstScreenStep)?.mode {
+        case nil, .choose?: false
+        default: true
+        }
+    }
     /// This device's libraries as last listed, for the File → Open Library
     /// submenu and the Previous Library and Next Library commands.
     private(set) var libraryListing = BridgeLibraryListing(
@@ -182,13 +200,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 extension AppDelegate {
     // MARK: - Library lifecycle
 
-    func presentWelcome(mode: WelcomeView.Mode?) {
-        welcomeInitialMode = mode
-        if hasShell {
-            showAddLibrarySheet = true
+    func presentWelcome(mode: WelcomeView.Mode) {
+        if !hasShell {
+            firstScreenStep.mode = mode
+            screen = .home
+        }
+        else if let addLibrarySheet {
+            addLibrarySheet.mode = mode
         }
         else {
-            screen = .home
+            addLibrarySheet = WelcomeStep(mode: mode)
         }
     }
 
@@ -477,7 +498,7 @@ extension AppDelegate {
     /// restore on the screen that finishes it, which begins at once.
     func presentFinishing(libraryId: String, by: BridgeReplacedBy) {
         loadError = nil
-        showAddLibrarySheet = false
+        addLibrarySheet = nil
         switch by {
         case .reset:
             finishReset(libraryId: libraryId)
@@ -665,7 +686,7 @@ extension AppDelegate {
         let host = requiredApplicationServices.host
         let shownBefore = loadError
         loadError = nil
-        showAddLibrarySheet = false
+        addLibrarySheet = nil
         let steps = showResetting()
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
@@ -706,7 +727,7 @@ extension AppDelegate {
         waitForCopyReset(service)
         service.reportScreen(.library)
         followLibraryName(of: service)
-        showAddLibrarySheet = false
+        addLibrarySheet = nil
     }
 
     private func makeService(
@@ -898,7 +919,6 @@ extension AppDelegate {
         service.deactivateMediaControls()
         librarySession = nil
         uiStore = UiStore(after: uiStore)
-        welcomeInitialMode = nil
         renameLibrarySheet = nil
         loadError = nil
         return true

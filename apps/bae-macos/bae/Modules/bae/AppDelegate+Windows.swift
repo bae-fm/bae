@@ -3,6 +3,7 @@ import BaeKit
 import MacServices
 import StorageManager
 import SwiftUI
+import WelcomeScreen
 
 /// The app's windows: the primary one, Settings and the Storage Manager.
 /// Each is built when it opens and let go when it closes.
@@ -11,7 +12,10 @@ extension AppDelegate {
     func showMainWindow() {
         let controller =
             mainWindow
-            ?? makeMainWindow(self) { [weak self] in self?.mainWindow = nil }
+            ?? makeMainWindow(self) { [weak self] in
+                self?.mainWindow = nil
+                self?.firstScreenStep = WelcomeStep()
+            }
         mainWindow = controller
         controller.showWindow(nil)
     }

@@ -16,6 +16,11 @@ extension AppDelegate: NSMenuItemValidation {
                 .canCheckForUpdates
         case #selector(showSettingsWindow(_:)):
             return applicationServices != nil
+        case #selector(newLibrary(_:)), #selector(scanCode(_:)),
+            #selector(enterCode(_:)):
+            // Off while a step that adds a library shows, which these would
+            // discard.
+            return !showsAddLibraryStep
         case #selector(restorePlaybackOnLaunch(_:)):
             menuItem.state =
                 restorePreferences.restoresPlaybackOnLaunch ? .on : .off
@@ -32,7 +37,7 @@ extension AppDelegate: NSMenuItemValidation {
 
     @objc
     func newLibrary(_: Any?) {
-        presentWelcome(mode: nil)
+        presentWelcome(mode: .choose)
     }
 
     @objc

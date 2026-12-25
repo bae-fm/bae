@@ -58,8 +58,8 @@ public struct WelcomeView: View {
     @Environment(LibrarySetup.self)
     private var setup
 
-    @State
-    private var mode: Mode
+    /// Which step shows, which the welcome's own buttons change.
+    private let step: WelcomeStep
     /// Listing the joins or restores under way failed; shown above the
     /// chooser.
     @State
@@ -89,7 +89,7 @@ public struct WelcomeView: View {
         onRetry: @escaping (LoadError) -> Void,
         loadError: LoadError? = nil,
         launchProblems: LaunchProblems = .none,
-        initialMode: Mode = .choose,
+        step: WelcomeStep,
         canDeleteActiveLibrary: Bool
     ) {
         self.scannerCamera = scannerCamera
@@ -101,25 +101,25 @@ public struct WelcomeView: View {
         self.loadError = loadError
         self.launchProblems = launchProblems
         self.canDeleteActiveLibrary = canDeleteActiveLibrary
-        _mode = State(initialValue: initialMode)
+        self.step = step
     }
 
     public var body: some View {
         Group {
-            switch mode {
+            switch step.mode {
             case .choose:
                 chooser
                     .readTask { await resumeUnfinished() }
             case .create:
                 MacWelcomeCreate(
                     form: setup.createForm { onLibraryReady($0, nil) },
-                    onCancel: { mode = .choose }
+                    onCancel: { step.mode = .choose }
                 )
             case .restoreSaved(let saved):
                 BootstrapCodeView(
                     form: codeForm(.restoreSaved(saved)),
                     scannerCamera: scannerCamera,
-                    onBack: { mode = .choose }
+                    onBack: { step.mode = .choose }
                 )
             case .code(let scanning):
                 codeScreen(.code, scanning: scanning)
@@ -144,7 +144,7 @@ public struct WelcomeView: View {
             onRetry: onRetry,
             unreadableInstallation: unreadableInstallation,
             onDiscardInstallation: discardInstallation,
-            onChoose: { mode = $0 },
+            onChoose: { step.mode = $0 },
             listings: listings
         )
     }
@@ -158,7 +158,7 @@ public struct WelcomeView: View {
             form: codeForm(entry),
             scanning: scanning,
             scannerCamera: scannerCamera,
-            onClose: { mode = .choose },
+            onClose: { step.mode = .choose },
             background: { chooser }
         )
     }
@@ -173,10 +173,10 @@ public struct WelcomeView: View {
         unreadableInstallation = nil
         do {
             if let join = try await setup.unfinishedJoins().first {
-                mode = .resume(join)
+                step.mode = .resume(join)
             }
             else if let restore = try await setup.unfinishedRestores().first {
-                mode = .resumeRestore(restore)
+                step.mode = .resumeRestore(restore)
             }
         }
         catch is CancellationError {}

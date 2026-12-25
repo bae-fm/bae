@@ -21,7 +21,8 @@ enum ShotScenes {
         removals: LibraryRemovals = PreviewData.welcomeRemovals(),
         loadError: LoadError? = nil
     ) -> some View {
-        MacWelcomeWindow {
+        let step = WelcomeStep(mode: initialMode)
+        return MacWelcomeWindow {
             WelcomeView(
                 scannerCamera: { _ in .unavailable },
                 onLibraryReady: { _, _ in },
@@ -30,7 +31,7 @@ enum ShotScenes {
                 onResetFromCloud: { _ in },
                 onRetry: { _ in },
                 loadError: loadError,
-                initialMode: initialMode,
+                step: step,
                 canDeleteActiveLibrary: true
             )
         }

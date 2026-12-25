@@ -6742,7 +6742,9 @@ the name is blank). Once the person presses **Create**, **Cancel** is off and
 Escape does nothing until the creation ends, because bae cannot take a creation
 back. A creation that fails shows why on the step and turns **Cancel** on
 again. The File menu offers **Scan Code…** and **Enter Code…** too. The code
-decides what happens in either case.
+decides what happens in either case. On a Mac, the File menu's **New
+Library…**, **Scan Code…** and **Enter Code…** are off while a step that adds
+a library shows, so that choosing one does not discard the step.
 Once the app lists libraries, **Add library…** follows the list and offers
 the three actions. On a Mac and an iPhone, the list of libraries and the saved
 codes below it stay in place when the person comes back to the first screen from

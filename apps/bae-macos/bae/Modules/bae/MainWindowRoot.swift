@@ -96,6 +96,7 @@ struct MainWindowRoot: View {
     /// `loadError` and `launchProblems` (none in the Add Library sheet, whose
     /// failures the shell shows).
     private func welcomeView(
+        step: WelcomeStep,
         loadError: LoadError?,
         launchProblems: LaunchProblems
     ) -> some View {
@@ -113,7 +114,7 @@ struct MainWindowRoot: View {
             onRetry: appDelegate.retry,
             loadError: loadError,
             launchProblems: launchProblems,
-            initialMode: appDelegate.welcomeInitialMode ?? .choose,
+            step: step,
             canDeleteActiveLibrary: !appDelegate.hasShell
         )
         .environment(applicationServices.librarySetup)
@@ -204,13 +205,17 @@ struct MainWindowRoot: View {
     ) -> some View {
         content
             .sheet(
-                isPresented: Binding(
-                    get: { appDelegate.showAddLibrarySheet },
-                    set: { appDelegate.showAddLibrarySheet = $0 }
+                item: Binding(
+                    get: { appDelegate.addLibrarySheet },
+                    set: { appDelegate.addLibrarySheet = $0 }
                 )
-            ) {
+            ) { step in
                 WelcomeListingsScope {
-                    welcomeView(loadError: nil, launchProblems: .none)
+                    welcomeView(
+                        step: step,
+                        loadError: nil,
+                        launchProblems: .none
+                    )
                 }
             }
             .sheet(
@@ -245,6 +250,7 @@ struct MainWindowRoot: View {
             Spacer()
         case .home:
             welcomeView(
+                step: appDelegate.firstScreenStep,
                 loadError: appDelegate.loadError,
                 launchProblems: appDelegate.launchProblems
             )

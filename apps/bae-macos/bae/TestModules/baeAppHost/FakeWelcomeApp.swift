@@ -66,7 +66,7 @@ struct FakeWelcomeApp {
         wiring: HostWiring,
         scannerCamera: @escaping ScannerCamera,
         openLocalHandle: @escaping OpenHandle,
-        launch: (AppDelegate) -> Void = { $0.presentWelcome(mode: nil) },
+        launch: (AppDelegate) -> Void = { $0.presentWelcome(mode: .choose) },
         _ body: (FakeWelcomeApp) async throws -> Result
     ) async throws -> Result {
         try await GridHost.alone {
