@@ -1,0 +1,56 @@
+Snap an edge that layout puts halfway between two device pixels to the far one, as Chrome does, so
+boxes stand where the boards put them.
+
+Chrome draws the boards and rounds such a midpoint up; GPUI rounded it toward zero, so a glyph
+centred with an odd number of pixels over, or a tile at a quarter of a point, stood one device pixel
+left of or above its board. Authored lengths still round toward zero.
+
+--- a/src/taffy.rs
++++ b/src/taffy.rs
+@@ -2,7 +2,7 @@
+     AbsoluteLength, App, Bounds, DefiniteLength, Edges, GridTemplate, Length, PathHash, Pixels,
+     Point, Size, Style, Window, size,
+     util::{
+-        ceil_to_device_pixel, round_half_toward_zero, round_stroke_to_device_pixel,
++        ceil_to_device_pixel, round_stroke_to_device_pixel,
+         round_to_device_pixel,
+     },
+ };
+@@ -582,9 +582,10 @@
+     // by `scale_factor`, so that snapping targets physical pixels. Bounds
+     // are divided by `scale_factor` before being returned to GPUI.
+     //
+-    // Midpoints are rounded toward zero. This is a stylistic choice: a
+-    // 1-logical-pixel line at 150% scale should render as 1 dp rather than
+-    // 2 dp.
++    // Authored lengths round midpoints toward zero. This is a stylistic
++    // choice: a 1-logical-pixel line at 150% scale should render as 1 dp
++    // rather than 2 dp. The edges that layout resolves round midpoints up,
++    // as Chrome snaps the edges of its boxes.
+     //
+     // Pixel snapping is done in two phases:
+     //
+@@ -667,8 +668,8 @@
+ 
+         let absolute_far = absolute_outer_origin + Point::from(Size::from(layout_size));
+         let snapped_bounds = Bounds::from_corners(
+-            absolute_outer_origin.map(round_half_toward_zero),
+-            absolute_far.map(round_half_toward_zero),
++            absolute_outer_origin.map(round_half_up),
++            absolute_far.map(round_half_up),
+         );
+ 
+         let bounds = (snapped_bounds / scale_factor).map(Pixels);
+@@ -677,6 +678,12 @@
+     }
+ }
+ 
++/// Round to the nearest device pixel, and a midpoint up, left of the window's origin too, so an
++/// edge rounds the same way wherever a scroll moves it.
++fn round_half_up(edge: f32) -> f32 {
++    (edge + 0.5).floor()
++}
++
+ impl LayoutCache {
+     fn evict_unrequested(
+         &mut self,

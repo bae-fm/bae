@@ -1,5 +1,5 @@
 {
-  "checksum": "5ca61ee98af26529f64aa66afc1a88b4e31c52986335af0cc94ba6688a937a18",
+  "checksum": "f94ed4fc8592c98ad7a6c20c1d0653ecbb1e1655ccc189998a8b933a235aa98e",
   "conditions": {
     "aarch64-apple-darwin": [
       "aarch64-apple-darwin"
@@ -40632,6 +40632,7 @@
             "-p1"
           ],
           "patches": [
+            "@@//bazel/patches:gpui-edge-rounding.patch",
             "@@//bazel/patches:gpui-reused-view-accessibility.patch",
             "@@//bazel/patches:gpui-size-limits.patch",
             "@@//bazel/patches:gpui-tab-stops.patch",
