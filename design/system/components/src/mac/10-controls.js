@@ -162,7 +162,7 @@
         onClick: props.onClick,
         // `stage`: on the image viewer's stage, dark in both modes, the button draws in dark mode's colours, its own fill and edge included.
         'data-theme': props.stage ? 'dark' : null,
-        className: cx('bae-m-btn', 'bae-m-btn-' + kind, props.size && props.size !== 'regular' && 'bae-m-btn-' + props.size, props.destructive && 'bae-m-btn-destructive', props.muted && 'bae-m-btn-muted', props.stage && 'bae-m-btn-stage', props.neutral && 'bae-m-btn-neutral', props.tinted && 'bae-m-btn-tinted', props.focused && P.face && 'bae-m-btn-focused')
+        className: cx('bae-m-btn', 'bae-m-btn-' + kind, props.size && props.size !== 'regular' && 'bae-m-btn-' + props.size, props.destructive && 'bae-m-btn-destructive', props.muted && 'bae-m-btn-muted', props.stage && 'bae-m-btn-stage', props.neutral && 'bae-m-btn-neutral', props.tinted && 'bae-m-btn-tinted', props.fitted && 'bae-m-btn-fitted', props.focused && P.face && 'bae-m-btn-focused')
       };
       if (kind === 'icon') {
         var icon = props.icon || 'copy';
@@ -303,6 +303,10 @@
       var text = React.useRef(null), row = React.useRef(null), stackState = React.useState(false), centredState = React.useState(false), wideState = React.useState(false);
       var extras = !!(props.details || props.suppress);
       var buttons = kids(props.children), stacked = stackState[0] || buttons.length > 2;
+      // The wide alert's buttons sit side by side, each as wide as its label needs. Stacked, each still fills its row.
+      var shown = wideState[0] && !stacked
+        ? buttons.map(function (c) { return rewrap(c, React.cloneElement(inner(c), { fitted: true })); })
+        : buttons;
       // Measured again in the page's own fonts, from the side-by-side pair; the state says so even to an alert whose pair never stacked, for its centring.
       var fontsReady = React.useState(false);
       useFontsReady(function () {
@@ -341,7 +345,7 @@
           props.details ? h('div', { className: 'bae-m-alert-extra bae-m-alert-details' }, h(P.ErrorDetails, { details: props.details })) : null,
           props.suppress ? h('div', { className: 'bae-m-alert-extra' }, h(P.Checkbox, { label: props.suppress, on: props.suppressOn, alert: true })) : null,
           // The buttons come default first and read in the order they show: side by side the default is on the right, stacked it is on top.
-          h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? buttons : buttons.slice().reverse())));
+          h('div', { ref: row, className: cx('bae-m-alert-buttons', stacked && 'bae-m-alert-buttons-stacked') }, stacked ? shown : shown.slice().reverse())));
     }
     // The chosen value and the up-and-down chevrons.
     // `native` gives the save panel a filled button. AppKit supplies it on the Mac.

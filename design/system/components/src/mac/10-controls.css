@@ -63,7 +63,6 @@
 .bae-m-alert-wide .bae-m-alert-extra { margin: var(--space-edge) var(--space-inline) 0 0; }
 .bae-m-alert-wide .bae-m-alert-buttons { justify-content: flex-end; margin-top: calc(var(--space-edge) + var(--space-inline)); }
 .bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) > :not(.sc-host-x), .bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) > .sc-host-x > * { flex: none; }
-.bae-m-alert-wide .bae-m-alert-buttons:not(.bae-m-alert-buttons-stacked) .bae-m-btn.bae-m-btn-alert { width: auto; padding: 0 calc(var(--space-section) + var(--space-row)); }
 .bae-m-alert-centred { text-align: center; }
 .bae-m-alert-centred .bae-m-alert-icon { align-self: center; }
 .bae-m-alert-spinner { display: flex; }
@@ -181,6 +180,8 @@
 /* alert: the button of a MacAlert, filling its row, the large button's height. tinted: on a filled notice, the secondary button's fill is the notice's text at 12%, so it reads on any tone. */
 /* An alert's button, as NSAlert draws it: a 28-point capsule filling its row, in macOS's grey; `primary` in the accent, `destructive` in macOS's red over a wash of it. */
 .bae-m-btn.bae-m-btn-alert { --bae-m-btn-height: 28px; width: 100%; padding: 0 var(--space-edge); border-radius: 999px; background: var(--glass-control); color: var(--on-glass); box-shadow: none; }
+/* fitted: an alert's button as wide as its label needs, with the insets NSAlert gives it in its wide layout. */
+.bae-m-btn.bae-m-btn-alert.bae-m-btn-fitted { width: auto; padding: 0 calc(var(--space-section) + var(--space-row)); }
 .bae-m-btn.bae-m-btn-alert.bae-m-btn-primary { background: var(--accent-selection); color: var(--on-fill); }
 .bae-m-btn.bae-m-btn-alert.bae-m-btn-destructive { background: var(--glass-danger-wash); color: var(--glass-danger); }
 .bae-m-btn-secondary.bae-m-btn-tinted { background: color-mix(in srgb, var(--text-primary) 12%, transparent); }
