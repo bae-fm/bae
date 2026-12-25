@@ -2,7 +2,8 @@ use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     strings::{LocalePreferences, MessageBugs, Strings},
-    BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeSearchResults, RecordingBugReporter,
+    BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeError, BridgeSearchResults,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{Library, LibraryProjectionStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -70,6 +71,12 @@ impl Projection {
         })
     }
 
+    /// Whether the search shows a failure.
+    fn failed(&self, cx: &TestAppContext) -> bool {
+        self.store
+            .read_with(cx, |store, _| store.search().is_some_and(|search| search.error().is_some()))
+    }
+
     fn queries(&self) -> Vec<String> {
         self.line.arguments("subscribe_library_search.set_query")
     }
@@ -80,6 +87,10 @@ impl Projection {
             revision,
             BridgeSearchResults { found, ..Default::default() },
         );
+    }
+
+    fn fail(&self) {
+        self.handle.search().fail(BridgeError::internal("The search failed"));
     }
 }
 
@@ -105,6 +116,43 @@ fn query_change_keeps_the_answer_until_the_next(cx: &mut TestAppContext) {
     page.answer("second", 2, true);
     page.wait(cx);
     assert_eq!(page.shown(cx), Some(("second".into(), true)));
+}
+
+#[gpui::test]
+fn a_failed_query_keeps_the_answer_before_it(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.answer("first", 1, true);
+    page.wait(cx);
+
+    page.type_query("second", cx);
+    Projection::advance(cx, 300);
+    page.fail();
+    page.wait(cx);
+
+    assert_eq!(page.shown(cx), Some(("first".into(), true)));
+    assert!(page.failed(cx));
+}
+
+#[gpui::test]
+fn a_failure_stays_with_its_query(cx: &mut TestAppContext) {
+    let page = Projection::new(cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    page.fail();
+    page.wait(cx);
+    assert!(page.failed(cx));
+
+    page.type_query("second", cx);
+    page.type_query("first", cx);
+    Projection::advance(cx, 300);
+    assert_eq!(page.queries(), ["first", "first"]);
+    assert!(page.failed(cx));
+
+    page.type_query("second", cx);
+    Projection::advance(cx, 300);
+    assert!(!page.failed(cx));
 }
 
 #[gpui::test]

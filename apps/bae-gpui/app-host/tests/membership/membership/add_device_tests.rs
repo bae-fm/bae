@@ -2,10 +2,12 @@ use bae_gpui_bae_kit::{
     BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus, BridgeError,
 };
 use bae_gpui_bae_kit_services::LibrarySessionHandle;
+use bae_gpui_fake_core::FakeBridgeHost;
+use bae_gpui_fixtures::settings::people;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
-use super::Page;
+use super::{settings_people::SettingsPeople, Page};
 
 /// The status of a pairing that a new device named Tablet has asked to join.
 fn waiting_for_tablet() -> BridgeAddDeviceStatus {
@@ -221,6 +223,27 @@ async fn closing_the_window_ends_the_pairing(_cx: &mut TestAppContext) {
 
     assert_eq!(page.calls("end_add_device"), ["1"]);
     page.finish();
+}
+
+#[gpui::test]
+async fn a_closing_library_closes_add_a_device(_cx: &mut TestAppContext) {
+    let host = FakeBridgeHost::with_library(people::library());
+    // The app's own Settings window follows the open library.
+    let mut settings = SettingsPeople::open_following(host).await;
+    settings.click("you-devices");
+    settings.click("devices-add");
+    let title = "Add a device".to_string();
+    let texts = settings.texts();
+    assert!(texts.contains(&title), "{texts:?}");
+
+    let app = &mut settings.app;
+    app.root.update(&mut app.cx, |root, _, cx| root.close_library(cx)).unwrap();
+    settings.settle();
+
+    assert_eq!(settings.calls("end_add_device"), ["1"]);
+    let texts = settings.texts();
+    assert!(!texts.contains(&title), "{texts:?}");
+    settings.finish();
 }
 
 #[gpui::test]
