@@ -261,10 +261,10 @@ extension MacImportWindow {
                 lightboxLoad: LightboxImageLoad(),
                 counting: importer.unanswered,
                 changeTasks: importer.coverChangeTasks(of: key),
-                onFindRelease: {
+                findRelease: MacFindRelease(action: {
                     close()
                     movePane(.findOnline, forKey: key)
-                },
+                }),
                 refreshCovers: {
                     try await releaseEditor.refreshCandidateCovers(key)
                 },

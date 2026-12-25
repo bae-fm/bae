@@ -426,7 +426,7 @@ extension ShotScene {
                 lightboxLoad: LightboxImageLoad(),
                 counting: nil,
                 changeTasks: .uncounted,
-                onFindRelease: {},
+                findRelease: MacFindRelease(action: {}),
                 refreshCovers: {},
                 onSelect: { _ in },
                 onDone: {}

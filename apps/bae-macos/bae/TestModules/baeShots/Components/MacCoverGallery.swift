@@ -218,7 +218,7 @@ extension ShotScene {
             isLookingUp: isLookingUp,
             lookupFailure: lookupFailure,
             onRetry: {},
-            onFindRelease: {},
+            findRelease: MacFindRelease(action: {}),
             onSelect: { _ in },
             onDone: {}
         )

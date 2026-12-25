@@ -6,6 +6,21 @@ import MacComponents
 import MacServices
 import SwiftUI
 
+/// The **Find release…** that the cover browser offers.
+public struct MacFindRelease {
+    let action: () -> Void
+    /// Whether the button takes a click.
+    let enabled: Reading<Bool>
+
+    public init(
+        action: @escaping () -> Void,
+        enabled: Reading<Bool> = .value(true)
+    ) {
+        self.action = action
+        self.enabled = enabled
+    }
+}
+
 /// Shared cover browser. Preview focus is separate from the saved selection.
 /// The view draws the content and focused picture that its caller passes in,
 /// and counts or finds nothing: the content says which picture is shown, and
@@ -32,9 +47,7 @@ struct MacCoverGallery: View {
     /// the gallery under it says why.
     var readFailures: AnyPublisher<Void, Never> = Empty().eraseToAnyPublisher()
     var onRetry: (() -> Void)?
-    var onFindRelease: (() -> Void)?
-    /// Whether **Find release…** takes a click.
-    var findReleaseEnabled: Reading<Bool> = .value(true)
+    var findRelease: MacFindRelease?
     let onSelect: (BridgeCoverSelection) -> Void
     let onDone: () -> Void
 
@@ -271,10 +284,10 @@ extension MacCoverGallery {
                     alignment: .natural,
                     maxWidth: .infinity
                 )
-                if let onFindRelease {
-                    MacButton("Find release…", action: onFindRelease)
+                if let findRelease {
+                    MacButton("Find release…", action: findRelease.action)
                         .disabled(isSaving)
-                        .enabled(while: findReleaseEnabled)
+                        .enabled(while: findRelease.enabled)
                 }
             }
         }

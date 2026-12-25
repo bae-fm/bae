@@ -217,11 +217,13 @@ public struct ReleaseEditorView: View {
                 lightboxLoad: lightboxLoad,
                 counting: session.unanswered,
                 changeTasks: .uncounted,
-                onFindRelease: {
-                    close()
-                    openSearch(.search)
-                },
-                findReleaseEnabled: .live { !session.isBusy },
+                findRelease: MacFindRelease(
+                    action: {
+                        close()
+                        openSearch(.search)
+                    },
+                    enabled: .live { !session.isBusy }
+                ),
                 refreshCovers: {
                     try await releaseEditor.refreshReleaseCovers(
                         session.releaseId
