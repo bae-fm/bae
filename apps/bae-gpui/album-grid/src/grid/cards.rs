@@ -827,7 +827,10 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         let (asked_grid, asked_card, asked_drawn) = (grid.clone(), card.clone(), drawn.clone());
         view = view.on_a11y_action(asked, move |_, _, cx| {
             let (card, drawn) = (asked_card.clone(), asked_drawn.clone());
-            drop(asked_grid.update(cx, |grid, cx| grid.set_card_open(card, drawn, !open, cx)));
+            // The request reaches a card that the window still draws.
+            asked_grid
+                .update(cx, |grid, cx| grid.set_card_open(card, drawn, !open, cx))
+                .expect("a drawn card's grid lives");
         });
         let element = control
             .action(view, OnReturn::PassOn, move |window, cx| {
