@@ -5,12 +5,20 @@
     /// Where a view is: the window it is in and its place on the screen.
     @MainActor
     public final class WindowAnchor {
-        weak var view: NSView?
+        /// The views that record this anchor. SwiftUI can make a second one
+        /// and then discard the first, so more than one can be alive, in any
+        /// order.
+        private let views = NSHashTable<NSView>.weakObjects()
         /// What to do once the view is in a window, for a caller that asks
         /// before there is one.
         var arrived: (@MainActor () -> Void)?
 
         public init() {}
+
+        /// The anchor's view that is in a window, nil while none is.
+        var view: NSView? { views.allObjects.first { $0.window != nil } }
+
+        fileprivate func record(_ view: NSView) { views.add(view) }
 
         public var window: NSWindow? { view?.window }
 
@@ -41,12 +49,12 @@
         func makeNSView(context: Context) -> NSView {
             let view = WindowAnchorNSView()
             view.anchor = anchor
-            anchor.view = view
+            anchor.record(view)
             return view
         }
 
         func updateNSView(_ view: NSView, context: Context) {
-            anchor.view = view
+            anchor.record(view)
         }
     }
 
