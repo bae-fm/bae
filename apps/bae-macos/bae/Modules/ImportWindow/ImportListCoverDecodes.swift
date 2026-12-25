@@ -10,6 +10,8 @@ final class ImportListCoverDecodes {
     /// One row's decode of a cover at a scale, by the row's stable key. A row
     /// whose cover or scale changes asks for another decode.
     private struct Decode: Hashable {
+        // periphery:ignore - the synthesized Hashable tells two rows' decodes
+        // apart by this field, which nothing reads.
         let row: String
         let cover: ImageContent
         let displayScale: CGFloat
@@ -25,16 +27,18 @@ final class ImportListCoverDecodes {
         at displayScale: CGFloat,
         from imageStore: ImageStore
     ) {
-        let slot = ImageSlot(
-            pointSize: MacImportRow.coverPointSize,
-            fit: .cover,
-            displayScale: displayScale
-        )
         let wanted = covers.map {
             Decode(row: $0.key, cover: $0.cover, displayScale: displayScale)
         }
         decodes.hold(wanted) { decode in
-            Task { await imageStore.warm([decode.cover], slot: slot) }
+            let slot = ImageSlot(
+                pointSize: MacImportRow.coverPointSize,
+                fit: .cover,
+                displayScale: decode.displayScale
+            )
+            return Task {
+                await imageStore.warm([decode.cover], slot: slot)
+            }
         }
     }
 

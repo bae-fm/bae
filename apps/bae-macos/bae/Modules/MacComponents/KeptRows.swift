@@ -109,6 +109,7 @@ private struct KeptRow<ID: Hashable & Sendable>: ViewModifier {
 /// The list a scroll view's rows are of, and the revision of those rows.
 private struct RowsRevision<Content: Equatable>: Equatable {
     let list: LoadEpoch?
+    // periphery:ignore - tells revisions apart: compared, never read.
     let content: Content
 }
 

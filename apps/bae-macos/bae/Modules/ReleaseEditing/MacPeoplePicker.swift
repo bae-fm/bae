@@ -275,7 +275,9 @@ struct MacPeoplePicker: View {
 /// The revision of the found people's rows: the library list's, and the record
 /// ids of the catalogs' people listed after the library's, in order.
 private struct FoundPeopleRevision: Equatable {
+    // periphery:ignore - tells revisions apart: compared, never read.
     let library: UInt64?
+    // periphery:ignore - tells revisions apart: compared, never read.
     let cataloged: [String]?
 }
 
