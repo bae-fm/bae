@@ -12517,11 +12517,11 @@ from, whatever display the pointer is on.
 A Mac menu taller than the screen fits the screen and scrolls, and moving the
 highlight scrolls the highlighted item into view.
 Clicking outside a menu closes it. A Mac menu also closes when bae stops
-being the active app, when its window minimizes, or when another of bae's
-windows takes the keyboard. The menu stays open while its own window gives up
-the keyboard and takes it back. A Windows or Linux menu closes when its window
-gives up the keyboard, moves or changes size, and stays open as its window takes
-the keyboard.
+being the active app, when its window minimizes, moves, changes size or
+closes, or when another of bae's windows takes the keyboard. The menu stays
+open while its own window gives up the keyboard and takes it back. A Windows
+or Linux menu closes when its window gives up the keyboard, moves or changes
+size, and stays open as its window takes the keyboard.
 A context click opens the menu for
 the item clicked. VoiceOver identifies menus and reads a control that
 opens one as a pop-up that opens a menu. Pressing the pop-up opens the menu. When a placeholder names a
