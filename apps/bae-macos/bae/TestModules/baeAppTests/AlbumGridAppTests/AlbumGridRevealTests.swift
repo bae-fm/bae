@@ -15,6 +15,8 @@ import Testing
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The grid revealing an album, and a track in the album's detail, as Go to
 /// Now Playing and a track picked in search ask it to.
@@ -415,5 +417,138 @@ extension AlbumGridRevealTests {
             stage.revealing == nil && stage.flashed?.trackId == trackId
         }
         try await hosted.settle()
+    }
+}
+
+extension AlbumGridRevealTests {
+    @Test(
+        "A reveal of an album that moved keeps the rows still until the moved rows are drawn"
+    )
+    func aRevealKeepsTheRowsStillUntilTheMovedRowsAreDrawn() async throws {
+        let albums = (0..<200)
+            .map { number in
+                FakeAlbumPage.album(number: number, tracks: 1, hasCover: false)
+            }
+        let moved = albums[1]
+        let handle = FakeAppHandle(
+            albumRows: albums.map(\.appearance),
+            albumPages: albums,
+            pagesAlbumGrid: true,
+            albumChange: .list
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle
+        ) { run in
+            let line = try #require(run.fake).line
+            let start = try #require(run.recording.passes().last)
+            let card = { (number: Int, pass: MotionRecording.Pass) in
+                GridMotionChecks.cardInView(
+                    ofAlbum: albums[number].album.id,
+                    in: pass
+                )
+            }
+            let firstRow = try #require(card(0, start)).minY
+            try await run.clickAndSettle(card: moved.album.title, then: .open)
+
+            // A write moves the album far down. Core places it, and the
+            // list's rows have yet to answer.
+            line.hold(read: "AlbumsListViewSubscription")
+            var rows = albums.map(\.appearance)
+            rows.insert(rows.remove(at: 1), at: 150)
+            try #require(run.handle.albumArea).changeList(rows: rows)
+            try await run.settled("core to place the moved album")
+
+            let mark = run.recording.passes().count
+            let offset = start.offset
+            let over = try await run.overBudget(
+                .revealMovedAlbum,
+                settling: "the grid to scroll to the moved album",
+                until: {
+                    run.recording.passes().last.map { $0.offset != offset }
+                        == true
+                }
+            ) {
+                run.target.uiStore.navigateToAlbum(moved.album.id)
+                try await run.settled("the reveal to wait for the rows")
+                #expect(run.recording.passes().last?.offset == offset)
+                while line.handOn(read: "AlbumsListViewSubscription") {
+                    try await run.settled("the grid to take the rows")
+                }
+            }
+
+            let passes = run.recording.passes().dropFirst(mark)
+            #expect(
+                passes.filter { $0.offset != offset }
+                    .allSatisfy { card(1, $0) != nil },
+                "the grid scrolled before it drew the moved card"
+            )
+            let after = try #require(run.recording.passes().last)
+            #expect(abs(try #require(card(1, after)).minY - firstRow) < 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("A scroll ends a reveal whose track's page still reads")
+    func aScrollEndsTheReveal() async throws {
+        // Below the first screen of the grid.
+        let page = GridLibraryFixture.albums[26]
+        let track = try #require(
+            page.page.trackList.trackGroups.first?.tracks.first
+        )
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            let line = try #require(run.fake).line
+            var flashed: [String] = []
+            let flashes = run.target.uiStore.trackFlashes.sink {
+                flashed.append($0)
+            }
+            defer { flashes.cancel() }
+            line.hold(read: "AlbumTrackListSubscription")
+
+            run.target.uiStore.navigateToAlbum(page.album.id, trackId: track.id)
+            try await run.settled("the grid to scroll to the album")
+            let revealed = try #require(run.recording.passes().last)
+            try #require(revealed.offset > 0)
+            try await run.scroll(by: 10)
+            while line.handOn(read: "AlbumTrackListSubscription") {
+                try await run.settled("the album's detail to open")
+            }
+
+            #expect(run.showsDetail(of: page.album.id))
+            #expect(try run.lists(track.title))
+            #expect(flashed.isEmpty)
+        }
+    }
+
+    @Test("A revealed track flashes once the opening detail has come to rest")
+    func theFlashWaitsForTheOpeningToRest() async throws {
+        let page = GridLibraryFixture.albums[0]
+        let track = try #require(
+            page.page.trackList.trackGroups.first?.tracks.first
+        )
+        try await GridWindow.openFake(.landscape, hosting: .library) { run in
+            /// Each flash, and whether the grid's last pass ran a motion.
+            var flashed: [(trackId: String, moving: Bool)] = []
+            let flashes = run.target.uiStore.trackFlashes.sink { trackId in
+                flashed.append(
+                    (trackId, run.recording.passes().last?.motion == true)
+                )
+            }
+            defer { flashes.cancel() }
+            let mark = run.recording.passes().count
+
+            run.target.uiStore.navigateToAlbum(page.album.id, trackId: track.id)
+            try await run.settled("the reveal to flash the track") {
+                !flashed.isEmpty
+            }
+
+            let opening = run.recording.passes().dropFirst(mark)
+                .contains { $0.motion }
+            #expect(opening, "the detail opened with no motion")
+            #expect(flashed.map(\.trackId) == [track.id])
+            #expect(flashed.allSatisfy { !$0.moving })
+            #expect(try run.lists(track.title))
+        }
     }
 }

@@ -217,6 +217,17 @@ extension GridMotionChecks {
             .map { ($0.key, $0.value) }
     }
 
+    /// The frame of the card of the album `albumId` in `facts`, a pass or a
+    /// sample, from the top left of the grid's visible area; nil when `facts`
+    /// has no card of the album.
+    static func cardInView(
+        ofAlbum albumId: String,
+        in facts: some GridFacts
+    ) -> CGRect? {
+        card(ofAlbum: albumId, in: facts)?.frame
+            .offsetBy(dx: -facts.visible.minX, dy: -facts.visible.minY)
+    }
+
     /// Every frame stacks the cards and headings under every panel shadow,
     /// and every shadow under every detail. Spec: "Cards and artist headings
     /// draw over each other as they slide, and under the open detail's panel

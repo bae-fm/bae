@@ -1,6 +1,7 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Observation
 import SwiftUI
 import Testing
@@ -9,6 +10,7 @@ import Testing
 @testable import MacComponents
 @testable import MacServices
 @testable import ShotsHarness
+@testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
@@ -310,5 +312,133 @@ struct AlbumGridResizeTests {
         )
         let frame = try #require(document.slots[id]?.view.frame)
         return frame.minY - scroll.contentView.bounds.minY
+    }
+}
+
+extension AlbumGridResizeTests {
+    @Test(
+        "A card that a scroll brings into view during a column change starts where the old rows had it"
+    )
+    func aHeldCardDuringAMotionIsNoScroll() async throws {
+        let albums = (0..<200)
+            .map { number in
+                FakeAlbumPage.album(number: number, tracks: 1, hasCover: false)
+            }
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: FakeAppHandle(albumRows: albums.map(\.appearance))
+        ) { run in
+            let before = try #require(run.recording.passes().last)
+            let columns = GridMotionChecks.topRow(before).count
+            let oldCard = { (position: Int) throws -> CGRect in
+                try #require(
+                    GridMotionChecks.cardInView(
+                        ofAlbum: albums[position].album.id,
+                        in: before
+                    )
+                )
+            }
+            let first = try oldCard(0)
+            let oldPitch = try oldCard(columns).minY - first.minY
+            // With the clock standing, no card leaves its place in the old
+            // rows until the test starts the clock, which then creeps.
+            try await run.holdingMotion { clock in
+                let narrowed = try await Self.narrowTwice(
+                    run,
+                    clock: clock,
+                    from: columns
+                )
+                let narrowColumns = GridMotionChecks.topRow(narrowed).count
+                // The first card of the seventh row, which only the scroll
+                // brings near the view.
+                let late = 6 * narrowColumns
+                let lateId = albums[late].album.id
+                #expect(
+                    GridMotionChecks.card(ofAlbum: lateId, in: narrowed) == nil
+                )
+                let rowPitch = try Self.rowPitch(albums, in: narrowed)
+                let sample = try await Self.sampleAfterScroll(
+                    run,
+                    by: 5 * rowPitch
+                )
+
+                let card = try #require(
+                    GridMotionChecks.cardInView(ofAlbum: lateId, in: sample),
+                    "the scroll brought no card of \(lateId)"
+                )
+                let row = CGFloat(late / columns)
+                let was = CGRect(
+                    x: try oldCard(late % columns).minX,
+                    y: first.minY + row * oldPitch - sample.offset,
+                    width: first.width,
+                    height: first.height
+                )
+                #expect(
+                    GridMotionChecks.distance(card, was) <= 3,
+                    "the card stands at \(card), not \(was)"
+                )
+            }
+        }
+    }
+
+    /// Narrows the window across a column count, starts `clock`, and narrows
+    /// it again within the new count. Returns the grid's pass at the second
+    /// width.
+    private static func narrowTwice(
+        _ run: GridWindow,
+        clock: GridWindow.HeldClock,
+        from columns: Int
+    ) async throws -> MotionRecording.Pass {
+        AlbumGridColumnChangeTests.resize(run.window, toWidth: 1_100)
+        try await Wait.until("the column change to start") {
+            run.recording.passes().last?.motion == true
+        }
+        try await clock.startMotions()
+        let changed = try #require(run.recording.passes().last)
+        let narrowColumns = GridMotionChecks.topRow(changed).count
+        try #require(narrowColumns < columns)
+
+        let resized = CACurrentMediaTime()
+        AlbumGridColumnChangeTests.resize(run.window, toWidth: 1_060)
+        try await Wait.until("the grid to lay out the second width") {
+            run.recording.passes().last.map { $0.time > resized } == true
+        }
+        let second = try #require(run.recording.passes().last)
+        try #require(GridMotionChecks.topRow(second).count == narrowColumns)
+        return second
+    }
+
+    /// How far apart the tops of two rows of cards are in `pass`.
+    private static func rowPitch(
+        _ albums: [FakeAlbumPage],
+        in pass: MotionRecording.Pass
+    ) throws -> CGFloat {
+        let columns = GridMotionChecks.topRow(pass).count
+        let top = { (position: Int) throws -> CGFloat in
+            try #require(
+                GridMotionChecks.card(
+                    ofAlbum: albums[position].album.id,
+                    in: pass
+                )
+            )
+            .frame.minY
+        }
+        return try top(columns) - top(0)
+    }
+
+    /// Scrolls the grid by `delta`, and returns a sample of the motion taken
+    /// after the scroll.
+    private static func sampleAfterScroll(
+        _ run: GridWindow,
+        by delta: CGFloat
+    ) async throws -> MotionRecording.Sample {
+        try await run.scroll(by: delta)
+        let scrolled = CACurrentMediaTime()
+        try await Wait.until("a sample of the scrolled grid") {
+            run.recording.samples().last
+                .map { $0.motion && $0.time > scrolled } == true
+        }
+        return try #require(run.recording.samples().last)
     }
 }

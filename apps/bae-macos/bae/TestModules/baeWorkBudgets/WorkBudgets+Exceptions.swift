@@ -69,6 +69,7 @@ extension WorkBudgets {
 
     private static let libraryExceptions: [[Exception]] = [
         addAlbumSortCriterionExceptions,
+        albumsArriveAtTheTopExceptions,
         changeAlbumSortFieldExceptions,
         closeAlbumDetailByButtonExceptions,
         closeAlbumDetailByCardExceptions,
@@ -108,6 +109,7 @@ extension WorkBudgets {
         openSearchTrackExceptions,
         openSearchWorkExceptions,
         removeAlbumSortCriterionExceptions,
+        revealMovedAlbumExceptions,
         readComposerSortOverArtistsExceptions,
         openPlaylistExceptions,
         artistsFromViewMenuExceptions,

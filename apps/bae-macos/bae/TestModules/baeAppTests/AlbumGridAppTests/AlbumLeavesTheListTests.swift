@@ -8,6 +8,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The fake removes the open album from the grid's reads while its detail is
 /// open. The recording shows how the grid closes the detail.
@@ -406,6 +407,121 @@ extension AlbumLeavesTheListTests {
             ]
         )
         try await run.handOn(read: "AlbumsListViewSubscription")
+    }
+}
+
+extension AlbumLeavesTheListTests {
+    @Test(
+        "A grouped grid keeps its rows until they answer as its groups do"
+    )
+    func aGroupedGridKeepsItsRowsUntilTheyAnswerAsItsGroupsDo() async throws {
+        let rows = (0..<4).map { Self.row($0) }
+        let handle = FakeAppHandle(
+            albumRows: rows,
+            albumSections: [
+                Self.section("a", firstPosition: 0, albumCount: 2),
+                Self.section("b", firstPosition: 2, albumCount: 2),
+            ],
+            albumChange: .list
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle,
+            minimumCardRows: 1
+        ) { run in
+            try await run.groupByArtist()
+            let line = try #require(run.fake).line
+            /// The frame of the card of `row(number)` under `artist`.
+            let card = { (number: Int, artist: String) in
+                run.recording.passes().last?
+                    .slots[
+                        "album(\"leaving-\(number)\", "
+                            + "sectionId: Optional(\"artist-\(artist)\"))"
+                    ]
+            }
+            let stays = try #require(card(1, "a"))
+
+            // The first artist's first album leaves, and the artists' groups
+            // answer before the list's rows.
+            line.hold(read: "AlbumsListViewSubscription")
+            try #require(run.handle.albumArea)
+                .changeList(
+                    rows: Array(rows.dropFirst()),
+                    sections: [
+                        Self.section("a", firstPosition: 0, albumCount: 1),
+                        Self.section("b", firstPosition: 1, albumCount: 2),
+                    ]
+                )
+            try await run.settled("the groups to answer")
+
+            // The old rows under the new groups would put the second album
+            // under the second artist.
+            #expect(card(1, "b") == nil)
+            #expect(card(1, "a") == stays)
+
+            while line.handOn(read: "AlbumsListViewSubscription") {
+                try await run.settled("the grid to take the rows")
+            }
+
+            #expect(card(0, "a") == nil)
+            #expect(card(1, "a") != nil)
+            #expect(card(1, "b") == nil)
+        }
+    }
+
+    @Test("Albums that arrive while the grid is at its top show first")
+    func albumsArrivingAtTheTopShowFirst() async throws {
+        let albums = (0..<30)
+            .map { number in
+                FakeAlbumPage.album(number: number, tracks: 4, hasCover: false)
+            }
+        let open = albums[0].album
+        let handle = FakeAppHandle(
+            albumRows: albums.map(\.appearance),
+            albumPages: albums,
+            albumChange: .list
+        )
+        try await GridWindow.openFake(
+            .landscape,
+            hosting: .library,
+            handle: handle
+        ) { run in
+            try await run.clickAndSettle(card: open.title, then: .open)
+            let pass = try #require(run.recording.passes().last)
+            // A whole row of albums, which puts the open one a row down.
+            let arrived = GridMotionChecks.topRow(pass).indices
+                .map { index in
+                    FakeAlbumPage.album(
+                        number: 100 + index,
+                        tracks: 4,
+                        hasCover: false
+                    )
+                }
+            let first = try #require(arrived.first).album.id
+            let card = { (albumId: String) in
+                run.recording.passes().last
+                    .flatMap {
+                        GridMotionChecks.card(ofAlbum: albumId, in: $0)?.frame
+                    }
+            }
+            let top = try #require(card(open.id))
+
+            let over = try await run.overBudget(
+                .albumsArriveAtTheTop,
+                settling: "the grid to show the new albums",
+                until: { card(first) != nil }
+            ) {
+                try #require(run.handle.albumArea)
+                    .changeList(rows: (arrived + albums).map(\.appearance))
+            }
+
+            #expect(run.recording.passes().last?.offset == 0)
+            #expect(card(first)?.origin == top.origin)
+            #expect(try #require(card(open.id)).minY > top.minY)
+            #expect(run.showsDetail(of: open.id))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
     }
 }
 

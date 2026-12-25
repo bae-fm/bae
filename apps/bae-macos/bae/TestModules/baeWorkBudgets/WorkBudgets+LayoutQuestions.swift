@@ -610,6 +610,9 @@ extension WorkBudgets {
         .unpickAlbumCard: 0,
         .pickAlbumCardRange: 0,
         .playAlbumFromCardMenu: 239,
+        .openCardOptionsMenu: 49,
+        .revealMovedAlbum: 112,
+        .albumsArriveAtTheTop: 0,
         // The add badge's overlay asks the queue button for its alignment
         // guides as the window lays out once.
         .addAlbumToQueueFromCardMenu: 32,

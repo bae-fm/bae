@@ -107,7 +107,7 @@ struct AlbumGridColumnChangeTests {
         size.size.width > 1_000 ? size.size.width - 300 : size.size.width + 300
     }
 
-    private static func resize(
+    static func resize(
         _ window: NSWindow,
         toWidth width: CGFloat,
         height: CGFloat? = nil

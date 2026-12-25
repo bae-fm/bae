@@ -1,8 +1,12 @@
+import AppKit
 import BaeKit
 import FakeCore
 import Testing
 
+@testable import AlbumGrid
+@testable import MacComponents
 @testable import MacServices
+@testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -38,25 +42,10 @@ struct CardMenuQueueInteractionTests {
     @Test("Play on a card's menu plays the album")
     func playOnACardsMenu() async throws {
         let page = GridLibraryFixture.albums[2]
-        let first = try #require(
-            page.page.trackList.trackGroups.first?.tracks.first
-        )
-        let track = page.listedTrack(first)
+        let track = try Self.firstTrack(of: page)
         try await GridWindow.openFake(
             .landscape,
-            handle: try GridLibraryFixture.handle(
-                albums: GridLibraryFixture.albums,
-                orderedReleaseIds: [page.release.id],
-                playAnswer: .fakePlaying(
-                    .init(
-                        track: .init(
-                            trackId: track.trackId,
-                            durationMs: track.durationMs
-                        ),
-                        display: .library(track: track)
-                    )
-                )
-            )
+            handle: try Self.playing(track, of: page)
         ) { run in
             let title = page.album.title
             let store = run.target.playbackStore
@@ -88,6 +77,103 @@ struct CardMenuQueueInteractionTests {
             )
             #expect(run.calls("playReleases") == ["\([page.release.id])"])
         }
+    }
+
+    @Test("The options button opens the card's menu, whose Play plays it")
+    func theOptionsButtonOpensTheCardsMenu() async throws {
+        let page = GridLibraryFixture.albums[2]
+        try await GridWindow.openFake(
+            .landscape,
+            handle: try Self.playing(Self.firstTrack(of: page), of: page)
+        ) { run in
+            let card = try #require(run.recording.card(page.album.title))
+            let content = try #require(run.window.contentView)
+            let document = try #require(
+                content.firstDescendant(ofType: AlbumGridDocumentView.self)
+            )
+            let tile = try #require(
+                SnapshotTestSupport.descendants(of: content)
+                    .compactMap { $0 as? MacAlbumTile }
+                    .first { $0.props.title == page.album.title }
+            )
+            let pointed = try #require(run.window as? PointerOutsideWindow)
+            pointed.pointer = run.inWindow(
+                CGPoint(x: card.frame.midX, y: card.frame.midY)
+            )
+            document.mouseMoved(
+                with: try #require(
+                    NSEvent.mouseEvent(
+                        with: .mouseMoved,
+                        location: pointed.pointer,
+                        modifierFlags: [],
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: pointed.windowNumber,
+                        context: nil,
+                        eventNumber: 0,
+                        clickCount: 0,
+                        pressure: 0
+                    )
+                )
+            )
+            try await run.settled("the card to show its options button") {
+                tile.optionsButton?.superview === tile
+            }
+            let button = try #require(tile.optionsButton)
+            let shown = MotionRecorder.fromTop(
+                button.convert(button.bounds, to: nil),
+                in: run.window
+            )
+
+            // The menu takes the Mac's key focus for its life.
+            try await run.withKeyFocus {
+                let over = try await run.overBudget(
+                    .openCardOptionsMenu,
+                    settling: "the card's menu to open",
+                    until: { OpenMenu.lines() != nil }
+                ) {
+                    try run.click(
+                        at: CGPoint(x: shown.midX, y: shown.midY)
+                    )
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try OpenMenu.press("Play")
+                try await run.settled("core to play the album") {
+                    !run.calls("playReleases").isEmpty
+                }
+            }
+
+            #expect(run.calls("playReleases") == ["\([page.release.id])"])
+        }
+    }
+
+    private static func firstTrack(
+        of page: FakeAlbumPage
+    ) throws -> BridgeListedTrack {
+        let first = try #require(
+            page.page.trackList.trackGroups.first?.tracks.first
+        )
+        return page.listedTrack(first)
+    }
+
+    /// The fixture library over a core that answers a play of `page`'s
+    /// release by playing `track`.
+    private static func playing(
+        _ track: BridgeListedTrack,
+        of page: FakeAlbumPage
+    ) throws -> FakeAppHandle {
+        try GridLibraryFixture.handle(
+            albums: GridLibraryFixture.albums,
+            orderedReleaseIds: [page.release.id],
+            playAnswer: .fakePlaying(
+                .init(
+                    track: .init(
+                        trackId: track.trackId,
+                        durationMs: track.durationMs
+                    ),
+                    display: .library(track: track)
+                )
+            )
+        )
     }
 
     /// Chooses `line` on the third card's menu and checks the command and

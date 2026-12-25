@@ -291,6 +291,13 @@ enum Interaction: Hashable, Sendable {
     case unpickAlbumCard
     /// A shift-click on a card picks the albums from the last pick to it.
     case pickAlbumCardRange
+    /// A press of a card's options button opens the card's menu.
+    case openCardOptionsMenu
+    /// A reveal scrolls to an album that a write moved, once its rows come.
+    case revealMovedAlbum
+    /// Albums that a write adds come to a grid at its top, before the open
+    /// album.
+    case albumsArriveAtTheTop
     /// Play on a card's menu plays the album.
     case playAlbumFromCardMenu
     /// Add to queue on a card's menu queues the album.
