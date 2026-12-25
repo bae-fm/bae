@@ -196,6 +196,8 @@ enum ImportPaneInteraction: Hashable {
     case linkSharedAlbum
     /// A pick of another row while core holds a failed row's retry.
     case pickOverPendingRetry
+    /// A press where the previous folder's *Search* was, over the next one's.
+    case pressPreviousFoldersSearch
     /// The identify bar's *Search* opens Find online on its search form.
     case openFindOnlineSearch
 }

@@ -39,7 +39,7 @@ extension FindOnlineCommandTests {
                 #expect(
                     run.calls(Self.cancelCall) == [ImportPaneFixture.encodedKey]
                 )
-                try await Self.dismissRefusal(in: run)
+                try await run.closeAlert(saying: Self.cause)
                 #expect(try run.element(named: "Back", as: .button) != nil)
                 #expect(try run.element(named: "Cancel", as: .button) != nil)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -70,7 +70,7 @@ extension FindOnlineCommandTests {
                 #expect(
                     run.calls(Self.keepCall) == [ImportPaneFixture.encodedKey]
                 )
-                try await Self.dismissRefusal(in: run)
+                try await run.closeAlert(saying: Self.cause)
                 #expect(try run.element(named: "Back", as: .button) != nil)
                 #expect(
                     try run.element(named: "None of these", as: .button) != nil

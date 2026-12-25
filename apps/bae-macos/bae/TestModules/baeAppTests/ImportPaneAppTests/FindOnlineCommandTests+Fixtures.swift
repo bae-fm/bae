@@ -40,23 +40,15 @@ extension FindOnlineCommandTests {
         return candidate
     }
 
-    /// The fixture's folder and a second one on Find online, either of which
-    /// the list selects alone.
-    static func addSecondFolder(to fake: FakeImport) {
-        let rows = [
-            ImportListFixture.item(ImportPaneFixture.title),
-            ImportListFixture.item(otherTitle),
-        ]
-        fake.list.fixture.change {
-            $0 = ImportPaneFixture.fixture(rows: rows)
-        }
-        fake.list.selectionSummary.change {
-            $0 = { keys in
-                .init(count: 1, single: .candidate(key: keys[0]), offers: [])
-            }
-        }
-        let other = onFindOnline(key: otherKey, title: otherTitle)
-        fake.candidates.candidates.change { $0[otherKey] = other }
+    /// Lists a second folder on Find online under the fixture's.
+    static func addSecondFolderOnFindOnline(to fake: FakeImport) {
+        ImportPaneLookupTests.addSecondFolder(
+            to: fake,
+            candidate: onFindOnline(
+                key: ImportPaneLookupTests.secondKey,
+                title: ImportPaneLookupTests.secondTitle
+            )
+        )
     }
 
     /// Selects the second folder's row and returns once its pane shows.
@@ -65,7 +57,7 @@ extension FindOnlineCommandTests {
         try HostedInput.click(row: 1, in: table)
         try await run.settled("the other folder's pane to show") {
             run.calls("importCandidateLeftOut.setId").last
-                == otherKey.base64EncodedString()
+                == ImportPaneLookupTests.secondKey.base64EncodedString()
         }
     }
 
@@ -209,13 +201,6 @@ extension FindOnlineCommandTests {
             try run.elements(of: .button)
                 .last { run.names($0).contains("Search") && $0.enabled }
         )
-    }
-
-    /// Checks that the alert says why core refused, and closes it.
-    static func dismissRefusal(in run: HarnessWindow) async throws {
-        let alert = try #require(run.window.attachedSheet)
-        #expect(try run.alertWords(in: alert).contains { $0.contains(cause) })
-        try await ImportPaneLookupTests.dismissAlert(in: run)
     }
 
     static func expectDraft(in run: HarnessWindow) throws {

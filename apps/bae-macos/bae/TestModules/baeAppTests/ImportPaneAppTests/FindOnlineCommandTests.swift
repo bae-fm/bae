@@ -20,11 +20,6 @@ import Testing
 @MainActor
 @Suite("Find online's commands in an import folder's pane")
 struct FindOnlineCommandTests {
-    nonisolated static let otherTitle = "Release 02"
-    nonisolated static let otherKey = ImportListFixture.key(
-        for: otherTitle
-    )
-
     static let selectCall = "import.selectCandidateRelease"
     static let cancelCall = "import.cancelCandidateIdentification"
     static let keepCall = "import.keepCandidateDraft"
@@ -42,24 +37,31 @@ struct FindOnlineCommandTests {
     )
 
     /// The press lands where the first folder's *Search* was, once the pane
-    /// shows the second folder.
+    /// shows the second folder, which has no search form open.
     @Test("A button of the folder shown before sends no search")
     func aPreviousCandidatesButtonsSendNoCall() async throws {
         try await ImportPaneFixture.openInMainWindow(
             candidate: Self.onFindOnline()
         ) { fake in
             ImportPaneLookupTests.answerSearch(fake)
-            Self.addSecondFolder(to: fake)
+            Self.addSecondFolderOnFindOnline(to: fake)
         } _: { run in
             try await run.withKeyFocus {
                 try await ImportPaneLookupTests.fillSearchForm(in: run)
                 let search = try Self.formSearchButton(in: run)
                 try await Self.selectOtherFolder(in: run)
 
-                try HostedInput.click(search, in: run.window)
-                try await run.settled()
-
+                let over = try await run.overBudget(
+                    .importPane(.pressPreviousFoldersSearch)
+                ) {
+                    try HostedInput.click(search, in: run.window)
+                }
                 #expect(run.calls("import.startCandidateSearch").isEmpty)
+                #expect(try run.element(named: "Back", as: .button) != nil)
+                #expect(
+                    try run.element(named: "Artist", as: .textField) == nil
+                )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
@@ -189,7 +191,7 @@ struct FindOnlineCommandTests {
     @Test("The folder button reveals the folder its line is about")
     func showInFileManagerSelectsTheRowsFolder() async throws {
         try await ImportPaneFixture.openInMainWindow { fake in
-            Self.addSecondFolder(to: fake)
+            Self.addSecondFolderOnFindOnline(to: fake)
         } _: { run in
             try await run.withKeyFocus {
                 let over = try await run.overBudget(
@@ -206,7 +208,8 @@ struct FindOnlineCommandTests {
                 try await run.settled()
                 #expect(
                     run.panels.revealed == [
-                        ImportPaneFixture.key, Self.otherKey,
+                        ImportPaneFixture.key,
+                        ImportPaneLookupTests.secondKey,
                     ]
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

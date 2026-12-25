@@ -142,6 +142,7 @@ extension WorkBudgets {
         // Find online closes, and the draft's editor lays out from nothing.
         .importPane(.linkSharedAlbum): 549,
         .importPane(.pickOverPendingRetry): 0,
+        .importPane(.pressPreviousFoldersSearch): 0,
         // Find online's search form lays out from nothing.
         .importPane(.openFindOnlineSearch): 165,
         .importPane(.refuseImportOverTypedTitle): 0,

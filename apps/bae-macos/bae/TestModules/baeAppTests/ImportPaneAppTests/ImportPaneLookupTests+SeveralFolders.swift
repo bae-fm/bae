@@ -4,6 +4,7 @@ import FakeCore
 import Foundation
 import Testing
 
+@testable import Fixtures
 @testable import MacServices
 @testable import ShotsHarness
 @testable import baeAppHost
@@ -17,8 +18,8 @@ import Testing
 extension ImportPaneLookupTests {
     private static let selectionCall = "importList.runSelectionAction"
 
-    private nonisolated static let secondTitle = "Release 02"
-    private nonisolated static let secondKey = ImportListFixture.key(
+    nonisolated static let secondTitle = "Release 02"
+    nonisolated static let secondKey = ImportListFixture.key(
         for: secondTitle
     )
     private nonisolated static let bothKeys = [
@@ -282,7 +283,9 @@ extension ImportPaneLookupTests {
             Self.addSecondFolder(
                 to: fake,
                 offeringBoth: command,
-                mapped: true
+                candidate: Self.secondFolder(
+                    mapping: MappingFixtures.unboundSheetTable
+                )
             )
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
         } _: { run in
@@ -335,7 +338,12 @@ extension ImportPaneLookupTests {
                 refusing: false,
                 refusingLater: .unlink
             )
-            Self.addSecondFolder(to: fake, mapped: true)
+            Self.addSecondFolder(
+                to: fake,
+                candidate: Self.secondFolder(
+                    mapping: MappingFixtures.unboundSheetTable
+                )
+            )
             fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
         } _: { run in
             try await run.withKeyFocus {
@@ -840,15 +848,28 @@ extension ImportPaneLookupTests {
         )
     }
 
+    /// The second folder. With the mapping of `candidateWithAnUnboundSheet`,
+    /// its pane offers *Unlink*.
+    static func secondFolder(
+        mapping: PreviewMappingTable? = nil
+    ) -> FakeImportCandidates.Candidate {
+        .init(
+            MappingFixtures.reads(
+                mapping: mapping,
+                candidateKey: secondKey,
+                folderName: secondTitle
+            )
+        )
+    }
+
     /// Lists a second folder under the fixture's, each row of which selects
-    /// its own folder. The second row offers `offering`, and a selection of
-    /// both offers `offeringBoth`. When `mapped`, the second folder has the
-    /// mapping of `candidateWithAnUnboundSheet`, whose pane offers *Unlink*.
-    private static func addSecondFolder(
+    /// its own folder. The second row offers `offering`, a selection of both
+    /// offers `offeringBoth`, and the second folder's pane reads `candidate`.
+    static func addSecondFolder(
         to fake: FakeImport,
         offering action: BridgeCandidateAction? = nil,
         offeringBoth: BridgeCandidateAction = .import,
-        mapped: Bool = false
+        candidate: FakeImportCandidates.Candidate = secondFolder()
     ) {
         let offers: [BridgeSelectionOffer] =
             action.map { [.fixture($0, count: 1, enabled: true)] } ?? []
@@ -881,14 +902,6 @@ extension ImportPaneLookupTests {
                 )
             }
         }
-        fake.candidates.candidates.change {
-            $0[secondKey] = .init(
-                MappingFixtures.reads(
-                    mapping: mapped ? MappingFixtures.unboundSheetTable : nil,
-                    candidateKey: secondKey,
-                    folderName: secondTitle
-                )
-            )
-        }
+        fake.candidates.candidates.change { $0[secondKey] = candidate }
     }
 }
