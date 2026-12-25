@@ -390,8 +390,6 @@
             pairings.fail(error, of: pairing)
         }
 
-        /// A new read of the invite with the id `invite`, or `inviteReadError`
-        /// when a test sets it.
         private func oweWaitingInvite(
             to read: FakeOpenInvite,
             leavingOut closed: [String]
@@ -401,6 +399,8 @@
             }
         }
 
+        /// A new read of the invite with the id `invite`, or `inviteReadError`
+        /// when a test sets it.
         private func inviteRead(_ invite: String) throws -> FakeOpenInvite {
             if let error = inviteReadError.value { throw error }
             let read = FakeOpenInvite(line: line, arguments: .of("\(invite)"))
