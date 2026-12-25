@@ -186,8 +186,11 @@ private struct SearchTrackRow: View {
         .contentShape(Rectangle())
         .onTapGesture {
             // A cmd-click or shift-click picks; only a plain click selects.
-            let picking = NSEvent.modifierFlags.intersection([.command, .shift])
-            if picking.isEmpty {
+            // `picksTrack` reads the same click, and reports a tap that has
+            // none.
+            if NSApp.currentEvent?.modifierFlags
+                .isDisjoint(with: [.command, .shift]) == true
+            {
                 onSelect()
             }
         }

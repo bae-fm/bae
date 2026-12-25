@@ -5,6 +5,9 @@ import BaeKitStore
 import MacComponents
 import MacServices
 import SwiftUI
+import os.log
+
+private let logger = Logger.bae("ListedTracks")
 
 /// What a track's menu does with a track that a list other than the album
 /// page shows: the playlist page, the queue, History, search, a work's
@@ -25,6 +28,9 @@ public struct ListedTrackActions {
     /// Pick the rows of a list from the last pick to the row of the track,
     /// as core reads them from the list.
     let extendPicks: (BridgeTrackList, _ targetId: String) -> Void
+    /// Report a bug in picking tracks, and tell the person something went
+    /// wrong.
+    let reportPickBug: (_ detail: String) -> Void
     /// Play the track's release from the track.
     let playRelease: (BridgeListedTrack) -> Void
     /// Open the track's album at the track.
@@ -53,6 +59,7 @@ public struct ListedTrackActions {
             playPicked: { _, _ in },
             picks: PickedTracks(),
             extendPicks: { _, _ in },
+            reportPickBug: { _ in },
             playRelease: { _ in },
             goToAlbum: { _ in },
             rate: { _, _ in },
@@ -91,6 +98,8 @@ private struct InstallsListedTrackActions: ViewModifier {
     private var library
     @Environment(UiStore.self)
     private var uiStore
+    @Environment(BugReports.self)
+    private var bugReports
     @Environment(AlbumDetailsReads.self)
     private var detailsReads
     @Environment(TrackSave.self)
@@ -121,6 +130,7 @@ private struct InstallsListedTrackActions: ViewModifier {
         let queue = queue
         let library = library
         let uiStore = uiStore
+        let bugReports = bugReports
         let libraryProjections = libraryProjections
         let commandCount = commandCount
         let saveAs = TrackSaveAs(
@@ -149,6 +159,15 @@ private struct InstallsListedTrackActions: ViewModifier {
                     },
                     counting: commandCount,
                     onFailure: uiStore.showError
+                )
+            },
+            reportPickBug: { detail in
+                uiStore.showError(
+                    logger.reportBug(
+                        operation: "pick a track",
+                        detail: detail,
+                        to: bugReports
+                    )
                 )
             },
             playRelease: {

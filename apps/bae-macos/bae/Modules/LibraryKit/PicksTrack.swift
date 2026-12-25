@@ -42,7 +42,15 @@ private struct PicksTrack: ViewModifier {
             .simultaneousGesture(
                 TapGesture()
                     .onEnded {
-                        let modifiers = NSEvent.modifierFlags
+                        // The click's own modifiers, not the keyboard's as
+                        // the gesture ends.
+                        guard let click = NSApp.currentEvent else {
+                            actions.reportPickBug(
+                                "a tap on the row of track \(trackId) has no current event"
+                            )
+                            return
+                        }
+                        let modifiers = click.modifierFlags
                         if modifiers.contains(.command) {
                             actions.picks.toggle(trackId)
                         }
