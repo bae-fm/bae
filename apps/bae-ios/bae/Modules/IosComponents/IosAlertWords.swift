@@ -75,10 +75,6 @@ struct IosAlertWords {
 
     /// The width of the text on one line at the text size `size`.
     private func width(at size: DynamicTypeSize) -> CGFloat {
-        let traits = UITraitCollection(
-            preferredContentSizeCategory: UIContentSizeCategory(size)
-        )
-        let font = role.swiftUIFont(compatibleWith: traits)
-        return (text as NSString).size(withAttributes: [.font: font]).width
+        (text as NSString).size(withAttributes: [.font: role.uiFont(at: size)]).width
     }
 }

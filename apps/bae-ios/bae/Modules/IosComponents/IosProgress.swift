@@ -37,6 +37,8 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     private var colorScheme
     @Environment(\.clockNow)
     private var clockNow
+    @Environment(\.dynamicTypeSize)
+    private var textSize
 
     init(
         steps: LatestSource<Step>,
@@ -61,12 +63,13 @@ struct IosProgress<Step: ProgressStep>: UIViewRepresentable {
     }
 
     func makeUIView(context _: Context) -> IosProgressUIView<Step> {
-        IosProgressUIView(look: look)
+        IosProgressUIView(look: look, textSize: textSize)
     }
 
     func updateUIView(_ view: IosProgressUIView<Step>, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.holdsStill = clockNow != nil
+        view.textSize = textSize
         view.describe(title: title, fraction: fraction)
         view.onStepping = onStepping
         switch source {
@@ -218,18 +221,29 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
         set { track.holdsStill = newValue }
     }
 
+    /// The text size the view draws the step's words at.
+    var textSize: DynamicTypeSize {
+        didSet {
+            guard textSize != oldValue else { return }
+            setFont()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
+
     /// The view's height: one line of the step's words, then for a bar the
     /// gap and the track.
     var height: CGFloat {
-        let line = look.text.uiLineHeight
+        let line = look.text.uiLineHeight(at: textSize)
         switch look {
         case .bar: return line + ThemeSpace.related + track.thickness
         case .note: return line
         }
     }
 
-    init(look: IosProgressLook) {
+    init(look: IosProgressLook, textSize: DynamicTypeSize) {
         self.look = look
+        self.textSize = textSize
         super.init(frame: .zero)
         switch look {
         case .bar:
@@ -240,8 +254,7 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
             label.isAccessibilityElement = true
             label.accessibilityTraits = .updatesFrequently
         }
-        label.font = look.text.uiFont
-        label.adjustsFontForContentSizeCategory = true
+        setFont()
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
         addSubview(label)
@@ -297,6 +310,10 @@ final class IosProgressUIView<Step: ProgressStep>: UIView {
             width: width,
             height: track.thickness
         )
+    }
+
+    private func setFont() {
+        label.font = look.text.uiFont(at: textSize)
     }
 
     private func show(_ step: Step?, arrival: FastValueArrival) {

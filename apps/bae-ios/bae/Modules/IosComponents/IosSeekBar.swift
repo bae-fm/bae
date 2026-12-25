@@ -18,6 +18,8 @@ struct IosSeekBar: UIViewRepresentable {
     private var colorScheme
     @Environment(\.lineClock)
     private var clock
+    @Environment(\.dynamicTypeSize)
+    private var textSize
 
     init(
         line: PlaybackLine?,
@@ -28,12 +30,13 @@ struct IosSeekBar: UIViewRepresentable {
     }
 
     func makeUIView(context _: Context) -> IosSeekBarView {
-        IosSeekBarView(clock: clock)
+        IosSeekBarView(clock: clock, textSize: textSize)
     }
 
     func updateUIView(_ view: IosSeekBarView, context _: Context) {
         view.accent = UIColor(accent.color(in: colorScheme))
         view.onSeek = onSeek
+        view.textSize = textSize
         view.follow(line)
     }
 
@@ -56,6 +59,16 @@ struct IosSeekBar: UIViewRepresentable {
 /// The line and its two times, moving along a playback line.
 final class IosSeekBarView: UIView {
     var onSeek: ((Double) -> Void)?
+    /// The text size the times under the line are drawn at.
+    var textSize: DynamicTypeSize {
+        didSet {
+            guard textSize != oldValue else { return }
+            setFont()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
+
     var accent: UIColor {
         get { bar.accent }
         set { bar.accent = newValue }
@@ -102,14 +115,15 @@ final class IosSeekBarView: UIView {
     private let ticker: LineTicker
     private var following: Following?
 
-    init(clock: any LineClock) {
+    init(clock: any LineClock, textSize: DynamicTypeSize) {
+        self.textSize = textSize
         self.clock = clock
         ticker = LineTicker(clock: clock)
         super.init(frame: .zero)
         bar.share = 0
         addSubview(bar)
+        setFont()
         for label in [elapsed, left] {
-            label.font = ThemeText.detail.uiFont.monospacedDigits
             label.textColor = UIColor(Theme.textSecondary)
             addSubview(label)
         }
@@ -149,7 +163,8 @@ final class IosSeekBarView: UIView {
     override var intrinsicContentSize: CGSize {
         CGSize(
             width: UIView.noIntrinsicMetric,
-            height: Self.thickness + ThemeSpace.compact + ThemeText.detail.uiLineHeight
+            height: Self.thickness + ThemeSpace.compact
+                + ThemeText.detail.uiLineHeight(at: textSize)
         )
     }
 
@@ -162,7 +177,7 @@ final class IosSeekBarView: UIView {
         bar.frame = CGRect(x: 0, y: 0, width: bounds.width, height: Self.thickness)
         slider.frame = bar.frame
         let timesY = bar.frame.maxY + ThemeSpace.compact
-        let height = ThemeText.detail.uiLineHeight
+        let height = ThemeText.detail.uiLineHeight(at: textSize)
         elapsed.frame = CGRect(x: 0, y: timesY, width: bounds.width / 2, height: height)
         left.frame = CGRect(
             x: bounds.width / 2,
@@ -170,6 +185,12 @@ final class IosSeekBarView: UIView {
             width: bounds.width / 2,
             height: height
         )
+    }
+
+    private func setFont() {
+        let font = ThemeText.detail.uiFont(at: textSize).monospacedDigits
+        elapsed.font = font
+        left.font = font
     }
 
     /// Draw `line` from now on, or nothing.

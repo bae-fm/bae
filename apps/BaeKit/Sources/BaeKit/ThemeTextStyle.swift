@@ -44,11 +44,7 @@ private struct ThemeTextLine: ViewModifier {
             lined(content.tracking(text.macOSTracking))
         #else
             let spare = text.iOSSpareHeight(
-                at: UITraitCollection(
-                    preferredContentSizeCategory: UIContentSizeCategory(
-                        dynamicTypeSize
-                    )
-                ),
+                at: dynamicTypeSize,
                 pixelLength: pixelLength
             )
             content
@@ -243,82 +239,61 @@ extension Font.Weight {
 
 #if os(iOS)
     extension ThemeText {
-        /// The role as a UIKit font, for UIKit labels: its Dynamic Type
-        /// style's size at the person's text size, in the role's weight and
-        /// design. A label that draws it sets
-        /// `adjustsFontForContentSizeCategory` to follow a change of the
-        /// text size.
-        public var uiFont: UIFont {
-            UIFontMetrics(forTextStyle: uiTextStyle).scaledFont(for: largeFont)
+        /// The role as a UIKit font at the text size `size`, for UIKit labels
+        /// and for measuring words: its Dynamic Type style's size there, in
+        /// the role's weight and design. SwiftUI draws the role's text at
+        /// this size.
+        public func uiFont(at size: DynamicTypeSize) -> UIFont {
+            let points =
+                UIFont.preferredFont(
+                    forTextStyle: uiTextStyle,
+                    compatibleWith: traits(at: size)
+                )
+                .pointSize
+            return monospaced
+                ? UIFont.monospacedSystemFont(
+                    ofSize: points,
+                    weight: platformWeight
+                )
+                : UIFont.systemFont(ofSize: points, weight: platformWeight)
         }
 
-        /// The font SwiftUI draws the role's text in at `traits`' text size:
-        /// its Dynamic Type style's size there. At some sizes it is larger
-        /// than `uiFont`, which `UIFontMetrics` scales from the default size.
-        public func swiftUIFont(compatibleWith traits: UITraitCollection)
-            -> UIFont
-        {
-            font(ofSize: styleSize(at: traits))
+        /// The height of one line of the role at the text size `size`, as the
+        /// boards draw it: its Dynamic Type style's line height. A UIKit label
+        /// that draws the role is this tall for each line.
+        public func uiLineHeight(at size: DynamicTypeSize) -> CGFloat {
+            UIFontMetrics(forTextStyle: uiTextStyle)
+                .scaledValue(
+                    for: iOSLine,
+                    compatibleWith: traits(at: size)
+                )
         }
 
-        /// The height of one line of the role at the person's text size, as
-        /// the boards draw it: its Dynamic Type style's line height. A UIKit
-        /// label that draws the role is this tall for each line.
-        public var uiLineHeight: CGFloat {
-            UIFontMetrics(forTextStyle: uiTextStyle).scaledValue(for: iOSLine)
-        }
-
-        /// What the role's line height adds to the words at `traits`' text
-        /// size. SwiftUI puts its spacing between lines only, at the font's
+        /// What the role's line height adds to the words at the text size
+        /// `size`. SwiftUI puts its spacing between lines only, at the font's
         /// own line height, and rounds the height of all the words up to a
         /// whole display pixel of `pixelLength` points. So the space between
         /// two lines is measured from the font's own line, and the space
         /// around the words from that line rounded up.
         func iOSSpareHeight(
-            at traits: UITraitCollection,
+            at size: DynamicTypeSize,
             pixelLength: CGFloat
         ) -> (betweenLines: CGFloat, aroundWords: CGFloat) {
-            let metrics = UIFontMetrics(forTextStyle: uiTextStyle)
-            let font = metrics.scaledFont(
-                for: largeFont,
-                compatibleWith: traits
-            )
-            let line = metrics.scaledValue(for: iOSLine, compatibleWith: traits)
-            let rounded =
-                (font.lineHeight / pixelLength).rounded(.up) * pixelLength
+            let fontLine = uiFont(at: size).lineHeight
+            let line = uiLineHeight(at: size)
+            let rounded = (fontLine / pixelLength).rounded(.up) * pixelLength
             return (
-                betweenLines: max(0, line - font.lineHeight),
+                betweenLines: max(0, line - fontLine),
                 aroundWords: max(0, line - rounded)
             )
         }
 
-        /// The role's font at the default (Large) text size.
-        private var largeFont: UIFont {
-            font(
-                ofSize: styleSize(
-                    at: UITraitCollection(preferredContentSizeCategory: .large)
-                )
+        /// The traits of the text size `size`, which UIKit's font functions
+        /// read.
+        private func traits(at size: DynamicTypeSize) -> UITraitCollection {
+            UITraitCollection(
+                preferredContentSizeCategory: UIContentSizeCategory(size)
             )
-        }
-
-        /// The point size of the role's Dynamic Type style at `traits`' text
-        /// size.
-        private func styleSize(at traits: UITraitCollection) -> CGFloat {
-            UIFont.preferredFont(
-                forTextStyle: uiTextStyle,
-                compatibleWith: traits
-            )
-            .pointSize
-        }
-
-        /// The role's weight and design at `size` points.
-        private func font(ofSize size: CGFloat) -> UIFont {
-            monospaced
-                ? UIFont.monospacedSystemFont(
-                    ofSize: size,
-                    weight: platformWeight
-                )
-                : UIFont.systemFont(ofSize: size, weight: platformWeight)
         }
 
         private var uiTextStyle: UIFont.TextStyle {

@@ -17,6 +17,9 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
     private let shown: (Value?) -> Shown
     private let text: (Shown, Locale) -> String
 
+    @Environment(\.dynamicTypeSize)
+    private var textSize
+
     init(
         source: LatestSource<Value>,
         shown: @escaping (Value?) -> Shown,
@@ -28,13 +31,14 @@ struct IosFollowingText<Value: Sendable & Equatable, Shown: Equatable>:
     }
 
     func makeUIView(context _: Context) -> IosFollowingTextView<Value, Shown> {
-        IosFollowingTextView(shown: shown, text: text)
+        IosFollowingTextView(textSize: textSize, shown: shown, text: text)
     }
 
     func updateUIView(
         _ view: IosFollowingTextView<Value, Shown>,
         context _: Context
     ) {
+        view.textSize = textSize
         view.describe(shown: shown, text: text)
         view.follow(source)
     }
@@ -73,6 +77,15 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
         label.show(words)
     }
 
+    /// The text size the label draws its words at.
+    var textSize: DynamicTypeSize {
+        didSet {
+            guard textSize != oldValue else { return }
+            setFont()
+            invalidateIntrinsicContentSize()
+        }
+    }
+
     /// How the label words a value: `text` of what `shown` makes of it.
     func describe(
         shown: @escaping (Value?) -> Shown,
@@ -88,15 +101,16 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     }
 
     init(
+        textSize: DynamicTypeSize,
         shown: @escaping (Value?) -> Shown,
         text: @escaping (Shown, Locale) -> String
     ) {
+        self.textSize = textSize
         self.shown = shown
         self.text = ShownText(render: text)
         super.init(frame: .zero)
-        label.font = ThemeText.detail.uiFont.monospacedDigits
+        setFont()
         label.textColor = UIColor(Theme.textSecondary)
-        label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .natural
         label.lineBreakMode = .byTruncatingTail
         // The label is the text VoiceOver reads, as for any text.
@@ -123,5 +137,9 @@ final class IosFollowingTextView<Value: Sendable & Equatable, Shown: Equatable>:
     override func layoutSubviews() {
         super.layoutSubviews()
         label.frame = bounds
+    }
+
+    private func setFont() {
+        label.font = ThemeText.detail.uiFont(at: textSize).monospacedDigits
     }
 }

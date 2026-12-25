@@ -122,14 +122,17 @@ private struct PinningProgress: UIViewRepresentable {
     private var colorScheme
     @Environment(\.clockNow)
     private var clockNow
+    @Environment(\.dynamicTypeSize)
+    private var textSize
 
     func makeUIView(context _: Context) -> PinningProgressView {
-        PinningProgressView()
+        PinningProgressView(textSize: textSize)
     }
 
     func updateUIView(_ view: PinningProgressView, context _: Context) {
         view.track.accent = UIColor(accent.color(in: colorScheme))
         view.track.holdsStill = clockNow != nil
+        view.textSize = textSize
         view.follow(source)
     }
 
@@ -161,16 +164,26 @@ final class PinningProgressView: UIView {
         self?.show(progress, arrival: arrival)
     }
 
+    /// The text size the view draws the bytes at.
+    var textSize: DynamicTypeSize {
+        didSet {
+            guard textSize != oldValue else { return }
+            setFont()
+            invalidateIntrinsicContentSize()
+            setNeedsLayout()
+        }
+    }
+
     /// The track, the gap and one line of the bytes.
     var height: CGFloat {
         track.thickness + ThemeSpace.inline + bytes.font.lineHeight.rounded(.up)
     }
 
-    init() {
+    init(textSize: DynamicTypeSize) {
+        self.textSize = textSize
         super.init(frame: .zero)
-        bytes.font = ThemeText.detail.uiFont.monospacedDigits
+        setFont()
         bytes.textColor = UIColor(Theme.textSecondary)
-        bytes.adjustsFontForContentSizeCategory = true
         track.share = nil
         addSubview(track)
         addSubview(bytes)
@@ -201,6 +214,10 @@ final class PinningProgressView: UIView {
         track.frame = CGRect(x: 0, y: 0, width: bounds.width, height: track.thickness)
         let top = track.thickness + ThemeSpace.inline
         bytes.frame = CGRect(x: 0, y: top, width: bounds.width, height: bounds.height - top)
+    }
+
+    private func setFont() {
+        bytes.font = ThemeText.detail.uiFont(at: textSize).monospacedDigits
     }
 
     private func show(
