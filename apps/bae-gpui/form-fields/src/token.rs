@@ -1,10 +1,7 @@
 //! A value of a name pattern as a chip: its name in the accent on a tint of the accent. A field
 //! with chips draws each of its values as one, among its typed text.
 
-use bae_gpui_bae_kit::{
-    text_direction::TextDirection,
-    theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace},
-};
+use bae_gpui_bae_kit::theme::{GpuiThemeTextStyle, ThemeOpacity, ThemeRadius, ThemeSpace};
 use bae_gpui_bae_kit_views::shot_elements::{paint_element, Role, Semantics};
 use gpui::{
     canvas, fill, point, px, size, App, Bounds, Font, IntoElement, Pixels, Rgba, SharedString,
@@ -79,7 +76,7 @@ impl GpuiToken {
         let name = self.name.clone();
         canvas(
             move |bounds, window, _| {
-                window.a11y_text(bounds, || TextDirection::without_isolates(&name));
+                window.a11y_text(bounds, || name.to_string());
             },
             move |bounds, (), window, cx| self.paint(bounds, window, cx),
         )

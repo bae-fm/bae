@@ -4,13 +4,14 @@ use bae_gpui_bae_kit_views::{
     shot_elements::{shown_mark, shown_text, unspoken},
     view_work_counter::ViewWorkCounter,
 };
+use bae_gpui_form_fields::InputKind;
 use gpui::{
     div, AnyElement, App, AppContext, Context, Entity, InteractiveElement, IntoElement,
     ParentElement, Render, Role, StatefulInteractiveElement, StyleRefinement, Styled,
     TestAppContext, Window,
 };
 
-use crate::component_window::ComponentWindow;
+use crate::{component_window::ComponentWindow, field_reading::Field};
 
 /// A view that draws what `draw` returns.
 struct Drawn {
@@ -62,6 +63,38 @@ async fn equal_texts_from_one_helper_are_each_read_in_the_order_drawn(_cx: &mut 
 async fn a_text_is_read_without_the_marks_that_set_its_direction(_cx: &mut TestAppContext) {
     let draw = |cx: &App| shown_text("Play \u{2068}Name\u{2069}", cx);
     assert_reads(draw, &[("Label", "Play Name")]).await;
+}
+
+#[gpui::test]
+async fn a_name_and_a_value_are_read_without_the_marks(_cx: &mut TestAppContext) {
+    let draw = |_: &App| {
+        let button = div()
+            .id("button")
+            .role(Role::Button)
+            .aria_label("Play \u{2068}Name\u{2069}")
+            .aria_description("\u{2067}More\u{2069}");
+        let pop_up = div().id("pop-up").role(Role::ComboBox).aria_value("\u{2066}Chosen\u{2069}");
+        div().child(button).child(pop_up).into_any_element()
+    };
+    let mut window = ComponentWindow::open(move |_, _| Drawn { draw }).await;
+    window.input.activate_accessibility();
+    window.app.settle().unwrap();
+    let nodes = window.input.read_aria();
+    assert_eq!(nodes[0]["label"], "Play Name");
+    assert_eq!(nodes[0]["description"], "More");
+    assert_eq!(nodes[1]["value"], "Chosen");
+    window.finish();
+}
+
+#[gpui::test]
+async fn a_field_reads_the_marks_that_the_person_typed(_cx: &mut TestAppContext) {
+    const TYPED: &str = "\u{2067}abc\u{2069}";
+    let mut field = Field::open(InputKind::Text, TYPED).await;
+    assert_eq!(field.read(), TYPED);
+    let nodes = field.base.input.read_aria();
+    let input =
+        nodes.iter().find(|node| node["role"] == "TextInput").expect("the field has a node");
+    assert_eq!(input["value"], TYPED);
 }
 
 #[gpui::test]

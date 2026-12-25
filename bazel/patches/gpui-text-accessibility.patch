@@ -1,4 +1,5 @@
-Make each text a node of the accessibility tree, so a screen reader reads the words a window shows.
+Make each text a node of the accessibility tree, so a screen reader reads the words a window shows,
+without the marks that set the direction of a text.
 
 diff --git a/src/element.rs b/src/element.rs
 --- a/src/element.rs
@@ -32,12 +33,18 @@ diff --git a/src/element.rs b/src/element.rs
 diff --git a/src/window.rs b/src/window.rs
 --- a/src/window.rs
 +++ b/src/window.rs
-@@ -8022,6 +8022,40 @@
-     /// with the window, for others it's just a simple global function call.
-     pub fn play_system_bell(&self) {
+@@ -2051,6 +2051,7 @@
+             let mut initial_root_node = accesskit::Node::new(accesskit::Role::Window);
+             if let Some(title) = &initial_window_title {
+                 initial_root_node.set_label(title.to_string());
++                a11y::leave_out_isolates(&mut initial_root_node);
+             }
+             let initial_tree = accesskit::TreeUpdate {
+                 nodes: vec![(ROOT_NODE_ID, initial_root_node)],
+@@ -8024,6 +8025,40 @@
          self.platform_window.play_system_bell()
-+    }
-+
+     }
+ 
 +    /// Adds the accessibility node of a text that the current element paints
 +    /// in `bounds`: a Label with what `words` returns as its value. No node is
 +    /// added for empty words, inside a node that speaks for its texts or inside
@@ -70,9 +77,11 @@ diff --git a/src/window.rs b/src/window.rs
 +        let result = f(self);
 +        self.a11y.without_text -= 1;
 +        result
-     }
- 
++    }
++
      /// Returns whether accessibility support is enabled for this window.
+     ///
+     /// This is false when the app was created with [`crate::Application::new_inaccessible`].
 diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 --- a/src/window/a11y.rs
 +++ b/src/window/a11y.rs
@@ -103,10 +112,55 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
      /// The nodes of the last frame that built a tree, in the order the frame
      /// finished them, which puts a node after its descendants.
      last_nodes: Vec<(NodeId, accesskit::Node)>,
-@@ -177,6 +190,16 @@
+@@ -177,6 +190,61 @@
      /// Maps a view's [`EntityId`] to its `Render` type name
      #[cfg(debug_assertions)]
      pub(crate) view_type_names: FxHashMap<EntityId, &'static str>,
++}
++
++/// Leaves U+2066 to U+2069, the marks that set the direction of a text, out of
++/// what `node` says. A node that takes typed text keeps them in its value,
++/// which is the person's own text, whose characters its text runs count.
++pub(crate) fn leave_out_isolates(node: &mut accesskit::Node) {
++    use accesskit::Role::*;
++    if let Some(words) = node.label().and_then(without_isolates) {
++        node.set_label(words);
++    }
++    if let Some(words) = node.description().and_then(without_isolates) {
++        node.set_description(words);
++    }
++    if let Some(words) = node.placeholder().and_then(without_isolates) {
++        node.set_placeholder(words);
++    }
++    let takes_typed_text = matches!(
++        node.role(),
++        TextRun
++            | TextInput
++            | MultilineTextInput
++            | SearchInput
++            | DateInput
++            | DateTimeInput
++            | WeekInput
++            | MonthInput
++            | TimeInput
++            | EmailInput
++            | NumberInput
++            | PasswordInput
++            | PhoneNumberInput
++            | UrlInput
++            | EditableComboBox
++    );
++    if !takes_typed_text && let Some(words) = node.value().and_then(without_isolates) {
++        node.set_value(words);
++    }
++}
++
++/// `words` without U+2066 to U+2069, where it has one of them.
++fn without_isolates(words: &str) -> Option<String> {
++    let is_isolate = |mark| matches!(mark, '\u{2066}'..='\u{2069}');
++    words
++        .contains(is_isolate)
++        .then(|| words.chars().filter(|&mark| !is_isolate(mark)).collect())
 +}
 +
 +/// `bounds` as a node states them, in device pixels.
@@ -120,7 +174,7 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
  }
  
  /// The tree of the last frame that built one, which [`A11y::reuse_nodes`] reads
-@@ -207,6 +230,8 @@
+@@ -207,6 +275,8 @@
              focus_ids: FxHashMap::default(),
              node_bounds: FxHashMap::default(),
              action_listeners: FxHashMap::default(),
@@ -129,7 +183,7 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
              last_nodes: Vec::new(),
              rendered: None,
              window_title,
-@@ -378,9 +403,19 @@
+@@ -387,9 +457,19 @@
              #[cfg(debug_assertions)]
              node_info: std::mem::take(&mut self.nodes.node_info),
          });
@@ -149,12 +203,10 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
      /// Finalize the tree and produce a [`TreeUpdate`] for the platform adapter.
      pub(crate) fn end_frame(&mut self, frame: debug::FrameDebugInfo) -> TreeUpdate {
          let update = self.nodes.finalize();
-@@ -575,6 +610,51 @@
-     /// are those between its count before prepaint and its count after.
-     pub(crate) fn finished_count(&self) -> usize {
+@@ -586,6 +666,51 @@
          self.all_nodes.len()
-+    }
-+
+     }
+ 
 +    /// Whether a node on the stack speaks for the texts painted inside it.
 +    pub(crate) fn speaks_for_texts(&self) -> bool {
 +        use accesskit::Role::*;
@@ -198,6 +250,18 @@ diff --git a/src/window/a11y.rs b/src/window/a11y.rs
 +                || node.value().is_some()
 +                || node.numeric_value().is_some())
 +        })
-     }
- 
++    }
++
      pub(crate) fn current_node_mut(&mut self) -> Option<&mut accesskit::Node> {
+         self.nodes_stack.last_mut()
+     }
+@@ -705,6 +830,9 @@
+             _ => self.focus.unwrap_or(ROOT_NODE_ID),
+         };
+ 
++        for (_, node) in &mut self.all_nodes {
++            leave_out_isolates(node);
++        }
+         let nodes = std::mem::take(&mut self.all_nodes);
+         let update = TreeUpdate {
+             nodes,

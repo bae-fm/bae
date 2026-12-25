@@ -6,7 +6,6 @@
 
 use std::{cell::RefCell, rc::Rc};
 
-use bae_gpui_bae_kit::text_direction::TextDirection;
 use gpui::{
     div, prelude::FluentBuilder, AnyElement, App, Bounds, Element, ElementId, FocusHandle, Global,
     GlobalElementId, InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement,
@@ -385,7 +384,7 @@ impl Element for Voiced {
     ) {
         match &self.voice {
             Voice::Words(words) => {
-                window.a11y_text(bounds, || TextDirection::without_isolates(words));
+                window.a11y_text(bounds, || words.to_string());
                 self.element.prepaint(window, cx);
             }
             Voice::Silent => {
