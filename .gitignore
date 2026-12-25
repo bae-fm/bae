@@ -71,6 +71,10 @@ apps/bae-android/app/src/main/jniLibs/
 apps/bae-android/debug-symbols
 apps/bae-android/local.properties
 
+# The Mac app's signing team, which builds signs with. A side worktree links
+# to the main checkout's file.
+apps/bae-macos/bae/Signing.local.xcconfig
+
 # Each app's own OAuth client credentials; OAuthLinking (macOS),
 # OAuthSignIn (iOS) and OAuthSignIn (Android) describe the file each reads.
 apps/bae-macos/bae/bae/oauth-creds.json
