@@ -2,7 +2,7 @@
 
 use std::{
     fs, io,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc,
@@ -11,6 +11,7 @@ use std::{
 
 use gpui::TestAppContext;
 use semver::Version;
+use velopack::lockfile::LockFile;
 
 use super::{
     asking, distribution, fixture, heard, installed, installed_copy, manifest, no_reports,
@@ -126,6 +127,74 @@ fn blocked_install(installation: &Installation, source: &FixtureSource) {
         panic!("expected a staged package");
     };
     update.apply_with(installation, |_| Ok(())).unwrap();
+}
+
+/// The folder of the one staged package.
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn package_folder(installation: &Installation) -> PathBuf {
+    fs::read_dir(&installation.storage)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| path.is_dir())
+        .expect("a package is staged")
+}
+
+/// The lock of `package`, taken as Velopack's installer takes it.
+fn installer_lock(package: &Path) -> LockFile {
+    LockFile::try_acquire_lock(package.join(".velopack_lock")).unwrap()
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn a_launch_leaves_a_running_install_alone(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let package = package_folder(&installation);
+    let installer = installer_lock(&package);
+    let (service, _) = installed(installation.clone(), source);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+    assert!(app.notices(cx).is_empty());
+    assert!(app.status(cx).is_none());
+    assert_eq!(service.staged_version(), None);
+    assert!(package.is_dir());
+    assert!(installation.storage.join("attempt.json").is_file());
+    drop(installer);
+    assert_eq!(retried(&installation), Version::new(0, 10, 0));
+}
+
+#[gpui::test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn a_launch_from_the_replaced_appimage_counts_no_failure(cx: &mut TestAppContext) {
+    let (root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let updated = root.path().join("updated.AppImage");
+    fs::write(&updated, b"the updated AppImage").unwrap();
+    fs::rename(updated, &installation.locator.RootAppDir).unwrap();
+    let (service, _) = installed(installation.clone(), source);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+    assert!(app.notices(cx).is_empty());
+    assert!(app.status(cx).is_none());
+    assert_eq!(service.staged_version(), None);
+    assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
+}
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn cleaning_leaves_a_package_the_installer_uses() {
+    let (_root, mut installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let package = package_folder(&installation);
+    let installer = installer_lock(&package);
+    installation.version = Version::new(0, 10, 0);
+    stage::clean_obsolete(&installation).unwrap();
+    assert!(package.is_dir());
+    drop(installer);
+    stage::clean_obsolete(&installation).unwrap();
+    assert!(!package.exists());
 }
 
 #[gpui::test]

@@ -12491,9 +12491,13 @@ checks the stable release for its platform and verifies the feed and full
 package for its edition and CPU. bae downloads while playback continues and
 starts the installer after saving playback, closing the library and flushing
 diagnostics at quit. If saving playback or closing the library fails, bae stays
-open and keeps the staged update. When the next launch finds that an attempted
-update did not install, bae downloads that version again and installs it at the
-next quit. When that install fails too, the launch after it explains where to
+open and keeps the staged update. A launch while the installer still works
+leaves that install alone: the launch's check skips that version, shows no
+notice and does not count the install as failed. On Linux the same holds for a
+launch whose AppImage the installer replaced while that launch ran, and the next
+launch runs the new version. When a later launch finds that an attempted update
+did not install, bae downloads that version again and installs it at the next
+quit. When that install fails too, the launch after it explains where to
 download the update. Dismissing the notice silences it and skips automatic
 installation of that version. A manual check can retry the version.
 

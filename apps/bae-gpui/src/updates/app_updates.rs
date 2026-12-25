@@ -300,7 +300,7 @@ impl AppUpdates {
                 .then(|| UpdateStatus::Current(service.installed_version())),
             Ok(Check::Suppressed(version)) => {
                 if service.finish(token, None) {
-                    tracing::debug!(%version, "Skipped an update that previously failed to install");
+                    tracing::debug!(%version, "Skipped an update that bae already started to install");
                 }
                 None
             }
@@ -357,7 +357,8 @@ impl AppUpdates {
 }
 
 /// Stage the newest release. The launch's check reads how the last install ended first, and
-/// skips a version whose install failed twice unless a request joined it.
+/// skips a version whose install failed twice, or whose install it leaves alone, unless a
+/// request joined it.
 async fn stage_newest(
     service: &UpdateService,
     reporter: &diagnostics::Reporter,
@@ -380,6 +381,10 @@ async fn stage_newest(
             return Err(UpdateError::Cancelled);
         }
         match previous {
+            Some(PreviousAttempt::Installing(version)) => {
+                tracing::info!(%version, "An installer works on an update or just finished, so bae leaves it alone");
+                blocked = Some(version);
+            }
             Some(PreviousAttempt::Retry(version)) => {
                 tracing::warn!(%version, "An update did not install, so bae tries it again");
             }

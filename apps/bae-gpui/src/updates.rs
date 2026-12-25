@@ -2,6 +2,7 @@
 
 mod app_updates;
 mod installation;
+mod installer_lock;
 mod notice;
 mod release;
 mod stage;

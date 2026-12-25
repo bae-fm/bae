@@ -15,6 +15,7 @@ use velopack::{bundle, sources::FileSource, UpdateCheck, UpdateManager, UpdateOp
 
 use super::{
     installation::{check_manifest, Installation},
+    installer_lock::lock_package,
     release::{
         asset_named, assets_by_name, newest_release, VerifiedFeed, MAX_FEED_BYTES,
         MAX_PACKAGE_BYTES, SIGNATURE_BYTES,
@@ -34,10 +35,33 @@ struct Attempt {
     /// Whether bae started an install of this version before the one that wrote this record.
     tried_before: bool,
     dismissed: bool,
+    /// The AppImage that the install replaces, as it was when bae started the installer.
+    #[cfg(target_os = "linux")]
+    replaced: AppImageStamp,
 }
 
-/// What the launch finds of an install that did not happen.
+/// What differs between an AppImage's file and the file that an installer replaces it with.
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, Deserialize, PartialEq, Serialize)]
+struct AppImageStamp {
+    modified: std::time::SystemTime,
+    length: u64,
+}
+
+#[cfg(target_os = "linux")]
+impl AppImageStamp {
+    #[expect(clippy::disallowed_methods, reason = "the AppImage is outside the music library")]
+    fn read(image: &Path) -> io::Result<Self> {
+        let metadata = fs::metadata(image)?;
+        Ok(Self { modified: metadata.modified()?, length: metadata.len() })
+    }
+}
+
+/// What the launch finds of an install of a newer version than the one that runs.
 pub(super) enum PreviousAttempt {
+    /// An installer has this version's package, or has replaced the AppImage that this launch
+    /// runs from. The launch leaves that install alone.
+    Installing(Version),
     /// The first install of this version, which the next quit tries again.
     Retry(Version),
     /// A later install, which the person hears of.
@@ -67,6 +91,8 @@ impl FailedAttempt {
                 signature: self.record.signature.clone(),
                 tried_before: self.record.tried_before,
                 dismissed: true,
+                #[cfg(target_os = "linux")]
+                replaced: self.record.replaced,
             };
             replace_json_file(&self.path, &dismissed)?;
             std::mem::swap(&mut self.record, &mut dismissed);
@@ -89,8 +115,9 @@ fn read_attempt(path: &Path, reporter: &diagnostics::Reporter) -> io::Result<Opt
     }
 }
 
-/// Find the install that did not happen, if there is one, and delete its package, so that a
-/// check which downloads that version again leaves one copy of it.
+/// Find how the last install that bae started stands, if it left a newer version than the one
+/// that runs. For one that did not happen, delete its package, so that a check which downloads
+/// that version again leaves one copy of it.
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
 pub(super) fn previous_attempt(
     installation: &Installation,
@@ -115,7 +142,19 @@ pub(super) fn previous_attempt(
         record.feed.as_bytes(),
         &signature,
     )?;
-    remove_packages(&installation.storage, |staged| *staged == version)?;
+    // Take the locks before reading the AppImage. In the other order, an installer that finishes
+    // between the two steps counts as failed.
+    let packages = lock_packages(&installation.storage, |staged| *staged == version)?;
+    if packages.installing {
+        return Ok(Some(PreviousAttempt::Installing(version)));
+    }
+    #[cfg(target_os = "linux")]
+    if AppImageStamp::read(&installation.locator.RootAppDir)? != record.replaced {
+        fs::remove_file(path)?;
+        delete_packages(packages.free)?;
+        return Ok(Some(PreviousAttempt::Installing(version)));
+    }
+    delete_packages(packages.free)?;
     Ok(Some(if record.tried_before {
         PreviousAttempt::Failed(FailedAttempt { version, record, path })
     } else {
@@ -123,13 +162,32 @@ pub(super) fn previous_attempt(
     }))
 }
 
+/// Delete the packages of the installed version and older ones, apart from a package that an
+/// installer still has.
 pub(super) fn clean_obsolete(installation: &Installation) -> Result<(), UpdateError> {
-    remove_packages(&installation.storage, |staged| *staged <= installation.version)
+    let packages = lock_packages(&installation.storage, |staged| *staged <= installation.version)?;
+    delete_packages(packages.free)
 }
 
-/// Delete the package folder of each version that `obsolete` picks.
+/// A package folder with the installer's lock of it, which bae has while it deletes the folder.
+struct LockedPackage {
+    folder: PathBuf,
+    _lock: File,
+}
+
+struct Packages {
+    free: Vec<LockedPackage>,
+    /// Whether an installer has the lock of a further package.
+    installing: bool,
+}
+
+/// Lock the package folder of each version that `picks` picks.
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
-fn remove_packages(storage: &Path, obsolete: impl Fn(&Version) -> bool) -> Result<(), UpdateError> {
+fn lock_packages(
+    storage: &Path,
+    picks: impl Fn(&Version) -> bool,
+) -> Result<Packages, UpdateError> {
+    let mut packages = Packages { free: Vec::new(), installing: false };
     for entry in fs::read_dir(storage)? {
         let entry = entry?;
         if !entry.file_type()?.is_dir() {
@@ -143,9 +201,21 @@ fn remove_packages(storage: &Path, obsolete: impl Fn(&Version) -> bool) -> Resul
         else {
             continue;
         };
-        if Version::parse(version).is_ok_and(|version| obsolete(&version)) {
-            fs::remove_dir_all(entry.path())?;
+        if Version::parse(version).is_ok_and(|version| picks(&version)) {
+            let folder = entry.path();
+            match lock_package(&folder)? {
+                Some(lock) => packages.free.push(LockedPackage { folder, _lock: lock }),
+                None => packages.installing = true,
+            }
         }
+    }
+    Ok(packages)
+}
+
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+fn delete_packages(packages: Vec<LockedPackage>) -> Result<(), UpdateError> {
+    for package in packages {
+        fs::remove_dir_all(&package.folder)?;
     }
     Ok(())
 }
@@ -351,6 +421,8 @@ impl StagedUpdate {
             signature: hex::encode(self.signature),
             tried_before: self.tried_before,
             dismissed: false,
+            #[cfg(target_os = "linux")]
+            replaced: AppImageStamp::read(&installation.locator.RootAppDir)?,
         };
         replace_json_file(&installation.storage.join(ATTEMPT), &record)?;
         spawn(&verified.asset)?;
