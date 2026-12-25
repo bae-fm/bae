@@ -456,6 +456,47 @@ fn a_providers_wait_crosses_with_a_countdown_to_when_sync_resumes() {
     );
 }
 
+/// A retry crosses as a message that names the provider, with a countdown to
+/// the moment coven's state says sync tries again.
+#[test]
+fn a_retry_crosses_with_a_countdown_to_when_sync_tries_again() {
+    let at = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_800_000_000);
+    let shown_at = |location| {
+        let snapshot = bae_sync_status::SyncStatusSnapshot {
+            error: None,
+            coven: coven::SyncStatus {
+                state: coven::SyncState::WaitingToSync(coven::SyncWait::Retrying { at }),
+                last_synced: None,
+            },
+            retry_effect: coven::RetryEffect::Pass,
+            storage_setup: None,
+            location: Some(location),
+        };
+        bae_bridge_shared::BridgeSyncShown::from_core(snapshot.shown()).cause
+    };
+    let cause = |key: &str, args| {
+        Some(bae_bridge_shared::BridgeSyncCause::Message {
+            message: bae_bridge_shared::BridgeMessage { key: key.into(), args },
+            countdown: Some(bae_bridge_shared::BridgeCountdown {
+                key: "core.sync.cause.retrying.countdown".into(),
+                until: at,
+            }),
+        })
+    };
+
+    assert_eq!(
+        shown_at(dropbox_location()),
+        cause(
+            "core.sync.cause.retrying",
+            vec![bae_bridge_shared::BridgeMessageArg {
+                name: "provider".into(),
+                value: "Dropbox".into()
+            }],
+        )
+    );
+    assert_eq!(shown_at(s3_location()), cause("core.sync.cause.retrying_s3", Vec::new()));
+}
+
 /// Dropping a handle with its library syncing closes the library before the
 /// runtime ends: sync stops, the manager's tasks end and the store closes, so
 /// nothing of the library is left running for the runtime's shutdown to cancel

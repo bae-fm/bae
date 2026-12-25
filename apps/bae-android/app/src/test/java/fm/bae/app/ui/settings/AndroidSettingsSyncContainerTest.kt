@@ -244,6 +244,43 @@ class AndroidSettingsSyncContainerTest {
         compose.onNodeWithText("Resuming in 42 seconds.").assertExists()
     }
 
+    /** A retry says what did not go through, and the line under it counts down to the next try. */
+    @Test
+    fun aRetryCountsDownToTheNextTry() {
+        val retriesAtMs = 1_800_000_000_000L
+        val retrying =
+            BridgeSyncShown(
+                statusKey = "core.sync.status.waiting_to_sync",
+                shortStatusKey = "core.sync.status.waiting_to_sync",
+                tone = BridgeSyncTone.NEUTRAL,
+                cause =
+                    BridgeSyncCause.Message(
+                        message =
+                            BridgeMessage(
+                                "core.sync.cause.retrying",
+                                listOf(BridgeMessageArg("provider", "Dropbox")),
+                            ),
+                        countdown =
+                            BridgeCountdown(
+                                key = "core.sync.cause.retrying.countdown",
+                                until = Instant.ofEpochMilli(retriesAtMs),
+                            ),
+                    ),
+                fix = BridgeSyncFix.RetryNow,
+                lastSynced = null,
+            )
+        compose.setContent {
+            TestTheme {
+                CompositionLocalProvider(LocalNowMs provides { retriesAtMs - 17_500L }) {
+                    AndroidSyncStatus(line = SyncLine.Read(retrying), onFix = {})
+                }
+            }
+        }
+
+        compose.onNodeWithText("Syncing with Dropbox did not go through.").assertExists()
+        compose.onNodeWithText("Retrying in 18 seconds.").assertExists()
+    }
+
     /**
      * After another of the person's devices made a new restore code, the status says, before the scan, that the restore
      * discards what this device has not sent, and its Enter restore code button asks the app to close the library for the

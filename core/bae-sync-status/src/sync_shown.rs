@@ -64,7 +64,12 @@ pub enum SyncCauseLine {
         /// Changes or files wait on this device to go out.
         unsent_changes: bool,
     },
-    UploadFailedWillRetry,
+    /// The last try failed in a way that clears by itself, and sync tries
+    /// again at `at`.
+    Retrying {
+        provider: CloudProvider,
+        at: SystemTime,
+    },
     /// The provider asked every request to wait until `until`.
     ProviderWait {
         provider: CloudProvider,
@@ -313,9 +318,11 @@ impl SyncStatusSnapshot {
         use SyncStatusWord::WaitingToSync;
         let neutral = SyncShown::new(WaitingToSync, SyncTone::Neutral);
         match wait {
-            SyncWait::Retrying { .. } => {
-                neutral.because(SyncCauseLine::UploadFailedWillRetry).fixed_by(SyncFix::RetryNow)
-            }
+            SyncWait::Retrying { at } => neutral
+                .because(
+                    self.provider().map(|provider| SyncCauseLine::Retrying { provider, at: *at }),
+                )
+                .fixed_by(SyncFix::RetryNow),
             SyncWait::CoolingDown { until } => {
                 let amber = SyncShown::new(WaitingToSync, SyncTone::Warning);
                 amber.because(

@@ -145,6 +145,21 @@ fn provider_name(provider: coven::CloudProvider) -> &'static str {
     }
 }
 
+/// The sentence under `key` naming the provider. An S3 library reads "your
+/// S3 service" where the others name theirs, a phrase each language
+/// translates, so its sentence has a key of its own and takes no name.
+fn provider_message(key: &str, provider: coven::CloudProvider) -> BridgeMessage {
+    match provider {
+        coven::CloudProvider::S3 => BridgeMessage { key: format!("{key}_s3"), args: Vec::new() },
+        coven::CloudProvider::Dropbox
+        | coven::CloudProvider::OneDrive
+        | coven::CloudProvider::CloudKit => BridgeMessage {
+            key: key.to_string(),
+            args: vec![BridgeMessageArg::new("provider", provider_name(provider).into())],
+        },
+    }
+}
+
 /// The catalog key of the sentence saying the library is gone from the
 /// provider.
 fn folder_missing_key(provider: coven::CloudProvider) -> &'static str {
@@ -165,16 +180,19 @@ impl BridgeSyncCause {
             C::FolderMissing(provider) => plain(folder_missing_key(provider)),
             C::AwaitingFreshCopy => return Self::AwaitingFreshCopy,
             C::Offline { unsent_changes } => return Self::Offline { unsent_changes },
-            C::UploadFailedWillRetry => plain("core.sync.cause.upload_failed"),
+            C::Retrying { provider, at } => {
+                countdown = Some(BridgeCountdown {
+                    key: "core.sync.cause.retrying.countdown".to_string(),
+                    until: at,
+                });
+                provider_message("core.sync.cause.retrying", provider)
+            }
             C::ProviderWait { provider, until } => {
                 countdown = Some(BridgeCountdown {
                     key: "core.sync.cause.provider_wait.countdown".to_string(),
                     until,
                 });
-                BridgeMessage {
-                    key: "core.sync.cause.provider_wait".to_string(),
-                    args: vec![BridgeMessageArg::new("provider", provider_name(provider).into())],
-                }
+                provider_message("core.sync.cause.provider_wait", provider)
             }
             C::UpdateBae => plain("core.sync.cause.update_bae"),
             C::AskForAccess => plain("core.sync.cause.ask_for_access"),

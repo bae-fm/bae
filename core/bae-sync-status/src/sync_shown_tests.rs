@@ -94,7 +94,7 @@ fn every_state_shows_its_words_color_cause_and_fix() {
         waits(coven::SyncWait::Retrying { at: finished() }),
         W::WaitingToSync,
         T::Neutral,
-        Some(C::UploadFailedWillRetry),
+        Some(C::Retrying { provider: P::Dropbox, at: finished() }),
         Some(F::RetryNow),
     );
     check(
