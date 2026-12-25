@@ -6299,8 +6299,8 @@ over the window with *Name*, *Who sees it*, *Cancel* and *Create* or *Save*.
 the playlist has, its name selected. *Create* and *Save* stay off while the name
 is blank.
 Creating a playlist opens its page in the side pane, and a failed create or
-save keeps the sheet open with its error. *Cancel* closes the sheet, and a
-playlist that the running write then makes does not open. On Windows and Linux,
+save keeps the sheet open with its error. *Cancel* and Escape close the sheet,
+and a playlist that the running write then makes does not open. On Windows and Linux,
 *Create* and *Save* also stay off while the write runs, and a write that fails
 after the sheet closed shows why in an alert.
 

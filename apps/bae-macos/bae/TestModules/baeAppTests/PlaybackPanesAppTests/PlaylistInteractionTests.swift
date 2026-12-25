@@ -660,6 +660,10 @@ extension PlaylistInteractionTests {
                     run.window.attachedSheet == nil
                 }
                 #expect(run.calls("createPlaylistOfPicked").count == 1)
+                // A create that still runs returns, and opens nothing.
+                line.handOnHeld(call: "createPlaylistOfPicked")
+                try await run.settled()
+                #expect(run.target.uiStore.openPlaylistId == nil)
             }
         }
     }

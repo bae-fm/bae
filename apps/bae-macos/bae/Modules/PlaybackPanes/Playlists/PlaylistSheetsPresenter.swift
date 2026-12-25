@@ -27,7 +27,7 @@ private struct PlaylistSheetsPresenter: ViewModifier {
     @Environment(\.commandCount)
     private var commandCount
 
-    /// The creation Create started, which Cancel stops.
+    /// The creation Create started, which Cancel and Escape stop.
     @State
     private var creating = CancellableTaskSlot()
 
@@ -36,17 +36,16 @@ private struct PlaylistSheetsPresenter: ViewModifier {
             .sheet(
                 item: Binding(
                     get: { uiStore.newPlaylistSheet },
-                    set: { uiStore.newPlaylistSheet = $0 }
+                    // SwiftUI sets the item only to close the sheet itself, as
+                    // on Escape from the name field, which presses no button.
+                    set: { _ in cancelNewPlaylist() }
                 )
             ) { sheet in
                 MacPlaylistsNewPlaylist(
                     // While the sheet closes, it shows the error it had before
                     // `newPlaylistSheet` became nil.
                     error: (uiStore.newPlaylistSheet ?? sheet).error,
-                    onCancel: {
-                        creating.cancel()
-                        uiStore.newPlaylistSheet = nil
-                    },
+                    onCancel: { cancelNewPlaylist() },
                     onCreate: { create(sheet.picked, name: $0, sharing: $1) }
                 )
             }
@@ -64,6 +63,12 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                     onSave: { save(sheet, name: $0, sharing: $1) }
                 )
             }
+    }
+
+    /// Close the New playlist sheet, and stop the creation it started.
+    private func cancelNewPlaylist() {
+        creating.cancel()
+        uiStore.newPlaylistSheet = nil
     }
 
     /// Make the playlist named `name`, which `sharing` says who sees, holding
@@ -85,7 +90,8 @@ private struct PlaylistSheetsPresenter: ViewModifier {
                         sharing,
                         picked.trackIds
                     )
-                // Cancel, while the write ran, leaves the screen as it was.
+                // A sheet cancelled while the write ran leaves the screen as
+                // it was.
                 guard !Task.isCancelled else { return }
                 uiStore.openPlaylist(playlistId)
                 uiStore.newPlaylistSheet = nil
