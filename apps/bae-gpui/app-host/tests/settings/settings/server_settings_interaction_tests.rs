@@ -483,7 +483,9 @@ async fn enabling_subsonic_without_credentials_shows_offline(_cx: &mut TestAppCo
     assert_eq!(settings.writes("set_subsonic_enabled"), ["true"]);
     assert!(shows(&mut settings, "Not running"));
     assert!(shows(&mut settings, "Offline"));
-    // The port's, the username's and the password's fields show no placeholder.
+    assert_eq!(field_value(&mut settings, "TextInput", "Username"), "");
+    assert_eq!(field_value(&mut settings, "PasswordInput", "Password"), "");
+    // The port's, the username's and the password's fields have no placeholder.
     assert_eq!(placeholders(&mut settings), ["", "", ""]);
     assert_notes_stand_beside_their_fields(&mut settings);
     let switch = settings.node("Switch", "Subsonic server");
