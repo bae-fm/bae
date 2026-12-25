@@ -766,13 +766,30 @@ extension ImportPaneLookupTests {
             )
             try HostedInput.keyDown(.return, in: run.window)
             try await run.settled()
-            #expect(
-                run.app.line.handOnHeld(call: PendingWrite.sheetPlace.call)
-            )
-            try await run.settled("both writes to be sent") {
-                run.calls("import.setCandidateEditField").count == 1
-                    && run.calls("import.clearCandidateMetadata").count == 1
+            let over = try await run.overBudget(
+                .importPane(.writeTitleAfterClearMetadata),
+                settling: "both writes to be sent",
+                until: {
+                    run.calls("import.setCandidateEditField").count == 1
+                        && run.calls("import.clearCandidateMetadata").count
+                            == 1
+                }
+            ) {
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: PendingWrite.sheetPlace.call
+                    )
+                )
             }
+            try await run.settled()
+            #expect(
+                try Self.field(
+                    "Album title",
+                    shows: "Edited Album Title",
+                    in: run
+                )
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             #expect(
                 Self.writesSent(in: run) == [
                     "import.setSheetPlace",

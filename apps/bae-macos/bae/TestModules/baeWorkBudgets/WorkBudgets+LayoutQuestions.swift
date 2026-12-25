@@ -572,6 +572,7 @@ extension WorkBudgets {
         .importPane(.refuseImportOverLaterUnlink): 111,
         .importPane(.refuseImportOverLaterSheet): 0,
         .importPane(.importSelectionAfterLaterChange): 34,
+        .importPane(.writeTitleAfterClearMetadata): 34,
         .importPane(.refuseImportOverTypedTitle): 0,
         .importPane(.importTwiceOverTypedTitle): 34,
         .importPane(.leaveImportWhileTitleStored): 258,

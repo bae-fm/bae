@@ -107,6 +107,9 @@ enum ImportPaneInteraction: Hashable {
     /// A selection's *Import*, from core's answer to a sheet's audio changed
     /// while it waited.
     case importSelectionAfterLaterChange
+    /// Core's answer to a sheet's place, after which *Clear metadata* and the
+    /// title typed after it are stored.
+    case writeTitleAfterClearMetadata
 }
 
 extension WorkBudgets {
