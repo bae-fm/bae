@@ -327,12 +327,57 @@ extension ImportPaneLookupTests {
 
     @Test("Import follows a pick made while it waits for one")
     func anImportFollowsAPickMadeWhileItWaits() async throws {
+        let call = PendingWrite.pickedPressing.call
+        try await Self.withSecondPick { run in
+            let over = try await run.overBudget(
+                .importPane(.importOverPendingPick),
+                settling: "the import to be asked for",
+                until: { run.calls("import.startImport").count == 1 }
+            ) {
+                #expect(run.app.line.handOnHeld(call: call))
+            }
+            try await run.settled()
+            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    @Test("Import starts nothing when core refuses a pick made while it waits")
+    func anImportWaitsForAPickThatCoreThenRefuses() async throws {
+        let refusal = try #require(
+            DisplayError(ImportPaneFixture.titleRefusal)
+        )
+        let call = PendingWrite.pickedPressing.call
+        try await Self.withSecondPick(refusing: "rel-bbb") { run in
+            let over = try await run.overBudget(
+                .importPane(.refuseImportOverPendingWrite),
+                settling: "the refusal to show",
+                until: { run.window.attachedSheet != nil }
+            ) {
+                #expect(run.app.line.handOnHeld(call: call))
+            }
+            try await run.settled()
+            #expect(run.calls("import.startImport").isEmpty)
+            try await run.closeAlert(saying: refusal.line)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
+    /// Picks a pressing, presses *Import* on the draft, and picks another
+    /// while core still owes the first. Then runs `body` once core has taken
+    /// the first and the second is sent. Core refuses the pick of the release
+    /// `refused`.
+    private static func withSecondPick(
+        refusing refused: String? = nil,
+        _ body: (HarnessWindow) async throws -> Void
+    ) async throws {
         let pick = PendingWrite.pickedPressing
         try await ImportPaneFixture.openInMainWindow(candidate: pick.candidate)
         { fake in
-            Self.answerPendingWrites(on: fake, refusing: false)
+            answerPendingWrites(on: fake, refusing: false)
+            if let refused { refusePick(of: refused, on: fake) }
             // A picker with no linked release offers to find one.
-            Self.offerUnlinkedCovers(in: fake)
+            offerUnlinkedCovers(in: fake)
         } _: { run in
             try await run.withKeyFocus {
                 run.app.line.hold(call: pick.call)
@@ -342,51 +387,55 @@ extension ImportPaneLookupTests {
                     in: run.window
                 )
                 try await run.settled()
-                let picker = try await Self.openPicker(in: run)
-                try run.press(
-                    run.listedControl(named: "Find release…", in: picker)
-                )
-                try await run.settled("Find online to open") {
-                    run.window.attachedSheet == nil
-                        && (try? run.control("Artist", as: .textField)) != nil
-                }
-                try HostedInput.click(
-                    try run.control("Artist", as: .textField),
-                    in: run.window
-                )
-                try await run.settled("the artist field to take the keys") {
-                    run.isEditingText
-                }
-                try HostedInput.keyDown(.return, in: run.window)
-                try await run.settled("the search to list its releases") {
-                    (try? Self.pressing("AL-1234", in: run)) != nil
-                }
-                try HostedInput.click(
-                    try Self.pressing("AL-1234", in: run),
-                    in: run.window
-                )
-                try await run.settled()
-                try run.press("Back")
-                try await run.settled()
+                try await pickFromCoverPicker(in: run)
                 #expect(run.app.line.handOnHeld(call: pick.call))
                 try await run.settled("the second pick to be sent") {
                     run.calls(pick.call).count == 2
                 }
                 #expect(run.calls("import.startImport").isEmpty)
-                let over = try await run.overBudget(
-                    .importPane(.importOverPendingPick),
-                    settling: "the import to be asked for",
-                    until: { run.calls("import.startImport").count == 1 }
-                ) {
-                    #expect(run.app.line.handOnHeld(call: pick.call))
-                }
-                try await run.settled()
-                #expect(
-                    try run.lists(ImportPaneFixture.importStep.localizedText)
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try await body(run)
             }
         }
+    }
+
+    /// Lists a search's releases and goes back to the draft.
+    private static func searchAndGoBack(in run: HarnessWindow) async throws {
+        try await listReleases(in: run)
+        try run.press("Back")
+        try await run.settled()
+    }
+
+    /// Picks a pressing on the Find online that the cover picker's
+    /// *Find release…* opens, and goes back to the draft.
+    private static func pickFromCoverPicker(
+        in run: HarnessWindow
+    ) async throws {
+        let picker = try await openPicker(in: run)
+        try run.press(
+            run.listedControl(named: "Find release…", in: picker)
+        )
+        try await run.settled("Find online to open") {
+            run.window.attachedSheet == nil
+                && (try? run.control("Artist", as: .textField)) != nil
+        }
+        try HostedInput.click(
+            try run.control("Artist", as: .textField),
+            in: run.window
+        )
+        try await run.settled("the artist field to take the keys") {
+            run.isEditingText
+        }
+        try HostedInput.keyDown(.return, in: run.window)
+        try await run.settled("the search to list its releases") {
+            (try? Self.pressing("AL-1234", in: run)) != nil
+        }
+        try HostedInput.click(
+            try pressing("AL-1234", in: run),
+            in: run.window
+        )
+        try await run.settled()
+        try run.press("Back")
+        try await run.settled()
     }
 
     /// A fake whose folder has no release linked and no picture for its
@@ -410,20 +459,37 @@ extension ImportPaneLookupTests {
     )
     func anImportWaitsForAPendingWrite(_ write: PendingWrite) async throws {
         try await Self.withPendingWrite(write) { run in
-            let start = try run.control("Import")
-            let over = try await run.overBudget(
-                .importPane(write.importBudget),
-                settling: "the import to be asked for",
-                until: { run.calls("import.startImport").count == 1 }
-            ) {
-                try HostedInput.click(start, in: run.window)
-                try await run.settled()
-                #expect(run.calls("import.startImport").isEmpty)
-                #expect(run.app.line.handOnHeld(call: write.call))
-            }
-            #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
-            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            try await Self.importOnceAnswered(
+                write.call,
+                budget: write.importBudget,
+                in: run
+            )
         }
+    }
+
+    /// Presses *Import* while core holds its answer to `call`, hands that
+    /// answer on, and checks that the pane shows the import.
+    static func importOnceAnswered(
+        _ call: String,
+        budget: ImportPaneInteraction,
+        in run: HarnessWindow
+    ) async throws {
+        let start = try run.control("Import")
+        let imported: @MainActor @Sendable () -> Bool = {
+            run.calls("import.startImport").count == 1
+        }
+        let over = try await run.overBudget(
+            .importPane(budget),
+            settling: "the import to be asked for",
+            until: imported
+        ) {
+            try HostedInput.click(start, in: run.window)
+            try await run.settled()
+            #expect(run.calls("import.startImport").isEmpty)
+            #expect(run.app.line.handOnHeld(call: call))
+        }
+        #expect(try run.lists(ImportPaneFixture.importStep.localizedText))
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
     }
 
     @Test(
@@ -501,7 +567,7 @@ extension ImportPaneLookupTests {
         let call = PendingWrite.pickedPressing.call
         try await ImportPaneFixture.openInMainWindow { fake in
             Self.answerPendingWrites(on: fake, refusing: false)
-            Self.refuseFirstPick(on: fake)
+            Self.refusePick(of: "rel-aaa", on: fake)
         } _: { run in
             try await run.withKeyFocus {
                 try await Self.listReleases(in: run)
@@ -543,6 +609,34 @@ extension ImportPaneLookupTests {
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
+        }
+    }
+
+    @Test("A pick made while Reset to file metadata is owed goes after it")
+    func aPickMadeWhileAResetIsOwedGoesAfterIt() async throws {
+        let pick = PendingWrite.pickedPressing.call
+        // The pane's *Search* is off while core owes the reset, and the cover
+        // picker's *Find release…* returns to the search opened before it.
+        try await Self.withPendingWrite(
+            .resetToFileMetadata,
+            offering: Self.offerUnlinkedCovers,
+            first: Self.searchAndGoBack
+        ) { run in
+            try await Self.pickFromCoverPicker(in: run)
+            #expect(run.calls(pick).isEmpty)
+            let over = try await run.overBudget(
+                .importPane(.pickOverPendingReset),
+                settling: "the pick to be sent",
+                until: { run.calls(pick).count == 1 }
+            ) {
+                #expect(
+                    run.app.line.handOnHeld(
+                        call: PendingWrite.resetToFileMetadata.call
+                    )
+                )
+            }
+            try await run.settled()
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
@@ -634,6 +728,54 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test("A sheet's place waits for the title typed before it alone")
+    func textTypedAfterASheetPlacementDoesNotHoldItBack() async throws {
+        let write = "import.setCandidateEditField"
+        let place = PendingWrite.sheetPlace
+        try await ImportPaneFixture.openInMainWindow(candidate: place.candidate)
+        { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: write)
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "First Title",
+                    in: run
+                )
+                try await place.press(in: run)
+                try await run.settled("the first title to be sent") {
+                    run.calls(write).count == 1
+                }
+                try await ImportPaneFixture.typeAlbumTitle(
+                    "Second Title",
+                    in: run
+                )
+                try HostedInput.click(
+                    try run.control("Import"),
+                    in: run.window
+                )
+                try await run.settled()
+                #expect(run.calls(place.call).isEmpty)
+                let over = try await run.overBudget(
+                    .importPane(.writeSheetPlaceAfterTitle),
+                    settling: "the sheet's place and the next title to be sent",
+                    until: { run.calls(write).count == 2 }
+                ) {
+                    #expect(run.app.line.handOnHeld(call: write))
+                }
+                #expect(
+                    Self.writesSent(in: run) == [write, place.call, write]
+                )
+                #expect(run.calls("import.startImport").isEmpty)
+                #expect(run.app.line.handOnHeld(call: write))
+                try await run.settled("the import to be asked for") {
+                    run.calls("import.startImport").count == 1
+                }
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     /// The pane's writes of the folder, in the order core was sent them.
     private static func writesSent(in run: HarnessWindow) -> [String] {
         let writes = [
@@ -647,13 +789,17 @@ extension ImportPaneLookupTests {
     private static func withPendingWrite(
         _ write: PendingWrite,
         refusing: Bool = false,
+        offering offer: (FakeImport) -> Void = { _ in },
+        first prepare: (HarnessWindow) async throws -> Void = { _ in },
         _ body: (HarnessWindow) async throws -> Void
     ) async throws {
         try await ImportPaneFixture.openInMainWindow(candidate: write.candidate)
         { fake in
             answerPendingWrites(on: fake, refusing: refusing)
+            offer(fake)
         } _: { run in
             try await run.withKeyFocus {
+                try await prepare(run)
                 run.app.line.hold(call: write.call)
                 try await write.press(in: run)
                 try await run.settled("the write to be sent") {

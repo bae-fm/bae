@@ -7,15 +7,15 @@ import FakeCore
 /// How the fake core answers the pane's writes in the tests of an *Import*
 /// pressed before core answered one.
 extension ImportPaneLookupTests {
-    /// Core refuses the pick of the release `rel-aaa`, takes each other
+    /// Core refuses the pick of the release `refused`, takes each other
     /// pick, and starts the import.
-    static func refuseFirstPick(on fake: FakeImport) {
+    static func refusePick(of refused: String, on fake: FakeImport) {
         fake.candidates.write.change {
             $0 = { command, candidate in
                 var after = candidate
                 switch command {
                 case .selectRelease(let link)
-                where link.record.key == "rel-aaa":
+                where link.record.key == refused:
                     throw ImportPaneFixture.titleRefusal
                 case .selectRelease:
                     break

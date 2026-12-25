@@ -250,4 +250,26 @@ enum ImportPaneInteraction: Hashable {
     case revealSourceFolder
     /// *Keep as separate releases*, with no write to wait for.
     case separateShownRelease
+    /// Core's answer to *Reset to file metadata*, after which the pick made
+    /// while it was owed is sent.
+    case pickOverPendingReset
+    /// Core's answer to a title stored before the person left the folder and
+    /// returned, after which the title typed since is sent.
+    case writeTitleAfterReturningToFolder
+    /// Core's answer to a title of a folder the person left while *Import*
+    /// waited for it.
+    case answerTitleOfLeftFolder
+    /// Core's answer to a title, after which the CUE sheet's place and the
+    /// title typed since are sent.
+    case writeSheetPlaceAfterTitle
+    /// *Import* on a folder the person left and returned to, from core's
+    /// answer to a title typed before they left until the import is asked
+    /// for.
+    case importOverTitleOfReturnedFolder
+    /// Core's answer to another folder's title, after which the title typed
+    /// while a row's *Import* waited for it is sent.
+    case writeTitleTypedWhileRowImportWaits
+    /// *Cancel* of a selection's *Clear metadata*, after which the pane's
+    /// *Clear metadata* behind it is sent.
+    case cancelSelectionClearBeforePaneClear
 }

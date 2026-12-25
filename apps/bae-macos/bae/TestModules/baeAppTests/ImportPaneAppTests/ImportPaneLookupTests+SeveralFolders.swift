@@ -18,10 +18,6 @@ import Testing
 extension ImportPaneLookupTests {
     private static let selectionCall = "importList.runSelectionAction"
 
-    private nonisolated static let bothKeys = [
-        ImportPaneFixture.key, ImportPaneFixture.secondKey,
-    ]
-
     /// `keys` as a call records them.
     private static func recorded(_ keys: [Data]) -> String {
         "\(keys.map { $0.base64EncodedString() })"
@@ -398,6 +394,52 @@ extension ImportPaneLookupTests {
         }
     }
 
+    @Test(
+        "A cancelled selection's Clear metadata lets the pane's Clear metadata behind it reach core"
+    )
+    func aCancelledClearCountsAsNoRefusal() async throws {
+        let clear = PendingWrite.clearMetadata
+        try await ImportPaneFixture.openInMainWindow(
+            candidate: Self.candidateWithAnUnboundSheet
+        ) { fake in
+            Self.answerPendingWrites(on: fake, refusing: false)
+            ImportPaneFixture.addSecondFolder(
+                to: fake,
+                offeringBoth: .clearMetadata
+            )
+            fake.list.allKeys.change { $0 = { _ in Self.bothKeys } }
+            fake.list.selectionAction.change { $0 = { _, _, _ in [] } }
+        } _: { run in
+            try await run.withKeyFocus {
+                run.app.line.hold(call: Self.selectionCall)
+                let table = try await Self.selectBothRows(in: run)
+                try await Self.clearBothFolders(in: run)
+                try await run.settled("the clear to be sent") {
+                    run.calls(Self.selectionCall).count == 1
+                }
+                try await Self.showFirstFolderAlone(of: table, in: run)
+                try await clear.press(in: run)
+                try await run.settled()
+                #expect(run.calls(clear.call).isEmpty)
+                _ = try await Self.selectBothRows(in: run)
+                let over = try await run.overBudget(
+                    .importPane(.cancelSelectionClearBeforePaneClear),
+                    settling: "the pane's clear to be sent",
+                    until: { run.calls(clear.call).count == 1 }
+                ) {
+                    try HostedInput.press(
+                        try run.control("Cancel"),
+                        in: run.window
+                    )
+                }
+                try await run.settled()
+                #expect(run.calls(clear.call) == [ImportPaneFixture.encodedKey])
+                #expect(run.window.attachedSheet == nil)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
     @Test("Combine takes the rows selected when it was pressed")
     func combineTakesTheRowsSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
@@ -626,14 +668,7 @@ extension ImportPaneLookupTests {
                 try await run.settled("the write to be sent") {
                     run.calls(PendingWrite.unlink.call).count == 1
                 }
-                try HostedInput.click(
-                    row: 1,
-                    in: try ImportListFixture.table(in: run)
-                )
-                try await run.settled("the other folder's pane to show") {
-                    run.calls("importCandidateLeftOut.setId").last
-                        == ImportPaneFixture.secondKey.base64EncodedString()
-                }
+                try await Self.showSecondFolder(in: run)
                 let start = try run.control("Import")
                 let over = try await run.overBudget(
                     .importPane(.startImport),
@@ -707,77 +742,6 @@ extension ImportPaneLookupTests {
         ImportPaneFixture.combined(candidateWithAnUnboundSheet)
     }
 
-    /// Selects both rows of the list with Select All, and returns its table.
-    private static func selectBothRows(
-        in run: HarnessWindow
-    ) async throws -> NSTableView {
-        let table = try ImportListFixture.table(in: run)
-        try #require(HostedInput.focus(table, in: run.window))
-        try run.key(.a, modifiers: .command)
-        try await run.settled("the two rows to be selected") {
-            table.selectedRowIndexes == [0, 1]
-        }
-        return table
-    }
-
-    /// Presses *Unlink* on each of the two folders' panes and selects both,
-    /// with core's answers held.
-    private static func unlinkBothFolders(
-        in run: HarnessWindow
-    ) async throws -> NSTableView {
-        let unlink = PendingWrite.unlink.call
-        try await PendingWrite.unlink.press(in: run)
-        try await run.settled("the first write to be sent") {
-            run.calls(unlink).count == 1
-        }
-        try await showSecondFolder(in: run)
-        try await PendingWrite.unlink.press(in: run)
-        try await run.settled("the second write to be sent") {
-            run.calls(unlink).count == 2
-        }
-        return try await selectBothRows(in: run)
-    }
-
-    /// Confirms *Clear metadata* from the pane of a selection of both rows.
-    private static func clearBothFolders(in run: HarnessWindow) async throws {
-        let command = BridgeCandidateAction.clearMetadata
-        try HostedInput.click(
-            try run.control("Clear metadata 2"),
-            in: run.window
-        )
-        let question = try await run.openSheet()
-        HostedInput.press(
-            try run.button(command.label(count: 2), of: question)
-        )
-        try await run.settled("the question to close") {
-            run.window.attachedSheet == nil
-        }
-    }
-
-    /// Deselects the fixture folder's row, and presses *Import* on the pane
-    /// of the folder that stays selected.
-    private static func importOtherFolder(
-        of table: NSTableView,
-        in run: HarnessWindow
-    ) async throws {
-        try HostedInput.click(row: 0, in: table, modifiers: .command)
-        try await run.settled("the other folder's pane to show") {
-            (try? run.control("Import")) != nil
-        }
-        try HostedInput.click(try run.control("Import"), in: run.window)
-    }
-
-    /// From a selection of both rows, shows the fixture folder's pane again.
-    private static func showFirstFolderAlone(
-        of table: NSTableView,
-        in run: HarnessWindow
-    ) async throws {
-        try HostedInput.click(row: 1, in: table, modifiers: .command)
-        try await run.settled("the first folder's pane to show") {
-            (try? run.control("Audio file", as: .popUpButton)) != nil
-        }
-    }
-
     /// The list's answer with the fixture's folder and the second one, both
     /// showing their import's step.
     private static var bothImporting: FakeImportList.Answer {
@@ -803,15 +767,5 @@ extension ImportPaneLookupTests {
         ImportPaneFixture.answer(
             rows: [ImportListFixture.item(ImportPaneFixture.title)]
         )
-    }
-
-    /// Clicks the second folder's row and returns once the pane reads that
-    /// folder.
-    static func showSecondFolder(in run: HarnessWindow) async throws {
-        try HostedInput.click(row: 1, in: ImportListFixture.table(in: run))
-        try await run.settled("the second folder's pane to show") {
-            run.calls("importCandidateLeftOut.setId").last
-                == ImportPaneFixture.secondKey.base64EncodedString()
-        }
     }
 }

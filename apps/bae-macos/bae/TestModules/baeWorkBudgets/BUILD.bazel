@@ -91,6 +91,7 @@ bae_swift_test_library(
         "WorkBudgets+ImportLayoutQuestions.swift",
         "WorkBudgets+ImportList.swift",
         "WorkBudgets+ImportPane.swift",
+        "WorkBudgets+ImportWaits.swift",
         "WorkBudgets+JoinLibrary.swift",
         "WorkBudgets+LateDelete.swift",
         "WorkBudgets+LayoutQuestions.swift",

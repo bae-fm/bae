@@ -16,6 +16,7 @@ extension WorkBudgets {
         openFolderPictureTurns,
         openImportedFolderTurns,
         retryImportedReleaseTurns,
+        importOverTitleOfReturnedFolderTurns,
     ]
 
     static let dropCoverExceptions = exceptions(
@@ -112,6 +113,7 @@ extension WorkBudgets {
         retryImportedReleaseExceptions,
         askToClearSelectionMetadataExceptions,
         clearSelectionMetadataExceptions,
+        importOverTitleOfReturnedFolderExceptions,
     ]
 }
 
@@ -506,85 +508,6 @@ extension WorkBudgets {
                     "ReleaseMetadataTrackRow": [.body: 2],
                     "SplitPart": [.body: 2],
                     "TrackTableSection": [.body: 2],
-                ]
-            )
-        ]
-    )
-
-    static let importOverTypedTitleExceptions = [
-        ImportPaneInteraction.importOverTypedTitle, .importTwiceOverTypedTitle,
-    ]
-    .flatMap {
-        exceptions(
-            of: .importPane($0),
-            [
-                (
-                    "The title's field runs as Import takes its focus and as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                    [
-                        "CommittedTextField": [.body: 2],
-                        "SplitPart": [.body: 2],
-                    ]
-                )
-            ]
-        )
-    }
-
-    static let importAfterLaterTitleExceptions =
-        exceptions(
-            of: .importPane(.importAfterLaterTitle),
-            [
-                (
-                    "The title's field runs as the stored title arrives, and the pane's part runs as the title is stored and as the import starts.",
-                    [
-                        "CommittedTextField": [.body: 2],
-                        "SplitPart": [.body: 2],
-                    ]
-                )
-            ]
-        )
-        + exceptions(
-            of: .importPane(.importAfterUnsentTitle),
-            [
-                (
-                    "The pane's part runs as the title is stored and as the import starts.",
-                    ["SplitPart": [.body: 2]]
-                )
-            ]
-        )
-
-    static let importOverPendingResetExceptions = exceptions(
-        of: .importPane(.importOverPendingReset),
-        [
-            (
-                "The pane's part runs as the reset ends, which turns Identify automatically back on, and as the import starts.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let importOverPendingPickExceptions = exceptions(
-        of: .importPane(.importOverPendingPick),
-        [
-            (
-                "The pane's part runs as the pick ends and as the import starts.",
-                ["SplitPart": [.body: 2]]
-            )
-        ]
-    )
-
-    static let refuseImportOverPendingResetExceptions = exceptions(
-        of: .importPane(.refuseImportOverPendingReset),
-        [
-            (
-                "The draft runs as the pane's failure arrives and as the reset's wait ends.",
-                [
-                    "CardHeader": [.body: 2],
-                    "MacImportFolder": [.body: 2],
-                    "MacReleaseEditor": [.body: 2],
-                    "MacReleaseIdentity": [.body: 2],
-                    "ReleaseEditorCardView": [.body: 2],
-                    "ReleaseMetadataHeader": [.body: 2],
-                    "SplitPart": [.body: 2],
                 ]
             )
         ]
