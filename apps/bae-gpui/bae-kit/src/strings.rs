@@ -11,6 +11,8 @@ pub use system::{system_locale_preferences, LocaleReadError};
 
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
+#[cfg(test)]
+use std::collections::BTreeSet;
 use std::collections::HashSet;
 use std::fmt::Write;
 use std::ops::Range;
@@ -444,6 +446,20 @@ impl Strings {
                 text!(self, Core, "core.error.category.internal")
             }
         }
+    }
+
+    /// The plural categories `message` has a form for in the current translation.
+    #[cfg(test)]
+    pub(crate) fn plural_categories(&self, message: usize) -> BTreeSet<PluralCategory> {
+        catalog::OPS[catalog::MESSAGES[message][self.locales.translation].clone()]
+            .iter()
+            .filter_map(|op| match op {
+                Op::Plural { cases, .. } => Some(&catalog::CASES[cases.clone()]),
+                Op::Text(_) | Op::Slot(_) => None,
+            })
+            .flatten()
+            .map(|case| case.category)
+            .collect()
     }
 
     #[doc(hidden)]

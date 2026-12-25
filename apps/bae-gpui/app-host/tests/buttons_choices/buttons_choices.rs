@@ -14,8 +14,8 @@ use bae_gpui_bae_kit_views::{
     control::Control,
     focus,
     view_work_counter::ViewWorkCounter,
-    ButtonAction, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiPopUpButton, GpuiSwitch,
-    Presentations,
+    ButtonAction, ButtonKind, GpuiAccentPicker, GpuiButton, GpuiCheckbox, GpuiPopUpButton,
+    GpuiSwitch, Presentations,
 };
 use bae_gpui_components::{
     GpuiDisclosure, GpuiIconButton, GpuiPictureChoice, GpuiRadio, GpuiSegmentedControl,
@@ -24,13 +24,13 @@ use bae_gpui_components::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, prelude::FluentBuilder, px, App, AppContext, Context, Entity, FocusHandle,
+    div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, FocusHandle,
     InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
     MouseUpEvent, ParentElement, Render, SharedString, Styled, TestAppContext, Window,
     WindowAppearance, WindowHandle,
 };
 
-use crate::painted_scene::Painter;
+use crate::painted_scene::{Painted, Painter};
 use crate::{test_strings::strings_in, FakeApp};
 
 struct BoxedButtonFixture {
@@ -264,59 +264,99 @@ async fn checkbox_changes_once_per_enabled_release(_cx: &mut TestAppContext) {
     app.finish();
 }
 
+/// Draws one control, turned on or off.
+type DrawControl = Box<dyn Fn(bool, &mut Window, &mut App) -> AnyElement>;
+
+/// A control that is off, or one that is on under a view at the off opacity.
+struct Dimmed {
+    enabled: bool,
+    control: DrawControl,
+}
+
+impl Render for Dimmed {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        ViewWorkCounter::render(window, cx);
+        let control = (self.control)(self.enabled, window, cx);
+        div().p_4().flex().when(self.enabled, |view| view.opacity(ThemeOpacity::OFF)).child(control)
+    }
+}
+
+/// Checks that the control `make` builds paints, turned off, what it paints turned on under a
+/// view at the off opacity, and returns that painting.
+fn assert_a_turned_off_control_dims_once(
+    make: impl Fn(&mut Window, &mut App) -> DrawControl,
+) -> Painted {
+    let mut painter = Painter::new();
+    let mut paint = |enabled| {
+        painter.paint(|window, cx| {
+            let control = make(window, cx);
+            cx.new(|_| Dimmed { enabled, control })
+        })
+    };
+    let off = paint(false);
+    let wanted = paint(true);
+    assert!(!off.sprites.is_empty(), "the control paints its words");
+    assert_eq!(off, wanted);
+    off
+}
+
 #[test]
 fn disabled_checkbox_dims_to_off() {
-    assert_eq!(GpuiCheckbox::disabled_opacity(), ThemeOpacity::OFF);
+    let off = assert_a_turned_off_control_dims_once(|_, cx| {
+        let focus = cx.focus_handle();
+        Box::new(move |enabled, window, cx| {
+            GpuiCheckbox {
+                control: Control::new("group-by-artist", "Group by artist", &focus)
+                    .enabled(enabled),
+                checked: true,
+                alert: false,
+                rtl: false,
+                theme: GpuiTheme::resolve(Default::default(), window.appearance()),
+            }
+            .on_change(|_, _, _| {}, cx)
+        })
+    });
+    assert!(!off.quads.is_empty(), "the checked box paints its fill");
 }
 
 #[test]
 fn disabled_dims_to_off() {
-    assert_eq!(GpuiButton::disabled_opacity(), ThemeOpacity::OFF);
-}
-
-/// A pop-up button that is off, or one that is on under a view at the off opacity.
-struct DimmedPopUp {
-    focus: FocusHandle,
-    stack: Entity<Presentations>,
-    native: bool,
-    enabled: bool,
-}
-
-impl DimmedPopUp {
-    fn new(native: bool, enabled: bool, window: &mut Window, cx: &mut App) -> Entity<Self> {
-        cx.new(|cx| {
-            let theme = GpuiTheme::resolve(Default::default(), window.appearance());
-            let theme = GpuiWindowTheme::fixed(theme, cx);
-            let strings = cx.new(|_| strings_in("en"));
-            let root = cx.focus_handle();
-            let stack = cx.new(|cx| Presentations::new(root, theme, strings, true, window, cx));
-            Self { focus: cx.focus_handle(), stack, native, enabled }
+    assert_a_turned_off_control_dims_once(|_, cx| {
+        let focus = cx.focus_handle();
+        Box::new(move |enabled, window, cx| {
+            GpuiButton { kind: ButtonKind::Plain, ..Default::default() }.element(
+                Control::new("albums", "Albums", &focus).enabled(enabled),
+                GpuiTheme::resolve(Default::default(), window.appearance()),
+                ButtonAction::Press,
+                |_, _| {},
+                cx,
+            )
         })
-    }
-}
-
-impl Render for DimmedPopUp {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        ViewWorkCounter::render(window, cx);
-        let pop_up = GpuiPopUpButton {
-            control: Control::new("share", "Share with", &self.focus).enabled(self.enabled),
-            value: "Only me".into(),
-            entries: std::rc::Rc::new(|_| Vec::new()),
-            native: self.native,
-            width: None,
-            stack: self.stack.clone(),
-            theme: GpuiTheme::resolve(Default::default(), window.appearance()),
-        };
-        div().p_4().flex().when(self.enabled, |view| view.opacity(ThemeOpacity::OFF)).child(pop_up)
-    }
+    });
 }
 
 fn assert_a_turned_off_pop_up_dims_once(native: bool) {
-    let mut painter = Painter::new();
-    let off = painter.paint(|window, cx| DimmedPopUp::new(native, false, window, cx));
-    let wanted = painter.paint(|window, cx| DimmedPopUp::new(native, true, window, cx));
-    assert!(!off.quads.is_empty() && !off.sprites.is_empty());
-    assert_eq!(off, wanted);
+    let off = assert_a_turned_off_control_dims_once(|window, cx| {
+        let theme = GpuiTheme::resolve(Default::default(), window.appearance());
+        let window_theme = GpuiWindowTheme::fixed(theme, cx);
+        let strings = cx.new(|_| strings_in("en"));
+        let root = cx.focus_handle();
+        let stack = cx.new(|cx| Presentations::new(root, window_theme, strings, true, window, cx));
+        let focus = cx.focus_handle();
+        Box::new(move |enabled, _, _| {
+            GpuiPopUpButton {
+                control: Control::new("share", "Share with", &focus).enabled(enabled),
+                value: "Only me".into(),
+                entries: std::rc::Rc::new(|_| Vec::new()),
+                native,
+                width: None,
+                stack: stack.clone(),
+                theme,
+            }
+            .into_any_element()
+        })
+    });
+    assert!(!off.quads.is_empty(), "the pop-up button paints its fill");
 }
 
 #[test]
@@ -330,7 +370,7 @@ fn a_turned_off_native_pop_up_dims_once() {
 }
 
 #[test]
-fn no_fixed_direction_chevrons() {
+fn back_points_against_the_reading_direction() {
     assert_eq!(TextDirection::translated(&strings_in("en")).back_symbol(), "chevron_left.svg");
     assert_eq!(TextDirection::translated(&strings_in("ar")).back_symbol(), "chevron_right.svg");
     assert_eq!(TextDirection::translated(&strings_in("he")).back_symbol(), "chevron_right.svg");
@@ -344,15 +384,33 @@ fn arrow_message_turns_for_right_to_left() {
     assert_eq!(text!(strings_in("fr"), Localizable, "%@ → %@", "1", "2"), "1 → 2");
 }
 
-#[test]
-fn checked_box_takes_the_accent() {
-    for accent in [AccentChoice::Orchid, AccentChoice::Mint] {
-        let theme = GpuiTheme::resolve(
-            GpuiAppearance { accent, ..Default::default() },
-            WindowAppearance::Light,
-        );
-        assert_eq!(theme.accent_colors().fill, accent.colors().fill);
+mod checked_box_takes_the_accent {
+    use super::{assert_a_checked_box_takes_the_accent, AccentChoice};
+
+    #[test]
+    fn orchid() {
+        assert_a_checked_box_takes_the_accent(AccentChoice::Orchid);
     }
+
+    #[test]
+    fn mint() {
+        assert_a_checked_box_takes_the_accent(AccentChoice::Mint);
+    }
+}
+
+fn assert_a_checked_box_takes_the_accent(accent: AccentChoice) {
+    let painted = Painter::new().paint(|_, cx| {
+        let preferences = GpuiAppearance { accent, ..Default::default() };
+        cx.new(|cx| CheckboxFixture {
+            focus: cx.focus_handle(),
+            enabled: true,
+            checked: true,
+            activations: 0,
+            theme: GpuiTheme::resolve(preferences, WindowAppearance::Light),
+        })
+    });
+    let fill = gpui::Background::from(accent.colors().fill);
+    assert!(painted.quads.iter().any(|quad| quad.background == fill), "{:?}", painted.quads);
 }
 
 #[test]

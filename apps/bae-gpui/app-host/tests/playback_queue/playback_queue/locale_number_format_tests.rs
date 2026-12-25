@@ -19,9 +19,8 @@ fn latin_clocks() {
 fn countdown_sign() {
     let clock = BridgeDurationClock { negative: true, hours: None, minutes: 0, seconds: 42 };
     assert_eq!(strings_in("de").desktop_duration(clock), "-0:42");
-    let arabic = strings_in("ar").desktop_duration(clock);
-    assert!(arabic.ends_with("-0:42") || arabic.ends_with("-٠:٤٢"), "{arabic:?}");
-    assert!(arabic.starts_with('\u{200e}') || arabic.starts_with('\u{061c}'), "{arabic:?}");
+    // The left-to-right mark keeps the minus on the left of the digits.
+    assert_eq!(strings_in("ar").desktop_duration(clock), "\u{200e}-0:42");
 }
 
 #[test]

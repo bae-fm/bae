@@ -92,6 +92,8 @@ fn linked_runs_keep_each_names_page() {
     assert_eq!(sentence.runs[1].page, None);
     assert_eq!(sentence.runs[2].text, "Artist A");
     assert_eq!(sentence.runs[2].page, Some(last));
+    let unlinked = line(&[("Artist B", None)]).name_sentence(&strings);
+    assert_eq!(unlinked.runs[0].page, None);
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use std::{rc::Rc, time::Duration};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme};
+use bae_gpui_bae_kit::theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace};
 use bae_gpui_bae_kit_views::{
     control::Control, focus, pop_up_entries, view_work_counter::ViewWorkCounter, GpuiMenuItem,
     GpuiPopUpButton, MenuDetail, MenuEntry, MenuKind, MenuLines, MenuPlacement, MenuRequest,
@@ -47,16 +47,39 @@ fn described(entry: &MenuEntry) -> String {
     }
 }
 
-#[test]
-fn pop_up_builder_lists_options_and_dividers_in_order() {
+mod pop_up_builder_lists_options_and_dividers_in_order {
+    use super::assert_the_pop_up_checks;
+
+    #[test]
+    fn flac() {
+        assert_the_pop_up_checks(1, "FLAC");
+    }
+
+    #[test]
+    fn n2() {
+        assert_the_pop_up_checks(2, "n2");
+    }
+
+    #[test]
+    fn n3() {
+        assert_the_pop_up_checks(3, "n3");
+    }
+}
+
+/// Checks the lines of a pop-up whose value is `selection`, and that the line named `checked`
+/// is the one checked.
+fn assert_the_pop_up_checks(selection: u32, checked: &str) {
     let choices = vec![
         option("FLAC", 1, None),
         PopUpEntry::Divider,
         option("n2", 2, None),
         option("n3", 3, None),
     ];
-    let entries = pop_up_entries(choices, &2, choose_value());
+    let entries = pop_up_entries(choices, &selection, choose_value());
     assert_eq!(entries.iter().map(described).collect::<Vec<_>>(), ["FLAC", "-", "n2", "n3"]);
+    let marked =
+        entries.iter().filter(|entry| matches!(entry, MenuEntry::Item(item) if item.checked));
+    assert_eq!(marked.map(described).collect::<Vec<_>>(), [checked]);
 }
 
 #[test]
@@ -104,6 +127,21 @@ async fn builder_keeps_order_across_sections_loops_and_conditions(_cx: &mut Test
         .map(|line| stage.bounds(line).top())
         .collect();
     assert!(tops.windows(2).all(|pair| pair[0] < pair[1]), "{tops:?}");
+    let (play, next) = (stage.bounds("menu-line-0"), stage.bounds("menu-line-3"));
+    let texts = stage.layers.component.input.painted_texts();
+    let (_, heading) = texts.iter().find(|(words, _)| words == "Queue").expect("the heading");
+    assert!(play.bottom() <= heading.top() && heading.bottom() <= next.top(), "{heading:?}");
+    let divided = stage.layers.component.input.visual.update(|window, _| {
+        let scale = window.scale_factor();
+        window.painted_quads().into_iter().any(|quad| {
+            let top = quad.bounds.origin.y.as_f32() / scale;
+            let height = quad.bounds.size.height.as_f32() / scale;
+            height == ThemeSpace::HAIRLINE.as_f32()
+                && top >= play.bottom().as_f32()
+                && top + height <= heading.top().as_f32()
+        })
+    });
+    assert!(divided, "a hairline is painted between Play and Queue");
     stage.keys("down down down down right enter");
     assert_eq!(stage.answers(), ["Inside"]);
     stage.finish();

@@ -49,8 +49,11 @@ fn repeated_detail_is_not_shown() {
         Category::FilesAlreadyImported,
         "this device already imported these files, as release r1",
     );
-    let displayed = error.display_error(&strings("en-US")).expect("import error");
+    let strings = strings("en-US");
+    let displayed = error.display_error(&strings).expect("import error");
+    assert_eq!(displayed.line, Category::FilesAlreadyImported.text(&strings));
     assert!(displayed.detail.is_none());
+    assert_eq!(displayed.detail_summary(), None);
 }
 
 #[test]
@@ -59,7 +62,10 @@ fn retry_follows_core() {
     let transient = diagnostic(Category::DatabaseBusy, "database locked");
     let permanent = diagnostic(Category::DatabaseDamaged, "bad page");
     assert!(transient.display_error(&strings).expect("busy").offers_retry);
-    assert!(!permanent.display_error(&strings).expect("damaged").offers_retry);
+    let damaged = permanent.display_error(&strings).expect("damaged");
+    assert!(!damaged.offers_retry);
+    assert!(!damaged.adding_context("Save failed", &strings).offers_retry);
+    assert!(DisplayError::new("Could not load the image".into()).offers_retry);
 }
 
 #[test]

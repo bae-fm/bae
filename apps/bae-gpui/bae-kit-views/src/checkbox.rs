@@ -21,10 +21,6 @@ pub struct GpuiCheckbox {
 }
 
 impl GpuiCheckbox {
-    pub fn disabled_opacity() -> f32 {
-        ThemeOpacity::OFF
-    }
-
     /// The width and height of the box that holds the mark, larger in an alert.
     pub fn box_side(alert: bool) -> Pixels {
         if alert {
@@ -68,7 +64,7 @@ impl GpuiCheckbox {
             .when(rtl, |view| view.flex_row_reverse())
             .rounded(px(3.))
             .text_color(theme.color(GpuiThemeColor::TEXT_PRIMARY))
-            .when(!control.enabled, |view| view.opacity(Self::disabled_opacity()))
+            .when(!control.enabled, |view| view.opacity(ThemeOpacity::OFF))
             .child(mark)
             .child(control.label.clone());
         let view = control.element(view, Role::CheckBox, theme).aria_toggled(if checked {

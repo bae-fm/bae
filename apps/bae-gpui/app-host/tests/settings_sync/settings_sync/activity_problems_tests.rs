@@ -74,6 +74,7 @@ fn new_kind_needs_attention() {
     assert!(!problems.needs_attention());
     problems.update(&[sign_in()], None, Some(&unread()), &BridgeSubsonicStatus::Off);
     assert!(problems.shown().eq([SyncStatusUnread]));
+    assert!(problems.needs_attention());
 }
 
 #[test]
