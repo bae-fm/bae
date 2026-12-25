@@ -252,6 +252,15 @@ extension Font.Weight {
             UIFontMetrics(forTextStyle: uiTextStyle).scaledFont(for: largeFont)
         }
 
+        /// `uiFont` at `traits`' text size.
+        public func uiFont(compatibleWith traits: UITraitCollection) -> UIFont {
+            UIFontMetrics(forTextStyle: uiTextStyle)
+                .scaledFont(
+                    for: largeFont,
+                    compatibleWith: traits
+                )
+        }
+
         /// The height of one line of the role at the person's text size, as
         /// the boards draw it: its Dynamic Type style's line height. A UIKit
         /// label that draws the role is this tall for each line.
@@ -270,10 +279,7 @@ extension Font.Weight {
             pixelLength: CGFloat
         ) -> (betweenLines: CGFloat, aroundWords: CGFloat) {
             let metrics = UIFontMetrics(forTextStyle: uiTextStyle)
-            let font = metrics.scaledFont(
-                for: largeFont,
-                compatibleWith: traits
-            )
+            let font = uiFont(compatibleWith: traits)
             let line = metrics.scaledValue(for: iOSLine, compatibleWith: traits)
             let rounded =
                 (font.lineHeight / pixelLength).rounded(.up) * pixelLength

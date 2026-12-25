@@ -15,6 +15,7 @@ bae_ios_swift_library(
         "IosAlbumHeader.swift",
         "IosAlbumTile.swift",
         "IosAlert.swift",
+        "IosAlertWords.swift",
         "IosArtistGroupHeading.swift",
         "IosBarTrackView.swift",
         "IosButton.swift",

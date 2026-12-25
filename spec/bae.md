@@ -9978,7 +9978,12 @@ together, and its buttons stay in place. An iPhone alert puts two buttons side
 by side when the words of each fit on one line there. Otherwise it stacks them,
 with the first button, such as *Cancel*, at the bottom, and VoiceOver reads the
 two in the order the person sees them. It stacks three or more buttons in their
-order. On a Mac every alert and
+order. An iPhone alert is 270 points wide, and at the accessibility text sizes
+320 points wide, as iOS's own alert is. At those sizes it draws its text at the
+largest size, up to the person's, at which each word of its title, message and
+buttons fits on a line. A word too long for its line at the smallest
+accessibility size, such as a long device name, breaks and does not shrink the
+alert's text. The alert hyphenates no word. On a Mac every alert and
 confirmation is macOS's own alert (NSAlert), which macOS draws with bae's app
 icon as a sheet on the window, sheet or panel it opens from: bae draws no alert
 of its own. The alert blocks pointer, keyboard and VoiceOver access to that

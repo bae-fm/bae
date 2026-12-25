@@ -35,6 +35,11 @@ public struct IosAlertButton {
 /// too tall for the screen, the title, the message and the content scroll
 /// together, and the buttons stay under them.
 ///
+/// The alert is 270 points wide, as the boards draw it, and at the
+/// accessibility text sizes 320, as iOS's own alert is. It draws its text at
+/// the largest size, up to the person's, at which each word of its title,
+/// message and buttons fits on a line (`IosAlertWords`).
+///
 /// bae draws its own because the system's alert draws its buttons as
 /// capsules, where the design system's are separated by hairlines.
 public struct IosAlert<Content: View>: View {
@@ -48,8 +53,8 @@ public struct IosAlert<Content: View>: View {
     private let buttons: [IosAlertButton]
     private let content: Content
 
-    /// The alert's width, as UIKit's alert draws it.
-    private static var width: CGFloat { 270 }
+    @Environment(\.dynamicTypeSize)
+    private var dynamicTypeSize
 
     public init(
         _ title: String,
@@ -120,7 +125,8 @@ public struct IosAlert<Content: View>: View {
             // side by side takes the row's.
             .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(width: Self.width)
+        .dynamicTypeSize(textSize)
+        .frame(width: width)
         .background(
             Theme.surfaceElevated,
             in: .rect(cornerRadius: ThemeRadius.panel)
@@ -128,6 +134,27 @@ public struct IosAlert<Content: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var width: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 320 : 270
+    }
+
+    /// The size the alert draws its text at.
+    private var textSize: DynamicTypeSize {
+        let lineWidth = width - 2 * ThemeSpace.edge
+        var words = [IosAlertWords(text: title, role: .heading, lineWidth: lineWidth)]
+        if let message {
+            words.append(IosAlertWords(text: message, role: .detail, lineWidth: lineWidth))
+        }
+        words += buttons.map { button in
+            IosAlertWords(
+                text: button.label,
+                role: role(of: button),
+                lineWidth: width - 2 * ThemeSpace.related
+            )
+        }
+        return IosAlertWords.textSize(keepingWhole: words, upTo: dynamicTypeSize)
     }
 
     private var words: some View {
@@ -157,6 +184,10 @@ public struct IosAlert<Content: View>: View {
         return button.isPreferred ? Theme.accent : Theme.textPrimary
     }
 
+    private func role(of button: IosAlertButton) -> ThemeText {
+        button.isPreferred ? .heading : .body
+    }
+
     private func column(_ buttons: [IosAlertButton]) -> some View {
         VStack(spacing: 0) { buttonList(buttons, divider: .horizontal) }
     }
@@ -179,7 +210,7 @@ public struct IosAlert<Content: View>: View {
                 isPresented = false
             } label: {
                 Text(verbatim: button.label)
-                    .themeText(button.isPreferred ? .heading : .body)
+                    .themeText(role(of: button))
                     .foregroundStyle(colour(of: button))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, ThemeSpace.related)

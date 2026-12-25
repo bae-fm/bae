@@ -1,9 +1,9 @@
 import BaeKit
-import IosComponents
 import SwiftUI
 import UIKit
 import XCTest
 
+@testable import IosComponents
 @testable import baeAppTestSupport
 
 final class IosAlertTests: HostedTestCase {
@@ -107,6 +107,67 @@ final class IosAlertTests: HostedTestCase {
     }
 
     @MainActor
+    func testALongButtonWordStaysOnOneLineAtTheLargestTextSize() async throws {
+        try skipWhereNoTextScales()
+
+        let (screen, _) = try await stackedAlert(
+            buttons: ["Възпроизвеждане", "OK", "Cancel"],
+            at: .accessibility5
+        )
+
+        let long = try await screen.element(.button("Възпроизвеждане")).frame
+        let short = try await screen.element(.button("OK")).frame
+        XCTAssertEqual(long.height, short.height)
+    }
+
+    @MainActor
+    func testShortWordsKeepTheLargestTextSizeInAWiderAlert() async throws {
+        let (screen, textSizes) = try await stackedAlert(
+            buttons: ["Remove", "OK", "Cancel"],
+            at: .accessibility5
+        )
+
+        let button = try await screen.element(.button("OK")).frame
+        XCTAssertEqual(button.width, 320)
+        XCTAssertEqual(textSizes(), [.accessibility5])
+    }
+
+    @MainActor
+    func testAnAlertAtTheDefaultTextSizeKeepsItsWidth() async throws {
+        let (screen, textSizes) = try await stackedAlert(
+            buttons: ["Remove", "OK", "Cancel"],
+            at: .large
+        )
+
+        let button = try await screen.element(.button("OK")).frame
+        XCTAssertEqual(button.width, 270)
+        XCTAssertEqual(textSizes(), [.large])
+    }
+
+    /// An alert with three buttons, which stack across its width, shown to a
+    /// person whose text size is `size`, and the text sizes it has drawn its
+    /// content at.
+    @MainActor
+    private func stackedAlert(
+        buttons: [String],
+        at size: DynamicTypeSize
+    ) async throws -> (HostedScreen, () -> [DynamicTypeSize]) {
+        var drawn: [DynamicTypeSize] = []
+        let screen = try await HostedScreen.viewOnFakeHost(
+            IosAlert(
+                "Remove this library?",
+                isPresented: .constant(true),
+                buttons: buttons.map { IosAlertButton($0) }
+            ) {
+                TextSizeReader { drawn.append($0) }
+            }
+            .dynamicTypeSize(size),
+            for: self
+        )
+        return (screen, { drawn })
+    }
+
+    @MainActor
     func testAnAlertThatFitsDoesNotScroll() async throws {
         let screen = try await HostedScreen.viewOnFakeHost(
             IosAlert(
@@ -120,6 +181,84 @@ final class IosAlertTests: HostedTestCase {
 
         try await assertOnScreen(screen, title: saveFailure, buttons: ["OK"])
         XCTAssertEqual(screen.views(of: UIScrollView.self), [])
+    }
+
+    @MainActor
+    func testAWordThatFitsKeepsThePersonsTextSize() throws {
+        try skipWhereNoTextScales()
+
+        XCTAssertEqual(textSize(of: "Cancel", lineWidth: 370), .accessibility5)
+    }
+
+    /// The word is wider than the line at the two largest sizes.
+    @MainActor
+    func testAWordTooWideShrinksTheTextToTheLargestSizeItFits() throws {
+        try skipWhereNoTextScales()
+
+        XCTAssertEqual(textSize(of: "Възпроизвеждане", lineWidth: 320), .accessibility3)
+    }
+
+    @MainActor
+    func testAWordTooWideAtEachAccessibilitySizeDoesNotShrinkTheText() throws {
+        try skipWhereNoTextScales()
+
+        let name = String(repeating: "Speaker", count: 6)
+
+        XCTAssertEqual(textSize(of: name, lineWidth: 288), .accessibility5)
+    }
+
+    @MainActor
+    func testATextSizeBelowTheAccessibilitySizesStays() {
+        XCTAssertEqual(
+            textSize(of: "Възпроизвеждане", lineWidth: 100, upTo: .xxxLarge),
+            .xxxLarge
+        )
+    }
+
+    /// Japanese breaks between its words, which each fit.
+    @MainActor
+    func testAJapaneseSentenceKeepsThePersonsTextSize() throws {
+        try skipWhereNoTextScales()
+
+        XCTAssertEqual(
+            textSize(of: "このライブラリをこのiPhoneから削除しますか？", lineWidth: 288),
+            .accessibility5
+        )
+    }
+
+    /// A Korean word breaks only at a space, though the system's tokenizer
+    /// splits it in two.
+    @MainActor
+    func testAKoreanWordStaysWhole() throws {
+        try skipWhereNoTextScales()
+
+        XCTAssertLessThan(
+            textSize(of: "연결하시겠습니까", lineWidth: 288),
+            .accessibility5
+        )
+    }
+
+    /// The text size of an alert whose only words are `words`, shown to a
+    /// person whose text size is `size`.
+    @MainActor
+    private func textSize(
+        of words: String,
+        lineWidth: CGFloat,
+        upTo size: DynamicTypeSize = .accessibility5
+    ) -> DynamicTypeSize {
+        IosAlertWords.textSize(
+            keepingWhole: [IosAlertWords(text: words, role: .body, lineWidth: lineWidth)],
+            upTo: size
+        )
+    }
+
+    /// Skips a test that reads text larger than the default size's, which an
+    /// iPhone app on a Mac does not scale.
+    private func skipWhereNoTextScales() throws {
+        try XCTSkipIf(
+            ProcessInfo.processInfo.isiOSAppOnMac,
+            "An iPhone app on a Mac scales no text."
+        )
     }
 
     /// An error with more causes than a screen holds, which offers *Retry*.
@@ -157,5 +296,19 @@ final class IosAlertTests: HostedTestCase {
                 "\(words) at \(button.frame) is outside \(safe)"
             )
         }
+    }
+}
+
+/// Tells `read` the text size it is drawn at, at first and on each change.
+private struct TextSizeReader: View {
+    let read: (DynamicTypeSize) -> Void
+
+    @Environment(\.dynamicTypeSize)
+    private var size
+
+    var body: some View {
+        Color.clear
+            .frame(height: 0)
+            .onChange(of: size, initial: true) { _, size in read(size) }
     }
 }
