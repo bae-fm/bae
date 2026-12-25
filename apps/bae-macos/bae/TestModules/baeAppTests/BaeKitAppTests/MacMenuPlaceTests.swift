@@ -82,7 +82,9 @@ struct MacMenuPlaceTests {
                 at: NSPoint(x: control.midX, y: control.midY),
                 in: host
             )
-            defer { try? HostedMenus.close() }
+            defer {
+                #expect(throws: Never.self) { try HostedMenus.close() }
+            }
 
             let face = try MacMenuTestWindow.face(listing: "First")
             let button = window.convertToScreen(host.convert(control, to: nil))
@@ -212,7 +214,9 @@ struct MacMenuPlaceTests {
                 at: NSPoint(x: control.midX, y: control.midY),
                 in: host
             )
-            defer { try? HostedMenus.close() }
+            defer {
+                #expect(throws: Never.self) { try HostedMenus.close() }
+            }
             check(
                 try MacMenuTestWindow.face(listing: "Only me"),
                 window.convertToScreen(host.convert(control, to: nil))
