@@ -95,13 +95,14 @@ struct LibraryDetailSwitchTests {
             let other = cards[1].title
             let slot = "detail(\"\(try run.albumId(of: first))\")"
             let otherId = try run.albumId(of: other)
+            let answers = try #require(run.fake, "the window has no fake core")
+                .line
             try await run.holdingMotion { clock in
                 try await run.click(card: first)
                 try await run.handingOnAnswers {
                     let pass = run.recording.passes().last
                     return pass?.openDetail == slot && pass?.motion == true
                 }
-                CATransaction.flush()
                 try await clock.startMotions()
                 clock.advance(by: 0.1)
                 let fading = try await run.opacity(
@@ -117,9 +118,11 @@ struct LibraryDetailSwitchTests {
                     counter: counter
                 ) {
                     try await run.click(card: other)
+                    // The page asks for its four reads at once, so the fake
+                    // owes nothing only when the app has taken all four.
                     try await run.handingOnAnswers {
-                        try run.target.uiStore.selectedAlbumId == otherId
-                            && run.lists("\(other) Track 1")
+                        run.calls("albumHead.setId").last == otherId
+                            && answers.isSettled
                     }
                     let taken = try await run.opacity(
                         of: slot,
@@ -130,9 +133,11 @@ struct LibraryDetailSwitchTests {
                         "the slot was at \(fading), then at \(taken)"
                     )
                     let shown = run.recording.samples().dropFirst(samples)
-                        .compactMap { $0.opacities[slot] }
+                        .map { $0.opacities[slot] }
                     #expect(
-                        shown.allSatisfy { abs($0 - fading) < 0.1 },
+                        shown.allSatisfy { opacity in
+                            opacity.map { abs($0 - fading) < 0.1 } ?? false
+                        },
                         "the slot was at \(fading), then at \(shown)"
                     )
                     clock.release()
@@ -147,6 +152,7 @@ struct LibraryDetailSwitchTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
             #expect(run.recording.samples().last?.opacities[slot] == 1)
+            #expect(try run.lists("\(other) Track 1"))
         }
     }
 

@@ -103,11 +103,10 @@ struct LibrarySectionSwitchTests {
             }
 
             let rest = try #require(back.passes.last)
-            let cards = Self.cardsInView(of: rest)
-            #expect(!cards.isEmpty)
+            #expect(!GridMotionChecks.cards(rest).isEmpty)
             let moved = back.passes.filter {
                 $0.motion || $0.visible != rest.visible
-                    || Self.cardsInView(of: $0) != cards
+                    || $0.looksDifferent(from: rest)
             }
             #expect(
                 moved.isEmpty,
@@ -115,15 +114,6 @@ struct LibrarySectionSwitchTests {
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
-    }
-
-    /// The cards that `pass` draws in the grid's visible area. The first pass
-    /// back also builds cards below it.
-    private static func cardsInView(of pass: MotionRecording.Pass)
-        -> [String: CGRect]
-    {
-        GridMotionChecks.cards(pass)
-            .filter { $0.value.intersects(pass.visible) }
     }
 
     /// Every pass the library draws, from its first, shows the detail where
