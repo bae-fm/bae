@@ -33,6 +33,7 @@ bae_swift_test_library(
         "View+LightboxLayerEnvironment.swift",
         "View+MainContentHost.swift",
         "Wait+Tests.swift",
+        "WithTemporaryFolders.swift",
     ],
     module_name = "baeTestSupport",
     deps = [

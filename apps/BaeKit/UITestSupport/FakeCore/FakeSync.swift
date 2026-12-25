@@ -49,9 +49,16 @@
             preconditionFailure("a fake area is made by init(line:)")
         }
 
+        /// What reading whether uploads are paused fails with, none for a
+        /// read that answers.
+        public let uploadsPausedError = Recorded<BridgeError?>(nil)
+
         /// Whether uploads are paused, which the session's open reads once.
         public override func getUploadsPaused() async throws -> Bool {
-            try await line.read("getUploadsPaused") { false }
+            try await line.read("getUploadsPaused") {
+                if let error = uploadsPausedError.value { throw error }
+                return false
+            }
         }
 
         /// Core decides a copy is behind at most once: the line holds the call

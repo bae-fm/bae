@@ -37,6 +37,7 @@ extension WorkBudgets {
         retryWelcomeRemovalTurns,
         finishWelcomeRemovalTurns,
         discardUnreadableInstallationTurns,
+        createOverOpenOneTurns,
     ]
 
     static let welcomeExceptions: [[Exception]] = [
@@ -55,6 +56,7 @@ extension WorkBudgets {
         retryLockedWelcomeLibraryExceptions,
         retryBusyWelcomeLibraryExceptions,
         showWelcomeOpenFailureDetailsExceptions,
+        libraryOpeningExceptions,
         addS3KeyExceptions,
         confirmDeleteSavedCodeExceptions,
         joinLibraryExceptions,

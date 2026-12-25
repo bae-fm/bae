@@ -421,6 +421,17 @@ extension WorkBudgets {
         // AppKit places the title-bar controls as the library window opens.
         .retryLockedWelcomeLibrary: 1253,
         .retryBusyWelcomeLibrary: 1253,
+        // The alert's panel of causes answers as the alert opens.
+        .libraryOpening(.showListFailureDetails): 8,
+        .libraryOpening(.retryStillLocked): 57,
+        // The welcome gives way to the loading screen, and lays out again
+        // as it comes back with the second failure.
+        .libraryOpening(.retryList): 426,
+        // The library's shell takes the locked screen's place whole.
+        .libraryOpening(.pickOpenLibrary): 687,
+        // The sheet goes and the window's shell is built over the new
+        // library.
+        .libraryOpening(.createOverOpenOne): 810,
         .showWelcomeOpenFailureDetails: 12,
         .cancelSignInOnResetScreen: 74,
         // The welcome comes back with its library list in its first draw, and

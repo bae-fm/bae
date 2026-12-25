@@ -47,7 +47,7 @@ struct OpenedFolderTests {
     )
     func incomingFoldersUseCurrentLibrary() async throws {
         let other = BridgeLibrary.fake(id: "library-2", name: "Other library")
-        try await Self.withFolders(["First", "Second"]) { folders in
+        try await withTemporaryFolders(["First", "Second"]) { folders in
             try await Welcome.with(libraries: [Self.library, other]) {
                 welcome in
                 let delegate = welcome.app.delegate
@@ -195,24 +195,6 @@ struct OpenedFolderTests {
     private static func withFolder(
         _ body: (URL) async throws -> Void
     ) async throws {
-        try await withFolders(["Album"]) { try await body($0[0]) }
-    }
-
-    /// Runs `body` with a new folder of each of `names`.
-    private static func withFolders(
-        _ names: [String],
-        _ body: ([URL]) async throws -> Void
-    ) async throws {
-        let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString)
-        let folders = names.map { root.appendingPathComponent($0) }
-        for folder in folders {
-            try FileManager.default.createDirectory(
-                at: folder,
-                withIntermediateDirectories: true
-            )
-        }
-        defer { try? FileManager.default.removeItem(at: root) }
-        try await body(folders)
+        try await withTemporaryFolders(["Album"]) { try await body($0[0]) }
     }
 }

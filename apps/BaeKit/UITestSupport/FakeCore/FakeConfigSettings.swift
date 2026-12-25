@@ -22,6 +22,8 @@
             public let discogsRecheckStatus = Recorded<
                 BridgeDiscogsTokenStatus?
             >(nil)
+            /// What the recheck fails with, none for a recheck that runs.
+            public let discogsRecheckError = Recorded<BridgeError?>(nil)
         #endif
 
         init(line: OwedAnswers, libraryId: String, seed: FakeSettingsSeed?) {
@@ -149,6 +151,7 @@
             /// The app rechecks a Discogs key it saved while offline.
             public override func revalidateDiscogsToken() async throws {
                 try await line.write("revalidateDiscogsToken") {
+                    if let error = discogsRecheckError.value { throw error }
                     guard let status = discogsRecheckStatus.value else {
                         return
                     }

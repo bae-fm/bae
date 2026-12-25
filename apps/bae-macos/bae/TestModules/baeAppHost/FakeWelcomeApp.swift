@@ -30,6 +30,21 @@ struct FakeWelcomeApp {
     /// Runs the File menu's New Library….
     func chooseNewLibrary() { delegate.newLibrary(nil) }
 
+    /// Picks the library titled `title` in File ▸ Open Library.
+    func chooseInOpenLibrary(_ title: String) throws {
+        let menu = delegate.openLibraryMenu.menu
+        let item = try #require(
+            menu.item(withTitle: title),
+            "Open Library lists \(menu.items.map(\.title))"
+        )
+        // The item's action goes to NSApp's delegate, which in a test is the
+        // test host's own, so it goes to the delegate under test instead.
+        item.target = delegate
+        menu.update()
+        try #require(item.isEnabled)
+        menu.performActionForItem(at: menu.index(of: item))
+    }
+
     /// Shows Restore this library, as after another of the person's devices
     /// replaced their keys.
     func restoreOver(libraryId: String) {
