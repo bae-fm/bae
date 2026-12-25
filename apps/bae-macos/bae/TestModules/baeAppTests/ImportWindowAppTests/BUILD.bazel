@@ -9,6 +9,7 @@ bae_swift_test_library(
         "ImportFoundFilterTests+Entries.swift",
         "ImportListActionTests.swift",
         "ImportListActionTests+Selection.swift",
+        "ImportListCoverTests.swift",
         "ImportListEntryCellTests.swift",
         "ImportListGroupTests.swift",
         "ImportListPinnedHeaderAppTests.swift",
@@ -34,6 +35,7 @@ bae_swift_test_library(
     module_name = "ImportWindowAppTests",
     deps = [
         "//apps/BaeKit:FakeCore",
+        "//apps/BaeKit:ScratchDefaults",
         "//apps/BaeKit/Sources/BaeKit",
         "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",

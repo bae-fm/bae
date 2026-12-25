@@ -42,6 +42,8 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     /// Each row drawn for display before its page landed asking for the
     /// page, by row, for as long as the table draws it.
     private var drawnHolds: [Int: Task<Void, Never>] = [:]
+    /// The covers of the rows the list's window holds.
+    private let coverDecodes = ImportListCoverDecodes()
     /// Runs the arrow presses one at a time.
     let keyStep: KeyStep
     /// Set while an update moves the rows and scrolls to keep the place, so
@@ -116,6 +118,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
         tableView.onSelectAll = { [weak self] in self?.selectAllShown() }
         tableView.onPointerPress = { [weak self] in self?.keyStep.drop() }
         tableView.onArrow = { [weak self] in self?.pressArrow($0) }
+        tableView.onBackingScaleChange = { [weak self] in self?.decodeCovers() }
         placement =
             listSlot.place.map { .goingBack(to: $0, locating: nil) }
             ?? .settled
@@ -172,6 +175,7 @@ final class ImportCandidateTableCoordinator: NSObject, NSTableViewDataSource,
     func detach() {
         keyStep.drop()
         releaseHolds()
+        coverDecodes.cancel()
         settle()
         subscriptions = []
     }
@@ -438,8 +442,7 @@ extension ImportCandidateTableCoordinator {
                 },
                 actions: actions,
                 environment: environment
-            ),
-            displayScale: tableView.window?.backingScaleFactor
+            )
         )
         return cell
     }
@@ -494,12 +497,34 @@ extension ImportCandidateTableCoordinator {
     }
 }
 
+// MARK: - Covers
+
+extension ImportCandidateTableCoordinator {
+    /// Decode the covers of the releases the list's window holds, which are
+    /// the rows in view and those near them, at the scale of the window the
+    /// table is in.
+    private func decodeCovers() {
+        guard let scale = tableView?.window?.backingScaleFactor,
+            let delivered = list.delivered
+        else { return }
+        let covers = delivered.rows.compactMap {
+            item -> (key: String, cover: ImageContent)? in
+            guard case .candidate(let key, let row, _) = item,
+                let cover = importStore.sidebarCover(for: row)
+            else { return nil }
+            return (key, cover)
+        }
+        coverDecodes.decode(covers, at: scale, from: environment.imageStore)
+    }
+}
+
 // MARK: - Page holds
 
 extension ImportCandidateTableCoordinator {
     /// Each row in view holds its page, and so does the row on either side
     /// of the view, which an arrow key moves to; a row leaving lets go.
     private func holdRowsInView() {
+        decodeCovers()
         let count = rowCount
         if let tableView {
             // The list sizes its window from the rows the table fits.

@@ -17,8 +17,9 @@ struct MacImportRow: View {
     @CountsBody(MacImportRow.self)
     private var countsBody
 
-    /// The cover's edge in points; the sidebar preloads Pending's covers at
-    /// this size, so it must match for the cached image to be used.
+    /// The cover's edge in points; the import list's table decodes covers
+    /// ahead of their rows at this size, so it must match for the cached
+    /// image to be used.
     static let coverPointSize = ThemeSize.rowArtwork
 
     let row: BridgeTriageRow

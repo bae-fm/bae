@@ -74,7 +74,7 @@ final class ImportListPinnedHeaderStrip: NSView {
         )
         if entry.item != shown {
             shown = entry.item
-            cell.show(entry, displayScale: window?.backingScaleFactor)
+            cell.show(entry)
         }
         isHidden = false
     }

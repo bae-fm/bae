@@ -1,6 +1,5 @@
 import AppKit
 import BaeKit
-import BaeKitConcurrency
 import BaeKitServices
 import MacComponents
 import SwiftUI
@@ -57,7 +56,21 @@ enum ImportCandidateTableLayout {
 
 /// The import list's table. It keeps no selection of its own: what a person
 /// does to its rows goes to core.
-final class ImportCandidateTableView: RowPickingTableView {}
+final class ImportCandidateTableView: RowPickingTableView {
+    /// Runs when the table goes into a window or its window's scale changes,
+    /// which sets the size the rows' covers decode at.
+    var onBackingScaleChange: () -> Void = {}
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        onBackingScaleChange()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        onBackingScaleChange()
+    }
+}
 
 /// A folder group's header row.
 final class ImportListGroupRowView: NSTableRowView {
@@ -69,12 +82,8 @@ final class ImportListGroupRowView: NSTableRowView {
 /// row it is given now.
 final class ImportListEntryCell: NSTableCellView {
     private var hosting: NSHostingView<ImportListEntryView>?
-    private var entry: ImportListEntry?
-    /// The cover the cell is decoding, and the decode, which starts when the
-    /// table gives the cell its row, before the table puts the row on screen.
-    private(set) var coverDecode: CoverDecode?
-    /// Runs `coverDecode`.
-    let coverDecoding = CancellableTaskSlot()
+    /// The item the cell draws now.
+    private(set) var shownItem: BridgeImportListItem?
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
         self.identifier = identifier
@@ -85,52 +94,9 @@ final class ImportListEntryCell: NSTableCellView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// The item the cell draws now.
-    var shownItem: BridgeImportListItem? { entry?.item }
-
-    /// Draw `entry`, and ask the image store to decode its cover at
-    /// `displayScale`, the scale of the window the cell goes on, so the
-    /// cover is ready when the cell is on screen. With no scale, the row's
-    /// image view loads the cover when the view draws.
-    func show(_ entry: ImportListEntry, displayScale: CGFloat?) {
-        self.entry = entry
-        decodeCover(at: displayScale)
-        render()
-    }
-
-    /// One decode of a cover at a scale. The table gives a cell the same row
-    /// again on each redraw; a decode that is already under way for the same
-    /// cover at the same scale keeps running.
-    struct CoverDecode: Equatable {
-        let cover: ImageContent
-        let displayScale: CGFloat
-    }
-
-    private func decodeCover(at displayScale: CGFloat?) {
-        guard let entry, let cover = entry.coverContent, let displayScale
-        else {
-            coverDecoding.cancel()
-            coverDecode = nil
-            return
-        }
-        let wanted = CoverDecode(cover: cover, displayScale: displayScale)
-        guard coverDecode != wanted else { return }
-        coverDecode = wanted
-        let imageStore = entry.environment.imageStore
-        coverDecoding.replace {
-            await imageStore.warm(
-                [wanted.cover],
-                slot: ImageSlot(
-                    pointSize: MacImportRow.coverPointSize,
-                    fit: .cover,
-                    displayScale: wanted.displayScale
-                )
-            )
-        }
-    }
-
-    private func render() {
-        guard let entry else { return }
+    /// Draw `entry`.
+    func show(_ entry: ImportListEntry) {
+        shownItem = entry.item
         let root = ImportListEntryView(entry: entry)
         if let hosting {
             hosting.rootView = root

@@ -21,37 +21,39 @@ struct ImportListEntryCellTests {
     @Test("a redraw of the same cover keeps its load running")
     func redrawKeepsTheCoverLoad() async throws {
         let fetches = Counter()
+        let ended = Counter()
         let images = ImageStore(fetchLibraryImageBytes: { _, _ in
             fetches.increment()
+            defer { ended.increment() }
+            // Held until the load is cancelled.
             try await Task.sleep(for: .seconds(600))
             return nil
         })
         let cell = ImportListEntryCell(
             identifier: NSUserInterfaceItemIdentifier("candidate")
         )
+        cell.frame = NSRect(x: 0, y: 0, width: 420, height: 70)
         let first = Self.entry(cover: "cover-1", images: images)
 
-        cell.show(first, displayScale: 2)
-        let load = try #require(cell.coverDecoding.latest)
-        try await Wait.until { fetches.count == 1 }
-        cell.show(first, displayScale: 2)
-        cell.show(Self.entry(cover: "cover-1", images: images), displayScale: 2)
-        #expect(
-            cell.coverDecoding.latest == load,
-            "the redraws left the load alone"
-        )
+        try await AppHostedWindow.with(
+            HostedCell(cell: cell),
+            in: .mainWindow,
+            size: cell.frame.size
+        ) { _, host in
+            cell.show(first)
+            try await Wait.until { fetches.count == 1 }
+            cell.show(first)
+            cell.show(Self.entry(cover: "cover-1", images: images))
+            try await SnapshotTestSupport.settle(host)
+            #expect(fetches.count == 1)
+            #expect(ended.count == 0, "the redraws left the load alone")
 
-        cell.show(Self.entry(cover: "cover-2", images: images), displayScale: 2)
-        #expect(
-            cell.coverDecoding.latest != load,
-            "another cover starts its own load"
-        )
-        try await Wait.until { fetches.count == 2 }
+            cell.show(Self.entry(cover: "cover-2", images: images))
+            try await Wait.until { fetches.count == 2 && ended.count == 1 }
 
-        // No scale ends the cell's load.
-        cell.show(first, displayScale: nil)
-        #expect(cell.coverDecode == nil)
-        #expect(cell.coverDecoding.latest?.isCancelled == true)
+            cell.removeFromSuperview()
+            try await Wait.until { ended.count == 2 }
+        }
     }
 
     @Test("a row's spinner holds still in a window that holds spinners still")
@@ -74,8 +76,7 @@ struct ImportListEntryCellTests {
                 cover: "cover-1",
                 images: ImageStore(fetchLibraryImageBytes: { _, _ in nil }),
                 identifying: .running
-            ),
-            displayScale: 2
+            )
         )
         // SwiftUI builds the spinner when the cell lays out.
         try await Wait.until {
@@ -182,4 +183,17 @@ struct ImportListEntryCellTests {
             )
         )
     }
+}
+
+/// A table cell on its own in a hosted window.
+private struct HostedCell: NSViewRepresentable {
+    let cell: ImportListEntryCell
+
+    func makeNSView(context _: Context) -> NSView {
+        let view = NSView()
+        view.addSubview(cell)
+        return view
+    }
+
+    func updateNSView(_: NSView, context _: Context) {}
 }
