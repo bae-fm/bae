@@ -523,6 +523,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
             // The turn comes once core answers the write before this one.
             let _turn = await_answer(line.lock()).await;
             if replaced() {
+                tracing::debug!(?detail, "Skipping a Detail write that a newer choice replaced");
                 return Ok(());
             }
             handle.set_album_head_detail(detail).await
