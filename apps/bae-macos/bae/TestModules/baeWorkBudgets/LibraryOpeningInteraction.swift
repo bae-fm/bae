@@ -7,6 +7,12 @@ enum LibraryOpeningInteraction: Hashable, Sendable {
     case retryList
     /// Picking the open library in File ▸ Open Library shows it again.
     case pickOpenLibrary
+    /// Picking another library in File ▸ Open Library while the keychain
+    /// refuses shows the locked screen.
+    case lockedSwitch
+    /// Picking another library in File ▸ Open Library that fails to open
+    /// leaves the open one, with the failure in Activity.
+    case failedSwitch
     /// Create in the Add library sheet makes a library, which opens in place
     /// of the open one.
     case createOverOpenOne

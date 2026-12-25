@@ -29,11 +29,11 @@ bae_swift_test_library(
         "SnapshotTestSupport+Accent.swift",
         "StorageManagerPreviewScene.swift",
         "StringCatalog.swift",
+        "TemporaryFolders.swift",
         "UnansweredCount+EachChange.swift",
         "View+LightboxLayerEnvironment.swift",
         "View+MainContentHost.swift",
         "Wait+Tests.swift",
-        "WithTemporaryFolders.swift",
     ],
     module_name = "baeTestSupport",
     deps = [

@@ -47,7 +47,7 @@ struct OpenedFolderTests {
     )
     func incomingFoldersUseCurrentLibrary() async throws {
         let other = BridgeLibrary.fake(id: "library-2", name: "Other library")
-        try await withTemporaryFolders(["First", "Second"]) { folders in
+        try await TemporaryFolders.with(["First", "Second"]) { folders in
             try await Welcome.with(libraries: [Self.library, other]) {
                 welcome in
                 let delegate = welcome.app.delegate
@@ -153,12 +153,12 @@ struct OpenedFolderTests {
                     delegate.closeLibrary()
                     delegate.application(NSApp, open: [folder])
                     try await welcome.settle {
-                        try Self.words(of: welcome)
+                        try welcome.words()
                             .contains("No library open")
                     }
                     try welcome.press("OK")
                     try await welcome.settle {
-                        try Self.words(of: welcome).contains("Error")
+                        try welcome.words().contains("Error")
                     }
                 }
                 #expect(welcome.calls("import.addWatchedFolder").isEmpty)
@@ -175,7 +175,7 @@ struct OpenedFolderTests {
         try await welcome.withKeyFocus {
             open()
             try await welcome.settle { welcome.window.attachedSheet != nil }
-            let words = try Self.words(of: welcome)
+            let words = try welcome.words()
             #expect(words.contains("No library open"))
             #expect(
                 words.contains("Open a library, then add the folder again.")
@@ -185,16 +185,9 @@ struct OpenedFolderTests {
         #expect(welcome.calls("import.addWatchedFolder").isEmpty)
     }
 
-    /// The words the welcome window and its alerts show. An alert keeps its
-    /// last two words on one line, with a no-break space between them.
-    private static func words(of welcome: Welcome) throws -> [String] {
-        try welcome.words()
-            .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
-    }
-
     private static func withFolder(
         _ body: (URL) async throws -> Void
     ) async throws {
-        try await withTemporaryFolders(["Album"]) { try await body($0[0]) }
+        try await TemporaryFolders.with(["Album"]) { try await body($0[0]) }
     }
 }

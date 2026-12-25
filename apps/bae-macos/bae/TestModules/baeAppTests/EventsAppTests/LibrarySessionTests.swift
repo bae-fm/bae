@@ -144,24 +144,12 @@ struct LibrarySessionTests {
             try await welcome.launch { welcome.app.libraryIsOpen }
             let open = try #require(delegate.appService)
 
-            welcome.host.openError.change {
-                $0 = .Failed(error: Self.refused)
-            }
-            try welcome.app.chooseInOpenLibrary(Self.other.title)
-            try await welcome.settle { delegate.loadError != nil }
-            #expect(
-                delegate.loadError?.step
-                    == .libraryOpen(
-                        libraryId: Self.other.id,
-                        offersReset: false
-                    )
-            )
-            #expect(delegate.appService === open)
-            #expect(try welcome.shows("No albums"))
-
             welcome.host.openError.change { $0 = Self.locked }
-            try welcome.app.chooseInOpenLibrary(Self.third.title)
-            try await welcome.settle { try welcome.shows("Library locked") }
+            try await welcome.count(.libraryOpening(.lockedSwitch)) {
+                try welcome.app.chooseInOpenLibrary(Self.other.title)
+            } until: {
+                try welcome.shows("Library locked")
+            }
             #expect(delegate.loadError == nil)
             #expect(delegate.appService === open)
 
@@ -173,6 +161,27 @@ struct LibrarySessionTests {
             }
             #expect(try !welcome.shows("Library locked"))
             #expect(delegate.appService === open)
+
+            welcome.host.openError.change {
+                $0 = .Failed(error: Self.refused)
+            }
+            try await welcome.count(.libraryOpening(.failedSwitch)) {
+                try welcome.app.chooseInOpenLibrary(Self.third.title)
+            } until: {
+                delegate.loadError != nil
+            }
+            #expect(delegate.appService === open)
+            #expect(try welcome.shows("No albums"))
+            try await welcome.withKeyFocus {
+                try await welcome.countPress(.openActivityPanel, "Activity") {
+                    welcome.popover != nil
+                }
+                let panel = try #require(welcome.popover)
+                #expect(
+                    try welcome.words(in: panel).contains("Could not open")
+                )
+            }
+
             #expect(welcome.calls("openLibrary").isEmpty)
             #expect(
                 welcome.sessionCalls == [
@@ -250,7 +259,7 @@ struct LibrarySessionTests {
 
     @Test("a folder opened after a failed quit goes into the open library")
     func librarySessionOpensALaunchsFolderAfterACancelledQuit() async throws {
-        try await withTemporaryFolders(["Album"]) { folders in
+        try await TemporaryFolders.with(["Album"]) { folders in
             try await Welcome.with(libraries: [Self.home]) { welcome in
                 let delegate = welcome.app.delegate
                 try await welcome.launch { welcome.app.libraryIsOpen }
@@ -404,12 +413,7 @@ extension LibrarySessionTests {
                 try await welcome.settle {
                     welcome.window.attachedSheet != nil
                 }
-                // An alert keeps its last two words on one line, with a
-                // no-break space between them.
                 let words = try welcome.words()
-                    .map {
-                        $0.replacingOccurrences(of: "\u{00A0}", with: " ")
-                    }
                 #expect(words.contains("Could not close the library"))
                 #expect(words.contains { $0.contains(Self.closeRefusal) })
             }

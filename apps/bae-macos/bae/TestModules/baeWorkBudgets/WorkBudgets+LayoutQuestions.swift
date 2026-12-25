@@ -429,6 +429,11 @@ extension WorkBudgets {
         .libraryOpening(.retryList): 426,
         // The library's shell takes the locked screen's place whole.
         .libraryOpening(.pickOpenLibrary): 687,
+        // The loading screen takes the shell's place, then the locked screen.
+        .libraryOpening(.lockedSwitch): 75,
+        // The loading screen takes the shell's place, then the shell comes
+        // back whole, with the Activity button the failure brings.
+        .libraryOpening(.failedSwitch): 803,
         // The sheet goes and the window's shell is built over the new
         // library.
         .libraryOpening(.createOverOpenOne): 810,

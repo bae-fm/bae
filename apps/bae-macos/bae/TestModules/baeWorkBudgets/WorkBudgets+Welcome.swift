@@ -38,6 +38,7 @@ extension WorkBudgets {
         finishWelcomeRemovalTurns,
         discardUnreadableInstallationTurns,
         createOverOpenOneTurns,
+        failedSwitchTurns,
     ]
 
     static let welcomeExceptions: [[Exception]] = [

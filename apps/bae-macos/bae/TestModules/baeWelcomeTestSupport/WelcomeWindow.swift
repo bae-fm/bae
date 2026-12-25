@@ -411,8 +411,12 @@ extension WelcomeWindow {
         try nodes().contains { $0.textWords == text }
     }
 
+    /// The words of the window, or of `layer`, with the no-break spaces that
+    /// keep a line's last words together read as plain ones.
     func words(in layer: NSWindow? = nil) throws -> [String] {
-        try nodes(in: layer).flatMap(\.namesAndValueWords)
+        try nodes(in: layer)
+            .flatMap(\.namesAndValueWords)
+            .map { $0.replacingOccurrences(of: "\u{00A0}", with: " ") }
     }
 
     /// The words that a press reaches: the sheet's while one is up, else the
