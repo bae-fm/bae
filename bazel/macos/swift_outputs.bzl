@@ -1,11 +1,13 @@
-"""What the compiles of the Mac app's Swift modules write for bae's checks.
+"""What the compiles of the Mac and iPhone apps' Swift modules write for bae's
+checks.
 
 rules_swift's swift_library writes an index store and the strings of its
 compile into the output groups `swift_index_store` and `swift_localized_strings`
 of its own target, when the module's features turn them on
-(bazel/macos/swift.bzl), and no output group reaches the targets that depend on
-the module. `swift_outputs` gathers the one group of every module under its
-`deps`, so that a check reads the compiles of the whole app as one input.
+(bazel/macos/swift.bzl, bazel/ios/swift.bzl, apps/BaeKit/swift.bzl), and no
+output group reaches the targets that depend on the module. `swift_outputs`
+gathers the one group of every module under its `deps`, so that a check reads
+the compiles of the whole app as one input.
 """
 
 load("//bazel:platform_independent.bzl", "platform_independent")

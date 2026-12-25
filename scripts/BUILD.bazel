@@ -70,13 +70,14 @@ py_library(
     imports = ["."],
     visibility = [
         "//apps/bae-android:__pkg__",
+        "//apps/bae-ios/bae:__pkg__",
         "//apps/bae-macos/bae:__pkg__",
     ],
 )
 
-# The checks of the screen fields an app reads, which //apps/bae-android:screen_fields
-# and //apps/bae-macos/bae:screen_fields run, and the other checks of the Mac app
-# that its package runs.
+# The checks of the screen fields an app reads, which //apps/bae-android:screen_fields,
+# //apps/bae-ios/bae:screen_fields and //apps/bae-macos/bae:screen_fields run, and
+# the other checks of the Mac app that its package runs.
 exports_files([
     "check-bundled-libraries.py",
     "check-bundled-licenses.py",

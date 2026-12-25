@@ -21,14 +21,16 @@ APPLE_ONLY = select({
     "//conditions:default": ["@platforms//:incompatible"],
 })
 
-# What the Mac app's checks read from each module's compile: the index store and
-# the strings the compile finds (bazel/macos/swift_outputs.bzl). The iPhone's
-# build of the module leaves them off.
+# What the apps' checks read from each module's compile
+# (bazel/macos/swift_outputs.bzl): the index store, which checks of both apps
+# read, and the strings the compile finds, which the Mac's localizable-strings
+# check reads.
 CHECKED_SWIFT_FEATURES = select({
     "@platforms//os:macos": [
         "swift.index_while_building",
         "swift.emit_localized_strings",
     ],
+    "@platforms//os:ios": ["swift.index_while_building"],
     "//conditions:default": [],
 })
 

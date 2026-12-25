@@ -55,10 +55,8 @@ def files_under(folder, kind):
         if (package == folder or package.startswith(folder + "/")) and kind in held
     ]
 
-# The Swift of the Mac app's own modules and of the BaeKit modules it links,
-# which the checks of the Mac app's Swift read.
-APP_SWIFT_FOLDERS = [
-    "apps/bae-macos/bae/Modules",
+# The Swift of the BaeKit modules that the Mac and iPhone apps link.
+_BAEKIT_SWIFT_FOLDERS = [
     "apps/BaeKit/Sources/BaeKit",
     "apps/BaeKit/Sources/BaeKitConcurrency",
     "apps/BaeKit/Sources/BaeKitStore",
@@ -66,11 +64,19 @@ APP_SWIFT_FOLDERS = [
     "apps/BaeKit/Sources/BaeKitViews",
 ]
 
-APP_SWIFT = [
-    file
-    for folder in APP_SWIFT_FOLDERS
-    for file in files_under(folder, "swift")
-]
+def _swift_files(folders):
+    return [file for folder in folders for file in files_under(folder, "swift")]
+
+# The Swift of the Mac app's own modules and of the BaeKit modules it links,
+# which the checks of the Mac app's Swift read.
+APP_SWIFT_FOLDERS = ["apps/bae-macos/bae/Modules"] + _BAEKIT_SWIFT_FOLDERS
+
+APP_SWIFT = _swift_files(APP_SWIFT_FOLDERS)
+
+# The same for the iPhone app.
+IOS_APP_SWIFT_FOLDERS = ["apps/bae-ios/bae/Modules"] + _BAEKIT_SWIFT_FOLDERS
+
+IOS_APP_SWIFT = _swift_files(IOS_APP_SWIFT_FOLDERS)
 
 def check_sh_test(name, script, args = [], data = [], env = {}, mac = False):
     """The shell checker `script`, with `data` the files it reads. `mac` is for

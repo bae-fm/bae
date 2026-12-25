@@ -7,15 +7,19 @@ load("@rules_apple//apple:ios.bzl", "ios_application", "ios_ui_test", "ios_unit_
 load("@rules_apple//apple:resources.bzl", "apple_resource_group")
 load("@rules_apple//apple:versioning.bzl", "apple_bundle_version")
 load("@rules_cc//cc:objc_library.bzl", "objc_library")
+load("@rules_python//python:defs.bzl", "py_binary")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:release.bzl", "APPLE_LINKOPTS")
 load("//bazel/ios:release.bzl", "ios_release_app")
 load("//bazel/ios:swift.bzl", "IOS_ONLY", "IOS_SWIFT_COPTS")
+load("//bazel:mac.bzl", "mac_sh_test")
 load("//bazel/macos:release.bzl", "release_info_plist")
+load("//bazel/macos:swift_outputs.bzl", "swift_index_stores")
 load("//bazel/test_cases:test_cases.bzl", "swift_test_case_lists")
 load("//bazel:swift_library.bzl", "SEVERAL_FILES", "parallel_swift_library")
 load("//bazel:test_host.bzl", "TEST_HOST_LINKOPTS")
 load("//bazel/deps:third_party_notices.bzl", "third_party_notices", "third_party_notices_test")
+load("//scripts:checks.bzl", "IOS_APP_SWIFT", "IOS_APP_SWIFT_FOLDERS")
 
 # The iPhone app, the shots host and the bundles of tests.
 #
@@ -553,6 +557,47 @@ third_party_notices_test(
     size = "small",
     libraries = [":bae"],
     tags = ["check"],
+)
+
+# The index store of every module of the simulator's app, which the
+# screen-fields check reads. The rule reads the app target, so that it takes the
+# modules in the configuration the app builds them in.
+swift_index_stores(
+    name = "index_stores",
+    deps = [":bae"],
+)
+
+# The program of a check, which a test runs from the top of its runfiles.
+py_binary(
+    name = "screen_fields_checker",
+    srcs = ["//scripts:check-screen-fields.py"],
+    main = "//scripts:check-screen-fields.py",
+    deps = ["//scripts:checker_modules"],
+)
+
+# The screen fields that the app's modules read, against the fields of the
+# iPhone's bridge (scripts/check-screen-fields.py).
+mac_sh_test(
+    name = "screen_fields",
+    srcs = ["//scripts:run-check.sh"],
+    args = [
+        "$(rootpath :screen_fields_checker)",
+        "ios",
+        "--fields",
+        "$(rootpath //bazel/bridge:ios_screen_fields)",
+        "--index-stores",
+        "$(rootpaths :index_stores)",
+        "--bindings-module",
+        "BaeBridge",
+        "--sources",
+    ] + IOS_APP_SWIFT_FOLDERS,
+    data = IOS_APP_SWIFT + [
+        ":index_stores",
+        ":screen_fields_checker",
+        "//:screen-fields.toml",
+        "//bazel/bridge:ios_screen_fields",
+    ],
+    tags = ["check", "compiles"],
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).

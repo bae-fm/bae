@@ -42,6 +42,9 @@ def bae_ios_swift_library(name, srcs, module_name, deps = [], visibility = None,
         name = name,
         srcs = srcs,
         copts = IOS_SWIFT_COPTS,
+        # The index store, which the iPhone's screen-fields check reads
+        # (bazel/macos/swift_outputs.bzl).
+        features = ["swift.index_while_building"],
         module_name = module_name,
         target_compatible_with = IOS_ONLY,
         visibility = visibility,
