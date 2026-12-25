@@ -443,7 +443,7 @@ mod interrupted_open {
     }
 
     #[gpui::test]
-    async fn library_session_closes_a_handle_when_reading_the_seed_fails(cx: &mut TestAppContext) {
+    async fn outbox_seed_failure_closes_the_library(cx: &mut TestAppContext) {
         let opener = LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| ());
         let handle = Arc::new(TrackedHandle::default());
         let returned = handle.clone();

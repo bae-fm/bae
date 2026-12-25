@@ -341,12 +341,12 @@ async fn assert_turning_a_field_off_sends_what_was_typed(input: InputKind) {
 }
 
 #[gpui::test]
-async fn turning_a_text_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
+async fn turning_off_sends_what_was_typed_in_a_text_field(_cx: &mut TestAppContext) {
     assert_turning_a_field_off_sends_what_was_typed(InputKind::Text).await;
 }
 
 #[gpui::test]
-async fn turning_a_secret_field_off_sends_what_was_typed(_cx: &mut TestAppContext) {
+async fn turning_off_sends_what_was_typed_in_a_secret_field(_cx: &mut TestAppContext) {
     assert_turning_a_field_off_sends_what_was_typed(InputKind::Secret).await;
 }
 
@@ -370,12 +370,12 @@ async fn assert_a_drain_waits_for_a_turned_off_field(input: InputKind) {
 }
 
 #[gpui::test]
-async fn a_drain_waits_for_a_turned_off_text_field(_cx: &mut TestAppContext) {
+async fn a_commit_request_waits_for_a_turned_off_field_of_text(_cx: &mut TestAppContext) {
     assert_a_drain_waits_for_a_turned_off_field(InputKind::Text).await;
 }
 
 #[gpui::test]
-async fn a_drain_waits_for_a_turned_off_secret_field(_cx: &mut TestAppContext) {
+async fn a_commit_request_waits_for_a_turned_off_field_of_a_secret(_cx: &mut TestAppContext) {
     assert_a_drain_waits_for_a_turned_off_field(InputKind::Secret).await;
 }
 
@@ -559,11 +559,11 @@ fn assert_a_turned_off_field_dims_as_a_whole(input: InputKind) {
 }
 
 #[test]
-fn a_turned_off_text_field_dims_as_a_whole() {
+fn dims_as_a_whole_text() {
     assert_a_turned_off_field_dims_as_a_whole(InputKind::Text);
 }
 
 #[test]
-fn a_turned_off_secret_field_dims_as_a_whole() {
+fn dims_as_a_whole_secret() {
     assert_a_turned_off_field_dims_as_a_whole(InputKind::Secret);
 }

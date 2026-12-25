@@ -99,25 +99,25 @@ fn assert_says_a_read_failed(choices: &TrackPlaylistChoices, cx: &mut TestAppCon
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_the_playlists_failed(cx: &mut TestAppContext) {
+fn says_that_a_first_read_failed_of_the_playlists(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&failed(), &answered(true), &permission(true));
     assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_whether_there_are_playlists_failed(cx: &mut TestAppContext) {
+fn says_that_a_first_read_failed_of_whether_there_are_playlists(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &failed(), &permission(true));
     assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
-fn says_that_the_first_read_of_the_permission_failed(cx: &mut TestAppContext) {
+fn says_that_a_first_read_failed_of_the_permission(cx: &mut TestAppContext) {
     let choices = TrackPlaylistChoices::read(&answered(Vec::new()), &answered(true), &failed());
     assert_says_a_read_failed(&choices, cx);
 }
 
 #[gpui::test]
-fn keeps_an_answer_after_a_later_read_fails(_cx: &mut TestAppContext) {
+fn keeps_the_answer_after_a_later_failure(_cx: &mut TestAppContext) {
     let mut kept = answered(Vec::new());
     kept.apply(Err(DisplayError::new("database is locked".into())));
     let choices = TrackPlaylistChoices::read(&kept, &answered(true), &permission(true));

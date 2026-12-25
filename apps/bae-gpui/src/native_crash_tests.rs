@@ -71,6 +71,8 @@ fn a_panics_event_has_its_stack() {
         .map(|line| serde_json::from_str::<Value>(line).unwrap())
         .find(|value| value.get("threads").is_some())
         .unwrap_or_else(|| panic!("no event with a stack: {envelope}"));
+    // The version and the commit the session started with name the release.
+    assert_eq!(event["release"], "bae@0.0.0+test", "{event}");
     let frames = event["threads"]["values"][0]["stacktrace"]["frames"].as_array().unwrap();
     assert_eq!(frames.len(), 2, "{event}");
     let images = event["debug_meta"]["images"].as_array().unwrap();

@@ -185,7 +185,7 @@ fn opening_text_shows_at_once(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_shown_lists_failed_read_shows_until_it_answers_again(cx: &mut TestAppContext) {
+fn failure_ends_when_the_read_answers(cx: &mut TestAppContext) {
     let search = Search::new(cx);
     let list = format!("{:?}", BridgePeopleList::ArtistSearch { text: "First".into() });
     let rows = |id: &str| BridgePeopleListRows::ArtistSearch { rows: vec![artist(id)] };

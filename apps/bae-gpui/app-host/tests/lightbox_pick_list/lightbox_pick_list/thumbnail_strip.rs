@@ -17,7 +17,7 @@ use gpui::{
 
 use crate::{
     component_window::{dark_theme, ComponentWindow},
-    painted_scene::Painter,
+    painted_scene::{Painter, SCALE},
     pictures::cover,
     test_strings::english,
 };
@@ -460,30 +460,41 @@ async fn a_failed_thumbnail_retries_and_the_rest_of_it_picks_its_picture(_cx: &m
     strip.component.finish();
 }
 
-/// Whether a strip whose one picture is still downloading paints anything that moves.
-fn moves_while_downloading(reduce_motion: bool) -> bool {
+/// Whether a strip whose one picture is downloading paints anything that moves once `change`
+/// has run on the calls its core owes. The catalog answers the download with no picture.
+fn moves_after(reduce_motion: bool, change: impl FnOnce(&OwedAnswers)) -> bool {
     let mut painter = Painter::new();
     let line = OwedAnswers::default();
     line.hold(CALL);
-    let images =
-        ImageStore::new(Arc::new(FakeImages::new(line)), painter.cx.background_executor().clone());
+    let fake = Arc::new(FakeImages::new(line.clone()));
+    let pixels = ImageStore::<FakeImages>::pixel_width(112., SCALE);
+    fake.answer_image(&cover("shown", "1"), pixels, BridgePictureFit::Contain, Ok(None));
+    let images = ImageStore::new(fake, painter.cx.background_executor().clone());
     painter.cx.update(|cx| cx.set_reduce_motion(reduce_motion));
-    let painted = painter.paint(|_, cx| {
-        cx.new(|_| StripFixture {
-            images: Some(images),
-            groups: vec![group("Pictures", &["shown"], false)],
-            ..StripFixture::empty()
-        })
-    });
+    let painted = painter.paint_after(
+        size(px(400.), px(300.)),
+        |_, cx| {
+            cx.new(|_| StripFixture {
+                images: Some(images),
+                groups: vec![group("Pictures", &["shown"], false)],
+                ..StripFixture::empty()
+            })
+        },
+        |_| change(&line),
+    );
     painted.moves()
 }
 
 #[test]
-fn a_downloading_thumbnail_pulses() {
-    assert!(moves_while_downloading(false));
+fn downloading_thumbnail_pulses() {
+    assert!(moves_after(false, |_| ()));
+    assert!(!moves_after(false, |line| {
+        line.release(CALL);
+        assert!(line.hand_on(CALL), "the download's answer waits");
+    }));
 }
 
 #[test]
-fn a_downloading_thumbnail_rests_with_reduced_motion() {
-    assert!(!moves_while_downloading(true));
+fn downloading_thumbnail_rests_with_reduced_motion() {
+    assert!(!moves_after(true, |_| ()));
 }

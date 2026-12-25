@@ -368,7 +368,7 @@ fn the_word_is_whole_points_wide() {
 const PIECES: [(f32, f32, f64); 2] = [(112., 0.04, 0.), (29., 0.15, 2.)];
 
 #[test]
-fn a_fixed_clock_keeps_the_bobbing_logo_at_rest() {
+fn a_logo_that_does_not_float_is_at_rest() {
     for (height, lift, delay) in PIECES {
         let pose = LogoPose::at(None, px(height), lift, delay);
         assert_eq!(pose.rise, px(0.));
@@ -542,7 +542,7 @@ async fn floats_again_in_a_window(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn desktop_motion_starts_reduced(cx: &mut TestAppContext) {
+async fn reduce_motion_holds_still(cx: &mut TestAppContext) {
     let (_change, reader) = async_channel::bounded(1);
     let counter = cx.update(|cx| {
         DesktopMotion::from_reader(Some(true), reader).install(cx);

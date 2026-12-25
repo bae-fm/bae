@@ -205,7 +205,7 @@ fn failed(error: &BridgeError) -> BridgeFastValue {
 }
 
 #[gpui::test]
-fn a_failed_bar_empties_its_key_and_shows_until_that_line_is_read_again(cx: &mut TestAppContext) {
+fn a_lines_failed_bar_read_shows_until_that_line_is_read_again(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let error = BridgeError::diagnostic(BridgeErrorCategory::Database, "the read failed");
     let shown = |cx: &TestAppContext| cx.read(|cx| test.activity.error(cx).cloned());
@@ -241,7 +241,7 @@ fn a_failed_bar_empties_its_key_and_shows_until_that_line_is_read_again(cx: &mut
 }
 
 #[gpui::test]
-fn a_line_read_again_leaves_the_other_lines_failure_shown(cx: &mut TestAppContext) {
+fn one_lines_new_bar_leaves_another_lines_failure_listed(cx: &mut TestAppContext) {
     let test = ActivityTest::new(cx);
     let uploads = BridgeError::diagnostic(BridgeErrorCategory::Database, "no uploads");
     let pins = BridgeError::diagnostic(BridgeErrorCategory::Database, "no pins");
@@ -255,6 +255,8 @@ fn a_line_read_again_leaves_the_other_lines_failure_shown(cx: &mut TestAppContex
     assert_eq!(test.failures.take(), [uploads.clone(), pins]);
     push(vec![bar_change(b"1", share(0.2))]);
     assert_eq!(shown(cx), Some(uploads));
+    push(vec![bar_change(b"0", share(0.3))]);
+    assert_eq!(shown(cx), None);
 
     test.finish("Keep one line's failed bar read when another line reads", cx);
 }

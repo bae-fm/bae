@@ -1,4 +1,9 @@
-use std::{cell::RefCell, future::Future, rc::Rc, sync::Arc};
+use std::{
+    cell::{Cell, RefCell},
+    future::Future,
+    rc::Rc,
+    sync::Arc,
+};
 
 use bae_gpui::{
     instance::{Edition, OpenRequest},
@@ -644,13 +649,20 @@ async fn answered<T: 'static>(
     task.await
 }
 
-/// How the opener ends an open of `library` by its id, asked for while `current`, and the calls
-/// that opened and closed it.
-async fn open_outcome(
+type Opener = LibrarySessionOpener<FakeAppHandle, &'static str>;
+
+fn opener(cx: &TestAppContext) -> Rc<Opener> {
+    Rc::new(LibrarySessionOpener::new(cx.executor(), "en".into(), |_, _| "the service"))
+}
+
+/// A host of `library`, and `opener`'s open of it by its id, which the opener finds superseded
+/// once `current` says no.
+fn open_by_id(
+    opener: Rc<Opener>,
     library: FakeLibrary,
-    current: bool,
+    current: impl Fn() -> bool + 'static,
     cx: &mut TestAppContext,
-) -> (Outcome<&'static str>, Vec<String>) {
+) -> (Arc<FakeBridgeHost>, impl Future<Output = Outcome<&'static str>> + 'static) {
     let host = Arc::new(FakeBridgeHost::with_library(library));
     let id = host.libraries[0].library.id.clone();
     let wiring = HostWiring::new(
@@ -660,28 +672,28 @@ async fn open_outcome(
     );
     let (opening, _progress) =
         cx.update(|cx| wiring.open_progress(|error, _| panic!("{error}"), cx));
-    let opener =
-        LibrarySessionOpener::<FakeAppHandle, _>::new(cx.executor(), "en".into(), |_, _| {
-            "the service"
-        });
     let mut app = cx.to_async();
     let outcome =
-        answered(
-            &host.line,
-            async move {
-                opener.open_by_id(&wiring, id, false, opening, move || current, &mut app).await
-            },
-            cx,
-        )
-        .await;
-    let calls = host
-        .line
-        .calls()
-        .into_iter()
-        .map(|call| call.name)
-        .filter(|name| matches!(name.as_str(), "open_library" | "close_library"))
-        .collect();
-    (outcome, calls)
+        async move { opener.open_by_id(&wiring, id, false, opening, current, &mut app).await };
+    (host, outcome)
+}
+
+/// The calls of `host` that opened and closed a library.
+fn opens_and_closes(host: &FakeBridgeHost) -> Vec<String> {
+    let calls = host.line.calls().into_iter().map(|call| call.name);
+    calls.filter(|name| matches!(name.as_str(), "open_library" | "close_library")).collect()
+}
+
+/// How the opener ends an open of `library` by its id, asked for while `current`, and the calls
+/// that opened and closed it.
+async fn open_outcome(
+    library: FakeLibrary,
+    current: bool,
+    cx: &mut TestAppContext,
+) -> (Outcome<&'static str>, Vec<String>) {
+    let (host, outcome) = open_by_id(opener(cx), library, move || current, cx);
+    let outcome = answered(&host.line, outcome, cx).await;
+    (outcome, opens_and_closes(&host))
 }
 
 #[gpui::test]
@@ -692,7 +704,7 @@ async fn library_session_opens_with_the_service_it_makes(cx: &mut TestAppContext
 }
 
 #[gpui::test]
-async fn library_session_reports_a_locked_keychain(cx: &mut TestAppContext) {
+async fn refused_keychain_is_its_own_outcome(cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("locked");
     library.open = Err(BridgeOpenError::KeychainLocked {
         error: BridgeError::diagnostic(BridgeErrorCategory::KeyringLocked, "The fixture is locked"),
@@ -707,6 +719,47 @@ async fn library_session_supersedes_an_open_and_closes_its_handle(cx: &mut TestA
     let (outcome, calls) = open_outcome(FakeLibrary::new("superseded"), false, cx).await;
     assert!(matches!(outcome, Outcome::Superseded), "{outcome:?}");
     assert_eq!(calls, ["open_library", "close_library"]);
+}
+
+#[gpui::test]
+async fn other_open_failures_still_fail(cx: &mut TestAppContext) {
+    let broken =
+        BridgeError::diagnostic(BridgeErrorCategory::Keyring, "The fixture's keyring is broken");
+    let mut library = FakeLibrary::new("broken-keyring");
+    library.open = Err(BridgeOpenError::Failed { error: broken });
+    let (outcome, calls) = open_outcome(library, true, cx).await;
+    assert!(matches!(outcome, Outcome::Failed { .. }), "{outcome:?}");
+    assert_eq!(calls, ["open_library"]);
+}
+
+#[gpui::test]
+async fn superseding_open_cancels_first(cx: &mut TestAppContext) {
+    let opener = opener(cx);
+    let current = Rc::new(Cell::new(true));
+    let asked = current.clone();
+    let (host, first) =
+        open_by_id(opener.clone(), FakeLibrary::new("parked"), move || asked.get(), cx);
+    host.line.hold("open_library");
+    let first = cx.foreground_executor().spawn(first);
+    cx.run_until_parked();
+
+    // A second open of the same opener runs to its end while the first waits.
+    let mut app = cx.to_async();
+    let second = async move {
+        let refused = BridgeError::internal("The fixture has no second library");
+        opener
+            .open_with(move || Err(BridgeOpenError::Failed { error: refused }), || true, &mut app)
+            .await
+    };
+    let second = answered(&host.line, second, cx).await;
+    assert!(matches!(second, Outcome::Failed { .. }), "{second:?}");
+    assert_eq!(opens_and_closes(&host), ["open_library"]);
+
+    current.set(false);
+    host.line.release("open_library");
+    let first = answered(&host.line, first, cx).await;
+    assert!(matches!(first, Outcome::Superseded), "{first:?}");
+    assert_eq!(opens_and_closes(&host), ["open_library", "close_library"]);
 }
 
 #[gpui::test]

@@ -209,7 +209,7 @@ fn crash_initialization_failure_leaves_local_logging_available() {
 }
 
 #[test]
-fn every_value_present_makes_the_crash_build() {
+fn every_value_present_makes_the_config() {
     let build = super::CrashBuild::stamped(
         Some("https://key@sentry.example/1"),
         Some("1.2.3"),

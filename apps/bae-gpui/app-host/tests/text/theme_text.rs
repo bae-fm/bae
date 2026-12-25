@@ -12,45 +12,48 @@ use crate::painted_scene::{Painter, SCALE};
 
 struct Lines {
     role: &'static GpuiThemeTextStyle,
-    text: SharedString,
+    /// The texts set in the role, side by side.
+    texts: Vec<SharedString>,
 }
 
 impl Render for Lines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        div()
-            .flex()
-            .items_start()
-            .child(self.role.styled_div(true).bg(black()).child(self.text.clone()))
+        div().flex().items_start().children(
+            self.texts
+                .iter()
+                .map(|text| self.role.styled_div(true).bg(black()).child(text.clone())),
+        )
     }
 }
 
-/// The height of four lines in `role`.
+/// The heights of one, two, three and four lines in `role`.
 fn assert_lines_take_the_roles_line_height(role: &'static GpuiThemeTextStyle) {
     let line = role.line_height.expect("the role names a line height");
-    let text = "Line\nLine\nLine\nLine".into();
-    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, text }));
-    let height = painted.quads[0].bounds.size.height.as_f32() / SCALE;
-    assert_eq!(px(height), line * 4);
+    let texts = [1, 2, 3, 4].map(|lines| vec!["Line"; lines].join("\n").into()).to_vec();
+    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, texts }));
+    let heights: Vec<_> =
+        painted.quads.iter().map(|quad| px(quad.bounds.size.height.as_f32() / SCALE)).collect();
+    assert_eq!(heights, [1, 2, 3, 4].map(|lines| line * lines));
 }
 
 #[test]
-fn detail_lines_are_as_tall_as_their_line_height() {
+fn lines_are_the_roles_height_in_detail() {
     assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::DETAIL);
 }
 
 #[test]
-fn body_lines_are_as_tall_as_their_line_height() {
+fn lines_are_the_roles_height_in_body() {
     assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::BODY);
 }
 
 #[test]
-fn strong_lines_are_as_tall_as_their_line_height() {
+fn lines_are_the_roles_height_in_strong() {
     assert_lines_take_the_roles_line_height(&GpuiThemeTextStyle::STRONG);
 }
 
 fn assert_baseline(role: &'static GpuiThemeTextStyle, baseline: f32) {
-    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, text: "H".into() }));
+    let painted = Painter::new().paint(|_, cx| cx.new(|_| Lines { role, texts: vec!["H".into()] }));
     let letter = painted.sprites[0].bounds;
     assert_eq!((letter.origin.y + letter.size.height).as_f32() / SCALE, baseline);
 }

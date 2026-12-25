@@ -6,15 +6,17 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::bridge_words::{DisplayError, StatusTone};
 use bae_gpui_bae_kit_views::{
-    control::Control, error_details_alert, focus, view_work_counter::ViewWorkCounter,
-    GpuiErrorDetailsText, GpuiMenuItem, GpuiNotice, NoticeAction, NoticeDetails, NoticeDismiss,
-    NoticeHeading, NoticeLook, NoticeOpening, NoticeRow,
+    control::Control, error_details_alert, error_details_opener, focus,
+    view_work_counter::ViewWorkCounter, GpuiErrorDetailsText, GpuiMenuItem, GpuiNotice,
+    NoticeAction, NoticeDetails, NoticeDismiss, NoticeHeading, NoticeLook, NoticeOpening,
+    NoticeRow, Presentations, WindowAction,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_services::web_links::{open_website, WebLinkError};
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, TestAppContext,
+    div, px, AppContext, Entity, InteractiveElement, IntoElement, ParentElement, SharedString,
+    Styled, TestAppContext,
 };
 
 use crate::{
@@ -209,6 +211,49 @@ async fn details_open_in_the_windows_stack(_cx: &mut TestAppContext) {
     window.click("alert-answer-0");
     app.cx.run_until_parked();
     assert!(window.visual.debug_bounds("alert").is_none());
+    close(window);
+    app.finish();
+}
+
+/// What the Details of a failure of the line "Signed out" does under advice that says the line.
+fn details_after_the_advice(
+    detail: Option<&str>,
+    stack: &Entity<Presentations>,
+    app: &mut FakeApp,
+) -> Option<WindowAction> {
+    let shown = DisplayError {
+        detail: detail.map(str::to_owned),
+        ..DisplayError::new("Signed out".into())
+    };
+    let strings = app.cx.new(|_| english());
+    let advice = Some("Signed out".into());
+    error_details_opener(&shown, "Could not reset".into(), advice, stack.downgrade(), &strings)
+}
+
+#[gpui::test]
+async fn advice_says_the_line(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (mut window, stack) = stacked(&app, |_, _, _| div().into_any_element()).await;
+    let open =
+        details_after_the_advice(Some("refused"), &stack, &mut app).expect("the detail is a cause");
+    window.visual.update(|window, cx| open(window, cx));
+    app.cx.run_until_parked();
+
+    let painted = window.painted_words();
+    let said = painted.iter().filter(|words| words.replace('\u{a0}', " ") == "Signed out");
+    assert_eq!(said.count(), 1, "{painted:?}");
+    window.click("alert-copy");
+    let copied = app.cx.update(|cx| cx.read_from_clipboard()).and_then(|item| item.text());
+    assert_eq!(copied.as_deref(), Some("refused"));
+    close(window);
+    app.finish();
+}
+
+#[gpui::test]
+async fn advice_says_the_line_without_detail(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (window, stack) = stacked(&app, |_, _, _| div().into_any_element()).await;
+    assert!(details_after_the_advice(None, &stack, &mut app).is_none());
     close(window);
     app.finish();
 }

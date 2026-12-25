@@ -113,7 +113,7 @@ fn the_only_source_hears_the_one_value(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppContext) {
+fn a_value_of_another_kind_is_a_reported_bug(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let source = FakeStream::new(&line, "feed_import_percents");
     let reporter = Arc::new(RecordingBugReporter::default());
@@ -155,7 +155,7 @@ fn a_value_of_another_kind_is_reported_once_and_holds_nothing(cx: &mut TestAppCo
 }
 
 #[gpui::test]
-fn a_pulled_failure_of_the_bars_is_reported_as_a_bug(cx: &mut TestAppContext) {
+fn a_failed_pull_of_the_bars_is_a_reported_bug(cx: &mut TestAppContext) {
     let line = OwedAnswers::default();
     let source = FakeStream::new(&line, "feed_activity_bars");
     let reporter = Arc::new(RecordingBugReporter::default());

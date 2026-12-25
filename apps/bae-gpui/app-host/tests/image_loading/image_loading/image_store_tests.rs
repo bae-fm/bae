@@ -604,14 +604,14 @@ fn scales_a_picture_down_in_place() {
 }
 
 #[test]
-fn shrinks_a_cropped_picture_until_its_short_side_fills_the_slot() {
+fn a_cropped_picture_decodes_until_its_shorter_side_fills_the_slot() {
     let image = ImageLoader::decode(&blank_png(600, 500), 64, BridgePictureFit::Cover).unwrap();
 
     assert_eq!((image.size(0).width.0, image.size(0).height.0), (77, 64));
 }
 
 #[gpui::test]
-fn a_picture_cropped_and_fitted_is_decoded_for_each(cx: &mut TestAppContext) {
+fn a_picture_asked_for_both_ways_is_decoded_for_each(cx: &mut TestAppContext) {
     let f = Fixture::new(cx);
     let image = cover("release", "v1");
     for fit in [BridgePictureFit::Cover, BridgePictureFit::Contain] {

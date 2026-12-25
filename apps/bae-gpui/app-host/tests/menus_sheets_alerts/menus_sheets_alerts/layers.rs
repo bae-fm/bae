@@ -287,7 +287,7 @@ async fn an_alert_goes_with_its_sheet(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failures_alert_stays_when_its_sheet_closes(_cx: &mut TestAppContext) {
+async fn a_failure_alert_outlives_its_sheet(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     let sheet = open_sheet(&mut stage, sheet_content);
     let failure = raise_alert(&mut stage, "Something went wrong.", true);
@@ -696,12 +696,15 @@ async fn stack_withdraws_top_down(_cx: &mut TestAppContext) {
 async fn closing_the_window_withdraws_its_entries(_cx: &mut TestAppContext) {
     let mut stage = Fixture::open().await;
     open_sheet(&mut stage, sheet_content);
+    raise_alert(&mut stage, "Something went wrong.", true);
+    let answers = stage.answers.clone();
     let stack = stage.update(|stage, _, _| stage.stack.downgrade());
     let LayerWindow { view, mut component } = stage.layers;
     drop(view);
     component.input.visual.update(|window, _| window.remove_window());
     component.app.cx.run_until_parked();
     assert!(stack.upgrade().is_none());
+    assert!(answers.borrow().is_empty(), "{:?}", answers.borrow());
     component.app.finish();
 }
 

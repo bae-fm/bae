@@ -3,11 +3,12 @@
 
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_bae_kit::{BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity};
+use bae_gpui_fixtures::settings::sync_page::dropbox_location;
 use bae_gpui_work_budgets::{
-    artists_from_view_menu, companion_opens, full_width_from_view_menu,
-    open_activity_from_title_bar, open_main_window_menu, playlists_from_person_menu, show_section,
-    shuffle_from_playback_menu, storage_manager_opens_from_main_window,
-    toggle_queue_from_view_menu,
+    add_device_from_person_menu, artists_from_view_menu, companion_opens,
+    done_on_add_device_from_person_menu, full_width_from_view_menu, open_activity_from_title_bar,
+    open_main_window_menu, playlists_from_person_menu, show_section, shuffle_from_playback_menu,
+    storage_manager_opens_from_main_window, toggle_queue_from_view_menu,
 };
 use gpui::{px, size, Pixels, TestAppContext};
 
@@ -43,6 +44,26 @@ async fn playlists_in_the_persons_menu_opens_the_list(_cx: &mut TestAppContext) 
     let line = at(&mut app, "Playlists");
     app.interaction(playlists_from_person_menu(), |window| click(window, line));
     assert!(paints(&mut app, PLAYLIST));
+    app.finish();
+}
+
+#[gpui::test]
+async fn done_on_add_device_ends_the_pairing(_cx: &mut TestAppContext) {
+    let instruction = "Scan or enter the code on the new device.";
+    let mut app = open(|_| {}).await;
+    app.host.opened_settings().sync().set_connected(dropbox_location(), None);
+    app.settle().unwrap();
+    app.interaction(open_main_window_menu(), |window| window.click("avatar-button"));
+    let line = at(&mut app, "Add device…");
+    app.interaction(add_device_from_person_menu(), |window| click(window, line));
+    assert!(paints(&mut app, instruction));
+
+    app.interaction(done_on_add_device_from_person_menu(), |window| {
+        window.click("add-device-done");
+    });
+
+    assert_eq!(called(&app, "end_add_device"), ["1"]);
+    assert!(!paints(&mut app, instruction));
     app.finish();
 }
 

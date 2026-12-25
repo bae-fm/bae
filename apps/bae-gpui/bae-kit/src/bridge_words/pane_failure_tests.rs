@@ -52,7 +52,7 @@ fn reading_file_tags_says_so() {
 }
 
 #[test]
-fn the_shown_failure_keeps_its_cause() {
+fn the_cause_stays() {
     let strings = strings("en-US");
     let error = BridgeError::Diagnostic {
         category: BridgeErrorCategory::Database,

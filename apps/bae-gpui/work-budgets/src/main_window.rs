@@ -23,6 +23,18 @@ pub fn playlists_from_person_menu() -> WorkBudget {
         .allow_draws(3, "GPUI draws the press, the release and the playlists core answers with")
 }
 
+/// A press on *Add device…* in the person's menu, which opens the sheet on the pairing's code.
+pub fn add_device_from_person_menu() -> WorkBudget {
+    WorkBudget::discrete("add_device_from_person_menu")
+        .allow_draws(3, "GPUI draws the press, the release and the code core answers with")
+}
+
+/// A press on *Done* of the sheet that the person's menu opened, which ends the pairing.
+pub fn done_on_add_device_from_person_menu() -> WorkBudget {
+    WorkBudget::discrete("done_on_add_device_from_person_menu")
+        .allow_draws(4, "GPUI draws the press, the release, the closed sheet and the ended pairing")
+}
+
 /// A press on the Activity button, which opens its panel.
 pub fn open_activity_from_title_bar() -> WorkBudget {
     WorkBudget::discrete("open_activity_from_title_bar")

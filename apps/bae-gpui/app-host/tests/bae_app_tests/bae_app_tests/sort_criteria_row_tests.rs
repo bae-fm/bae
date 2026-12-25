@@ -64,7 +64,7 @@ field_name_is_translated! {
 }
 
 #[gpui::test]
-async fn the_pill_names_its_field_and_descending_direction(_cx: &mut TestAppContext) {
+async fn the_pill_names_its_field_and_direction_descending(_cx: &mut TestAppContext) {
     let mut window = sort_row("en-US").await;
     let buttons = names(&mut window, "Button");
     assert!(buttons.iter().any(|name| name == "Descending"), "{buttons:?}");
@@ -80,7 +80,7 @@ async fn the_pill_names_its_field_and_descending_direction(_cx: &mut TestAppCont
 }
 
 #[gpui::test]
-async fn the_pill_names_its_ascending_direction_once_pressed(_cx: &mut TestAppContext) {
+async fn the_pill_names_its_field_and_direction_ascending(_cx: &mut TestAppContext) {
     let mut window = sort_row("en-US").await;
     press(&mut window, "sort-direction-dateAdded");
     assert_eq!(terms(&window), [("dateAdded", true)]);

@@ -212,6 +212,13 @@ impl Gallery {
         })
     }
 
+    /// Whether each tile named `label` says it is picked, the main picture's tile first.
+    fn picked(&mut self, label: &str) -> Vec<bool> {
+        let mut tiles = self.nodes("Button", label);
+        tiles.sort_by_key(|tile| tile["aria"]["value"] != "Main");
+        tiles.iter().map(|tile| tile["aria"]["selected"] == true).collect()
+    }
+
     /// The accessibility nodes named `label`, in tree order of their rows.
     fn nodes(&mut self, role: &str, label: &str) -> Vec<Value> {
         if !self.window.visual.update(|window, _| window.is_a11y_active()) {
@@ -268,12 +275,15 @@ async fn a_file_that_is_no_picture_is_refused(_cx: &mut TestAppContext) {
 #[gpui::test]
 async fn picking_another_picture_moves_one_read(_cx: &mut TestAppContext) {
     let mut gallery = Gallery::open(fixtures()).await;
+    assert_eq!(gallery.picked("Discogs"), [false]);
     gallery.click(picture_pick("pick a source picture"), DISCOGS_TILE);
+    assert_eq!(gallery.picked("Discogs"), [true]);
     assert_eq!(
         gallery.called("subscribe_source_picture_kept"),
         [RecordedCall::new("subscribe_source_picture_kept", &format!("{:?}", (PERSON, DISCOGS)))]
     );
     gallery.nodes("Button", "Keep");
+    assert_eq!(gallery.picked("Kept in your library"), [false, false]);
 
     // Before the next answer arrives, the earlier picture stays with its flag.
     gallery.window.click(FIRST_TILE);
@@ -284,7 +294,12 @@ async fn picking_another_picture_moves_one_read(_cx: &mut TestAppContext) {
     gallery.app.settle().expect("the new pick answers");
     assert!(gallery.nodes("Button", "Keep").is_empty());
     assert_eq!(gallery.nodes("Button", "Use as main").len(), 1);
-    assert_eq!(gallery.called("subscribe_person_picture").len(), 1);
+    assert_eq!(gallery.picked("Discogs"), [false]);
+    assert_eq!(gallery.picked("Kept in your library"), [true, false]);
+    assert_eq!(
+        gallery.called("subscribe_person_picture"),
+        [RecordedCall::new("subscribe_person_picture", &format!("{:?}", (PERSON, "first")))]
+    );
     let open: Vec<_> = gallery
         .app
         .host

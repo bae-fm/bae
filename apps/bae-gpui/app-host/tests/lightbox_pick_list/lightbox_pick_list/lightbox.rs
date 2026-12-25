@@ -697,6 +697,50 @@ async fn a_double_click_zooms_to_the_pictures_own_pixels_and_back(_cx: &mut Test
 }
 
 #[gpui::test]
+async fn double_tap_goes_to_twice_the_fit(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    // Its own pixels reach less than twice the fitted size.
+    stage.answer_tiles(600, || Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+
+    stage.double_click(fitted.center());
+
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, fitted.size.width * 2.);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn pinch_stops_at_twice_the_pictures_pixels(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));
+    let pointer = stage.bounds("lightbox-picture").center();
+    // The first pinch reads the levels, which say how far the pinch goes.
+    stage.pinch(pointer, 0.5, 4);
+
+    stage.pinch(pointer, 100., 2);
+
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, px(6000.));
+    stage.finish();
+}
+
+#[gpui::test]
+async fn pinch_stops_at_twice_the_fit(_cx: &mut TestAppContext) {
+    let mut stage = Stage::open(&["front"]).await;
+    // Its own pixels reach less than the fitted size.
+    stage.answer_tiles(300, || Ok(picture(64, 64)));
+    let fitted = stage.bounds("lightbox-picture");
+    assert!(fitted.size.width > px(300.), "{fitted:?}");
+    let pointer = fitted.center();
+    // The first pinch reads the levels, which say how far the pinch goes.
+    stage.pinch(pointer, 0.5, 4);
+
+    stage.pinch(pointer, 100., 1);
+
+    assert_eq!(stage.bounds("lightbox-drawn").size.width, fitted.size.width * 2.);
+    stage.finish();
+}
+
+#[gpui::test]
 async fn a_zoomed_picture_pans_by_a_drag_and_a_wheel(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(&["front"]).await;
     stage.answer_tiles(PIXELS, || Ok(picture(64, 64)));

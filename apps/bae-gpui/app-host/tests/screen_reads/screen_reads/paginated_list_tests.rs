@@ -313,7 +313,7 @@ fn reopened_read_failure_keeps_rows(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-fn an_answered_read_clears_its_failure(cx: &mut TestAppContext) {
+fn failed_read_answers_again(cx: &mut TestAppContext) {
     let test = TestList::new(cx);
     test.open(cx);
     test.probe.deliver(vec!["a0000"], 1);
