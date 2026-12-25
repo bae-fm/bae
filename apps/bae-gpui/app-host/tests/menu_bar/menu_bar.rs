@@ -32,6 +32,9 @@ use crate::{test_strings::english, FakeApp};
 #[path = "menu_bar/library_menu_commands_tests.rs"]
 mod library_menu_commands_tests;
 
+#[path = "menu_bar/main_menu_items_tests.rs"]
+mod main_menu_items_tests;
+
 #[path = "menu_bar/menu_bar_interaction_tests.rs"]
 mod menu_bar_interaction_tests;
 
