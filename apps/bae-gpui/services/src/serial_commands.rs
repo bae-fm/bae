@@ -102,6 +102,17 @@ pub struct SerialCommands {
     refused: Rc<Cell<usize>>,
 }
 
+/// `task`, shared, which runs to its end also when whoever awaits it drops it.
+pub(crate) fn run_to_its_end<T: Clone + 'static>(task: Task<T>, cx: &App) -> Shared<Task<T>> {
+    let task = task.shared();
+    cx.spawn({
+        let task = task.clone();
+        async move |_| task.await
+    })
+    .detach();
+    task
+}
+
 impl SerialCommands {
     /// Starts `write` once the writes before it have answered, and returns its own answer. The
     /// write goes on when the caller drops the answer.
@@ -114,30 +125,24 @@ impl SerialCommands {
         self.writes.borrow_mut().retain(|write| write.peek().is_none());
         let previous = self.writes.borrow().last().cloned();
         let refused = self.refused.clone();
-        let task = window
-            .spawn(cx, async move |cx| {
-                if let Some(previous) = previous {
-                    // Its own caller hears whether it was stored.
-                    let (Ok(()) | Err(FieldNotStored)) = previous.await;
+        let task = window.spawn(cx, async move |cx| {
+            if let Some(previous) = previous {
+                // Its own caller hears whether it was stored.
+                let (Ok(()) | Err(FieldNotStored)) = previous.await;
+            }
+            let stored = match cx.update(write) {
+                Ok(write) => write.await,
+                Err(error) => {
+                    warn_unsent_write(&error);
+                    Err(FieldNotStored)
                 }
-                let stored = match cx.update(write) {
-                    Ok(write) => write.await,
-                    Err(error) => {
-                        warn_unsent_write(&error);
-                        Err(FieldNotStored)
-                    }
-                };
-                if stored.is_err() {
-                    refused.set(refused.get() + 1);
-                }
-                stored
-            })
-            .shared();
-        cx.spawn({
-            let task = task.clone();
-            async move |_| task.await
-        })
-        .detach();
+            };
+            if stored.is_err() {
+                refused.set(refused.get() + 1);
+            }
+            stored
+        });
+        let task = run_to_its_end(task, cx);
         self.writes.borrow_mut().push(task.clone());
         self.requests.borrow_mut().retain(|request| {
             let Some(request) = request.upgrade() else { return false };

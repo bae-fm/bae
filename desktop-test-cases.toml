@@ -4514,6 +4514,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/catalog/catalog/import_search_form_view_tests.rs::what_was_typed_is_kept_when_the_form_goes",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_clear_goes_after_the_dropped_cover",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_newer_pick_goes_after_the_older_one_core_refuses",
+    "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_after_the_audio_changed_does_not_wait_for_the_cancelled_one",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_pick_made_while_a_reset_is_owed_goes_after_it",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::an_import_waits_for_a_pick_that_core_then_refuses",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_folder_skipped_tests.rs::a_folder_file_plays_and_its_documents_and_pictures_open",

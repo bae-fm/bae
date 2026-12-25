@@ -2,9 +2,10 @@
 //! the draft, a pick from Find online included, and the changes made while that import waits.
 
 use bae_gpui_bae_kit::{
-    BridgeCatalog, BridgeCoverFetch, BridgeMetadataPresentation, BridgeNeedsYouReason,
-    BridgePaneOutcome, BridgeReleaseRecord,
+    BridgeCatalog, BridgeCatalogApplyStep, BridgeCoverFetch, BridgeMetadataPresentation,
+    BridgeNeedsYouReason, BridgePaneOutcome, BridgeReleaseRecord,
 };
+use bae_gpui_components::ProgressStep;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::TestAppContext;
 
@@ -20,6 +21,8 @@ use super::{
     import_folder_stage::{FolderStage, Reads, FIRST},
 };
 use bae_gpui_app_host::credit_fixtures::picked;
+
+use crate::test_strings::strings_in;
 
 const UNLINK: &str = "unlink_candidate_release";
 const CLEAR: &str = "clear_candidate_metadata";
@@ -555,13 +558,38 @@ async fn a_newer_pick_goes_after_the_older_one_core_refuses(_cx: &mut TestAppCon
     });
 
     assert_eq!(stage.calls(PICK).len(), 2);
-    let picks = stage.picks.clone();
-    stage.window.app.cx.update(|cx| {
-        let picks = picks.read(cx);
-        assert!(picks.is_applying(FIRST));
-        assert_eq!(picks.failure(FIRST), None);
+    let step = BridgeCatalogApplyStep::ReadingRelease { catalog: BridgeCatalog::MusicBrainz };
+    let importer = stage.importer.clone();
+    stage.window.app.counted(WorkBudget::discrete("The read names its step"), |_| {
+        importer.owe_step(Some(step));
     });
+    let words = ProgressStep::catalog(step).label.text(&strings_in("en-US"));
+    assert_eq!(stage.window.times_painted(&words), 1, "the newer pick's row loads");
+    assert!(!stage.window.shows("pressing:MusicBrainz:hr-1042-mb-retry-button"));
     assert!(stage.errors.borrow().is_empty());
+    answer_owed_write(&mut stage, PICK);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_pick_after_the_audio_changed_does_not_wait_for_the_cancelled_one(
+    _cx: &mut TestAppContext,
+) {
+    let mut stage = searching().await;
+    stage.window.app.host.line.hold(PICK);
+    stage.pick_a_pressing();
+
+    let mut head =
+        Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::FindOnline).head;
+    head.candidate.file_metadata_identity = "other-audio".into();
+    stage.window.app.counted(WorkBudget::discrete("The folder's audio changes"), |_| {
+        stage.candidates.head.answer(FIRST.to_vec(), Some(head));
+    });
+    stage
+        .window
+        .input("Pick another pressing", |input| input.click("pressing:MusicBrainz:hr-1043-mb"));
+
+    assert_eq!(stage.calls(PICK).len(), 2, "core still owes the cancelled pick's answer");
     answer_owed_write(&mut stage, PICK);
     stage.finish();
 }

@@ -8,7 +8,6 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, ImportErrorReporter};
 use bae_gpui_bae_kit_store::{Delivery, ScreenSubscription, UnansweredCount};
-use futures_util::future::FutureExt;
 use gpui::{App, Context, Entity, EventEmitter, Subscription, Task};
 
 use crate::{
@@ -16,6 +15,7 @@ use crate::{
     commit_fields::{FieldNotStored, Stored},
     desktop_subscriptions::{move_pane_of, CandidateHeadArrived, ImportSelectionObservation},
     importer::Importer,
+    serial_commands::run_to_its_end,
 };
 
 /// Why the pressing the person picked could not be applied, which its row shows.
@@ -52,8 +52,8 @@ enum PickState {
         /// Dropping it before it asks keeps the pick from core.
         _command: Task<()>,
         _steps: ScreenSubscription,
-        /// Tells whoever waits how the pick ended; a pick that is cancelled drops it unsent. The
-        /// call to core keeps a sender too, so the wait lasts until core answers.
+        /// Tells whoever waits how the pick ended. The call to core keeps a sender too, so the
+        /// wait for a pick that another replaces lasts until core answers it.
         ended: async_channel::Sender<Stored>,
     },
     Failed(ReleaseSelectionFailure),
@@ -112,7 +112,7 @@ impl<I: Importer> CandidatePicks<I> {
     ///
     /// This and the other picks answer how the pick ended: stored when core stored it or a newer
     /// pick replaced it, and refused when `before` is refused, core refuses the pick or the pick
-    /// is cancelled. A pick that core was asked for answers only once core has.
+    /// is cancelled. A replaced pick that core was asked for answers only once core has.
     pub fn pick(
         &mut self,
         key: Vec<u8>,
@@ -232,11 +232,15 @@ impl<I: Importer> CandidatePicks<I> {
         }
     }
 
-    /// Drop the candidate's pick. Core's answer to it changes nothing.
+    /// Drop the candidate's pick, which ends the wait for it at once. Core's answer to it
+    /// changes nothing: core stores a pick under the files it read, so a pick for other audio
+    /// cannot move what a later command reads, and no command has to go after it.
     pub(crate) fn cancel(&mut self, key: &[u8], cx: &mut Context<Self>) {
-        if self.picks.remove(key).is_some() {
-            cx.notify();
+        let Some(pick) = self.picks.remove(key) else { return };
+        if let PickState::Applying { ended, .. } = &pick.state {
+            tell(ended, Err(FieldNotStored));
         }
+        cx.notify();
     }
 
     /// Keep the pick under `key` until core answers `command`, which asks core once what comes
@@ -261,18 +265,17 @@ impl<I: Importer> CandidatePicks<I> {
                 Ok(()) => {
                     // The call has a task of its own that nothing cancels, so that what comes
                     // after the pick waits until core has ended it.
-                    let call = cx
-                        .spawn(async move |_| {
+                    cx.update(|cx| {
+                        let call = cx.spawn(async move |_| {
                             let _waited_for = asking;
-                            call.await
-                        })
-                        .shared();
-                    cx.spawn({
-                        let call = call.clone();
-                        async move |_| call.await
+                            // Logged here, where the answer to a replaced pick arrives too.
+                            call.await.inspect_err(|error| {
+                                tracing::warn!("Core failed a metadata pick: {error}");
+                            })
+                        });
+                        run_to_its_end(call, cx)
                     })
-                    .detach();
-                    call.await
+                    .await
                 }
                 Err(refused) => Err(refused.into()),
             };
@@ -368,14 +371,18 @@ impl<I: Importer> CandidatePicks<I> {
     }
 }
 
-/// Waits until a pick has ended and core has answered what it was asked for it: how the pick
-/// ended, or a refusal when it was cancelled, which tells nothing.
+/// Waits until a pick has ended, and answers how. A refusal, a cancelled pick's included,
+/// answers at once; a pick that is stored or replaced answers once core has answered what it
+/// was asked for it.
 fn heard<T: 'static>(end: async_channel::Receiver<Stored>, cx: &mut Context<T>) -> Task<Stored> {
     cx.spawn(async move |_, _| {
         let mut stored = Err(FieldNotStored);
         // The channel closes once the pick and its call to core have dropped their senders.
         while let Ok(told) = end.recv().await {
             stored = told;
+            if stored.is_err() {
+                break;
+            }
         }
         stored
     })
