@@ -4,13 +4,22 @@
 use gpui::{Modifiers, TestAppContext};
 use std::time::Duration;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackList};
+use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeQueueEntry, BridgeTrackList};
+use bae_gpui_bae_kit_views::shot_elements::Role;
+use bae_gpui_services::ui_store::SidePaneTab;
 use bae_gpui_work_budgets::{
     history_choice, history_chosen_answers, history_menu_line, history_midnight, history_press,
     history_retry, history_zone,
 };
 
-use super::history_stage::{give_three, menu, play, three_plays, title, Stage, NOON, OTHER};
+use super::{
+    history_stage::{
+        choose_on_play, give_three, menu, placed_titles, play, three_plays, title, Stage, NOON,
+        OTHER,
+    },
+    queue_window::{answer, playing},
+    side_pane_window::SidePaneWindow,
+};
 
 fn titles(numbers: &[usize]) -> Vec<String> {
     numbers.iter().map(|number| title(*number)).collect()
@@ -55,7 +64,8 @@ async fn a_persons_name_in_the_choice_shows_their_plays(_cx: &mut TestAppContext
     stage.window.counted(history_choice(), |window| window.click("menu-line-2"));
 
     assert_eq!(stage.titles(), titles(&[3]));
-    assert!(stage.shows("Guest Name"));
+    // The choice's button reads the guest's name.
+    stage.control(Role::Popup, "Guest Name");
     let reads = stage.window.calls("subscribe_list_count");
     assert_eq!(reads.last().map(String::as_str), Some("history Some(\"member-2\")"));
     stage.finish();
@@ -194,7 +204,7 @@ async fn a_failed_first_read_offers_retry(_cx: &mut TestAppContext) {
     assert_eq!(stage.logged.borrow().len(), 1);
 
     stage.history.fail(None);
-    let at = stage.button("Retry").center();
+    let at = stage.control(Role::Button, "Retry").center();
     stage.point_at(at);
     stage.window.counted(history_retry(), |window| {
         window.visual.simulate_click(at, Modifiers::none());
@@ -269,34 +279,73 @@ fn expect_album(stage: &mut Stage, number: usize) {
 
 #[gpui::test]
 async fn play_in_the_menu_plays_the_track(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(give_three).await;
+    let mut stage = Stage::open_with_bar(give_three).await;
 
     stage.choose(2, "menu-line-0");
 
     assert_eq!(stage.window.calls("play_release"), [r#"release-2, Some("track-2"), false"#]);
+    // Core says the track plays.
+    let store = stage.playback.clone();
+    stage.window.app.cx.update(|cx| {
+        store.update(cx, |store, cx| store.apply(playing(&title(2)), cx));
+    });
+    stage.window.app.settle().unwrap();
+    let painted = stage.window.input.painted_elements();
+    let now_playing = format!("Now playing, {} by ", title(2));
+    assert!(
+        painted
+            .iter()
+            .any(|(role, label, _)| *role == Role::Button && label.starts_with(&now_playing)),
+        "{painted:?}"
+    );
     stage.finish();
 }
 
 #[gpui::test]
 async fn play_next_in_the_menu_puts_the_track_first(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(give_three).await;
-
-    stage.choose(1, "menu-line-1");
-
-    let added = format!("{:?}, {:?}", BridgeTrackList::Release, ["track-1"]);
-    assert_eq!(stage.window.calls("add_picked_next"), [added]);
-    stage.finish();
+    queue_from_history("menu-line-1", "add_picked_next", true).await;
 }
 
 #[gpui::test]
 async fn add_to_queue_in_the_menu_puts_the_track_last(_cx: &mut TestAppContext) {
-    let mut stage = Stage::open(give_three).await;
+    queue_from_history("menu-line-2", "add_picked_to_queue", false).await;
+}
 
-    stage.choose(1, "menu-line-2");
+/// Choose `line` on the newest play, beside an Up next that has one track: core gets the call
+/// `name`, and Up next then lists the play's track first or last, as `at_front` says.
+async fn queue_from_history(line: &'static str, name: &str, at_front: bool) {
+    let mut window = SidePaneWindow::open(SidePaneTab::History, give_three).await;
+    let plays = three_plays();
+    let entry = |id: &str, number: usize| BridgeQueueEntry {
+        entry_id: id.into(),
+        track: plays[number].track.clone(),
+    };
+    let (added, existing) = (entry("added", 0), entry("existing", 2));
+    let store = window.store.clone();
+    let up_next = |window: &mut SidePaneWindow, entries: Vec<BridgeQueueEntry>| {
+        window.window.app.cx.update(|cx| {
+            store.update(cx, |store, cx| answer(store, entries, false, false, cx));
+        });
+        window.settle();
+    };
+    up_next(&mut window, vec![existing.clone()]);
 
-    let added = format!("{:?}, {:?}", BridgeTrackList::Release, ["track-1"]);
-    assert_eq!(stage.window.calls("add_picked_to_queue"), [added]);
-    stage.finish();
+    choose_on_play(&mut window.window, 1, line);
+
+    let call = format!("{:?}, {:?}", BridgeTrackList::Release, ["track-1"]);
+    assert_eq!(window.window.calls(name), [call]);
+    // Core says Up next has the track.
+    let entries = if at_front { [added, existing] } else { [existing, added] };
+    let listed: Vec<_> = entries.iter().map(|entry| entry.track.display.title.clone()).collect();
+    up_next(&mut window, entries.into());
+    let ui = window.ui.clone();
+    window.window.app.cx.update(|cx| {
+        ui.update(cx, |ui, cx| ui.open_side_pane(SidePaneTab::Queue, cx));
+    });
+    window.settle();
+    let shown = placed_titles(&mut window.window.input);
+    assert_eq!(shown.into_iter().map(|(title, _)| title).collect::<Vec<_>>(), listed);
+    window.finish();
 }
 
 #[gpui::test]

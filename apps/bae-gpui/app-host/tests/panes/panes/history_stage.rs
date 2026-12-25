@@ -7,18 +7,23 @@ use std::{
     sync::Arc,
 };
 
+use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     line_clock::LineNow,
     strings::DesktopTimeZone,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDay, BridgeHistoryMember, BridgeHistoryPlay, BridgeHistoryShown, BridgeListCountExtra,
-    BridgeMemberRef, BridgePlayOutcome,
+    BridgeMemberRef, BridgePlayOutcome, RecordingBugReporter,
 };
-use bae_gpui_bae_kit_services::{DeviceTimeZone, HistoryStore, ImageStore, PreparedLibrary};
+use bae_gpui_bae_kit_services::{
+    CastStore, DeviceTimeZone, HistoryStore, ImageStore, PlaybackStore, PreparedLibrary,
+};
 use bae_gpui_bae_kit_views::{
     focus, shot_elements::Role, view_work_counter::ViewWorkCounter, Presentations,
 };
-use bae_gpui_fake_core::{fake_history_play, fake_listed_track, FakeHistory, FakeLibrary};
+use bae_gpui_fake_core::{
+    fake_history_play, fake_listed_track, FakeHistory, FakeLibrary, OwedAnswers,
+};
 use bae_gpui_playback_panes::GpuiHistoryPage;
 use bae_gpui_services::ui_store::UiStore;
 use bae_gpui_work_budgets::{
@@ -31,7 +36,10 @@ use gpui::{
 };
 
 use crate::{
-    component_window::ComponentWindow, test_strings::english, track_actions::TrackActionsFixture,
+    component_window::ComponentWindow,
+    now_playing_window::{now_playing_bar, Bar, BarParts},
+    test_strings::english,
+    track_actions::TrackActionsFixture,
 };
 
 /// 2026-01-01 at noon UTC, the moment the stage's clock reads as it opens.
@@ -51,13 +59,22 @@ pub(super) struct Pane {
     stack: Entity<Presentations>,
     theme: Entity<GpuiWindowTheme>,
     page: Option<Entity<Page>>,
+    /// The playback bar under the page, in a stage that shows one.
+    bar: Option<Entity<Bar>>,
 }
 
 impl Render for Pane {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
-        let content =
-            div().size_full().relative().children(self.page.clone()).child(self.stack.clone());
+        let page = div().flex_1().min_h_0().children(self.page.clone());
+        let content = div()
+            .size_full()
+            .relative()
+            .flex()
+            .flex_col()
+            .child(page)
+            .children(self.bar.clone())
+            .child(self.stack.clone());
         ViewWorkCounter::root(focus::window_root(content, &self.root), cx)
     }
 }
@@ -69,6 +86,8 @@ pub(super) struct Stage {
     pub(super) now: Rc<Cell<i64>>,
     /// The zone the device is in.
     pub(super) zone: Entity<DeviceTimeZone>,
+    /// The store of what plays, which the playback bar shows.
+    pub(super) playback: Entity<PlaybackStore>,
     /// The first failures of the page's reads, which it only logs.
     pub(super) logged: Rc<RefCell<Vec<String>>>,
     /// The later failures the page has reported that its test has not taken.
@@ -106,6 +125,42 @@ pub(super) fn title(number: usize) -> String {
     format!("Track Title {number}")
 }
 
+/// The painted box of the words `words`, which are painted once in `window`.
+fn painted_once(window: &mut HarnessWindow, words: &str) -> Bounds<Pixels> {
+    let painted = window.painted_texts();
+    let found: Vec<_> = painted.iter().filter(|(text, _)| text == words).collect();
+    assert_eq!(found.len(), 1, "{words} in {painted:?}");
+    found[0].1
+}
+
+/// The titles of the tracks on screen in `window` with their tops, top to bottom.
+pub(super) fn placed_titles(window: &mut HarnessWindow) -> Vec<(String, Pixels)> {
+    let mut titles: Vec<_> = window
+        .painted_texts()
+        .into_iter()
+        .filter(|(text, _)| text.starts_with("Track Title "))
+        .map(|(text, bounds)| (text, bounds.origin.y))
+        .collect();
+    titles.sort_by(|a, b| a.1.partial_cmp(&b.1).expect("tops are numbers"));
+    titles
+}
+
+/// Right-click the row of the `number`th play in `window`, then press the menu line `line`.
+pub(super) fn choose_on_play<V: Render>(
+    window: &mut ComponentWindow<V>,
+    number: usize,
+    line: &'static str,
+) {
+    let at = painted_once(&mut window.input, &title(number)).center();
+    window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
+    window.app.settle().unwrap();
+    window.counted(history_menu_open(), |window| {
+        window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+    });
+    window.counted(history_menu_line(), |window| window.click(line));
+}
+
 /// History's menu while it shows the plays of `member`, or everyone's.
 pub(super) fn menu(member: Option<&str>) -> BridgeListCountExtra {
     let people = [("member-1", "First Name"), (GUEST, "Guest Name"), (OTHER, "Other Name")];
@@ -140,6 +195,15 @@ pub(super) fn give_three(history: &FakeHistory) {
 impl Stage {
     /// Open the page over a core whose history `give` fills.
     pub(super) async fn open(give: impl FnOnce(&FakeHistory)) -> Self {
+        Self::open_with(false, give).await
+    }
+
+    /// [`Self::open`] with the playback bar under the page.
+    pub(super) async fn open_with_bar(give: impl FnOnce(&FakeHistory)) -> Self {
+        Self::open_with(true, give).await
+    }
+
+    async fn open_with(with_bar: bool, give: impl FnOnce(&FakeHistory)) -> Self {
         let mut window = ComponentWindow::open(|window, cx| {
             focus::bind_keys(cx);
             let theme = GpuiWindowTheme::fixed(
@@ -151,7 +215,7 @@ impl Stage {
             let stack = cx.new(|cx| {
                 Presentations::new(root.clone(), theme.clone(), strings.clone(), true, window, cx)
             });
-            Pane { root, stack, theme, page: None }
+            Pane { root, stack, theme, page: None, bar: None }
         })
         .await;
         let mut fake = FakeLibrary::new("history");
@@ -165,20 +229,42 @@ impl Stage {
         let logged = Rc::<RefCell<Vec<String>>>::default();
         let reported = Rc::<RefCell<Vec<String>>>::default();
         let view = window.window;
-        let (ui, unanswered, zone) = window
+        let (ui, unanswered, zone, playback) = window
             .app
             .cx
             .update(|cx| {
                 view.update(cx, |pane, window, cx| {
-                    let TrackActionsFixture { actions, ui, library, unanswered, .. } =
-                        TrackActionsFixture::new(
-                            handle.clone(),
-                            preset,
-                            pane.stack.clone(),
-                            pane.theme.clone(),
-                            window,
-                            cx,
-                        );
+                    let fixture = TrackActionsFixture::new(
+                        handle.clone(),
+                        preset,
+                        pane.stack.clone(),
+                        pane.theme.clone(),
+                        window,
+                        cx,
+                    );
+                    pane.bar = with_bar.then(|| {
+                        let parts = BarParts {
+                            store: fixture.playback_store.clone(),
+                            cast_store: CastStore::new(cx),
+                            calls: OwedAnswers::default(),
+                            write: Ok(()),
+                            casting_enabled: true,
+                            unanswered: fixture.unanswered.clone(),
+                            bugs: Arc::new(RecordingBugReporter::default()),
+                            strings: fixture.strings.clone(),
+                            stack: pane.stack.clone(),
+                            theme: pane.theme.clone(),
+                        };
+                        now_playing_bar(parts, &fixture, window, cx)
+                    });
+                    let TrackActionsFixture {
+                        actions,
+                        ui,
+                        library,
+                        unanswered,
+                        playback_store,
+                        ..
+                    } = fixture;
                     let (store, list) = HistoryStore::new(
                         move |member| library.history_list(member),
                         unanswered.clone(),
@@ -210,28 +296,25 @@ impl Stage {
                         )
                     }));
                     cx.notify();
-                    (ui, unanswered, zone)
+                    (ui, unanswered, zone, playback_store)
                 })
             })
             .unwrap();
         window.app.also_await(move |_| unanswered.value());
         window.app.settle().unwrap();
-        Self { window, ui, history, now, zone, logged, reported }
+        Self { window, ui, history, now, zone, playback, logged, reported }
     }
 
     /// The painted box of the words `words`, which are painted once.
     pub(super) fn words(&mut self, words: &str) -> Bounds<Pixels> {
-        let painted = self.window.input.painted_texts();
-        let found: Vec<_> = painted.iter().filter(|(text, _)| text == words).collect();
-        assert_eq!(found.len(), 1, "{words} in {painted:?}");
-        found[0].1
+        painted_once(&mut self.window.input, words)
     }
 
-    /// The painted box of the button named `name`.
-    pub(super) fn button(&mut self, name: &str) -> Bounds<Pixels> {
+    /// The painted box of the control of `role` named `name`.
+    pub(super) fn control(&mut self, role: Role, name: &str) -> Bounds<Pixels> {
         let painted = self.window.input.painted_elements();
-        let found = painted.iter().find(|(role, label, _)| *role == Role::Button && label == name);
-        found.unwrap_or_else(|| panic!("no button {name} in {painted:?}")).2
+        let found = painted.iter().find(|(painted, label, _)| *painted == role && label == name);
+        found.unwrap_or_else(|| panic!("no {role:?} {name} in {painted:?}")).2
     }
 
     pub(super) fn shows(&mut self, words: &str) -> bool {
@@ -245,16 +328,7 @@ impl Stage {
 
     /// The titles of the plays on screen with their tops, top to bottom.
     pub(super) fn placed_titles(&mut self) -> Vec<(String, Pixels)> {
-        let mut titles: Vec<_> = self
-            .window
-            .input
-            .painted_texts()
-            .into_iter()
-            .filter(|(text, _)| text.starts_with("Track Title "))
-            .map(|(text, bounds)| (text, bounds.origin.y))
-            .collect();
-        titles.sort_by(|a, b| a.1.partial_cmp(&b.1).expect("tops are numbers"));
-        titles
+        placed_titles(&mut self.window.input)
     }
 
     /// Move the pointer to `at`, where the row under it takes the hover, as it
@@ -285,13 +359,7 @@ impl Stage {
 
     /// Right-click the play's row, then press the menu line `line`.
     pub(super) fn choose(&mut self, number: usize, line: &'static str) {
-        let at = self.words(&title(number)).center();
-        self.point_at(at);
-        self.window.counted(history_menu_open(), |window| {
-            window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
-            window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
-        });
-        self.window.counted(history_menu_line(), |window| window.click(line));
+        choose_on_play(&mut self.window, number, line);
     }
 
     pub(super) fn double_click(&mut self, at: gpui::Point<Pixels>) {

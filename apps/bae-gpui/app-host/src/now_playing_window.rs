@@ -86,6 +86,102 @@ impl Render for BarHost {
     }
 }
 
+/// What a test window gives the now playing bar beside its track actions.
+pub struct BarParts {
+    /// The store of what plays, which the bar shows.
+    pub store: Entity<PlaybackStore>,
+    pub cast_store: CastStore,
+    /// The line of the bar's playback, queue and cast commands.
+    pub calls: OwedAnswers,
+    /// What playback answers each write with.
+    pub write: Result<(), BridgeError>,
+    pub casting_enabled: bool,
+    pub unanswered: UnansweredCount,
+    pub bugs: Arc<RecordingBugReporter>,
+    pub strings: Entity<Strings>,
+    pub stack: Entity<Presentations>,
+    pub theme: Entity<GpuiWindowTheme>,
+}
+
+/// The now playing bar of a test window, whose track menu and drops act through `library`.
+pub fn now_playing_bar(
+    parts: BarParts,
+    library: &TrackActionsFixture,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<Bar> {
+    let BarParts {
+        store,
+        cast_store,
+        calls,
+        write,
+        casting_enabled,
+        unanswered,
+        bugs,
+        strings,
+        stack,
+        theme,
+    } = parts;
+    let config =
+        cx.new(|_| BridgeConfig { cast_enabled: casting_enabled, ..fake_config("library") });
+    let cast =
+        Arc::new(FakeCast { line: calls.clone(), outcome: Some(Ok(())), ..Default::default() });
+    let start =
+        cx.new(|_| CastStart::new(cast.clone(), unanswered.clone(), |error, _| panic!("{error}")));
+    let cast = CastControls::new(
+        cast,
+        cast_store.clone(),
+        start,
+        stack.clone(),
+        theme.clone(),
+        strings.clone(),
+    );
+    let images = ImageStore::new(
+        Arc::new(FakeImages::new(OwedAnswers::default())),
+        cx.background_executor().clone(),
+    );
+    let queue_actions = QueueActions::new(
+        library.library.clone(),
+        library.ui.clone(),
+        strings.clone(),
+        store.clone(),
+        library.drags.clone(),
+        unanswered.clone(),
+    );
+    let actions = library.actions.clone();
+    let playback = Arc::new(FakePlayback {
+        line: calls.clone(),
+        write: Some(write),
+        play: None,
+        settings: None,
+    });
+    let queue = Arc::new(FakeQueue { line: calls, edit: Some(Ok(())), ..Default::default() });
+    cx.new(|cx| {
+        Bar::new(
+            store,
+            config,
+            library.ui.clone(),
+            stack,
+            cast_store,
+            cast,
+            images,
+            playback,
+            queue,
+            unanswered,
+            bugs,
+            Rc::new(move |view, track, focus, anchor| {
+                actions.attach_menu(view, ListedTrackRow::Playing(track), focus, anchor)
+            }),
+            Rc::new(move |dropped, window, cx| queue_actions.add_dropped(&dropped, window, cx)),
+            Rc::new(|| NOW),
+            strings,
+            theme,
+            window,
+            cx,
+        )
+    })
+}
+
 /// How the bar opens.
 pub struct BarSetup {
     /// What playback is doing at the first read.
@@ -238,73 +334,23 @@ impl BarWindow {
                 cx,
             );
             let store = followed.stores.playback.clone();
-            let config = cx
-                .new(|_| BridgeConfig { cast_enabled: casting_enabled, ..fake_config("library") });
-            let cast = Arc::new(FakeCast {
-                line: commands.clone(),
-                outcome: Some(Ok(())),
-                ..Default::default()
-            });
-            let start = cx.new(|_| {
-                CastStart::new(cast.clone(), unanswered.clone(), |error, _| panic!("{error}"))
-            });
-            let cast = CastControls::new(
-                cast,
-                followed.stores.cast.clone(),
-                start,
-                stack.clone(),
-                theme.clone(),
-                strings.clone(),
-            );
-            let images = ImageStore::new(
-                Arc::new(FakeImages::new(OwedAnswers::default())),
-                cx.background_executor().clone(),
-            );
-            let queue_actions = QueueActions::new(
-                library.library.clone(),
-                library.ui.clone(),
-                strings.clone(),
-                store.clone(),
-                library.drags.clone(),
-                unanswered.clone(),
-            );
-            let actions = library.actions.clone();
-            let cast_store = followed.stores.cast.clone();
-            let playback = Arc::new(FakePlayback {
-                line: commands.clone(),
-                write: Some(write),
-                play: None,
-                settings: None,
-            });
-            let queue =
-                Arc::new(FakeQueue { line: commands, edit: Some(Ok(())), ..Default::default() });
-            let bar_strings = strings.clone();
-            let bar = cx.new(|cx| {
-                Bar::new(
-                    store.clone(),
-                    config,
-                    library.ui.clone(),
-                    stack.clone(),
-                    cast_store,
-                    cast,
-                    images,
-                    playback,
-                    queue,
+            let bar = now_playing_bar(
+                BarParts {
+                    store: store.clone(),
+                    cast_store: followed.stores.cast.clone(),
+                    calls: commands,
+                    write,
+                    casting_enabled,
                     unanswered,
-                    reporter,
-                    Rc::new(move |view, track, focus, anchor| {
-                        actions.attach_menu(view, ListedTrackRow::Playing(track), focus, anchor)
-                    }),
-                    Rc::new(move |dropped, window, cx| {
-                        queue_actions.add_dropped(&dropped, window, cx)
-                    }),
-                    Rc::new(|| NOW),
-                    bar_strings,
+                    bugs: reporter,
+                    strings: strings.clone(),
+                    stack: stack.clone(),
                     theme,
-                    window,
-                    cx,
-                )
-            });
+                },
+                &library,
+                window,
+                cx,
+            );
             parts.replace(Some((
                 store,
                 strings,
