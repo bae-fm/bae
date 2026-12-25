@@ -291,9 +291,16 @@ extension WelcomeFlowTests {
         try await screen.settledTap(.button("Continue"))
         try await screen.type("Ines")
         try await screen.untilSettled()
+        let before = host.line.calls.all.count
         try await screen.checkWork(.joinLeavingNoJoinUnderWay, activating: .button("Join"))
         _ = try await screen.element(.text("Something went wrong."))
-        XCTAssertTrue(host.line.calls.all.contains(RecordedCall("unfinishedJoins", "")))
-        XCTAssertTrue(host.line.calls.all.contains(RecordedCall("unfinishedRestores", "")))
+        XCTAssertEqual(
+            Array(host.line.calls.all.dropFirst(before)),
+            [
+                RecordedCall("joinWithInvite", "\(Fixture.inviteCode), Ines"),
+                RecordedCall("unfinishedJoins", ""),
+                RecordedCall("unfinishedRestores", ""),
+            ]
+        )
     }
 }

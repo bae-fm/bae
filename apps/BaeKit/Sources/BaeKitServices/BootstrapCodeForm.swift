@@ -596,13 +596,7 @@ extension BootstrapCodeForm {
             )
         }
         else {
-            show(
-                bug: logger.reportBug(
-                    operation: "set up a library",
-                    detail: "The setup left no unfinished join or restore",
-                    to: bootstrap.bugReporter
-                )
-            )
+            show(bug: bootstrap.reportNothingUnderWay())
         }
     }
 

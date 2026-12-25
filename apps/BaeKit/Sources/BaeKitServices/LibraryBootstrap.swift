@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import Foundation
 import Observation
+import os.log
+
+private let logger = Logger.bae("LibraryBootstrap")
 
 /// One restore or join attempt, with its cancel: a restore's cancellation
 /// token, or a join's control, which can also ask for frequent checks for
@@ -28,8 +31,7 @@ public final class LibraryBootstrap {
     /// The process's host, which runs each attempt and pulls its steps.
     private let host: BridgeHost
     private let deviceName: String
-    /// Where a bug of this attempt is reported.
-    let bugReporter: any BridgeBugReporter
+    private let bugReporter: any BridgeBugReporter
     /// Makes the setup each attempt is handed and the opening of a restore
     /// over this device's copy.
     private let makeSetup: () -> BridgeLibrarySetup
@@ -213,6 +215,17 @@ public final class LibraryBootstrap {
     }
 
     public func cancel() { cancelAttempt?() }
+
+    /// Report the bug of a setup that was to go on with a join or restore
+    /// under way when this device has neither, and return the error its
+    /// screen shows.
+    func reportNothingUnderWay() -> BridgeError {
+        logger.reportBug(
+            operation: "set up a library",
+            detail: "The setup left no unfinished join or restore",
+            to: bugReporter
+        )
+    }
 
     /// Whether the join's waiting screen shows. While it does, the join
     /// checks for approval every few seconds; core holds that exactly as
