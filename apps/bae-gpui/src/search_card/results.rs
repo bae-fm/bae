@@ -164,7 +164,14 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> SearchResultsCard<H> {
                 let subtitle = self.parts.actions.strings().update(cx, |strings, _| {
                     let line = album.artist_line.text(strings).to_string();
                     match album.year {
-                        Some(year) => format!("{line} ({})", PressingText::year(year, strings)),
+                        Some(year) => text!(
+                            strings,
+                            Core,
+                            "ui.search.album_artists_year",
+                            line,
+                            PressingText::year(year, strings)
+                        )
+                        .into_owned(),
                         None => line,
                     }
                 });

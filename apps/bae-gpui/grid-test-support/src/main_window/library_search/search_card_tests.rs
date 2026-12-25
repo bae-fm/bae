@@ -76,6 +76,15 @@ async fn a_found_album_writes_its_year_in_the_locales_digits(_cx: &mut TestAppCo
     app.finish();
 }
 
+#[gpui::test]
+async fn a_found_album_sets_its_year_off_as_its_language_does(_cx: &mut TestAppContext) {
+    let mut app = open_in("ja", |_| {}).await;
+    search(&mut app, QUERY, album_found().results());
+    let painted = app.window.painted_texts();
+    assert!(painted.iter().any(|(text, _)| text == "Mara Quill（1990）"), "{painted:?}");
+    app.finish();
+}
+
 mod only_a_click_outside_hides_the_results {
     use super::*;
 

@@ -4992,6 +4992,7 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/drop_tests.rs::a_folder_dropped_on_the_window_is_added_once::on_import",
     "apps/bae-gpui/grid-test-support/src/main_window/drop_tests.rs::a_folder_dropped_on_the_window_is_added_once::on_the_library",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_failed_search_says_why_once_and_shows_no_card",
+    "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_sets_its_year_off_as_its_language_does",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_rated_track_is_one_button_that_says_its_rating",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_screen_reader_reads_the_card_after_the_window",
