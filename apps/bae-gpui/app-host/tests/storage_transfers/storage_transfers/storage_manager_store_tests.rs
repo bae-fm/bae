@@ -49,6 +49,11 @@ fn filter_change_invalidates_pending_action_and_inspector(cx: &mut TestAppContex
     cx.run_until_parked();
 
     manager.update(cx, |store, cx| store.update(request(BridgeStorageFilter::Remote), cx));
+    // The list takes the other filter's rows, and core is asked about them.
+    cx.run_until_parked();
+    while line.hand_on_next() {
+        cx.run_until_parked();
+    }
     storage.selection_read().owe(Ok(selection(&["rel-1"], &[])));
     old_inspector.owe(Ok(bae_gpui_bae_kit_services::KeyedDetailDelivery {
         id: Some("rel-1".into()),
@@ -112,8 +117,11 @@ impl ManagerTest {
         Self { line, storage, settling, count, manager, work }
     }
 
+    /// Ask for the list under `request`, and hand on the list's answers.
     fn open(&self, cx: &mut TestAppContext, request: StorageListRequest) {
         self.manager.update(cx, |store, cx| store.update(request, cx));
+        cx.run_until_parked();
+        self.hand_on(cx);
     }
 
     fn select(&self, cx: &mut TestAppContext, ids: &[&str]) {

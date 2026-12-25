@@ -503,7 +503,8 @@ impl WindowStage {
         self.window.calls(name)
     }
 
-    /// Send `input`, which asks for another list, and hand on the new list's selection answer.
+    /// Send `input`, which asks for another list, hand on the list's answers and then the
+    /// selection's.
     pub(super) fn ask(
         &mut self,
         label: &'static str,
@@ -520,6 +521,7 @@ impl WindowStage {
         input: impl FnOnce(&mut bae_gpui_app_test_support::HarnessWindow),
     ) {
         let storage = self.storage.clone();
+        let line = self.window.app.host.line.clone();
         let budget = WorkBudget::discrete(label).allow_draws(
             5,
             "The press, the release, the list, its count and the selection's answer",
@@ -527,6 +529,10 @@ impl WindowStage {
         self.window.counted(budget, |window| {
             input(window);
             window.visual.run_until_parked();
+            // Core is asked about the new list's selection once the list has its rows.
+            while line.hand_on_next() {
+                window.visual.run_until_parked();
+            }
             storage.selection_read().owe(Ok(answered(selected)));
         });
     }

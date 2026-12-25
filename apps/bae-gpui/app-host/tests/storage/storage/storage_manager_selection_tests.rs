@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{theme::ThemeSpace, BridgeStorageFilter, BridgeStorageRow};
+use bae_gpui_bae_kit::{
+    theme::ThemeSpace, BridgeError, BridgeErrorCategory, BridgeStorageFilter, BridgeStorageRow,
+    BridgeStorageSelection,
+};
 use bae_gpui_fake_core::Answers;
 use bae_gpui_storage_manager::GpuiStorageWindow;
 use bae_gpui_work_budgets::{storage_manager_arrow, storage_manager_menu_key, WorkBudget};
@@ -549,6 +552,53 @@ async fn a_search_keeps_the_inspector_on_a_release_it_still_lists(_cx: &mut Test
     stage.finish();
 }
 
+/// A failed read of another filter's list leaves the rows on screen, and bae keeps asking core
+/// about them until the list shows the other filter's rows.
+#[gpui::test]
+async fn a_row_kept_by_a_failed_switch_still_opens_its_release(_cx: &mut TestAppContext) {
+    let answers: Answers = Arc::new(|request| match request.filter {
+        BridgeStorageFilter::Remote => rows()[1..3].to_vec(),
+        _ => rows(),
+    });
+    let mut stage = WindowStage::answering(Some(answers)).await;
+    show_inspector(&mut stage);
+    *stage.storage.count_failure.lock().unwrap() =
+        Some(BridgeError::diagnostic(BridgeErrorCategory::Internal, "no count".to_owned()));
+    stage.ask("Choose the Cloud segment", |input| input.click("cloud"));
+    stage.window.input("Close the alert", |input| input.click("alert-answer-0"));
+    assert_eq!(stage.errors.take().len(), 1);
+
+    click(&mut stage, "Album 01", Modifiers::none(), &[1], 3);
+    stage.point_of("rel-row-1.flac");
+    arrow(&mut stage, "down", &[2]);
+    stage.point_of("rel-row-2.flac");
+    keys(&mut stage, "ctrl-a", &[1, 2, 3, 4], 2);
+
+    assert_eq!(selected(&stage), r#"["rel-row-1", "rel-row-2", "rel-row-3", "rel-row-4"]"#);
+    assert_eq!(stage.calls("subscribe_storage_selection"), [r#"All, """#]);
+
+    // The library changes, the count reads, and the list shows the Cloud rows.
+    let storage = stage.storage.clone();
+    let line = stage.window.app.host.line.clone();
+    let budget = WorkBudget::discrete("The other filter's list reads at last")
+        .allow_draws(3, "The list's rows, its count and the selection's answer");
+    stage.window.counted(budget, |input| {
+        storage.list_changed();
+        input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
+        // The Cloud list has two of the four selected releases.
+        let asked = answered(&[1, 2, 3, 4]).asked;
+        let held = answered(&[2, 3]).held;
+        storage.selection_read().owe(Ok(BridgeStorageSelection { asked, held }));
+    });
+
+    assert_eq!(stage.shown_titles(), ["Album 02", "Album 03"]);
+    assert_eq!(stage.calls("subscribe_storage_selection"), [r#"All, """#, r#"Remote, """#]);
+    stage.finish();
+}
+
 /// Click the one file the inspector lists for Album 02 and hand on the file's details.
 fn pick_the_file_of_album_two(stage: &mut WindowStage) {
     let click = |input: &mut HarnessWindow| input.click("file:rel-row-2");
@@ -670,6 +720,9 @@ async fn an_arrow_answered_after_another_filter_selects_nothing(_cx: &mut TestAp
         line.release(BESIDE);
         assert!(line.hand_on(BESIDE), "no read of {BESIDE} owes an answer");
         input.visual.run_until_parked();
+        while line.hand_on_next() {
+            input.visual.run_until_parked();
+        }
         storage.selection_read().owe(Ok(answered(&[])));
     });
 
