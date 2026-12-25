@@ -165,8 +165,7 @@ struct MacLibraryPersonMerge: View {
                     preview: preview,
                     keptName: keepsOtherName ? otherName : name
                 )
-                nameChoice(name, other: false)
-                nameChoice(otherName, other: true)
+                nameChoices(name, otherName)
             }
         } footer: {
             MacSheetFooter {
@@ -181,12 +180,19 @@ struct MacLibraryPersonMerge: View {
         }
     }
 
-    private func nameChoice(_ name: String, other: Bool) -> some View {
-        MacRadioRow(
-            title: Text(verbatim: name),
-            accessibilityLabel: name,
-            checked: keepsOtherName == other,
-            choose: { keepsOtherName = other }
+    /// Whose name the person keeps: this person's `name` or `otherName`.
+    private func nameChoices(_ name: String, _ otherName: String) -> some View {
+        MacRadioRows(
+            [false, true],
+            selected: keepsOtherName,
+            choose: { keepsOtherName = $0 },
+            words: { other in
+                let kept = other ? otherName : name
+                return .init(
+                    title: Text(verbatim: kept),
+                    accessibilityLabel: kept
+                )
+            }
         )
     }
 

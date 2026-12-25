@@ -28,7 +28,9 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
     /// Where each option is, in the group's own space, for the radio buttons
     /// that assistive technology reads.
     @State
-    private var frames: [Int: CGRect] = [:]
+    private var frames: [Value: CGRect] = [:]
+
+    private var keyboard = ChoiceKeyboard<Value>()
 
     public init(
         label: String,
@@ -54,8 +56,8 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: ThemeSpace.section) {
-            ForEach(Array(values.enumerated()), id: \.offset) { index, value in
-                option(index, value)
+            ForEach(values, id: \.self) { value in
+                option(value)
             }
         }
         .coordinateSpace(.named(Self.space))
@@ -64,7 +66,7 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
             MacRadioGroupAccessibility(
                 groupLabel: label,
                 labels: values.map(title),
-                frames: values.indices.map { frames[$0] },
+                frames: values.map { frames[$0] },
                 selectedIndex: selectedIndex,
                 select: { onSelect(values[$0]) }
             )
@@ -80,7 +82,7 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
         return index
     }
 
-    private func option(_ index: Int, _ value: Value) -> some View {
+    private func option(_ value: Value) -> some View {
         let chosen = value == selected
         let space = Self.space
         return Button {
@@ -111,9 +113,17 @@ public struct MacPictureChoice<Value: Hashable, Picture: View>: View {
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .named(space))
             } action: {
-                frames[index] = $0
+                frames[value] = $0
             }
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(PlainButtonLook())
+        .focusable(false)
+        .choiceKeys(
+            value,
+            of: values,
+            selected: selected,
+            keyboard: keyboard,
+            choose: onSelect
+        )
     }
 }

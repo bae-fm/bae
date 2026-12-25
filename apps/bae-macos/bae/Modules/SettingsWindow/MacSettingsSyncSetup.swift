@@ -180,17 +180,19 @@ public struct MacSettingsSyncSetup: View {
         VStack(spacing: 0) {
             Form {
                 MacSection {
-                    ForEach(providerOptions, id: \.self) { provider in
-                        MacRadioRow(
-                            title: Text(provider.displayName),
-                            note: Text(provider.setupSummary),
-                            accessibilityLabel:
-                                "\(provider.displayName) \(provider.setupSummary)",
-                            checked: provider == choice
-                        ) {
-                            choice = provider
+                    MacRadioRows(
+                        providerOptions,
+                        selected: choice,
+                        choose: { choice = $0 },
+                        words: { provider in
+                            .init(
+                                title: Text(provider.displayName),
+                                note: Text(provider.setupSummary),
+                                accessibilityLabel:
+                                    "\(provider.displayName) \(provider.setupSummary)"
+                            )
                         }
-                    }
+                    )
                 }
             }
             .formStyle(.settingsBoxInSheet)

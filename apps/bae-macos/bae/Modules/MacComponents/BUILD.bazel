@@ -75,6 +75,7 @@ bae_swift_library(
         "MacRadio.swift",
         "MacRadioAccessibility.swift",
         "MacRadioRow.swift",
+        "MacRadioRows.swift",
         "MacRecordLinks.swift",
         "MacS3KeyFields.swift",
         "MacSavePanelFormat.swift",

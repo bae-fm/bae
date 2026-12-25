@@ -94,6 +94,10 @@ public struct MacAccentPicker: View {
     @State
     private var frames: [AccentChoice: CGRect] = [:]
 
+    #if os(macOS)
+        private var keyboard = ChoiceKeyboard<AccentChoice>()
+    #endif
+
     public init(
         selected: AccentChoice,
         onSelect: @escaping (AccentChoice) -> Void
@@ -168,7 +172,19 @@ public struct MacAccentPicker: View {
                 // The press target runs past the disc, up to its neighbours.
                 .contentShape(Circle().inset(by: -ThemeSpace.compact / 2))
         }
-        .buttonStyle(.accentPlain)
+        #if os(macOS)
+            .buttonStyle(PlainButtonLook())
+            .focusable(false)
+            .choiceKeys(
+                accent,
+                of: AccentChoice.allCases,
+                selected: selected,
+                keyboard: keyboard,
+                choose: onSelect
+            )
+        #else
+            .buttonStyle(.accentPlain)
+        #endif
         .accessibilityLabel(accent.title)
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .help(accent.title)

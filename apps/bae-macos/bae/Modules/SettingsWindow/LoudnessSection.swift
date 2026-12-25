@@ -29,16 +29,19 @@ struct LoudnessSection: View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         MacSection("Loudness") {
-            ForEach(Self.choices, id: \.loudness) { choice in
-                MacRadioRow(
-                    title: choice.title,
-                    note: choice.note,
-                    accessibilityLabel: choice.accessibilityLabel,
-                    checked: configStore.config.loudness == choice.loudness
-                ) {
-                    choose(choice.loudness)
+            MacRadioRows(
+                Self.choices.map(\.loudness),
+                selected: configStore.config.loudness,
+                choose: choose,
+                words: { loudness in
+                    let choice = Self.choice(loudness)
+                    return .init(
+                        title: choice.title,
+                        note: choice.note,
+                        accessibilityLabel: choice.accessibilityLabel
+                    )
                 }
-            }
+            )
         }
     }
 
@@ -62,6 +65,14 @@ struct LoudnessSection: View {
         let title: Text
         let note: Text
         let accessibilityLabel: String
+    }
+
+    private static func choice(_ loudness: BridgeLoudness) -> Choice {
+        guard let choice = choices.first(where: { $0.loudness == loudness })
+        else {
+            preconditionFailure("every loudness has a radio")
+        }
+        return choice
     }
 
     /// Every choice, in the order the board draws them.

@@ -41,7 +41,9 @@ public struct MacRadioRow: View {
                 // top of the row, where other rows centre theirs.
                 .placedInRow(RowMetrics.placement, alignment: .top)
         }
-        .buttonStyle(.accentPlain)
+        .buttonStyle(PlainButtonLook())
+        // Its group, `MacRadioRows`, gives a row the keyboard.
+        .focusable(false)
         .accessibilityHidden(true)
         .overlay {
             MacRadioAccessibility(

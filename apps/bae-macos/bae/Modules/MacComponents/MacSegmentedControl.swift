@@ -13,6 +13,10 @@ public struct MacSegmentedControl: View {
     public struct Segment {
         let label: String
         let systemImage: String?
+        /// What the segment stands for in a control whose segments can
+        /// change order, so that it keeps the keyboard as they do. A segment
+        /// with none stands for its place.
+        let id: AnyHashable?
         /// Whether the segment is the chosen one.
         var isSelected = false
         /// What choosing the segment does.
@@ -21,11 +25,13 @@ public struct MacSegmentedControl: View {
         public init(
             label: String,
             systemImage: String?,
+            id: AnyHashable? = nil,
             isSelected: Bool = false,
             choose: @escaping () -> Void = {}
         ) {
             self.label = label
             self.systemImage = systemImage
+            self.id = id
             self.isSelected = isSelected
             self.choose = choose
         }
@@ -40,11 +46,13 @@ public struct MacSegmentedControl: View {
     /// The segment frames go from layout to the AppKit accessibility group.
     @MainActor
     private final class SegmentFrames {
-        var byIndex: [Int: CGRect] = [:]
+        var byID: [AnyHashable: CGRect] = [:]
     }
 
     @State
     private var frames = SegmentFrames()
+
+    private var keyboard = ChoiceKeyboard<AnyHashable>()
 
     /// A control whose chosen segment is the one at `selectedIndex`.
     public init(
@@ -59,6 +67,7 @@ public struct MacSegmentedControl: View {
                     Segment(
                         label: segment.label,
                         systemImage: segment.systemImage,
+                        id: segment.id,
                         isSelected: index == selectedIndex.wrappedValue,
                         choose: { selectedIndex.wrappedValue = index }
                     )
@@ -82,10 +91,10 @@ public struct MacSegmentedControl: View {
 
     public var body: some View {
         let frames = frames
+        let ids = segments.enumerated()
+            .map { $1.id ?? AnyHashable($0) }
         HStack(spacing: 0) {
-            ForEach(Array(segments.enumerated()), id: \.offset) {
-                index,
-                segment in
+            ForEach(Array(zip(ids, segments)), id: \.0) { id, segment in
                 let isSelected = segment.isSelected
                 Button {
                     segment.choose()
@@ -110,11 +119,21 @@ public struct MacSegmentedControl: View {
                 }
                 // `.plain` would dim a leaving control.
                 .buttonStyle(PlainButtonLook())
-                .accentFocusRing(cornerRadius: .infinity)
+                .focusable(false)
+                .choiceKeys(
+                    id,
+                    of: ids,
+                    selected: zip(ids, segments).first { $1.isSelected }?.0,
+                    keyboard: keyboard,
+                    cornerRadius: .infinity,
+                    off: off
+                ) { next in
+                    zip(ids, segments).first { $0.0 == next }?.1.choose()
+                }
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .named(Self.space))
                 } action: {
-                    frames.byIndex[index] = $0
+                    frames.byID[id] = $0
                 }
             }
         }
@@ -125,7 +144,7 @@ public struct MacSegmentedControl: View {
         .overlay {
             MacRadioGroupAccessibility(
                 labels: segments.map(\.label),
-                frameAt: { frames.byIndex[$0] },
+                frameAt: { frames.byID[ids[$0]] },
                 isSelected: segments.map(\.isSelected),
                 isEnabled: !off,
                 select: { segments[$0].choose() }
@@ -159,6 +178,7 @@ extension MacSegmentedControl {
                 Segment(
                     label: option.label,
                     systemImage: nil,
+                    id: option.tag,
                     isSelected: option.tag == selection.wrappedValue,
                     choose: { selection.wrappedValue = option.tag }
                 )

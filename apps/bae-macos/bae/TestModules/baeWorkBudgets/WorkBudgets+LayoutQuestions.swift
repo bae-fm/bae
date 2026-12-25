@@ -226,7 +226,9 @@ extension WorkBudgets {
         .welcomeCode(.leaveS3Key): 108,
         .cloudHomeSetup(.chooseProvider): 0,
         .cloudHomeSetup(.continueToProvider): 262,
-        .cloudHomeSetup(.leaveProviderScreen): 242,
+        // The list's rows come back, and MacRadioRows counts each of them
+        // beside the row's own views.
+        .cloudHomeSetup(.leaveProviderScreen): 296,
         .cloudHomeSetup(.closeProviderList): 0,
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 311,
@@ -854,7 +856,9 @@ extension WorkBudgets {
         .retryMergeFind: 92,
         // The pick changes no view's size or place.
         .pickMergePerson: 0,
-        .previewMerge: 194,
+        // MacRadioRows counts each of the two names' rows beside the row's
+        // own views.
+        .previewMerge: 214,
         .mergePerson: 0,
         .openWorkFromComposerPage: 641,
         .openPartFromComposerPage: 641,

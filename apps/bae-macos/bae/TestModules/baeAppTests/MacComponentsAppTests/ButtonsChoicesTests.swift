@@ -6,6 +6,7 @@ import Observation
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -95,6 +96,103 @@ struct ButtonsChoicesTests {
         #expect(ends[0] != ends[1])
         return ends[1]
     }
+
+    @Test(arguments: [ChoiceKind.segments, .radioRows, .pictures])
+    fileprivate func arrowsKeepChoiceFocusAfterReordering(
+        kind: ChoiceKind
+    ) async throws {
+        let choices = Choices(kind.values)
+        try await withChoices(kind, choices) { window, host in
+            try await tab(in: window, host)
+            // The keyboard moves on before the choice's answer is in, as
+            // with a choice that a live query answers.
+            try await press(.rightArrow, in: window, host)
+            try await press(.rightArrow, in: window, host)
+            #expect(choices.asked == ["two", "three"])
+            try choices.answer()
+            try await SnapshotTestSupport.settle(host)
+
+            choices.values.reverse()
+            try await SnapshotTestSupport.settle(host)
+            try await press(.rightArrow, in: window, host)
+            #expect(choices.asked == ["two", "three", "two"])
+            try choices.answer()
+            try await SnapshotTestSupport.settle(host)
+
+            // The group is one stop: Tab enters it again, and the next Tab
+            // leaves it.
+            try await takeTheKeyboard(window, host)
+            try await tab(in: window, host)
+            try await tab(in: window, host)
+            try await press(.space, in: window, host)
+            #expect(choices.pressedAfter == 1)
+        }
+    }
+
+    @Test(arguments: ChoiceKind.allCases)
+    fileprivate func horizontalArrowsFollowRightToLeftChoices(
+        kind: ChoiceKind
+    ) async throws {
+        let values = kind.values
+        let choices = Choices(values)
+        try await withChoices(kind, choices, .rightToLeft) { window, host in
+            try await tab(in: window, host)
+            for (key, expected) in [
+                (HostedInput.Key.rightArrow, values.count - 1),
+                (.leftArrow, 0),
+                (.leftArrow, 1),
+            ] {
+                try await press(key, in: window, host)
+                #expect(choices.asked.last == values[expected])
+                try choices.answer()
+                try await SnapshotTestSupport.settle(host)
+            }
+        }
+    }
+
+    /// Gives the hosted view the keyboard, from which Tab moves to a choice:
+    /// a choice has no AppKit view of its own.
+    private func takeTheKeyboard(
+        _ window: NSWindow,
+        _ host: NSView
+    ) async throws {
+        try #require(window.makeFirstResponder(host))
+        try await SnapshotTestSupport.settle(host)
+    }
+
+    private func tab(in window: NSWindow, _ host: NSView) async throws {
+        HostedInput.selectNextKey(in: window)
+        try await SnapshotTestSupport.settle(host)
+    }
+
+    private func press(
+        _ key: HostedInput.Key,
+        in window: NSWindow,
+        _ host: NSView
+    ) async throws {
+        try HostedInput.keyDown(key, in: window)
+        try await SnapshotTestSupport.settle(host)
+    }
+
+    private func withChoices(
+        _ kind: ChoiceKind,
+        _ choices: Choices,
+        _ direction: LayoutDirection = .leftToRight,
+        _ body: (NSWindow, NSView) async throws -> Void
+    ) async throws {
+        let size = NSSize(width: 480, height: 320)
+        try await SnapshotTestSupport.withHostedWindow(
+            ChoicesProbe(kind: kind, choices: choices)
+                .frame(width: size.width, height: size.height)
+                .environment(\.layoutDirection, direction)
+                .environment(\.choiceFocus, .edit)
+                .environment(BugReports.recording()),
+            size: size
+        ) { window, host in
+            try await takeTheKeyboard(window, host)
+            try await body(window, host)
+        }
+    }
 }
 
 /// The value the switch shows, and each value it was turned to.
@@ -124,5 +222,110 @@ private struct SwitchFixture: View {
             maxWidth: .infinity,
             maxHeight: .infinity
         )
+    }
+}
+
+private enum ChoiceKind: CaseIterable {
+    case segments, radioRows, pictures, accents
+
+    var values: [String] {
+        switch self {
+        case .segments, .radioRows, .pictures: ["one", "two", "three"]
+        case .accents: AccentChoice.allCases.map(\.title)
+        }
+    }
+}
+
+@MainActor
+@Observable
+private final class Choices {
+    var values: [String]
+    private(set) var selected: String
+    /// The choices asked for, in order. `selected` changes as the test
+    /// answers one.
+    private(set) var asked: [String] = []
+    /// The presses of Space after the group.
+    var pressedAfter = 0
+
+    init(_ values: [String]) {
+        self.values = values
+        selected = values[0]
+    }
+
+    func choose(_ value: String) {
+        asked.append(value)
+    }
+
+    func answer() throws {
+        selected = try #require(asked.last)
+    }
+}
+
+private struct ChoicesProbe: View {
+    let kind: ChoiceKind
+    let choices: Choices
+
+    var body: some View {
+        VStack {
+            group
+            // Tab reaches it with the Mac's Keyboard navigation off too.
+            Text(verbatim: "After")
+                .focusable(true, interactions: .edit)
+                .onKeyPress(.space) {
+                    choices.pressedAfter += 1
+                    return .handled
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var group: some View {
+        switch kind {
+        case .segments:
+            MacSegmentedControl(
+                selection: Binding(
+                    get: { choices.selected },
+                    set: { choices.choose($0) }
+                ),
+                options: choices.values.map { (tag: $0, label: $0) }
+            )
+        case .radioRows:
+            MacRadioRows(
+                choices.values,
+                selected: choices.selected,
+                choose: { choices.choose($0) },
+                words: { value in
+                    .init(
+                        title: Text(verbatim: value),
+                        accessibilityLabel: value
+                    )
+                }
+            )
+        case .pictures:
+            MacPictureChoice(
+                label: "Picture",
+                values: choices.values,
+                selected: choices.selected,
+                title: { $0 },
+                onSelect: { choices.choose($0) },
+                picture: { _ in Color.gray.frame(width: 40, height: 40) }
+            )
+        case .accents:
+            MacAccentPicker(
+                selected: accent(choices.selected),
+                onSelect: { choices.choose($0.title) }
+            )
+        }
+    }
+
+    private func accent(_ title: String) -> AccentChoice {
+        guard
+            let accent = AccentChoice.allCases.first(where: {
+                $0.title == title
+            })
+        else {
+            preconditionFailure("every choice is an accent's title")
+        }
+        return accent
     }
 }

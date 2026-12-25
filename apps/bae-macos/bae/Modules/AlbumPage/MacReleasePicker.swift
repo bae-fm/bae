@@ -30,6 +30,7 @@ struct MacReleasePicker: View {
                     label: release.displayName,
                     systemImage: release.holdsCurrentTrack
                         ? "speaker.fill" : nil,
+                    id: release.id,
                 )
             },
         )

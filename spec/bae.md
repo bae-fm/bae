@@ -405,12 +405,13 @@ its file picker is open.
 
 In windows with controls, Tab and Shift-Tab move forward and back through
 visible, enabled controls in visual order. The focused control shows a ring.
-On the Mac, buttons, checkboxes and switches join Tab's order while macOS's
-Keyboard navigation setting is on, as a Mac app's controls do.
+On the Mac, buttons, checkboxes, switches and radio groups join Tab's order
+while macOS's Keyboard navigation setting is on, as a Mac app's controls do.
 A radio group puts its selected enabled option in the Tab order. If the group
 has no selected enabled option, its first enabled option takes that place.
 Arrow keys move and select within the group, skipping disabled options and
-wrapping at the ends. Segments, picture choices and accent swatches follow
+wrapping at the ends. Left and Right move to the choice on their side, in
+Arabic and Hebrew too. Segments, picture choices and accent swatches follow
 the same rules. Activating the selected choice keeps it selected.
 On Windows and Linux, a button acts when the person releases the mouse over
 it after pressing it, presses Space while it has focus or invokes its
