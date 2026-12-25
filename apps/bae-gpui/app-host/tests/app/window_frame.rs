@@ -292,7 +292,7 @@ fn caption_places(app: &mut FakeApp, width: f32) -> [(Pixels, Pixels); 3] {
 #[gpui::test]
 async fn caption_buttons_stay_their_inset_from_the_corner(_: &mut TestAppContext) {
     let mut app = framed_app().await;
-    app.interaction(WorkBudget::discrete("Size the window"), |window| {
+    app.interaction(WorkBudget::resize("Size the window"), |window| {
         window.resize(size(px(900.), px(600.)));
     });
     let places = caption_places(&mut app, 900.);
@@ -300,9 +300,9 @@ async fn caption_buttons_stay_their_inset_from_the_corner(_: &mut TestAppContext
     assert_eq!(close, (ThemeSpace::EDGE, ThemeSpace::RELATED));
     assert!(places.iter().all(|(_, top)| *top == ThemeSpace::RELATED), "{places:?}");
 
-    let budget = WorkBudget::discrete("Resize the framed window")
-        .allow_draws(1, "GPUI handles one resize notice");
-    app.interaction(budget, |window| window.resize(size(px(1000.), px(640.))));
+    app.interaction(WorkBudget::resize("Resize the framed window"), |window| {
+        window.resize(size(px(1000.), px(640.)));
+    });
     assert_eq!(caption_places(&mut app, 1000.), places);
     app.finish();
 }
@@ -408,9 +408,9 @@ async fn runs_on_resize(_: &mut TestAppContext) {
         .unwrap()
     });
     for (index, width) in [810., 820.].into_iter().enumerate() {
-        let budget = WorkBudget::discrete("Resize the framed window")
-            .allow_draws(1, "GPUI handles one resize notice");
-        app.interaction(budget, |window| window.resize(size(px(width), px(600.))));
+        app.interaction(WorkBudget::resize("Resize the framed window"), |window| {
+            window.resize(size(px(width), px(600.)));
+        });
         assert_eq!(count.get(), index + 1);
     }
     app.finish();
@@ -428,7 +428,7 @@ async fn runs_on_the_notices_it_names(_: &mut TestAppContext) {
         })
         .unwrap()
     });
-    app.interaction(WorkBudget::discrete("Resize without changing decorations"), |window| {
+    app.interaction(WorkBudget::resize("Resize without changing decorations"), |window| {
         window.resize(size(px(810.), px(600.)));
     });
     assert_eq!(count.get(), 0);
@@ -448,7 +448,7 @@ async fn freed_watch_runs_no_more(_: &mut TestAppContext) {
         })
         .unwrap();
     });
-    app.interaction(WorkBudget::discrete("Resize after releasing the watch"), |window| {
+    app.interaction(WorkBudget::resize("Resize after releasing the watch"), |window| {
         window.resize(size(px(810.), px(600.)));
     });
     app.finish();

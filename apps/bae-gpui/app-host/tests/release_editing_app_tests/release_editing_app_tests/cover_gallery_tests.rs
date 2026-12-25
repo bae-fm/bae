@@ -326,8 +326,7 @@ async fn a_narrower_window_keeps_the_top_picture_in_view(_cx: &mut TestAppContex
     assert!(!sheet.shows("scan-03.png"));
     assert!(sheet.shows("scan-04.png"));
 
-    let budget = WorkBudget::discrete("a_narrower_window_regroups_the_rows")
-        .allow_draws(1, "A resize draws the window once");
+    let budget = WorkBudget::resize("a_narrower_window_regroups_the_rows");
     let window = &mut sheet.opened.window;
     sheet.app.counted(budget, |_| window.resize(size(px(900.), px(900.))));
 

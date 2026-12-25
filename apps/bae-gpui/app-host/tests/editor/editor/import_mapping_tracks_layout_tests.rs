@@ -239,7 +239,7 @@ async fn resize_draws_each_row_once(_cx: &mut TestAppContext) {
     let before = bounds(&mut window, "track-title-track-1").size.width;
 
     // A budget holds each view to one render in a draw, so no row is laid out twice.
-    window.counted(WorkBudget::discrete("Resize the window"), |window| {
+    window.counted(WorkBudget::resize("Resize the window"), |window| {
         window.resize(size(px(900.), px(700.)))
     });
     stage(&mut window, |stage| stage.width = px(700.));

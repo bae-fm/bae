@@ -63,12 +63,12 @@ async fn a_scroll_of_a_long_side_builds_the_rows_it_lacks_and_no_built_one(
 async fn a_resize_builds_no_row_again(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(long_side(), |_| {}).await;
     let wide = stage.window.input.visual.debug_bounds(row(1)).expect("the row is drawn");
-    let narrower = rendered_rows(&mut stage, WorkBudget::discrete("Resize"), |window| {
+    let narrower = rendered_rows(&mut stage, WorkBudget::resize("Resize"), |window| {
         window.resize(size(px(600.), px(600.)));
     });
     let narrow = stage.window.input.visual.debug_bounds(row(1)).expect("the row is drawn");
     assert!(narrow.size.width < wide.size.width);
-    let wider = rendered_rows(&mut stage, WorkBudget::discrete("Resize back"), |window| {
+    let wider = rendered_rows(&mut stage, WorkBudget::resize("Resize back"), |window| {
         window.resize(size(px(800.), px(600.)));
     });
     assert_eq!(narrower, wider);

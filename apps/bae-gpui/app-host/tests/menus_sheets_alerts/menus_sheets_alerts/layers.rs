@@ -609,7 +609,7 @@ async fn resize_builds_no_content(_cx: &mut TestAppContext) {
     open_sheet(&mut stage, sheet_content);
     assert_eq!(stage.bounds("sheet").size.height, px(600. - 40.));
     // A resize draws the window again, and each view in it once.
-    stage.layers.component.counted(WorkBudget::discrete("Resize under a sheet"), |window| {
+    stage.layers.component.counted(WorkBudget::resize("Resize under a sheet"), |window| {
         window.resize(size(px(700.), px(500.)))
     });
     assert_eq!(stage.bounds("sheet").size.height, px(500. - 40.));

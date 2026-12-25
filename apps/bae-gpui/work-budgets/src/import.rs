@@ -167,7 +167,7 @@ pub fn import_split_drag() -> WorkBudget {
 
 /// A change of the width of the window the import split is in.
 pub fn import_split_resize() -> WorkBudget {
-    WorkBudget::discrete("import_split_resize").allow_draws(1, "GPUI draws the new size")
+    WorkBudget::resize("import_split_resize")
 }
 
 /// *Automatic* in a folder's pane, which opens Find online and reads what identification found.

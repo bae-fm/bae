@@ -11,7 +11,7 @@ fn resize_builds_no_card(cx: &mut TestAppContext) {
     let before = bulk.window.visual.debug_bounds("bulk-card").expect("the card is drawn");
     // A cached view draws again when it moves, so each size draws the centered card once, and
     // no more often.
-    bulk.counted(cx, WorkBudget::discrete("Resize the window"), |bulk, _| {
+    bulk.counted(cx, WorkBudget::resize("Resize the window"), |bulk, _| {
         bulk.window.resize(size(px(700.), px(640.)));
     });
     let after = bulk.window.visual.debug_bounds("bulk-card").expect("the card is drawn");

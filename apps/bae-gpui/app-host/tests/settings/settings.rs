@@ -149,7 +149,7 @@ impl Settings {
 #[gpui::test]
 async fn caption_controls_reachable(_cx: &mut TestAppContext) {
     let mut settings = Settings::open_in(FakeLibrary::new("library-1"), "de-DE").await;
-    settings.interaction(WorkBudget::discrete("Narrow the Settings window"), |window| {
+    settings.interaction(WorkBudget::resize("Narrow the Settings window"), |window| {
         window.resize(size(px(300.), px(600.)));
     });
     let inside = ["window-minimize", "window-zoom", "window-close"].map(|id| {

@@ -312,7 +312,9 @@ async fn resize_builds_no_thumbnail(_cx: &mut TestAppContext) {
     strip.settle();
     let asked = strip.component.app.host.line.calls().len();
 
-    strip.component.input("Narrow the window", |input| input.resize(size(px(500.), px(600.))));
+    strip.component.counted(WorkBudget::resize("Narrow the window"), |input| {
+        input.resize(size(px(500.), px(600.)));
+    });
 
     assert_eq!(strip.component.app.host.line.calls().len(), asked);
     assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(250.));
@@ -354,7 +356,9 @@ async fn a_wheel_scrolls_the_strip_and_a_resize_puts_the_shown_thumbnail_back(
     });
     assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(310.));
 
-    strip.component.input("Narrow the window", |input| input.resize(size(px(500.), px(600.))));
+    strip.component.counted(WorkBudget::resize("Narrow the window"), |input| {
+        input.resize(size(px(500.), px(600.)));
+    });
     assert_eq!(strip.thumbnail("thumbnail-3").center().x, px(250.));
     strip.component.finish();
 }

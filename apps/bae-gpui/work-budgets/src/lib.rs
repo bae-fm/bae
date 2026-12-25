@@ -35,6 +35,11 @@ mod budgets {
             }
         }
 
+        /// One new size of a window.
+        pub fn resize(interaction: &'static str) -> Self {
+            Self::discrete(interaction).allow_draws(1, "GPUI draws the new size")
+        }
+
         pub fn allow_draws(mut self, limit: usize, reason: &'static str) -> Self {
             assert!(!reason.is_empty());
             self.draws = limit;

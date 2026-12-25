@@ -262,11 +262,9 @@ async fn resize_builds_no_content(_cx: &mut TestAppContext) {
     let mut app = welcome(unreadable_then(home_library())).await;
     let reads = app.host.line.calls().len();
     for (width, height) in [(660., 600.), (630., 600.), (630., 560.), (630., 520.)] {
-        app.interaction(
-            WorkBudget::discrete("Resize the welcome window")
-                .allow_draws(1, "GPUI handles one resize notice"),
-            |window| window.resize(size(px(width), px(height))),
-        );
+        app.interaction(WorkBudget::resize("Resize the welcome window"), |window| {
+            window.resize(size(px(width), px(height)))
+        });
     }
     assert_eq!(app.host.line.calls().len(), reads);
     app.finish();

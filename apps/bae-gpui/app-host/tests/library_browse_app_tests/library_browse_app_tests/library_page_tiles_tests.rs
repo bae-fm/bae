@@ -263,11 +263,9 @@ async fn a_resize_within_one_column_count_decodes_no_cover_again(_cx: &mut TestA
     };
     let before = cover_width(&mut test);
     for width in [850., 760.] {
-        test.counted(
-            WorkBudget::discrete("Resize within one column count")
-                .allow_draws(1, "A resize draws the window once"),
-            |window| window.resize(size(px(width), px(600.))),
-        );
+        test.counted(WorkBudget::resize("Resize within one column count"), |window| {
+            window.resize(size(px(width), px(600.)))
+        });
         assert_eq!(test.image_reads(), 6);
     }
     assert_ne!(cover_width(&mut test), before);
