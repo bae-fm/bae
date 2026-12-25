@@ -252,8 +252,8 @@ extension WorkBudgets {
         .welcomeCode(.leaveS3Key): 108,
         // The Enter code sheet lays out in the scanner's place.
         .welcomeCode(.enterCodeFromScanner): 100,
-        // Not yet counted.
-        .welcomeCode(.returnToCodeField): 1,
+        // The scanner closes, and no view of the window under it lays out.
+        .welcomeCode(.returnToCodeField): 0,
         .cloudHomeSetup(.chooseProvider): 0,
         .cloudHomeSetup(.continueToProvider): 262,
         // The list's rows come back, and MacRadioRows counts each of them
