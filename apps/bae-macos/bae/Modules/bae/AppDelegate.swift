@@ -306,8 +306,17 @@ extension AppDelegate {
         openLocalLibrary(id: library.id)
     }
 
+    /// Open the library `libraryId` by its id. The one already open shows
+    /// again in place of whatever took its window, and opens nothing.
     func openLocalLibrary(id libraryId: String) {
         loadError = nil
+        if case .open(let open) = librarySession, open.libraryId == libraryId {
+            // An open of another library still under way gives way to it.
+            opener.cancel()
+            showAddLibrarySheet = false
+            screen = .home
+            return
+        }
         screen = .loading(.opening)
         let progress = requiredApplicationServices.wiring.openProgress()
         openProgress = progress

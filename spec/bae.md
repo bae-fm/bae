@@ -9616,8 +9616,9 @@ and the sheet that opened it can then open another.
 Once the new library opens, bae closes the previous one, which stops its reads
 and clears its profile. A switch whose open fails leaves the current library
 open and shows the failure over it, in Activity. A locked keychain instead
-shows the locked screen until the library is tried again (§9.1). Asking for the
-library that is already open shows it again and opens nothing.
+shows the locked screen until the library is tried again (§9.1). On a Mac,
+Windows and Linux, asking for the library that is already open shows it again,
+opens nothing and gives up an open of another library that is still under way.
 
 When reading a library's initial settings fails, the Mac, iOS, Windows and
 Linux apps close that library and show the settings failure. With no other
