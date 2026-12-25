@@ -1,13 +1,18 @@
 import AppKit
 import BaeKit
 import BaeKitServices
+import FakeCore
 import Observation
 import SwiftUI
 import Testing
 
 @testable import NowPlaying
+@testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeGridTestSupport
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 /// The sheet that asks for an AirPlay receiver's PIN or password: the field
 /// turns off while the code is out, and when the receiver refuses the code,
@@ -28,24 +33,105 @@ struct MacPlaybackCastPinTests {
 
     @Test("a password asked for after a PIN starts empty")
     func aPasswordAfterAPinStartsEmpty() async throws {
-        let asking = Asking(Self.sheet(.pin, lastTry: nil, pairing: false))
-        try await SnapshotTestSupport.withHostedWindow(
-            AskingSheet(asking: asking, typed: "")
-                .environment(BugReports.recording()),
-            size: NSSize(width: 420, height: 260)
-        ) { window, host in
-            try await SnapshotTestSupport.settle(host)
-            try HostedInput.type("4821", in: window)
-            try await SnapshotTestSupport.settle(host)
-            #expect(Self.editor(in: window)?.string == "4821")
-
-            asking.sheet = Self.sheet(.pin, lastTry: nil, pairing: true)
-            try await SnapshotTestSupport.settle(host)
-            asking.sheet = Self.sheet(.password, lastTry: nil, pairing: false)
-            try await SnapshotTestSupport.settle(host)
-            let editor = try #require(Self.editor(in: window))
-            #expect(editor.string == "")
+        let requests = [BridgeAirPlayCode.pin, .password]
+            .map {
+                BridgeAirPlayCodeRequest(
+                    code: $0,
+                    why: .firstPairing,
+                    lastTry: nil
+                )
+            }
+        try await Self.pairing(requests) { run, line, sheet in
+            try HostedInput.type("4821", in: sheet)
+            let pair = try await run.layerControl(
+                named: "Pair",
+                "the sheet's Pair button"
+            )
+            try await run.checkPlaybackInteraction(
+                .pairAirPlayPinThenPassword,
+                on: line
+            ) {
+                try run.press(pair)
+            } shows: { () throws in
+                #expect(
+                    run.app.handle.fakePlayback.airPlayCodesEntered == ["4821"]
+                )
+                try Self.expectEmptyPassword(
+                    asking: requests[1],
+                    in: sheet,
+                    run: run
+                )
+            }
         }
+    }
+
+    /// Casts to the Kitchen receiver from **Play on…**, whose pairing asks for
+    /// each of `requests`, runs `body` on the sheet that asks, and then
+    /// cancels it.
+    private static func pairing(
+        _ requests: [BridgeAirPlayCodeRequest],
+        _ body: (GridWindow, OwedAnswers, NSWindow) async throws -> Void
+    ) async throws {
+        try await PlaybackInteractionWindow.openWithGrid(
+            castEnabled: true
+        ) { run, line in
+            let playback = run.app.handle.fakePlayback
+            playback.seedAirPlayCodeRequests(requests, of: kitchen.id)
+            playback.findCastReceivers([
+                BridgeListedCastReceiver(receiver: kitchen, isCasting: false)
+            ])
+            // The picker and the sheet take the Mac's key focus.
+            try await run.withKeyFocus {
+                try run.click(at: try run.middle(of: "Play on…"))
+                try run.press(try await run.layerElement("Kitchen, AirPlay"))
+                try await run.settled("the receiver to ask for its code") {
+                    run.window.attachedSheet != nil
+                }
+                try await body(
+                    run,
+                    line,
+                    try #require(run.window.attachedSheet)
+                )
+                try run.press(
+                    try await run.layerControl(
+                        named: "Cancel",
+                        "the sheet's Cancel button"
+                    )
+                )
+                try await run.settled("the sheet to close") {
+                    run.window.attachedSheet == nil
+                }
+            }
+        }
+    }
+
+    /// Expects `sheet` to ask `request` with nothing in its password field.
+    private static func expectEmptyPassword(
+        asking request: BridgeAirPlayCodeRequest,
+        in sheet: NSWindow,
+        run: HarnessWindow
+    ) throws {
+        #expect(
+            try run.layerWords(in: sheet)
+                .contains(request.localizedMessage(receiver: kitchen.name))
+        )
+        let nodes = try AccessibilityTree.layerNodes(in: sheet)
+        let field = try #require(
+            nodes.first { $0.role == "AXTextField" },
+            "no password field: \(nodes)"
+        )
+        guard case .text(let entered) = field.value else {
+            Issue.record("the password field has no value: \(field)")
+            return
+        }
+        #expect(entered == "")
+        // A PIN left in the field would turn Pair on.
+        #expect(
+            nodes.contains {
+                $0.role == "AXButton" && run.names($0).contains("Pair")
+                    && !$0.enabled
+            }
+        )
     }
 
     @Test("Undo and Redo change the PIN that Pair sends")
@@ -137,6 +223,15 @@ struct MacPlaybackCastPinTests {
         return editor
     }
 
+    private static let kitchen = BridgeCastReceiver(
+        id: "5855CA1A2B3C",
+        name: "Kitchen",
+        kind: .airPlay,
+        model: nil,
+        address: "192.168.1.40",
+        takesVolume: true
+    )
+
     private static func sheet(
         _ code: BridgeAirPlayCode,
         lastTry: BridgeAirPlayCodeRefused?,
@@ -148,14 +243,7 @@ struct MacPlaybackCastPinTests {
                 why: .firstPairing,
                 lastTry: lastTry
             ),
-            of: BridgeCastReceiver(
-                id: "5855CA1A2B3C",
-                name: "Kitchen",
-                kind: .airPlay,
-                model: nil,
-                address: "192.168.1.40",
-                takesVolume: true
-            ),
+            of: kitchen,
             pairing: pairing
         )
     }

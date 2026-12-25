@@ -61,11 +61,13 @@ enum PlaybackInteractionWindow {
     static func openWithGrid(
         pane: SidePaneTab? = nil,
         scrollsGrid: Bool = false,
+        castEnabled: Bool = false,
         playlists: FakePlaylistState = FakePlaylistState(),
         _ body: (GridWindow, OwedAnswers) async throws -> Void
     ) async throws {
         try await withPlayback(
             albums: scrollsGrid ? scrollingLibrary : library,
+            castEnabled: castEnabled,
             playlists: playlists
         ) { app in
             try await GridWindow.open(.landscape, on: app) { run in

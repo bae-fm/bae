@@ -436,6 +436,9 @@ enum Interaction: Hashable, Sendable {
     case goToNowPlaying
     /// Press Play on in the now playing bar.
     case openPlayOn
+    /// Pair on the pairing sheet's PIN, after which the receiver asks for a
+    /// password.
+    case pairAirPlayPinThenPassword
     /// Press Queue while the side pane is closed.
     case openQueuePane
     /// Press Queue while the side pane is open.
@@ -946,6 +949,7 @@ extension WorkBudgets {
         repeatTrackExceptions,
         repeatOffExceptions,
         openPlayOnExceptions,
+        pairAirPlayPinThenPasswordExceptions,
         openQueuePaneExceptions,
         closeQueuePaneExceptions,
         selectHistoryTabExceptions,
