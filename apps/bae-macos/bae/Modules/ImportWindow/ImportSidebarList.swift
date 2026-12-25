@@ -2,8 +2,8 @@ import BaeKit
 import BaeKitViews
 import SwiftUI
 
-/// The sidebar's layout: a header on the surface, a divider, then the content;
-/// the header's sections pad themselves.
+/// The sidebar's layout: a header and the divider under it, both on the
+/// surface, then the content; the header's sections pad themselves.
 struct ImportSidebarList<Header: View, Content: View>: View {
     @CountsBody(ImportSidebarList.self)
     private var countsBody
@@ -21,6 +21,7 @@ struct ImportSidebarList<Header: View, Content: View>: View {
                 .background(Theme.surface)
                 .stoppingAlignmentQuestions()
             MacDivider()
+                .background(Theme.surface)
                 .stoppingAlignmentQuestions()
             content()
                 .stoppingAlignmentQuestions()
