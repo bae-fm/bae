@@ -25,6 +25,7 @@
         private let heads = Recorded<[String: BridgePersonHead?]>([:])
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
+        private let lists: FakePeopleListReads
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         private let workHeadReads = CallLog<FakeWorkHeadRead>()
         private let removedWorks = Recorded<Set<String>>([])
@@ -44,6 +45,7 @@
             mergeFind = FakeMergeFind(answers: mergeAnswers)
             self.editor = editor
             pictures = .init(line: line, state: state, editor: editor)
+            lists = .init(line: line)
             super.init(noHandle: BridgePeople.NoHandle())
         }
 
@@ -234,22 +236,14 @@
         ) throws -> PeopleListViewSubscription {
             let arguments = "\(list), \(first), \(last)"
             line.record("people.subscribeListView", arguments)
-            return FakePeopleListView(
-                line: line,
-                arguments: .of("\(list)"),
-                answer: try viewAnswer(of: list)
-            )
+            return lists.view(of: list, answer: try viewAnswer(of: list))
         }
 
         public override func subscribeListCount(list: BridgePeopleList) throws
             -> PeopleListCountSubscription
         {
             line.record("people.subscribeListCount", "\(list)")
-            return FakePeopleListCount(
-                line: line,
-                arguments: .of("\(list)"),
-                value: try listCount(of: list)
-            )
+            return lists.count(of: list, value: try listCount(of: list))
         }
 
         public override func editPerson(
@@ -386,7 +380,10 @@
                 return .personMerge(rows: try mergeCandidates(personId, text))
             case .artistSearch(let text):
                 let state = try fixture(for: "artistSearch(\(text))")
-                guard let matches = state.artistMatches[text] else {
+                guard
+                    let matches = lists.changedArtistMatches(for: text)
+                        ?? state.artistMatches[text]
+                else {
                     throw line.fail(
                         "The test gave no artist results for \(text)"
                     )
@@ -600,6 +597,15 @@
             for name: String
         ) {
             catalogPeopleReads.publish(answer, for: name)
+        }
+
+        /// Makes the artist picker's search for `text` match `matches`, which
+        /// its open reads then owe.
+        public func publishArtistMatches(
+            _ matches: [BridgeArtistSearchResult],
+            for text: String
+        ) {
+            lists.publish(matches, forArtistSearch: text)
         }
     }
 #endif
