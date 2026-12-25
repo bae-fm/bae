@@ -82,10 +82,12 @@ public struct MacPortField: View {
         case .draft(let text):
             BoxedField(
                 text: text,
-                rewrite: TextRewrite(
-                    takingDigits: Self.digits,
-                    reportingTo: bugReports,
-                    onBug: { [uiStore] in uiStore?.showError($0) }
+                kind: .plain(
+                    rewrite: TextRewrite(
+                        takingDigits: Self.digits,
+                        reportingTo: bugReports,
+                        onBug: { [uiStore] in uiStore?.showError($0) }
+                    )
                 )
             )
         }

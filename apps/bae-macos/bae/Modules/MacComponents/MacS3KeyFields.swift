@@ -60,7 +60,7 @@ public struct MacS3KeyFields<Above: View>: View {
                 MacTextField("Secret access key") {
                     BoxedField(
                         text: secretKey.binding,
-                        secret: true,
+                        kind: .secret,
                         focusesWhenOn: takesKeyboard == .secretKey
                     )
                 }

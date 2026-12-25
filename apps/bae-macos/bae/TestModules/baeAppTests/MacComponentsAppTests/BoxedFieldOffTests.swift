@@ -14,7 +14,10 @@ struct BoxedFieldOffTests {
     /// to it.
     @Test(arguments: [false, true])
     func dimsAsAWhole(secret: Bool) async throws {
-        let field = BoxedField(text: .constant("us-east-1"), secret: secret)
+        let field = BoxedField(
+            text: .constant("us-east-1"),
+            kind: secret ? .secret : .plain()
+        )
         let dimmed = try await picture(field.opacity(ThemeOpacity.off))
         let off = try await picture(field.disabled(true))
         #expect(off == dimmed)

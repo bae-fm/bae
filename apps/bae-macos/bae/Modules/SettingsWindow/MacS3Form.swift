@@ -120,7 +120,11 @@ struct MacS3Form: View {
                 error: failed ? fields.fieldFailure?.error.line : nil,
                 labelHidden: true
             ) {
-                BoxedField(text: text, secret: secret, invalid: failed)
+                BoxedField(
+                    text: text,
+                    kind: secret ? .secret : .plain(),
+                    invalid: failed
+                )
             }
         }
         .accessibilityElement(children: .contain)

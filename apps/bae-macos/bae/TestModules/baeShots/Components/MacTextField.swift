@@ -108,7 +108,7 @@ extension ShotScene {
                     ) {
                         BoxedField(
                             text: .constant(text),
-                            secret: state == .secret,
+                            kind: state == .secret ? .secret : .plain(),
                             invalid: state == .invalid,
                             focusesWhenOn: state == .focused
                                 || state == .selected

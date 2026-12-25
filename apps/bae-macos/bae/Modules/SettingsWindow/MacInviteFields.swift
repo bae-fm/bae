@@ -91,7 +91,7 @@ struct MacInviteFields: View {
                     ) {
                         BoxedField(
                             text: $secretAccessKey,
-                            secret: true
+                            kind: .secret
                         )
                         .accessibilityLabel("Secret access key")
                     }

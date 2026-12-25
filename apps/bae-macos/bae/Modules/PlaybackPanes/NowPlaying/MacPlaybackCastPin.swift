@@ -128,7 +128,7 @@ private struct MacPlaybackCastCodeEntry: View {
                 ) {
                     BoxedField(
                         text: $code,
-                        secret: true,
+                        kind: .secret,
                         invalid: fieldLine != nil,
                         focusesWhenOn: true
                     )
