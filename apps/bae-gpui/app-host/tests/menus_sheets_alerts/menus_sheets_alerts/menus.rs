@@ -248,8 +248,8 @@ async fn assert_the_menu_opens_inside_its_window(placement: fn(Point<Pixels>) ->
         let corner = point(room.width - px(2.), room.height - px(2.));
         stage.menu(lines(3, &answers), placement(corner));
         let face = stage.bounds("menu-face-0");
-        assert!(face.left() >= px(0.) && face.right() <= room.width, "{face:?} in {room:?}");
-        assert!(face.top() >= px(0.) && face.bottom() <= room.height, "{face:?} in {room:?}");
+        let shown = Bounds::new(point(px(0.), px(0.)), room);
+        assert!(face.is_contained_within(&shown), "{face:?} is outside {shown:?}");
     }
     second.finish();
     first.finish();
@@ -325,14 +325,14 @@ async fn panel_fits_and_highlight_scrolls_in(_cx: &mut TestAppContext) {
     let answers = stage.answers.clone();
     stage.menu_under_opener(lines(100, &answers));
     let face = stage.bounds("menu-face-0");
-    assert!(face.left() >= px(0.) && face.right() <= px(800.), "{face:?}");
-    assert!(face.top() >= px(0.) && face.bottom() <= px(600.), "{face:?}");
+    let shown = Bounds::new(point(px(0.), px(0.)), size(px(800.), px(600.)));
+    assert!(face.is_contained_within(&shown), "{face:?} is outside {shown:?}");
     assert!(!stage.highlighted("Line 0") && !stage.highlighted("Line 99"));
     let last = stage.bounds("menu-line-99");
     assert!(last.top() >= face.bottom(), "{last:?} below {face:?}");
     stage.input("Highlight the last line", |window| window.shortcut("up"));
     let last = stage.bounds("menu-line-99");
-    assert!(last.top() >= face.top() && last.bottom() <= face.bottom(), "{last:?} in {face:?}");
+    assert!(last.is_contained_within(&face), "{last:?} is outside {face:?}");
     assert!(stage.highlighted("Line 99"));
     stage.finish();
 }
