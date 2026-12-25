@@ -10,16 +10,16 @@ extension WorkBudgets {
     private static let signInAgainBodies:
         [(reason: String, views: [String: [ViewWork: Int]])] = [
             (
-                "the main window switches to resetting, gives that screen the reset's steps, then switches to opening and to the library",
+                "the main window switches to resetting, then to opening and to the library",
                 [
-                    "MainWindowRoot": [.body: 4]
+                    "MainWindowRoot": [.body: 3]
                 ]
             ),
             (
                 "the welcome window and its progress screen change from resetting to signing in to opening",
                 [
-                    "MacWelcomeWindow": [.body: 3],
-                    "MacWelcomeOpeningContainer": [.body: 4],
+                    "MacWelcomeWindow": [.body: 2],
+                    "MacWelcomeOpeningContainer": [.body: 3],
                     "MacWelcomeOpening": [.body: 3],
                     "MacProgressContainer": [.body: 7],
                     "MacSpinner": [.body: 3],

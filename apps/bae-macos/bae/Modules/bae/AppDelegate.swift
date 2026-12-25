@@ -54,9 +54,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The setup call in flight before any library opens, such as a dev
     /// reset, whose steps the loading screen shows; nil while none runs.
     var setupSteps: LibrarySetupSteps?
-    /// A device reset in flight, whose loading of the library the loading
-    /// screen shows; nil while no reset runs.
-    var resetSteps: DeviceResetSteps?
     /// A close of the open library in flight, whose steps the loading screen
     /// shows; nil while none runs.
     var closingSteps: LibraryClosingSteps?
@@ -486,7 +483,6 @@ extension AppDelegate {
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
     ) {
         let host = requiredApplicationServices.host
-        let wiring = requiredApplicationServices.wiring
         let deviceName = requiredApplicationServices.deviceName
         let startedFrom = screen
         let shownBefore = loadError
@@ -495,22 +491,28 @@ extension AppDelegate {
             prepareForLibraryShutdown()
         }
         loadError = nil
-        screen = .loading(open == nil ? .resetting : .closing)
+        // The resetting screen shows at once, or once the open library has
+        // closed.
+        let resettingSteps: @MainActor () async -> DeviceResetSteps
+        if let open {
+            screen = .loading(.closing)
+            resettingSteps = {
+                let failure = await self.close(open)
+                let steps = self.showResetting()
+                if let failure { self.uiStore.showError(failure) }
+                return steps
+            }
+        }
+        else {
+            let steps = showResetting()
+            resettingSteps = { steps }
+        }
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
         ) {
             do {
-                if let open {
-                    let failure = await self.close(open)
-                    self.screen = .loading(.resetting)
-                    if let failure { self.uiStore.showError(failure) }
-                }
-                let steps = wiring.resetSteps()
-                self.resetSteps = steps
-                defer {
-                    steps.stop()
-                    self.resetSteps = nil
-                }
+                let steps = await resettingSteps()
+                defer { steps.stop() }
                 let reset = try await confirm(host, deviceName, steps)
                 // What opening the library starts goes on after the
                 // reset's command.
@@ -537,6 +539,14 @@ extension AppDelegate {
                 self.screen = startedFrom
             }
         }
+    }
+
+    /// Show the resetting screen over the steps of a new reset, which the
+    /// caller hands to that reset and stops once it ends.
+    private func showResetting() -> DeviceResetSteps {
+        let steps = requiredApplicationServices.wiring.resetSteps()
+        screen = .loading(.resetting(steps))
+        return steps
     }
 
     /// Core decided `reset`: another installation uses this Mac's device id
@@ -584,20 +594,14 @@ extension AppDelegate {
             async throws -> (library: OpenedLibrary, warning: BridgeError?)
     ) {
         let host = requiredApplicationServices.host
-        let wiring = requiredApplicationServices.wiring
         let shownBefore = loadError
         loadError = nil
         showAddLibrarySheet = false
-        screen = .loading(.resetting)
+        let steps = showResetting()
         resetSlot.replace(
             counting: requiredApplicationServices.wiring.unanswered
         ) {
-            let steps = wiring.resetSteps()
-            self.resetSteps = steps
-            defer {
-                steps.stop()
-                self.resetSteps = nil
-            }
+            defer { steps.stop() }
             do {
                 let reset = try await finish(host, steps)
                 UnansweredCommand.apart {

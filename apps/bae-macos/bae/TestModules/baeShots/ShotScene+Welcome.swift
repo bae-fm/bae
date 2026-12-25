@@ -347,7 +347,7 @@ extension ShotScene {
             return ShotStage(
                 MacWelcomeWindow(size: loadingSize) {
                     MacWelcomeOpening<BridgeOpenProgress>(
-                        title: AppScreen.LoadingWork.resetting.title,
+                        title: AppScreen.LoadingWork.resettingTitle,
                         leading: nil,
                         opening: nil,
                         reset: MacWelcomeOpeningReset(
@@ -374,7 +374,7 @@ extension ShotScene {
             ShotStage(
                 MacWelcomeWindow(size: loadingSize) {
                     MacWelcomeOpening<BridgeOpenProgress>(
-                        title: AppScreen.LoadingWork.resetting.title,
+                        title: AppScreen.LoadingWork.resettingTitle,
                         leading: nil,
                         opening: nil,
                         reset: MacWelcomeOpeningReset(

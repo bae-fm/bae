@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import Foundation
 import WelcomeScreen
 
@@ -55,8 +56,19 @@ enum AppScreen {
         case settingUp
         case opening
         case closing
-        /// Resetting this device's copy of a library.
-        case resetting
+        /// Resetting this device's copy of a library, with the steps of the
+        /// reset.
+        case resetting(DeviceResetSteps)
+
+        /// The reset the screen follows; nil when it waits on other work.
+        var resetSteps: DeviceResetSteps? {
+            if case .resetting(let steps) = self {
+                steps
+            }
+            else {
+                nil
+            }
+        }
 
         /// What the screen says it waits on.
         var title: LocalizedStringResource {
@@ -85,13 +97,17 @@ enum AppScreen {
                     comment:
                         "Loading screen while the open library closes, before the close reports its first step."
                 )
-            case .resetting:
-                LocalizedStringResource(
-                    "Resetting from cloud…",
-                    comment:
-                        "Loading screen while this Mac's copy of a library is reset, before the reset reports where it stands."
-                )
+            case .resetting: Self.resettingTitle
             }
+        }
+
+        /// What the screen says while it waits on a reset.
+        static var resettingTitle: LocalizedStringResource {
+            LocalizedStringResource(
+                "Resetting from cloud…",
+                comment:
+                    "Loading screen while this Mac's copy of a library is reset, before the reset reports where it stands."
+            )
         }
     }
 

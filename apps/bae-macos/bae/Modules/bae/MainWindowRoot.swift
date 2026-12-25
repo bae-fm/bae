@@ -124,7 +124,7 @@ struct MainWindowRoot: View {
                 title: work.title,
                 leading: appDelegate.closingSteps?.steps,
                 opening: appDelegate.openProgress?.steps,
-                reset: appDelegate.resetSteps
+                reset: work.resetSteps
             )
         case .home:
             MacMainWindowContainer()
@@ -233,7 +233,7 @@ struct MainWindowRoot: View {
                 title: work.title,
                 leading: appDelegate.setupSteps?.steps,
                 opening: appDelegate.openProgress?.steps,
-                reset: appDelegate.resetSteps
+                reset: work.resetSteps
             )
             Spacer()
         case .home:
