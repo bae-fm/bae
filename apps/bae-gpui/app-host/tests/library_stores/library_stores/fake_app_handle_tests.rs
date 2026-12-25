@@ -139,8 +139,10 @@ fn refused_album_head_writes_arrive_in_order_and_reach_their_callers(cx: &mut Te
     };
 
     let executor = cx.foreground_executor().clone();
-    let first = executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::Less));
-    let second = executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::More));
+    let first =
+        executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::Less, || false));
+    let second =
+        executor.spawn(library.set_album_head_detail(BridgeAlbumHeadDetail::More, || false));
     cx.run_until_parked();
     assert_eq!(writes(), ["Less"]);
 

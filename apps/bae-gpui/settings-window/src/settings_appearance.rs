@@ -26,7 +26,7 @@ use gpui::{
 use crate::{
     pane_column::{control_row, pane_column},
     row_pop_up::row_pop_up,
-    setting_write::SettingWrite,
+    setting_write::{SettingChoices, SettingWrite},
     settings_pane_parts::SettingsPaneParts,
 };
 
@@ -37,6 +37,7 @@ pub(crate) struct GpuiSettingsAppearance<H: LibrarySessionHandle> {
     tone_focus: FocusHandle,
     /// The latest Detail choice, while any Detail write has not returned.
     chosen_detail: Option<HeldWhileWriting<BridgeAlbumHeadDetail>>,
+    detail_choices: SettingChoices,
     _subscriptions: [Subscription; 4],
 }
 
@@ -58,6 +59,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
             theme_focus: cx.focus_handle(),
             tone_focus: cx.focus_handle(),
             chosen_detail: None,
+            detail_choices: SettingChoices::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -76,13 +78,15 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsAppearance<H> {
         self.parts.preference_not_saved(&path, &error, window, cx);
     }
 
-    /// Writes how much the open album's head shows.
+    /// Writes how much the open album's head shows. A newer choice replaces this one while it
+    /// waits for an earlier write, and core never gets it.
     fn choose_detail(&mut self, detail: BridgeAlbumHeadDetail, cx: &mut Context<Self>) {
         let setting = SettingWrite {
             held: |pane: &mut Self| &mut pane.chosen_detail,
             stored: |pane: &Self, cx| pane.parts.config.read(cx).album_head_detail,
         };
-        let write = self.library.set_album_head_detail(detail);
+        let replaced = self.detail_choices.choose();
+        let write = self.library.set_album_head_detail(detail, replaced);
         let parts = self.parts.clone();
         setting.save(self, detail, "Save the Detail choice", write, &parts, cx);
     }

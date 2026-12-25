@@ -1,7 +1,7 @@
 //! The Playback pane: pausing between sides and restoring on launch, then loudness, then playing on
 //! other devices with the receivers bae finds.
 
-use std::{cell::Cell, future::Future, rc::Rc};
+use std::{future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{
     bridge_words::{
@@ -33,7 +33,7 @@ use crate::{
     pane_column::pane_column,
     row_pop_up::row_pop_up,
     setting_toggle_row::SettingToggleRow,
-    setting_write::{held_or, SettingWrite},
+    setting_write::{held_or, SettingChoices, SettingWrite},
     settings_pane_parts::SettingsPaneParts,
 };
 
@@ -87,9 +87,7 @@ pub(crate) struct GpuiSettingsPlayback<H: LibrarySessionHandle> {
     chosen_loudness: Option<HeldWhileWriting<BridgeLoudness>>,
     chosen_cast: Option<HeldWhileWriting<bool>>,
     chosen_format: Option<HeldWhileWriting<BridgeCastTranscodeFormat>>,
-    /// How many loudness writes this pane has sent, which says whether a later one replaced a
-    /// write, also after the pane has closed.
-    loudness_writes: Rc<Cell<u64>>,
+    loudness_choices: SettingChoices,
     _subscriptions: [Subscription; 9],
 }
 
@@ -139,7 +137,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             chosen_loudness: None,
             chosen_cast: None,
             chosen_format: None,
-            loudness_writes: Rc::default(),
+            loudness_choices: SettingChoices::default(),
             _subscriptions: subscriptions,
         }
     }
@@ -183,9 +181,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             stored: |pane: &Self, cx| pane.parts.config.read(cx).loudness,
         };
         let write = self.library.playback().set_loudness(loudness);
-        let writes = self.loudness_writes.clone();
-        let this = writes.get() + 1;
-        writes.set(this);
+        let replaced = self.loudness_choices.choose();
         let report = self.parts.report.clone();
         let sent = self.parts.command();
         setting.send(
@@ -195,10 +191,10 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsPlayback<H> {
             write,
             move |error, cx| {
                 let operation = "Save the loudness choice";
-                if writes.get() == this {
-                    report(operation, error, cx);
-                } else {
+                if replaced() {
                     warn_replaced_write(operation, error);
+                } else {
+                    report(operation, error, cx);
                 }
             },
             cx,

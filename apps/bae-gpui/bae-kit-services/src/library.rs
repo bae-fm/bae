@@ -510,16 +510,21 @@ impl<H: LibrarySessionHandle + LibraryCalls> Library<H> {
         }
     }
 
-    /// Detail writes run in the order they were asked for.
-    pub fn set_album_head_detail(
+    /// Detail writes run in the order they were asked for. A write for which `replaced` answers
+    /// true at its turn sends nothing and returns `Ok`.
+    pub fn set_album_head_detail<R: FnOnce() -> bool + 'static>(
         &self,
         detail: BridgeAlbumHeadDetail,
-    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H> {
+        replaced: R,
+    ) -> impl Future<Output = Result<(), BridgeError>> + 'static + use<H, R> {
         let line = self.album_head_writes.clone();
         let handle = self.handle.clone();
         async move {
             // The turn comes once core answers the write before this one.
             let _turn = await_answer(line.lock()).await;
+            if replaced() {
+                return Ok(());
+            }
             handle.set_album_head_detail(detail).await
         }
     }

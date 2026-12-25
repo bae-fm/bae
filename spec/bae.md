@@ -12243,7 +12243,11 @@ head shows. People choose between Less, the default, and More. Each option
 shows a sketch of the header without a cover, above a radio button and the
 option's name. Screen readers announce a radio group named *Detail*, each
 option and which one is selected. The library stores the choice in
-`album_head_detail` (Appendix C).
+`album_head_detail` (Appendix C). bae saves Detail choices one at a time, in the
+order people make them. While a choice waits for an earlier one to save, a newer
+choice replaces it, and bae doesn't save the replaced choice. bae still saves a
+choice that waits when the person leaves Appearance, and a choice they make
+after they return doesn't replace it.
 
 On the Mac, the app indicates which item a pop-up currently selects.
 The app highlights an enabled menu item when you point anywhere on its row,

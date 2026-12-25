@@ -1,4 +1,4 @@
-use std::future::Future;
+use std::{cell::Cell, future::Future, rc::Rc};
 
 use bae_gpui_bae_kit::{BridgeError, HeldWhileWriting};
 use bae_gpui_bae_kit_store::UnansweredCommand;
@@ -9,6 +9,21 @@ use crate::settings_pane_parts::SettingsPaneParts;
 /// What a control shows: the choice held while its setting's write runs, else `stored`.
 pub(crate) fn held_or<V: Clone + PartialEq>(held: &Option<HeldWhileWriting<V>>, stored: V) -> V {
     held.as_ref().map_or(stored, |held| held.value().clone())
+}
+
+/// Counts the choices one pane makes of a setting, so that a write can ask whether a newer choice
+/// replaced its own, also after the pane has closed.
+#[derive(Default)]
+pub(crate) struct SettingChoices(Rc<Cell<u64>>);
+
+impl SettingChoices {
+    /// Counts a new choice. The answer says whether a newer choice has replaced it.
+    pub(crate) fn choose(&self) -> impl Fn() -> bool + 'static + use<> {
+        let made = self.0.clone();
+        let choice = made.get() + 1;
+        made.set(choice);
+        move || made.get() != choice
+    }
 }
 
 /// The setting one of a pane's controls writes.

@@ -27,7 +27,7 @@ async fn detail_writes_finish_in_order_after_leaving(_cx: &mut TestAppContext) {
 
     settings.app.host.line.release("set_album_head_detail");
     settings.app.settle().expect("both writes return");
-    assert_eq!(settings.writes("set_album_head_detail"), ["More", "More", "Less"]);
+    assert_eq!(settings.writes("set_album_head_detail"), ["More", "Less"]);
     click_held(&mut settings, leave, "settings-pane-0");
     assert_eq!(settings.node("RadioButton", "Less")["aria"]["toggled"], "True");
     settings.finish();
