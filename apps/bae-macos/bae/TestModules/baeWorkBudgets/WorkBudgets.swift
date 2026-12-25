@@ -177,6 +177,10 @@ enum Interaction: Hashable, Sendable {
     case saveSettingsDiscogsKey
     /// Submit the Subsonic port.
     case changeSettingsSubsonicPort
+    /// Leave the Subsonic port field.
+    case leaveSettingsSubsonicPort
+    /// Pause in typing the Subsonic port.
+    case pauseInSettingsSubsonicPort
     /// Submit the Subsonic username.
     case changeSettingsSubsonicName
     /// Leave the Subsonic username field after editing it.

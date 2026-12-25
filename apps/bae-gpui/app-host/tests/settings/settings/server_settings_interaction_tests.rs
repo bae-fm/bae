@@ -571,14 +571,17 @@ async fn a_port_with_leading_zeros_is_the_number_it_writes(_cx: &mut TestAppCont
     activate(&mut settings);
 
     type_into(&mut settings, "settings-subsonic-port", "08080");
-    settings.window.shortcut("tab");
-    settings.app.settle().expect("the field is left");
+    let budget = WorkBudget::discrete("leaving_a_port_that_writes_the_stored_number")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("tab"));
     assert!(settings.writes("set_subsonic_port").is_empty());
     assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8080");
 
     type_into(&mut settings, "settings-subsonic-port", "08081");
-    settings.window.shortcut("tab");
-    settings.app.settle().expect("the port is saved");
+    let budget = WorkBudget::discrete("leaving_a_port_that_writes_a_new_number")
+        .allow_draws(3, "the key, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("tab"));
     assert_eq!(settings.writes("set_subsonic_port"), ["8081"]);
     assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8081");
     settings.finish();
@@ -590,13 +593,19 @@ async fn a_pause_in_a_port_keeps_its_zeros_on_screen(_cx: &mut TestAppContext) {
     activate(&mut settings);
 
     type_into(&mut settings, "settings-subsonic-port", "080");
-    settings.app.cx.executor().advance_clock(CommittedTextField::DELAY);
-    settings.app.settle().expect("the pause saves the port");
+    let budget = WorkBudget::discrete("a_pause_in_a_port_saves_it")
+        .allow_draws(3, "the pause, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.app.counted(budget, |app| app.cx.executor().advance_clock(CommittedTextField::DELAY));
     assert_eq!(settings.writes("set_subsonic_port"), ["80"]);
     assert_eq!(field_value(&mut settings, "TextInput", "Port"), "080");
 
-    settings.window.shortcut("tab");
-    settings.app.settle().expect("the field is left");
+    let budget = WorkBudget::discrete("leaving_a_saved_port_shows_its_number").allow_renders(
+        "SettingsSidebarView",
+        0,
+        "the sidebar shows none of this",
+    );
+    settings.interaction(budget, |window| window.shortcut("tab"));
     assert_eq!(settings.writes("set_subsonic_port"), ["80"]);
     assert_eq!(field_value(&mut settings, "TextInput", "Port"), "80");
     settings.finish();
@@ -609,8 +618,11 @@ async fn saving_a_port_with_leading_zeros_shows_its_number(_cx: &mut TestAppCont
     let mut settings = open_automation(library).await;
 
     type_port(&mut settings, "08080");
-    settings.window.shortcut("enter");
-    settings.app.settle().expect("the save returns");
+    let budget = WorkBudget::discrete("saving_a_port_with_leading_zeros_shows_its_number")
+        .allow_draws(3, "the key, the new config and the write's answer")
+        .allow_renders("SettingsSidebarView", 0, "the sidebar shows none of this");
+    settings.interaction(budget, |window| window.shortcut("enter"));
+    assert_eq!(settings.writes("set_mcp_server_config"), ["true, 8080"]);
     assert_eq!(field_value(&mut settings, "TextInput", "Port"), "8080");
     settings.finish();
 }

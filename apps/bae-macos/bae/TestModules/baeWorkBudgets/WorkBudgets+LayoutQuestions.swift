@@ -525,6 +525,8 @@ extension WorkBudgets {
         // saved.
         .changeSettingsSubsonicPassword: 8,
         .changeSettingsSubsonicPort: 0,
+        .leaveSettingsSubsonicPort: 0,
+        .pauseInSettingsSubsonicPort: 0,
         .changeSettingsTheme: 36,
         // The library's window asks 11 beside the pane's 36.
         .changeSettingsThemeBesideTheLibrary: 47,

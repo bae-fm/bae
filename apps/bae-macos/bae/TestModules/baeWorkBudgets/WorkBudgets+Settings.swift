@@ -26,6 +26,7 @@ extension WorkBudgets {
         changeSettingsSaveBitrateExceptions,
         changeSettingsSaveCodecExceptions,
         leaveSettingsSubsonicNameExceptions,
+        leaveSettingsSubsonicPortExceptions,
         changeSettingsSubsonicPasswordExceptions,
         checkSettingsDiscogsKeyExceptions,
         confirmDisableSettingsCastExceptions,

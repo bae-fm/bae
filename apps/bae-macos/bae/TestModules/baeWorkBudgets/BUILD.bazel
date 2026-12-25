@@ -86,6 +86,7 @@ bae_swift_test_library(
         "WorkBudgets+LateDelete.swift",
         "WorkBudgets+LayoutQuestions.swift",
         "WorkBudgets+LeaveSettingsSubsonicName.swift",
+        "WorkBudgets+LeaveSettingsSubsonicPort.swift",
         "WorkBudgets+LibraryModeScroll.swift",
         "WorkBudgets+ManageStorage.swift",
         "WorkBudgets+MenuTurns.swift",

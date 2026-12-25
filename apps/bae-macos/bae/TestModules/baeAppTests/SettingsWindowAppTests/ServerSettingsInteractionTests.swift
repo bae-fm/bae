@@ -581,17 +581,24 @@ extension ServerSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.subsonic, config: config) {
             settings in
             try await settings.withKeyFocus {
-                try await settings.leave("Port", typing: "08080")
-                #expect(settings.screen.calls("setSubsonicPort").isEmpty)
-                try expectValue("8080", field: "Port", in: settings)
-
-                try await settings.leave("Port", typing: "08081")
-                #expect(settings.screen.calls("setSubsonicPort").count == 1)
-                #expect(
-                    settings.app.line.calls.all.last
-                        == RecordedCall("setSubsonicPort", "8081")
-                )
-                try expectValue("8081", field: "Port", in: settings)
+                try await settings.submit(
+                    "08080",
+                    field: "Port",
+                    interaction: .leaveSettingsSubsonicPort,
+                    calls: [],
+                    key: .tab
+                ) { () throws in
+                    try expectValue("8080", field: "Port", in: settings)
+                }
+                try await settings.submit(
+                    "08081",
+                    field: "Port",
+                    interaction: .leaveSettingsSubsonicPort,
+                    calls: [RecordedCall("setSubsonicPort", "8081")],
+                    key: .tab
+                ) { () throws in
+                    try expectValue("8081", field: "Port", in: settings)
+                }
             }
         }
     }
@@ -612,18 +619,19 @@ extension ServerSettingsInteractionTests {
                     into: settings.control("Port", role: kAXTextFieldRole)
                 )
                 try await settings.settled()
-                clock.advance(by: CommittedTextField.commitDelay)
-                try await settings.settled()
-                #expect(
-                    settings.app.line.calls.all.last
-                        == RecordedCall("setSubsonicPort", "80")
-                )
-                try expectValue("080", field: "Port", in: settings)
-
-                try HostedInput.keyDown(.tab, in: settings.window)
-                try await settings.settled()
-                #expect(settings.screen.calls("setSubsonicPort").count == 1)
-                try expectValue("80", field: "Port", in: settings)
+                try await settings.interact(
+                    .pauseInSettingsSubsonicPort,
+                    calls: [RecordedCall("setSubsonicPort", "80")]
+                ) {
+                    clock.advance(by: CommittedTextField.commitDelay)
+                } check: {
+                    try expectValue("080", field: "Port", in: settings)
+                }
+                try await settings.interact(.leaveSettingsSubsonicPort) {
+                    try HostedInput.keyDown(.tab, in: settings.window)
+                } check: {
+                    try expectValue("80", field: "Port", in: settings)
+                }
             }
         }
     }
@@ -635,13 +643,16 @@ extension ServerSettingsInteractionTests {
         try await SettingsInteractionWindow.open(.automation, config: config) {
             settings in
             try await settings.withKeyFocus {
-                try settings.type(
+                try await settings.submit(
                     "08080",
-                    into: settings.control("Port", role: kAXTextFieldRole)
-                )
-                try HostedInput.keyDown(.return, in: settings.window)
-                try await settings.settled()
-                try expectValue("8080", field: "Port", in: settings)
+                    field: "Port",
+                    interaction: .changeSettingsMcpPort,
+                    calls: [
+                        RecordedCall("setMcpServerConfig", "false, 8080")
+                    ]
+                ) { () throws in
+                    try expectValue("8080", field: "Port", in: settings)
+                }
             }
         }
     }
@@ -694,14 +705,6 @@ private struct DrawnMcpSwitch {
 }
 
 extension SettingsInteractionWindow {
-    /// Types `text` over the field named `name` and leaves it with Tab.
-    fileprivate func leave(_ name: String, typing text: String) async throws {
-        try type(text, into: control(name, role: kAXTextFieldRole))
-        try await settled()
-        try HostedInput.keyDown(.tab, in: window)
-        try await settled()
-    }
-
     fileprivate func submit(
         _ text: String,
         field name: String,
