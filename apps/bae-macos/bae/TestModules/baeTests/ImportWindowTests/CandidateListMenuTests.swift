@@ -108,11 +108,7 @@ struct CandidateListMenuTests {
         _ entry: BridgePendingFilterEntry,
         in lines: [MacMenuEntry]
     ) -> MacMenuItem? {
-        for case .item(let item) in lines
-        where item.title == entry.filter.label(count: entry.count) {
-            return item
-        }
-        return nil
+        item(titled: entry.filter.label(count: entry.count), in: lines)
     }
 
     /// Before core sends the first folder scans, the Folders section says it

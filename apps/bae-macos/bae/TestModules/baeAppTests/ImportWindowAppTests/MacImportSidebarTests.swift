@@ -21,7 +21,9 @@ struct MacImportSidebarTests {
     @Test("A double click on an imported release opens its album")
     func aDoublePressOpensAnImportedRowsAlbum() async throws {
         try await ImportListFixture.open(
-            answers: Self.listing([Self.imported("Release 01", as: "album")]),
+            answers: ImportPaneFixture.fixture(rows: [
+                Self.imported("Release 01", as: "album")
+            ]),
             prepare: Self.answerSelections
         ) { run in
             let table = try ImportListFixture.table(in: run)
@@ -55,7 +57,7 @@ struct MacImportSidebarTests {
         let seen = Self.imported("Release 01", as: "album")
         let arriving = Self.imported("Release 02", as: "other album")
         try await ImportListFixture.open(
-            answers: Self.listing([seen]),
+            answers: ImportPaneFixture.fixture(rows: [seen]),
             prepare: Self.answerSelections
         ) { run in
             let shown = try #require(
@@ -72,7 +74,7 @@ struct MacImportSidebarTests {
                 try await run.focus(window)
                 try HostedInput.click(row: 0, in: table)
                 run.handle.fakeImport.list.publish(
-                    Self.answer([arriving, seen]),
+                    ImportPaneFixture.answer(rows: [arriving, seen]),
                     for: try run.importRequest()
                 )
                 try await run.settled("the arriving release to reach the list")
@@ -190,33 +192,6 @@ struct MacImportSidebarTests {
         )
         return .candidate(stableKey: key, row: row, group: group)
     }
-
-    private nonisolated static func answer(_ rows: [BridgeImportListItem])
-        -> FakeImportList.Answer
-    {
-        .init(
-            rows: rows,
-            count: .init(
-                rows: UInt64(rows.count),
-                narrowed: nil,
-                tabs: .init(pending: UInt32(rows.count), done: 0, skipped: 0)
-            )
-        )
-    }
-
-    /// A list whose Found tab shows `rows`.
-    private static func listing(_ rows: [BridgeImportListItem])
-        -> FakeImportList.Fixture
-    {
-        .init(
-            summary: .init(hasWatchedFolders: true, hasGroups: false),
-            entries: [
-                .init(filter: .all, count: UInt32(rows.count), selectable: true)
-            ],
-            list: { _ in answer(rows) },
-            change: { _, _, _ in .init(opening: .top, left: []) }
-        )
-    }
 }
 
 /// A table of another's list in a window of its own, which draws the rows the
@@ -267,6 +242,7 @@ private struct SecondTable {
             defer: false
         )
         window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
         window.contentView = scroll
         coordinator.update(
             list: shown.list,
