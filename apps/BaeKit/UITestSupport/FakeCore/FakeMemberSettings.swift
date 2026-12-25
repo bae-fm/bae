@@ -62,8 +62,7 @@
 
         public override func subscribeInvites() -> InvitesSubscription {
             record("invites")
-            invites.subscriptionMade()
-            return invites
+            return invites.subscribe()
         }
 
         public override func subscribeAdminChanges(
