@@ -58,6 +58,25 @@ async fn a_change_to_a_track_row_the_form_lacks_is_refused() {
     assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
 }
 
+/// The row of a track a save adds takes the id of the audio file the track
+/// plays, and the track takes the album's artists, so a change of the artists
+/// under an audio file's id is refused.
+#[tokio::test]
+async fn an_added_track_refuses_a_change_of_its_artists() {
+    let (test, _temp_dir) = setup_test_manager().await;
+    let editor = &test.library.release_editor();
+    let release_id = release_of_two_tracks(test.library.manager()).await;
+    let form = editor.open_release_edit(&release_id).await.unwrap();
+    let audio_file_id = form.opened.display.tracks[0].source.file_id.clone();
+    let guest = bae_import::Credited::plain(bae_import::PersonAssignment::named("Guest Artist"));
+    let change = bae_import::TrackChange::Artists(bae_import::CreditsEdit::Add(guest));
+
+    let refused =
+        form.with_track_change(audio_file_id, change).expect_err("an added track's artists");
+
+    assert!(matches!(refused, bae_import::ImportError::TrackEdit(_)), "{refused}");
+}
+
 #[tokio::test]
 async fn opening_again_reads_the_release_as_it_is() {
     let (test, _temp_dir) = setup_test_manager().await;
