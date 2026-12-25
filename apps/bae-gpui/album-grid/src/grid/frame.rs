@@ -370,9 +370,17 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         details: &[(AlbumCard, BridgeAlbumGridDetailPlace)],
         cx: &Context<Self>,
     ) -> BridgeAlbumGridCarry {
-        // A slot whose row had not loaded stays on its list position.
-        let Some(KeptSlot { at, card: Some(card) }) = &self.anchor else {
+        let Some(KeptSlot { at, card }) = &self.anchor else {
             return BridgeAlbumGridCarry::Keep;
+        };
+        // A slot whose row had not loaded has no card to carry: it stays on its list position,
+        // except where the grid releases it at its top.
+        let Some(card) = card else {
+            return if BridgeAlbumGridAnchor::released_at_top(change, self.offset) {
+                BridgeAlbumGridCarry::Release
+            } else {
+                BridgeAlbumGridCarry::Keep
+            };
         };
         let list = self.stores.list.read(cx);
         let place =
@@ -478,16 +486,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             .map(|(listed, _)| &listed.order)
             .or_else(|| self.frame.as_ref().map(|frame| &frame.listed.order))
             .cloned();
-        // A change keeps the slot on top, also before the person first scrolls, except where
-        // the grid releases it at its top.
-        let released =
-            next.as_ref().zip(self.frame.as_ref()).is_some_and(|((listed, _), drawn)| {
-                let change = listed.change_from(Some(&drawn.listed));
-                BridgeAlbumGridAnchor::released_at_top(change, self.offset)
-            });
-        if released {
-            self.anchor = None;
-        } else if self.anchor.is_none() {
+        // A change keeps the slot on top, also before the person first scrolls.
+        if self.anchor.is_none() {
             self.anchor = self.top_slot();
         }
         if let Some(order) = &order {
