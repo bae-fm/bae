@@ -71,3 +71,17 @@ fn a_draft_album_and_a_track_table_cross_with_what_they_hold() {
         assert_eq!((listed.minutes, listed.seconds), (2, 10));
     }
 }
+
+#[test]
+fn a_track_that_credits_no_artist_crosses_with_no_artist_line() {
+    let display = BridgeTrackDisplay::from_core(bae_playback::TrackDisplay {
+        title: "Track Title".to_string(),
+        artist_line: bae_types::credits::CreditLine { names: Vec::new() },
+        album_id: "album-id".to_string(),
+        release_id: "release-id".to_string(),
+        album_title: "Album Title".to_string(),
+        cover_image: None,
+    });
+
+    assert_eq!(display.artist_line, None);
+}

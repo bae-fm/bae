@@ -182,7 +182,7 @@ class BaeCorePlayer(
             return MediaMetadata
                 .Builder()
                 .setTitle(meta.display.title(context))
-                .setArtist(library?.let { creditLineText(it.artistLine) })
+                .setArtist(library?.artistLine?.let { creditLineText(it) })
                 .setAlbumTitle(library?.albumTitle)
                 .setDurationMs(durationMs)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

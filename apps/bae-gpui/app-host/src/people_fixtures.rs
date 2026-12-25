@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeCreditLine, BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType,
-    BridgeListedTrack, BridgePeopleList, BridgePeopleListRows, BridgePersonHead,
-    BridgePersonSection, BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText,
-    BridgePersonWork, BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow,
-    BridgeWebLink, BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
+    BridgeDurationClock, BridgeImageRef, BridgeLibraryImageType, BridgeListedTrack,
+    BridgePeopleList, BridgePeopleListRows, BridgePersonHead, BridgePersonSection,
+    BridgePersonSectionKind, BridgePersonSections, BridgePersonShownText, BridgePersonWork,
+    BridgeReleaseName, BridgeTrackDisplay, BridgeTrackRating, BridgeTrackRow, BridgeWebLink,
+    BridgeWorkReleaseSummary, BridgeWorkSections, BridgeWorkSummary,
 };
 use bae_gpui_bae_kit_services::WorkPageValue;
 use bae_gpui_fake_core::FakePeopleFixtures;
@@ -109,7 +109,7 @@ fn recording(number: usize) -> BridgeTrackRow {
         track_id: format!("track-{number}"),
         display: BridgeTrackDisplay {
             title: format!("Track Title {number}"),
-            artist_line: BridgeCreditLine { names: Vec::new() },
+            artist_line: None,
             album_id: "album-1".into(),
             release_id: "release-1".into(),
             album_title: "Album Title".into(),

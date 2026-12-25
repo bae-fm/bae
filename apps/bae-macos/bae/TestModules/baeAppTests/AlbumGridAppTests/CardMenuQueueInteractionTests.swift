@@ -58,10 +58,11 @@ struct CardMenuQueueInteractionTests {
             // The now playing bar names a track of the chosen album.
             let shown = try #require(store.nowPlaying.display?.library)
             #expect(shown.albumId == page.album.id)
+            let artist = try #require(shown.artistLine).text
             #expect(
                 run.buttonNames()
                     .contains(
-                        "Now playing, \(shown.title) by \(shown.artistLine.text)"
+                        "Now playing, \(shown.title) by \(artist)"
                     ),
                 "the window's buttons: \(run.buttonNames())"
             )

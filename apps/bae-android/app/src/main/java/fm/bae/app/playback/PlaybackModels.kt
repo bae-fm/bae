@@ -34,7 +34,7 @@ fun BridgeNowPlayingDisplay.title(context: Context): String {
 }
 
 /** The track's artists in the person's language, or null when the library no longer holds the track. */
-fun BridgeNowPlayingDisplay.artist(context: Context): String? = library?.let { context.creditLineText(it.artistLine) }
+fun BridgeNowPlayingDisplay.artist(context: Context): String? = library?.artistLine?.let { context.creditLineText(it) }
 
 /**
  * A side-pause prompt with the catalog keys its title and checkbox are worded

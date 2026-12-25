@@ -549,16 +549,19 @@ async fn a_track_search_row_names_its_own_credits_else_its_albums() {
 
     let results = search(&db, "Track", 10).await;
 
-    let tracks: Vec<(&str, String)> = results
+    let tracks: Vec<(&str, Option<String>)> = results
         .tracks
         .iter()
-        .map(|row| (row.track.display.title.as_str(), row.track.display.artist_line.plain_text()))
+        .map(|row| {
+            let display = &row.track.display;
+            (display.title.as_str(), display.artist_line.as_ref().map(|line| line.plain_text()))
+        })
         .collect();
     assert_eq!(
         tracks,
         [
-            ("Track Credited", "Artist C".to_string()),
-            ("Track Uncredited", "Various Artists".to_string()),
+            ("Track Credited", Some("Artist C".to_string())),
+            ("Track Uncredited", Some("Various Artists".to_string())),
         ]
     );
 }

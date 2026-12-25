@@ -6,13 +6,13 @@ pub fn fake_listed_track(id: &str) -> BridgeListedTrack {
         track_id: id.into(),
         display: BridgeTrackDisplay {
             title: format!("Title {id}"),
-            artist_line: BridgeCreditLine {
+            artist_line: Some(BridgeCreditLine {
                 names: vec![BridgeCreditedName {
                     name: "Artist Name".into(),
                     join: None,
                     link: None,
                 }],
-            },
+            }),
             album_id: "album-1".into(),
             release_id: "release-1".into(),
             album_title: "Album Title".into(),

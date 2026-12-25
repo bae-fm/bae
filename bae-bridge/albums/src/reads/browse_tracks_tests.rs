@@ -129,7 +129,7 @@ async fn a_release_track_is_read_by_its_ids() {
             track.display.cover_image.as_ref().map(|cover| cover.id.clone()),
         )),
         Some((
-            bae_types::credits::CreditLine::of_name("Paged Artist"),
+            Some(bae_types::credits::CreditLine::of_name("Paged Artist")),
             Some(PLAYABLE_RELEASE.to_string()),
         ))
     );

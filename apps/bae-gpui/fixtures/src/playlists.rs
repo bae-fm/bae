@@ -103,7 +103,7 @@ pub(crate) fn listed_track(index: usize) -> BridgeListedTrack {
     let (title, artist, album, minutes, seconds) = ENTRIES[index];
     let display = BridgeTrackDisplay {
         title: title.into(),
-        artist_line: credit(artist),
+        artist_line: Some(credit(artist)),
         album_id: format!("entry-album-{index}"),
         release_id: format!("entry-release-{index}"),
         album_title: album.into(),

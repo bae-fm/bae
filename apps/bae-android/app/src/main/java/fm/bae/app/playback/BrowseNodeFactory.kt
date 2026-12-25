@@ -113,13 +113,13 @@ class BrowseNodeFactory(
     private fun playable(
         id: BrowseId.Track,
         title: String,
-        artistLine: BridgeCreditLine,
+        artistLine: BridgeCreditLine?,
         durationMs: ULong,
         cover: BridgeImageRef?,
     ): MediaItem {
         val metadata =
             baseMetadata(title, cover)
-                .setArtist(creditLineText(artistLine))
+                .setArtist(artistLine?.let { creditLineText(it) })
                 .setDurationMs(durationMs.toLong())
                 .setIsBrowsable(false)
                 .setIsPlayable(true)

@@ -141,7 +141,7 @@ private struct IosPlaybackFullPlayer: View {
             title: track.display.title,
             library: library.map { display in
                 IosFullPlayerLibraryTrack(
-                    artist: display.artistLine.text,
+                    artist: display.artistLine?.text,
                     cover: display.coverImage.map(ImageContent.libraryImage),
                     menu: IosTrackMenuActions(
                         TrackMenuTrack(

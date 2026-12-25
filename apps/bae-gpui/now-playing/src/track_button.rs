@@ -123,7 +123,10 @@ impl<H: ImageCore> TrackButton<H> {
             Some(track) => track.display.title.clone(),
             None => text!(strings, Core, "core.playback.removed_track").into_owned(),
         };
-        let artist = listed.as_ref().map(|track| track.display.artist_line.text(strings));
+        let artist = listed
+            .as_ref()
+            .and_then(|track| track.display.artist_line.as_ref())
+            .map(|line| line.text(strings));
         // The artist while the side-end card is open, which says the side ended; after it
         // closes, the line says why playback is paused.
         let second_line = match state {

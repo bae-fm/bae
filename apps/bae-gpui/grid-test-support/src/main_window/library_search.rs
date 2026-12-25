@@ -64,7 +64,7 @@ fn track(album: usize, number: usize) -> BridgeTrackRow {
         track_id: format!("track-{album}-1-{number}"),
         display: BridgeTrackDisplay {
             title: format!("Album {album} Track 1-{number:02}"),
-            artist_line: credits(&["Mara Quill"]),
+            artist_line: Some(credits(&["Mara Quill"])),
             album_id: format!("album-{album}"),
             release_id: format!("release-{album}"),
             album_title: format!("Album {album}"),

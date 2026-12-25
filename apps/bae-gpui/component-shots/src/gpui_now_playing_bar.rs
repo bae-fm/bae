@@ -187,9 +187,9 @@ fn build(
         }]));
         let mut listed = fake_listed_track(TRACK);
         listed.display.title = ALBUM.into();
-        listed.display.artist_line = BridgeCreditLine {
+        listed.display.artist_line = Some(BridgeCreditLine {
             names: vec![BridgeCreditedName { name: ARTIST.into(), join: None, link: None }],
-        };
+        });
         listed.display.cover_image = row.cover.then_some(cover);
         let track = BridgeNowPlayingTrack {
             track: BridgePlayingTrack { track_id: TRACK.into(), duration_ms: Some(DURATION_MS) },

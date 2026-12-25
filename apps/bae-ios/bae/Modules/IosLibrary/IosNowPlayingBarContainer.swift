@@ -35,7 +35,7 @@ struct IosNowPlayingBarContainer: View {
                         title: playing.display.title,
                         artist: playbackStore.presentedSidePausePrompt == nil
                             ? playbackStore.nowPlaying.secondaryLine
-                            : playing.display.library?.artistLine.text,
+                            : playing.display.library?.artistLine?.text,
                         cover: playing.display.library?.coverImage.map(ImageContent.libraryImage),
                         casting: castStore.castingDeviceName
                     )

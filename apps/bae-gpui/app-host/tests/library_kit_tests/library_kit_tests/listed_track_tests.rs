@@ -46,13 +46,13 @@ fn track(number: usize, rating: BridgeTrackRating) -> BridgeListedTrack {
         track_id: format!("track-{number}"),
         display: BridgeTrackDisplay {
             title: format!("Track Title {number}"),
-            artist_line: bae_gpui_bae_kit::BridgeCreditLine {
+            artist_line: Some(bae_gpui_bae_kit::BridgeCreditLine {
                 names: vec![BridgeCreditedName {
                     name: "Artist Name".into(),
                     link: None,
                     join: None,
                 }],
-            },
+            }),
             album_id: "album-1".into(),
             release_id: "release-1".into(),
             album_title: "Album Title".into(),

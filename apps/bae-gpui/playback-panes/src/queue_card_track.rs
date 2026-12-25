@@ -27,8 +27,7 @@ use gpui::{
 
 /// The people of the track the card shows, when it names any.
 pub(crate) fn artist_line(display: &BridgeNowPlayingDisplay, strings: &Strings) -> Option<String> {
-    let line = display.library_track()?.display.artist_line.text(strings);
-    Some(line).filter(|line| !line.is_empty())
+    display.library_track()?.display.artist_line.as_ref().map(|line| line.text(strings))
 }
 
 /// The playing track on the card. A press on it goes to the track, unless the

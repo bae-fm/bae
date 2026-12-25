@@ -56,7 +56,9 @@ extension BridgeTrackDisplay {
     /// The track's credit line and its album, joined by the list separator;
     /// nil when it has neither.
     public var creditAndAlbumLine: String? {
-        let words = [artistLine.text, albumTitle].filter { !$0.isEmpty }
+        let words = [artistLine?.text, albumTitle]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
         guard !words.isEmpty else { return nil }
         return words.joined(
             separator: localizedCoreString("core.label.list_separator")

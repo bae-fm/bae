@@ -13,7 +13,7 @@ use super::queue_window::{entries, paused, playing, renders, QueueWindow};
 
 /// The queue whose card shows the playing track, with `artist_line` as its
 /// credit.
-async fn card_of(artist_line: impl FnOnce(&mut BridgeCreditLine)) -> QueueWindow {
+async fn card_of(artist_line: impl FnOnce(&mut Option<BridgeCreditLine>)) -> QueueWindow {
     let mut queue = QueueWindow::open(Vec::new(), None).await;
     let mut state = playing("Current song");
     if let BridgePlaybackValueState::Playing { track } = &mut state {
@@ -41,7 +41,7 @@ async fn a_card_with_an_artist_line_ends_under_its_strip(_cx: &mut TestAppContex
 
 #[gpui::test]
 async fn a_card_without_an_artist_line_is_as_tall_as_its_cover(_cx: &mut TestAppContext) {
-    let mut queue = card_of(|line| line.names.clear()).await;
+    let mut queue = card_of(|line| *line = None).await;
     let card = queue.painted("Go to now playing");
     let tall = ThemeSize::BAR_ARTWORK + ThemeSpace::GROUP * 2.;
     assert!((card.size.height - tall).abs() < px(1.), "{:?}", card.size.height);

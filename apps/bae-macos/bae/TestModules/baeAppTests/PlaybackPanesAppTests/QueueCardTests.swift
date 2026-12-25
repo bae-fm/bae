@@ -46,7 +46,7 @@ struct QueueCardTests {
     @Test("A card with no artist line is as tall as its cover and margins")
     func aCardWithoutAnArtistLineIsAsTallAsItsCover() async throws {
         var uncredited = Fixture.current
-        uncredited.display.artistLine = BridgeCreditLine(names: [])
+        uncredited.display.artistLine = nil
         try await Fixture.open(pane: .queue) { playback, run, _ in
             playback.oweNowPlaying(
                 uncredited,
@@ -55,7 +55,8 @@ struct QueueCardTests {
                 muted: false
             )
             try await run.settled()
-            #expect(try !run.lists(Fixture.current.display.artistLine.text))
+            let credited = try #require(Fixture.current.display.artistLine)
+            #expect(try !run.lists(credited.text))
             let card = try Self.card(in: run)
             #expect(
                 abs(
@@ -167,10 +168,11 @@ struct QueueCardTests {
             _ in
             // On the Mac the card's button follows what the card shows.
             let current = Fixture.current.display
+            let artist = try #require(current.artistLine).text
             let rows = Self.entries.map(\.track.display.title)
             let expected =
                 [
-                    "Now playing", current.title, current.artistLine.text,
+                    "Now playing", current.title, artist,
                     "Pause", "Playback position", "Go to now playing",
                     "Up next", "Clear up next",
                 ] + rows

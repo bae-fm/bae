@@ -218,7 +218,8 @@ async fn the_playlist_reads_follow_each_change_to_a_playlist() {
     assert_eq!(
         shown
             .iter()
-            .map(|entry| entry.track_row.track.display.artist_line.plain_text())
+            .filter_map(|entry| entry.track_row.track.display.artist_line.as_ref())
+            .map(|line| line.plain_text())
             .collect::<Vec<_>>(),
         vec!["Artist Name Track", "Artist Name Album"],
         "each entry prints its track's own credits, else its album's"

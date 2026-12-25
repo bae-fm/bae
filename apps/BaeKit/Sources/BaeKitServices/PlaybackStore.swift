@@ -458,7 +458,7 @@ extension BridgePlaybackValueState {
         {
             return prompt.title()
         }
-        return display?.library?.artistLine.text
+        return display?.library?.artistLine?.text
     }
 
     /// Whether a load waits on a download, for the arc around Play.

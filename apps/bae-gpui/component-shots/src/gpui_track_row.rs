@@ -183,9 +183,9 @@ pub(super) fn listed_row(
         track_id: "track".into(),
         display: BridgeTrackDisplay {
             title: title.into(),
-            artist_line: BridgeCreditLine {
+            artist_line: Some(BridgeCreditLine {
                 names: vec![BridgeCreditedName { name: ARTIST.into(), join: None, link: None }],
-            },
+            }),
             album_id: "album".into(),
             release_id: "release".into(),
             album_title: ALBUM.into(),

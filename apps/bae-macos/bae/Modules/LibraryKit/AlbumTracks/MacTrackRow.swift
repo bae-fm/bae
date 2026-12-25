@@ -443,7 +443,8 @@ extension BridgeTrackDisplay {
     /// The credit line and the album joined by a comma, the line under a
     /// title in every Mac track list but the album page.
     var listedLine: String {
-        [artistLine.text, albumTitle]
+        [artistLine?.text, albumTitle]
+            .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: localizedCoreString("core.label.list_separator"))
     }

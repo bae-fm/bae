@@ -7,7 +7,8 @@ use super::{
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct BridgeTrackDisplay {
     pub title: String,
-    pub artist_line: BridgeCreditLine,
+    /// `None` when neither the track nor its album credits an artist.
+    pub artist_line: Option<BridgeCreditLine>,
     pub album_id: String,
     /// The release the track is on, which may be any of its album's releases.
     pub release_id: String,
@@ -17,17 +18,25 @@ pub struct BridgeTrackDisplay {
     pub cover_image: Option<BridgeImageRef>,
 }
 
-mirror_struct! {
-    BridgeTrackDisplay = bae_playback::TrackDisplay,
-    from_core: pub fn,
-    fields: {
-        title,
-        artist_line,
-        album_id,
-        release_id,
-        album_title,
-        cover_image,
-    },
+impl BridgeTrackDisplay {
+    pub fn from_core(display: bae_playback::TrackDisplay) -> Self {
+        let bae_playback::TrackDisplay {
+            title,
+            artist_line,
+            album_id,
+            release_id,
+            album_title,
+            cover_image,
+        } = display;
+        Self {
+            title,
+            artist_line: (!artist_line.is_empty()).then_some(artist_line),
+            album_id,
+            release_id,
+            album_title,
+            cover_image,
+        }
+    }
 }
 
 /// What playback does with the track a list's row shows, while the row's

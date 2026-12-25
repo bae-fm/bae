@@ -114,13 +114,13 @@ fn entry(number: usize) -> BridgePlaylistEntryRow {
                 track_id: format!("track-{number}"),
                 display: BridgeTrackDisplay {
                     title: format!("Track Title {number}"),
-                    artist_line: BridgeCreditLine {
+                    artist_line: Some(BridgeCreditLine {
                         names: vec![BridgeCreditedName {
                             name: "Artist Name".into(),
                             link: None,
                             join: None,
                         }],
-                    },
+                    }),
                     album_id: "album-1".into(),
                     release_id: "release-1".into(),
                     album_title: "Album Title".into(),

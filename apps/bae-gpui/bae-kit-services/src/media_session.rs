@@ -42,7 +42,7 @@ impl From<BridgeNowPlayingDisplay> for MediaMetadata {
         match display {
             BridgeNowPlayingDisplay::Library { track } => Self {
                 title: Some(track.display.title),
-                artist: Some(track.display.artist_line),
+                artist: track.display.artist_line,
                 album: Some(track.display.album_title),
                 cover: track.display.cover_image,
             },

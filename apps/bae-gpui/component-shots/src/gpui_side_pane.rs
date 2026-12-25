@@ -250,13 +250,9 @@ fn play(store: &Entity<PlaybackStore>, row: Playing, cx: &mut App) {
     let display = if row.held {
         let mut listed = fake_listed_track(TRACK);
         listed.display.title = ALBUM.into();
-        listed.display.artist_line = BridgeCreditLine {
-            names: row
-                .artist
-                .then(|| BridgeCreditedName { name: ARTIST.into(), join: None, link: None })
-                .into_iter()
-                .collect(),
-        };
+        listed.display.artist_line = row.artist.then(|| BridgeCreditLine {
+            names: vec![BridgeCreditedName { name: ARTIST.into(), join: None, link: None }],
+        });
         listed.display.cover_image = row.cover.then(cover_image);
         BridgeNowPlayingDisplay::Library { track: listed }
     } else {

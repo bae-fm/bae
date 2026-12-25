@@ -55,7 +55,7 @@ public struct MacNowPlayingBarContainer: View {
             // The artist while the side-end card is open, which says the side
             // ended; after it closes, the line says why playback is paused.
             secondaryLine: playbackStore.presentedSidePausePrompt == nil
-                ? np.secondaryLine : library?.artistLine.text,
+                ? np.secondaryLine : library?.artistLine?.text,
             cover: cover,
             isPlaying: np.isPlaying,
             playbackStore: playbackStore,

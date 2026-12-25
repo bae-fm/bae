@@ -184,7 +184,8 @@ impl GpuiTrackRow {
         strings: &Strings,
     ) -> Self {
         let display = &track.display;
-        let line = listed_line(&display.artist_line.text(strings), &display.album_title, strings);
+        let artists = display.artist_line.as_ref().map(|line| line.text(strings));
+        let line = listed_line(artists.as_deref(), &display.album_title, strings);
         Self {
             id: id.into(),
             lead: TrackRowLead::None,
@@ -494,12 +495,13 @@ impl GpuiTrackRow {
 
 /// The credit line and the album joined by a comma, the line under a title in
 /// every track list but the album page.
-fn listed_line(artists: &str, album: &str, strings: &Strings) -> String {
-    [artists, album].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(&text!(
-        strings,
-        Core,
-        "core.label.list_separator"
-    ))
+fn listed_line(artists: Option<&str>, album: &str, strings: &Strings) -> String {
+    artists
+        .into_iter()
+        .chain([album])
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(&text!(strings, Core, "core.label.list_separator"))
 }
 
 /// The slot for the track's rating, empty when there is nothing to show; `None`

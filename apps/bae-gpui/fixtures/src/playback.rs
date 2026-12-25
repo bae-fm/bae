@@ -115,7 +115,7 @@ fn entries(id: &str, queued: &[Queued]) -> Vec<BridgeQueueEntry> {
     let entry = |(position, (title, album, duration_ms, rating)): (usize, &Queued)| {
         let display = BridgeTrackDisplay {
             title: (*title).into(),
-            artist_line: credit("Mara Quill"),
+            artist_line: Some(credit("Mara Quill")),
             album_id: ALBUM_ID.into(),
             release_id: RELEASE_ID.into(),
             album_title: (*album).into(),

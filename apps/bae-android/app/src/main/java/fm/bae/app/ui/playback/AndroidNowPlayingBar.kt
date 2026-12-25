@@ -24,8 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fm.bae.app.DisplayError
 import fm.bae.app.R
-import fm.bae.app.creditLineText
 import fm.bae.app.playback.NowPlaying
+import fm.bae.app.playback.artist
 import fm.bae.app.playback.library
 import fm.bae.app.playback.title
 import fm.bae.app.ui.BaeTheme
@@ -43,7 +43,6 @@ import fm.bae.app.ui.components.IconTone
 import fm.bae.app.ui.components.color
 import fm.bae.app.ui.components.liftsSnackbar
 import fm.bae.app.ui.work.countsLayout
-import uniffi.bae_bridge_playback.BridgeNowPlayingDisplay
 import uniffi.bae_bridge_playback.BridgeRepeatMode
 
 /**
@@ -103,22 +102,10 @@ fun AndroidNowPlayingTrack(
 ) {
     val context = LocalContext.current
     val title = track.display.title(context)
-    // The bar names a library track to TalkBack by its title and artists, and a track the library no longer holds,
-    // which has no artist, by its title alone.
-    val artist: String?
-    val nowPlayingDescription: String
-    when (val display = track.display) {
-        is BridgeNowPlayingDisplay.Library -> {
-            val credited = context.creditLineText(display.track.display.artistLine)
-            artist = credited
-            nowPlayingDescription = stringResource(R.string.now_playing_track_by_artist, title, credited)
-        }
-
-        BridgeNowPlayingDisplay.Removed -> {
-            artist = null
-            nowPlayingDescription = title
-        }
-    }
+    // The bar names a track to TalkBack by its title and artists, and a track with no artist line by its title alone.
+    val artist = track.display.artist(context)
+    val nowPlayingDescription =
+        if (artist == null) title else stringResource(R.string.now_playing_track_by_artist, title, artist)
     Row(
         modifier =
             modifier

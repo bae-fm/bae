@@ -240,7 +240,7 @@ public final class MediaControlService {
         shown = .library(trackId: metadata.trackId)
         let library = metadata.track.display.library
         info[MPMediaItemPropertyTitle] = metadata.track.display.title
-        info[MPMediaItemPropertyArtist] = library?.artistLine.text
+        info[MPMediaItemPropertyArtist] = library?.artistLine?.text
         info[MPMediaItemPropertyAlbumTitle] = library?.albumTitle
         trackDuration(metadata.track.track.durationMs, into: &info)
         info[MPNowPlayingInfoPropertyPlaybackRate] = metadata.playbackRate

@@ -8199,11 +8199,11 @@ the playlists or History (§5.3), with the tabs *Queue*, *Playlists* and
 *History* and *Close*. Each tab comes back as the person left it, with its open
 playlist or whose plays History shows, also after the pane was closed. The
 Queue tab starts with the now-playing card, which shows the playing track, its
-position and *Play* or *Pause*. The card has no artist line for a track that
-credits no artist. A click elsewhere on the card opens the playing album at the
-track and leaves the pane open. For a track the library no longer has, a click
-on the card does nothing. When the library loses the track after
-the card offered the click and before the person clicked, bae says that
+position and *Play* or *Pause*. The card has no artist line when neither the
+track nor its album credits an artist. A click elsewhere on the card opens the
+playing album at the track and leaves the pane open. For a track the library no
+longer has, a click on the card does nothing. When the library loses the track
+after the card offered the click and before the person clicked, bae says that
 something went wrong.
 
 Ana plays her CD rip from its third track. The release becomes what she is
@@ -9840,14 +9840,16 @@ starts to fade out.
 
 On macOS, Windows and Linux the now-playing bar runs along the bottom of the
 main window. The playing track's cover, title and second line are one button,
-which a screen reader names *Now playing, <title> by <artist>*, and which opens
-the playing album at the track. For a track the library no longer has (§7.1), a
-press on the button does nothing. A right click on the button opens the track's
-menu (§9.7). While no track is loading, playing or paused, the bar shows no such
-button, and Play does nothing. On Windows and Linux, when bae can't read what's
-playing, a notice in the track's place says *Could not read what is playing.*,
-with *Details* for the causes. The queue button opens and closes the side pane,
-and albums or tracks dropped on the queue button go to the end of Up next.
+which a screen reader names *Now playing, <title> by <artist>*, or its title
+alone when the bar shows no second line, and which opens the playing album at
+the track. The bar shows no artist line when neither the track nor its album
+credits an artist. For a track the library no longer has (§7.1), a press on the
+button does nothing. A right click on the button opens the track's menu (§9.7).
+While no track is loading, playing or paused, the bar shows no such button, and
+Play does nothing. On Windows and Linux, when bae can't read what's playing, a
+notice in the track's place says *Could not read what is playing.*, with
+*Details* for the causes. The queue button opens and closes the side pane, and
+albums or tracks dropped on the queue button go to the end of Up next.
 
 Five live queries, each its own, give the apps what the queue and the
 now-playing surfaces show, so a change to one concern reruns only its query:

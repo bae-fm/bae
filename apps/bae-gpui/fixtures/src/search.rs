@@ -67,7 +67,7 @@ pub(crate) fn track(
         track_id: format!("track-{title}"),
         display: BridgeTrackDisplay {
             title: title.into(),
-            artist_line: credit(artist),
+            artist_line: Some(credit(artist)),
             album_id: format!("album-{album}"),
             release_id: format!("release-{album}"),
             album_title: album.into(),

@@ -296,7 +296,7 @@ fn now_playing(playing: &Playing) -> BridgeNowPlayingTrack {
         track_id: track_id.into(),
         display: BridgeTrackDisplay {
             title: title.into(),
-            artist_line: credit(album.artist),
+            artist_line: Some(credit(album.artist)),
             album_id: album.id.into(),
             release_id: album.release_id.into(),
             album_title: album.title.into(),
