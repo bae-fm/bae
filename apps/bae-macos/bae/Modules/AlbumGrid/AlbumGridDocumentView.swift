@@ -292,6 +292,7 @@ extension AlbumGridDocumentView {
             let firstPinned = first === pinned.view
             let secondPinned = second === pinned.view
             if firstPinned != secondPinned { return firstPinned }
+            @MainActor
             func leading(_ view: NSView) -> CGFloat {
                 direction.placed(view.frame, inWidth: 0).minX
             }
