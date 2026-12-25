@@ -153,7 +153,7 @@ fn a_second_blocked_install_tells_the_person_and_skips_the_version(
 }
 
 #[test]
-fn a_newer_release_starts_its_count_at_one() {
+fn a_newer_release_is_tried_again_after_a_blocked_one() {
     let (_root, installation, source) = fixture();
     blocked_install(&installation, &source);
     blocked_install(&installation, &source);

@@ -2,7 +2,6 @@ use std::{
     ffi::OsString,
     fs::{self, File},
     io::{self, Read, Write},
-    num::NonZeroU32,
     path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
@@ -31,8 +30,8 @@ struct Attempt {
     tag: String,
     feed: String,
     signature: String,
-    /// How many installs of this version bae has started.
-    installs: NonZeroU32,
+    /// Whether bae started an install of this version before the one that wrote this record.
+    tried_before: bool,
     dismissed: bool,
 }
 
@@ -65,7 +64,7 @@ impl FailedAttempt {
                 tag: self.record.tag.clone(),
                 feed: self.record.feed.clone(),
                 signature: self.record.signature.clone(),
-                installs: self.record.installs,
+                tried_before: self.record.tried_before,
                 dismissed: true,
             };
             replace_json_file(&self.path, &dismissed)?;
@@ -102,10 +101,10 @@ pub(super) fn previous_attempt(
         record.feed.as_bytes(),
         &signature,
     )?;
-    Ok(Some(if record.installs == NonZeroU32::MIN {
-        PreviousAttempt::Retry(version)
-    } else {
+    Ok(Some(if record.tried_before {
         PreviousAttempt::Failed(FailedAttempt { version, record, path })
+    } else {
+        PreviousAttempt::Retry(version)
     }))
 }
 
@@ -312,15 +311,12 @@ impl StagedUpdate {
         )?;
 
         let path = installation.storage.join(ATTEMPT);
-        let installs = match read_attempt(&path)? {
-            Some(earlier) if earlier.tag == self.tag => earlier.installs.saturating_add(1),
-            _ => NonZeroU32::MIN,
-        };
+        let tried_before = read_attempt(&path)?.is_some_and(|earlier| earlier.tag == self.tag);
         let record = Attempt {
             tag: self.tag,
             feed: self.feed,
             signature: hex::encode(self.signature),
-            installs,
+            tried_before,
             dismissed: false,
         };
         replace_json_file(&path, &record)?;
