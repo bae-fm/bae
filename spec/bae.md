@@ -7357,12 +7357,10 @@ storage* where the line names the place the library is kept.
     the normal status during setup unless sync reports a problem (§6.2). *Creating
     the library in Dropbox.* / *Your music stays on this Mac until you move it
     to the cloud.*
-  - Syncing…, only while coven sends or receives changes or files: *Receiving
-    changes from your other devices.* while a pass applies incoming changes, and
-    *Sending your changes.* while a change goes out or waits next in line, with
-    any cover, artist image or profile picture it names.
-  - Synced: *Your library is up to date.* Synced covers data and files.
-    A file still uploading is Syncing….
+  - Syncing…, only while coven sends or receives changes or files, with no
+    line under it.
+  - Synced, with no line under it. Synced covers data and files. A file still
+    uploading is Syncing….
 - **Waits and warnings.**
   - Waiting to sync while the provider asked bae to wait: *Dropbox asked bae
     to slow down.* / *Resuming in 42 seconds.*, the seconds counting down.
