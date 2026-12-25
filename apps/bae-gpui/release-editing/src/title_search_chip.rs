@@ -4,6 +4,7 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeLookupChoiceEdit,
 };
@@ -217,7 +218,8 @@ impl TitleSearchChip {
                 field = field.child(div().absolute().inset_0().child(editor.clone()));
             }
             if overlaps_next {
-                field = field.mr(ThemeSpace::LINE - ThemeSpace::COMPACT);
+                let trailing = ThemeSpace::LINE - ThemeSpace::COMPACT;
+                field = TextDirection::translated(strings).margin(field, Pixels::ZERO, trailing);
             }
             field
         };

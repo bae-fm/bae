@@ -5,6 +5,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{LookupFailureWords, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme,
         ThemeOpacity, ThemeRadius, ThemeSpace,
@@ -475,13 +476,14 @@ impl GpuiIdentifierChipView {
             view.child(shown_text(words, cx)).into_any_element()
         };
         let value = || {
-            value_inset(theme)
+            let value = value_inset(theme)
                 .min_w_0()
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .text_ellipsis()
-                .mr(ThemeSpace::LINE - ThemeSpace::COMPACT)
-                .text_color(chip.style.value_color(theme))
+                .text_color(chip.style.value_color(theme));
+            let trailing = ThemeSpace::LINE - ThemeSpace::COMPACT;
+            TextDirection::translated(strings).margin(value, Pixels::ZERO, trailing)
         };
         let name = chip_name(chip.style, theme, strings);
         let mut parts = vec![part(name, chip.label.clone())];

@@ -1,9 +1,12 @@
 //! The track table's column widths, against the width the table has to lay them out in.
 
+use bae_gpui_bae_kit::{strings::Strings, text};
+use bae_gpui_fake_core::FakePeopleFixtures;
 use bae_gpui_release_editing::TrackColumns;
-use gpui::{px, Pixels};
+use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 
-use super::release_table_fixtures::at_widths;
+use super::release_table_fixtures::{at_widths, one_side, open_table_in, track_row, TableWindow};
+use crate::test_strings::strings_in;
 
 /// Every column and the gaps between them, as a row lays them out.
 fn row_width(columns: TrackColumns) -> Pixels {
@@ -83,4 +86,39 @@ fn every_column_follows_the_table_width_one_way() {
         assert!(columns.artist >= previous.artist, "at {width}");
         previous = columns;
     }
+}
+
+/// Where the heading `words` is painted, which is nowhere while it is out of sight.
+fn heading(window: &mut TableWindow, words: &str) -> Option<Bounds<Pixels>> {
+    let texts = window.input.painted_texts();
+    texts.into_iter().find(|(text, _)| text == words).map(|(_, bounds)| bounds)
+}
+
+#[gpui::test]
+async fn the_track_table_starts_at_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let width = TrackColumns::minimum_table_width() / 2.;
+    let sides = one_side(vec![track_row(1)]);
+    let mut window = open_table_in("he", sides, width, FakePeopleFixtures::default()).await;
+    let strings: Strings = strings_in("he");
+    let source = text!(strings, Localizable, "Source").into_owned();
+    let length = text!(strings, Core, "ui.import.slots.column.length").into_owned();
+    let view = window.window;
+    let page = window
+        .app
+        .cx
+        .update(|cx| view.read_with(cx, |host, cx| host.part.read(cx).scroll.bounds()).unwrap());
+    let first = heading(&mut window, &source).expect("the first column is in sight");
+    assert_eq!(first.right(), page.right());
+    assert_eq!(heading(&mut window, &length), None);
+
+    window.input("Scroll the table sideways", |input| {
+        input.visual.simulate_event(ScrollEvent {
+            position: first.center(),
+            delta: ScrollDelta::Pixels(point(px(1_000.), px(0.))),
+            ..Default::default()
+        });
+    });
+
+    assert_eq!(heading(&mut window, &length).map(|bounds| bounds.left()), Some(page.left()));
+    window.finish();
 }

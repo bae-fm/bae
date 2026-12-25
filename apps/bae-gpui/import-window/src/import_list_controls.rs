@@ -6,6 +6,7 @@ use std::rc::Rc;
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeIcon, GpuiWindowTheme, ThemeRadius, ThemeSize,
         ThemeSpace,
@@ -21,7 +22,7 @@ use bae_gpui_bae_kit_views::{
 use bae_gpui_components::{GpuiIconButton, IconButtonLook};
 use gpui::{
     div, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, Entity, FocusHandle,
-    InteractiveElement, IntoElement, ParentElement, Render, Role, SharedString,
+    InteractiveElement, IntoElement, ParentElement, Pixels, Render, Role, SharedString,
     StatefulInteractiveElement, Styled, Window,
 };
 
@@ -366,12 +367,17 @@ impl ImportListControls {
         // A scan problem marks the button, and otherwise a filter that hides Found's rows, so a
         // short list never reads as a short queue.
         let has_problem = self.state.folder_scans.as_ref().is_some_and(|scans| scans.has_problem);
+        let direction = TextDirection::translated(self.strings.read(cx));
         let problem = has_problem.then(|| {
-            div().absolute().top_0().right_0().child(symbol(
-                "error.svg",
-                GpuiThemeIcon::BADGE.circle_symbol_size(),
-                theme.color(GpuiThemeColor::DANGER),
-            ))
+            let badge =
+                div().debug_selector(|| "import-list-problem".into()).absolute().top_0().child(
+                    symbol(
+                        "error.svg",
+                        GpuiThemeIcon::BADGE.circle_symbol_size(),
+                        theme.color(GpuiThemeColor::DANGER),
+                    ),
+                );
+            direction.inset_trailing(badge, Pixels::ZERO)
         });
         let filtered = !has_problem && state.pending_filter != BridgePendingFilter::All;
         div()
@@ -380,16 +386,14 @@ impl ImportListControls {
             .child(button)
             .children(problem)
             .when(filtered, |view| {
-                view.child(
-                    div()
-                        .debug_selector(|| "import-list-filter-dot".into())
-                        .absolute()
-                        .top(DOT_INSET)
-                        .right(DOT_INSET)
-                        .size(DOT)
-                        .rounded_full()
-                        .bg(theme.accent()),
-                )
+                let dot = div()
+                    .debug_selector(|| "import-list-filter-dot".into())
+                    .absolute()
+                    .top(DOT_INSET)
+                    .size(DOT)
+                    .rounded_full()
+                    .bg(theme.accent());
+                view.child(direction.inset_trailing(dot, DOT_INSET))
             })
             .child(self.menu.anchor.record())
             .into_any_element()

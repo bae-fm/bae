@@ -1,7 +1,7 @@
 //! Where a track's row puts its source and its title, and how the table takes a new answer.
 
 use bae_gpui_bae_kit::{
-    BridgeDurationClock, BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound,
+    text, BridgeDurationClock, BridgeMappingContainer, BridgeMediumSide, BridgeSheetBound,
     BridgeSheetGroup, BridgeSheetLines, BridgeSheetSideChoice, BridgeTrackAudition,
     BridgeTrackSide, BridgeTrackSource, BridgeTrackTableRun, BridgeTrackTableSide,
 };
@@ -17,10 +17,11 @@ use gpui::{
 use super::{
     release_editor_interaction_tests_pressing::field_values,
     release_table_fixtures::{
-        assert_focus_order, assert_named_in_order, at_widths, one_side, open_table, played,
-        preview, track_row, TableStage, TableWindow,
+        assert_focus_order, assert_named_in_order, at_widths, one_side, open_table, open_table_in,
+        played, preview, track_row, TableStage, TableWindow,
     },
 };
+use crate::test_strings::strings_in;
 
 /// A table width with room for every column beyond its floor.
 const WIDE: Pixels = px(840.);
@@ -76,6 +77,39 @@ async fn title_editor_fills_column(width: Pixels) {
     assert!((field.left() + FieldChrome::INLINE_PULL - leading).abs() < px(1.), "{field:?}");
     assert!((field.right() - (leading + columns.title)).abs() < px(1.), "{field:?}");
     window.finish();
+}
+
+/// The field drawn as `id` in the column that the heading `words` names, in Hebrew.
+async fn field_under_heading(id: &'static str, words: &str) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let sides = one_side(vec![track_row(1)]);
+    let mut window = open_table_in("he", sides, WIDE, FakePeopleFixtures::default()).await;
+    let texts = window.input.painted_texts();
+    let heading = texts.iter().find(|(text, _)| text == words);
+    let heading = heading.unwrap_or_else(|| panic!("{words} shows in {texts:?}")).1;
+    let field = bounds(&mut window, id);
+    window.finish();
+    (field, heading)
+}
+
+#[gpui::test]
+async fn an_inline_fields_words_start_at_the_columns_right_edge_in_hebrew(
+    _cx: &mut TestAppContext,
+) {
+    let title = text!(strings_in("he"), Core, "ui.import.mapping.column.title").into_owned();
+    let (field, heading) = field_under_heading("track-title-track-1", &title).await;
+    // The field's box reaches out by the room beside its words.
+    let edge = field.right() - FieldChrome::INLINE_PULL;
+    assert!((edge - heading.right()).abs() < px(1.), "{field:?} {heading:?}");
+}
+
+#[gpui::test]
+async fn an_album_artist_fields_words_start_at_the_columns_right_edge_in_hebrew(
+    _cx: &mut TestAppContext,
+) {
+    let artist = text!(strings_in("he"), Core, "ui.import.mapping.column.artist").into_owned();
+    let (field, heading) = field_under_heading("album-artist-field", &artist).await;
+    let edge = field.right() - FieldChrome::INLINE_PULL;
+    assert!((edge - heading.right()).abs() < px(1.), "{field:?} {heading:?}");
 }
 
 at_widths!(async playable_source_leads_the_row:

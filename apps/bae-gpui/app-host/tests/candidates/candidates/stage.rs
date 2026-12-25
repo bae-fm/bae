@@ -37,9 +37,16 @@ impl<V: Render> Stage<V> {
     pub(super) async fn open(
         build: impl FnOnce(&LayerParts, Log, &mut Window, &mut gpui::App) -> Entity<V> + 'static,
     ) -> Self {
+        Self::open_in("en-US", build).await
+    }
+
+    pub(super) async fn open_in(
+        language: &'static str,
+        build: impl FnOnce(&LayerParts, Log, &mut Window, &mut gpui::App) -> Entity<V> + 'static,
+    ) -> Self {
         let log = Log::default();
         let seen = log.clone();
-        let layers = LayerWindow::open("en-US", move |parts, window, cx| {
+        let layers = LayerWindow::open(language, move |parts, window, cx| {
             let view = build(&parts, seen, window, cx);
             PaneHost { pane: view, stack: parts.stack, root: parts.root, following: Vec::new() }
         })
@@ -249,7 +256,14 @@ pub(super) fn actions(log: &Log) -> ImportListControlsActions {
 
 /// A window over the buttons at the end of the filter row, showing `state`.
 pub(super) async fn controls(state: ImportListControlsState) -> Stage<ImportListControls> {
-    Stage::open(move |parts, log, _, cx| {
+    controls_in("en-US", state).await
+}
+
+pub(super) async fn controls_in(
+    language: &'static str,
+    state: ImportListControlsState,
+) -> Stage<ImportListControls> {
+    Stage::open_in(language, move |parts, log, _, cx| {
         let (theme, strings, stack) =
             (parts.theme.clone(), parts.strings.clone(), parts.stack.clone());
         cx.new(|cx| ImportListControls::new(state, actions(&log), theme, strings, stack, cx))

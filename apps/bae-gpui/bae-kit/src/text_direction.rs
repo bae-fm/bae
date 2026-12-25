@@ -80,6 +80,14 @@ impl TextDirection {
         }
     }
 
+    /// Places `view`, which has an absolute position, `inset` in from the side the text starts at.
+    pub fn inset_leading<E: Styled>(self, view: E, inset: Pixels) -> E {
+        match self {
+            Self::LeftToRight => view.left(inset),
+            Self::RightToLeft => view.right(inset),
+        }
+    }
+
     /// Places `view`, which has an absolute position, `inset` in from the side the text ends at.
     pub fn inset_trailing<E: Styled>(self, view: E, inset: Pixels) -> E {
         match self {

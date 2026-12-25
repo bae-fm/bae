@@ -3,6 +3,7 @@
 mod album_fixtures;
 mod album_search_bug_tests;
 mod artist_assignments_summary_tests;
+mod cover_tile_tests;
 mod document_part;
 mod document_viewer_tests;
 mod gpui_album_picker_tests;

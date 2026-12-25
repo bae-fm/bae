@@ -7,6 +7,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, StatusTone},
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeOpacity, ThemeSpace},
     BridgeArtistField, BridgeCredited, BridgePeopleStanding, BridgeTrackArtistDisplay,
 };
@@ -21,8 +22,8 @@ use bae_gpui_components::GpuiPickList;
 use bae_gpui_form_fields::FieldChrome;
 use gpui::{
     div, prelude::FluentBuilder, AppContext, Context, Entity, FocusHandle, Focusable, IntoElement,
-    ParentElement, Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription,
-    WeakEntity, Window,
+    ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled,
+    Subscription, WeakEntity, Window,
 };
 
 use crate::{CreditsEditAction, GpuiPeoplePicker, PeoplePickerServices};
@@ -277,19 +278,16 @@ impl<S: PersonSources, H: ImageCore> Render for GpuiAlbumArtistField<S, H> {
         semantics.enabled = self.enabled;
         // The box reaches out by the room beside its words, which keeps them on the column's
         // edge.
-        GpuiThemeTextStyle::BODY
-            .styled_div(true)
-            .flex()
-            .min_w_0()
-            .ml(-FieldChrome::INLINE_PULL)
-            .child(
-                div()
-                    .relative()
-                    .flex()
-                    .min_w_0()
-                    .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.flex_1())
-                    .child(shot_button(button, semantics, &self.focus, cx))
-                    .child(self.anchor.record()),
-            )
+        let direction = TextDirection::translated(self.services.strings().read(cx));
+        let reaching = GpuiThemeTextStyle::BODY.styled_div(true).flex().min_w_0();
+        direction.margin(reaching, -FieldChrome::INLINE_PULL, Pixels::ZERO).child(
+            div()
+                .relative()
+                .flex()
+                .min_w_0()
+                .when(self.look.width == AlbumArtistFieldWidth::Column, |field| field.flex_1())
+                .child(shot_button(button, semantics, &self.focus, cx))
+                .child(self.anchor.record()),
+        )
     }
 }

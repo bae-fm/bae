@@ -107,6 +107,17 @@ impl<Part: Render> EditorHost<Part> {
         build: impl FnOnce(PartSetup, &mut Window, &mut Context<Part>) -> Part + 'static,
         show: Show<Part>,
     ) -> ComponentWindow<Self> {
+        Self::open_in("en-US", opening, change, build, show).await
+    }
+
+    /// Opens the window as [`Self::open`] does, in `language`.
+    pub(super) async fn open_in(
+        language: &'static str,
+        opening: FakeReleaseEditSnapshot,
+        change: impl Fn(&mut FakeReleaseEditSnapshot, &ReleaseFormChange) + Send + Sync + 'static,
+        build: impl FnOnce(PartSetup, &mut Window, &mut Context<Part>) -> Part + 'static,
+        show: Show<Part>,
+    ) -> ComponentWindow<Self> {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let line = app.host.line.clone();
         let fake_images = Arc::new(FakeImages::new(line.clone()));
@@ -153,7 +164,7 @@ impl<Part: Render> EditorHost<Part> {
             });
             let commands = EditingCommitCommands::new(cx);
             let window_theme = GpuiWindowTheme::fixed(dark_theme(AccentChoice::Orchid), cx);
-            let strings = strings_in("en-US").into_entity(cx);
+            let strings = strings_in(language).into_entity(cx);
             let stack = cx.new(|cx| {
                 Presentations::new(
                     root.clone(),

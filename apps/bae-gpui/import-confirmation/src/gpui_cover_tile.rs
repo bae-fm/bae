@@ -4,6 +4,7 @@ use bae_gpui_bae_kit::{
     bridge_words::StatusTone,
     strings::Strings,
     text,
+    text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeRadius, ThemeSpace},
 };
 use bae_gpui_bae_kit_views::{
@@ -81,7 +82,10 @@ impl GpuiCoverTile {
             .items_center()
             .gap(ThemeSpace::COMPACT)
             .min_w_0()
-            .when(cover, |title| title.pr(ThemeSpace::LINE + ThemeSpace::HAIRLINE / 2.))
+            .when(cover, |title| {
+                let trailing = ThemeSpace::LINE + ThemeSpace::HAIRLINE / 2.;
+                TextDirection::translated(strings).pad(title, Pixels::ZERO, trailing)
+            })
             .child(
                 GpuiThemeTextStyle::ROW_TITLE
                     .styled_div(true)

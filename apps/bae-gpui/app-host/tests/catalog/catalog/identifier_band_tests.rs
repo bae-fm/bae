@@ -8,7 +8,8 @@ use std::{
 
 use bae_gpui_bae_kit::{
     strings::Strings,
-    theme::{AccentChoice, GpuiWindowTheme},
+    text,
+    theme::{AccentChoice, GpuiWindowTheme, ThemeSpace},
     BridgeBarcodeStep, BridgeCatalogCandidate, BridgeCatalogStep, BridgeChipLook, BridgeChipState,
     BridgeChipTrailing, BridgeDiscIdRow, BridgeDiscIdStep, BridgeIdentifyRun, BridgeIsrcStep,
     BridgeLookupChoiceEdit, BridgeLookupFailure, BridgeLookupState, BridgeSearchStep,
@@ -24,8 +25,8 @@ use bae_gpui_release_editing::{
 };
 use bae_gpui_work_budgets::run_answer;
 use gpui::{
-    div, px, AppContext, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
-    ParentElement, Render, Styled, TestAppContext, Window, WindowId,
+    div, px, AppContext, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement,
+    ParentElement, Pixels, Render, Styled, TestAppContext, Window, WindowId,
 };
 
 use super::bare_run;
@@ -454,5 +455,45 @@ async fn a_screen_reader_reads_each_chip_and_each_code(_cx: &mut TestAppContext)
     window.input.shortcut("escape");
     window.app.settle().unwrap();
     assert_eq!(window.input.focused_aria()["label"], "+10");
+    window.finish();
+}
+
+/// The barcode chip of `stated_run` and the value it shows, in `language`.
+async fn barcode_chip(language: &'static str) -> (Bounds<Pixels>, Bounds<Pixels>) {
+    let (mut window, _, _) = open_in(language, stated_run()).await;
+    let chip = window.input.visual.debug_bounds("identifier-barcode-0412345678901");
+    let chip = chip.expect("the band draws the barcode's chip");
+    let texts = window.input.painted_texts();
+    let value = texts.iter().find(|(words, _)| words == "0412345678901");
+    let value = value.unwrap_or_else(|| panic!("the chip shows its value: {texts:?}")).1;
+    window.finish();
+    (chip, value)
+}
+
+#[gpui::test]
+async fn a_chips_value_ends_by_the_chips_right_edge_in_english(_cx: &mut TestAppContext) {
+    let (chip, value) = barcode_chip("en-US").await;
+    assert_eq!(chip.right() - value.right(), ThemeSpace::LINE + ThemeSpace::COMPACT);
+}
+
+#[gpui::test]
+async fn a_chips_value_ends_by_the_chips_left_edge_in_hebrew(_cx: &mut TestAppContext) {
+    let (chip, value) = barcode_chip("he").await;
+    assert_eq!(value.left() - chip.left(), ThemeSpace::LINE + ThemeSpace::COMPACT);
+}
+
+#[gpui::test]
+async fn the_title_chips_name_and_fields_run_from_the_right_in_hebrew(_cx: &mut TestAppContext) {
+    let (mut window, _, _) = open_in("he", searched_run()).await;
+    let [artist, album] = ["identifier-title-artist", "identifier-title-album"].map(|id| {
+        let bounds = window.input.visual.debug_bounds(id);
+        bounds.unwrap_or_else(|| panic!("the chip draws no {id}"))
+    });
+    let name = text!(strings_in("he"), Localizable, "Title").into_owned();
+    let texts = window.input.painted_texts();
+    let title = texts.iter().find(|(words, _)| *words == name);
+    let title = title.unwrap_or_else(|| panic!("the chip names its title: {texts:?}")).1;
+    assert!(album.right() < title.left() && title.right() < artist.left(), "{album:?} {artist:?}");
+    assert_eq!(title.left() - album.right(), ThemeSpace::COMPACT);
     window.finish();
 }

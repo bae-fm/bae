@@ -139,6 +139,16 @@ pub(super) async fn open_table(
     width: Pixels,
     fixtures: FakePeopleFixtures,
 ) -> TableWindow {
+    open_table_in("en-US", sides, width, fixtures).await
+}
+
+/// The table as [`open_table`] opens it, in `language`.
+pub(super) async fn open_table_in(
+    language: &'static str,
+    sides: Vec<BridgeTrackTableSide>,
+    width: Pixels,
+    fixtures: FakePeopleFixtures,
+) -> TableWindow {
     let mut form = opening();
     form.tracks = Some(sides.clone());
     let build = move |setup: PartSetup, window: &mut Window, cx: &mut Context<TableStage>| {
@@ -172,7 +182,7 @@ pub(super) async fn open_table(
         let scroll = ScrollHandle::new();
         TableStage { table, width, scroll, played }
     };
-    EditorHost::open(form, change_track, build, show_tracks).await
+    EditorHost::open_in(language, form, change_track, build, show_tracks).await
 }
 
 /// What the fields of the header's identity send, as the form takes it.

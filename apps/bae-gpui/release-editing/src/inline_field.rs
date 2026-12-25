@@ -1,5 +1,6 @@
 use bae_gpui_bae_kit::{
     strings::Strings,
+    text_direction::TextDirection,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
 };
 use bae_gpui_components::{CommittedTextField, EditingCommitCommands};
@@ -33,6 +34,7 @@ pub struct InlineFieldOptions {
 /// press Return or stop typing.
 pub struct GpuiInlineField {
     field: Entity<CommittedTextField>,
+    strings: Entity<Strings>,
 }
 
 impl GpuiInlineField {
@@ -50,7 +52,7 @@ impl GpuiInlineField {
         let InlineFieldOptions { editor, large, quiet, fits_value, empty_mark } = options;
         let field = cx.new(|cx| {
             let mut field =
-                CommittedTextField::queued(editor, value, strings, theme, save, window, cx);
+                CommittedTextField::queued(editor, value, strings.clone(), theme, save, window, cx);
             field.follow(commands, window, cx);
             field.editor().update(cx, |editor, _| {
                 editor.set_chrome(FieldChrome::Inline);
@@ -69,7 +71,7 @@ impl GpuiInlineField {
             });
             field
         });
-        Self { field }
+        Self { field, strings }
     }
 
     pub fn field(&self) -> &Entity<CommittedTextField> {
@@ -99,6 +101,8 @@ impl Render for GpuiInlineField {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         // The field reaches out by the room beside its words, which keeps them on the
         // column's edge.
-        div().flex().min_w_0().ml(-FieldChrome::INLINE_PULL).child(self.field.clone())
+        let field = div().flex().min_w_0();
+        let direction = TextDirection::translated(self.strings.read(cx));
+        direction.margin(field, -FieldChrome::INLINE_PULL, Pixels::ZERO).child(self.field.clone())
     }
 }
