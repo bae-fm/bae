@@ -2,12 +2,13 @@
 
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
+use bae_gpui_app_host::import_fixtures::folder_row;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     theme::GpuiWindowTheme, BridgeAlbumLine, BridgeCreditLine, BridgeCreditedName,
     BridgeImportedRelease, BridgeInvalidCandidate, BridgeTriageGroup, BridgeTriageImportStatus,
-    BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
-    BridgeTriageRowStatus, BridgeTriageStateLine,
+    BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow, BridgeTriageRowStatus,
+    BridgeTriageStateLine,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, OutboxStore};
@@ -231,26 +232,6 @@ fn column(
         .element(environment, actions, window, cx),
     });
     div().w(px(WIDTH)).flex().flex_col().children(items.collect::<Vec<_>>()).into_any_element()
-}
-
-/// A row of a folder with no draft.
-pub(super) fn folder_row(key: &str) -> BridgeTriageRow {
-    BridgeTriageRow {
-        candidate_key: key.as_bytes().to_vec(),
-        folder_name: "Release".into(),
-        watched_folder_path: b"/library".to_vec(),
-        actionable: true,
-        placement: BridgeTriagePlacement::Pending,
-        live: live(None),
-        cover: None,
-        import_status: None,
-        metadata_provenance: None,
-        reading: BridgeTriageReading::Unidentified,
-    }
-}
-
-pub(super) fn live(status: Option<BridgeTriageRowStatus>) -> BridgeTriageListLiveState {
-    BridgeTriageListLiveState { identifying: None, offers: Vec::new(), badge: None, status }
 }
 
 pub(super) fn line(line: BridgeTriageStateLine) -> Option<BridgeTriageRowStatus> {

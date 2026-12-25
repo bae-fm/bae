@@ -13,7 +13,10 @@ use bae_gpui_test_support::Settling;
 use gpui::{App, AppContext, Empty, Entity, TestAppContext, Window, WindowHandle};
 
 use super::{commands_sent, commit_fields};
-use crate::{import_fixtures::request, test_strings::english};
+use crate::{
+    import_fixtures::{folder_queues, request},
+    test_strings::english,
+};
 
 const FIRST: &[u8] = b"/music/first";
 const SECOND: &[u8] = b"/music/second";
@@ -61,12 +64,14 @@ impl Screen {
         let strings = cx.new(|_| english());
         let revealed: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
         let show = revealed.clone();
+        let commit = commit_fields(&line, stored);
         let commands = ImportCandidateCommands::new(
             importer,
             selection.clone(),
             ui,
             strings,
-            commit_fields(&line, stored),
+            commit.clone(),
+            folder_queues(commit),
             Rc::new(move |folder, _| show.borrow_mut().push(folder.to_owned())),
             count.clone(),
         );

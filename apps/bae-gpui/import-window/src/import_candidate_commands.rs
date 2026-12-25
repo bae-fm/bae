@@ -14,6 +14,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeWatchedFolder,
 };
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
+use bae_gpui_release_editing::FolderQueues;
 use bae_gpui_services::{
     commit_fields::CommitFields,
     import_candidate_action_offer::ImportCandidateActionOffer,
@@ -56,6 +57,8 @@ pub struct ImportCandidateCommands<I: Importer> {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     commit: CommitFields,
+    /// The queues of each folder's changes, which the folder's pane shares.
+    folders: Rc<FolderQueues>,
     reveal: RevealFolder,
     unanswered: UnansweredCount,
     tasks: HashMap<ImportTaskKey, Task<()>>,
@@ -68,10 +71,21 @@ impl<I: Importer> ImportCandidateCommands<I> {
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
         commit: CommitFields,
+        folders: Rc<FolderQueues>,
         reveal: RevealFolder,
         unanswered: UnansweredCount,
     ) -> Self {
-        Self { importer, selection, ui, strings, commit, reveal, unanswered, tasks: HashMap::new() }
+        Self {
+            importer,
+            selection,
+            ui,
+            strings,
+            commit,
+            folders,
+            reveal,
+            unanswered,
+            tasks: HashMap::new(),
+        }
     }
 
     /// Runs an action the selection or a row's menu offers. One that replaces what a person may
@@ -122,13 +136,20 @@ impl<I: Importer> ImportCandidateCommands<I> {
                 ImportCandidateCombineAction::run(&self.selection, &self.ui, committed, cx);
             }
             BridgeCandidateAction::RevealFolder => self.reveal_selection_sources(window, cx),
+            action @ (BridgeCandidateAction::ResetToFileMetadata
+            | BridgeCandidateAction::ClearMetadata) => {
+                let keys = self.selection.read(cx).keys().iter().cloned().collect();
+                let selection = self.selection.clone();
+                self.folders.replace_drafts(keys, window, cx, move |before, cx| {
+                    selection
+                        .update(cx, |selection, cx| selection.run_answering(action, before, cx))
+                });
+            }
             action @ (BridgeCandidateAction::Import
             | BridgeCandidateAction::Identify
             | BridgeCandidateAction::CancelIdentification
             | BridgeCandidateAction::CancelImport
             | BridgeCandidateAction::RetryIdentification
-            | BridgeCandidateAction::ResetToFileMetadata
-            | BridgeCandidateAction::ClearMetadata
             | BridgeCandidateAction::Separate
             | BridgeCandidateAction::Skip
             | BridgeCandidateAction::Restore) => {

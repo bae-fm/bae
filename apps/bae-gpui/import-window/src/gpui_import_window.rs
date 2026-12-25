@@ -25,7 +25,7 @@ use bae_gpui_release_editing::{
     AlbumSearchServices, FindOnlineBrowserParts, GpuiImportFolder, GpuiImportFolderImported,
     GpuiImportFolderImporting, GpuiImportFolderSkipped, ImportFolderHost,
     ImportFolderImportedParts, ImportFolderImportingParts, ImportFolderParts, ImportFolderPlaces,
-    ImportFolderSkippedParts, ImportMappingServices, OpenDocumentOfCandidate,
+    ImportFolderSkippedParts, ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate,
     OpenImagesOfCandidate, PeoplePickerServices, ReportFileManagerError, SavedReleaseEditorParts,
     ShowFolder,
 };
@@ -274,32 +274,33 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             let editing = editing.clone();
             Rc::new(move |cx| editing.commit_active_edits(cx))
         };
+        let mapping = Rc::new(ImportMappingServices::new(
+            importer.clone(),
+            observation.clone(),
+            picks,
+            commit.clone(),
+            preview_audio,
+            open_document(importer.clone(), &ui, &strings, unanswered.clone()),
+            Self::open_images_action(cx),
+            report_in(window_id, &ui),
+            strings.clone(),
+            unanswered.clone(),
+        ));
+        let folders = ImportMappingFlow::folder_queues(&mapping);
         let commands = cx.new(|_| {
             ImportCandidateCommands::new(
                 importer.clone(),
                 selection.clone(),
                 ui.clone(),
                 strings.clone(),
-                commit.clone(),
+                commit,
+                folders.clone(),
                 reveal,
                 unanswered.clone(),
             )
         });
         let perform = ask_or_perform(commands.clone(), stack.clone(), strings.clone());
-        let select_destination =
-            select_destination(importer.clone(), &ui, &strings, unanswered.clone());
-        let mapping = Rc::new(ImportMappingServices::new(
-            importer.clone(),
-            observation.clone(),
-            picks,
-            commit,
-            preview_audio,
-            open_document(importer.clone(), &ui, &strings, unanswered.clone()),
-            Self::open_images_action(cx),
-            report_in(window_id, &ui),
-            strings.clone(),
-            unanswered,
-        ));
+        let select_destination = select_destination(importer.clone(), &ui, &strings, unanswered);
         let places = ImportFolderPlaces {
             show_in_queue: {
                 let ui = ui.clone();
@@ -327,6 +328,7 @@ impl<H: ImageCore> GpuiImportWindow<H> {
             let parts = ImportFolderParts::new(
                 host,
                 mapping.clone(),
+                folders,
                 browser,
                 editing,
                 people,

@@ -6,17 +6,19 @@ use bae_gpui_app_host::{
     component_window,
     editor_fixtures::{album_services, opening, people_services, saved_release_parts},
     folder_fixtures::{picture_of, Reads, FIRST, SECOND},
-    import_fixtures::request,
+    import_fixtures::{folder_row, live, request},
     list_parts::{self, ListParts},
     pictures, release_gallery, stage, FakeApp,
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     strings::Strings, BridgeCandidateAction, BridgeCandidateActionGroup, BridgeCoverImageSource,
-    BridgeError, BridgeFolderImageFocus, BridgeFolderImages, BridgeFolderImagesRequest,
-    BridgeFolderImagesSnapshot, BridgeImportListCount, BridgeImportQueueSummary,
-    BridgeMappingImage, BridgeMetadataPresentation, BridgePictureFit, BridgeReleaseEditHead,
-    BridgeSelectionOffer, BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageTabCounts,
+    BridgeError, BridgeErrorCategory, BridgeFolderImageFocus, BridgeFolderImages,
+    BridgeFolderImagesRequest, BridgeFolderImagesSnapshot, BridgeImportListCount,
+    BridgeImportListItem, BridgeImportQueueSummary, BridgeMappingImage, BridgeMetadataPresentation,
+    BridgePictureFit, BridgeReleaseEditHead, BridgeSelectionActionFailure, BridgeSelectionOffer,
+    BridgeSelectionSummary, BridgeSingleSelection, BridgeTriageListLiveState, BridgeTriageRow,
+    BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ConfigStore, ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -45,7 +47,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, px, size, AppContext, Entity, IntoElement, ParentElement, Styled, Subscription, Task,
+    div, px, size, AppContext, Entity, IntoElement, Modifiers, MouseButton, ParentElement, Styled,
+    Subscription, Task,
 };
 use tempfile::TempDir;
 
@@ -85,15 +88,20 @@ fn summary(count: u64, single: Option<BridgeSingleSelection>) -> BridgeSelection
     BridgeSelectionSummary { count, single, offers: Vec::new() }
 }
 
-/// Two folders selected, whose metadata the person can clear.
-fn both() -> BridgeSelectionSummary {
+/// The offer to clear the metadata of `count` folders.
+fn clear_offers(count: u64) -> Vec<BridgeSelectionOffer> {
     let offer = BridgeSelectionOffer {
         action: BridgeCandidateAction::ClearMetadata,
-        count: 2,
+        count,
         enabled: true,
         group: BridgeCandidateActionGroup::Metadata,
     };
-    BridgeSelectionSummary { offers: vec![offer], ..summary(2, None) }
+    vec![offer]
+}
+
+/// Two folders selected, whose metadata the person can clear.
+fn both() -> BridgeSelectionSummary {
+    BridgeSelectionSummary { offers: clear_offers(2), ..summary(2, None) }
 }
 
 /// An import list of a library that watches a folder, or none, and lists no row, whose
@@ -139,6 +147,11 @@ impl SectionStage {
     }
 
     pub(super) async fn open_over(has_watched_folders: bool) -> Self {
+        Self::open_with(fixtures(has_watched_folders)).await
+    }
+
+    /// The section over the import list `fixtures` answers.
+    async fn open_with(fixtures: FakeImportListFixtures) -> Self {
         let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
         let mounted: Mounted = Rc::default();
         let drawn = mounted.clone();
@@ -147,7 +160,7 @@ impl SectionStage {
         })
         .await;
         window.resize(size(px(1100.), px(1600.)));
-        let parts = ListParts::new(&mut app, menus.clone(), fixtures(has_watched_folders));
+        let parts = ListParts::new(&mut app, menus.clone(), fixtures);
         let ListParts {
             slot,
             rows,
@@ -393,6 +406,56 @@ impl SectionStage {
     /// Run `action` within `budget`.
     pub(super) fn counted(&mut self, budget: WorkBudget, action: impl FnOnce(&mut Self)) {
         list_parts::counted(self, |stage| &mut stage.app, budget, action);
+    }
+
+    /// The section of a library whose Found tab lists the folder at [`FIRST`], whose row offers
+    /// *Clear metadata*, which core answers for each set of folders with a failure for each
+    /// folder of `refused`.
+    pub(super) async fn listing_first(refused: &[&[u8]]) -> Self {
+        let mut fixtures = fixtures(true);
+        let row = BridgeTriageRow {
+            candidate_key: FIRST.to_vec(),
+            live: BridgeTriageListLiveState { offers: clear_offers(1), ..live(None) },
+            ..folder_row("first")
+        };
+        let item = BridgeImportListItem::Candidate { stable_key: "row".into(), row, group: None };
+        let count = BridgeImportListCount {
+            rows: 1,
+            narrowed: None,
+            tabs: BridgeTriageTabCounts { pending: 1, done: 0, skipped: 0 },
+        };
+        fixtures.pages = Default::default();
+        fixtures.pages.set(request(), vec![Ok(FakeImportListPage { rows: vec![item], count })]);
+        for keys in [vec![FIRST.to_vec()], vec![FIRST.to_vec(), SECOND.to_vec()]] {
+            let failures = refused
+                .iter()
+                .map(|key| BridgeSelectionActionFailure {
+                    candidate_key: key.to_vec(),
+                    name: "Folder".into(),
+                    error: BridgeError::Diagnostic {
+                        category: BridgeErrorCategory::Import,
+                        detail: "the metadata would not clear".into(),
+                    },
+                })
+                .collect();
+            let clear = (request(), BridgeCandidateAction::ClearMetadata, keys);
+            fixtures.action.set(clear, vec![Ok(failures)]);
+        }
+        Self::open_with(fixtures).await
+    }
+
+    /// Opens the menu of the list's row and picks its *Clear metadata*, and confirms.
+    pub(super) fn clear_from_the_row_menu(&mut self) {
+        let texts = self.window.painted_texts();
+        let (_, bounds) =
+            texts.into_iter().find(|(text, _)| text == "Release").expect("the folder's row");
+        let at = bounds.center();
+        self.window.visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::none());
+        self.window.visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::none());
+        self.settle();
+        self.window.click("menu-line-0");
+        self.settle();
+        self.click("Confirm", "alert-answer-0", 1);
     }
 
     /// Click the control `id`, held to a discrete input's budget with `answers` draws beyond

@@ -1,0 +1,109 @@
+//! *Import* pressed in a found folder's pane while core owes the answer to a *Clear metadata*
+//! that the person ran from the import list.
+
+use bae_gpui_app_host::folder_fixtures::{Reads, FIRST, SECOND};
+use bae_gpui_bae_kit::{BridgeError, BridgeMetadataPresentation};
+use gpui::TestAppContext;
+
+use super::{import_pane_lookup_tests::key, section_stage::SectionStage};
+
+const RUN: &str = "run_selection_action";
+const FIELD: &str = "set_candidate_edit_field";
+
+/// Presses *Import* in the pane of the folder at [`FIRST`] while core owes the action's answer.
+fn import_while_owed(stage: &mut SectionStage) {
+    assert_eq!(stage.calls(RUN).len(), 1);
+    stage.click("Import", "release-editor-identify-import", 0);
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+}
+
+/// Core answers the action it owes the answer of.
+fn answer(stage: &mut SectionStage) {
+    stage.app.host.line.release(RUN);
+    stage.settle();
+}
+
+/// The section showing the draft of the folder at [`FIRST`], whose list row the person cleared
+/// and then pressed *Import* for.
+async fn cleared_from_its_row(refused: &[&[u8]]) -> SectionStage {
+    let mut stage = SectionStage::listing_first(refused).await;
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(RUN);
+    stage.clear_from_the_row_menu();
+    import_while_owed(&mut stage);
+    stage
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_clear_run_from_the_folders_row(_cx: &mut TestAppContext) {
+    let mut stage = cleared_from_its_row(&[]).await;
+
+    answer(&mut stage);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_clear_refused_for_the_folder_stops_its_import(_cx: &mut TestAppContext) {
+    let mut stage = cleared_from_its_row(&[FIRST]).await;
+
+    answer(&mut stage);
+
+    assert_eq!(stage.calls("start_import"), Vec::<String>::new());
+    stage.finish();
+}
+
+/// The section after the person cleared both folders and then pressed *Import* in the pane of
+/// the folder at [`FIRST`].
+async fn cleared_both(refused: &[&[u8]]) -> SectionStage {
+    let mut stage = SectionStage::listing_first(refused).await;
+    stage.select(&[FIRST, SECOND]);
+    stage.app.host.line.hold(RUN);
+    stage.click("Clear metadata", "bulk-clear-metadata", 1);
+    stage.click("Confirm", "alert-answer-0", 1);
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    import_while_owed(&mut stage);
+    stage
+}
+
+#[gpui::test]
+async fn an_import_waits_for_a_clear_run_over_two_folders(_cx: &mut TestAppContext) {
+    let mut stage = cleared_both(&[]).await;
+
+    answer(&mut stage);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_clear_refused_for_the_other_folder_leaves_the_import(_cx: &mut TestAppContext) {
+    let mut stage = cleared_both(&[SECOND]).await;
+
+    answer(&mut stage);
+
+    assert_eq!(stage.calls("start_import"), [key()]);
+    stage.finish();
+}
+
+#[gpui::test]
+async fn a_row_clear_after_a_refused_field_sends_nothing(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::listing_first(&[]).await;
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(FIELD);
+    stage.app.host.line.refuse_next(FIELD, BridgeError::internal("the title would not save"));
+    stage.window.click("album-title");
+    stage.window.visual.simulate_input("2");
+
+    stage.clear_from_the_row_menu();
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    stage.app.host.line.release(FIELD);
+    stage.settle();
+
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+    stage.finish();
+}

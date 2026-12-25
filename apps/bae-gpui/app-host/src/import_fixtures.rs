@@ -1,4 +1,7 @@
-//! The candidate head, draft summary and list request that the import tests share.
+//! The candidate head, draft summary, list row, list request and folder queues that the import
+//! tests share.
+
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     BridgeAlbumLine, BridgeCandidateDraftSummary, BridgeCandidateLiveState,
@@ -6,8 +9,18 @@ use bae_gpui_bae_kit::{
     BridgeImportCandidateHead, BridgeImportListFolds, BridgeImportListOrder,
     BridgeImportListRequest, BridgeImportListView, BridgeMetadataPresentation, BridgePendingFilter,
     BridgePressingFacts, BridgePressingOffers, BridgeRawPressingEdit, BridgeRawReleaseEdit,
-    BridgeTriageTab,
+    BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
+    BridgeTriageRowStatus, BridgeTriageTab,
 };
+use bae_gpui_release_editing::{FolderQueues, ReleaseFieldWriter};
+use bae_gpui_services::commit_fields::CommitFields;
+
+/// The folders' queues of a window whose tests send no change to a draft.
+pub fn folder_queues(commit: CommitFields) -> Rc<FolderQueues> {
+    Rc::new(FolderQueues::new(commit, |_| {
+        ReleaseFieldWriter::new(|_, _, _| panic!("no change to a draft is sent"))
+    }))
+}
 
 /// The head of the folder candidate at `key`, which is being drafted.
 pub fn candidate_head(
@@ -82,4 +95,24 @@ pub fn request() -> BridgeImportListRequest {
         },
         folds: BridgeImportListFolds::Only { groups: Vec::new() },
     }
+}
+
+/// A row of a folder with no draft.
+pub fn folder_row(key: &str) -> BridgeTriageRow {
+    BridgeTriageRow {
+        candidate_key: key.as_bytes().to_vec(),
+        folder_name: "Release".into(),
+        watched_folder_path: b"/library".to_vec(),
+        actionable: true,
+        placement: BridgeTriagePlacement::Pending,
+        live: live(None),
+        cover: None,
+        import_status: None,
+        metadata_provenance: None,
+        reading: BridgeTriageReading::Unidentified,
+    }
+}
+
+pub fn live(status: Option<BridgeTriageRowStatus>) -> BridgeTriageListLiveState {
+    BridgeTriageListLiveState { identifying: None, offers: Vec::new(), badge: None, status }
 }

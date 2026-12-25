@@ -166,4 +166,4 @@ pub use title_trailing::SearchFieldPlace;
 pub use token::GpuiToken;
 pub use usage_key::GpuiUsageKey;
 pub use window::{GpuiWindow, TitledToolbar, WindowToolbar};
-pub use write_queue::WriteQueue;
+pub use write_queue::{all_stored, WriteQueue};

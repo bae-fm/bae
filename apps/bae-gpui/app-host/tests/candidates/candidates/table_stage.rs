@@ -3,7 +3,7 @@
 use std::{cell::RefCell, rc::Rc};
 
 use bae_gpui_app_host::{
-    import_fixtures::request,
+    import_fixtures::{folder_row, request},
     list_parts::{self, ListParts},
     stage, FakeApp,
 };
@@ -29,7 +29,7 @@ use gpui::{
     Styled, WindowId,
 };
 
-use super::import_rows::{actions, folder_row, names, Asked};
+use super::import_rows::{actions, names, Asked};
 
 pub(super) const WIDTH: f32 = 420.;
 pub(super) const HEIGHT: f32 = 600.;

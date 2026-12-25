@@ -1,3 +1,4 @@
+use bae_gpui_app_host::import_fixtures::live;
 use bae_gpui_bae_kit::{
     BridgeImportedRelease, BridgeInternalFailure, BridgeTriagePlacement, BridgeTriageRow,
     BridgeTriageStateLine,
@@ -6,9 +7,7 @@ use bae_gpui_import_window::{imported_release, reading_album, ImportCandidateTab
 use bae_gpui_release_editing::ImportReleaseSummary;
 use gpui::{px, TestAppContext};
 
-use super::import_rows::{
-    done_from_tags_row, done_imported_row, line, live, prefilled_row, ImportRows,
-};
+use super::import_rows::{done_from_tags_row, done_imported_row, line, prefilled_row, ImportRows};
 use crate::test_strings::english;
 
 fn draws_its_found_row(done: BridgeTriageRow) {

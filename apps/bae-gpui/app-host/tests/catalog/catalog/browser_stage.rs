@@ -11,15 +11,13 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::Presentations;
-use bae_gpui_components::WriteQueue;
 use bae_gpui_fake_core::{
     fake_config, FakeBridgeHost, FakeCandidateSearch, FakeImages, FakeImportCandidateQueries,
     FakeImporter, RecordedCall,
 };
 use bae_gpui_fixtures::pressings;
 use bae_gpui_release_editing::{
-    FindOnlineBrowserParts, FindOnlineWindow, FolderChanges, ImportOnlineMetadataBrowser,
-    ReleaseFieldWriter,
+    FindOnlineBrowserParts, FindOnlineWindow, ImportOnlineMetadataBrowser,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -35,7 +33,7 @@ use gpui::{AppContext, Entity, Task};
 use super::{bare_run, KEY, SELECT};
 use crate::{
     component_window::{ComponentWindow, PaneHost},
-    import_fixtures::candidate_head,
+    import_fixtures::{candidate_head, folder_queues},
     stage::theme,
     test_strings::english,
     FakeApp,
@@ -116,10 +114,7 @@ impl BrowserStage {
             let config = cx.new(|_| config);
             // The browser shows no field, so none has text to store or a change to send.
             let commit: CommitFields = Rc::new(|_| Task::ready(Ok(())));
-            let changes = FolderChanges {
-                writer: ReleaseFieldWriter::new(|_, _, _| panic!("the browser changes no field")),
-                covers: WriteQueue::default(),
-            };
+            let folders = folder_queues(commit.clone());
             let browser = cx.new(|cx| {
                 ImportOnlineMetadataBrowser::new(
                     FindOnlineBrowserParts::new(
@@ -145,7 +140,7 @@ impl BrowserStage {
                         }),
                         Rc::new(|error| panic!("{error}")),
                     ),
-                    Rc::new(move |_, _| Some(changes.clone())),
+                    folders,
                     window,
                     cx,
                 )

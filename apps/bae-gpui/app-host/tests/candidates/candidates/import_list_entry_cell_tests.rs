@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use bae_gpui_app_host::import_fixtures::{folder_row, live};
 use bae_gpui_bae_kit::{
     BridgeCoverImageSource, BridgeIdentifyingStep, BridgeImageRef, BridgeImportPhase,
     BridgeImportStep, BridgeLibraryImageType, BridgeTriageRow, BridgeTriageStateLine,
@@ -8,7 +9,7 @@ use bae_gpui_bae_kit_views::{view_work_counter::ViewWorkCounter, MotionSettings}
 use bae_gpui_work_budgets::import_step_line;
 use gpui::TestAppContext;
 
-use super::import_rows::{folder_row, line, live, ImportRows};
+use super::import_rows::{line, ImportRows};
 
 const FETCH: &str = "fetch_library_image_bytes";
 

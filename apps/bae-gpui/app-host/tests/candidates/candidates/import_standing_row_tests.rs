@@ -1,9 +1,10 @@
+use bae_gpui_app_host::import_fixtures::live;
 use bae_gpui_bae_kit::{
     BridgeImportPhase, BridgeImportStep, BridgeTriageRowStatus, BridgeTriageStateLine,
 };
 use gpui::TestAppContext;
 
-use super::import_rows::{done_from_tags_row, line, live, ImportRows};
+use super::import_rows::{done_from_tags_row, line, ImportRows};
 
 #[gpui::test]
 async fn queued_done_row(_cx: &mut TestAppContext) {

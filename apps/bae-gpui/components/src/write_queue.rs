@@ -11,9 +11,7 @@ use crate::{
 };
 
 /// Answers once each of `writes` has, in their order: whether core stored each.
-pub(crate) async fn all_stored(
-    writes: impl IntoIterator<Item = impl Future<Output = Stored>>,
-) -> Stored {
+pub async fn all_stored(writes: impl IntoIterator<Item = impl Future<Output = Stored>>) -> Stored {
     let mut stored = Ok(());
     for write in writes {
         stored = stored.and(write.await);

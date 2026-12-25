@@ -64,7 +64,7 @@ impl Sources {
             pane.count.clone(),
         );
         let services = Rc::new(services);
-        let changes = ImportMappingFlow::folder_changes(KEY.to_vec(), &services);
+        let changes = ImportMappingFlow::folder_queues(&services).of(KEY);
         let window = cx.add_window(|_, _| Empty).into();
         Self { pane, importer, services, changes, window, errors, _following: following }
     }

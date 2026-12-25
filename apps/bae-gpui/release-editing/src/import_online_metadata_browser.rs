@@ -22,13 +22,9 @@ use gpui::{
 
 use crate::{
     pressing_actions::OpenLink, CandidateActions, CandidateRuntimeReader, FindOnlineHost,
-    FindOnlineWindow, FolderChanges, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow,
+    FindOnlineWindow, FolderQueues, GpuiFindOnlineContainer, IdentifySubject, ImportMappingFlow,
     SearchCall, ShownFindOnline, ShownPick,
 };
-
-/// The queues of the changes to the folder of the candidate with a key, among which a pick goes;
-/// `None` once the pane that keeps them is gone.
-pub type ChangesOfFolder = Rc<dyn Fn(&[u8], &mut App) -> Option<FolderChanges>>;
 
 /// Tells the person of a command core refused.
 type ReportError = Rc<dyn Fn(BridgeError, &mut App)>;
@@ -124,7 +120,8 @@ struct DrawnPane<H: ImageCore> {
 /// folder's pane stays until the next one's reads have answered, its controls inert.
 pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
     parts: FindOnlineBrowserParts<I, H>,
-    changes_of: ChangesOfFolder,
+    /// The queues of each folder's changes, among which a pick goes.
+    folders: Rc<FolderQueues>,
     reader: CandidateRuntimeReader<BrowserCandidate>,
     drawn: Option<DrawnPane<H>>,
     head: HeadWatch,
@@ -134,7 +131,7 @@ pub struct ImportOnlineMetadataBrowser<I: Importer, H: ImageCore> {
 impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
     pub fn new(
         parts: FindOnlineBrowserParts<I, H>,
-        changes_of: ChangesOfFolder,
+        folders: Rc<FolderQueues>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -156,7 +153,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
         ];
         let mut browser = Self {
             parts,
-            changes_of,
+            folders,
             reader,
             drawn: None,
             head: HeadWatch::default(),
@@ -366,10 +363,7 @@ impl<I: Importer, H: ImageCore> ImportOnlineMetadataBrowser<I, H> {
             tracing::debug!(?key, "A previous candidate's control writes nothing");
             return;
         };
-        let Some(changes) = (self.changes_of)(key, cx) else {
-            tracing::debug!(?key, "No pane to answer the draft in");
-            return;
-        };
+        let changes = self.folders.of(key);
         let (picks, key) = (self.parts.picks.clone(), key.to_vec());
         ImportMappingFlow::replace(&self.parts.commit, &changes, window, cx, move |before, cx| {
             picks.update(cx, |picks, cx| command(picks, key, audio, before, cx))

@@ -19,7 +19,7 @@ use bae_gpui_fake_core::{
 use bae_gpui_import_confirmation::CoverServices;
 use bae_gpui_release_editing::{
     FindOnlineBrowserParts, FindOnlineWindow, GpuiImportFolder, ImportFolderHost,
-    ImportFolderParts, ImportFolderPlaces, ImportMappingServices,
+    ImportFolderParts, ImportFolderPlaces, ImportMappingFlow, ImportMappingServices,
 };
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -200,9 +200,11 @@ impl FolderStage {
                 Arc::new(FakePictureText::default()),
                 Rc::new(|bug| panic!("The lightbox found a bug: {bug}")),
             );
+            let folders = ImportMappingFlow::folder_queues(&mapping);
             let parts = ImportFolderParts::new(
                 host,
                 mapping,
+                folders,
                 browser,
                 editing,
                 people,

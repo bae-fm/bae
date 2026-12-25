@@ -389,7 +389,12 @@ impl ImportSelection {
         cx: &mut Context<Self>,
     ) {
         let keys = self.byte_ordered_keys();
-        self.start(None, keys, before, combined, cx, |list, request, keys| {
+        let then = move |result: &SelectionResult, cx: &mut App| {
+            if let SelectionResult::Combined(release) = result {
+                combined(release.clone(), cx);
+            }
+        };
+        self.start(None, keys, before, then, cx, |list, request, keys| {
             let command = (list.combine_selection)(request, keys);
             Box::pin(async move { command.await.map(SelectionResult::Combined) })
         });
@@ -428,18 +433,44 @@ impl ImportSelection {
         before: Task<Result<(), FieldNotStored>>,
         cx: &mut Context<Self>,
     ) {
+        self.run_then(action, before, |_, _| {}, cx);
+    }
+
+    /// Does what [`Self::run`] does, and answers the keys of the rows core failed on once core
+    /// answers, or `None` when the action ends with no answer from core.
+    pub fn run_answering(
+        &mut self,
+        action: BridgeCandidateAction,
+        before: Task<Result<(), FieldNotStored>>,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<Vec<Vec<u8>>>> {
+        let (answer, answered) = async_channel::bounded(1);
+        let then = move |result: &SelectionResult, _: &mut App| {
+            if let SelectionResult::Failures(failures) = result {
+                let failed: Vec<_> =
+                    failures.iter().map(|failure| failure.candidate_key.clone()).collect();
+                if answer.try_send(failed).is_err() {
+                    tracing::debug!("Nothing waits for the action's answer");
+                }
+            }
+        };
+        self.run_then(action, before, then, cx);
+        // An action that ends with no answer drops the sender, which closes the channel.
+        cx.spawn(async move |_, _| answered.recv().await.ok())
+    }
+
+    fn run_then(
+        &mut self,
+        action: BridgeCandidateAction,
+        before: Task<Result<(), FieldNotStored>>,
+        then: impl FnOnce(&SelectionResult, &mut App) + 'static,
+        cx: &mut Context<Self>,
+    ) {
         let keys = self.byte_ordered_keys();
-        self.start(
-            Some(action),
-            keys,
-            before,
-            |_, _| {},
-            cx,
-            move |list, request, keys| {
-                let command = (list.run_selection_action)(request, action, keys);
-                Box::pin(async move { command.await.map(SelectionResult::Failures) })
-            },
-        );
+        self.start(Some(action), keys, before, then, cx, move |list, request, keys| {
+            let command = (list.run_selection_action)(request, action, keys);
+            Box::pin(async move { command.await.map(SelectionResult::Failures) })
+        });
     }
 
     pub fn cancel_action(&mut self, cx: &mut Context<Self>) {
@@ -507,7 +538,7 @@ impl ImportSelection {
         action: Option<BridgeCandidateAction>,
         keys: ImportKeys,
         before: Task<Result<(), FieldNotStored>>,
-        combined: impl FnOnce(Vec<u8>, &mut App) + 'static,
+        then: impl FnOnce(&SelectionResult, &mut App) + 'static,
         cx: &mut Context<Self>,
         run: impl FnOnce(
             &ImportListHandle,
@@ -542,15 +573,19 @@ impl ImportSelection {
             move |selection, answer, cx| {
                 selection.command = None;
                 match answer {
-                    CommandAnswer::Returned(Ok(SelectionResult::Select(keys))) => {
-                        selection.select_only(keys.into_iter().collect(), cx);
-                    }
-                    CommandAnswer::Returned(Ok(SelectionResult::Combined(release))) => {
-                        selection.select_only([release.clone()].into(), cx);
-                        combined(release, cx);
-                    }
-                    CommandAnswer::Returned(Ok(SelectionResult::Failures(failures))) => {
-                        selection.failures = failures;
+                    CommandAnswer::Returned(Ok(result)) => {
+                        match &result {
+                            SelectionResult::Select(keys) => {
+                                selection.select_only(keys.iter().cloned().collect(), cx);
+                            }
+                            SelectionResult::Combined(release) => {
+                                selection.select_only([release.clone()].into(), cx);
+                            }
+                            SelectionResult::Failures(failures) => {
+                                selection.failures.clone_from(failures);
+                            }
+                        }
+                        then(&result, cx);
                     }
                     CommandAnswer::Returned(Err(
                         BridgeError::Cancelled | BridgeError::ShuttingDown,

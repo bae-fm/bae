@@ -19,6 +19,7 @@ mod find_online_header;
 mod find_online_result_area;
 mod find_online_search_results;
 mod find_online_section_header;
+mod folder_queues;
 mod form_heading;
 mod gpui_answer_action;
 mod gpui_find_online;
@@ -96,6 +97,7 @@ pub use find_online_discogs_bar::FindOnlineDiscogsBar;
 pub use find_online_header::{FindOnlineBack, FindOnlineHeader};
 pub use find_online_search_results::ShownPick;
 pub use find_online_section_header::{FindOnlineSectionGlyph, FindOnlineSectionHeader};
+pub use folder_queues::{FolderChanges, FolderQueues};
 pub use form_heading::GpuiFormHeading;
 pub use gpui_answer_action::GpuiAnswerAction;
 pub use gpui_find_online::{
@@ -134,12 +136,9 @@ pub use import_folder_pane::ImportFolderPlaces;
 pub use import_images::{GpuiImportImages, ImportImageList, OpenCover, PictureDrag, PictureOrigin};
 pub use import_mapping_actions::{ImportMappingActions, OpenFile, SheetCaptionActions};
 pub use import_mapping_flow::{
-    FolderChanges, ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate,
-    OpenImagesOfCandidate,
+    ImportMappingFlow, ImportMappingServices, OpenDocumentOfCandidate, OpenImagesOfCandidate,
 };
-pub use import_online_metadata_browser::{
-    ChangesOfFolder, FindOnlineBrowserParts, ImportOnlineMetadataBrowser,
-};
+pub use import_online_metadata_browser::{FindOnlineBrowserParts, ImportOnlineMetadataBrowser};
 pub use import_progress::{follow_import, import_progress, import_progress_line};
 pub use import_queued_line::GpuiImportQueuedLine;
 pub use import_release_summary::{

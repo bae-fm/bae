@@ -2,7 +2,7 @@
 //! release editor over the candidate's draft, or Find online in the editor's place while the
 //! person searches.
 
-use std::{collections::HashMap, rc::Rc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, theme::GpuiWindowTheme,
@@ -35,8 +35,8 @@ use gpui::{
 
 use crate::{
     import_folder_pane::{candidate_line, folder_pane, FolderKeyAction, ImportFolderPlaces},
-    AlbumSearchServices, ChangesOfFolder, CoverWellCommands, DropPicture, FindOnlineBrowserParts,
-    FolderChanges, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
+    AlbumSearchServices, CoverWellCommands, DropPicture, FindOnlineBrowserParts, FolderChanges,
+    FolderQueues, GpuiReleaseEditor, ImportCommitControls, ImportDestinationChoice,
     ImportImageList, ImportMappingActions, ImportMappingFlow, ImportMappingServices,
     ImportOnlineMetadataBrowser, LinkedRecords, PeoplePickerServices, PictureOrigin,
     ReleaseEditorActionRow, ReleaseEditorCommands, ReleaseEditorContent, ReleaseEditorSetup,
@@ -60,6 +60,8 @@ pub struct ImportFolderParts<I: Importer, P: PreviewAudio, S, H: ImageCore> {
     host: ImportFolderHost,
     /// What the editor's parts do to the candidate, and the reads of the selected one.
     mapping: Rc<ImportMappingServices<I, P>>,
+    /// The queues of each folder's changes, which the import list shares.
+    folders: Rc<FolderQueues>,
     /// What Find online draws with and calls.
     browser: FindOnlineBrowserParts<I, H>,
     /// Stores the field with the focus, which the mapping's and the browser's commits ask.
@@ -80,6 +82,7 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
     pub fn new(
         host: ImportFolderHost,
         mapping: Rc<ImportMappingServices<I, P>>,
+        folders: Rc<FolderQueues>,
         browser: FindOnlineBrowserParts<I, H>,
         editing: EditingCommitCommands,
         people: PeoplePickerServices<S, H>,
@@ -95,6 +98,7 @@ impl<I: Importer, P: PreviewAudio, S, H: ImageCore> ImportFolderParts<I, P, S, H
         Self {
             host,
             mapping,
+            folders,
             browser,
             editing,
             people,
@@ -121,7 +125,7 @@ struct Shown<I: Importer, S, H: ImageCore> {
     browser: Option<Entity<ImportOnlineMetadataBrowser<I, H>>>,
     /// The import that waits for the focused field's write. Dropping it imports nothing.
     import: Option<Task<()>>,
-    /// The folder's entry of `folders`.
+    /// The queues of the folder's changes.
     changes: FolderChanges,
     _reads: [Subscription; 9],
 }
@@ -138,8 +142,6 @@ pub struct GpuiImportFolder<I: Importer, P: PreviewAudio, S: PersonSources, H: I
     parts: ImportFolderParts<I, P, S, H>,
     banners: ImportBannersFocus,
     shown: Option<Shown<I, S, H>>,
-    /// For each folder the pane has shown, by its candidate key, the queues of its changes.
-    folders: HashMap<Vec<u8>, FolderChanges>,
     _subscriptions: [Subscription; 6],
 }
 
@@ -163,13 +165,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             details: cx.focus_handle(),
             error_details: cx.focus_handle(),
         };
-        let mut folder = Self {
-            parts,
-            banners,
-            shown: None,
-            folders: HashMap::new(),
-            _subscriptions: subscriptions,
-        };
+        let mut folder = Self { parts, banners, shown: None, _subscriptions: subscriptions };
         folder.follow(window, cx);
         folder
     }
@@ -224,7 +220,7 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             cx.observe(&reads.left_out, |folder, _, cx| folder.show_actions(cx)),
             cx.observe_in(&state, window, |folder, _, window, cx| folder.show_search(window, cx)),
         ];
-        let changes = self.changes_of(&reads.key);
+        let changes = self.parts.folders.of(&reads.key);
         let writer = changes.writer.clone();
         let mapping = ImportMappingFlow::actions(reads.key.clone(), writer, &self.parts.mapping);
         let tracks = Rc::new(ReleaseTrackTableActions {
@@ -265,15 +261,6 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
             self.build_editor(window, cx);
         }
         self.show_search(window, cx);
-    }
-
-    /// The queues of the changes to the folder of the candidate at `key`, the same ones for as
-    /// long as the pane lasts.
-    fn changes_of(&mut self, key: &[u8]) -> FolderChanges {
-        self.folders
-            .entry(key.to_vec())
-            .or_insert_with(|| ImportMappingFlow::folder_changes(key.to_vec(), &self.parts.mapping))
-            .clone()
     }
 
     fn head(&self, cx: &App) -> Option<BridgeImportCandidateHead> {
@@ -641,16 +628,14 @@ impl<I: Importer, P: PreviewAudio, S: PersonSources, H: ImageCore> GpuiImportFol
     /// Puts Find online in the editor's place, or takes it away.
     fn show_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let searching = self.searching(cx);
-        let pane = cx.weak_entity();
         let Some(shown) = &mut self.shown else { return };
         if !searching {
             shown.browser = None;
         } else if shown.browser.is_none() {
             let browser = self.parts.browser.clone();
-            let changes: ChangesOfFolder =
-                Rc::new(move |key, cx| pane.update(cx, |pane, _| pane.changes_of(key)).ok());
+            let folders = self.parts.folders.clone();
             shown.browser =
-                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, changes, window, cx)));
+                Some(cx.new(|cx| ImportOnlineMetadataBrowser::new(browser, folders, window, cx)));
         }
         let search = shown.browser.clone().map(Into::into);
         self.update_editor(cx, |editor, cx| editor.set_search(search, cx));

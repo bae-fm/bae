@@ -10,7 +10,6 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::{ImportAnswer, PreviewAudio, ReleaseFormChange};
 use bae_gpui_bae_kit_store::{await_answer, UnansweredCount};
-use bae_gpui_components::WriteQueue;
 use bae_gpui_services::{
     candidate_pane_state::{CandidatePaneState, FindOnlineSection, PaneMove},
     candidate_picks::CandidatePicks,
@@ -22,7 +21,7 @@ use gpui::{App, Context, Entity, Subscription, Task, Window};
 
 use crate::{
     import_mapping_actions::{ImportMappingActions, SheetCaptionActions},
-    AuditionActions, ReleaseFieldWriter,
+    AuditionActions, FolderChanges, FolderQueues, ReleaseFieldWriter,
 };
 
 /// Shows a candidate's document: the candidate's key, the file's name, then its file id.
@@ -129,19 +128,6 @@ impl<I: Importer, P: PreviewAudio> ImportMappingServices<I, P> {
 
 /// The words around core's line in a failure.
 type Say = Box<dyn FnOnce(&Strings, &str) -> String>;
-
-/// The queues of one found folder's changes that core has not answered. The folder's editors
-/// share them, also after the person showed another folder and returned, and their commit
-/// requests wait for them.
-#[derive(Clone)]
-pub struct FolderChanges {
-    /// The changes to the draft and the commands that replace it.
-    pub writer: ReleaseFieldWriter,
-    /// The writes of the pictures dropped on the cover, one at a time: core refuses a cover write
-    /// that another one overtook. core runs one to its end, so nothing cancels one, and the
-    /// person is told of a refused one whatever the pane shows by then.
-    pub covers: WriteQueue,
-}
 
 /// What the import editor's controls do to a candidate.
 pub enum ImportMappingFlow {}
@@ -312,12 +298,12 @@ impl ImportMappingFlow {
         })
     }
 
-    /// The queues for the changes to the folder of the candidate at `key`, with none in them.
-    pub fn folder_changes<I: Importer, P: PreviewAudio>(
-        key: Vec<u8>,
+    /// The queues of the changes to each found folder, with none in them.
+    pub fn folder_queues<I: Importer, P: PreviewAudio>(
         services: &Rc<ImportMappingServices<I, P>>,
-    ) -> FolderChanges {
-        FolderChanges { writer: Self::writer(key, services), covers: WriteQueue::default() }
+    ) -> Rc<FolderQueues> {
+        let writers = services.clone();
+        Rc::new(FolderQueues::new(services.commit.clone(), move |key| Self::writer(key, &writers)))
     }
 
     /// The editor's actions on the candidate at `key`, for a pane that sends no change and so
