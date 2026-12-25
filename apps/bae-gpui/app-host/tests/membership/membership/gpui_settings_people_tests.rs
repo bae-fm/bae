@@ -11,7 +11,7 @@ use gpui::TestAppContext;
 use super::settings_people::SettingsPeople;
 
 #[gpui::test]
-async fn first_page_shows_its_changes_once_the_open_person_has_left(_cx: &mut TestAppContext) {
+async fn first_page_shows_its_changes(_cx: &mut TestAppContext) {
     let mut settings = SettingsPeople::open_ben(people::library()).await;
     let change = BridgeAdminChange {
         operation: 1,

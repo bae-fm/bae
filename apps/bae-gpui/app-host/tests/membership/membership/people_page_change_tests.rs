@@ -16,6 +16,20 @@ use super::{
 };
 
 #[gpui::test]
+async fn change_opens_the_rename_sheet(_cx: &mut TestAppContext) {
+    let mut settings = SettingsPeople::open(people::library()).await;
+
+    let budget = WorkBudget::discrete("change_opens_the_rename_sheet")
+        .allow_draws(3, "the press, the release and the sheet");
+    settings.interaction(budget, |window| window.click("you-rename"));
+
+    let texts = settings.texts();
+    let about = "Everyone in the library sees this name.".to_string();
+    assert!(texts.contains(&about), "{texts:?}");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn save_renames_the_person(_cx: &mut TestAppContext) {
     let mut settings = SettingsPeople::open(people::library()).await;
     settings.window.click("you-rename");

@@ -7,14 +7,19 @@ use gpui::TestAppContext;
 
 use super::Page;
 
+/// The status of a pairing that a new device named Tablet has asked to join.
+fn waiting_for_tablet() -> BridgeAddDeviceStatus {
+    let request = BridgeAddDeviceRequest::for_test("Tablet", 412_778);
+    BridgeAddDeviceStatus::Waiting { request: Some(request) }
+}
+
 /// The sheet with the request of a new device that calls itself Tablet.
 async fn with_a_request() -> Page {
     let mut page = Page::open().await;
     page.window.click("devices-add");
     page.settle();
-    let request = BridgeAddDeviceRequest::for_test("Tablet", 412_778);
     let pairing = page.open.handle.settings().personal.pairing.clone();
-    pairing.deliver(BridgeAddDeviceStatus::Waiting { request: Some(request) });
+    pairing.deliver(waiting_for_tablet());
     page.settle();
     page
 }
@@ -49,7 +54,7 @@ async fn add_approves_the_device(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_pairing_takes_the_requests_place(_cx: &mut TestAppContext) {
+async fn failed_read_takes_the_requests_place(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
     let pairing = page.open.handle.settings().personal.pairing.clone();
 
@@ -62,12 +67,20 @@ async fn a_failed_read_of_the_pairing_takes_the_requests_place(_cx: &mut TestApp
     assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
     page.read_aloud();
     assert_eq!(page.window.focused_aria()["label"], "Done");
+
+    // The status reads again.
+    pairing.deliver(waiting_for_tablet());
+    page.settle();
+
+    let texts = page.texts();
+    assert!(texts.contains(&"Tablet wants to join".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
 }
 
 #[gpui::test]
-async fn a_failed_read_of_the_pairing_takes_the_adding_steps_place(_cx: &mut TestAppContext) {
+async fn failed_read_takes_the_adding_steps_place(_cx: &mut TestAppContext) {
     let mut page = with_a_request().await;
     let pairing = page.open.handle.settings().personal.pairing.clone();
     page.window.click("add-device-add");
@@ -79,6 +92,22 @@ async fn a_failed_read_of_the_pairing_takes_the_adding_steps_place(_cx: &mut Tes
     let texts = page.texts();
     assert!(!texts.contains(&"Adding Tablet…".to_string()), "{texts:?}");
     assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
+
+    let added = BridgeAddDeviceEnd::Added { name: "Tablet".to_string() };
+    pairing.deliver(BridgeAddDeviceStatus::Ended { end: added });
+    page.settle();
+
+    let texts = page.texts();
+    assert!(texts.contains(&"You added Tablet".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
+
+    // The last step stays through a failed read.
+    pairing.fail_status(BridgeError::internal("The status could not be read"));
+    page.settle();
+
+    let texts = page.texts();
+    assert!(texts.contains(&"You added Tablet".to_string()), "{texts:?}");
+    assert!(!texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
 }
@@ -144,12 +173,17 @@ async fn a_decline_while_an_approval_runs_sends_nothing(_cx: &mut TestAppContext
 }
 
 #[gpui::test]
-async fn done_ends_the_pairing_once(_cx: &mut TestAppContext) {
+async fn done_ends_the_pairing(_cx: &mut TestAppContext) {
     let mut page = Page::open().await;
     page.window.click("devices-add");
     page.settle();
+    let pairing = page.open.handle.settings().personal.pairing.clone();
+    pairing.fail_status(BridgeError::internal("The status could not be read"));
+    page.settle();
+    let texts = page.texts();
+    assert!(texts.contains(&"Something went wrong.".to_string()), "{texts:?}");
 
-    let budget = WorkBudget::discrete("done_ends_the_pairing_once")
+    let budget = WorkBudget::discrete("done_ends_the_pairing")
         .allow_draws(4, "the press, the release, the closed sheet and the ended pairing");
     page.interaction(budget, |window| window.click("add-device-done"));
 
