@@ -3,7 +3,8 @@ import Foundation
 /// A clock a test moves by hand: a sleep ends when `advance(by:)` reaches its
 /// deadline, never because time passed, and a cancelled sleep ends at once.
 ///
-/// `untilSleeps(begun:)` returns once that many sleeps have begun, so a test
+/// `untilSleeps(begun:)` returns once that many sleeps have begun, and
+/// `untilSleepIsPending()` once a sleep waits for a later time, so a test
 /// waits for a debounce to be armed instead of polling for it.
 public final class ManualClock: Clock, @unchecked Sendable {
     public struct Instant: InstantProtocol {
@@ -34,6 +35,7 @@ public final class ManualClock: Clock, @unchecked Sendable {
     private var begun = 0
     private var begunWaiters:
         [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    private var pendingWaiters: [CheckedContinuation<Void, Never>] = []
 
     public init() {}
 
@@ -58,6 +60,18 @@ public final class ManualClock: Clock, @unchecked Sendable {
         }
     }
 
+    /// Return once a sleep waits on this clock for a later time.
+    public func untilSleepIsPending() async {
+        await withCheckedContinuation { continuation in
+            let ready = lock.withLock {
+                if !sleepers.isEmpty { return true }
+                pendingWaiters.append(continuation)
+                return false
+            }
+            if ready { continuation.resume() }
+        }
+    }
+
     public func sleep(until deadline: Instant, tolerance: Duration?)
         async throws
     {
@@ -67,6 +81,7 @@ public final class ManualClock: Clock, @unchecked Sendable {
         }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
+                var ended: [CheckedContinuation<Void, Never>] = []
                 let outcome: Result<Void, any Error>? = lock.withLock {
                     if Task.isCancelled { return .failure(CancellationError()) }
                     if deadline <= current { return .success(()) }
@@ -74,14 +89,13 @@ public final class ManualClock: Clock, @unchecked Sendable {
                         deadline: deadline,
                         continuation: continuation
                     )
+                    ended = countSleep()
                     return nil
                 }
                 if let outcome {
                     continuation.resume(with: outcome)
                 }
-                else {
-                    sleepBegan()
-                }
+                for waiter in ended { waiter.resume() }
             }
         } onCancel: {
             let sleeper = lock.withLock { sleepers.removeValue(forKey: id) }
@@ -89,14 +103,16 @@ public final class ManualClock: Clock, @unchecked Sendable {
         }
     }
 
-    private func sleepBegan() {
-        let ready: [CheckedContinuation<Void, Never>] = lock.withLock {
-            begun += 1
-            let due = begunWaiters.filter { $0.count <= begun }
-            begunWaiters.removeAll { $0.count <= begun }
-            return due.map(\.continuation)
-        }
-        for continuation in ready { continuation.resume() }
+    /// Counts a sleep that begins to wait and returns the waits that it
+    /// ends. The caller holds the lock, so that whoever sees the sleep pending
+    /// also sees it counted.
+    private func countSleep() -> [CheckedContinuation<Void, Never>] {
+        begun += 1
+        let due = begunWaiters.filter { $0.count <= begun }
+        begunWaiters.removeAll { $0.count <= begun }
+        let pending = pendingWaiters
+        pendingWaiters = []
+        return due.map(\.continuation) + pending
     }
 
     /// Move time forward, ending every sleep whose deadline it reaches.
