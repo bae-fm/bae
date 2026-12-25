@@ -3,6 +3,7 @@ use std::time::Duration;
 use bae_gpui_bae_kit::{
     bridge_words::Title,
     strings::LocalePreferences,
+    text,
     theme::{ThemeRadius, ThemeSpace},
     BridgeError, BridgeErrorCategory, BridgeLinkSite, BridgePeopleListCount, BridgePeopleListRows,
     BridgePersonBio, BridgePersonMember, BridgePersonSectionKind, BridgePersonSections,
@@ -19,7 +20,8 @@ use gpui::{point, px, Bounds, Pixels, ScrollDelta, ScrollEvent, TestAppContext};
 use crate::test_strings::strings_in;
 
 use super::person_stage::{
-    add_person, albums, fixtures, head, list_key, section, works, Asked, PersonStage, PERSON, WIDTH,
+    add_person, albums, box_of, fixtures, head, list_key, section, works, Asked, PersonStage,
+    PERSON, WIDTH,
 };
 
 const OTHER: &str = "person-2";
@@ -45,10 +47,9 @@ struct Places {
 }
 
 fn places(mut stage: PersonStage, language: &str) -> Places {
-    let painted = stage.window.painted_elements();
-    let menu = painted.iter().find(|(role, ..)| *role == Role::Popup);
-    let menu = menu.unwrap_or_else(|| panic!("no menu among {painted:?}")).2;
     let strings = strings_in(language);
+    let menu = box_of(&mut stage.window, Role::Popup, &text!(strings, Localizable, "More"));
+    let painted = stage.window.painted_elements();
     let albums = BridgePersonSectionKind::Albums;
     let [title, count] = [&*albums.title(&strings), "10"].map(|words| {
         let found = painted.iter().find(|(role, text, _)| *role == Role::Text && text == words);

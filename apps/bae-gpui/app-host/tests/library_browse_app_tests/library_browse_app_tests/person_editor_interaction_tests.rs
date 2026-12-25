@@ -388,9 +388,7 @@ struct RecordPlaces {
 
 fn record_places(mut stage: PersonStage, language: &str, cx: &TestAppContext) -> RecordPlaces {
     let strings = strings_in(language);
-    let painted = stage.window.painted_elements();
-    let menu = painted.iter().find(|(role, ..)| *role == Role::Popup);
-    let menu = menu.unwrap_or_else(|| panic!("no menu among {painted:?}")).2;
+    let menu = box_of(&mut stage.window, Role::Popup, &text!(strings, Localizable, "More"));
     stage.click_at(menu.center(), cx);
     stage.press(Role::Text, &text!(strings, Localizable, "Edit…"), cx);
     let chip = box_of(&mut stage.window, Role::Link, "Discogs 284731");
