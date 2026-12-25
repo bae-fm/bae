@@ -6,6 +6,7 @@ import Testing
 @testable import ShotsHarness
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeTestSupport
 
 /// What a test sends to its window: events, which the window routes as it
 /// routes the person's.
@@ -46,6 +47,47 @@ extension GridWindow {
             modifiers: modifiers
         )
         return time
+    }
+
+    /// Moves the pointer onto the card titled `title`, and returns the card's
+    /// tile once it shows its *Album options* button. The grid's tracking area
+    /// takes no synthetic event, so the move goes to the grid's document
+    /// itself.
+    @discardableResult
+    func pointAtCard(titled title: String) async throws -> MacAlbumTile {
+        let content = try #require(window.contentView)
+        let document = try #require(
+            content.firstDescendant(ofType: AlbumGridDocumentView.self)
+        )
+        let tile = try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .compactMap { $0 as? MacAlbumTile }
+                .first { $0.props.title == title }
+        )
+        let card = try #require(
+            recording.card(title),
+            "\(title) is not drawn in view"
+        )
+        let pointer = try #require(
+            NSEvent.mouseEvent(
+                with: .mouseMoved,
+                location: inWindow(
+                    CGPoint(x: card.frame.midX, y: card.frame.midY)
+                ),
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                eventNumber: 0,
+                clickCount: 0,
+                pressure: 0
+            )
+        )
+        document.mouseMoved(with: pointer)
+        try await settled("the card to show its options button") {
+            tile.optionsButton?.superview === tile
+        }
+        return tile
     }
 
     private func gridScrollView() throws -> AlbumGridNSScrollView {

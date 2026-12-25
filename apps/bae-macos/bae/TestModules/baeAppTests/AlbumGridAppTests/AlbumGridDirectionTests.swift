@@ -123,34 +123,7 @@ struct AlbumGridDirectionTests {
     func theOptionsButtonIsAtTheCoversLeft() async throws {
         try await Self.open { run in
             let card = try #require(run.recording.cardRows().first?.last)
-            let content = try #require(run.window.contentView)
-            let document = try #require(
-                content.firstDescendant(ofType: AlbumGridDocumentView.self)
-            )
-            let tile = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? MacAlbumTile }
-                    .first { $0.props.title == card.title }
-            )
-            let pointer = try #require(
-                NSEvent.mouseEvent(
-                    with: .mouseMoved,
-                    location: run.inWindow(
-                        CGPoint(x: card.frame.midX, y: card.frame.midY)
-                    ),
-                    modifierFlags: [],
-                    timestamp: ProcessInfo.processInfo.systemUptime,
-                    windowNumber: run.window.windowNumber,
-                    context: nil,
-                    eventNumber: 0,
-                    clickCount: 0,
-                    pressure: 0
-                )
-            )
-            document.mouseMoved(with: pointer)
-            try await run.settled("the card to show its options button") {
-                tile.optionsButton?.superview === tile
-            }
+            let tile = try await run.pointAtCard(titled: card.title)
             let button = try #require(tile.optionsButton)
             let shown = MotionRecorder.fromTop(
                 button.convert(button.bounds, to: nil),

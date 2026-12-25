@@ -3,7 +3,6 @@ import BaeKit
 import FakeCore
 import Testing
 
-@testable import AlbumGrid
 @testable import MacComponents
 @testable import bae
 @testable import baeAppHost
@@ -110,7 +109,11 @@ struct LibraryWindowResizeTests {
         try await GridWindow.openFake(.landscape) { run in
             let card = try #require(run.recording.cardRows().first?.first)
             try await run.withKeyFocus {
-                try await openCardMenu(run, titled: card.title)
+                try await run.pointAtCard(titled: card.title)
+                try run.press("Album options", as: .popUpButton)
+                try await run.settled("the card's menu to open") {
+                    OpenMenu.lines() != nil
+                }
                 let recorder = run.recorder
                 let before = SwiftUIWork(recorder)
 
@@ -181,48 +184,6 @@ struct LibraryWindowResizeTests {
                     )
                 }
             }
-        }
-    }
-
-    /// Moves the pointer onto the card titled `title`, which shows the card's
-    /// *Album options* button, and clicks the button, which opens bae's menu.
-    /// The grid's tracking area takes no synthetic event, so the move goes to
-    /// the grid's document itself.
-    private func openCardMenu(_ run: GridWindow, titled title: String)
-        async throws
-    {
-        let content = try #require(run.window.contentView)
-        let document = try #require(
-            content.firstDescendant(ofType: AlbumGridDocumentView.self)
-        )
-        let tile = try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .compactMap { $0 as? MacAlbumTile }
-                .first { $0.props.title == title }
-        )
-        let card = try #require(run.recording.card(title))
-        let pointer = try #require(
-            NSEvent.mouseEvent(
-                with: .mouseMoved,
-                location: run.inWindow(
-                    CGPoint(x: card.frame.midX, y: card.frame.midY)
-                ),
-                modifierFlags: [],
-                timestamp: ProcessInfo.processInfo.systemUptime,
-                windowNumber: run.window.windowNumber,
-                context: nil,
-                eventNumber: 0,
-                clickCount: 0,
-                pressure: 0
-            )
-        )
-        document.mouseMoved(with: pointer)
-        try await run.settled("the card to show its options button") {
-            tile.optionsButton?.superview === tile
-        }
-        try run.press("Album options", as: .popUpButton)
-        try await run.settled("the card's menu to open") {
-            OpenMenu.lines() != nil
         }
     }
 }
