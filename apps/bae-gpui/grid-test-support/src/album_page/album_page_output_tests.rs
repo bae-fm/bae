@@ -29,8 +29,10 @@ async fn save_as_opens_the_folder_panel(_cx: &mut TestAppContext) {
 
     // Shuffle, Play next, Add to queue, a divider, Edit…, Manage storage…, Export…, Save as….
     stage.choose("menu-line-7", 0);
+    // The picker opens on Car, the format used last.
     let words = stage.words();
     assert!(words.iter().any(|word| word == "Car"), "{words:?}");
+    assert_eq!(stage.calls("subscribe_save_choice"), ["b"]);
     stage.within(album_page_in_grid("Continue to the folder", 0), |stage| {
         stage.grid.click("release-save-continue");
     });

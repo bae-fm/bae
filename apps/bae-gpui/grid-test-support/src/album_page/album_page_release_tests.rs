@@ -1,8 +1,8 @@
-//! Looking at a release from an album's page: the picker, Details, the artist and the cover.
+//! Looking at a release from an album's page: the picker, Details and the cover.
 
 use std::sync::Arc;
 
-use bae_gpui_app_host::{pictures, release_details_fixtures::details};
+use bae_gpui_app_host::pictures;
 use bae_gpui_bae_kit::{
     BridgeCoverChoice, BridgeCoverImageSource, BridgeCoverKey, BridgeGalleryGroupKind,
     BridgeImageRef, BridgeLibraryImageType, BridgePictureFit, BridgePictureName,
@@ -12,11 +12,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::ImageContent;
 use bae_gpui_bae_kit_store::AlbumDetail;
 use bae_gpui_fake_core::{FakeAnswers, FakeLibrary};
-use bae_gpui_services::ui_store::LibraryPage;
 use bae_gpui_work_budgets::{album_page_in_grid, album_page_sheet};
 use gpui::TestAppContext;
 
-use super::stage::{page, tracks, PageStage};
+use super::stage::{detailed, page, tracks, PageStage};
 use crate::grid_fixture::Albums;
 
 const RELEASES: [&str; 2] = ["release-4", "release-4b"];
@@ -67,13 +66,9 @@ fn gallery() -> BridgeReleaseGallery {
     }
 }
 
-/// Give release 4 its Details.
-fn detailed(library: &mut FakeLibrary) {
-    let mut answers = FakeAnswers::default();
-    let mut release = details("Album 4", "Juno Vale");
-    release.album_id = "album-4".into();
-    answers.set(RELEASES[0].to_owned(), vec![Ok(Some(release))]);
-    library.albums.details = Arc::new(answers);
+/// The read of release 4's gallery, on no picture in particular.
+fn gallery_request() -> BridgeReleaseGalleryRequest {
+    BridgeReleaseGalleryRequest { release_id: RELEASES[0].into(), focus: None }
 }
 
 /// The page of album 4 open, over a library that `library` sets up.
@@ -97,14 +92,16 @@ async fn picking_a_release_shows_it(_cx: &mut TestAppContext) {
     let words = stage.words();
     assert!(words.iter().any(|word| word == "Album 4 Track 1-02"), "{words:?}");
     assert!(!words.iter().any(|word| word == "Album 4 Track 1-03"), "{words:?}");
-    let request = stage.calls("subscribe_album_track_list.set_id");
-    assert!(request.last().unwrap().contains("release-4b"), "{request:?}");
+    // One request for the page as it opened, and one for the picked release.
+    let requests = stage.calls("subscribe_album_track_list.set_id");
+    assert_eq!(requests.len(), 2, "{requests:?}");
+    assert!(requests[1].contains("release-4b"), "{requests:?}");
     stage.finish();
 }
 
 #[gpui::test]
 async fn details_opens_the_sheet(_cx: &mut TestAppContext) {
-    let mut stage = open(detailed).await;
+    let mut stage = open(detailed(4)).await;
 
     stage.within(album_page_sheet("Open Details", 1), |stage| {
         stage.grid.click("album-header-details");
@@ -121,7 +118,7 @@ async fn details_opens_the_sheet(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn done_closes_details(_cx: &mut TestAppContext) {
-    let mut stage = open(detailed).await;
+    let mut stage = open(detailed(4)).await;
     stage.grid.click("album-header-details");
 
     stage.within(album_page_in_grid("Done", 0), |stage| {
@@ -135,41 +132,10 @@ async fn done_closes_details(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn artist_in_details_opens_their_page(_cx: &mut TestAppContext) {
-    let mut stage = open(detailed).await;
-    stage.grid.click("album-header-details");
-
-    stage.within(album_page_in_grid("Open the artist", 0), |stage| {
-        stage.grid.click("details-tile-0-0-0-name");
-    });
-
-    assert!(stage.grid.bounds("sheet").is_none());
-    let ui = stage.grid.ui.clone();
-    let pages = stage.grid.read(|cx| ui.read(cx).library_pages().to_vec());
-    assert_eq!(pages, [LibraryPage::Person("artist".into())]);
-    stage.finish();
-}
-
-#[gpui::test]
-async fn artist_on_the_page_opens_their_page(_cx: &mut TestAppContext) {
-    let mut stage = open(|_| {}).await;
-
-    stage.within(album_page_in_grid("Open the artist", 0), |stage| {
-        stage.grid.click("album-header-artists-0");
-    });
-
-    let ui = stage.grid.ui.clone();
-    let pages = stage.grid.read(|cx| ui.read(cx).library_pages().to_vec());
-    assert_eq!(pages, [LibraryPage::Person("artist".into())]);
-    stage.finish();
-}
-
-#[gpui::test]
 async fn cover_opens_the_pictures(_cx: &mut TestAppContext) {
     let mut stage = PageStage::open(Albums::flat(6), |library| {
         let mut answers = FakeAnswers::default();
-        let request = BridgeReleaseGalleryRequest { release_id: RELEASES[0].into(), focus: None };
-        answers.set(request, vec![Ok(Some(gallery()))]);
+        answers.set(gallery_request(), vec![Ok(Some(gallery()))]);
         library.galleries = Arc::new(answers);
     })
     .await;
@@ -190,6 +156,9 @@ async fn cover_opens_the_pictures(_cx: &mut TestAppContext) {
     });
 
     assert!(stage.grid.bounds("lightbox-picture").is_some());
+    assert!(stage.grid.bounds("lightbox-close").is_some());
+    let asked = stage.calls("subscribe_release_gallery.set_id");
+    assert_eq!(asked, [format!("{:?}", gallery_request())]);
     assert_eq!(stage.calls("refresh_release_covers"), ["release-4"]);
     stage.finish();
 }

@@ -379,6 +379,8 @@ async fn hearting_a_listed_track_draws_the_choice_once(_cx: &mut TestAppContext)
     .await;
     let line = stage.window.app.host.line.clone();
     line.hold("set_hearted");
+    assert_eq!(stage.drawn.borrow()[0], stored);
+    assert_eq!(stage.heart_line(), "Add heart");
 
     stage.open_menu("row-1");
     // Play, Play next, Add to queue, a divider, Add heart.

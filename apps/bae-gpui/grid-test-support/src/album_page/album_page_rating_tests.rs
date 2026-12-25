@@ -8,7 +8,7 @@ use bae_gpui_work_budgets::{album_page_in_grid, album_page_press};
 use gpui::TestAppContext;
 
 use super::stage::{page, PageStage};
-use crate::grid_fixture::Albums;
+use crate::grid_fixture::{Albums, GridFixture};
 
 /// Shuffle, Play next, Add to queue, then Rate, whose submenu starts on five stars.
 const INTO_RATE: &str = "down down down down right";
@@ -33,15 +33,19 @@ fn heart(hearted: bool) -> BridgeAlbumRating {
 }
 
 /// Choose `keys` in the options of the page rated `before`, which calls `set_rating` with
-/// the album and `argument`, then show it rated `after`.
+/// the album and `argument`, then show it rated `after`. Before the choice, the page shows
+/// the stars `label` if `shown`.
 async fn choose_rating(
     before: BridgeAlbumRating,
+    (label, shown): (&str, bool),
     keys: &str,
     argument: &str,
     after: BridgeAlbumRating,
 ) -> PageStage {
     let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
     stage.open_page(4, &rated(before));
+    let labels = stage.labels();
+    assert_eq!(labels.iter().any(|painted| painted == label), shown, "{labels:?}");
     stage.open_options();
     stage.walk_menu(keys);
     stage.within(album_page_press("Choose the rating", 0), |stage| {
@@ -61,7 +65,8 @@ async fn rating_the_album_shows_its_stars(_cx: &mut TestAppContext) {
     let four = Some(BridgeStars::Four);
     let keys = format!("{INTO_RATE} down");
     let after = stars(four);
-    let mut stage = choose_rating(stars(None), &keys, &format!("{four:?}"), after).await;
+    let unshown = ("4 of 5 stars", false);
+    let mut stage = choose_rating(stars(None), unshown, &keys, &format!("{four:?}"), after).await;
 
     let labels = stage.labels();
     assert!(labels.iter().any(|label| label == "4 of 5 stars"), "{labels:?}");
@@ -72,11 +77,18 @@ async fn rating_the_album_shows_its_stars(_cx: &mut TestAppContext) {
 async fn clearing_the_albums_rating_takes_its_stars_off(_cx: &mut TestAppContext) {
     let keys = format!("{INTO_RATE} {TO_CLEAR}");
     let before = stars(Some(BridgeStars::Three));
-    let mut stage = choose_rating(before, &keys, "None", stars(None)).await;
+    let shown = ("3 of 5 stars", true);
+    let mut stage = choose_rating(before, shown, &keys, "None", stars(None)).await;
 
     let labels = stage.labels();
     assert!(!labels.iter().any(|label| label == "3 of 5 stars"), "{labels:?}");
     stage.finish();
+}
+
+/// Whether the page's last frame drew a heart. The accessibility tree says what that frame
+/// drew, and reading it draws no frame.
+fn draws_heart(grid: &mut GridFixture) -> bool {
+    grid.window.read_aria().iter().any(|aria| aria["label"] == "Hearted")
 }
 
 /// Choose Add heart or Remove heart, which gives the album the heart `hearted`, and hand on
@@ -85,18 +97,16 @@ async fn clearing_the_albums_rating_takes_its_stars_off(_cx: &mut TestAppContext
 async fn choose_heart(hearted: bool) {
     let mut stage = PageStage::open(Albums::flat(6), |_| {}).await;
     stage.open_page(4, &rated(heart(!hearted)));
+    stage.grid.window.activate_accessibility();
+    stage.grid.settle();
+    assert_eq!(draws_heart(&mut stage.grid), !hearted, "before the choice");
     stage.open_options();
     stage.walk_menu(TO_HEART);
     stage.save_hearts_as(&rated(heart(hearted)));
-    // The accessibility tree says what the last frame drew, and reading it draws no frame.
-    stage.grid.window.activate_accessibility();
-    stage.grid.settle();
     let mut drawn = Vec::new();
     stage.within(album_page_press("Choose the heart", 1), |stage| {
         stage.grid.window.shortcut("enter");
-        drawn = stage.grid.answer_reading_each(|grid| {
-            grid.window.read_aria().iter().any(|aria| aria["label"] == "Hearted")
-        });
+        drawn = stage.grid.answer_reading_each(draws_heart);
         stage.grid.settle();
     });
 

@@ -38,6 +38,7 @@ fn heart_call(track: usize, hearted: bool) -> String {
 #[gpui::test]
 async fn rating_a_track_shows_its_stars(_cx: &mut TestAppContext) {
     let mut stage = Stage::open(one_side(4, stars(None)), |_| {}).await;
+    assert!(!stage.row_labels(1).contains(&"4 of 5 stars".to_owned()));
     stage.open_menu(1);
     stage.window.press_in_menu(&format!("{INTO_RATE} down"), 0);
     assert_eq!(stage.window.calls("set_rating"), [rating_call(1, Some(BridgeStars::Four))]);

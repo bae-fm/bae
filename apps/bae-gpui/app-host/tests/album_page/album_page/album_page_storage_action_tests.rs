@@ -79,6 +79,7 @@ async fn unpin_on_the_question_unpins(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(PINNED, &[BridgeReleaseStorageAction::Unpin])).await;
     sheet.click("Press Unpin", "storage-unpin");
     sheet.click("Confirm the unpin", "alert-answer-0");
+    assert!(!sheet.shows("alert-answer-0"), "the question is still open");
     assert_eq!(sheet.arguments("unpin_releases"), [RELEASES]);
     sheet.answer_band(Some(band(CLOUD, &[BridgeReleaseStorageAction::Pin])));
     assert!(sheet.shows("storage-pin"));
@@ -90,6 +91,7 @@ async fn move_to_cloud_on_the_question_moves(_cx: &mut TestAppContext) {
     let mut sheet = Sheet::open(band(LOCAL, &[BridgeReleaseStorageAction::Upload])).await;
     sheet.click("Press Move to cloud", "storage-move-to-cloud");
     sheet.click("Confirm the move", "alert-answer-0");
+    assert!(!sheet.shows("alert-answer-0"), "the question is still open");
     assert_eq!(sheet.arguments("upload_releases"), [RELEASES]);
     let actions = [BridgeReleaseStorageAction::Pin, BridgeReleaseStorageAction::MoveToThisDevice];
     sheet.answer_band(Some(band(CLOUD, &actions)));

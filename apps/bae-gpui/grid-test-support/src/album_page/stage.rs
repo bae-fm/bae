@@ -14,6 +14,7 @@ use bae_gpui_album_page::{
     RefreshCovers,
 };
 use bae_gpui_app_host::{
+    release_details_fixtures::details,
     storage_action_stage::{self, OpenPanels, RunnerParts},
     storage_fixtures::first_files_request,
     track_actions::TrackActionsFixture,
@@ -29,9 +30,9 @@ use bae_gpui_bae_kit_services::{KeyedDetailDelivery, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::{AlbumDetail, DownloadStore, OutboxStore, ReleaseDetail};
 use bae_gpui_components::OpenRecord;
 use bae_gpui_fake_core::{
-    fake_album_page, fake_config, FakeAlbumCommands, FakeAppHandle, FakeAppHandleDownloads,
-    FakeAppHandleSync, FakeImages, FakeLibrary, FakeOutputs, FakePictureText, FakeReleaseEditor,
-    FakeStorage,
+    fake_album_page, fake_config, FakeAlbumCommands, FakeAnswers, FakeAppHandle,
+    FakeAppHandleDownloads, FakeAppHandleSync, FakeImages, FakeLibrary, FakeOutputs,
+    FakePictureText, FakeReleaseEditor, FakeStorage,
 };
 use bae_gpui_library_kit::Commands;
 use bae_gpui_services::{
@@ -96,6 +97,18 @@ pub(crate) fn tracks(album: usize, discs: usize, count: usize) -> BridgeAlbumTra
         second_column_start: (count > 8).then(|| count.div_ceil(2) as u32),
     };
     BridgeAlbumTrackList { track_groups: (1..=discs).map(group).collect(), revealed_place: None }
+}
+
+/// Gives the first release of album `number` its Details, which credit a person whose page is
+/// the album's artist's.
+pub(crate) fn detailed(number: usize) -> impl FnOnce(&mut FakeLibrary) {
+    move |library| {
+        let mut answers = FakeAnswers::default();
+        let mut release = details(&format!("Album {number}"), "Juno Vale");
+        release.album_id = format!("album-{number}");
+        answers.set(format!("release-{number}"), vec![Ok(Some(release))]);
+        library.albums.details = Arc::new(answers);
+    }
 }
 
 /// Has the fake owe `page` as the answers of the reads of the album of `request`.

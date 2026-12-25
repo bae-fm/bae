@@ -47,6 +47,11 @@ async fn setting_the_primary_release(_cx: &mut TestAppContext) {
         stage.grid.bounds("release-4b").unwrap().left()
             < stage.grid.bounds("release-4").unwrap().left()
     );
+    // The release that moved to the front stays the chosen one.
+    stage.grid.window.activate_accessibility();
+    stage.grid.settle();
+    let chosen = stage.grid.window.accessible_node("RadioButton", "Edition release-4b");
+    assert_eq!(chosen["aria"]["toggled"], "True", "{chosen}");
 
     stage.open_options();
     let words = stage.words();

@@ -171,6 +171,24 @@ pub fn playing_track_changes() -> WorkBudget {
         .allow_draws(2, "GPUI draws the other track and where it stands")
 }
 
+/// A press on the artist's name on an album's page, which opens the artist's page.
+pub fn open_artist_from_album() -> WorkBudget {
+    WorkBudget::discrete("open_artist_from_album").allow_draws(
+        8,
+        "GPUI draws the press, the release, the empty page, what core answers and Back's title",
+    )
+}
+
+/// A press on the artist's name in an album's Details, which closes the sheet and opens the
+/// artist's page.
+pub fn open_artist_from_details() -> WorkBudget {
+    WorkBudget::discrete("open_artist_from_details").allow_draws(
+        7,
+        "GPUI draws the press, the release, the empty page as the sheet closes, what core \
+         answers and Back's title",
+    )
+}
+
 /// The shortcut of *Go to Now Playing*, which opens the playing track's album at its row.
 pub fn go_to_now_playing_shortcut() -> WorkBudget {
     WorkBudget::discrete("go_to_now_playing_shortcut").allow_draws(

@@ -1,6 +1,9 @@
 //! The queue's table: the Mac's `QueueTableTests`.
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeTrackRating};
+use bae_gpui_bae_kit::{
+    BridgeError, BridgeErrorCategory, BridgePlaybackContext, BridgePlaybackSourceKind,
+    BridgeQueueStatus, BridgeRepeatMode, BridgeTrackRating,
+};
 use bae_gpui_fake_core::FakeUpcomingAnswer;
 use bae_gpui_work_budgets::{answered_input, WorkBudget};
 use gpui::{
@@ -8,6 +11,7 @@ use gpui::{
 };
 
 use super::queue_window::{answer, entries, entry, renders, QueueWindow};
+use crate::now_playing_window::queue_status_of;
 
 /// A queue row's height, with the gap under it.
 const PITCH: Pixels = px(53.);
@@ -765,5 +769,28 @@ async fn a_scrolled_queue_keeps_its_rows_as_playback_takes_the_first(_cx: &mut T
         |_, _| {},
     );
     assert_eq!(shown(&mut queue), before);
+    queue.finish();
+}
+
+/// Tracks that the person picked and played are what plays on after Up next.
+#[gpui::test]
+async fn picked_tracks_play_from_these_tracks(_cx: &mut TestAppContext) {
+    let mut queue = QueueWindow::unread(Some(entries(&["a", "b"])), |_| {}).await;
+    let context =
+        BridgePlaybackContext { kind: BridgePlaybackSourceKind::Tracks, source_title: None };
+    let status = BridgeQueueStatus {
+        context: Some(context),
+        is_empty: false,
+        ..queue_status_of(false, BridgeRepeatMode::Off)
+    };
+    let store = queue.store.clone();
+    queue.window.app.cx.update(|cx| {
+        store.update(cx, |store, cx| store.apply_queue_status(status, cx));
+    });
+    queue.settle();
+
+    let words = queue.words();
+    assert!(words.iter().any(|words| words == "These tracks"), "{words:?}");
+    assert_eq!(queue.titles(), ["Track a", "Track b"]);
     queue.finish();
 }

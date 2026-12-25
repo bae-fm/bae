@@ -1,5 +1,6 @@
 //! The main window's sizes and layout, and what a person does on the app's main window.
 
+mod album_page_release_tests;
 mod album_page_track_menu_tests;
 mod app_stage;
 mod document_focus_tests;
