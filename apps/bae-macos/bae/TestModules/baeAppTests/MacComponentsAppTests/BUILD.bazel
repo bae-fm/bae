@@ -10,6 +10,7 @@ bae_swift_test_library(
         "BoxedFieldOffTests.swift",
         "CommittedTextFieldOffTests.swift",
         "CommittedTextFieldOffTests+Undo.swift",
+        "FieldActionsTests.swift",
         "ImageTileLoadingTests.swift",
         "LayerFaultTests.swift",
         "MacLightboxKeyTests.swift",
