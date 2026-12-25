@@ -8,9 +8,16 @@ use bae_util::task_failure::{Bug, BugKind};
 use crate::HeardBugReports;
 
 /// The line of the `panic!` in [`panics`].
-pub const PANIC_LINE: u32 = line!() + 4;
+pub const PANIC_LINE: u32 = line!() + 11;
 
 /// Panics with `message`, on line [`PANIC_LINE`] of this file, at column 5.
+///
+/// `export_name` makes the function's symbol external, so a stack names it on
+/// Windows too. Development builds have no debug info, and Microsoft's linker
+/// then writes only external symbols to a program's PDB: a stack gives a
+/// function with an internal symbol the name of another function. rustc makes a
+/// symbol internal when only the function's own codegen unit uses it.
+#[export_name = "bae_diagnostics_test_panics"]
 pub fn panics(message: &str) -> ! {
     panic!("{message}")
 }
@@ -60,7 +67,7 @@ pub async fn assert_report(reports: &HeardBugReports, operation: &str, message: 
     }
     assert!(saw_frame, "expected numbered frames in the stack: {stack}");
     assert!(
-        stack.contains("::test_panic::panics"),
+        stack.contains("bae_diagnostics_test_panics"),
         "the stack includes the original panic frame: {stack}"
     );
 }
