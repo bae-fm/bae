@@ -605,8 +605,7 @@ async fn the_room_beside_the_search_field_drags_the_window_in_hebrew(_cx: &mut T
     let tabs = painted_as(&mut bar, Role::Tab);
     let field = painted_as(&mut bar, Role::Field);
     let position = point((field.right() + tabs.left()) / 2., field.center().y);
-    let budget = WorkBudget::discrete("Double-click the room beside the search field");
-    bar.layers.component.counted(budget, |window| {
+    bar.layers.component.input("Double-click the room beside the search field", |window| {
         window.visual.simulate_event(MouseDownEvent {
             button: MouseButton::Left,
             position,
