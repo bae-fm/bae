@@ -23,6 +23,13 @@ fn marked_replacement_preserves_the_accepted_selection_until_it_commits() {
 }
 
 #[test]
+fn a_composed_line_break_is_a_space() {
+    let mut buffer = TextBuffer::new(InputKind::Text, "Paper".into());
+    buffer.mark(None, "\nkites", None);
+    assert_eq!(buffer.visible().text, "Paper kites");
+}
+
+#[test]
 fn grouped_paste_keeps_the_caret_with_the_inserted_characters() {
     let mut buffer = TextBuffer::new(InputKind::GroupedCode, "ABCD 1234".into());
     assert!(buffer.replace(Some(2..5), " xyz\n"));

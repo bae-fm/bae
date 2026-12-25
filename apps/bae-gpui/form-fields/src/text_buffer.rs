@@ -6,7 +6,6 @@ use unicode_segmentation::UnicodeSegmentation;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum InputKind {
     Text,
-    Multiline,
     Secret,
     Digits(usize),
     GroupedCode,
@@ -169,9 +168,11 @@ impl TextBuffer {
         let range = self.replacement_range(range);
         let mut draft = self.visible().clone();
         let start = range.start;
-        draft.text.replace_range(range, text);
+        // A field is one paragraph, and an input method can compose a line break.
+        let (text, _) = one_line(text, 0);
+        draft.text.replace_range(range, &text);
         let end = start + text.len();
-        let selection = selection.map_or(text.len()..text.len(), |r| from_utf16(text, r));
+        let selection = selection.map_or(text.len()..text.len(), |r| from_utf16(&text, r));
         draft.selection =
             Selection { anchor: start + selection.start, head: start + selection.end };
         self.preedit = Some(Preedit { draft, marked: start..end });
@@ -237,14 +238,17 @@ impl TextBuffer {
                 digits += usize::from(kept);
                 kept.then_some(grapheme)
             }),
-            InputKind::Multiline => rewritten(text, cursor, |grapheme| {
-                Some(if grapheme == "\r\n" || grapheme == "\r" { "\n" } else { grapheme })
-            }),
-            InputKind::Text | InputKind::Secret => rewritten(text, cursor, |grapheme| {
-                Some(if matches!(grapheme, "\r" | "\n" | "\r\n") { " " } else { grapheme })
-            }),
+            InputKind::Text | InputKind::Secret => one_line(text, cursor),
         }
     }
+}
+
+/// `text` with a space in place of each line break, and where the byte offset `cursor` falls in
+/// it.
+fn one_line(text: &str, cursor: usize) -> (String, usize) {
+    rewritten(text, cursor, |grapheme| {
+        Some(if matches!(grapheme, "\r" | "\n" | "\r\n") { " " } else { grapheme })
+    })
 }
 
 /// `text` with what `keep` answers for each grapheme in its place, and where the byte offset

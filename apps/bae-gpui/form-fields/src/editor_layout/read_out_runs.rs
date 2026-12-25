@@ -90,19 +90,7 @@ impl EditorLayout {
         // Each run's first offset, and where each of its characters is in the editor's text.
         let mut offsets: Vec<(usize, Vec<usize>)> = Vec::new();
         for (index, row) in self.rows.iter().enumerate() {
-            let mut stretches = self.stretches(row, text, secret, &words);
-            if text.as_bytes().get(row.end) == Some(&b'\n') {
-                let at = row.x_for(row.end);
-                let last = stretches.last_mut().expect("a row has a stretch");
-                last.characters.push(Character {
-                    at: row.end,
-                    text: "\n",
-                    left: at,
-                    right: at,
-                    starts_word: false,
-                });
-            }
-            for stretch in stretches {
+            for stretch in self.stretches(row, text, secret, &words) {
                 let mut chunks = stretch.characters.chunks(RUN_CHARACTERS).collect::<Vec<_>>();
                 if chunks.is_empty() {
                     chunks.push(&[]);

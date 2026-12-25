@@ -34,7 +34,7 @@ impl BoxedField {
         cx.new(|cx| {
             let mut editor = TextEditor::new(options, value, theme, window, cx);
             let chrome = match input {
-                InputKind::Multiline | InputKind::GroupedCode => FieldChrome::Multiline,
+                InputKind::GroupedCode => FieldChrome::Multiline,
                 _ => FieldChrome::Boxed,
             };
             editor.set_chrome(chrome);

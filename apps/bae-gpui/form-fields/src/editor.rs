@@ -158,7 +158,7 @@ impl TextEditor {
 
     /// Has the field draw `values` as chips among its typed text, on lines that wrap.
     pub fn set_chips(&mut self, values: Vec<ChipValue>, cx: &mut Context<Self>) {
-        assert!(self.kind() == InputKind::Text, "a field with chips takes one paragraph");
+        assert!(self.kind() == InputKind::Text, "only a text field takes chips");
         self.chips = Some(values.into());
         cx.notify();
     }
@@ -467,8 +467,8 @@ impl TextEditor {
 
     fn text_height(&self) -> Pixels {
         let line = self.line_height();
-        if matches!(self.kind(), InputKind::Multiline | InputKind::GroupedCode) {
-            (line * self.display_text().split('\n').count()).max(px(60.))
+        if self.kind() == InputKind::GroupedCode {
+            line.max(px(60.))
         } else {
             line
         }
@@ -571,8 +571,7 @@ impl TextEditor {
     }
 
     fn move_vertical(&mut self, down: bool, extend: bool, window: &Window, cx: &mut Context<Self>) {
-        let wraps = matches!(self.kind(), InputKind::Multiline | InputKind::GroupedCode)
-            || self.chips.is_some();
+        let wraps = self.kind() == InputKind::GroupedCode || self.chips.is_some();
         if !wraps {
             cx.propagate();
             return;
@@ -593,13 +592,7 @@ impl TextEditor {
         if self.marked().is_some() {
             return;
         }
-        let head = self.selection().head;
-        let text = self.display_text();
-        let offset = if end {
-            text[head..].find('\n').map_or(text.len(), |offset| head + offset)
-        } else {
-            text[..head].rfind('\n').map_or(0, |offset| offset + 1)
-        };
+        let offset = if end { self.display_text().len() } else { 0 };
         self.select(Selection::caret(offset), window, cx);
     }
 
@@ -684,13 +677,11 @@ impl TextEditor {
         });
     }
 
-    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn submit(&mut self, cx: &mut Context<Self>) {
         if self.marked().is_some() {
             return;
         }
-        if self.kind() == InputKind::Multiline {
-            self.replace_text_in_range(None, "\n", window, cx);
-        } else if self.submit {
+        if self.submit {
             cx.emit(EditorEvent::Submitted);
         } else {
             cx.propagate();

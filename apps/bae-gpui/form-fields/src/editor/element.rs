@@ -32,7 +32,7 @@ impl Render for TextEditor {
         bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter::render(window, cx);
         let role = match self.kind() {
             InputKind::Secret => Role::PasswordInput,
-            InputKind::Multiline | InputKind::GroupedCode => Role::MultilineTextInput,
+            InputKind::GroupedCode => Role::MultilineTextInput,
             _ if self.search => Role::SearchInput,
             _ => Role::TextInput,
         };
@@ -196,9 +196,7 @@ impl Render for TextEditor {
                         .on_action(cx.listener(|editor, _: &Redo, window, cx| {
                             editor.history(true, window, cx)
                         }))
-                        .on_action(
-                            cx.listener(|editor, _: &Submit, window, cx| editor.submit(window, cx)),
-                        )
+                        .on_action(cx.listener(|editor, _: &Submit, _, cx| editor.submit(cx)))
                         .on_action(
                             cx.listener(|editor, _: &Escape, window, cx| editor.escape(window, cx)),
                         )

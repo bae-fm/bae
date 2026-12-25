@@ -105,16 +105,21 @@ async fn a_wrapped_value_reads_by_word_and_by_line(_cx: &mut TestAppContext) {
     let paragraph = format!(
         "Paper kites drift above the quiet harbour wall, {LONG_WORD} until the tide turns back"
     );
-    let text = format!("{paragraph}\nSecond shelf");
-    let mut field = Field::open(InputKind::Multiline, &text).await;
-    assert_eq!(field.read(), text);
-    assert_eq!(field.word_at(text.find("quiet").unwrap() + 2), "quiet ");
-    assert_eq!(field.word_at(text.find("wall").unwrap()), "wall");
-    assert_eq!(field.word_at(text.find(',').unwrap()), ", ");
+    let mut field = Field::open(InputKind::Text, &paragraph).await;
+    // With chips, as in a name pattern's field, typed text is on lines that wrap.
+    let editor = field.editor.clone();
+    field.base.input.visual.update(|_, cx| {
+        editor.update(cx, |editor, cx| editor.set_chips(Vec::new(), cx));
+    });
+    field.base.app.settle().unwrap();
+    assert_eq!(field.read(), paragraph);
+    assert_eq!(field.word_at(paragraph.find("quiet").unwrap() + 2), "quiet ");
+    assert_eq!(field.word_at(paragraph.find("wall").unwrap()), "wall");
+    assert_eq!(field.word_at(paragraph.find(',').unwrap()), ", ");
 
     let lines = field.lines();
     assert!(lines[0].len() < paragraph.len(), "the paragraph wraps: {lines:?}");
-    assert_eq!(lines.concat(), text);
+    assert_eq!(lines.concat(), paragraph);
 
     let tree = field.base.input.reader_tree();
     let notes = reader_field(&tree, "Notes");
@@ -130,16 +135,13 @@ async fn a_wrapped_value_reads_by_word_and_by_line(_cx: &mut TestAppContext) {
         words,
         [
             "Paper ", "kites ", "drift ", "above ", "the ", "quiet ", "harbour ", "wall", ", ",
-            &long_word, "until ", "the ", "tide ", "turns ", "back\n", "Second ", "shelf",
+            &long_word, "until ", "the ", "tide ", "turns ", "back",
         ]
     );
 
     // The caret at the start of the second line reads there, not at the end of the first. Home
-    // goes to the start of the last paragraph, and each Up keeps the caret at its row's start.
-    field.keys("home");
-    for _ in 2..lines.len() {
-        field.keys("up");
-    }
+    // goes to the start of the text, and Down keeps the caret at its row's start.
+    field.keys("home down");
     assert_eq!(field.selection().1, lines[0].chars().count());
     let tree = field.base.input.reader_tree();
     let notes = reader_field(&tree, "Notes");
@@ -203,15 +205,9 @@ async fn a_text_longer_than_one_run_reads_whole(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn an_empty_field_has_a_caret_to_read(_cx: &mut TestAppContext) {
-    let mut field = Field::open(InputKind::Multiline, "").await;
+    let mut field = Field::open(InputKind::Text, "").await;
     assert_eq!(field.read(), "");
     assert_eq!(field.selection(), (0, 0));
-
-    // The line after a last line break is empty too.
-    field.base.input.type_text("Kites");
-    field.keys("enter");
-    assert_eq!(field.lines(), ["Kites\n", ""]);
-    assert_eq!(field.selection(), (6, 6));
 }
 
 #[gpui::test]

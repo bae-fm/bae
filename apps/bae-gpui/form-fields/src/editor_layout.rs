@@ -139,92 +139,84 @@ fn chip_rows(
 /// The rows of a field's text, or of its hint while it has none, in `width`.
 fn text_rows(editor: &TextEditor, width: Pixels, window: &mut Window, cx: &App) -> Vec<Row> {
     let theme = editor.theme(cx);
-    let source = editor.display_text();
-    let placeholder = source.is_empty();
+    let text = editor.display_text();
+    let placeholder = text.is_empty();
     let text_system = window.text_system();
     let color =
         if placeholder { theme.color(GpuiThemeColor::TEXT_TERTIARY) } else { editor.ink(theme) };
-    let multiline = matches!(editor.kind(), InputKind::Multiline | InputKind::GroupedCode);
-    let mut start = 0;
-    let mut rows = Vec::new();
-    for text in source.split('\n') {
-        let end = start + text.len();
-        let mut secret_offsets = Vec::new();
-        let display = if placeholder {
-            editor.placeholder(window).to_owned()
-        } else if editor.kind() == InputKind::Secret {
-            secret_offsets.extend(text.grapheme_indices(true).map(|(offset, _)| offset));
-            secret_offsets.push(text.len());
-            String::new()
-        } else {
-            text.to_owned()
-        };
-        let runs = [TextRun {
-            len: display.len(),
-            font: editor.font(),
-            color: color.into(),
-            ..TextRun::default()
-        }];
-        let mut line =
-            text_system.shape_line(display.clone().into(), editor.style.size, &runs, None);
-        let room = editor.words_room(width, window);
-        // Layout sizes a box in whole device pixels, so a value that gave the box its width
-        // fits it at any scale.
-        let scale = window.scale_factor();
-        let overflows = line.width().as_f32() * scale > (room.as_f32() * scale).round();
-        if editor.cuts_long_value(window) && overflows {
-            let (cut, cut_runs) = window
-                .text_system()
-                .line_wrapper(editor.font(), editor.style.size)
-                .truncate_shaped_lines(
-                    window.text_system(),
-                    display.into(),
-                    room,
-                    None,
-                    "\u{2026}",
-                    &runs,
-                );
-            line = window.text_system().shape_line(cut, editor.style.size, &cut_runs, None);
-        }
-        if multiline && !placeholder && line.width() > width {
-            let wrapped = text_system
-                .shape_text(line.text.clone(), editor.style.size, &runs, Some(width), None)
-                .expect("the field shaped the same text as a single line");
-            let wrapped = &wrapped[0];
-            let mut cursor = line.cursor();
-            let mut row_start = start;
-            let mut edges = wrapped
-                .wrap_boundaries
-                .iter()
-                .map(|boundary| {
-                    wrapped.unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
-                })
-                .collect::<Vec<_>>();
-            edges.sort_unstable();
-            edges.dedup();
-            for edge in edges
-                .into_iter()
-                .filter(|edge| *edge > 0 && *edge < text.len())
-                .chain(std::iter::once(text.len()))
-            {
-                let row_end = start + edge;
-                let content = RowContent::Line(cursor.take_until(edge));
-                rows.push(Row { start: row_start, end: row_end, content });
-                row_start = row_end;
-            }
-        } else {
-            let content = if placeholder {
-                RowContent::Placeholder(line)
-            } else if editor.kind() == InputKind::Secret {
-                RowContent::Secret(secret_offsets)
-            } else {
-                RowContent::Line(line)
-            };
-            rows.push(Row { start, end, content });
-        }
-        start = end + 1;
+    let mut secret_offsets = Vec::new();
+    let display = if placeholder {
+        editor.placeholder(window).to_owned()
+    } else if editor.kind() == InputKind::Secret {
+        secret_offsets.extend(text.grapheme_indices(true).map(|(offset, _)| offset));
+        secret_offsets.push(text.len());
+        String::new()
+    } else {
+        text.to_owned()
+    };
+    let runs = [TextRun {
+        len: display.len(),
+        font: editor.font(),
+        color: color.into(),
+        ..TextRun::default()
+    }];
+    let mut line = text_system.shape_line(display.clone().into(), editor.style.size, &runs, None);
+    let room = editor.words_room(width, window);
+    // Layout sizes a box in whole device pixels, so a value that gave the box its width
+    // fits it at any scale.
+    let scale = window.scale_factor();
+    let overflows = line.width().as_f32() * scale > (room.as_f32() * scale).round();
+    if editor.cuts_long_value(window) && overflows {
+        let (cut, cut_runs) = window
+            .text_system()
+            .line_wrapper(editor.font(), editor.style.size)
+            .truncate_shaped_lines(
+                window.text_system(),
+                display.into(),
+                room,
+                None,
+                "\u{2026}",
+                &runs,
+            );
+        line = window.text_system().shape_line(cut, editor.style.size, &cut_runs, None);
     }
-    rows
+    if editor.kind() == InputKind::GroupedCode && !placeholder && line.width() > width {
+        let wrapped = text_system
+            .shape_text(line.text.clone(), editor.style.size, &runs, Some(width), None)
+            .expect("the field shaped the same text as a single line");
+        let wrapped = &wrapped[0];
+        let mut cursor = line.cursor();
+        let mut start = 0;
+        let mut edges = wrapped
+            .wrap_boundaries
+            .iter()
+            .map(|boundary| {
+                wrapped.unwrapped_layout.runs[boundary.run_ix].glyphs[boundary.glyph_ix].index
+            })
+            .collect::<Vec<_>>();
+        edges.sort_unstable();
+        edges.dedup();
+        edges
+            .into_iter()
+            .filter(|edge| *edge > 0 && *edge < text.len())
+            .chain(std::iter::once(text.len()))
+            .map(|end| {
+                let content = RowContent::Line(cursor.take_until(end));
+                let row = Row { start, end, content };
+                start = end;
+                row
+            })
+            .collect()
+    } else {
+        let content = if placeholder {
+            RowContent::Placeholder(line)
+        } else if editor.kind() == InputKind::Secret {
+            RowContent::Secret(secret_offsets)
+        } else {
+            RowContent::Line(line)
+        };
+        vec![Row { start: 0, end: text.len(), content }]
+    }
 }
 
 impl EditorLayout {
