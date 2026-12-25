@@ -115,38 +115,27 @@ struct ImportListSplitResizeTests {
             size: size
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
-            let grip = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? ImportSplitGrip }.first
-            )
             #expect(asked.listWidth == ImportSplitNSView.idealWidth)
             let (list, pane) = (asked.list, asked.pane)
-            func event(_ type: NSEvent.EventType, x: CGFloat) throws -> NSEvent
-            {
-                try #require(
-                    NSEvent.mouseEvent(
-                        with: type,
-                        location: NSPoint(x: x, y: 100),
-                        modifierFlags: [],
-                        timestamp: 0,
-                        windowNumber: window.windowNumber,
-                        context: nil,
-                        eventNumber: 0,
-                        clickCount: 1,
-                        pressure: 1
-                    )
+            @MainActor
+            func send(_ type: NSEvent.EventType, x: CGFloat) throws {
+                try HostedInput.sendPointer(
+                    type,
+                    at: NSPoint(x: x, y: 100),
+                    in: window
                 )
             }
-            grip.mouseDown(with: try event(.leftMouseDown, x: 420))
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 435))
+            try send(.leftMouseDown, x: 420)
+            try send(.leftMouseDragged, x: 435)
             try await SnapshotTestSupport.settle(host)
             #expect(asked.listWidth == ImportSplitNSView.idealWidth + 15)
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 900))
+            try send(.leftMouseDragged, x: 900)
             try await SnapshotTestSupport.settle(host)
             #expect(asked.listWidth == ImportSplitNSView.ceilingWidth)
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 0))
+            try send(.leftMouseDragged, x: 0)
             try await SnapshotTestSupport.settle(host)
             #expect(asked.listWidth == ImportSplitNSView.floorWidth)
+            try send(.leftMouseUp, x: 0)
             #expect(
                 asked.list == list,
                 "the list's content was asked for again"

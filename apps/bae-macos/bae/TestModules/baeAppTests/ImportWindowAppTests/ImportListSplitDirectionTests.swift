@@ -61,12 +61,10 @@ struct ImportListSplitDirectionTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             let split = try #require(
-                SnapshotTestSupport.descendants(of: host)
-                    .compactMap { $0 as? ImportSplitNSView }.first
+                host.firstDescendant(ofType: ImportSplitNSView.self)
             )
             let grip = try #require(
-                SnapshotTestSupport.descendants(of: split)
-                    .compactMap { $0 as? ImportSplitGrip }.first
+                split.firstDescendant(ofType: ImportSplitGrip.self)
             )
             try await body(window, host, read, split, grip)
         }
@@ -97,33 +95,26 @@ struct ImportListSplitDirectionTests {
 
     @Test("Dragging the divider left widens the list")
     func draggingTheDividerLeftWidensTheList() async throws {
-        try await Self.open { window, host, read, _, grip in
-            func event(_ type: NSEvent.EventType, x: CGFloat) throws -> NSEvent
-            {
-                try #require(
-                    NSEvent.mouseEvent(
-                        with: type,
-                        location: NSPoint(x: x, y: 100),
-                        modifierFlags: [],
-                        timestamp: 0,
-                        windowNumber: window.windowNumber,
-                        context: nil,
-                        eventNumber: 0,
-                        clickCount: 1,
-                        pressure: 1
-                    )
+        try await Self.open { window, host, read, _, _ in
+            @MainActor
+            func send(_ type: NSEvent.EventType, x: CGFloat) throws {
+                try HostedInput.sendPointer(
+                    type,
+                    at: NSPoint(x: x, y: 100),
+                    in: window
                 )
             }
-            grip.mouseDown(with: try event(.leftMouseDown, x: 780))
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 765))
+            try send(.leftMouseDown, x: 780)
+            try send(.leftMouseDragged, x: 765)
             try await SnapshotTestSupport.settle(host)
             #expect(read.listWidth == ImportSplitNSView.idealWidth + 15)
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 0))
+            try send(.leftMouseDragged, x: 0)
             try await SnapshotTestSupport.settle(host)
             #expect(read.listWidth == ImportSplitNSView.ceilingWidth)
-            grip.mouseDragged(with: try event(.leftMouseDragged, x: 1_200))
+            try send(.leftMouseDragged, x: 1_200)
             try await SnapshotTestSupport.settle(host)
             #expect(read.listWidth == ImportSplitNSView.floorWidth)
+            try send(.leftMouseUp, x: 1_200)
         }
     }
 }

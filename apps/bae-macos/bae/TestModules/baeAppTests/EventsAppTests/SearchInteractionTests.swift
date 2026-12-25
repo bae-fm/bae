@@ -552,14 +552,19 @@ extension SearchInteractionTests {
                 // The card's monitor of clicks outside it sees the press,
                 // and the app answers the press before the release, as it
                 // does while the person holds the button.
-                try run.take(.leftMouseDown, at: result)
-                try await run.settled("the app to answer the press")
-                try run.take(.leftMouseUp, at: result)
-                try await run.settled("the picked album to open") {
-                    try run.gridShows("\(title) Track 1")
+                let over = try await run.overBudget(
+                    .openSearchAlbum,
+                    settling: "the picked album to open",
+                    until: { try run.gridShows("\(title) Track 1") }
+                ) {
+                    try run.take(.leftMouseDown, at: result)
+                    try await run.settled("the app to answer the press")
+                    try run.take(.leftMouseUp, at: result)
                 }
+
                 expectSelectedAlbum(title, line: line)
                 expectDismissedSearch(title, in: run, line: line)
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
