@@ -340,13 +340,13 @@ public final class ImportSelection {
         return key
     }
 
-    /// Read the one release of `chosen` as the releases it is made of, and
-    /// select them. `chosen` is what was selected when the person asked.
+    /// Read the release at `key` as the releases it is made of, and select
+    /// them.
     @discardableResult
-    public func separate(_ chosen: Set<Data>) async throws -> [Data] {
+    public func separate(_ key: Data) async throws -> [Data] {
         let separated = try await operations.separate(
             try shownRequest(),
-            chosen.inByteOrder
+            [key]
         )
         select(Set(separated))
         return separated

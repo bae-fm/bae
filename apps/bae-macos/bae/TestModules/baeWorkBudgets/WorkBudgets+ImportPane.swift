@@ -145,6 +145,9 @@ enum ImportPaneInteraction: Hashable {
     /// *Keep as separate releases*, from core's answer to a write it waited
     /// for until core is asked to separate.
     case separateAfterPendingUnlink
+    /// *Keep as separate releases*, pressed once its folder has left the
+    /// selection and before core answers what the selection is now.
+    case separateAfterFolderLeft
     /// Core's answer to *Skip* on another folder's row, while core holds a
     /// write of this one.
     case skipOverOtherFoldersWrite

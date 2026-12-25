@@ -282,7 +282,7 @@ struct ImportSelectionReplacementTests {
             operations: .stub(separate: { _, _ in Self.parts })
         )
         selection.select([Self.combined])
-        try await selection.separate([Self.combined])
+        try await selection.separate(Self.combined)
         #expect(selection.keys == Set(Self.parts))
     }
 }

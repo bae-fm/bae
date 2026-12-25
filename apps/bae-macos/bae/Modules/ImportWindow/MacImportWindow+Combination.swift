@@ -2,6 +2,9 @@ import BaeKit
 import BaeKitStore
 import MacComponents
 import SwiftUI
+import os.log
+
+private let importCombinationLogger = Logger.bae("ImportCombination")
 
 extension MacImportWindow {
     func revealCandidateSources(_ key: Data) {
@@ -42,22 +45,29 @@ extension MacImportWindow {
         }
     }
 
-    /// Read the selected release as the folders it is made of: the pane's
-    /// "Keep as separate releases". ImportSelection selects the releases it
-    /// returns.
-    func separateSelectedCandidate() {
-        let selected = importSelection.keys
+    /// Read the release at `key`, which the pane shows, as the folders it is
+    /// made of: the pane's "Keep as separate releases". ImportSelection
+    /// selects the releases it returns. The pane shows a release until core
+    /// answers a new selection, so this does nothing once `key` has left the
+    /// selection.
+    func separateShownCandidate(_ key: Data) {
+        guard importSelection.keys.contains(key) else {
+            importCombinationLogger.debug(
+                "not separating \(bridgeCandidateKeyText(candidateKey: key)), which left the selection"
+            )
+            return
+        }
         let taskKey = ImportTaskKey.separateSelection
         candidateMutationTasks[taskKey]?.cancel()
         candidateMutationTasks[taskKey] = UnansweredCommand.task(
             counting: importer.unanswered
         ) {
             defer { candidateMutationTasks[taskKey] = nil }
-            guard await commitAndEndEditing(over: selected) == .stored else {
+            guard await commitAndEndEditing(over: [key]) == .stored else {
                 return
             }
             do {
-                try await importSelection.separate(selected)
+                try await importSelection.separate(key)
             }
             catch is CancellationError {}
             catch {

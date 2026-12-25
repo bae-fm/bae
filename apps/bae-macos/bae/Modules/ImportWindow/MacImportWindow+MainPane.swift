@@ -49,7 +49,7 @@ extension MacImportWindow {
                     parts: parts,
                     canSeparate: candidate.live?.offers
                         .contains { $0.action == .separate } == true,
-                    onSeparate: { separateSelectedCandidate() }
+                    onSeparate: { separateShownCandidate(candidate.key) }
                 )
             }
             mappingPane(for: candidate)

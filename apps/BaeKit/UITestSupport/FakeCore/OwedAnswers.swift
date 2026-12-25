@@ -201,7 +201,7 @@
             }
         }
 
-        /// How many answers wait in the line, held calls apart.
+        /// How many answers wait in the line, held calls and reads apart.
         public var owed: Int { counts.value.owed }
 
         /// How many reads have an answer owed that their reader has yet to
@@ -236,7 +236,7 @@
         @discardableResult
         public func handOnNext() -> Bool {
             let handed: (() -> Void)? = locking {
-                if let resume = takeOwedRead(where: { _ in true }) {
+                if let resume = takeOwedRead(where: { !held.contains($0) }) {
                     return resume
                 }
                 let waiting = parked.enumerated()
@@ -649,13 +649,14 @@
         /// Counts again what the line owes. Call under the lock after a change
         /// of what waits.
         func recount() {
-            let readsOwed = reads.filter { $0.isOwed }.count
+            let unheld = reads.filter { !held.contains($0.name) }
+            let readsOwed = unheld.filter { $0.isOwed }.count
             let callsOwed = parked.filter { isOwed($0) }
             owedNow = readsOwed + callsOwed.count
             imagesOwedNow = callsOwed.count {
                 ImageFetch(rawValue: $0.name) != nil
             }
-            owedBeforePullNow = reads.filter { $0.owesBeforePull }.count
+            owedBeforePullNow = unheld.filter { $0.owesBeforePull }.count
             waitingNow = reads.filter { $0.isWaiting }.count
             firstAnswersAwaitedNow =
                 reads.filter { $0.waitsForFirstAnswer }
@@ -701,6 +702,13 @@
     }
 
     extension OwedAnswers {
+        /// Holds the answers of reads named `name`: the line owes none of them
+        /// and `handOnNext` passes over them, until `handOn(read:)` hands one
+        /// on. A test that acts before a read answers holds that read.
+        public func hold(read name: String) {
+            hold(call: name)
+        }
+
         /// Hands on the owed answer of the first read named `name`, ahead of
         /// the answers that come before it, and returns whether there was
         /// one.

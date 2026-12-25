@@ -269,19 +269,8 @@ extension ImportPaneLookupTests {
     func separateTakesTheReleaseSelectedAtThePress() async throws {
         let unlink = PendingWrite.unlink.call
         let separate = "importList.separateSelection"
-        var candidate = Self.candidateWithAnUnboundSheet
-        candidate.head.partCount = 2
-        candidate.head.candidate.parts = ["Disc 1", "Disc 2"]
-            .map {
-                BridgeReleasePart(
-                    folderPath: ImportListFixture.key(for: $0),
-                    name: $0
-                )
-            }
-        candidate.head.live.offers = [
-            .fixture(.separate, count: 1, enabled: true)
-        ]
-        try await Self.openInMainWindow(candidate: candidate) { fake in
+        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+            fake in
             Self.answerPendingWrites(on: fake, refusing: false)
             Self.addSecondFolder(to: fake)
             fake.list.separation.change {
@@ -321,6 +310,45 @@ extension ImportPaneLookupTests {
                     "\(run.calls(separate))"
                 )
                 #expect(table.selectedRowIndexes == [0])
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            }
+        }
+    }
+
+    @Test(
+        "Keep as separate releases does nothing once another folder is picked"
+    )
+    func separateDoesNothingOnceAnotherFolderIsPicked() async throws {
+        let separate = "importList.separateSelection"
+        let summary = "ImportSelectionSubscription"
+        try await Self.openInMainWindow(candidate: Self.combinedCandidate) {
+            fake in
+            Self.addSecondFolder(to: fake)
+            fake.list.separation.change {
+                $0 = { _ in [ImportPaneFixture.key] }
+            }
+        } _: { run in
+            try await run.withKeyFocus {
+                let table = try ImportListFixture.table(in: run)
+                let button = try run.control(
+                    BridgeCandidateAction.separate.rowLabel
+                )
+                run.app.line.hold(read: summary)
+                try HostedInput.click(row: 1, in: table)
+                let over = try await run.overBudget(
+                    .importPane(.separateAfterFolderLeft)
+                ) {
+                    try HostedInput.press(button, in: run.window)
+                }
+                #expect(run.calls(separate).isEmpty, "\(run.calls(separate))")
+                #expect(table.selectedRowIndexes == [1])
+                #expect(run.app.line.handOn(read: summary))
+                try await run.settled()
+                #expect(
+                    (try? run.control(
+                        BridgeCandidateAction.separate.rowLabel
+                    )) == nil
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -414,6 +442,24 @@ extension ImportPaneLookupTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
+    }
+
+    /// A release combined from two folders, which offers *Keep as separate
+    /// releases*.
+    private static var combinedCandidate: FakeImportCandidates.Candidate {
+        var candidate = candidateWithAnUnboundSheet
+        candidate.head.partCount = 2
+        candidate.head.candidate.parts = ["Disc 1", "Disc 2"]
+            .map {
+                BridgeReleasePart(
+                    folderPath: ImportListFixture.key(for: $0),
+                    name: $0
+                )
+            }
+        candidate.head.live.offers = [
+            .fixture(.separate, count: 1, enabled: true)
+        ]
+        return candidate
     }
 
     /// Selects both rows of the list with Select All, and returns its table.
