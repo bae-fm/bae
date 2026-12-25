@@ -36,6 +36,8 @@ use super::{
 };
 use crate::{diagnostics, instance::Edition, tests::install_test_appearance};
 
+mod attempts;
+
 const TAG: &str = "linux-v0.10";
 const PACKAGE: &str = "bae-0.10.0-linux-x64-full.nupkg";
 const INSTALLED: &str = "0.9.0";
@@ -55,11 +57,11 @@ fn signed(bytes: &[u8], channel: &str, tag: &str) -> Vec<u8> {
     test_key().sign(&message).to_bytes().to_vec()
 }
 
-fn feed(edition: Edition, package_name: &str, package: &[u8]) -> Vec<u8> {
+fn feed(edition: Edition, version: &str, package_name: &str, package: &[u8]) -> Vec<u8> {
     serde_json::to_vec(&serde_json::json!({
         "Assets": [{
             "PackageId": edition.name(),
-            "Version": "0.10.0",
+            "Version": version,
             "Type": "Full",
             "FileName": package_name,
             "Size": package.len(),
@@ -92,7 +94,7 @@ fn updates_require_a_matching_signed_release() {
     )
     .unwrap();
     assert_eq!(newest.tag_name, TAG);
-    let bytes = feed(Edition::Bae, PACKAGE, b"fixture");
+    let bytes = feed(Edition::Bae, UPDATE, PACKAGE, b"fixture");
     let signature = signed(&bytes, "linux-x64", TAG);
     let key = test_key().verifying_key();
     let version = Version::new(0, 9, 0);
@@ -163,6 +165,8 @@ fn development_launch_skips_updates_even_with_release_stamps() {
 
 struct FixtureSource {
     distribution: Distribution,
+    /// The minor version of the newest release.
+    newest: u64,
     package_name: String,
     feed: Vec<u8>,
     signature: Vec<u8>,
@@ -197,7 +201,7 @@ impl ReleaseSource for FixtureSource {
             return Err(UpdateError::NetworkBody(io::Error::other("connection reset")));
         }
         let prefix = self.distribution.tag_prefix();
-        Ok(vec![release(&format!("{prefix}2")), release(&format!("{prefix}10"))])
+        Ok(vec![release(&format!("{prefix}2")), release(&format!("{prefix}{}", self.newest))])
     }
 
     fn assets(&self, _: &Release, _: &AtomicBool) -> Result<Vec<GithubAsset>, UpdateError> {
@@ -243,17 +247,28 @@ fn manifest(distribution: Distribution, version: &str) -> String {
 }
 
 fn package_source(distribution: Distribution, package_manifest: &str) -> FixtureSource {
+    package_source_of(distribution, 10, package_manifest)
+}
+
+/// A source whose newest release is version 0.`newest`.
+fn package_source_of(
+    distribution: Distribution,
+    newest: u64,
+    package_manifest: &str,
+) -> FixtureSource {
     let id = distribution.edition.name();
     let channel = distribution.channel();
     let mut zip = zip::ZipWriter::new(Cursor::new(Vec::new()));
     zip.start_file(format!("{id}.nuspec"), zip::write::SimpleFileOptions::default()).unwrap();
     zip.write_all(package_manifest.as_bytes()).unwrap();
     let package = zip.finish().unwrap().into_inner();
-    let package_name = format!("{id}-{UPDATE}-{channel}-full.nupkg");
-    let feed = feed(distribution.edition, &package_name, &package);
-    let tag = format!("{}10", distribution.tag_prefix());
+    let version = format!("0.{newest}.0");
+    let package_name = format!("{id}-{version}-{channel}-full.nupkg");
+    let feed = feed(distribution.edition, &version, &package_name, &package);
+    let tag = format!("{}{newest}", distribution.tag_prefix());
     FixtureSource {
         distribution,
+        newest,
         package_name,
         signature: signed(&feed, channel, &tag),
         feed,
@@ -452,55 +467,6 @@ fn appimage_location_requires_the_image_and_packaged_layout() {
 
 #[test]
 #[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
-fn update_helper_starts_after_successful_close() {
-    let (_root, mut installation, source) = fixture();
-    let cancelled = AtomicBool::new(false);
-    let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &cancelled, |_| {}).unwrap()
-    else {
-        panic!("expected a staged package");
-    };
-    let service = update_service(installation.clone(), Some(update));
-    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
-    let refuse_spawn = |_, _: &Installation, _| panic!("quit has not completed");
-    service.begin_quit();
-    service.apply_pending(refuse_spawn).unwrap();
-    service.cancel_quit();
-    service.apply_pending(refuse_spawn).unwrap();
-    assert_eq!(service.staged_version(), Some(Version::parse(UPDATE).unwrap()));
-    service.begin_quit();
-    service.finish_quit();
-    let mut spawns = 0;
-    service
-        .apply_pending(|update, installation, restart| {
-            assert!(!restart, "a plain quit installs with no restart");
-            update.apply_with(installation, |asset| {
-                spawns += 1;
-                assert_eq!(asset.FileName, PACKAGE);
-                let failure = stage::previous_attempt(installation).unwrap().unwrap();
-                assert_eq!(failure.version(), &Version::new(0, 10, 0));
-                Ok(())
-            })
-        })
-        .unwrap();
-    service.apply_pending(refuse_spawn).unwrap();
-    assert_eq!(spawns, 1);
-    let mut failure = stage::previous_attempt(&installation).unwrap().unwrap();
-    assert!(failure.visible());
-    failure.dismiss().unwrap();
-    assert!(!stage::previous_attempt(&installation).unwrap().unwrap().visible());
-    assert!(matches!(
-        stage::stage(&installation, &source, Some(failure.version()), &cancelled, |_| {}).unwrap(),
-        Check::Suppressed(_)
-    ));
-    installation.version = Version::new(0, 10, 0);
-    assert!(stage::previous_attempt(&installation).unwrap().is_none());
-    stage::clean_obsolete(&installation).unwrap();
-    assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
-}
-
-#[test]
-#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
 fn stage_rejects_tampered_or_truncated_packages_without_retaining_files() {
     let (_root, installation, mut source) = fixture();
     source.package[0] ^= 1;
@@ -605,25 +571,6 @@ fn stage_ignores_a_package_left_by_an_earlier_attempt() {
     };
     update.apply_with(&installation, |_| Ok(())).unwrap();
     assert_eq!(fs::read(stale.join(PACKAGE)).unwrap(), b"stale");
-}
-
-#[test]
-fn update_spawn_failure_is_available_at_the_next_launch() {
-    let (_root, installation, source) = fixture();
-    let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
-    else {
-        panic!("expected a staged package");
-    };
-    let error = update
-        .apply_with(&installation, |_| Err(std::io::Error::other("fixture spawn failed").into()))
-        .unwrap_err();
-    assert!(
-        matches!(error, UpdateError::Files(ref error) if error.to_string() == "fixture spawn failed")
-    );
-    let failure = stage::previous_attempt(&installation).unwrap().unwrap();
-    assert!(failure.visible());
-    assert_eq!(failure.version(), &Version::new(0, 10, 0));
 }
 
 struct Blank;
@@ -766,25 +713,6 @@ fn update_commands_share_one_check(cx: &mut TestAppContext) {
     app.request(cx);
     cx.run_until_parked();
     assert_eq!(checks.load(Ordering::SeqCst), 1);
-    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
-}
-
-#[gpui::test]
-fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext) {
-    let (_root, installation, source) = fixture();
-    let Check::Ready(update) =
-        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
-    else {
-        panic!("expected a staged package");
-    };
-    update.apply_with(&installation, |_| Ok(())).unwrap();
-    source.checks.store(0, Ordering::SeqCst);
-    let (service, checks) = installed(installation, source);
-    let app = asking(installed_copy(service.clone()), cx);
-    app.updates.update(cx, AppUpdates::check_at_launch);
-    app.request(cx);
-    cx.run_until_parked();
-    assert_eq!(checks.load(Ordering::SeqCst), 2);
     assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
 }
 

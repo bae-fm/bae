@@ -21,7 +21,7 @@ use semver::Version;
 use super::{
     notice::{self, NoticeLook, UpdateNotice},
     release::{LINUX_TAGS, WINDOWS_TAGS},
-    stage::{self, Check},
+    stage::{self, Check, PreviousAttempt},
     ReleaseCopy, UpdateError, UpdateService,
 };
 use crate::{diagnostics, instance::Edition, launch_notice, QuitChange};
@@ -357,7 +357,7 @@ impl AppUpdates {
 }
 
 /// Stage the newest release. The launch's check reads how the last install ended first, and
-/// skips the version whose install failed unless a request joined it.
+/// skips a version whose install failed twice unless a request joined it.
 async fn stage_newest(
     service: &UpdateService,
     reporter: &diagnostics::Reporter,
@@ -370,7 +370,7 @@ async fn stage_newest(
     let mut blocked = None;
     if launch {
         let installed = installation.clone();
-        let failure = cx
+        let previous = cx
             .background_spawn(async move {
                 stage::clean_obsolete(&installed)?;
                 stage::previous_attempt(&installed)
@@ -379,19 +379,28 @@ async fn stage_newest(
         if token.load(Ordering::Relaxed) {
             return Err(UpdateError::Cancelled);
         }
-        blocked = failure.as_ref().map(|failure| failure.version().clone());
-        let visible = failure
-            .as_ref()
-            .filter(|failure| failure.visible())
-            .map(|failure| failure.version().to_string());
-        service.keep_failed_attempt(failure);
-        if let Some(version) = visible {
-            let (service, edition) = (service.clone(), installation.distribution.edition);
-            cx.update(|cx| {
-                launch_notice::show_update_failure(cx, edition, reporter, version, move || {
-                    service.dismiss_failure()
-                })
-            });
+        match previous {
+            Some(PreviousAttempt::Retry(version)) => {
+                tracing::warn!(%version, "An update did not install, so bae tries it again");
+            }
+            Some(PreviousAttempt::Failed(failure)) => {
+                blocked = Some(failure.version().clone());
+                let visible = failure.visible().then(|| failure.version().to_string());
+                service.keep_failed_attempt(failure);
+                if let Some(version) = visible {
+                    let (service, edition) = (service.clone(), installation.distribution.edition);
+                    cx.update(|cx| {
+                        launch_notice::show_update_failure(
+                            cx,
+                            edition,
+                            reporter,
+                            version,
+                            move || service.dismiss_failure(),
+                        )
+                    });
+                }
+            }
+            None => {}
         }
     }
     loop {

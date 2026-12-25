@@ -1,0 +1,178 @@
+//! What the next launch and quit do about an install that bae started.
+
+use std::{
+    fs,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+use gpui::TestAppContext;
+use semver::Version;
+
+use super::{
+    asking, distribution, fixture, heard, installed, installed_copy, manifest, package_source,
+    package_source_of, update_service, FixtureSource, PACKAGE, UPDATE,
+};
+use crate::updates::{
+    app_updates::{AppUpdates, UpdateStatus},
+    installation::Installation,
+    stage::{self, Check, PreviousAttempt},
+    UpdateError,
+};
+
+#[test]
+#[expect(clippy::disallowed_methods, reason = "the fixtures contain no music library files")]
+fn update_helper_starts_after_successful_close() {
+    let (_root, mut installation, source) = fixture();
+    let cancelled = AtomicBool::new(false);
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &cancelled, |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    let service = update_service(installation.clone(), Some(update));
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+    let refuse_spawn = |_, _: &Installation, _| panic!("quit has not completed");
+    service.begin_quit();
+    service.apply_pending(refuse_spawn).unwrap();
+    service.cancel_quit();
+    service.apply_pending(refuse_spawn).unwrap();
+    assert_eq!(service.staged_version(), Some(Version::parse(UPDATE).unwrap()));
+    service.begin_quit();
+    service.finish_quit();
+    let mut spawns = 0;
+    service
+        .apply_pending(|update, installation, restart| {
+            assert!(!restart, "a plain quit installs with no restart");
+            update.apply_with(installation, |asset| {
+                spawns += 1;
+                assert_eq!(asset.FileName, PACKAGE);
+                assert_eq!(retried(installation), Version::new(0, 10, 0));
+                Ok(())
+            })
+        })
+        .unwrap();
+    service.apply_pending(refuse_spawn).unwrap();
+    assert_eq!(spawns, 1);
+    blocked_install(&installation, &source);
+    let mut failure = failed(&installation);
+    assert!(failure.visible());
+    failure.dismiss().unwrap();
+    assert!(!failed(&installation).visible());
+    assert!(matches!(
+        stage::stage(&installation, &source, Some(failure.version()), &cancelled, |_| {}).unwrap(),
+        Check::Suppressed(_)
+    ));
+    installation.version = Version::new(0, 10, 0);
+    assert!(stage::previous_attempt(&installation).unwrap().is_none());
+    stage::clean_obsolete(&installation).unwrap();
+    assert_eq!(fs::read_dir(&installation.storage).unwrap().count(), 0);
+}
+
+#[test]
+fn update_spawn_failure_is_available_at_the_next_launch() {
+    let (_root, installation, source) = fixture();
+    let Check::Ready(update) =
+        stage::stage(&installation, &source, None, &AtomicBool::new(false), |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    let error = update
+        .apply_with(&installation, |_| Err(std::io::Error::other("fixture spawn failed").into()))
+        .unwrap_err();
+    assert!(
+        matches!(error, UpdateError::Files(ref error) if error.to_string() == "fixture spawn failed")
+    );
+    assert_eq!(retried(&installation), Version::new(0, 10, 0));
+}
+
+/// The version that the launch finds it is to try again.
+fn retried(installation: &Installation) -> Version {
+    match stage::previous_attempt(installation).unwrap() {
+        Some(PreviousAttempt::Retry(version)) => version,
+        _ => panic!("expected an install to try again"),
+    }
+}
+
+/// The install that the launch finds it is to tell the person of.
+fn failed(installation: &Installation) -> stage::FailedAttempt {
+    match stage::previous_attempt(installation).unwrap() {
+        Some(PreviousAttempt::Failed(failure)) => failure,
+        _ => panic!("expected a failed install"),
+    }
+}
+
+/// Stage the update of `source` and start its install, which installs nothing.
+fn blocked_install(installation: &Installation, source: &FixtureSource) {
+    let Check::Ready(update) =
+        stage::stage(installation, source, None, &AtomicBool::new(false), |_| {}).unwrap()
+    else {
+        panic!("expected a staged package");
+    };
+    update.apply_with(installation, |_| Ok(())).unwrap();
+}
+
+#[gpui::test]
+fn a_blocked_install_is_staged_again_at_the_next_launch(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let (service, _) = installed(installation, source);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    cx.run_until_parked();
+    assert!(app.notices(cx).is_empty(), "one blocked install shows no notice");
+    assert!(matches!(app.status(cx), Some(UpdateStatus::Ready(_))));
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}
+
+#[gpui::test]
+fn a_second_blocked_install_tells_the_person_and_skips_the_version(
+    first_launch: &mut TestAppContext,
+    second_launch: &mut TestAppContext,
+) {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    let (service, _) = installed(installation.clone(), source);
+    let app = asking(installed_copy(service.clone()), first_launch);
+    app.updates.update(first_launch, AppUpdates::check_at_launch);
+    first_launch.run_until_parked();
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+    service.begin_quit();
+    service.finish_quit();
+    service
+        .apply_pending(|update, installation, _| update.apply_with(installation, |_| Ok(())))
+        .unwrap();
+
+    let source = package_source(distribution(), &manifest(distribution(), UPDATE));
+    let (service, _) = installed(installation, source);
+    let app = asking(installed_copy(service.clone()), second_launch);
+    app.updates.update(second_launch, AppUpdates::check_at_launch);
+    second_launch.run_until_parked();
+    assert_eq!(heard(&mut app.notice(second_launch)).0, "bae could not install the update");
+    assert_eq!(service.staged_version(), None);
+    assert!(app.status(second_launch).is_none());
+}
+
+#[test]
+fn a_newer_release_starts_its_count_at_one() {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    blocked_install(&installation, &source);
+    let newer = package_source_of(distribution(), 11, &manifest(distribution(), "0.11.0"));
+    blocked_install(&installation, &newer);
+    assert_eq!(retried(&installation), Version::new(0, 11, 0));
+}
+
+#[gpui::test]
+fn a_request_retries_the_version_the_launch_check_skips(cx: &mut TestAppContext) {
+    let (_root, installation, source) = fixture();
+    blocked_install(&installation, &source);
+    blocked_install(&installation, &source);
+    source.checks.store(0, Ordering::SeqCst);
+    let (service, checks) = installed(installation, source);
+    let app = asking(installed_copy(service.clone()), cx);
+    app.updates.update(cx, AppUpdates::check_at_launch);
+    app.request(cx);
+    cx.run_until_parked();
+    assert_eq!(checks.load(Ordering::SeqCst), 2);
+    assert_eq!(service.staged_version(), Some(Version::new(0, 10, 0)));
+}

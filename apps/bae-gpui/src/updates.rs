@@ -351,8 +351,8 @@ impl UpdateService {
     }
 
     /// Keep the install that failed, which the notice can dismiss.
-    fn keep_failed_attempt(&self, failure: Option<FailedAttempt>) {
-        self.0.borrow_mut().failed_attempt = failure;
+    fn keep_failed_attempt(&self, failure: FailedAttempt) {
+        self.0.borrow_mut().failed_attempt = Some(failure);
     }
 
     fn dismiss_failure(&self) -> bool {

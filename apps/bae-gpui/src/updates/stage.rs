@@ -2,7 +2,8 @@ use std::{
     ffi::OsString,
     fs::{self, File},
     io::{self, Read, Write},
-    path::PathBuf,
+    num::NonZeroU32,
+    path::{Path, PathBuf},
     sync::atomic::AtomicBool,
 };
 
@@ -31,7 +32,17 @@ struct Attempt {
     tag: String,
     feed: String,
     signature: String,
+    /// How many installs of this version bae has started.
+    installs: NonZeroU32,
     dismissed: bool,
+}
+
+/// What the launch finds of an install that did not happen.
+pub(super) enum PreviousAttempt {
+    /// The first install of this version, which the next quit tries again.
+    Retry(Version),
+    /// A later install, which the person hears of.
+    Failed(FailedAttempt),
 }
 
 pub(super) struct FailedAttempt {
@@ -55,6 +66,7 @@ impl FailedAttempt {
                 tag: self.record.tag.clone(),
                 feed: self.record.feed.clone(),
                 signature: self.record.signature.clone(),
+                installs: self.record.installs,
                 dismissed: true,
             };
             replace_json_file(&self.path, &dismissed)?;
@@ -65,17 +77,21 @@ impl FailedAttempt {
 }
 
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
-pub(super) fn previous_attempt(
-    installation: &Installation,
-) -> Result<Option<FailedAttempt>, UpdateError> {
-    let path = installation.storage.join(ATTEMPT);
-    let file = match File::open(&path) {
+fn read_attempt(path: &Path) -> Result<Option<Attempt>, UpdateError> {
+    let file = match File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
-    let record: Attempt =
-        serde_json::from_reader(file.take(ATTEMPT_LIMIT)).map_err(UpdateError::Feed)?;
+    serde_json::from_reader(file.take(ATTEMPT_LIMIT)).map(Some).map_err(UpdateError::Feed)
+}
+
+#[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
+pub(super) fn previous_attempt(
+    installation: &Installation,
+) -> Result<Option<PreviousAttempt>, UpdateError> {
+    let path = installation.storage.join(ATTEMPT);
+    let Some(record) = read_attempt(&path)? else { return Ok(None) };
     let version = installation.distribution.version(&record.tag)?;
     if version <= installation.version {
         fs::remove_file(path)?;
@@ -93,7 +109,11 @@ pub(super) fn previous_attempt(
         record.feed.as_bytes(),
         &signature,
     )?;
-    Ok(Some(FailedAttempt { version, record, path }))
+    Ok(Some(if record.installs == NonZeroU32::MIN {
+        PreviousAttempt::Retry(version)
+    } else {
+        PreviousAttempt::Failed(FailedAttempt { version, record, path })
+    }))
 }
 
 #[expect(clippy::disallowed_methods, reason = "update packages are outside the music library")]
@@ -298,13 +318,18 @@ impl StagedUpdate {
             &AtomicBool::new(false),
         )?;
 
+        let path = installation.storage.join(ATTEMPT);
+        let installs = match read_attempt(&path)? {
+            Some(earlier) if earlier.tag == self.tag => earlier.installs.saturating_add(1),
+            _ => NonZeroU32::MIN,
+        };
         let record = Attempt {
             tag: self.tag,
             feed: self.feed,
             signature: hex::encode(self.signature),
+            installs,
             dismissed: false,
         };
-        let path = installation.storage.join(ATTEMPT);
         replace_json_file(&path, &record)?;
         spawn(&verified.asset)?;
         drop(self.packages.keep());

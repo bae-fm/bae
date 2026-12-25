@@ -12483,9 +12483,10 @@ package for its edition and CPU. bae downloads while playback continues and
 starts the installer after saving playback, closing the library and flushing
 diagnostics at quit. If saving playback or closing the library fails, bae stays
 open and keeps the staged update. When the next launch finds that an attempted
-update did not install, bae explains where to download the update. Dismissing
-the notice silences it and skips automatic installation of that version. A
-manual check can retry the version.
+update did not install, bae downloads that version again and installs it at the
+next quit. When that install fails too, the launch after it explains where to
+download the update. Dismissing the notice silences it and skips automatic
+installation of that version. A manual check can retry the version.
 
 A check that the person asks for shows its notice in a window of its own, and
 a second request brings that window to the front. A request while a check runs
