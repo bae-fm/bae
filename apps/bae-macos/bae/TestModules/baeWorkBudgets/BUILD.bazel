@@ -31,6 +31,7 @@ bae_swift_test_library(
         "WorkBudgets+CancelLibraryCreation.swift",
         "WorkBudgets+CancelNewPlaylist.swift",
         "WorkBudgets+CancelWelcomeCodeEntry.swift",
+        "WorkBudgets+CastPicker.swift",
         "WorkBudgets+ChangeAlbumDetail.swift",
         "WorkBudgets+ChangeAlbumSortField.swift",
         "WorkBudgets+ChangeArtistSortField.swift",

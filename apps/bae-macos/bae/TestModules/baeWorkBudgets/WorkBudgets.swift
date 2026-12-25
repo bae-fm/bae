@@ -799,6 +799,7 @@ enum Interaction: Hashable, Sendable {
     /// Retry under a failed read of the MCP server's status reads it again.
     case retryMcpStatusRead
     case releaseEditor(ReleaseEditorInteraction)
+    case castPicker(CastPickerInteraction)
     case syncPage(SyncPageInteraction)
     case peoplePage(PeoplePageInteraction)
     case storageAction(StorageActionInteraction)
@@ -828,7 +829,7 @@ enum WorkBudgets: WorkBudgetTableWithTurns {
         + releaseEditorTurnExceptions + importPaneTurnExceptions
         + syncAndPeopleTurnExceptions + storageManagerTurnExceptions
         + storageActionTurnExceptions + leavingTurnExceptions
-        + cloudHomeSetupTurnExceptions
+        + cloudHomeSetupTurnExceptions + castPickerTurnExceptions
         + menuChoiceTurns + [
             openALibraryUnderRenameLibraryTurns,
             switchToListedLibraryTurns,

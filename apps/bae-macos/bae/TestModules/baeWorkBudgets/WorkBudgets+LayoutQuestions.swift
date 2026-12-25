@@ -6,13 +6,17 @@
 /// at the panel's size.
 extension WorkBudgets {
     static let layoutQuestionTotals: [Interaction: Int] =
-        otherLayoutQuestionTotals.merging(importLayoutQuestionTotals) {
-            _,
-            _ in
-            preconditionFailure("an interaction has two budgets of questions")
+        [importLayoutQuestionTotals, castPickerQuestionTotals]
+        .reduce(otherLayoutQuestionTotals) { totals, more in
+            totals.merging(more) { _, _ in
+                preconditionFailure(
+                    "an interaction has two budgets of questions"
+                )
+            }
         }
 
-    /// The totals of the interactions of screens other than Import's.
+    /// The totals of the interactions of screens other than Import's and the
+    /// Play on popover.
     private static let otherLayoutQuestionTotals: [Interaction: Int] = [
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,

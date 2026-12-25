@@ -3,7 +3,9 @@ load("//bazel/macos:swift.bzl", "bae_swift_test_library")
 bae_swift_test_library(
     name = "PlaybackPanesAppTests",
     srcs = [
+        "CastPopoverTests.swift",
         "CastReceiverDetailsTests.swift",
+        "CastRowsTests.swift",
         "ListResizeTests.swift",
         "MacPlaybackCastPinTests.swift",
         "NowPlayingInteractionTests.swift",
@@ -33,6 +35,7 @@ bae_swift_test_library(
         "//apps/BaeKit/Sources/BaeKitConcurrency",
         "//apps/BaeKit/Sources/BaeKitServices",
         "//apps/BaeKit/Sources/BaeKitStore",
+        "//apps/BaeKit/Sources/BaeKitViews",
         "//apps/bae-macos/bae:ShotsHarness",
         "//apps/bae-macos/bae/Modules/ImportWindow/ImportPreview",
         "//apps/bae-macos/bae/Modules/LibraryBrowse",
