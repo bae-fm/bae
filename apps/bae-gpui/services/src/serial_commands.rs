@@ -43,6 +43,11 @@ impl CommitRequest {
         Self { texts_only: true, ..Self::default() }
     }
 
+    /// Whether the request asks for the fields' texts alone.
+    pub fn is_for_texts(&self) -> bool {
+        self.texts_only
+    }
+
     pub fn add(&self, write: Shared<Task<Stored>>) {
         self.writes.borrow_mut().push(write);
     }

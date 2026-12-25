@@ -199,6 +199,28 @@ async fn a_title_typed_during_a_list_action_is_written_after_it(_cx: &mut TestAp
 }
 
 #[gpui::test]
+async fn a_title_retyped_during_a_list_action_is_written_after_it(_cx: &mut TestAppContext) {
+    let mut stage = showing_a_listed_draft(BridgeCandidateAction::ClearMetadata, &[]).await;
+    stage.app.host.line.hold(FIELD);
+    send_title(&mut stage, "First Title");
+    stage.confirm_from_the_row_menu();
+    send_title(&mut stage, "Second Title");
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+
+    stage.app.host.line.release(FIELD);
+    stage.settle();
+    assert_eq!(stage.calls(RUN).len(), 1);
+    assert_eq!(stage.calls(FIELD).len(), 1);
+    stage.counted(import_command_answer("core answers the clear"), answer);
+
+    let calls = stage.calls(FIELD);
+    assert_eq!(calls.len(), 2);
+    assert!(calls[1].contains("Second Title"), "{calls:?}");
+    assert!(stage.fills("Second Title"));
+    stage.finish();
+}
+
+#[gpui::test]
 async fn an_import_pressed_as_a_list_action_is_confirmed_waits(_cx: &mut TestAppContext) {
     let mut stage = showing_a_listed_draft(BridgeCandidateAction::ClearMetadata, &[]).await;
     stage.pick_from_the_row_menu();

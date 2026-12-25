@@ -126,8 +126,15 @@ impl CommittedTextField {
         cx: &mut Context<Self>,
     ) {
         cx.subscribe_in(commands.requests(), window, |field, _, request, window, cx| {
-            if let Some(answer) = field.send_unanswered(window, cx) {
-                request.add(answer.shared());
+            // A request for the texts alone waits for no write made after it, which may be in
+            // line behind the command that asks.
+            let answer = if request.is_for_texts() {
+                field.send_typed(window, cx)
+            } else {
+                field.send_unanswered(window, cx).map(FutureExt::shared)
+            };
+            if let Some(answer) = answer {
+                request.add(answer);
             }
         })
         .detach();
@@ -152,12 +159,13 @@ impl CommittedTextField {
         self.send_unanswered(window, cx).unwrap_or_else(|| Task::ready(Ok(())))
     }
 
-    /// Does what [`Self::drain`] does, and answers `None` when the field waits on no write.
-    fn send_unanswered(
+    /// Sends what was typed, and again a refused text that the field still shows, takes the
+    /// focus, and answers the latest write if core has not answered it.
+    fn send_typed(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<Task<Stored>> {
+    ) -> Option<Shared<Task<Stored>>> {
         self.commit(window, cx);
         if self.shows_refused_text(cx) {
             self.send(window, cx);
@@ -169,7 +177,16 @@ impl CommittedTextField {
             self.editor.update(cx, |editor, cx| editor.cancel_preedit(window, cx));
             window.blur(cx);
         }
-        let mut awaited = answer?;
+        answer
+    }
+
+    /// Does what [`Self::drain`] does, and answers `None` when the field waits on no write.
+    fn send_unanswered(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Task<Stored>> {
+        let mut awaited = self.send_typed(window, cx)?;
         let field = cx.entity();
         Some(cx.spawn(async move |_, cx| loop {
             let stored = awaited.clone().await;
