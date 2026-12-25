@@ -78,7 +78,7 @@ extension ShotScene {
                 searchText: .constant(search),
                 searchFieldPlace: .constant(nil)
             )
-            .environment(\.searchFocusRequests, focus.requests)
+            .environment(focus.requests)
             .environment(uiStore)
             .environment(LibraryProjectionStore(library: backing.library))
             .environment(activityStore(activity))

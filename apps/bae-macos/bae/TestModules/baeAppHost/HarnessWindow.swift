@@ -1,7 +1,6 @@
 import AppKit
 import BaeKit
 import BaeKitViews
-import Combine
 import FakeCore
 import LibraryKit
 import MacComponents
@@ -141,7 +140,7 @@ class HarnessWindow {
         let panels = SystemPanel.Asked()
         let content = app.primaryContent(
             MainWindowChrome { screen() },
-            searchFocusRequests: PassthroughSubject(),
+            searchFocusRequests: SearchFocusRequests(),
             motionRecorder: recorder,
             filePanels: panels,
             debounceClock: debounceClock

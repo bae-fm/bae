@@ -27,7 +27,7 @@ final class MainWindowController: LibraryWindowController {
         onClose: @escaping () -> Void
     ) {
         self.appDelegate = appDelegate
-        let searchFocusRequests = PassthroughSubject<Void, Never>()
+        let searchFocusRequests = SearchFocusRequests()
         let limitChanges = PassthroughSubject<MainWindowLimits, Never>()
         super
             .init(

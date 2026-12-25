@@ -2,7 +2,6 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
-import Combine
 import SwiftUI
 
 @testable import MacServices
@@ -177,7 +176,9 @@ extension ShotScene {
             size: CGSize(width: 1200, height: 760),
             window: AnyView(MacMainWindowContainer())
         )
-        let focused = window.environment(\.searchFocusRequests, focus.requests)
+        // Through the layer environment, which the title bar's own host
+        // draws with.
+        let focused = window.layerEnvironment { $0.environment(focus.requests) }
         return ShotStage(
             menuAt.map { AnyView(withTrackMenu(focused, at: $0)) }
                 ?? AnyView(focused),

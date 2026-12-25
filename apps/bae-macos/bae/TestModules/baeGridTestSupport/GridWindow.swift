@@ -1,5 +1,4 @@
 import AppKit
-import Combine
 import FakeCore
 import LibraryScreen
 import MacServices
@@ -113,7 +112,7 @@ private enum GridWindowSession {
             return HostingWindowController(
                 content: app.primaryContent(
                     MainWindowChrome { libraryContent },
-                    searchFocusRequests: PassthroughSubject(),
+                    searchFocusRequests: SearchFocusRequests(),
                     layoutDirection: layoutDirection,
                     motionRecorder: recorder,
                     filePanels: panels,

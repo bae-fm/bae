@@ -1,7 +1,6 @@
 import BaeKit
 import BaeKitServices
 import BaeKitViews
-import Combine
 import MacServices
 import SwiftUI
 import WelcomeScreen
@@ -15,7 +14,7 @@ struct MainWindowRoot: View {
 
     let appDelegate: AppDelegate
     /// View ▸ Search, for the title bar's search field.
-    let searchFocusRequests: PassthroughSubject<Void, Never>
+    let searchFocusRequests: SearchFocusRequests
     /// Gives the window the size limits of what it shows, when that changes.
     let showLimits: @MainActor (MainWindowLimits) -> Void
 
@@ -278,13 +277,13 @@ extension View {
         bugReports: BugReports,
         openSettingsWindow: OpenSettingsWindowAction,
         openStorageManager: OpenStorageManagerAction,
-        searchFocusRequests: PassthroughSubject<Void, Never>
+        searchFocusRequests: SearchFocusRequests
     ) -> some View {
         self
             .environment(bugReports)
             .environment(\.openSettingsWindow, openSettingsWindow)
             .environment(\.openStorageManager, openStorageManager)
-            .environment(\.searchFocusRequests, searchFocusRequests)
+            .environment(searchFocusRequests)
     }
 }
 
@@ -298,8 +297,7 @@ extension View {
         /// The primary window's environment for previews and hosted tests.
         /// A hosted window can supply its View ▸ Search requests.
         public func mainWindowPreviewEnvironment(
-            searchFocusRequests: PassthroughSubject<Void, Never> =
-                PassthroughSubject()
+            searchFocusRequests: SearchFocusRequests = SearchFocusRequests()
         ) -> some View {
             self.mainWindowEnvironment(
                 bugReports: BugReports(CoreBugReporter()),

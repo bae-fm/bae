@@ -7,10 +7,16 @@ import MacComponents
 import MacServices
 import SwiftUI
 
-extension EnvironmentValues {
-    /// View ▸ Search's requests to focus the window's search field.
-    @Entry
-    var searchFocusRequests: PassthroughSubject<Void, Never>?
+/// View ▸ Search's requests to focus the window's search field. The
+/// environment holds the object under its type.
+public final class SearchFocusRequests: Observable {
+    let publisher = PassthroughSubject<Void, Never>()
+
+    public init() {}
+
+    public func send() {
+        publisher.send()
+    }
 }
 
 /// The room the bar leaves for the window's buttons, at their side.
@@ -45,7 +51,7 @@ struct MacTitleBar: View {
     /// The width of the activity and avatar buttons, which end the bar.
     @State
     private var trailingWidth: CGFloat = 0
-    @Environment(\.searchFocusRequests)
+    @Environment(SearchFocusRequests.self)
     private var searchFocusRequests
     @FocusState
     private var searchFocused: Bool
@@ -165,10 +171,7 @@ struct MacTitleBar: View {
         .onDisappear {
             libraryProjections.deactivateSearch()
         }
-        .onReceive(
-            searchFocusRequests?.eraseToAnyPublisher()
-                ?? Empty().eraseToAnyPublisher()
-        ) {
+        .onReceive(searchFocusRequests.publisher) {
             searchFocused = true
         }
         // Refocusing the field reopens a dropdown that was dismissed (Escape,

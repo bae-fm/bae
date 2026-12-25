@@ -3,7 +3,6 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
-import Combine
 import MacServices
 import SwiftUI
 import os.log
@@ -24,12 +23,12 @@ class LibraryWindowController: HostingWindowController, NSMenuItemValidation {
     private let library: @MainActor () -> MainAppMenuTarget?
     private let libraryIsVisible: @MainActor () -> Bool
     /// View ▸ Search's requests, which the title bar's field takes focus on.
-    private let searchFocusRequests: PassthroughSubject<Void, Never>
+    private let searchFocusRequests: SearchFocusRequests
 
     init(
         library: @escaping @MainActor () -> MainAppMenuTarget?,
         libraryIsVisible: @escaping @MainActor () -> Bool,
-        searchFocusRequests: PassthroughSubject<Void, Never>,
+        searchFocusRequests: SearchFocusRequests,
         limits: MainWindowLimits,
         content: ModalHosted<some View>,
         window makeWindow: (NSViewController) -> NSWindow = {

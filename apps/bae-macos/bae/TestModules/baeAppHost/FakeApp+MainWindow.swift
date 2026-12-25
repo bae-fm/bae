@@ -1,7 +1,6 @@
 import AppKit
 import BaeKit
 import BaeKitViews
-import Combine
 import MacComponents
 import SwiftUI
 
@@ -23,7 +22,7 @@ extension FakeApp {
         debounceClock: any Clock<Duration>
     ) -> HostingWindowController {
         let service = service
-        let searchFocusRequests = PassthroughSubject<Void, Never>()
+        let searchFocusRequests = SearchFocusRequests()
         return LibraryWindowController(
             library: { service.mainAppMenuTarget },
             libraryIsVisible: { true },
@@ -46,7 +45,7 @@ extension FakeApp {
     /// gives the content it hosts.
     func primaryContent(
         _ content: some View,
-        searchFocusRequests: PassthroughSubject<Void, Never>,
+        searchFocusRequests: SearchFocusRequests,
         layoutDirection: LayoutDirection = .leftToRight,
         motionRecorder: MotionRecorderHandle?,
         filePanels: any FilePanelPresenter,
@@ -60,9 +59,13 @@ extension FakeApp {
                     .environment(\.debounceClock, DebounceClock(debounceClock))
             }
             .mainWindowErrorsAndAppearance(service.mainAppMenuTarget.uiStore)
-            .mainWindowPreviewEnvironment(
-                searchFocusRequests: searchFocusRequests
-            )
+            // The window draws its title bar in a view of its own, which
+            // gets what the layer environment installs.
+            .layerEnvironment {
+                $0.mainWindowPreviewEnvironment(
+                    searchFocusRequests: searchFocusRequests
+                )
+            }
             .environment(\.layoutDirection, layoutDirection)
             .mainWindowShell(
                 motionRecorder: motionRecorder,

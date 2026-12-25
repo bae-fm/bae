@@ -1,13 +1,13 @@
 import AppKit
 import BaeKit
-import Combine
 import SwiftUI
+import bae
 
 /// The requests that the search field take the keyboard focus, as the
 /// window's Search menu item sends them.
 @MainActor
 final class SearchFocus {
-    let requests = PassthroughSubject<Void, Never>()
+    let requests = SearchFocusRequests()
 
     /// Whether a field of `host` is first responder in its window. When none
     /// is, the first editable field, the search field, is made first
