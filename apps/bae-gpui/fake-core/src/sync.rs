@@ -68,14 +68,16 @@ impl FakeSync {
         replies: FakeSyncReplies,
     ) -> Self {
         let status = PullQueue::new(line, "subscribe_sync_status");
+        let cloud_home = match recorded.lock().unwrap().get() {
+            Ok(BridgeRecordedStorage { location: Some(location), .. }) => {
+                BridgeCloudHome::Recorded { location }
+            }
+            Ok(BridgeRecordedStorage { location: None, .. }) | Err(_) => BridgeCloudHome::Absent,
+        };
         let current_status = BridgeSyncStatusSnapshot {
             shown,
             setup_running: false,
-            has_cloud_home: recorded
-                .lock()
-                .unwrap()
-                .get()
-                .is_ok_and(|storage| storage.location.is_some()),
+            cloud_home,
             undone_setup: None,
         };
         status.owe(Ok(current_status.clone()));
@@ -363,9 +365,9 @@ impl FakeSync {
         self.recorded
             .lock()
             .unwrap()
-            .publish(BridgeRecordedStorage { location: Some(location), access });
+            .publish(BridgeRecordedStorage { location: Some(location.clone()), access });
         let mut status = self.current_status.lock().unwrap();
-        status.has_cloud_home = true;
+        status.cloud_home = BridgeCloudHome::Recorded { location };
         status.setup_running = false;
         status.shown.status_key = "core.sync.synced".into();
         status.shown.short_status_key = "core.sync.synced".into();

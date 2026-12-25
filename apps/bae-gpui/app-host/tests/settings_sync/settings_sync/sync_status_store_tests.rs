@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadCounts, BridgeDownloadProgress, BridgeDropboxLocation, BridgeError,
-    BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
+    BridgeCloudHome, BridgeDownloadCounts, BridgeDownloadProgress, BridgeDropboxLocation,
+    BridgeError, BridgeErrorCategory, BridgeFolderLabel, BridgeQueueWait, BridgeStorageLocation,
     BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
 };
 use bae_gpui_bae_kit_services::{
@@ -114,7 +114,7 @@ pub(super) fn synced_snapshot() -> BridgeSyncStatusSnapshot {
             last_synced: None,
         },
         setup_running: false,
-        has_cloud_home: true,
+        cloud_home: BridgeCloudHome::Recorded { location: dropbox(None) },
         undone_setup: None,
     }
 }

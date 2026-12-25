@@ -5,6 +5,7 @@ import BaeKitStore
 import BaeKitViews
 import SwiftUI
 
+@testable import Fixtures
 @testable import MacServices
 @testable import SettingsWindow
 @testable import ShotsHarness
@@ -392,7 +393,9 @@ struct SettingsWindowShot<Page: View>: View {
                     snapshot: BridgeSyncStatusSnapshot(
                         shown: shown,
                         setupRunning: false,
-                        hasCloudHome: true,
+                        cloudHome: .recorded(
+                            location: PreviewData.previewDropboxStorage
+                        ),
                         undoneSetup: undoneSetup
                     )
                 )

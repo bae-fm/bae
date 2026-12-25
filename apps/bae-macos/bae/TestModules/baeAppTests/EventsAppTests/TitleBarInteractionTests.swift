@@ -231,7 +231,10 @@ struct TitleBarInteractionTests {
             playAnswer: .fake(.stopped)
         ) { app in
             var status = BridgeSyncStatusSnapshot.fakeSynced()
-            status.hasCloudHome = hasCloudHome
+            status.cloudHome =
+                if !hasCloudHome { .absent }
+                else if setupRuns { .settingUp }
+                else { .recorded(location: .fakeS3) }
             status.setupRunning = setupRuns
             app.handle.deliverSyncStatus(status)
             try await GridWindow.open(

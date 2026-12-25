@@ -7,9 +7,9 @@ use bae_gpui_bae_kit::{
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeRadius, ThemeSize},
-    BridgeMembersView, ImageTurn,
+    BridgeCloudHome, BridgeMembersView, BridgeStorageLocation, ImageTurn,
 };
-use bae_gpui_bae_kit_services::{ConfigStore, ImageCore, ImageStore, SyncStatusStore};
+use bae_gpui_bae_kit_services::{ImageCore, ImageStore, SyncStatusStore};
 use bae_gpui_bae_kit_views::{
     control::{help_tip, Control, OnReturn},
     shot_elements::{self, Semantics},
@@ -29,12 +29,15 @@ use crate::library_avatar_menu::GpuiLibraryAvatarMenu;
 /// How wide the picture in the button is.
 const PICTURE_SIDE: Pixels = px(22.);
 
+/// Opens the invite to the library stored at the location.
+pub type InviteAction = Rc<dyn Fn(BridgeStorageLocation, &mut Window, &mut App)>;
+
 /// What the window does for the lines of the person's menu that open something of its own.
 #[derive(Clone)]
 pub struct PersonMenuHandlers {
     pub set_up_cloud_home: WindowAction,
     pub add_device: WindowAction,
-    pub invite: WindowAction,
+    pub invite: InviteAction,
     pub settings: WindowAction,
 }
 
@@ -44,7 +47,6 @@ pub struct PersonParts<I: ImageCore> {
     people: Entity<Option<BridgeMembersView>>,
     self_is_admin: Entity<bool>,
     sync_status: SyncStatusStore,
-    config: ConfigStore,
     images: ImageStore<I>,
     handlers: PersonMenuHandlers,
 }
@@ -55,11 +57,10 @@ impl<I: ImageCore> PersonParts<I> {
         people: Entity<Option<BridgeMembersView>>,
         self_is_admin: Entity<bool>,
         sync_status: SyncStatusStore,
-        config: ConfigStore,
         images: ImageStore<I>,
         handlers: PersonMenuHandlers,
     ) -> Self {
-        Self { people, self_is_admin, sync_status, config, images, handlers }
+        Self { people, self_is_admin, sync_status, images, handlers }
     }
 }
 
@@ -106,9 +107,9 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
 
     fn open(&mut self, opener: &MenuOpener, window: &mut Window, cx: &mut Context<Self>) {
         let status = self.person.sync_status.snapshot().read(cx).as_ref();
-        let has_cloud_home =
-            status.expect("the button shows once the status is read").has_cloud_home;
-        let entries = self.menu(has_cloud_home, cx).entries(self.strings.read(cx));
+        let status = status.expect("the button shows once the status is read");
+        let cloud_home = status.cloud_home.clone();
+        let entries = self.menu(cloud_home, cx).entries(self.strings.read(cx));
         opener.press(
             |button, _| MenuRequest {
                 entries,
@@ -121,13 +122,20 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         );
     }
 
-    fn menu(&self, has_cloud_home: bool, cx: &App) -> GpuiLibraryAvatarMenu {
+    fn menu(&self, cloud_home: BridgeCloudHome, cx: &App) -> GpuiLibraryAvatarMenu {
         let handlers = &self.person.handlers;
-        let needing_cloud_home = |reason, handler: &WindowAction| {
-            if has_cloud_home {
-                handler.clone()
-            } else {
-                self.ask_for_cloud_home(reason)
+        let has_cloud_home = cloud_home != BridgeCloudHome::Absent;
+        let (on_add_device, on_invite) = match cloud_home {
+            BridgeCloudHome::Absent => (
+                self.ask_for_cloud_home(NoCloudHomeReason::AddDevice),
+                Some(self.ask_for_cloud_home(NoCloudHomeReason::Invite)),
+            ),
+            BridgeCloudHome::SettingUp => (handlers.add_device.clone(), None),
+            BridgeCloudHome::Recorded { location } => {
+                let invite = handlers.invite.clone();
+                let open: WindowAction =
+                    Rc::new(move |window, cx| invite(location.clone(), window, cx));
+                (handlers.add_device.clone(), Some(open))
             }
         };
         let pane = |tab| -> WindowAction {
@@ -137,11 +145,9 @@ impl<I: ImageCore> GpuiAvatarButton<I> {
         GpuiLibraryAvatarMenu {
             has_cloud_home,
             is_admin: *self.person.self_is_admin.read(cx),
-            // With no cloud home the line asks for one; with one it needs the recorded storage.
-            can_invite: !has_cloud_home || self.person.config.syncs(cx),
             on_set_up_cloud_home: handlers.set_up_cloud_home.clone(),
-            on_add_device: needing_cloud_home(NoCloudHomeReason::AddDevice, &handlers.add_device),
-            on_invite: needing_cloud_home(NoCloudHomeReason::Invite, &handlers.invite),
+            on_add_device,
+            on_invite,
             on_playlists: pane(SidePaneTab::Playlists),
             on_history: pane(SidePaneTab::History),
             on_settings: handlers.settings.clone(),

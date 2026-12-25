@@ -74,7 +74,9 @@ func macSettingsLibraryPreview(
             snapshot: BridgeSyncStatusSnapshot(
                 shown: shown,
                 setupRunning: false,
-                hasCloudHome: true,
+                cloudHome: .recorded(
+                    location: PreviewData.previewDropboxStorage
+                ),
                 undoneSetup: nil
             )
         )
@@ -104,7 +106,9 @@ func macSettingsSyncPreview(
         snapshot: BridgeSyncStatusSnapshot(
             shown: shown,
             setupRunning: false,
-            hasCloudHome: true,
+            cloudHome: .recorded(
+                location: PreviewData.previewDropboxStorage
+            ),
             undoneSetup: undoneSetup
         )
     )

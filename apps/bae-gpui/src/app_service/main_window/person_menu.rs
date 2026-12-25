@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeStorageLocation};
+use bae_gpui_bae_kit::BridgeStorageLocation;
 use bae_gpui_bae_kit_services::{ImageCore, InviteStorage, LibraryCalls, RestoreCodeReveal};
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::desktop_services::DesktopServices;
@@ -14,7 +14,7 @@ use gpui::{App, AppContext, Window};
 
 use crate::{
     app_service::{failure_report, AppService},
-    avatar_button::PersonMenuHandlers,
+    avatar_button::{InviteAction, PersonMenuHandlers},
     gpui_main_window::MainWindowHost,
 };
 
@@ -65,7 +65,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 );
             })
         };
-        let invite: WindowAction = {
+        let invite: InviteAction = {
             let invite_parts = {
                 let (library, ui, unanswered, reporter) = (
                     self.library.clone(),
@@ -88,36 +88,19 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                     )
                 })
             };
-            // The menu offers this invite only with a recorded location, so none here is a bug.
-            let location = {
-                let (config, reporter) =
-                    (self.shared.config_store().clone(), self.reporter.clone());
-                let report = report.clone();
-                Rc::new(move |cx: &mut App| -> Option<BridgeStorageLocation> {
-                    let location = config.storage(cx).cloned();
-                    if location.is_none() {
-                        let detail = "The person's menu found no recorded storage to invite to";
-                        report_bug(reporter.as_ref(), "Open an invite", detail, detail);
-                        report("Open an invite", &BridgeError::internal(detail), cx);
-                    }
-                    location
-                })
-            };
-            Rc::new(move |window, cx| {
-                let Some(stored) = location(cx) else { return };
+            Rc::new(move |stored: BridgeStorageLocation, window, cx| {
                 let storage = match InviteStorage::try_from(&stored) {
                     Ok(storage) => storage,
                     Err(error) => return report("Open an invite", &error, cx),
                 };
-                let (code_parts, code_location) = (invite_parts.clone(), location.clone());
+                let code_parts = invite_parts.clone();
                 let created = move |invite_id: String, window: &mut Window, cx: &mut App| {
-                    let Some(stored) = code_location(cx) else { return };
                     // The main window opens no request by itself, so it remembers none.
                     let dismissed = |_, _: &mut Window, _: &mut App| {};
                     GpuiSettingsInviteCode::open(
                         code_parts(),
                         invite_id,
-                        stored,
+                        stored.clone(),
                         dismissed,
                         window,
                         cx,

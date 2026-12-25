@@ -24,8 +24,6 @@ struct MacAvatarButton: View {
     private var syncStatus
     @Environment(UiStore.self)
     private var uiStore
-    @Environment(ConfigStore.self)
-    private var configStore
     @Environment(\.openSettingsWindow)
     private var openSettings
 
@@ -42,10 +40,10 @@ struct MacAvatarButton: View {
 
     var body: some View {
         Group {
-            if let hasCloudHome = syncStatus.snapshot?.hasCloudHome {
+            if let cloudHome = syncStatus.snapshot?.cloudHome {
                 MacButton(
                     kind: .plain,
-                    menu: { items(hasCloudHome: hasCloudHome) }
+                    menu: { items(cloudHome: cloudHome) }
                 ) {
                     picture
                         .frame(
@@ -124,8 +122,9 @@ struct MacAvatarButton: View {
         }
     }
 
-    private func items(hasCloudHome: Bool) -> [MacMenuEntry] {
-        let invitation = invitation(hasCloudHome: hasCloudHome)
+    private func items(cloudHome: BridgeCloudHome) -> [MacMenuEntry] {
+        let hasCloudHome = cloudHome != .absent
+        let invitation = invitation(cloudHome: cloudHome)
         return MacLibraryAvatarMenu(
             hasCloudHome: hasCloudHome,
             isAdmin: membership.selfIsAdmin,
@@ -145,9 +144,12 @@ struct MacAvatarButton: View {
     /// The sheet Invite someone… opens: the form for the library's storage, or
     /// the one that says the cloud home comes first. A setup that still runs
     /// has recorded no storage to invite to, so it opens none.
-    private func invitation(hasCloudHome: Bool) -> PersonMenuSheet? {
-        guard hasCloudHome else { return .cloudHomeFirst(.invite) }
-        return configStore.storage.map { .invite(InviteStorage($0)) }
+    private func invitation(cloudHome: BridgeCloudHome) -> PersonMenuSheet? {
+        switch cloudHome {
+        case .absent: .cloudHomeFirst(.invite)
+        case .settingUp: nil
+        case .recorded(let location): .invite(InviteStorage(location))
+        }
     }
 }
 

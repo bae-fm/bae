@@ -11,10 +11,9 @@ fn lines(has_cloud_home: bool, is_admin: bool) -> Vec<String> {
     let menu = GpuiLibraryAvatarMenu {
         has_cloud_home,
         is_admin,
-        can_invite: true,
         on_set_up_cloud_home: nothing.clone(),
         on_add_device: nothing.clone(),
-        on_invite: nothing.clone(),
+        on_invite: Some(nothing.clone()),
         on_playlists: nothing.clone(),
         on_history: nothing.clone(),
         on_settings: nothing,

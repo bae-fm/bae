@@ -246,8 +246,8 @@ pub use bae_bridge_shared::{
 };
 
 pub use bae_bridge_sync::{
-    BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot, BridgeSyncing,
-    BridgeTransferBatch, BridgeUploadQueueActivity,
+    BridgeCloudHome, BridgeDownloadQueueActivity, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
+    BridgeSyncing, BridgeTransferBatch, BridgeUploadQueueActivity,
 };
 
 pub use bae_bridge_albums::bridge_release_playability_line;

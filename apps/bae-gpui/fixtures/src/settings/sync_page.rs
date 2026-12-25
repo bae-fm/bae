@@ -3,10 +3,10 @@
 use std::time::Duration;
 
 use bae_gpui_bae_kit::{
-    BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError, BridgeErrorCategory,
-    BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg, BridgeRecordedStorage,
-    BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause, BridgeSyncFix,
-    BridgeSyncResetCause, BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
+    BridgeCloudHome, BridgeCloudProvider, BridgeCountdown, BridgeDropboxLocation, BridgeError,
+    BridgeErrorCategory, BridgeFolderLabel, BridgeMemberAccess, BridgeMessage, BridgeMessageArg,
+    BridgeRecordedStorage, BridgeRestoreCodeShare, BridgeStorageLocation, BridgeSyncCause,
+    BridgeSyncFix, BridgeSyncResetCause, BridgeSyncShown, BridgeSyncStatusSnapshot, BridgeSyncTone,
     BridgeUndoneStorageSetup,
 };
 use bae_gpui_fake_core::{fake_now, sync_shown, with_storage, FakeBridgeHost, FakeLibrary};
@@ -218,7 +218,7 @@ pub fn syncing() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: sync_shown("core.sync.syncing", BridgeSyncTone::Neutral),
         setup_running: false,
-        has_cloud_home: true,
+        cloud_home: BridgeCloudHome::Recorded { location: dropbox_location() },
         undone_setup: None,
     }
 }
@@ -229,7 +229,7 @@ pub fn undone_setup() -> BridgeSyncStatusSnapshot {
     BridgeSyncStatusSnapshot {
         shown: sync_shown("core.sync.status.not_synced", BridgeSyncTone::Neutral),
         setup_running: false,
-        has_cloud_home: false,
+        cloud_home: BridgeCloudHome::Absent,
         undone_setup: Some(BridgeUndoneStorageSetup {
             operation: 1,
             error: BridgeError::diagnostic(

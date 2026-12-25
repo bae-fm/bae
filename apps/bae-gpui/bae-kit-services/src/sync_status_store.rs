@@ -1,4 +1,4 @@
-use bae_gpui_bae_kit::{BridgeError, BridgeSyncShown, BridgeSyncStatusSnapshot};
+use bae_gpui_bae_kit::{BridgeCloudHome, BridgeError, BridgeSyncShown, BridgeSyncStatusSnapshot};
 use gpui::{App, AppContext, Entity};
 
 use crate::playback_store::write;
@@ -36,7 +36,8 @@ impl SyncStatusStore {
     /// Whether the library has storage recorded or a setup of it runs, false until the status
     /// is first read.
     pub fn has_cloud_home(&self, cx: &App) -> bool {
-        self.snapshot.read(cx).as_ref().is_some_and(|snapshot| snapshot.has_cloud_home)
+        let snapshot = self.snapshot.read(cx).as_ref();
+        snapshot.is_some_and(|snapshot| snapshot.cloud_home != BridgeCloudHome::Absent)
     }
 
     /// Whether the status couldn't be read, until a read succeeds.

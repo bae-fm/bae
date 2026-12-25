@@ -7,7 +7,7 @@
             BridgeSyncStatusSnapshot(
                 shown: .fixtureSynced,
                 setupRunning: false,
-                hasCloudHome: true,
+                cloudHome: .recorded(location: .fakeS3),
                 undoneSetup: nil
             )
         }

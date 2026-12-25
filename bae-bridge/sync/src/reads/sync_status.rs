@@ -2,7 +2,7 @@
 //! read of coven's sync state beside what the library holds, which the sync
 //! status domain states whole.
 
-use crate::types::{BridgeSyncStatusSnapshot, BridgeUndoneStorageSetup};
+use crate::types::{BridgeCloudHome, BridgeSyncStatusSnapshot, BridgeUndoneStorageSetup};
 use bae_bridge_shared::{BridgeError, BridgeSyncShown};
 use bae_store::{exactly_one, DbError, Store};
 use bae_sync_status::StorageSetupState;
@@ -42,7 +42,7 @@ pub(crate) fn subscribe_sync_status(
         Ok(BridgeSyncStatusSnapshot {
             shown: BridgeSyncShown::from_core(snapshot.shown()),
             setup_running: setup_runs(&snapshot.storage_setup),
-            has_cloud_home: snapshot.has_cloud_home(),
+            cloud_home: BridgeCloudHome::from_core(snapshot.cloud_home()),
             undone_setup: undone(snapshot.storage_setup),
         })
     })

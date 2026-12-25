@@ -1,7 +1,7 @@
 //! Everything sync is doing on this device, as the activity indicator and
 //! the Activity panel show it.
 
-use bae_bridge_shared::{BridgeError, BridgeQueueWait, BridgeSyncShown};
+use bae_bridge_shared::{BridgeError, BridgeQueueWait, BridgeStorageLocation, BridgeSyncShown};
 
 use super::BridgeTransferBatch;
 
@@ -10,8 +10,31 @@ use super::BridgeTransferBatch;
 pub struct BridgeSyncStatusSnapshot {
     pub shown: BridgeSyncShown,
     pub setup_running: bool,
-    pub has_cloud_home: bool,
+    pub cloud_home: BridgeCloudHome,
     pub undone_setup: Option<BridgeUndoneStorageSetup>,
+}
+
+/// The library's cloud home, as this device knows it.
+#[derive(Debug, Clone, PartialEq, uniffi::Enum)]
+pub enum BridgeCloudHome {
+    /// No storage location is recorded and no setup runs.
+    Absent,
+    /// A setup runs and has recorded no location yet.
+    SettingUp,
+    /// Where this device has recorded the library is stored.
+    Recorded { location: BridgeStorageLocation },
+}
+
+impl BridgeCloudHome {
+    pub(crate) fn from_core(value: bae_sync_status::CloudHome) -> Self {
+        match value {
+            bae_sync_status::CloudHome::Absent => Self::Absent,
+            bae_sync_status::CloudHome::SettingUp => Self::SettingUp,
+            bae_sync_status::CloudHome::Recorded(location) => {
+                Self::Recorded { location: BridgeStorageLocation::from_core(location) }
+            }
+        }
+    }
 }
 
 /// The counts and hold shown by a line that follows the download queue.

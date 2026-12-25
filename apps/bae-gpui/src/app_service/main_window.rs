@@ -455,7 +455,6 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
                 membership.people().clone(),
                 membership.self_is_admin().clone(),
                 self.shared.sync_status_store().clone(),
-                self.shared.config_store().clone(),
                 images.clone(),
                 self.person_menu(&host, window),
             );

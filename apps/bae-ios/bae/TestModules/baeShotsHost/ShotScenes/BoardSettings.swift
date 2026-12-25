@@ -48,7 +48,7 @@ enum BoardSettings {
         BridgeSyncStatusSnapshot(
             shown: shown,
             setupRunning: false,
-            hasCloudHome: true,
+            cloudHome: .recorded(location: BoardSync.dropbox),
             undoneSetup: nil
         )
     }

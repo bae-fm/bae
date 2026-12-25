@@ -94,7 +94,9 @@ extension ShotScene {
                             lastSynced: lastSynced
                         ),
                         setupRunning: false,
-                        hasCloudHome: true,
+                        cloudHome: .recorded(
+                            location: PreviewData.previewDropboxStorage
+                        ),
                         undoneSetup: nil
                     )
                 )

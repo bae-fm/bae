@@ -124,7 +124,8 @@ extension PreviewData {
             snapshot: BridgeSyncStatusSnapshot(
                 shown: hasCloudHome ? .fixtureSynced : .fixtureNotSynced,
                 setupRunning: false,
-                hasCloudHome: hasCloudHome,
+                cloudHome: hasCloudHome
+                    ? .recorded(location: previewDropboxStorage) : .absent,
                 undoneSetup: nil
             )
         )

@@ -77,7 +77,9 @@ private struct SettingsSidebarShot: View {
                     snapshot: BridgeSyncStatusSnapshot(
                         shown: shown,
                         setupRunning: false,
-                        hasCloudHome: true,
+                        cloudHome: .recorded(
+                            location: PreviewData.previewDropboxStorage
+                        ),
                         undoneSetup: nil
                     )
                 )

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import fm.bae.app.BaeRobolectricTestRunner
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.LocalBugReports
 import fm.bae.app.NoErrorDisplays
 import fm.bae.app.data.SyncLine
@@ -106,7 +107,7 @@ class AndroidSettingsSyncContainerTest {
             BridgeSyncStatusSnapshot(
                 shown = shown,
                 setupRunning = false,
-                hasCloudHome = true,
+                cloudHome = BridgeFixtures.recordedCloudHome,
                 undoneSetup = null,
             ),
             NoErrorDisplays,
@@ -142,7 +143,7 @@ class AndroidSettingsSyncContainerTest {
                         lastSynced = null,
                     ),
                 setupRunning = false,
-                hasCloudHome = true,
+                cloudHome = BridgeFixtures.recordedCloudHome,
                 undoneSetup = null,
             ),
             NoErrorDisplays,
@@ -393,7 +394,7 @@ class AndroidSettingsSyncContainerTest {
                         lastSynced = null,
                     ),
                 setupRunning = false,
-                hasCloudHome = true,
+                cloudHome = BridgeFixtures.recordedCloudHome,
                 undoneSetup = null,
             ),
             NoErrorDisplays,

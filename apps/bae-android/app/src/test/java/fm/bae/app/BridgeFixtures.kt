@@ -68,6 +68,7 @@ import uniffi.bae_bridge_shared.BridgeTrackDisplay
 import uniffi.bae_bridge_shared.BridgeTrackRating
 import uniffi.bae_bridge_shared.BridgeTrackRow
 import uniffi.bae_bridge_shared.BridgeWorkSummary
+import uniffi.bae_bridge_sync.BridgeCloudHome
 import uniffi.bae_bridge_sync.BridgeSyncStatusSnapshot
 import uniffi.bae_bridge_transfers.BridgeDownloadCounts
 import uniffi.bae_bridge_transfers.BridgeDownloadProgress
@@ -80,6 +81,10 @@ import uniffi.bae_bridge_transfers.BridgeDownloadProgress
 object BridgeFixtures {
     /** The person who owns the playlists and whose plays History lists. */
     val person1 = BridgeMemberRef(member = "person-1", name = "Mara", initials = "M", avatarVersion = null)
+
+    /** A cloud home recorded on an S3 bucket. */
+    val recordedCloudHome =
+        BridgeCloudHome.Recorded(BridgeStorageLocation.S3("music", "us-east-1", null, null))
 
     fun album(
         id: String,
@@ -364,7 +369,7 @@ object BridgeFixtures {
                 lastSynced = null,
             ),
         setupRunning = false,
-        hasCloudHome = true,
+        cloudHome = recordedCloudHome,
         undoneSetup = null,
     )
 

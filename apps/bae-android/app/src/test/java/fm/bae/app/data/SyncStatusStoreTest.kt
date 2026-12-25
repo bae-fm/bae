@@ -1,5 +1,6 @@
 package fm.bae.app.data
 
+import fm.bae.app.BridgeFixtures
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
 import org.junit.Assert.assertEquals
@@ -91,7 +92,7 @@ class SyncStatusStoreTest {
         BridgeSyncStatusSnapshot(
             shown = shown,
             setupRunning = false,
-            hasCloudHome = true,
+            cloudHome = BridgeFixtures.recordedCloudHome,
             undoneSetup = null,
         )
 }

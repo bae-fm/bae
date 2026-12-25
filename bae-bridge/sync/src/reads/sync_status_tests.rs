@@ -23,7 +23,7 @@ fn a_storage_setup_crosses_undone_or_running() {
 
     let ended = snapshot(undone);
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(ended.shown());
-    assert!(!ended.has_cloud_home(), "an undone setup leaves the library with no cloud home");
+    assert_eq!(ended.cloud_home(), bae_sync_status::CloudHome::Absent);
     assert!(!setup_runs(&ended.storage_setup));
     let Some(BridgeUndoneStorageSetup {
         operation: 7,
@@ -37,7 +37,7 @@ fn a_storage_setup_crosses_undone_or_running() {
 
     let running = snapshot(bae_sync_status::StorageSetupState::Running);
     let shown = bae_bridge_shared::BridgeSyncShown::from_core(running.shown());
-    assert!(running.has_cloud_home(), "a running setup counts as a cloud home");
+    assert_eq!(running.cloud_home(), bae_sync_status::CloudHome::SettingUp);
     assert!(setup_runs(&running.storage_setup));
     assert!(super::undone(running.storage_setup).is_none());
     assert_eq!(shown.status_key, "core.sync.setting_up_storage");

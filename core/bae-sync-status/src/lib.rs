@@ -8,7 +8,7 @@ pub use pending_item::{FileProblem, PendingItem, PendingSubjectName, PendingWait
 pub mod sync_status;
 pub use sync_status::{
     copy_behind, s3_location, storage_setup_finishing, storage_setup_share, subscribe_sync_status,
-    sync_status_on, AccessKeyOutcome, CopyResetNotice, S3ConfigData, SetupCallError,
+    sync_status_on, AccessKeyOutcome, CloudHome, CopyResetNotice, S3ConfigData, SetupCallError,
     SetupDismissError, StorageSetupState, SyncRetryOutcome, SyncStatus, SyncStatusSnapshot,
 };
 mod sync_shown;

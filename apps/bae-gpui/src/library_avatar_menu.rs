@@ -1,20 +1,19 @@
 //! The lines of the person's menu.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, rc::Rc};
 
 use bae_gpui_bae_kit::{strings::Strings, text};
 use bae_gpui_bae_kit_views::{GpuiMenuItem, MenuEntry, WindowAction};
 
 /// The lines of the person's menu: *Set up a cloud home…* first while the library has none,
 /// *Add device…* and, for an admin, *Invite someone…*, then *Playlists* and *History*, then
-/// *Settings…*. *Invite someone…* is disabled unless `can_invite`.
+/// *Settings…*. *Invite someone…* is disabled without `on_invite`.
 pub struct GpuiLibraryAvatarMenu {
     pub has_cloud_home: bool,
     pub is_admin: bool,
-    pub can_invite: bool,
     pub on_set_up_cloud_home: WindowAction,
     pub on_add_device: WindowAction,
-    pub on_invite: WindowAction,
+    pub on_invite: Option<WindowAction>,
     pub on_playlists: WindowAction,
     pub on_history: WindowAction,
     pub on_settings: WindowAction,
@@ -30,8 +29,11 @@ impl GpuiLibraryAvatarMenu {
             line(text!(strings, Localizable, "Set up a cloud home…"), self.on_set_up_cloud_home)
         });
         let invite = self.is_admin.then(|| {
-            let invite = item(text!(strings, Localizable, "Invite someone…"), self.on_invite);
-            MenuEntry::Item(invite.enabled(self.can_invite))
+            let title = text!(strings, Localizable, "Invite someone…");
+            match self.on_invite {
+                Some(invite) => line(title, invite),
+                None => MenuEntry::Item(item(title, Rc::new(|_, _| {})).enabled(false)),
+            }
         });
         set_up
             .into_iter()

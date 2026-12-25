@@ -62,6 +62,18 @@ pub struct SyncStatusSnapshot {
     pub location: Option<coven::StorageConfig>,
 }
 
+/// The library's cloud home, as this device knows it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum CloudHome {
+    /// No storage location is recorded and no setup runs.
+    Absent,
+    /// A setup runs and has recorded no location yet: coven records one as
+    /// the setup ends.
+    SettingUp,
+    /// Where this device has recorded the library is stored.
+    Recorded(coven::StorageConfig),
+}
+
 /// Why this device isn't in the library, as the failure's detail says it.
 fn removal_text(removal: coven::Removal) -> &'static str {
     match removal {
@@ -219,10 +231,14 @@ impl SyncStatusSnapshot {
         )
     }
 
-    /// The library has a cloud home: this device has a storage location
-    /// recorded, or a setup of one runs.
-    pub fn has_cloud_home(&self) -> bool {
-        self.location.is_some() || self.storage_setup == Some(StorageSetupState::Running)
+    /// The library's cloud home. A setup that runs over a recorded location
+    /// leaves it recorded.
+    pub fn cloud_home(&self) -> CloudHome {
+        match (&self.location, &self.storage_setup) {
+            (Some(location), _) => CloudHome::Recorded(location.clone()),
+            (None, Some(StorageSetupState::Running)) => CloudHome::SettingUp,
+            (None, Some(StorageSetupState::Undone { .. }) | None) => CloudHome::Absent,
+        }
     }
 
     /// A pass is moving, or a file is being sent or downloaded, as coven's

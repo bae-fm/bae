@@ -4,17 +4,15 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::{GpuiAvatarButton, GpuiTitleBar, PersonMenuHandlers, PersonParts, TitleBarParts};
 use bae_gpui_bae_kit::{
-    BridgeMemberRef, BridgeRecordedStorage, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
+    BridgeCloudHome, BridgeMemberRef, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
     BridgeSyncTone, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
-    ConfigStore, ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
+    ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_components::{GpuiWindow, WindowFrame};
-use bae_gpui_fake_core::{
-    fake_alone, fake_config, sync_shown, with_storage, FakeBridgeHost, FakeImages, FakeLibrary,
-};
+use bae_gpui_fake_core::{fake_alone, sync_shown, FakeBridgeHost, FakeImages, FakeLibrary};
 use bae_gpui_fixtures::settings::sync_page::dropbox_location;
 use bae_gpui_services::{
     app_error_alert::AppErrorAlert,
@@ -110,22 +108,19 @@ fn person(picture: bool, window: &mut Window, cx: &mut App) -> PersonParts<FakeI
     let snapshot = BridgeSyncStatusSnapshot {
         shown: sync_shown("core.sync.synced", BridgeSyncTone::Success),
         setup_running: false,
-        has_cloud_home: true,
+        cloud_home: BridgeCloudHome::Recorded { location: dropbox_location() },
         undone_setup: None,
     };
     sync_status.apply(snapshot, cx);
     let handlers = PersonMenuHandlers {
         set_up_cloud_home: Rc::new(|_, _| {}),
         add_device: Rc::new(|_, _| {}),
-        invite: Rc::new(|_, _| {}),
+        invite: Rc::new(|_, _, _| {}),
         settings: Rc::new(|_, _| {}),
     };
     let people = cx.new(|_| Some(people));
     let self_is_admin = cx.new(|_| true);
-    let location = Some(dropbox_location());
-    let seed = with_storage(BridgeRecordedStorage { location, access: None });
-    let config = ConfigStore::new(fake_config("title-bar"), seed.saving, seed.recorded_storage, cx);
-    PersonParts::new(people, self_is_admin, sync_status, config, pictures.images(), handlers)
+    PersonParts::new(people, self_is_admin, sync_status, pictures.images(), handlers)
 }
 
 struct Stage {
