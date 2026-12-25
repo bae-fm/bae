@@ -31,10 +31,15 @@ async fn deleting_returns_to_the_list(_cx: &mut TestAppContext) {
     let reads = stage.reads.clone();
     assert!(stage.calls("delete").is_empty(), "nothing is deleted before the person says so");
     line.change_on_next_write("delete", move || {
+        let kept =
+            BridgePlaylistListRow { playlist: card(2, BridgeSharing::Household), yours: false };
+        reads.answer_rows(Ok(vec![kept]));
         reads.answer_entries("playlist-1", None);
         reads.answer_head("playlist-1", None);
     });
-    stage.window.counted(playlist_command("Delete"), |window| {
+    let budget = playlist_command("Delete")
+        .allow_draws(4, "GPUI draws the press, the release, the list's rows and core's answer");
+    stage.window.counted(budget, |window| {
         window.click("alert-answer-0");
         window.visual.run_until_parked();
         // The delete makes its change, and answers after the reads.
@@ -49,6 +54,7 @@ async fn deleting_returns_to_the_list(_cx: &mut TestAppContext) {
     assert_eq!(stage.calls("delete"), ["playlist-1"]);
     assert_eq!(stage.open_playlist(), None);
     assert!(stage.shows(THEIRS), "{:?}", stage.words());
+    assert!(!stage.shows(OWN), "{:?}", stage.words());
     stage.finish();
 }
 

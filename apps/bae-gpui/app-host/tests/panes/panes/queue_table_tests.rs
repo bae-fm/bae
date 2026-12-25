@@ -76,7 +76,18 @@ async fn no_drag_during_removal(_cx: &mut TestAppContext) {
     queue.window.app.host.line.hold("remove_entry");
     queue.remove_from_menu(1);
     assert_eq!(queue.titles(), ["Track b", "Track c"]);
-    // The removed entry's item draws nothing, so the rows are items 2 and 3.
+    // The removed entry's item draws nothing, so the rows are items 2 and 3. The press
+    // picks a row, and the drag it refuses then builds no row again.
+    let at = queue.row(2).center();
+    queue.window.input.visual.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    queue.window.app.take_work();
+    let carried = at + point(px(0.), px(8.));
+    queue.window.input.visual.simulate_mouse_move(carried, MouseButton::Left, Modifiers::none());
+    queue.settle();
+    let work = queue.window.app.take_work();
+    assert_eq!(renders(&work, "QueueEntryRow"), Vec::<usize>::new());
+    queue.release(carried);
     let end = queue.drag(2, 3);
     assert!(!queue.window.app.cx.update(|cx| cx.has_active_drag()));
     queue.release(end);

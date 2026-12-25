@@ -6,8 +6,8 @@ use bae_gpui_bae_kit::{
     BridgeDownloadCounts, BridgeDownloadProgress, BridgeError, BridgeFastValueChange,
     BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValueState,
     BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus, BridgeRemotePlayback,
-    BridgeRepeatMode, BridgeTrackBufferedChange, BridgeTransfersFastValueChange,
-    RecordingBugReporter,
+    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
+    BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     fixed_value, CastStore, CommonSources, CommonSubscriptions, ConfigStore, PlaybackSources,
@@ -31,8 +31,18 @@ pub struct Stores {
     pub cast: CastStore,
 }
 
+/// What core feeds of `track`: the shares of it that are here, or that it has none.
+pub fn held_parts(track: &str, spans: Option<&[(f64, f64)]>) -> Vec<BridgeTrackBufferedChange> {
+    let value = spans.map(|spans| BridgeTrackBuffered {
+        ranges: spans.iter().map(|&(start, end)| BridgeTrackSpan { start, end }).collect(),
+    });
+    vec![BridgeTrackBufferedChange { key: track.into(), value }]
+}
+
 pub struct Followed {
     pub stores: Stores,
+    /// The feed of the tracks' parts that are here, which a test answers.
+    pub buffered: Arc<FakeStream<BridgeTrackBufferedChange>>,
     /// Keeps the reads running.
     subscriptions: Entity<CommonSubscriptions>,
 }
@@ -119,8 +129,9 @@ pub fn follow_library<
     log: impl Fn(&'static str, &BridgeError) + 'static,
     cx: &mut App,
 ) -> Followed {
+    let buffered = FakeStream::new(line, "feed_track_buffered");
     let (track_buffered, buffered_feed) = LatestStream::track_buffered(
-        FakeStream::<BridgeTrackBufferedChange>::new(line, "feed_track_buffered"),
+        buffered.clone(),
         |error, _| panic!("the buffered feed failed ({error})"),
         cx,
     );
@@ -160,7 +171,7 @@ pub fn follow_library<
             cx,
         )
     });
-    Followed { stores, subscriptions }
+    Followed { stores, buffered, subscriptions }
 }
 
 /// The stores of a library that plays `playback`, whose sync is new and whose other reads are

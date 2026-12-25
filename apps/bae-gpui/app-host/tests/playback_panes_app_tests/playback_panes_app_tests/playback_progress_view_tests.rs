@@ -139,6 +139,9 @@ async fn moving_line(_cx: &mut TestAppContext) {
 
     stage.apply(Some(stage.point(46_200, Some(180_000), false, 0)));
     stage.check(answer("A stopped line"));
+    let shown = stage.shown();
+    assert_eq!(shown.words, ["0:46", "3:00"]);
+    assert_eq!(shown.percent("Position"), "26");
     stage.run(Duration::from_secs(2));
     assert_eq!(stage.drawn(), 0, "a stopped line asks for no draw");
     stage.finish();

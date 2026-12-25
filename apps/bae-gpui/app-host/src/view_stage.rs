@@ -12,10 +12,9 @@ use bae_gpui_bae_kit::{
     fonts::{load_bundled_fonts, TEXT_FAMILY},
     line_clock::LineNow,
     strings::Strings,
-    theme::{AccentChoice, GpuiWindowTheme, ThemeOpacity},
+    theme::{AccentChoice, GpuiTheme, GpuiWindowTheme, ThemeOpacity},
     BridgeConfig, BridgeError, BridgePlaybackTimeline, BridgePlaybackValueState, BridgeQueueStatus,
     BridgeRepeatMode, BridgeTimelinePoint, BridgeTrackBuffered, BridgeTrackBufferedChange,
-    BridgeTrackSpan,
 };
 use bae_gpui_bae_kit_services::{CastStore, PlaybackStore};
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, UnansweredCount};
@@ -34,7 +33,7 @@ use gpui::{
 use gpui_renderer_wgpu::CosmicTextSystem;
 use serde_json::Value;
 
-use crate::{component_window::dark_theme, test_strings::english};
+use crate::{component_window::dark_theme, followed_stores::held_parts, test_strings::english};
 
 const FRAME: Duration = Duration::from_nanos(16_666_667);
 
@@ -43,6 +42,32 @@ const START: i64 = 1_800_000_000_000;
 
 /// The track that the stage's lines and held parts belong to.
 pub const TRACK: &str = "track";
+
+/// The stretches `window` paints in the tint that `theme` gives the parts of a track that are
+/// here, as shares of the `width` from `left`: where each starts and how long it is.
+pub fn painted_parts(
+    window: &mut HarnessWindow,
+    theme: GpuiTheme,
+    left: Pixels,
+    width: Pixels,
+) -> Vec<(f32, f32)> {
+    let tint: gpui::Background = theme.accent().opacity(ThemeOpacity::TINT_STRONG).into();
+    let (left, width) = (f32::from(left), f32::from(width));
+    let mut parts: Vec<_> = window.visual.update(|window, _| {
+        window
+            .painted_quads()
+            .into_iter()
+            .filter(|quad| quad.background == tint)
+            .map(|quad| {
+                let start = (quad.bounds.origin.x.as_f32() - left) / width;
+                (start, quad.bounds.size.width.as_f32() / width)
+            })
+            .collect()
+    });
+    // GPUI paints a rounded quad as strips, each with the whole quad's bounds.
+    parts.dedup();
+    parts
+}
 
 struct Root<View> {
     view: Entity<View>,
@@ -338,10 +363,7 @@ impl<View: Render> ViewStage<View> {
 
     /// Core's next buffered value of `track`, or that it has none.
     pub fn hold_parts(&self, track: &str, spans: Option<&[(f64, f64)]>) {
-        let value = spans.map(|spans| BridgeTrackBuffered {
-            ranges: spans.iter().map(|&(start, end)| BridgeTrackSpan { start, end }).collect(),
-        });
-        self.sources.buffered.owe(Ok(vec![BridgeTrackBufferedChange { key: track.into(), value }]));
+        self.sources.buffered.owe(Ok(held_parts(track, spans)));
     }
 
     /// Core's volume, mute and queue status.
@@ -405,26 +427,10 @@ impl<View: Render> ViewStage<View> {
         self.window.visual.simulate_mouse_up(at, MouseButton::Left, Modifiers::none());
     }
 
-    /// The stretches the window paints in the held parts' tint, as shares of the `width` from
-    /// `left`: where each starts and how long it is.
+    /// [`painted_parts`] of this window, in the stage's tint.
     pub fn painted_parts(&mut self, left: Pixels, width: Pixels) -> Vec<(f32, f32)> {
-        let tint: gpui::Background =
-            dark_theme(AccentChoice::Mint).accent().opacity(ThemeOpacity::TINT_STRONG).into();
-        let (left, width) = (f32::from(left), f32::from(width));
-        let mut parts: Vec<_> = self.window.visual.update(|window, _| {
-            window
-                .painted_quads()
-                .into_iter()
-                .filter(|quad| quad.background == tint)
-                .map(|quad| {
-                    let start = (quad.bounds.origin.x.as_f32() - left) / width;
-                    (start, quad.bounds.size.width.as_f32() / width)
-                })
-                .collect()
-        });
-        // GPUI paints a rounded quad as strips, each with the whole quad's bounds.
-        parts.dedup();
-        parts
+        let theme = dark_theme(AccentChoice::Mint);
+        painted_parts(&mut self.window, theme, left, width)
     }
 
     /// The writes the views sent to playback, in order.

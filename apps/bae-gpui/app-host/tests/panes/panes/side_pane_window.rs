@@ -35,8 +35,8 @@ use bae_gpui_services::{
 };
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, AppContext, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement, Pixels,
-    Point, Render, Styled, Window, WindowAppearance,
+    div, AppContext, Bounds, Context, Entity, FocusHandle, IntoElement, Modifiers, ParentElement,
+    Pixels, Point, Render, Styled, Window, WindowAppearance,
 };
 
 use super::{history_stage::NOON, queue_window};
@@ -316,14 +316,19 @@ impl SidePaneWindow {
         self.words().iter().any(|shown| shown == words)
     }
 
-    /// The middle of the control of `role` named `name`, when one shows.
-    pub(super) fn find(&mut self, role: Role, name: &str) -> Option<Point<Pixels>> {
+    /// Where the control of `role` named `name` is, when one shows.
+    pub(super) fn bounds(&mut self, role: Role, name: &str) -> Option<Bounds<Pixels>> {
         self.window
             .input
             .painted_elements()
             .into_iter()
             .find(|(painted, label, _)| *painted == role && label == name)
-            .map(|(_, _, bounds)| bounds.center())
+            .map(|(_, _, bounds)| bounds)
+    }
+
+    /// The middle of the control of `role` named `name`, when one shows.
+    pub(super) fn find(&mut self, role: Role, name: &str) -> Option<Point<Pixels>> {
+        self.bounds(role, name).map(|bounds| bounds.center())
     }
 
     /// Click the control of `role` named `name` as a person does, within `budget`.
@@ -340,6 +345,16 @@ impl SidePaneWindow {
         budget: WorkBudget,
     ) {
         let at = self.find(role, name).unwrap_or_else(|| panic!("{name} shows"));
+        self.press_at(at, answer, budget);
+    }
+
+    /// [`Self::press_answered`] at the point `at`.
+    pub(super) fn press_at(
+        &mut self,
+        at: Point<Pixels>,
+        answer: Option<BridgePlaybackValueState>,
+        budget: WorkBudget,
+    ) {
         self.window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
         self.settle();
         let store = self.store.clone();

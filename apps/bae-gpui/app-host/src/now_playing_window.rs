@@ -34,7 +34,7 @@ use gpui::{
 
 use crate::{
     component_window::ComponentWindow,
-    followed_stores::{follow_playback, stopped_sources, Followed},
+    followed_stores::{follow_playback, held_parts, stopped_sources, Followed},
     test_strings::english,
     track_actions::TrackActionsFixture,
     view_stage::Shown,
@@ -195,6 +195,8 @@ pub struct BarSetup {
     pub write: Result<(), BridgeError>,
     /// What the fake library answers.
     pub library: fn(&mut FakeLibrary),
+    /// The shares of the playing track that are here, when core has fed them.
+    pub parts_here: Option<&'static [(f64, f64)]>,
 }
 
 impl Default for BarSetup {
@@ -206,6 +208,7 @@ impl Default for BarSetup {
             casting_enabled: true,
             write: Ok(()),
             library: |_| {},
+            parts_here: None,
         }
     }
 }
@@ -287,7 +290,15 @@ pub struct BarWindow {
 
 impl BarWindow {
     pub async fn open(setup: BarSetup) -> Self {
-        let BarSetup { state, position_ms, repeat_mode, casting_enabled, write, library } = setup;
+        let BarSetup {
+            state,
+            position_ms,
+            repeat_mode,
+            casting_enabled,
+            write,
+            library,
+            parts_here,
+        } = setup;
         let calls = OwedAnswers::default();
         let reads = OwedAnswers::default();
         let values = PullQueue::new(&reads, "subscribe_playback_values");
@@ -358,6 +369,7 @@ impl BarWindow {
                 library.ui,
                 library.alert,
                 library.drags,
+                followed.buffered.clone(),
             )));
             BarHost { bar, stack, root, _followed: followed, albums: None }
         })
@@ -372,8 +384,13 @@ impl BarWindow {
             assert!(reads.hand_on(read), "{read} owes its first answer");
             window.app.settle().expect("the window settles");
         }
-        let (store, strings, cast, ui, alert, drags) =
+        let (store, strings, cast, ui, alert, drags, buffered) =
             made.take().expect("the window made its parts");
+        if let Some(spans) = parts_here {
+            buffered.owe(Ok(held_parts(PLAYING_TRACK, Some(spans))));
+            assert!(reads.hand_on("feed_track_buffered"), "the bar does not read the parts");
+            window.app.settle().expect("the window settles");
+        }
         Self {
             window,
             calls,

@@ -327,6 +327,9 @@ async fn marches_without_a_fraction(_cx: &mut TestAppContext) {
     set(&track, &app, ProgressFill::Indeterminate, FastValueArrival::Pushed);
     frame(&app, &mut input, Duration::from_millis(700));
     assert_ne!(accent_bounds(&mut input), Some(counted));
+    let first = accent_bounds(&mut input).unwrap();
+    frame(&app, &mut input, Duration::from_millis(280));
+    assert!(accent_bounds(&mut input).unwrap().origin.x > first.origin.x);
     set(&track, &app, ProgressFill::Empty, FastValueArrival::Pushed);
     counter.take();
     frame(&app, &mut input, Duration::from_millis(350));

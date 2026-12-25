@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use bae_gpui_app_host::now_playing_window::{BarSetup, BarWindow, PLAYING_TRACK};
+use bae_gpui_app_host::{
+    now_playing_window::{BarSetup, BarWindow, PLAYING_TRACK},
+    view_stage::painted_parts,
+};
 use bae_gpui_bae_kit::{
     strings::Strings, theme::GpuiTheme, BridgeLoadingTrack, BridgePlaybackValueState,
     BridgeRepeatMode,
@@ -57,13 +60,16 @@ fn painted(waits_on_storage: bool, fixed: bool) -> Painted {
     })
 }
 
+/// The share of the waiting track that is here.
+const HERE: (f64, f64) = (0., 0.08);
+
 /// The bar on a track that waits on storage.
 async fn waiting_bar() -> BarWindow {
     let state = BridgePlaybackValueState::Loading {
         track: BridgeLoadingTrack::Prepared { track: fake_current_track(PLAYING_TRACK) },
         waits_on_storage: true,
     };
-    BarWindow::open(BarSetup { state, ..Default::default() }).await
+    BarWindow::open(BarSetup { state, parts_here: Some(&[HERE]), ..Default::default() }).await
 }
 
 #[gpui::test]
@@ -98,6 +104,16 @@ async fn wait_turns_the_arc(_cx: &mut TestAppContext) {
     };
     // A screen reader reads the arc before the button it turns round.
     assert!(at("Downloading the track…") < at("Pause"));
+
+    // The seek bar stays in the bar while the track waits.
+    let input = &mut stage.window.input;
+    let track = input.visual.debug_bounds("seek-bar-track").expect("the seek bar is in the bar");
+    let theme = input
+        .visual
+        .update(|window, _| GpuiTheme::resolve(Default::default(), window.appearance()));
+    let parts = painted_parts(input, theme, track.left(), track.size.width);
+    let [(start, share)] = parts[..] else { panic!("one part is drawn, not {parts:?}") };
+    assert!(start.abs() < 0.01 && (f64::from(share) - HERE.1).abs() < 0.01, "{parts:?}");
     stage.finish();
 }
 

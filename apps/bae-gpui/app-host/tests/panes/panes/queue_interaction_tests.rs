@@ -154,6 +154,7 @@ async fn shuffle(shuffled: bool) {
         });
         queue.settle();
     }
+    queue.plays(CURRENT);
     let (label, budget) = if shuffled {
         ("Turn off shuffle", "turn_off_queue_shuffle")
     } else {
@@ -169,6 +170,9 @@ async fn shuffle(shuffled: bool) {
     assert_eq!(queue.window.calls("set_shuffle"), [(!shuffled).to_string()]);
     let upcoming: [&str; 2] =
         if shuffled { ["Track c3", "Track c4"] } else { ["Track c4", "Track c3"] };
+    // The playing track stays, and so does Up next.
+    assert!(queue.words().contains(&CURRENT.into()), "{:?}", queue.words());
+    assert_eq!(queue.titles()[..UP_NEXT.len()], ["Track m1", "Track m2", "Track m3"]);
     assert_eq!(queue.titles()[UP_NEXT.len()..], upcoming);
     let toggle = if shuffled { "Shuffle" } else { "Turn off shuffle" };
     assert!(queue.button(toggle).is_some());

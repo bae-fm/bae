@@ -25,6 +25,9 @@ pub struct FakePlaylistReaders {
     rows: Mutex<Weak<PullQueue<Vec<BridgePlaylistListRow>>>>,
     heads: Arc<Mutex<DetailReaders<BridgePlaylistHead>>>,
     entries: Arc<Mutex<DetailReaders<Vec<BridgePlaylistEntryRow>>>>,
+    /// What `answer_entries` last gave each playlist, which a read opened after
+    /// it answers in place of the page's entries.
+    answered_entries: Arc<Mutex<HashMap<String, Option<Vec<BridgePlaylistEntryRow>>>>>,
 }
 
 type DetailReaders<V> = KeyedReaders<String, KeyedDetailDelivery<String, V>>;
@@ -74,8 +77,10 @@ impl FakePlaylists {
         self.readers.entries.lock().unwrap().fail(&id.to_owned(), error);
     }
 
-    /// Answer the open entries read of the playlist `id` again.
+    /// Give the playlist `id` these entries: its open entries read answers them
+    /// again, and a read opened later answers them first.
     pub fn answer_entries(&self, id: &str, entries: Option<Vec<BridgePlaylistEntryRow>>) {
+        self.readers.answered_entries.lock().unwrap().insert(id.to_owned(), entries.clone());
         let answer = KeyedDetailDelivery { id: Some(id.to_owned()), value: entries };
         self.readers.entries.lock().unwrap().owe(&id.to_owned(), answer);
     }
@@ -124,9 +129,11 @@ impl PlaylistReads for FakePlaylists {
         id: String,
     ) -> Result<KeyedDetailQuery<String, Vec<BridgePlaylistEntryRow>>, BridgeError> {
         let pages = self.pages.clone();
+        let answered = self.readers.answered_entries.clone();
         let readers = self.readers.entries.clone();
         self.detail("subscribe_playlist_entries", id, readers, move |id| {
-            pages.get(id).map(|page| page.entries.clone())
+            let answered = answered.lock().unwrap().get(id).cloned();
+            answered.unwrap_or_else(|| pages.get(id).map(|page| page.entries.clone()))
         })
     }
 }

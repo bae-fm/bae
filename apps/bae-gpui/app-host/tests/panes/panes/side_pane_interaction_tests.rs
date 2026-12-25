@@ -1,15 +1,20 @@
 //! The side pane's tabs, *Close* and the queue's card, as the Mac's
 //! `SidePaneInteractionTests` states them.
 
-use bae_gpui_bae_kit::{BridgeNowPlayingDisplay, BridgePlaybackValueState, BridgeTrackRating};
+use bae_gpui_bae_kit::{
+    BridgeAlbumDetailRequest, BridgeNowPlayingDisplay, BridgePlaybackValueState, BridgeTrackRating,
+};
 use bae_gpui_bae_kit_views::shot_elements::Role;
 use bae_gpui_fake_core::fake_current_track;
-use bae_gpui_services::ui_store::SidePaneTab;
+use bae_gpui_services::ui_store::{MainSection, SidePaneTab};
 use bae_gpui_work_budgets::{
     answered_input, side_pane_close, side_pane_history_change, side_pane_left_tab_answers,
     side_pane_queue_button, side_pane_queue_heart, side_pane_tab, WorkBudget,
 };
-use gpui::{Modifiers, MouseButton, MouseUpEvent, PlatformInput, TestAppContext};
+use gpui::{
+    point, px, Bounds, Modifiers, MouseButton, MouseUpEvent, Pixels, PlatformInput, Point,
+    TestAppContext,
+};
 
 use super::{
     history_stage::{give_three, play, title, GUEST},
@@ -26,6 +31,18 @@ const EMPTY_QUEUE: &str = "No tracks in the queue";
 fn check(window: &mut SidePaneWindow, budget: WorkBudget) {
     let work = window.window.app.take_work();
     budget.check(&work).unwrap_or_else(|error| panic!("{error}"));
+}
+
+/// Check that a screen reader reads the tab `name` as selected.
+fn read_as_picked(window: &mut SidePaneWindow, name: &str) {
+    window.window.input.activate_accessibility();
+    window.settle();
+    let read = window.window.input.read_in_order();
+    let tab = read
+        .iter()
+        .find(|node| node["aria"]["role"] == "RadioButton" && node["aria"]["label"] == name)
+        .expect("a screen reader reads the tab");
+    assert_eq!(tab["aria"]["toggled"], "True");
 }
 
 /// A window on `tab` whose queue core has said is empty.
@@ -79,6 +96,7 @@ async fn history_tab_shows_plays(_cx: &mut TestAppContext) {
 
     assert!(window.shows(&title(1)), "{:?}", window.words());
     assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    read_as_picked(&mut window, HISTORY);
     window.finish();
 }
 
@@ -90,6 +108,7 @@ async fn playlists_tab_shows_playlists(_cx: &mut TestAppContext) {
 
     assert!(window.shows("No playlists"), "{:?}", window.words());
     assert!(!window.shows(EMPTY_QUEUE), "{:?}", window.words());
+    read_as_picked(&mut window, PLAYLISTS);
     window.finish();
 }
 
@@ -101,6 +120,7 @@ async fn queue_tab_shows_queue(_cx: &mut TestAppContext) {
 
     assert!(window.shows(EMPTY_QUEUE), "{:?}", window.words());
     assert!(!window.shows(&title(1)), "{:?}", window.words());
+    read_as_picked(&mut window, QUEUE);
     window.finish();
 }
 
@@ -136,29 +156,55 @@ async fn card_playback(was_playing: bool, call: &str) {
     window.finish();
 }
 
-#[gpui::test]
-async fn queue_card_reveals_the_playing_track(_cx: &mut TestAppContext) {
+/// Click the queue's card at the point that `place` takes on it, which asks for
+/// the playing track and its release.
+async fn card_reveals(place: impl FnOnce(&mut SidePaneWindow, Bounds<Pixels>) -> Point<Pixels>) {
     let mut window = open(SidePaneTab::Queue).await;
     let state = playing("Current song");
     let BridgePlaybackValueState::Playing { track } = &state else { unreachable!("playing") };
     let BridgeNowPlayingDisplay::Library { track } = &track.display else {
         unreachable!("the library holds it")
     };
-    let album = track.display.album_id.clone();
+    let request = BridgeAlbumDetailRequest {
+        album_id: track.display.album_id.clone(),
+        chosen_release_id: Some(track.display.release_id.clone()),
+        track_id: Some(track.track_id.clone()),
+    };
     window.reports(state.clone());
-
-    window.press(
-        Role::Button,
-        "Go to now playing",
-        answered_input("go_to_now_playing_from_queue", 0),
-    );
-
+    let card = window.bounds(Role::Button, "Go to now playing").expect("the card shows");
+    let at = place(&mut window, card);
     let ui = window.ui.clone();
-    let shown =
-        window.window.app.cx.read(|cx| ui.read(cx).album_request().map(|request| request.album_id));
-    assert_eq!(shown, Some(album));
+    assert_eq!(window.window.app.cx.read(|cx| ui.read(cx).album_request()), None);
+
+    window.press_at(at, None, answered_input("go_to_now_playing_from_queue", 0));
+
+    assert_eq!(window.window.app.cx.read(|cx| ui.read(cx).album_request()), Some(request));
     assert!(window.find(Role::Radio, HISTORY).is_some());
     window.finish();
+}
+
+#[gpui::test]
+async fn queue_card_reveals_the_playing_track_from_its_artwork(_cx: &mut TestAppContext) {
+    card_reveals(|_, card| point(card.left() + px(32.), card.center().y)).await;
+}
+
+#[gpui::test]
+async fn queue_card_reveals_the_playing_track_from_its_title(_cx: &mut TestAppContext) {
+    card_reveals(|window, _| window.find(Role::Text, "Current song").expect("the title shows"))
+        .await;
+}
+
+#[gpui::test]
+async fn queue_card_reveals_the_playing_track_from_its_progress_strip(_cx: &mut TestAppContext) {
+    card_reveals(|window, _| {
+        window.find(Role::Progress, "Playback position").expect("the strip shows")
+    })
+    .await;
+}
+
+#[gpui::test]
+async fn queue_card_reveals_the_playing_track_from_its_edge(_cx: &mut TestAppContext) {
+    card_reveals(|_, card| card.origin + point(px(5.), px(10.))).await;
 }
 
 /// Core's value that removes the playing track can arrive after the card offered the click and
@@ -169,6 +215,10 @@ async fn going_to_a_removed_track_says_something_went_wrong(_cx: &mut TestAppCon
     window.reports(playing("Current song"));
     let at = window.find(Role::Button, "Go to now playing").expect("the card shows");
     window.window.input.visual.simulate_mouse_move(at, None, Modifiers::none());
+    let ui = window.ui.clone();
+    window.window.app.cx.update(|cx| {
+        ui.update(cx, |ui, cx| ui.switch_section(MainSection::Importing, cx));
+    });
     window.settle();
     let calls = window.window.app.host.line.calls().len();
     let mut track = fake_current_track("playing");
@@ -195,7 +245,11 @@ async fn going_to_a_removed_track_says_something_went_wrong(_cx: &mut TestAppCon
     assert_eq!(window.window.shown_error(&window.alert).as_deref(), Some("Something went wrong."));
     assert_eq!(window.window.app.host.line.calls().len(), calls);
     let ui = window.ui.clone();
-    assert!(window.window.app.cx.read(|cx| ui.read(cx).album_request().is_none()));
+    window.window.app.cx.read(|cx| {
+        let ui = ui.read(cx);
+        assert_eq!(ui.active_section(), MainSection::Importing);
+        assert!(ui.album_request().is_none());
+    });
     window.finish();
 }
 

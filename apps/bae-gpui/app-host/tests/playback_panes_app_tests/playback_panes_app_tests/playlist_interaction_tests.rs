@@ -397,6 +397,25 @@ impl Stage {
         self.words().iter().any(|word| word == number)
     }
 
+    /// Let the held move return, after which core's entries come in `order`, and
+    /// check that the page draws them so before the write and after each answer of it.
+    fn move_returns(&mut self, order: [usize; 3]) {
+        let line = self.window.app.host.line.clone();
+        let reads = self.reads.clone();
+        line.change_on_next_write("move_entry", move || {
+            reads.answer_entries("playlist-1", Some(one_track_thrice(order)));
+        });
+        let positions = order.map(|position| ENTRIES[position - 1]);
+        self.window.counted(playlist_command("The write returns"), |window| {
+            line.release("move_entry");
+            let drawn = line.drawn_at_each_answer(|| {
+                window.visual.run_until_parked();
+                drawn_in_order(window, positions)
+            });
+            assert!(drawn.iter().all(|new_place| *new_place), "{drawn:?}");
+        });
+    }
+
     fn marks_a_place(&mut self) -> bool {
         self.shows("playlist-insert-line")
     }
@@ -437,6 +456,23 @@ async fn clicking_a_playlist_opens_its_page(_cx: &mut TestAppContext) {
     for read in ["subscribe_playlists", "subscribe_playlist_head", "subscribe_playlist_entries"] {
         assert_eq!(stage.calls(read).len(), 1, "{read}");
     }
+
+    // Opened again after an entry left, the page shows no row from before while
+    // the read of its entries is unanswered.
+    stage.click(WorkBudget::discrete("Back to Playlists"), "playlists-back");
+    stage.reads.answer_entries("playlist-1", Some(vec![entry(1), entry(3)]));
+    let line = stage.window.app.host.line.clone();
+    stage.window.counted(playlist_open("Open a playlist"), |window| {
+        window.click(OWN);
+        window.visual.run_until_parked();
+        // The head answers before the entries.
+        assert!(line.hand_on("subscribe_playlist_head"), "the head read owes no answer");
+        window.visual.run_until_parked();
+        let drawn = ENTRIES.iter().filter(|&&id| window.visual.debug_bounds(id).is_some());
+        assert_eq!(drawn.count(), 0, "{:?}", window.painted_words());
+    });
+    assert!(!stage.shows("entry-position-2"), "{:?}", stage.words());
+    assert!(stage.shows("entry-position-1") && stage.shows("entry-position-3"));
     stage.finish();
 }
 
@@ -469,6 +505,7 @@ async fn create_opens_the_new_playlist(_cx: &mut TestAppContext) {
     assert_eq!(stage.calls("create_of_picked"), ["Release, Evening, Private, []"]);
     assert_eq!(stage.open_playlist().as_deref(), Some("playlist-3"));
     assert!(!stage.shows("sheet") && stage.shows("entry-position-1"), "{:?}", stage.words());
+    assert!(stage.words().iter().any(|words| words == "Playlist Name 3"), "{:?}", stage.words());
     assert!(stage.sheets().is_empty());
     stage.finish();
 }
@@ -570,9 +607,21 @@ async fn saving_renames_the_playlist(_cx: &mut TestAppContext) {
     stage.window.counted(WorkBudget::discrete("Everyone"), |window| {
         window.screen_reader_click("RadioButton", "Everyone")
     });
-    stage.confirm(playlist_command("Save"));
+    let reads = stage.reads.clone();
+    stage.window.app.host.line.change_on_next_write("edit", move || {
+        let mut renamed = card(1, BridgeSharing::Household);
+        renamed.name = "Renamed".into();
+        reads.answer_head("playlist-1", Some(page(renamed, true).head));
+    });
+    stage.confirm(
+        playlist_command("Save")
+            .allow_draws(4, "GPUI draws the press, the release, the new head and core's answer"),
+    );
     assert_eq!(stage.calls("edit"), ["playlist-1, Renamed, Household"]);
     assert!(!stage.shows("sheet"), "{:?}", stage.words());
+    let words = stage.words();
+    assert!(words.iter().any(|words| words == "Renamed"), "{words:?}");
+    assert!(!words.iter().any(|words| words == "Playlist Name 1"), "{words:?}");
     stage.finish();
 }
 
@@ -706,21 +755,20 @@ async fn dragging_an_entry_draws_its_new_place_once(_cx: &mut TestAppContext) {
     assert!(stage.order([ENTRIES[2], ENTRIES[0], ENTRIES[1]]), "{:?}", stage.words());
     assert!(!stage.numbered("1") && !stage.numbered("2"), "{:?}", stage.words());
     assert!(!stage.marks_a_place());
-    let reads = stage.reads.clone();
-    line.change_on_next_write("move_entry", move || {
-        reads.answer_entries("playlist-1", Some(one_track_thrice([3, 1, 2])));
-    });
-    stage.window.counted(playlist_command("The write returns"), |window| {
-        line.release("move_entry");
-        // Whether the page draws the entry in its new place, before the write and after
-        // each answer of it.
-        let drawn = line.drawn_at_each_answer(|| {
-            window.visual.run_until_parked();
-            drawn_in_order(window, [ENTRIES[2], ENTRIES[0], ENTRIES[1]])
-        });
-        assert!(drawn.iter().all(|new_place| *new_place), "{drawn:?}");
-    });
+    stage.move_returns([3, 1, 2]);
     assert!(stage.numbered("1") && stage.numbered("2"), "{:?}", stage.words());
+
+    // The entry that is now first goes back below the last one.
+    line.hold("move_entry");
+    let below_the_last = stage.quarter(ENTRIES[1], 3.);
+    stage.drag("Drag the first entry below the last", ENTRIES[2], below_the_last);
+    stage.release("Drop it", below_the_last, 0);
+    assert_eq!(
+        stage.calls("move_entry")[1..],
+        [r#"playlist-1, position-3, Beside { place: After { position_id: "position-2" } }"#]
+    );
+    assert!(stage.order(ENTRIES), "{:?}", stage.words());
+    stage.move_returns([1, 2, 3]);
     stage.finish();
 }
 

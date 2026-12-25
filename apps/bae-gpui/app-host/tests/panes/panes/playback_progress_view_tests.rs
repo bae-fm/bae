@@ -95,7 +95,8 @@ pub(super) fn elapsed(window: &mut ComponentWindow<Strip>) -> Vec<String> {
 /// The percent of the track the strip's bar says it has filled.
 pub(super) fn filled(window: &mut ComponentWindow<Strip>) -> Option<String> {
     window.input.activate_accessibility();
-    window.app.settle().unwrap();
+    // A moving line's frames never settle.
+    window.app.cx.run_until_parked();
     let bar = window
         .input
         .read_in_order()
@@ -111,11 +112,21 @@ async fn strip_follows_the_line(_cx: &mut TestAppContext) {
     let mut window = open(clock.clone()).await;
     follow(&mut window, 45_000, true, 0);
     assert_eq!(elapsed(&mut window), ["0:45"]);
+    assert_eq!(filled(&mut window).as_deref(), Some("25"));
 
+    // Under reduced motion the bar stands where its line started, so the motion goes on
+    // here. The bar samples the line at each display frame.
+    window.app.cx.update(|cx| {
+        cx.set_reduce_motion(false);
+        cx.refresh_windows();
+    });
     clock.set(START + 1_000);
     window.app.cx.executor().advance_clock(Duration::from_secs(1));
-    window.app.settle().unwrap();
+    window.app.cx.run_until_parked();
+    window.input.visual.update(|window, cx| window.simulate_next_frame(cx));
+    window.app.cx.run_until_parked();
     assert_eq!(elapsed(&mut window), ["0:46"]);
+    assert_eq!(filled(&mut window).as_deref(), Some("26"));
 
     follow(&mut window, 92_000, false, 1);
     assert_eq!(elapsed(&mut window), ["1:32"]);

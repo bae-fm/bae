@@ -5,6 +5,8 @@
 //! each card also paints its album's picture as large as the card's size leaves it. The pane's
 //! closing brings each card back.
 
+use std::cmp::Ordering;
+
 use bae_gpui_album_grid::GpuiAlbumTile;
 use bae_gpui_bae_kit::{
     frame_checks, theme::ThemeSpace, BridgeAlbumGridFrame, BridgeAlbumGridRect,
@@ -72,6 +74,18 @@ fn covers_keep_their_size_and_picture(
     problems
 }
 
+/// The rows of `frame` whose cards are wholly in view, from the top.
+fn whole_rows(fixture: &GridFixture, frame: &BridgeAlbumGridFrame) -> Vec<Vec<&'static str>> {
+    let mut rows = fixture.rows_of(frame);
+    rows.retain(|row| {
+        row.iter().all(|&name| {
+            let card = frame.cards[name].rect;
+            card.top >= 0. && card.top + card.height <= frame.view_height
+        })
+    });
+    rows
+}
+
 async fn run(size: (f32, f32), place: Place, open: Opened) {
     let mut fixture = moving_main_window(Albums::covered(40), size, 60).await;
     match place {
@@ -113,6 +127,19 @@ async fn run(size: (f32, f32), place: Place, open: Opened) {
             for (frame, pictures) in frames.iter().zip(&pictures) {
                 holds(covers_keep_their_size_and_picture(frame, pictures));
             }
+        }
+        // The pane takes columns from the grid and gives them back, and an album from the
+        // top of the view stays in the first row.
+        if let (Place::Middle, Opened::None) = (place, open) {
+            let (was, now) = (whole_rows(&fixture, &before), whole_rows(&fixture, after));
+            let columns = now[0].len().cmp(&was[0].len());
+            let due = if opening { Ordering::Less } else { Ordering::Greater };
+            assert_eq!(columns, due, "{was:?} then {now:?}");
+            let top = &was[..if opening { 2 } else { 1 }];
+            assert!(
+                top.iter().flatten().any(|album| now[0].contains(album)),
+                "{was:?} then {now:?}"
+            );
         }
         // The first column's left edge goes from its place to its new one as the pane does.
         let (from, to) = (first_column(&before), first_column(after));
