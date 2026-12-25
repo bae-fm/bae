@@ -21,8 +21,8 @@ use bae_types::gallery_shown::GalleryShown;
 // The part of a candidate's picker statement that lists its covers, over the
 // caller's `items`: one row for each cover it shows, with its section's rank
 // (1 a catalog's, 2 an image file, 3 an embedded picture), its place in the
-// section, its key's kind and value, whether it is the candidate's own cover,
-// and the cover as an [`ItemJson`]. The one row holds what the picker draws,
+// section, whether it is the candidate's own cover, and the cover as an
+// [`ItemJson`]. The one row holds what the picker draws,
 // each cover as a [`PictureJson`]:
 // `remote`, each catalog's `count` and covers in order, the catalogs in the
 // order they first appear; `files` and `embedded`, each section's covers in
