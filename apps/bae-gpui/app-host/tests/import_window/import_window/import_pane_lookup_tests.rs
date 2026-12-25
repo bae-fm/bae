@@ -91,6 +91,7 @@ async fn search_lists_the_catalogs_releases(_cx: &mut TestAppContext) {
 
     let query = BridgeSearchQuery::General { artist: "Harbor Kettle".into(), album: String::new() };
     assert_eq!(stage.calls("start_candidate_search"), [format!("{}, {query:?}", key())]);
+    assert_eq!(stage.calls("identify_automatically"), Vec::<String>::new());
     assert!(stage.shows(PRESSING));
     stage.finish();
 }
@@ -115,6 +116,7 @@ async fn picks_a_pressing(_cx: &mut TestAppContext) {
 
     assert_eq!(stage.calls("select_candidate_release").len(), 1);
     assert!(stage.calls("select_candidate_release")[0].starts_with(&key()));
+    assert_eq!(stage.calls("subscribe_catalog_apply_step").len(), 1);
     assert!(stage.fills("Album Title One"));
     assert!(!stage.shows("find-online-back"), "the pane leaves the results for the draft");
     stage.finish();
@@ -140,6 +142,7 @@ async fn commits_album_title(_cx: &mut TestAppContext) {
 
     let calls = stage.calls("set_candidate_edit_field");
     assert_eq!(calls.len(), 1);
+    assert!(calls[0].starts_with(&key()), "{calls:?}");
     assert!(
         calls[0].contains("AlbumTitle") && calls[0].contains("Edited Album Title"),
         "{calls:?}"

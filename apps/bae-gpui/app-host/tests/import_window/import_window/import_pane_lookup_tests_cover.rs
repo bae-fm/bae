@@ -8,12 +8,15 @@ use bae_gpui_bae_kit::{
     BridgeCoverChoice, BridgeCoverFetch, BridgeCoverGallery, BridgeCoverGalleryRequest,
     BridgeCoverGroup, BridgeCoverImageSource, BridgeCoverItemLabel, BridgeCoverKey,
     BridgeCoverSelection, BridgeCoverShown, BridgeGalleryCover, BridgeGalleryGroupKind,
-    BridgeGalleryNeighbours,
+    BridgeGalleryNeighbours, BridgePictureFit, BridgePictureSlot,
 };
+use bae_gpui_bae_kit_services::ImageStore;
+use bae_gpui_fake_core::FakeImages;
+use bae_gpui_release_editing::ReleaseMetadataLayout;
 use bae_gpui_work_budgets::{import_pane_use_cover, WorkBudget};
 use gpui::TestAppContext;
 
-use super::section_stage::SectionStage;
+use super::{import_pane_lookup_tests::key, section_stage::SectionStage};
 
 fn file_key(stem: &str) -> BridgeCoverKey {
     BridgeCoverKey::File { file_id: stem.into() }
@@ -72,6 +75,15 @@ async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
     stage.cover_reads.galleries.answer(request(Some("back")), Some(gallery("back")));
     stage.settle();
 
+    // The picker reads the picture at its own sizes, and the pane's cover at this one.
+    let slot = BridgePictureSlot {
+        pixels: ImageStore::<FakeImages>::pixel_width(ReleaseMetadataLayout::COVER_SIZE.into(), 1.),
+        fit: BridgePictureFit::Cover,
+    };
+    let picked = BridgeCoverImageSource::Local { file: picture_of(SECOND) };
+    let cover_read = format!("{picked:?}, {slot:?}");
+    assert!(!stage.calls("picture").contains(&cover_read));
+
     let candidates = stage.candidates.clone();
     stage.counted(import_pane_use_cover(), |stage| {
         stage.window.click("cover-use");
@@ -83,7 +95,8 @@ async fn uses_picture_as_cover(_cx: &mut TestAppContext) {
 
     let calls = stage.calls("set_candidate_cover");
     assert_eq!(calls.len(), 1);
-    assert!(calls[0].contains("back"), "{calls:?}");
+    assert!(calls[0].starts_with(&key()) && calls[0].contains("back"), "{calls:?}");
+    assert!(stage.calls("picture").contains(&cover_read), "the pane's cover shows the new picture");
     assert!(!stage.shows("cover-done"), "the sheet closes on the new cover");
     stage.finish();
 }
