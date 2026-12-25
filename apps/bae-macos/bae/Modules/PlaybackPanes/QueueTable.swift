@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import LibraryKit
 import SwiftUI
 
 /// What the queue's table shows: the manual lane, the context lane under it

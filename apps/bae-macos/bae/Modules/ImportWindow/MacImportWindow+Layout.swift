@@ -59,7 +59,7 @@ extension MacImportWindow {
                     maxHeight: .infinity
                 )
             }
-            else if let selection = importSelection.summary.single {
+            else if importSelection.summary.single != nil {
                 // A folder is chosen and its read has not landed yet. Blank,
                 // not the placeholder: "select a folder" would be false about
                 // a folder that is selected, and it was flashing on every

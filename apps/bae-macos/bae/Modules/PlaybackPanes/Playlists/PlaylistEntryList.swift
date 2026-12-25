@@ -3,6 +3,7 @@ import BaeKit
 import BaeKitServices
 import BaeKitStore
 import BaeKitViews
+import LibraryKit
 import MacComponents
 import MacServices
 import SwiftUI

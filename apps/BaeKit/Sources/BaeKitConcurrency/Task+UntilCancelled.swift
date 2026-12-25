@@ -16,7 +16,7 @@ extension Task where Success == Never, Failure == Never {
     /// cancelled, for a fake or preview of a call that never answers.
     public static func neverAnswers() async throws -> Never {
         await untilCancelled()
-        throw CancellationError()
+        throw _Concurrency.CancellationError()
     }
 }
 

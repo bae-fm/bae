@@ -81,7 +81,6 @@ baekit_swift_library(
         "BridgeMoveToThisDeviceProgress+Derived.swift",
         "BridgeOperationRejection+Label.swift",
         "BridgePersonMember+Identifiable.swift",
-        "BridgePersonSectionKind+Hashable.swift",
         "BridgePersonSectionKind+Title.swift",
         "BridgePersonSource+Name.swift",
         "BridgePersonWork+Identifiable.swift",

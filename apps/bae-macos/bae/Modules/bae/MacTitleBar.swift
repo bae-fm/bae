@@ -10,7 +10,7 @@ import SwiftUI
 extension EnvironmentValues {
     /// View ▸ Search's requests to focus the window's search field.
     @Entry
-    var searchFocusRequests = PassthroughSubject<Void, Never>()
+    var searchFocusRequests: PassthroughSubject<Void, Never>?
 }
 
 /// The room the bar leaves for the window's buttons, at their side.
@@ -165,7 +165,10 @@ struct MacTitleBar: View {
         .onDisappear {
             libraryProjections.deactivateSearch()
         }
-        .onReceive(searchFocusRequests) {
+        .onReceive(
+            searchFocusRequests?.eraseToAnyPublisher()
+                ?? Empty().eraseToAnyPublisher()
+        ) {
             searchFocused = true
         }
         // Refocusing the field reopens a dropdown that was dismissed (Escape,

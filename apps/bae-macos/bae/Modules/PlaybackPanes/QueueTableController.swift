@@ -354,7 +354,7 @@ extension QueueTableController {
         for row: QueueTableRow,
         isHovered: @escaping () -> Bool = { false }
     ) -> AnyView {
-        guard let content, let actions, let surroundings else {
+        guard let content, actions != nil, let surroundings else {
             return AnyView(EmptyView())
         }
         switch row {

@@ -81,7 +81,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var ownState = AlbumGridState()
     /// The recorder of the window's motion, when a test made one.
     @Environment(\.motionRecorder)
-    private var motionRecorder
+    private var motionRecorder: MotionRecorderHandle?
     #if DEBUG
         /// Counts a reveal's scroll until its task starts, so that a test's
         /// window has not settled before then.

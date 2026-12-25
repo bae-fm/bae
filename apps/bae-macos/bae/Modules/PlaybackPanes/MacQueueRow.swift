@@ -2,6 +2,7 @@ import AlbumTracks
 import BaeKit
 import BaeKitServices
 import BaeKitViews
+import LibraryKit
 import SwiftUI
 
 /// The list row for a queued track, with its playback and removal actions and

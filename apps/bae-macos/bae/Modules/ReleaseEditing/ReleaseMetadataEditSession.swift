@@ -387,6 +387,7 @@ public final class ReleaseMetadataEditSession {
     /// Run `step` once the change made before it has finished, so the form
     /// takes the editor's changes in the order they were made. Cancelling
     /// the caller cancels the step.
+    @discardableResult
     private func serially<Value: Sendable>(
         applying: @escaping @MainActor (Value) -> Void,
         _ step: @escaping @MainActor () async throws -> Value
