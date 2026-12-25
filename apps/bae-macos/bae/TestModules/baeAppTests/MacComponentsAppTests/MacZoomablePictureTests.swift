@@ -32,7 +32,7 @@ struct MacZoomablePictureTests {
 
             // Two moves, each settled, so that work done again on each
             // move passes a view's budget.
-            try await stage.interact(.dragZoomedPicture) {
+            try await stage.component.interact(.dragZoomedPicture) {
                 try stage.send(.leftMouseDown, at: middle)
                 let halfway = CGSize(
                     width: Self.move.width / 2,
@@ -42,17 +42,17 @@ struct MacZoomablePictureTests {
                     .leftMouseDragged,
                     at: middle.moved(by: halfway)
                 )
-                try await stage.settle()
+                try await stage.component.settle()
                 try stage.send(
                     .leftMouseDragged,
                     at: middle.moved(by: Self.move)
                 )
-                try await stage.settle()
+                try await stage.component.settle()
                 try stage.send(.leftMouseUp, at: middle.moved(by: Self.move))
             }
             expect(stage.shown, at: zoomed.origin.moved(by: Self.move))
 
-            try await stage.interact(.scrollZoomedPicture) {
+            try await stage.component.interact(.scrollZoomedPicture) {
                 try HostedInput.sendScroll(
                     CGSize(
                         width: -Self.move.width,
@@ -83,11 +83,11 @@ struct MacZoomablePictureTests {
             try stage.send(.leftMouseDown, at: middle)
             try stage.send(.leftMouseDragged, at: beside)
             try stage.send(.leftMouseUp, at: beside)
-            try await stage.settle()
+            try await stage.component.settle()
             #expect(stage.shown == zoomed)
             #expect(stage.dismissals() == 0)
 
-            try await stage.interact(.dragBesideZoomedPicture) {
+            try await stage.component.interact(.dragBesideZoomedPicture) {
                 try stage.send(.leftMouseDown, at: beside)
                 try stage.send(.leftMouseDragged, at: middle)
                 try stage.send(
@@ -117,7 +117,7 @@ struct MacZoomablePictureTests {
             )
 
             // The button stays down, so that the arrow is not yet clicked.
-            try await stage.interact(.dragArrowOverZoomedPicture) {
+            try await stage.component.interact(.dragArrowOverZoomedPicture) {
                 try stage.send(.leftMouseDown, at: arrow)
                 try stage.send(
                     .leftMouseDragged,
@@ -145,13 +145,11 @@ struct MacZoomablePictureTests {
         _ body: (ZoomStage) async throws -> Void
     ) async throws {
         let answers = OwedAnswers()
-        defer { answers.close() }
         let images = try imageStore(pixels: pixels, answers: answers)
         let items = pictures(count)
         var dismissals = 0
-        let viewWork = ViewWorkCounter()
         let size = NSSize(width: 800, height: 600)
-        try await SnapshotTestSupport.withHostedWindow(
+        try await HostedComponent.hosting(
             MacLightbox(
                 place: LightboxPlace(
                     items: items,
@@ -168,30 +166,26 @@ struct MacZoomablePictureTests {
                 onDismiss: { dismissals += 1 }
             )
             .frame(width: size.width, height: size.height)
-            .environment(images)
-            .environment(BugReports.recording())
-            .environment(\.viewWorkCounter, viewWork),
+            .environment(images),
             size: size,
-            fake: answers
-        ) { window, host in
+            answers: answers
+        ) { component in
             let zoom = try #require(
-                host.firstDescendant(ofType: ZoomScrollView.self)
+                component.host.firstDescendant(ofType: ZoomScrollView.self)
             )
             let stage = ZoomStage(
-                window: window,
+                component: component,
                 zoom: zoom,
-                answers: answers,
-                viewWork: viewWork,
                 dismissals: { dismissals }
             )
             for click in 1...2 {
                 try HostedInput.click(
                     at: stage.middle,
-                    in: window,
+                    in: component.window,
                     count: click
                 )
             }
-            try await stage.settle()
+            try await component.settle()
             try #require(zoom.magnification == 2)
             try await body(stage)
         }
@@ -332,11 +326,11 @@ extension MacZoomablePictureTests {
 /// The hosted lightbox and the view that zooms its picture.
 @MainActor
 private struct ZoomStage {
-    let window: NSWindow
+    let component: HostedComponent
     let zoom: ZoomScrollView
-    let answers: OwedAnswers
-    let viewWork: ViewWorkCounter
     let dismissals: () -> Int
+
+    var window: NSWindow { component.window }
 
     /// The picture's place in the window.
     var shown: CGRect {
@@ -349,34 +343,8 @@ private struct ZoomStage {
         return CGPoint(x: box.midX, y: box.midY)
     }
 
-    func settle() async throws {
-        try await Wait.untilSettled(window: window, fake: answers)
-    }
-
     func send(_ type: NSEvent.EventType, at point: CGPoint) throws {
         try HostedInput.sendPointer(type, at: point, in: window)
-    }
-
-    /// Performs `interaction` with `input`, waits until the screen has
-    /// settled, and checks that the views stayed within their work budgets
-    /// and that core took no call.
-    func interact(
-        _ interaction: baeWorkBudgets.Interaction,
-        _ input: () async throws -> Void
-    ) async throws {
-        try await settle()
-        let calls = answers.calls.all.count
-        try await CountedInteraction.run(
-            "\(interaction)",
-            counter: viewWork,
-            settle: { try await settle() },
-            body: {
-                try await input()
-                try await settle()
-            }
-        )
-        WorkBudgets.expectWithin(interaction, counter: viewWork)
-        #expect(Array(answers.calls.all.dropFirst(calls)) == [])
     }
 
     /// The middle of the forward arrow, the arrow further to the right, in
