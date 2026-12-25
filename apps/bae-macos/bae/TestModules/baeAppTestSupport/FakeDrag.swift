@@ -1,6 +1,8 @@
 import AppKit
 import Testing
 
+@testable import baeTestSupport
+
 /// A drag of a string over a point of a window, which a view's drop methods
 /// read as a drag session.
 final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
@@ -24,6 +26,27 @@ final class FakeDrag: NSObject, NSDraggingInfo, @unchecked Sendable {
         super.init()
         pasteboard.declareTypes([type], owner: nil)
         #expect(pasteboard.setString(payload, forType: type))
+    }
+
+    /// Drops the drag on the frontmost view of `window` under it that takes a
+    /// drop.
+    @MainActor
+    func drop(in window: NSWindow) throws {
+        let content = try #require(window.contentView)
+        let destination = try #require(
+            SnapshotTestSupport.descendants(of: content)
+                .last { view in
+                    !view.registeredDraggedTypes.isEmpty
+                        && view.bounds.contains(
+                            view.convert(location, from: nil)
+                        )
+                },
+            "no view under the drag takes a drop"
+        )
+        try #require(destination.draggingEntered(self) != [])
+        #expect(destination.prepareForDragOperation(self))
+        #expect(destination.performDragOperation(self))
+        destination.concludeDragOperation(self)
     }
 
     var draggingDestinationWindow: NSWindow? { nil }

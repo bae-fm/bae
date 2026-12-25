@@ -17,6 +17,8 @@
             Recorded<[String: [BridgeAirPlayCodeRequest]]>([:])
         /// The codes the person entered for those requests, in order.
         let codesEntered = CallLog<String>()
+        /// Why every receiver refuses a cast, once a test gives it.
+        private let refusal = Recorded<BridgeError?>(nil)
 
         private let onCastEnabled: @Sendable (Bool) -> Void
         private let onCastTranscodeFormat:
@@ -53,6 +55,10 @@
             of deviceId: String
         ) {
             codeRequests.change { $0[deviceId] = requests }
+        }
+
+        func seedRefusal(_ error: BridgeError) {
+            refusal.change { $0 = error }
         }
 
         func owePlaybackIfCasting() {
@@ -134,6 +140,7 @@
                 guard stops.value == stopsAtStart else {
                     throw BridgeError.Cancelled
                 }
+                if let refused = refusal.value { throw refused }
                 try receivers.change { current in
                     guard var listed = current,
                         let index = listed.firstIndex(where: {

@@ -672,6 +672,39 @@ enum Interaction: Hashable, Sendable {
     case openActivityPanel
     /// Toggle Queue in the View menu opens the side pane on the queue.
     case toggleQueueFromViewMenu
+    /// The Toggle Queue shortcut opens the side pane on the queue.
+    case toggleQueueWithShortcut
+    /// The Settings shortcut opens the Settings window.
+    case openSettingsWithShortcut
+    /// Storage Manager in the View menu opens its window.
+    case openStorageManagerFromViewMenu
+    /// Open storage manager in the Activity panel opens its window.
+    case openStorageManagerFromActivity
+    /// Core's playback failure shows in an alert.
+    case showPlaybackFailure
+    /// A playback failure shows over the audio preview.
+    case showPlaybackFailureOverPreview
+    /// OK in the playback failure's alert dismisses it.
+    case dismissPlaybackFailure
+    /// Pair again… in the alert of a receiver that forgot this Mac casts to
+    /// it.
+    case pairAgain
+    /// Pair again… on a receiver that refuses the cast shows its refusal.
+    case pairAgainOnRefusingReceiver
+    /// OK in the alert of a refused cast closes it.
+    case dismissCastRefusal
+    /// Core starts an audio preview.
+    case startPreview
+    /// Core ends the audio preview.
+    case endPreview
+    /// Core ends the audio preview under an alert.
+    case endPreviewUnderAlert
+    /// A folder dropped on the Library goes to Import.
+    case dropFolderOnLibrary
+    /// A folder dropped on Import is added there.
+    case dropFolderOnImport
+    /// Core reports a new position of the playing track.
+    case changePlaybackPosition
     /// Full-Width Library in the View menu lets the albums take the width.
     case fullWidthFromViewMenu
     /// Artists in the View menu shows the library's artists.

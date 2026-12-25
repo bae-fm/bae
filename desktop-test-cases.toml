@@ -1596,6 +1596,12 @@ reason = "The GPUI app draws the window on each frame of a spring, so these limi
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/grid-test-support/src/main_window/document_focus_tests.rs::a_closed_document_gives_the_keys_back",
+]
+reason = "A click on a Mac button does not give the button the keyboard, so no file row has the keys that a closed document could give back. The GPUI app's click gives them to the row."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_section_switch_tests.rs::a_change_of_section_draws_within_its_limits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_section_switch_tests.rs::a_change_of_section_draws_within_its_limits_at_120_hz",
     "apps/bae-gpui/grid-test-support/src/main_window/library_side_pane_spring_tests.rs::a_change_of_section_during_the_motion",
@@ -1607,6 +1613,12 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_switch_tests.rs::a_switch_that_fails_shows_in_activity",
 ]
 reason = "The Mac shows an opening screen in the open library's place as a switch starts, and the GPUI app keeps the library open and lists the failure in Activity."
+
+[[one_app]]
+tests = [
+    "apps/bae-gpui/grid-test-support/src/main_window/main_window_accessibility_tests.rs::the_keyboard_moves_through_the_parts_in_order",
+]
+reason = "Tab on a Mac reaches the buttons of these parts only while macOS's Keyboard navigation setting is on, which a test cannot turn on. macOS then orders Tab's moves from the window's views, and the Mac app has no code of its own for that order."
 
 [[one_app]]
 tests = [
@@ -4994,9 +5006,6 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::the_columns_cross_inside_the_window::at_120_hz",
     "apps/bae-gpui/grid-test-support/src/grid_app_tests/library_frame_time_tests.rs::the_columns_cross_inside_the_window::at_60_hz",
     "apps/bae-gpui/grid-test-support/src/library_view/library_mode_scroll_tests.rs::the_views_name_says_its_menu_closed",
-    "apps/bae-gpui/grid-test-support/src/main_window/document_focus_tests.rs::a_closed_document_gives_the_keys_back",
-    "apps/bae-gpui/grid-test-support/src/main_window/drop_tests.rs::a_folder_dropped_on_the_window_is_added_once::on_import",
-    "apps/bae-gpui/grid-test-support/src/main_window/drop_tests.rs::a_folder_dropped_on_the_window_is_added_once::on_the_library",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_failed_search_says_why_once_and_shows_no_card",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_sets_its_year_off_as_its_language_does",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
@@ -5011,19 +5020,7 @@ tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::the_search_card_opens_under_its_field::in_hebrew",
     "apps/bae-gpui/grid-test-support/src/main_window/library_section_switch_tests.rs::the_library_comes_back_beside_the_pane",
     "apps/bae-gpui/grid-test-support/src/main_window/library_side_pane_tests.rs::a_far_scroll_during_the_motion_asks_for_rows_near_the_view",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::settings_shortcut_opens_the_settings_window",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::storage_manager_in_the_view_menu_opens_its_window",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_menu_tests.rs::toggle_queue_shortcut_runs_once",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_window_accessibility_tests.rs::a_screen_reader_reads_the_parts_in_order",
-    "apps/bae-gpui/grid-test-support/src/main_window/main_window_accessibility_tests.rs::the_keyboard_moves_through_the_parts_in_order",
-    "apps/bae-gpui/grid-test-support/src/main_window/playback_bar_tests.rs::a_still_grid_beside_a_playing_bar_renders_no_tile",
-    "apps/bae-gpui/grid-test-support/src/main_window/playback_message_tests.rs::a_diagnostic_playback_failure_shows_its_categorys_line_and_causes",
-    "apps/bae-gpui/grid-test-support/src/main_window/playback_message_tests.rs::a_refused_cast_shows_its_alert",
-    "apps/bae-gpui/grid-test-support/src/main_window/playback_message_tests.rs::pair_again_casts_to_the_receiver_that_forgot_this_computer",
-    "apps/bae-gpui/grid-test-support/src/main_window/preview_focus_tests.rs::a_closed_preview_gives_the_keys_back",
-    "apps/bae-gpui/grid-test-support/src/main_window/preview_focus_tests.rs::a_preview_that_ends_under_an_alert_gives_the_keys_back_as_it_closes",
     "apps/bae-gpui/grid-test-support/src/main_window/side_pane_direction_tests.rs::a_card_the_pane_has_yet_to_cover_takes_a_click_in_hebrew",
-    "apps/bae-gpui/grid-test-support/src/main_window/title_bar_interaction_tests.rs::open_storage_manager_in_activity_opens_its_window",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportWindowAppTests/MacImportSidebarTests.swift::aPressOnARowThatMovedSelectsTheReleaseThePersonSaw",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacFieldsAppTests/CommittedTextFieldOffTests+Focus.swift::aStoredTextStaysUntilItsReadArrives",
     "apps/bae-macos/bae/TestModules/baeAppTests/PlaybackPanesAppTests/QueueTableTests+Place.swift::aRowDraggedFromJustAboveTheScreenKeepsTheRowsOnScreen",

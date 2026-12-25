@@ -278,6 +278,12 @@
             casting.subscribeCastReceivers()
         }
 
+        /// Core clears the failure it published; a test gives the values that
+        /// follow.
+        public override func dismissPlaybackFailure() async throws {
+            try await line.write(.dismissPlaybackFailure) {}
+        }
+
         public override func castTo(
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
@@ -342,6 +348,7 @@
         case setCastEnabled
         case setCastTranscodeFormat
         case castTo
+        case dismissPlaybackFailure
     }
 
     extension OwedAnswers {
@@ -385,6 +392,11 @@
             of deviceId: String
         ) {
             casting.seedCodeRequests(requests, of: deviceId)
+        }
+
+        /// Every cast from now on fails with `error`.
+        public func seedCastRefusal(_ error: BridgeError) {
+            casting.seedRefusal(error)
         }
 
         /// The codes the person entered for the receivers' requests, in order.

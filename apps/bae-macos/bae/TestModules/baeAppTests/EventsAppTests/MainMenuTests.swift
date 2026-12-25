@@ -2,16 +2,18 @@ import AppKit
 import Testing
 
 @testable import BaeKitViews
+@testable import MacServices
 @testable import ShotsHarness
 @testable import bae
 @testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeGridTestSupport
+@testable import baeWorkBudgets
 
 /// The main menu's commands in the running app, sent as the person's keys
 /// are.
 @MainActor
-@Suite("The main menu's section shortcuts")
+@Suite("The main menu's commands", .serialized)
 struct MainMenuTests {
     @Test("The Library shortcut keeps the focused main window")
     func libraryShortcutKeepsTheFocusedMainWindow() async throws {
@@ -29,6 +31,67 @@ struct MainMenuTests {
             from: "library",
             to: "import"
         )
+    }
+
+    @Test("The Settings shortcut opens the Settings window")
+    func settingsShortcutOpensTheSettingsWindow() async throws {
+        try await GridWindow.openFake(.landscape) { run in
+            let delegate = run.app.appDelegate()
+            let settings = try CompanionWindow(
+                modalWindows: run.app.modalWindows,
+                size: CGSize(width: 690, height: 600)
+            )
+            delegate.settingsWindow = settings.controller
+            defer { settings.window.close() }
+            try await asApplicationDelegate(delegate) {
+                try await run.withKeyFocus {
+                    #expect(!settings.window.isVisible)
+                    try await run.checkBudget(.openSettingsWithShortcut) {
+                        try run.key(.comma, modifiers: .command)
+                    }
+                    #expect(settings.window.isVisible)
+                }
+            }
+        }
+    }
+
+    @Test("Storage Manager in the View menu opens its window")
+    func storageManagerInTheViewMenuOpensItsWindow() async throws {
+        try await GridWindow.openFake(.landscape) { run in
+            let delegate = run.app.appDelegate()
+            let storage = try CompanionWindow(
+                modalWindows: run.app.modalWindows,
+                size: CGSize(width: 1_100, height: 660)
+            )
+            delegate.storageManagerWindow = storage.controller
+            defer { storage.window.close() }
+            try await asApplicationDelegate(delegate) {
+                try await run.withKeyFocus {
+                    #expect(!storage.window.isVisible)
+                    try await run.checkBudget(.openStorageManagerFromViewMenu) {
+                        try run.choose("Storage Manager", in: "View")
+                    }
+                    #expect(storage.window.isVisible)
+                }
+            }
+        }
+    }
+
+    @Test("The Toggle Queue shortcut opens the queue, once for each press")
+    func toggleQueueShortcutRunsOnce() async throws {
+        try await GridWindow.openFake(.landscape) { run in
+            run.app.handle.deliverQueueStatus(.fake())
+            try await run.settled()
+            try await run.withKeyFocus {
+                try await run.checkBudget(.toggleQueueWithShortcut) {
+                    try run.key(.s, modifiers: [.command, .shift])
+                }
+                let uiStore = run.target.uiStore
+                #expect(uiStore.showSidePane)
+                #expect(uiStore.sidePaneTab == .queue)
+                #expect(try run.lists("Queue is empty"))
+            }
+        }
     }
 
     /// Start on the section `start`, press Command-`key`, and once `target`

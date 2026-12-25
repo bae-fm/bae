@@ -251,6 +251,53 @@ struct TitleBarInteractionTests {
     }
 }
 
+/// The Activity panel's link to the Storage Manager.
+extension TitleBarInteractionTests {
+    @Test("Open storage manager in Activity opens its window")
+    func openStorageManagerInActivityOpensItsWindow() async throws {
+        try await FakeApp.with(handle: FakeAppHandle(albumRows: [])) { app in
+            app.handle.deliverSyncStatus(.fakeSynced())
+            let delegate = app.appDelegate()
+            let storage = try CompanionWindow(
+                modalWindows: app.modalWindows,
+                size: CGSize(width: 1_100, height: 660)
+            )
+            delegate.storageManagerWindow = storage.controller
+            defer { storage.window.close() }
+
+            try await GridWindow.open(
+                .landscape,
+                hosting: .primaryWindow(delegate),
+                on: app,
+                minimumCardRows: 0
+            ) { run in
+                app.handle.deliverUploadingLine(
+                    BridgeUploadQueueActivity(
+                        batch: BridgeTransferBatch(done: 1, total: 2),
+                        wait: nil,
+                        paused: false
+                    )
+                )
+                try await Self.startMovingBytes(on: app, run)
+                try await run.withKeyFocus {
+                    try run.click(
+                        at: run.middle(of: "Activity", as: .button)
+                    )
+                    let link = try await run.layerControl(
+                        named: "Open storage manager",
+                        "Open storage manager"
+                    )
+                    #expect(!storage.window.isVisible)
+                    try await run.checkBudget(.openStorageManagerFromActivity) {
+                        try run.press(link)
+                    }
+                    #expect(storage.window.isVisible)
+                }
+            }
+        }
+    }
+}
+
 /// The person's menu: its lines and what each opens.
 extension TitleBarInteractionTests {
     @Test("A member made an admin gets Invite someone… in their menu")
@@ -313,20 +360,12 @@ extension TitleBarInteractionTests {
         try await FakeApp.with(handle: FakeAppHandle(albumRows: [])) { app in
             app.handle.deliverSyncStatus(.fakeSynced())
             let delegate = app.appDelegate()
-            // The app shows the Settings window it has. One that it makes
-            // itself has no place on the test's display.
-            let settings = HostingWindowController(
-                content: EmptyView().modalWindows(app.modalWindows),
-                contentSize: CGSize(width: 690, height: 600),
-                sizing: [],
-                bridging: [],
-                window: { PointerOutsideWindow(contentViewController: $0) },
-                onClose: {}
+            let settings = try CompanionWindow(
+                modalWindows: app.modalWindows,
+                size: CGSize(width: 690, height: 600)
             )
-            let window = try #require(settings.window)
-            window.animationBehavior = .none
-            try LeasedDisplay.put(window)
-            delegate.settingsWindow = settings
+            let window = settings.window
+            delegate.settingsWindow = settings.controller
             defer { window.close() }
 
             try await GridWindow.open(

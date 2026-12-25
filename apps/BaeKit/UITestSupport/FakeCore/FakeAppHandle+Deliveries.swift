@@ -30,6 +30,10 @@
             fakePlayback.upNext.deliver(entries)
         }
 
+        public func deliverPreview(_ value: BridgePreviewState) {
+            fakePlayback.preview.deliver(value)
+        }
+
         public func deliverTimeline(_ timeline: BridgePlaybackTimeline) {
             fakePlayback.timeline.deliver(timeline)
         }

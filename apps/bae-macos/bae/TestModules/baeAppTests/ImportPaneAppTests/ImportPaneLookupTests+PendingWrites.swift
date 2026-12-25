@@ -422,21 +422,7 @@ extension ImportPaneLookupTests {
             operations: [.copy, .generic],
             at: HostedInput.point(of: target, in: window, xOffset: 0)
         )
-        let content = try #require(window.contentView)
-        let destination = try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .last { view in
-                    !view.registeredDraggedTypes.isEmpty
-                        && view.bounds.contains(
-                            view.convert(drag.draggingLocation, from: nil)
-                        )
-                },
-            "no view under the cover takes a drop"
-        )
-        try #require(destination.draggingEntered(drag) != [])
-        #expect(destination.prepareForDragOperation(drag))
-        #expect(destination.performDragOperation(drag))
-        destination.concludeDragOperation(drag)
+        try drag.drop(in: window)
     }
 
     @Test(
