@@ -697,12 +697,13 @@ extension ImportPaneLookupTests {
                     run.calls("importCandidateLeftOut.setId").last
                         == Self.secondKey.base64EncodedString()
                 }
-                try HostedInput.click(
-                    try run.control("Import"),
-                    in: run.window
-                )
-                try await run.settled("the import to be asked for") {
-                    run.calls("import.startImport").count == 1
+                let start = try run.control("Import")
+                let over = try await run.overBudget(
+                    .importPane(.startImport),
+                    settling: "the import to be asked for",
+                    until: { run.calls("import.startImport").count == 1 }
+                ) {
+                    try HostedInput.click(start, in: run.window)
                 }
                 #expect(
                     run.app.line.handOnHeld(call: PendingWrite.unlink.call)
@@ -711,6 +712,7 @@ extension ImportPaneLookupTests {
                 #expect(
                     try run.lists(ImportPaneFixture.importStep.localizedText)
                 )
+                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
     }
