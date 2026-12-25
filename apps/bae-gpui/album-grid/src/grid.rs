@@ -181,6 +181,9 @@ pub struct GpuiAlbumGrid<H: ImageCore> {
     /// from reaching. The next change of the width starts from it. What the
     /// person chooses ends it.
     stopped_short_of: Option<KeptSlot>,
+    /// Whether the columns' width changed since a draw last settled the anchor:
+    /// a draw that waits takes the new width and settles none.
+    width_unsettled: bool,
     /// What the last draw drew, which stays until the next list can be drawn
     /// with the anchor where it was.
     frame: Option<Frame>,
@@ -299,6 +302,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             heading: None,
             anchor: None,
             stopped_short_of: None,
+            width_unsettled: false,
             frame: None,
             slots: HashMap::new(),
             posed: HashMap::new(),
@@ -349,7 +353,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             return;
         }
         if !(album.is_none() && self.open_album_left(cx)) {
-            self.stopped_short_of = None;
+            self.forget_stop();
         }
         self.album = album;
         self.reveal.take_if(|reveal| self.album.as_deref() != Some(reveal.album_id()));

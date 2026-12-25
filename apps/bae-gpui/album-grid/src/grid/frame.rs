@@ -15,7 +15,7 @@ use gpui::{Context, Window};
 
 use super::{
     cards,
-    detail::{MeasuredDetail, ShownDetail},
+    detail::{detailed_album, MeasuredDetail, ShownDetail},
     kept::KeptSlot,
     AlbumGridList, GpuiAlbumGrid,
 };
@@ -479,8 +479,8 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         cx: &mut Context<Self>,
     ) -> (Option<MeasuredDetail>, Option<Wanted>) {
         let metrics = BridgeAlbumGridMetrics::new(width, self.full_width);
-        let width_changed =
-            self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
+        let resized = self.frame.as_ref().is_some_and(|frame| frame.rows.metrics() != metrics);
+        self.width_unsettled |= resized;
         let next = self.listed(cx).map(|listed| {
             let rows = rows(&listed, metrics, self.frame.as_ref());
             (listed, rows)
@@ -503,7 +503,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         {
             self.stopped_short_of = None;
         }
-        if let (true, Some(order), Some(frame)) = (width_changed, &order, &self.frame) {
+        if let (true, Some(order), Some(frame)) = (resized, &order, &self.frame) {
             let rows = next.as_ref().map_or(&frame.rows, |(_, rows)| rows).clone();
             self.width_changes(order, &rows, cx);
         }
@@ -603,7 +603,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
             self.follow_reveal(&order, &details, keeps_scroll, cx);
         }
         let detail = self.lay_detail(&order, &rows, &details, window, cx);
-        self.settle(area, detail.as_ref(), width_changed, cx);
+        self.settle(area, detail.as_ref(), cx);
         let open_section = self.open_section(&order, cx).map(str::to_owned);
         let frame = self.frame.as_mut().expect("the grid has a frame");
         let height = frame.settled_view_height(self.offset);
@@ -654,18 +654,13 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         &mut self,
         area: BridgeAlbumGridArea,
         detail: Option<&MeasuredDetail>,
-        width_changed: bool,
         cx: &gpui::App,
     ) {
         let frame = self.frame.as_mut().expect("the grid has a frame");
         frame.rows = frame.rows.with_detail(detail.map(MeasuredDetail::row));
         frame.area = area;
         // An anchor on a detail these rows don't have moves to its card.
-        let stays = self
-            .shown
-            .as_ref()
-            .filter(|_| frame.rows.detail().is_some())
-            .map(ShownDetail::album_id);
+        let stays = detailed_album(&frame.rows, self.shown.as_ref());
         self.anchor = self.anchor.take().and_then(|kept| {
             if kept.card.as_ref().map(|card| card.album_id.as_str()) == stays {
                 return Some(kept);
@@ -675,7 +670,7 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
         });
         let anchor = self.anchor.as_ref().map(|kept| kept.at);
         self.offset = area.stand_keeping(anchor, &frame.rows, self.offset).offset;
-        self.anchor_at_stop(width_changed, cx);
+        self.anchor_at_stop(cx);
     }
 }
 

@@ -12,6 +12,8 @@ use crate::{
 
 /// A width of two columns whose cards are smaller than those of the fixture's width.
 const NARROW: f32 = 480.;
+/// Another width of two columns, a little narrower.
+const NARROWER: f32 = 470.;
 /// A height at which the end of the list leaves more than half of the row above the last one
 /// scrolled past at the fixture's width.
 const SHORT: f32 = 460.;
@@ -206,6 +208,31 @@ async fn an_album_that_moves_leaves_the_rows_where_they_are(_cx: &mut TestAppCon
     assert_eq!(fixture.top_of(NARROW_TOP), top);
     fixture.resize(WIDTH, SHORT);
     assert_eq!(fixture.top_of(LAST), left.last_top);
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_width_change_while_the_grid_waits_keeps_the_way_back(_cx: &mut TestAppContext) {
+    const LAST_BY_ARTIST: &str = "album-card-album-62-artist-2";
+    let mut fixture = GridFixture::open(Albums::grouped(&[1, 61])).await;
+    fixture.group_by_artist();
+    fixture.resize(WIDTH, SHORT);
+    fixture.scroll(FAR);
+    let top = fixture.top_of(LAST_BY_ARTIST);
+    fixture.resize(NARROW, SHORT);
+    assert!(!more_than_half_past(&mut fixture, "album-card-album-60-artist-2"));
+    // The first group gains an album, and the grid has its count and groups but not yet its
+    // rows, so it waits.
+    let mut more = Albums::grouped(&[1, 61]);
+    let arrived = album(63, "artist-1");
+    more.flat.insert(1, arrived.clone());
+    more.groups[0].1.push(arrived);
+    fixture.change_before_the_rows(more);
+    fixture.resize_to_first_draw(NARROWER);
+    fixture.answer_before_any_frame();
+    fixture.settle();
+    fixture.resize(WIDTH, SHORT);
+    assert_eq!(fixture.top_of(LAST_BY_ARTIST), top);
     fixture.finish();
 }
 

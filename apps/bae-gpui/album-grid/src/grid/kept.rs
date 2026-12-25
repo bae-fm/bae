@@ -9,7 +9,7 @@ use gpui::App;
 use tracing::{debug, warn};
 
 use super::{
-    detail::ShownDetail,
+    detail::detailed_album,
     frame::{loaded_card, placed},
     GpuiAlbumGrid,
 };
@@ -47,7 +47,14 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
     /// which ends the way back to what a change of the width stopped short of.
     pub(super) fn keep(&mut self, anchor: Option<KeptSlot>) {
         self.anchor = anchor;
+        self.forget_stop();
+    }
+
+    /// End the way back to what a change of the columns' width stopped short
+    /// of, that of a change no draw has settled yet included.
+    pub(super) fn forget_stop(&mut self) {
         self.stopped_short_of = None;
+        self.width_unsettled = false;
     }
 
     /// As a change of the columns' width begins, the anchor is the one that the
@@ -90,24 +97,29 @@ impl<H: ImageCore> GpuiAlbumGrid<H> {
 
     /// Where the content's ends stop the scroll short of the anchor, the slot
     /// then on top is the anchor, none at the grid's top, so that a later change
-    /// keeps what the screen shows. A change of the columns' width
-    /// (`width_changed`) also keeps the anchor it did not reach, for the next.
-    pub(super) fn anchor_at_stop(&mut self, width_changed: bool, cx: &App) {
+    /// keeps what the screen shows. A change of the columns' width also keeps
+    /// the anchor it did not reach, for the next. A draw that waits settles no
+    /// anchor, and neither does one before the detail a reveal scrolled for.
+    pub(super) fn anchor_at_stop(&mut self, cx: &App) {
         if self.waiting {
             return;
         }
-        let (Some(frame), Some(kept)) = (&self.frame, &self.anchor) else { return };
+        let Some(frame) = &self.frame else { return };
         // A reveal scrolls to the open album's card before its detail gives the
         // content the room that brings the card to the top.
-        let detailed = frame.rows.detail().and(self.shown.as_ref()).map(ShownDetail::album_id);
-        let detail_to_come = matches!(kept.at.slot, BridgeAlbumGridSlot::Card(_))
-            && kept.card.as_ref().is_some_and(|card| {
-                let album = Some(card.album_id.as_str());
-                album == self.album.as_deref() && album != detailed
-            });
+        let detailed = detailed_album(&frame.rows, self.shown.as_ref());
+        let detail_to_come = self.anchor.as_ref().is_some_and(|kept| {
+            matches!(kept.at.slot, BridgeAlbumGridSlot::Card(_))
+                && kept.card.as_ref().is_some_and(|card| {
+                    let album = Some(card.album_id.as_str());
+                    album == self.album.as_deref() && album != detailed
+                })
+        });
         if detail_to_come {
             return;
         }
+        let width_changed = std::mem::take(&mut self.width_unsettled);
+        let Some(kept) = &self.anchor else { return };
         let Some(place) = kept.at.offset(&frame.rows) else { return };
         if (place - self.offset).abs() < 0.5 {
             return;

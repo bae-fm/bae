@@ -109,6 +109,14 @@ impl ShownDetail {
     }
 }
 
+/// The album of the detail that `rows` have, which is the shown one's.
+pub(super) fn detailed_album<'a>(
+    rows: &BridgeAlbumGridRows,
+    shown: Option<&'a ShownDetail>,
+) -> Option<&'a str> {
+    rows.detail().and(shown).map(ShownDetail::album_id)
+}
+
 /// The shown detail, rendered and measured for one draw.
 pub(super) struct MeasuredDetail {
     position: usize,
