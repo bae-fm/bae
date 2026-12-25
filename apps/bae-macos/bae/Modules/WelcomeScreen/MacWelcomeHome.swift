@@ -200,31 +200,11 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
                             onEnterCode: onEnterCode
                         )
                     }
-                    if let failure = listings.savedCodes.list.failure {
-                        MacNotice(
-                            title: String(
-                                localized:
-                                    "Could not read restore codes from your keychain"
-                            ),
-                            advice: nil,
-                            error: failure
-                        )
-                        .frame(maxWidth: WelcomeLayout.columnWidth)
-                    }
-                    else if listings.savedCodes.list.value?.isEmpty == false {
-                        if let deleteError = listings.savedCodes.deleteError {
-                            MacNotice(
-                                title: String(
-                                    localized:
-                                        "Could not delete the restore code"
-                                ),
-                                advice: nil,
-                                error: deleteError
-                            )
-                            .frame(maxWidth: WelcomeLayout.columnWidth)
-                        }
-                        restoreCodes(listings.savedCodes, isBusy)
-                    }
+                    SavedCodesColumn(
+                        codes: listings.savedCodes,
+                        disabled: isBusy,
+                        restoreCodes: restoreCodes
+                    )
                 }
                 // The boards draw the libraries 2 pt lower under the tagline
                 // than the 40 pt gap does: the tagline's text box is 19 pt
@@ -354,6 +334,49 @@ enum WelcomeLayout {
     static let columnWidth: CGFloat = 420
     /// The gap under the logo block, which the boards draw as 40pt.
     static let belowLogo = ThemeSpace.page + ThemeSpace.related
+}
+
+/// What follows the libraries: the restore codes saved in iCloud Keychain,
+/// or why they could not be read or one could not be deleted. A view of its
+/// own, so that the codes' read answers this view and not the screen, whose
+/// library rows show none of them.
+private struct SavedCodesColumn<RestoreCodes: View>: View {
+    @CountsBody(SavedCodesColumn.self)
+    private var countsBody
+
+    let codes: SavedRestoreCodes
+    let disabled: Bool
+    let restoreCodes: (SavedRestoreCodes, _ disabled: Bool) -> RestoreCodes
+
+    var body: some View {
+        Group {
+            if let failure = codes.list.failure {
+                MacNotice(
+                    title: String(
+                        localized:
+                            "Could not read restore codes from your keychain"
+                    ),
+                    advice: nil,
+                    error: failure
+                )
+                .frame(maxWidth: WelcomeLayout.columnWidth)
+            }
+            else if codes.list.value?.isEmpty == false {
+                if let deleteError = codes.deleteError {
+                    MacNotice(
+                        title: String(
+                            localized: "Could not delete the restore code"
+                        ),
+                        advice: nil,
+                        error: deleteError
+                    )
+                    .frame(maxWidth: WelcomeLayout.columnWidth)
+                }
+                restoreCodes(codes, disabled)
+            }
+        }
+        .countsLayout(countsBody)
+    }
 }
 
 /// Why a removal left this Mac's files for a library it already left, or why

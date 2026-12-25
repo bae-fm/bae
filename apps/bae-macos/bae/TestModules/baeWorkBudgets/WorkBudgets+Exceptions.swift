@@ -8,7 +8,13 @@ extension WorkBudgets {
             runs: 2,
             reason:
                 "a cover's picture draws the plain tile, then the picture once its load hands it over"
-        )
+        ),
+        RepeatedBody(
+            view: "SavedCodesColumn",
+            runs: 2,
+            reason:
+                "the welcome's column of saved restore codes draws nothing while their read runs, then what it answers"
+        ),
     ]
 
     static let exceptions: [Exception] =
