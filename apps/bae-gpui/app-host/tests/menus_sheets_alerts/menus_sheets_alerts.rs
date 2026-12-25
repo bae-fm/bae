@@ -7,13 +7,13 @@ use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::theme::GpuiTheme;
 use bae_gpui_bae_kit_views::{
     control::Control, focus, view_work_counter::ViewWorkCounter, AlertButtonRole, GpuiAlert,
-    GpuiAlertButton,
+    GpuiAlertButton, GpuiErrorDetails,
 };
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, px, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement, Render,
-    SharedString, Styled, TestAppContext, Window, WindowHandle,
+    div, point, px, size, AppContext, Bounds, Context, FocusHandle, IntoElement, ParentElement,
+    Render, SharedString, Styled, TestAppContext, Window, WindowHandle,
 };
 
 use crate::FakeApp;
@@ -27,6 +27,8 @@ struct AlertFixture {
     role: AlertButtonRole,
     label: &'static str,
     message: SharedString,
+    causes: Option<SharedString>,
+    copy: FocusHandle,
     answers: Vec<&'static str>,
 }
 
@@ -40,7 +42,9 @@ impl Render for AlertFixture {
             title: "Error".into(),
             message: Some(self.message.clone()),
             spinner: false,
-            details: None,
+            details: self.causes.clone().map(|causes| {
+                GpuiErrorDetails::new(causes, None, "Copy details".into(), self.copy.clone())
+            }),
             suppression: None,
             actions: vec![
                 GpuiAlertButton::new(
@@ -84,6 +88,8 @@ async fn open_alert(
                     role,
                     label,
                     message,
+                    causes: None,
+                    copy: cx.focus_handle(),
                     answers: Vec::new(),
                 }
             })
@@ -192,6 +198,38 @@ async fn a_long_message_scrolls_above_the_alerts_buttons(_cx: &mut TestAppContex
     let text = window.visual.debug_bounds("alert-message-text").unwrap();
     assert_eq!(text.bottom(), message.bottom());
     assert_eq!(buttons(&mut window), before);
+    window.visual.update(|window, _| window.remove_window());
+    app.finish();
+}
+
+/// The launch and update notices show their alert in a window of this size.
+#[gpui::test]
+async fn long_causes_leave_a_short_message_in_full(_cx: &mut TestAppContext) {
+    let mut app = FakeApp::open(FakeBridgeHost::empty_device()).await;
+    let (handle, mut window, _) = open_alert(&app, AlertButtonRole::Action, "OK", MESSAGE).await;
+    window.resize(size(px(480.), px(360.)));
+    let causes = (1..=20).map(|line| format!("Cause {line}.")).collect::<Vec<_>>().join("\n");
+    handle
+        .update(&mut app.cx, |fixture, _, cx| {
+            fixture.causes = Some(causes.into());
+            cx.notify();
+        })
+        .unwrap();
+    app.settle().unwrap();
+    let shown = window
+        .visual
+        .update(|window, _| Bounds { origin: point(px(0.), px(0.)), size: window.viewport_size() });
+    assert_eq!(shown.size, size(px(480.), px(360.)));
+    let panel = window.visual.debug_bounds("alert").unwrap();
+    assert!(panel.is_contained_within(&shown), "{panel:?} is outside {shown:?}");
+    let message = window.visual.debug_bounds("alert-message").unwrap();
+    let text = window.visual.debug_bounds("alert-message-text").unwrap();
+    assert_eq!(message.size.height, text.size.height);
+    let causes = window.visual.debug_bounds("alert-causes").unwrap();
+    for part in [causes, window.visual.debug_bounds("test-answer").unwrap()] {
+        assert!(part.is_contained_within(&panel), "{part:?} is outside {panel:?}");
+    }
+    assert!(message.bottom() <= causes.top());
     window.visual.update(|window, _| window.remove_window());
     app.finish();
 }

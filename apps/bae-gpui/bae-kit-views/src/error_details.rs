@@ -8,8 +8,8 @@ use bae_gpui_bae_kit::{
     },
 };
 use gpui::{
-    div, px, App, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement, Styled, WeakEntity,
+    div, px, App, Entity, FocusHandle, InteractiveElement, IntoElement, ParentElement, Pixels,
+    Role, SharedString, StatefulInteractiveElement, Styled, WeakEntity,
 };
 
 use crate::{
@@ -69,6 +69,12 @@ impl GpuiErrorDetails {
         Self { text: GpuiErrorDetailsText { original: causes, excerpt }, copy_label, copy_focus }
     }
 
+    /// The height of the box of causes and the margin above it, with one line of causes.
+    pub(super) fn least_height() -> Pixels {
+        let line = GpuiThemeTextStyle::MONO.line_height.expect("monospaced text has a line height");
+        ThemeSpace::LINE + ThemeSpace::RELATED * 2. + line
+    }
+
     pub fn element(self, theme: GpuiTheme, bundled_fonts: bool, cx: &App) -> impl IntoElement {
         let excerpt = keep_line_endings_together(self.text.displayed());
         let copy = Control::new("alert-copy", self.copy_label, &self.copy_focus);
@@ -103,6 +109,9 @@ impl GpuiErrorDetails {
             .bg(theme.surfaces().background)
             .relative()
             .mt(ThemeSpace::LINE)
+            .min_h_0()
+            .flex()
+            .flex_col()
             .py(ThemeSpace::RELATED)
             .pl(ThemeSpace::RELATED + ThemeSpace::LINE)
             .pr(ThemeSpace::SECTION + ThemeSpace::COMPACT)
@@ -112,6 +121,7 @@ impl GpuiErrorDetails {
                     .id("alert-cause-text")
                     .text_color(theme.color(GpuiThemeColor::TEXT_SECONDARY))
                     .min_w_0()
+                    .min_h_0()
                     .max_h(px(108.))
                     .overflow_y_scroll()
                     .child(shown_text(excerpt, cx)),

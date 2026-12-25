@@ -2,7 +2,7 @@
 
 The app centres an opaque panel over the window. Short titles and messages centre under the Windows and Linux app icon. Longer text, error details and the checkbox align on the left.
 
-The panel stays inside the window. A message longer than the room left for it scrolls, and the icon, title, details, checkbox and buttons stay in place.
+The panel stays inside the window. When the window leaves too little height, the box of causes gives up height first, down to one line, and then the message does. Both scroll, and the icon, title, checkbox and buttons stay in place.
 
 List the default action first and Cancel last. Two buttons share a row with the default on the right. Three buttons or a pair with a long label stack with the default first. Use `size="alert"` on the buttons. Use `kind="primary"` for the default or `destructive` for an action that causes loss.
 

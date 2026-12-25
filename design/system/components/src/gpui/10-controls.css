@@ -49,7 +49,7 @@
 .bae-g-scrim-sheet > .bae-m-sheet-dimmed::after { z-index: 12; }
 .bae-g-scrim-sheet .bae-m-alert-title { font-weight: var(--type-strong-weight); }
 .bae-g-scrim-sheet .bae-m-alert-details { margin-inline: var(--space-compact); }
-/* The panel stays inside the window: a longer message is the part that gives up height. The app scrolls the rest. */
+/* The panel stays inside the window. With no causes shown, a longer message is the part that gives up height. The app scrolls the rest. */
 .bae-g-scrim-sheet > .bae-m-alert { max-height: calc(100% - 2 * var(--space-edge)); }
 .bae-g-scrim-sheet .bae-m-alert > :not(.bae-m-alert-text) { flex-shrink: 0; }
 .bae-g-scrim-sheet :is(.bae-m-alert-text, .bae-m-alert-message) { min-height: 0; }

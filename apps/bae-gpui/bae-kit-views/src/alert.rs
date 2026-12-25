@@ -22,6 +22,8 @@ use crate::{
 const PANEL_WIDTH: Pixels = px(260.);
 const ICON_BOX: Pixels = px(66.);
 const ICON_SIZE: Pixels = px(52.);
+/// How much more of a shortfall of height the box of causes takes than the message does.
+const CAUSES_SHRINK: f32 = 1000.;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum AlertButtonRole {
@@ -69,7 +71,8 @@ impl GpuiAlertButton {
 }
 
 /// A centered confirmation panel and its optional diagnostics. The panel stays inside the
-/// window: a message longer than the room left for it scrolls.
+/// window. When the window leaves too little height, the box of causes gives up height first,
+/// down to one line, and then the message does. Both scroll.
 #[derive(IntoElement)]
 pub struct GpuiAlert {
     pub theme: GpuiTheme,
@@ -110,11 +113,18 @@ impl RenderOnce for GpuiAlert {
         let title = keep_line_endings_together(&self.title);
         // The row makes the box of causes as wide as its words, as the board's is.
         let details = self.details.map(|details| {
-            div()
+            let mut row = div()
                 .flex()
+                .min_h(GpuiErrorDetails::least_height())
                 .mx(ThemeSpace::COMPACT)
                 .mt(ThemeSpace::EDGE)
-                .child(div().min_w_0().child(details.element(theme, self.bundled_fonts, cx)))
+                .child(div().min_w_0().flex().flex_col().child(details.element(
+                    theme,
+                    self.bundled_fonts,
+                    cx,
+                )));
+            row.style().flex_shrink = Some(CAUSES_SHRINK);
+            row
         });
         let suppression = self
             .suppression
@@ -170,7 +180,6 @@ impl RenderOnce for GpuiAlert {
                     .when(centered, |text| text.text_center())
                     .child(strong.styled_div(self.bundled_fonts).child(shown_text(title, cx)))
                     .children(self.message.map(|message| {
-                        // The one part that gives up height in a panel as tall as the window allows.
                         div()
                             .id("alert-message")
                             .debug_selector(|| "alert-message".into())
