@@ -245,6 +245,7 @@ private final class SecondTable {
                 onSetGroupExpanded: { _, _ in },
                 onCombineFolder: { _ in },
                 onSeparate: { _ in },
+                onRevealFolder: { _ in },
                 onShowInLibrary: { [weak self] in self?.opened.append($0) },
                 onPerform: { _ in },
                 menuOffers: shown.actions.menuOffers
