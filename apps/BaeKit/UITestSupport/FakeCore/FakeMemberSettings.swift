@@ -206,7 +206,6 @@
         public override func cancelInvite(invite: String) async throws {
             try await write("cancelInvite", invite, failing: cancelInviteError)
             {
-                invites.removeOpen(invite)
                 endInvite(invite)
             }
         }
@@ -410,8 +409,10 @@
             }
         }
 
-        /// The invite `invite` ended, which each read of it answers with none.
+        /// End the invite `invite`: it leaves the open invites, and each read
+        /// of it answers with none.
         private func endInvite(_ invite: String) {
+            invites.removeOpen(invite)
             for (inviteId, read) in inviteReadList.all where inviteId == invite
             {
                 read.values.owe(nil)
