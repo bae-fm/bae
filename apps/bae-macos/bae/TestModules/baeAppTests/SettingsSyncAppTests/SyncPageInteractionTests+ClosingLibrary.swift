@@ -90,7 +90,7 @@ extension SyncPageInteractionTests {
                 try settings.click(back, in: main)
             }
             #expect(over == [])
-            try Self.expectNoMissingLibrary(settings)
+            #expect(try !settings.says("No library loaded"))
             #expect(settings.app.host.openedHandle.value != nil)
             #expect(try !settings.says("Restore this library", in: main))
         }
@@ -149,7 +149,7 @@ extension SyncPageInteractionTests {
                     confirm.performClick(nil)
                 }
                 #expect(over == [])
-                try Self.expectNoMissingLibrary(settings)
+                #expect(try !settings.says("No library loaded"))
                 let order = settings.app.line.calls.all.dropFirst(before)
                     .map(\.name)
                     .filter {
@@ -165,19 +165,11 @@ extension SyncPageInteractionTests {
     /// Whether the main window shows the open library.
     private static func showsTheLibrary(_ delegate: AppDelegate) -> Bool {
         if case .home = delegate.screen {
-            delegate.appService != nil
+            delegate.hasShell
         }
         else {
             false
         }
-    }
-
-    /// Expects the Settings window to show the panes of a library.
-    private static func expectNoMissingLibrary(
-        _ settings: SettingsInteractionWindow
-    ) throws {
-        let words = try words(settings)
-        #expect(!words.contains("No library loaded"))
     }
 
     /// Has the open Sync page offer `fix`, and returns its button, named
