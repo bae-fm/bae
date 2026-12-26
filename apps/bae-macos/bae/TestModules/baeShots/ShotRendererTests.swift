@@ -355,7 +355,7 @@ extension ShotRendererTests {
         let (window, scene) = try placedWindow()
         defer { window.close() }
         let right = try #require(NSScreen.screens.map(\.frame.maxX).max())
-        let missing = WindowNotDrawn(sceneId: scene.id, frame: nil)
+        let missing = WindowNotDrawn(sceneId: scene.id, check: .visibleLate)
         await #expect(throws: WindowNotDrawn.self) {
             try await ShotRenderer.captureWhilePlaced(
                 window,
