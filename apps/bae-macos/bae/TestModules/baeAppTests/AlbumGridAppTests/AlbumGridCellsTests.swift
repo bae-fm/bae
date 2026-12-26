@@ -129,11 +129,10 @@ struct AlbumGridCellsTests {
             sections: [groupedCreditSection],
             rows: rows
         ) { list in
-            MacAlbumGrid(
-                source: AlbumGridSource(
-                    list: list,
-                    sortCriteria: []
-                ),
+            let shown = AlbumGridSource(list: list, sortCriteria: [])
+            return MacAlbumGrid(
+                albums: BrowseListSlot(showing: shown),
+                showing: shown,
                 fullWidth: true,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },

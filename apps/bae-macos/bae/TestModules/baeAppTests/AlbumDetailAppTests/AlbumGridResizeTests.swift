@@ -141,15 +141,21 @@ struct AlbumGridResizeTests {
 
     struct Harness: View {
         let stage: Stage
-        let list: AlbumList
+        let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
+        let first: AlbumGridSource
+
+        /// The grid over `list`, which the window's album slot shows.
+        init(stage: Stage, list: AlbumList) {
+            self.stage = stage
+            first = AlbumGridSource(list: list, sortCriteria: [])
+            albums = BrowseListSlot(showing: first)
+        }
 
         var body: some View {
             HStack(spacing: 0) {
                 MacAlbumGrid(
-                    source: AlbumGridSource(
-                        list: list,
-                        sortCriteria: []
-                    ),
+                    albums: albums,
+                    showing: first,
                     fullWidth: false,
                     selection: AlbumGridSelection(),
                     onPlay: { _ in },
@@ -172,6 +178,7 @@ struct AlbumGridResizeTests {
                         $0.disablesAnimations = true
                     }
                 }
+                .environment(\.albumGridAnimates, false)
                 if stage.showPanel {
                     Color.gray.frame(width: 320)
                         .transition(.move(edge: .trailing))

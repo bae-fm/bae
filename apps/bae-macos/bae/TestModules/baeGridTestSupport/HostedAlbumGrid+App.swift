@@ -1,4 +1,6 @@
 import AppKit
+import BaeKit
+import BaeKitServices
 import SwiftUI
 import Testing
 
@@ -15,7 +17,10 @@ extension HostedAlbumGrid {
     static func hostInApp(
         _ app: FakeApp,
         openAlbumId: String?,
-        grid: (AlbumGridSource, AlbumGridState) -> some View
+        grid: (
+            BrowseListSlot<AlbumList, BridgeSortCriterion>, AlbumGridSource,
+            AlbumGridState
+        ) -> some View
     ) async throws -> HostedAlbumGrid {
         let target = app.service.mainAppMenuTarget
         let session = target.libraryBrowseSession
@@ -32,10 +37,10 @@ extension HostedAlbumGrid {
         ) {
             session.albums.shown != nil
         }
-        let source = try #require(session.albums.shown)
+        let shown = try #require(session.albums.shown)
         target.uiStore.selectAlbum(openAlbumId)
         let view = AnyView(
-            grid(source, session.albumGrid)
+            grid(session.albums, shown, session.albumGrid)
                 .layerEnvironment { app.service.installEnvironment($0) }
         )
         var hosted = try await show(view, uiStore: target.uiStore)

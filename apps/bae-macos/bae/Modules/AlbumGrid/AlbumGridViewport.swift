@@ -107,10 +107,9 @@ final class AlbumGridViewport {
     /// The columns the grid's last layout pass laid the rows out in.
     private(set) var metrics: BridgeAlbumGridMetrics?
 
-    /// Whether the views above the grid let it animate the changes their
-    /// updates bring: not while they turn animations off, as a test does. A
-    /// change of the columns' width comes from the window with no update of
-    /// theirs, and moves whatever this says (`widthMoves`).
+    /// Whether the grid moves its changes on springs: not under a host that
+    /// turns that off (`albumGridAnimates`), as a test does. A change of the
+    /// columns' width moves whatever this says (`widthMoves`).
     var animatesChanges = true
 
     /// Whether the system reduces motion: no change of the grid then starts a
@@ -479,8 +478,8 @@ extension AlbumGridViewport {
 
     /// Starts the motion of a change of the columns' width that a layout
     /// pass found, which has reached the grid: a window resize or the side
-    /// pane brings it, with no SwiftUI update whose transaction could turn
-    /// animations off.
+    /// pane brings it, and it moves under a host that turns the grid's other
+    /// changes' springs off.
     func widthMoves(sidePane: Bool) {
         guard !reducesMotion else {
             applied {}

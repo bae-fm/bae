@@ -13,6 +13,15 @@ extension ShotScene {
     /// `MacAlbumGrid` over four albums, one row of four columns.
     public static var macAlbumGridScenes: [ShotScene] {
         let images = coverStore()
+        let albums = AlbumGridSource(
+            list: AlbumList.preview(albums: [
+                gridAlbum("Low Tide Hours", "Mara Quill", 1992),
+                gridAlbum("Paper Lanterns", "The Cold Assassins", 1971),
+                gridAlbum("Glass Harbor", "Ines Varga Trio", 1959),
+                gridAlbum("Copper Sky", "Odile Fen", nil),
+            ]),
+            sortCriteria: []
+        )
         return [
             component(
                 "mac.component.album-grid.default",
@@ -22,19 +31,8 @@ extension ShotScene {
                 images: images
             ) {
                 MacAlbumGrid(
-                    source: AlbumGridSource(
-                        list: AlbumList.preview(albums: [
-                            gridAlbum("Low Tide Hours", "Mara Quill", 1992),
-                            gridAlbum(
-                                "Paper Lanterns",
-                                "The Cold Assassins",
-                                1971
-                            ),
-                            gridAlbum("Glass Harbor", "Ines Varga Trio", 1959),
-                            gridAlbum("Copper Sky", "Odile Fen", nil),
-                        ]),
-                        sortCriteria: []
-                    ),
+                    albums: BrowseListSlot(showing: albums),
+                    showing: albums,
                     fullWidth: false,
                     selection: AlbumGridSelection(),
                     onPlay: { _ in },

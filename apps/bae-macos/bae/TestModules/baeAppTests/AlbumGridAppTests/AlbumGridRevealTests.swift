@@ -123,12 +123,14 @@ struct AlbumGridRevealTests {
     /// off screen, where SwiftUI never advances an animated scroll.
     struct Harness: View {
         let stage: Stage
-        let source: AlbumGridSource
+        let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
+        let first: AlbumGridSource
         let state: AlbumGridState?
 
         var body: some View {
             MacAlbumGrid(
-                source: source,
+                albums: albums,
+                showing: first,
                 fullWidth: false,
                 selection: AlbumGridSelection(),
                 onPlay: { _ in },
@@ -141,6 +143,7 @@ struct AlbumGridRevealTests {
                 }
             )
             .transaction { $0.disablesAnimations = true }
+            .environment(\.albumGridAnimates, false)
             .hostedAsMainContent()
         }
     }
@@ -177,9 +180,11 @@ struct AlbumGridRevealTests {
             sections: sections,
             onPlaceRead: recordSection
         ) { list in
-            Harness(
+            let shown = AlbumGridSource(list: list, sortCriteria: [])
+            return Harness(
                 stage: stage,
-                source: AlbumGridSource(list: list, sortCriteria: []),
+                albums: BrowseListSlot(showing: shown),
+                first: shown,
                 state: nil
             )
         }
@@ -365,8 +370,13 @@ extension AlbumGridRevealTests {
                 let hosted = try await HostedAlbumGrid.hostInApp(
                     app,
                     openAlbumId: open.map { ids.ids[$0] }
-                ) { source, state in
-                    Harness(stage: stage, source: source, state: state)
+                ) { albums, shown, state in
+                    Harness(
+                        stage: stage,
+                        albums: albums,
+                        first: shown,
+                        state: state
+                    )
                 }
                 defer {
                     hosted.window.close()

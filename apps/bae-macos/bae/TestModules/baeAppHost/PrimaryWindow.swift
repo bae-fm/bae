@@ -1,3 +1,4 @@
+import AlbumGrid
 import AppKit
 import BaeKit
 import BaeKitViews
@@ -63,6 +64,7 @@ enum PrimaryWindow {
                         $0.animation = nil
                         $0.disablesAnimations = true
                     }
+                    .environment(\.albumGridAnimates, false)
                     .defaultAppStorage(defaults)
             },
             onClose: onClose

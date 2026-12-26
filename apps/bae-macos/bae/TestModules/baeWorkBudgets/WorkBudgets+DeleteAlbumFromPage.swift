@@ -23,11 +23,10 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "these views run their bodies again at each step as the alert opens and closes, the album is deleted and the grid closes the page",
+                "the album's page runs its body again at each step as the alert opens and closes, the album is deleted and the grid closes the page",
                 [
                     // a ceiling: the highest of the runs, whose counts differ
-                    "AlbumDetailView": [.body: 4],
-                    "MacAlbumGrid": [.body: 4],
+                    "AlbumDetailView": [.body: 4]
                 ]
             ),
         ]

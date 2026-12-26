@@ -163,10 +163,11 @@ extension LibraryView {
         .frame(maxWidth: .infinity)
     }
 
-    /// The grid of the album list `albums`.
-    private func albumGrid(_ albums: AlbumGridSource) -> some View {
+    /// The grid of the album list, which shows `shown`.
+    private func albumGrid(_ shown: AlbumGridSource) -> some View {
         MacAlbumGrid(
-            source: albums,
+            albums: session.albums,
+            showing: shown,
             fullWidth: fullWidth,
             selection: session.albumSelection,
             onPlay: { albumIds in playAlbums(albumIds) },
@@ -200,6 +201,9 @@ extension LibraryView {
                 .equatable()
             }
         )
+        // A next list reaches the grid through the slot, so the albums view
+        // that runs for it runs no body of the grid.
+        .equatable()
         .deleteAlbumConfirmation(
             albumId: $albumIdPendingDelete,
             onDelete: deleteAlbum

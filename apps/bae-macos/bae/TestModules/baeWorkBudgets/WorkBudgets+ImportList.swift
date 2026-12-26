@@ -205,16 +205,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let showImportedRowExceptions = exceptions(
-        of: .importList(.showRowInLibrary),
-        [
-            (
-                "The grid draws the library's card, then opens the release's album on it.",
-                ["MacAlbumGrid": [.body: 2]]
-            )
-        ]
-    )
-
     static let showImportListFailureDetailsExceptions = exceptions(
         of: .importList(.showListFailureDetails),
         [

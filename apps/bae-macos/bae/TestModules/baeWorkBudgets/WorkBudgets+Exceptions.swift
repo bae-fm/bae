@@ -24,12 +24,12 @@ extension WorkBudgets {
     ]
 
     static let exceptions: [Exception] =
-        (welcomeExceptions + openingExceptions + settingsExceptions
+        (welcomeExceptions + settingsExceptions
         + librarySessionExceptions
         + libraryExceptions + releaseEditorExceptions + importPaneExceptions
         + syncAndPeopleExceptions
         + storageManagerExceptions + welcomeCodeExceptions
-        + cloudHomeSetupExceptions + lateDeleteExceptions + leavingExceptions
+        + cloudHomeSetupExceptions + leavingExceptions
         + coverSheetExceptions
         + searchFormExceptions
         + noticeExceptions + castPickerExceptions
@@ -78,28 +78,7 @@ extension WorkBudgets {
         ),
     ]
 
-    private static let openingExceptions: [[Exception]] = [
-        openAlbumDetailExceptions
-    ]
-
     private static let libraryExceptions: [[Exception]] = [
-        exceptions(
-            of: .scrollAlbumGridToUnreadRows,
-            [
-                (
-                    "the grid draws as each of two windows of rows arrives: the one the wheel asked for on its way to the end, and the one at the end",
-                    ["MacAlbumGrid": [.body: 2]]
-                )
-            ]
-        ),
-        addAlbumSortCriterionExceptions,
-        albumsArriveAtTheTopExceptions,
-        changeAlbumSortFieldExceptions,
-        closeAlbumDetailByButtonExceptions,
-        closeAlbumDetailByCardExceptions,
-        deleteAlbumExceptions,
-        deleteOpenAlbumExceptions,
-        groupAlbumsByArtistExceptions,
         openArtistFromGridHeadingExceptions,
         openArtistFromPinnedStripExceptions,
         openSearchAlbumExceptions,
@@ -114,7 +93,6 @@ extension WorkBudgets {
         selectNextImportRowExceptions,
         shiftClickFromRowScrolledAwayExceptions,
         separateImportRowExceptions,
-        showImportedRowExceptions,
         showImportListFailureDetailsExceptions,
         retryImportListExceptions,
         clearImportRowExceptions,
@@ -130,9 +108,6 @@ extension WorkBudgets {
         openSearchComposerExceptions,
         openSearchTrackExceptions,
         openSearchWorkExceptions,
-        removeAlbumSortCriterionExceptions,
-        revealTrackExceptions,
-        scrollEndsRevealExceptions,
         readComposerSortOverArtistsExceptions,
         openPlaylistExceptions,
         artistsFromViewMenuExceptions,
@@ -145,16 +120,12 @@ extension WorkBudgets {
         movePlaylistEntryExceptions,
         dropTracksOnPlaylistExceptions,
         dropTracksIntoPlaylistExceptions,
-        reverseAlbumSortExceptions,
-        retryFailedAlbumsExceptions,
         retryFailedArtistsExceptions,
         showArtistsExceptions,
         showComposersExceptions,
         showComposersAfterArtistScroll.views,
         showEmptyComposers.views,
         showUnreadableComposers.views,
-        switchAlbumDetailInRowExceptions,
-        switchAlbumDetailToAnotherRowExceptions,
         typeSearchExceptions,
         typeSearchOverPickedTrackExceptions,
         typeSearchAfterWheelExceptions,
@@ -165,7 +136,6 @@ extension WorkBudgets {
         answerSearchAfterPickExceptions,
         replaceSearchWithSpaceExceptions,
         typeSearchWithNoMatchesExceptions,
-        ungroupAlbumsExceptions,
         addAlbumToQueueExceptions,
         addPickedToPlaylistExceptions,
         addPickedToQueueExceptions,
@@ -206,8 +176,6 @@ extension WorkBudgets {
         openSeeAllExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,
-        openReleaseFromWorkPageExceptions,
-        openAlbumFromRecordingExceptions,
         showRecordingCreditsExceptions,
         backFromWorkPageExceptions,
         openHistoryExceptions,
@@ -241,7 +209,6 @@ extension WorkBudgets {
         pickSourcePictureExceptions,
         editPersonExceptions,
         savePersonExceptions,
-        openAlbumFromPersonPageExceptions,
         openLinkCatalogSheetExceptions,
         openMergeSheetExceptions,
         pickArtistInListExceptions,

@@ -74,6 +74,18 @@ public final class BrowseListSlot<
         )
     }
 
+    #if DEBUG
+        /// A slot that shows `shown` from the start, for a preview or a test
+        /// that changes no sort.
+        public init(showing shown: Shown) {
+            self.shown = shown
+            sortCriteria = shown.sortCriteria
+            defaults = .standard
+            defaultsKey = "previewSortCriteria"
+            makeList = { _ in shown.list }
+        }
+    #endif
+
     /// Replace the sort criteria, persist them, and rebuild the list.
     private func setSortCriteria(_ criteria: [Criterion]) {
         sortCriteria = criteria

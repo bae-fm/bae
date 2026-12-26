@@ -21,13 +21,7 @@ extension WorkBudgets {
                     "MacSortPill": [.body: 11],
                     "ModalHosted": [.body: 15],
                 ]
-            ),
-            (
-                "these views run their bodies again at each step as the alert opens and closes, the release is deleted and the reads answer",
-                [
-                    "MacAlbumGrid": [.body: 3]
-                ]
-            ),
+            )
         ]
     )
 }

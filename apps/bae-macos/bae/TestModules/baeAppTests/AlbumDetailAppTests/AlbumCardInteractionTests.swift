@@ -423,7 +423,9 @@ extension AlbumCardInteractionTests {
             _ = try await run.click(card: title, then: .open)
             #expect(try Self.openStates(of: title, in: run) == [true])
 
-            try await run.groupByArtist()
+            try await run.checkBudget(.groupAlbumsByArtist) {
+                try await run.groupByArtist()
+            }
             #expect(try Self.openStates(of: title, in: run) == [true])
 
             let closed = try await run.overBudget(

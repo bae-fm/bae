@@ -11,18 +11,12 @@ extension WorkBudgets {
         of: .openSearchAlbumFromImport,
         [
             (
-                "the grid draws when Library replaces Import and again as it opens the album's detail",
-                [
-                    "MacAlbumGrid": [.body: 2]
-                ]
-            ),
-            (
                 "picking a result empties the field, closes the card and gives up the keyboard, and the title bar draws as they change",
                 [
                     "MacSearchField": [.body: 2],
                     "MacTitleBar": [.body: 5],
                 ]
-            ),
+            )
         ]
     )
 }

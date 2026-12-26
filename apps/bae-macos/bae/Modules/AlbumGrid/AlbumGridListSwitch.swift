@@ -17,8 +17,10 @@ struct AlbumGridListSwitch: ViewModifier {
 
     /// What the grid keeps, whose slot on top the next list keeps.
     let held: AlbumGridState
-    /// The list the library shows.
-    let source: AlbumGridSource
+    /// The album browse slot, which says what list the library shows.
+    let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
+    /// The list the grid draws first.
+    let first: AlbumGridSource
     /// The open album's card, while an album is open.
     let open: BridgeAlbumCard?
     /// Where the next list's reads have answered.
@@ -27,7 +29,9 @@ struct AlbumGridListSwitch: ViewModifier {
 
     private var lists: AlbumGridLists { held.lists }
     private var viewport: AlbumGridViewport { held.viewport }
-    private var change: AlbumGridListChange? { lists.change(to: source) }
+    private var change: AlbumGridListChange? {
+        albums.shown.flatMap(lists.change(to:))
+    }
 
     /// The card the next list keeps on top: the one the grid keeps, and
     /// before there is one, the one on top. A grid at its top keeps none.
@@ -63,7 +67,7 @@ struct AlbumGridListSwitch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .readOnAppear { lists.start(source) }
+            .readOnAppear { lists.start(first) }
             .readTask(id: opening) {
                 guard let change, let opening else { return }
                 opening.screen.fit(change.next.list)

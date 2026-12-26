@@ -9,7 +9,7 @@ import os.log
 
 private let albumGridLogger = Logger.bae("MacAlbumGrid")
 
-public struct MacAlbumGrid<ExpansionContent: View>: View {
+public struct MacAlbumGrid<ExpansionContent: View>: View, Equatable {
     @CountsBody(MacAlbumGrid.self)
     private var countsBody
 
@@ -25,8 +25,14 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var sidePane
     @Environment(\.accessibilityReduceMotion)
     private var reducesMotion
-    /// The list the library shows, with the order it reads.
-    let source: AlbumGridSource
+    @Environment(\.albumGridAnimates)
+    private var animates
+    /// The album browse slot, which says what list the library shows. The
+    /// list switch reads that, so that a next list runs no body of the grid.
+    let albums: BrowseListSlot<AlbumList, BridgeSortCriterion>
+    /// The list the slot showed as this value was made, which the grid draws
+    /// first.
+    let first: AlbumGridSource
     /// Span the window instead of the capped column; it feeds the column
     /// count, so the cap sits inside the ScrollView.
     let fullWidth: Bool
@@ -53,7 +59,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     let expansionContent: (String, AlbumPageReader) -> ExpansionContent
 
     public init(
-        source: AlbumGridSource,
+        albums: BrowseListSlot<AlbumList, BridgeSortCriterion>,
+        showing first: AlbumGridSource,
         fullWidth: Bool,
         selection: AlbumGridSelection,
         onPlay: @escaping ([String]) -> Void,
@@ -65,7 +72,8 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         @ViewBuilder expansionContent:
             @escaping (String, AlbumPageReader) -> ExpansionContent
     ) {
-        self.source = source
+        self.albums = albums
+        self.first = first
         self.fullWidth = fullWidth
         self.selection = selection
         self.onPlay = onPlay
@@ -75,6 +83,13 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
         self.state = state
         self.heading = heading
         self.expansionContent = expansionContent
+    }
+
+    /// The closures and the heading act on the window's stores and are not
+    /// compared.
+    public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.albums === rhs.albums && lhs.selection === rhs.selection
+            && lhs.state === rhs.state && lhs.fullWidth == rhs.fullWidth
     }
 
     @State
@@ -109,7 +124,7 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
     private var detailCard: AlbumGridOpenCard? { held.placedDetail?.card }
     private var openCount: Int { held.openCount }
 
-    private var drawn: AlbumGridSource { lists.drawn ?? source }
+    private var drawn: AlbumGridSource { lists.drawn ?? first }
     private var list: AlbumList { drawn.list }
     private var sortCriteria: [BridgeSortCriterion] { drawn.sortCriteria }
     private var groupByArtist: Bool { drawn.groupByArtist }
@@ -129,9 +144,6 @@ public struct MacAlbumGrid<ExpansionContent: View>: View {
             input: { input() }
         )
         .accessibilityIdentifier("album-grid")
-        // A view above that turns animations off, such as a shot's, makes
-        // the grid's changes land at once.
-        .transaction { viewport.animatesChanges = !$0.disablesAnimations }
         .modifier(Reads(grid: self))
         .onDisappear {
             endReveal()
@@ -319,7 +331,8 @@ extension MacAlbumGrid {
                 .modifier(
                     AlbumGridListSwitch(
                         held: grid.held,
-                        source: grid.source,
+                        albums: grid.albums,
+                        first: grid.first,
                         open: grid.openAlbumCard
                     )
                 )
@@ -820,6 +833,7 @@ extension MacAlbumGrid {
     /// follows the scroll.
     private func connectViewport() {
         viewport.reducesMotion = reducesMotion
+        viewport.animatesChanges = animates
         viewport.onMove = { move in moved(move) }
         viewport.onAnchor = { followAnchor() }
         // The list sizes its window from the slots the grid fits before any
