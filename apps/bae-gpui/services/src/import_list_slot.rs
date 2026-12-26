@@ -62,7 +62,7 @@ pub struct ImportListExtension {
 struct MovedFrom {
     /// The list the person asked for.
     asked: BridgeImportListRequest,
-    /// The list the rows were reading.
+    /// The list the rows' reads asked for.
     reading: Option<BridgeImportListRequest>,
     anchor: Option<Vec<u8>>,
 }
@@ -114,15 +114,11 @@ struct ViewChange {
 impl ViewChange {
     async fn opening(self, list: &ImportListHandle) -> Result<Option<Opening>, BridgeError> {
         let from = self.place.clone();
-        let mut opens = match self.before {
-            None => Opens::At(self.place),
-            Some(_) => Opens::InPlace(None),
-        };
         let mut leave = Vec::new();
         let mut request = self.after;
         let mut reveal_key = None;
 
-        if let Some(reveal) = self.reveal {
+        let opens = if let Some(reveal) = self.reveal {
             let key = match reveal {
                 Reveal::Candidate(key) => Some(key),
                 Reveal::FirstIdentifying => {
@@ -134,17 +130,19 @@ impl ViewChange {
                 return Ok(None);
             };
             request = answer.request;
-            opens = Opens::At(ImportListPlace {
-                candidate_key: Some(key.clone()),
+            reveal_key = Some(key.clone());
+            Opens::At(ImportListPlace {
+                candidate_key: Some(key),
                 position: position(answer.position)?,
                 offset: Pixels::ZERO,
-            });
-            reveal_key = Some(key);
-        } else if let Some(before) = self.before.filter(|before| before != &request) {
+            })
+        } else if let Some(before) = self.before {
+            // A second read of the same list asks core too: rows can have come or gone since
+            // the list's reads stopped.
             let top = from.candidate_key.clone();
             let change = (list.view_change)(before, request.clone(), self.selected, top).await?;
             leave = change.left;
-            opens = match change.opening {
+            match change.opening {
                 BridgeImportListOpening::Top => Opens::At(at(0)),
                 BridgeImportListOpening::At { position: answer } => {
                     Opens::At(at(position(answer)?))
@@ -152,8 +150,10 @@ impl ViewChange {
                 BridgeImportListOpening::InPlace { position: answer } => {
                     Opens::InPlace(answer.map(position).transpose()?)
                 }
-            };
-        }
+            }
+        } else {
+            Opens::At(self.place)
+        };
         Ok(Some(Opening { request, from, opens, leave, reveal: reveal_key }))
     }
 }
@@ -185,7 +185,8 @@ pub struct ImportListSlot {
     rows: Entity<ImportRows>,
     /// The request whose answers the rows show.
     shown: Option<BridgeImportListRequest>,
-    /// The request the rows' reads ask for, which is ahead of `shown` until they answer.
+    /// The request of reads that replaced the rows, until the table opens the rows they answer.
+    /// It can equal `shown`.
     reading: Option<BridgeImportListRequest>,
     place: ImportListPlace,
     reveal: Option<Reveal>,
@@ -341,9 +342,14 @@ impl ImportListSlot {
         self.selection.read(cx).picked_release()
     }
 
+    /// The request the rows' reads ask for.
+    fn rows_request(&self) -> Option<&BridgeImportListRequest> {
+        self.reading.as_ref().or(self.shown.as_ref())
+    }
+
     /// The request being read, once the rows have its window.
     fn answered_request(&self, cx: &App) -> Option<BridgeImportListRequest> {
-        self.reading.clone().filter(|_| self.rows.read(cx).has_requested_window())
+        self.rows_request().filter(|_| self.rows.read(cx).has_requested_window()).cloned()
     }
 
     /// Run `read`, counted until it answers, and answer what `convert` makes of what it found.
@@ -361,7 +367,7 @@ impl ImportListSlot {
     fn moved_from(&self, cx: &App) -> MovedFrom {
         MovedFrom {
             asked: self.asked(cx),
-            reading: self.reading.clone(),
+            reading: self.rows_request().cloned(),
             anchor: self.selection.read(cx).anchor().map(<[u8]>::to_vec),
         }
     }
@@ -392,11 +398,11 @@ impl ImportListSlot {
             return;
         }
         // The rows of a list read and not yet published are not those of the person's place.
-        if self.reading != self.shown && self.rows.read(cx).has_requested_window() {
+        if self.reading.is_some() && self.rows.read(cx).has_requested_window() {
             return;
         }
         self.place = place;
-        if self.shown.is_some() && self.reading == self.shown {
+        if self.shown.is_some() && self.reading.is_none() {
             let anchor = (self.place.candidate_key.is_some() && self.reveal.is_none())
                 .then(|| ListAnchor { position: self.place.position, offset: -self.place.offset });
             self.rows.update(cx, |list, _| list.set_visible(range, anchor));
@@ -553,13 +559,11 @@ impl ImportListSlot {
         }
     }
 
-    /// Show the list under the view and folds asked for now, unless it is the list on screen.
+    /// Show the list under the view and folds asked for now, unless it is the list on screen
+    /// and no reads have replaced its rows.
     fn show_asked(&mut self, cx: &mut Context<Self>) {
         let asked = self.asked(cx);
-        if self.failure.is_none()
-            && self.shown.as_ref() == Some(&asked)
-            && self.reading == self.shown
-        {
+        if self.failure.is_none() && self.reading.is_none() && self.shown.as_ref() == Some(&asked) {
             self.transition = None;
         } else {
             self.drive(cx);
@@ -704,6 +708,7 @@ impl ImportListSlot {
             cx.emit(scroll(self.place.clone()));
         }
         self.shown = Some(opening.request);
+        self.reading = None;
         self.transition_ended(revealed, None, cx);
         if !revealed && self.reveal.is_some() {
             self.drive(cx);

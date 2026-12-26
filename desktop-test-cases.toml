@@ -262,6 +262,12 @@ reason = "The arrow keys move between the tabs on Windows and Linux, and the Mac
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_scroll_that_cancels_a_reveal_of_replaced_rows_keeps_the_row_on_top",
+]
+reason = "The Mac reads a reveal's list beside the list on screen and drops it when a scroll cancels the reveal, so it never leaves the rows on screen replaced."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::one_step_of_a_scroll_takes_one_draw",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_pan_draws_the_pictures_pixels_and_leaves_the_stage_and_the_strip",
 ]
@@ -4855,6 +4861,8 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_release_that_arrives_as_the_order_on_screen_is_read_again_keeps_the_row_on_top",
+    "apps/bae-gpui/app-host/tests/candidates/candidates/import_candidate_table_place_tests.rs::a_release_that_arrives_during_a_retry_keeps_the_row_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::people_picker_rows_ahead_of_their_count_move_no_row_at_the_end",

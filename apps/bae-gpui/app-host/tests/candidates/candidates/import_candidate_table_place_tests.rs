@@ -10,6 +10,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_fake_core::FakeImportListFixtures;
 use bae_gpui_import_window::ImportCandidateTableLayout;
+use bae_gpui_services::import_list_slot::ImportListSlot;
 use bae_gpui_work_budgets::{
     import_list_delivery, import_list_scroll, import_list_scroll_ahead_of_rows,
     import_list_scroll_to_new_rows,
@@ -422,17 +423,18 @@ async fn one_step_of_a_scroll_takes_one_draw(_cx: &mut TestAppContext) {
     table.finish();
 }
 
-/// The list of 80 releases, in which the one at position 61 can be revealed.
-fn revealable() -> FakeImportListFixtures {
+/// The list of 80 releases, in which the one at `position` can be revealed.
+fn revealable(position: usize) -> FakeImportListFixtures {
     let mut fixtures = fixtures(releases(80));
-    let revealed = BridgeImportListReveal { request: request(), position: 61 };
-    fixtures.reveal.set((request(), release_row(61).candidate_key), vec![Ok(Some(revealed))]);
+    let revealed = BridgeImportListReveal { request: request(), position: position as u64 };
+    let key = release_row(position).candidate_key;
+    fixtures.reveal.set((request(), key), vec![Ok(Some(revealed))]);
     fixtures
 }
 
 #[gpui::test]
 async fn a_reveal_puts_its_row_in_the_middle(_cx: &mut TestAppContext) {
-    let mut table = TableStage::open(revealable()).await;
+    let mut table = TableStage::open(revealable(61)).await;
     let on_top = table.top_of("Release 0");
 
     table
@@ -449,7 +451,7 @@ async fn a_reveal_puts_its_row_in_the_middle(_cx: &mut TestAppContext) {
 
 #[gpui::test]
 async fn a_scroll_by_the_person_cancels_a_reveal_that_waits(_cx: &mut TestAppContext) {
-    let mut table = TableStage::open(revealable()).await;
+    let mut table = TableStage::open(revealable(61)).await;
     let on_top = table.top_of("Release 0");
     table.app.host.line.hold("reveal_candidate");
     let key = release_row(61).candidate_key;
@@ -470,7 +472,7 @@ async fn a_scroll_by_the_person_cancels_a_reveal_that_waits(_cx: &mut TestAppCon
 /// core still follows the row on top.
 #[gpui::test]
 async fn a_list_read_again_keeps_the_row_on_top(_cx: &mut TestAppContext) {
-    let mut table = TableStage::open(revealable()).await;
+    let mut table = TableStage::open(revealable(61)).await;
     for _ in 0..2 {
         let key = release_row(61).candidate_key;
         table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(key, cx)).unwrap();
@@ -483,6 +485,66 @@ async fn a_list_read_again_keeps_the_row_on_top(_cx: &mut TestAppContext) {
     assert_eq!(table.place().candidate_key, before.candidate_key);
     assert_eq!(table.place().position, before.position + 5);
     assert_eq!(table.place().offset, before.offset);
+    table.finish();
+}
+
+/// The list's rows with three releases that arrived above them.
+fn three_arrived() -> Vec<BridgeImportListItem> {
+    (100..103).map(release).chain(releases(80)).collect()
+}
+
+/// Run the app until it waits, then hand on the answer `operation` owes.
+fn answer(table: &mut TableStage, operation: &str) {
+    table.app.cx.run_until_parked();
+    assert!(table.app.host.line.hand_on(operation), "{operation} owes no answer");
+    table.app.cx.run_until_parked();
+}
+
+/// The list of `asked` is `rows` once its first rows answer, ahead of its count.
+fn arrive_as_the_list_opens(
+    table: &mut TableStage,
+    asked: &BridgeImportListRequest,
+    rows: Vec<BridgeImportListItem>,
+) {
+    answer(table, "subscribe_list_view");
+    table.list.deliver(asked, page(rows));
+    answer(table, "subscribe_list_view");
+    table.app.settle().unwrap();
+}
+
+#[gpui::test]
+async fn a_release_that_arrives_during_a_retry_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(fixtures(releases(80))).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+
+    table.slot.update(&mut table.app.cx, ImportListSlot::retry);
+    answer(&mut table, "view_change");
+    arrive_as_the_list_opens(&mut table, &request(), three_arrived());
+
+    assert_eq!(table.place().position, 33);
+    assert_eq!(table.top_of("Release 30"), top);
+    table.finish();
+}
+
+#[gpui::test]
+async fn a_scroll_that_cancels_a_reveal_of_replaced_rows_keeps_the_row_on_top(
+    _cx: &mut TestAppContext,
+) {
+    let mut table = TableStage::open(revealable(8)).await;
+    let on_top = table.top_of("Release 0");
+    let key = release_row(8).candidate_key;
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(key, cx)).unwrap();
+    // The reveal's read replaces the rows, around the rows on screen, and they wait for their
+    // answers.
+    answer(&mut table, "reveal_candidate");
+
+    table.wheel(row_height());
+    table.app.settle().unwrap();
+    table.deliver(three_arrived());
+
+    assert_eq!(table.place().position, 4);
+    assert_eq!(table.top_of("Release 1"), on_top);
     table.finish();
 }
 
@@ -531,10 +593,8 @@ async fn a_scroll_while_another_order_is_read_stays(_cx: &mut TestAppContext) {
     table.scroll_to_release(30);
     let top = table.top_of("Release 30");
     set_oldest_first(&mut table);
-    table.app.cx.run_until_parked();
     // Core answers the view change, and then the new order's rows wait.
-    assert!(table.app.host.line.hand_on_next());
-    table.app.cx.run_until_parked();
+    answer(&mut table, "view_change");
 
     // `counted` settles before its action, which would land the rows ahead of the scroll.
     table.app.take_work();
@@ -544,6 +604,26 @@ async fn a_scroll_while_another_order_is_read_stays(_cx: &mut TestAppContext) {
 
     assert_eq!(table.place().position, 48);
     assert_eq!(table.top_of("Release 31"), top);
+    table.finish();
+}
+
+/// The person goes back to the order on screen before the other order's rows land.
+#[gpui::test]
+async fn a_release_that_arrives_as_the_order_on_screen_is_read_again_keeps_the_row_on_top(
+    _cx: &mut TestAppContext,
+) {
+    let mut table = TableStage::open(reorderable()).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+    set_oldest_first(&mut table);
+    answer(&mut table, "view_change");
+
+    table.slot.update(&mut table.app.cx, |slot, cx| slot.set_order(request().view.order, cx));
+    answer(&mut table, "view_change");
+    arrive_as_the_list_opens(&mut table, &request(), three_arrived());
+
+    assert_eq!(table.place().position, 33);
+    assert_eq!(table.top_of("Release 30"), top);
     table.finish();
 }
 
@@ -558,17 +638,9 @@ async fn a_release_that_arrives_as_another_order_opens_keeps_the_row_on_top(
     let mut reordered = request();
     reordered.view.order = BridgeImportListOrder::OldestFirst;
     set_oldest_first(&mut table);
-    table.app.cx.run_until_parked();
-    // Core answers the view change, and then the new order's rows, ahead of its count.
-    assert!(table.app.host.line.hand_on_next());
-    table.app.cx.run_until_parked();
-    assert!(table.app.host.line.hand_on("subscribe_list_view"), "the rows owe no answer");
-    table.app.cx.run_until_parked();
-
+    answer(&mut table, "view_change");
     let rows = (100..103).map(release).chain((0..80).rev().map(release)).collect();
-    table.list.deliver(&reordered, page(rows));
-    assert!(table.app.host.line.hand_on("subscribe_list_view"), "the rows owe no answer");
-    table.app.settle().unwrap();
+    arrive_as_the_list_opens(&mut table, &reordered, rows);
 
     assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
     assert_eq!(table.place().position, 52);

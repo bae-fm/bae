@@ -10,7 +10,8 @@ use bae_gpui_app_host::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     BridgeError, BridgeFolderReleaseDecisionKey, BridgeImportGroupHeader, BridgeImportGroupMember,
-    BridgeImportListCount, BridgeImportListItem, BridgeImportQueueSummary, BridgeSelectionSummary,
+    BridgeImportListCount, BridgeImportListItem, BridgeImportListOpening,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgeSelectionSummary,
     BridgeTriageGroup, BridgeTriageRow, BridgeTriageTabCounts,
 };
 use bae_gpui_bae_kit_services::{ImageStore, ImportKeys};
@@ -125,6 +126,15 @@ pub(super) fn fixtures(rows: Vec<BridgeImportListItem>) -> FakeImportListFixture
         ..Default::default()
     };
     fixtures.pages.set(request(), vec![Ok(page(rows))]);
+    // A second read of the list keeps the person's place. The fake finds where the release on
+    // top is in the list.
+    fixtures.change.set(
+        (request(), request(), Vec::new()),
+        vec![Ok(BridgeImportListViewChange {
+            opening: BridgeImportListOpening::InPlace { position: None },
+            left: Vec::new(),
+        })],
+    );
     fixtures.selection.set(
         Vec::new(),
         vec![Ok(BridgeSelectionSummary { count: 0, single: None, offers: Vec::new() })],
