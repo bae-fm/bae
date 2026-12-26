@@ -325,7 +325,10 @@
         /// Returns whether there was one.
         @discardableResult
         public func handOnWritten(call name: String) -> Bool {
-            handOnParked { $0.name == name && $0.untaken != nil }
+            handOnParked {
+                guard case .valuesTaken = $0.waitsFor else { return false }
+                return $0.name == name
+            }
         }
 
         /// Hands on the answer of the first held call named `name` that arrived
@@ -333,8 +336,9 @@
         @discardableResult
         public func handOnHeld(call name: String) -> Bool {
             handOnParked {
-                $0.name == name && $0.untaken == nil && held.contains(name)
-                    && $0.isReady()
+                guard case .firstTurn(let isReady) = $0.waitsFor
+                else { return false }
+                return $0.name == name && held.contains(name) && isReady()
             }
         }
 
@@ -385,13 +389,17 @@
             /// The command whose task made the call, which counts as waiting
             /// in the fake until the call's answer is handed on.
             let command: UnansweredCommand?
-            /// Whether what the call waits for before its first turn has
-            /// happened. Called under the line's lock.
-            let isReady: @Sendable () -> Bool
-            /// For a write that made its change, what tells whether the app
-            /// has taken each value it waits for (`OwingRead.untaken`). Nil
-            /// while the call waits for its first turn.
-            let untaken: [() -> Bool]?
+            let waitsFor: CallWait
+        }
+
+        /// What a parked call waits for before the line owes it its answer.
+        private enum CallWait {
+            /// The call waits for its first turn, which it can take once
+            /// `isReady` is true. Called under the line's lock.
+            case firstTurn(isReady: @Sendable () -> Bool)
+            /// A write made its change and waits for the app to take each
+            /// value of it (`OwingRead.untaken`).
+            case valuesTaken([() -> Bool])
         }
     }
 
@@ -564,8 +572,7 @@
                             arrival: arrivals,
                             resume: continuation,
                             command: command,
-                            isReady: isReady,
-                            untaken: nil
+                            waitsFor: .firstTurn(isReady: isReady)
                         )
                     )
                     whenParked()
@@ -615,8 +622,7 @@
                             arrival: arrival,
                             resume: continuation,
                             command: command,
-                            isReady: { true },
-                            untaken: untaken
+                            waitsFor: .valuesTaken(untaken)
                         )
                     )
                     recount()
@@ -693,10 +699,12 @@
         /// and a write that made its change once the app has taken what it
         /// waits for. Call under the lock.
         private func isOwed(_ call: ParkedCall) -> Bool {
-            if let untaken = call.untaken {
+            switch call.waitsFor {
+            case .firstTurn(let isReady):
+                return !held.contains(call.name) && isReady()
+            case .valuesTaken(let untaken):
                 return untaken.allSatisfy { $0() }
             }
-            return !held.contains(call.name) && call.isReady()
         }
 
         /// Counts again what the line owes. Call under the lock after a change
