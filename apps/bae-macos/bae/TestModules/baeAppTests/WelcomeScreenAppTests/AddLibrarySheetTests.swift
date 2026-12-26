@@ -66,13 +66,8 @@ struct AddLibrarySheetTests {
 
     @Test("Enter Code… with no library open shows Enter code")
     func enterCodeWithNoLibraryOpenStartsInTheWelcome() async throws {
-        try await Self.withOpenLibrary { welcome in
+        try await WelcomeWindow.with(libraries: [Self.library]) { welcome in
             try await welcome.withKeyFocus {
-                try await welcome.app.chooseInFileMenu("Close Library")
-                try await welcome.settle {
-                    try !welcome.app.libraryIsOpen
-                        && welcome.shows("Your libraries")
-                }
                 try await welcome.count(.openCodeEntryFromMenu) {
                     try await welcome.app.chooseInFileMenu("Enter Code…")
                 } until: {

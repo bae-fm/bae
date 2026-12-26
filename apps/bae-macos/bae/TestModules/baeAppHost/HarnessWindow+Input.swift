@@ -594,12 +594,7 @@ extension HarnessWindow {
         -> NSMenuItem
     {
         try requireKeyFocus("the \(name) menu's validation")
-        let menu = try menu(name)
-        menu.update()
-        return try #require(
-            menu.item(withTitle: title),
-            "the \(name) menu has no \(title) item"
-        )
+        return try MenuLookup.validated(title, inMainMenu: name)
     }
 
     /// Chooses the item `title` of the menu `name`, or of that menu's

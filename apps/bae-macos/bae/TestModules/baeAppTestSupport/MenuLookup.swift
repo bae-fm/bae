@@ -38,6 +38,19 @@ enum MenuLookup {
         menu.performActionForItem(at: index)
     }
 
+    /// The line titled `title` of the main menu's `name` menu, once the menu
+    /// has validated its items.
+    static func validated(_ title: String, inMainMenu name: String) throws
+        -> NSMenuItem
+    {
+        let menu = try mainMenu(name)
+        menu.update()
+        return try #require(
+            menu.item(withTitle: title),
+            "the \(name) menu has no \(title) item"
+        )
+    }
+
     static func submenu(_ menu: NSMenu, at index: Int) throws -> NSMenu {
         try #require(menu.items[index].submenu)
     }

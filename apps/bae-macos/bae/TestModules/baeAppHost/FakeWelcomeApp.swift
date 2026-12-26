@@ -31,9 +31,7 @@ struct FakeWelcomeApp {
     /// delegate and the window's controller.
     func chooseInFileMenu(_ title: String) async throws {
         try await asApplicationDelegate(delegate) {
-            let (file, index) = try Self.fileMenuItem(title)
-            try #require(file.items[index].isEnabled, "\(title) is off")
-            file.performActionForItem(at: index)
+            try MenuLookup.choose(title, inMainMenu: "File")
         }
     }
 
@@ -42,20 +40,10 @@ struct FakeWelcomeApp {
     func isOnInFileMenu(_ title: String) async throws -> Bool {
         var isOn = false
         try await asApplicationDelegate(delegate) {
-            let (file, index) = try Self.fileMenuItem(title)
-            isOn = file.items[index].isEnabled
+            isOn = try MenuLookup.validated(title, inMainMenu: "File")
+                .isEnabled
         }
         return isOn
-    }
-
-    private static func fileMenuItem(_ title: String) throws -> (NSMenu, Int) {
-        let file = try #require(
-            NSApp.mainMenu?.item(withTitle: "File")?.submenu
-        )
-        file.update()
-        let index = file.indexOfItem(withTitle: title)
-        try #require(index >= 0, "the File menu has no \(title) item")
-        return (file, index)
     }
 
     /// Shows Restore this library, as after another of the person's devices

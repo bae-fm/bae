@@ -296,6 +296,9 @@ extension TitleBarInteractionTests {
                     #expect(!storage.window.isVisible)
                     try await run.checkBudget(.openStorageManagerFromActivity) {
                         try run.press(link)
+                        try await run.settled("the panel to close") {
+                            run.popover == nil
+                        }
                     }
                     #expect(storage.window.isVisible)
                 }

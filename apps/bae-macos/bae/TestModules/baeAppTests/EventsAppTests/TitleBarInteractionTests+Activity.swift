@@ -114,7 +114,7 @@ extension TitleBarInteractionTests {
 
     @Test("A screen reader reads problems, then lines, then Storage Manager")
     func aScreenReaderReadsThePanelInOrder() async throws {
-        try await Self.openWithLoadFailure { app, run in
+        try await Self.openAfterFailedOpen { app, run in
             try await Self.deliverSync(failing: true, to: app, run)
             app.handle.deliverUploadingLine(Self.uploads(paused: false))
             try await run.settled()
@@ -170,9 +170,14 @@ extension TitleBarInteractionTests {
         }
     }
 
-    @Test("Settings, Storage Manager and a problem each close the panel")
+    /// The panel's Open storage manager is the case
+    /// `openStorageManagerInActivityOpensItsWindow`.
+    @Test("Settings and a problem each close the panel")
     func eachActionClosesThePanelAndRuns() async throws {
-        try await Self.openWithCompanions { app, run, companions in
+        try await Self.openWithSettings(after: Self.failedOpen) {
+            app,
+            run,
+            settingsWindow in
             try await Self.deliverSync(failing: true, to: app, run)
             app.handle.deliverUploadingLine(Self.uploads(paused: false))
             try await run.settled()
@@ -188,23 +193,8 @@ extension TitleBarInteractionTests {
                         run.popover == nil
                     }
                 }
-                #expect(companions.settings.window.isVisible)
-                #expect(companions.page == .library)
-
-                try await run.focus()
-                try await Self.openActivity(run)
-                let storage = try await run.layerControl(
-                    named: "Open storage manager",
-                    "Open storage manager"
-                )
-                #expect(!companions.storage.window.isVisible)
-                try await run.checkBudget(.openStorageManagerFromActivity) {
-                    try run.press(storage)
-                    try await run.settled("the panel to close") {
-                        run.popover == nil
-                    }
-                }
-                #expect(companions.storage.window.isVisible)
+                #expect(settingsWindow.window.isVisible)
+                #expect(app.service.settingsPageForTesting == .library)
 
                 try await run.focus()
                 try await Self.openActivity(run)
@@ -239,7 +229,10 @@ extension TitleBarInteractionTests {
 
     @Test("A Subsonic server whose network is gone names the network")
     func theSubsonicProblemNamesItsNetwork() async throws {
-        try await Self.openWithCompanions { app, run, companions in
+        try await Self.openWithSettings(after: nil) {
+            app,
+            run,
+            settingsWindow in
             app.handle.fakeSettings.oweSubsonic(
                 BridgeSubsonicView(
                     status: .notRunning(
@@ -267,8 +260,8 @@ extension TitleBarInteractionTests {
                         run.popover == nil
                     }
                 }
-                #expect(companions.settings.window.isVisible)
-                #expect(companions.page == .subsonic)
+                #expect(settingsWindow.window.isVisible)
+                #expect(app.service.settingsPageForTesting == .subsonic)
 
                 try await run.focus()
                 try await Self.openActivity(run)
@@ -288,67 +281,65 @@ extension TitleBarInteractionTests {
 }
 
 extension TitleBarInteractionTests {
-    /// The windows the panel opens beside the main one.
-    @MainActor
-    private struct Companions {
-        let settings: CompanionWindow
-        let storage: CompanionWindow
-        let app: FakeApp
-
-        /// The page that Settings was asked to show.
-        var page: SettingsPage { app.service.settingsPageForTesting }
+    /// The open of another library that failed, which the panel lists.
+    private static var failedOpen: LoadError? {
+        LoadError(
+            .libraryOpen(libraryId: "other", offersReset: false),
+            BridgeError.Diagnostic(
+                category: .internal,
+                detail: "the file could not be read"
+            )
+        )
     }
 
-    /// The main window of the running app over a fake core with a cloud home,
-    /// with the Settings and Storage Manager windows the panel opens, after
-    /// the library's last open failed.
-    private static func openWithCompanions(
-        _ body: (FakeApp, GridWindow, Companions) async throws -> Void
+    /// The main window of the running app over `delegate` and a fake core with
+    /// a cloud home.
+    private static func openSynced(
+        over delegate: AppDelegate,
+        on app: FakeApp,
+        _ body: (GridWindow) async throws -> Void
+    ) async throws {
+        app.handle.deliverSyncStatus(.fakeSynced())
+        try await GridWindow.open(
+            .landscape,
+            hosting: .primaryWindow(delegate),
+            on: app,
+            minimumCardRows: 0,
+            body
+        )
+    }
+
+    /// `openSynced` after the open of another library failed.
+    private static func openAfterFailedOpen(
+        _ body: (FakeApp, GridWindow) async throws -> Void
     ) async throws {
         try await FakeApp.with(handle: FakeAppHandle(albumRows: [])) { app in
-            app.handle.deliverSyncStatus(.fakeSynced())
             let delegate = app.appDelegate()
-            delegate.loadError = LoadError(
-                .libraryOpen(libraryId: "other", offersReset: false),
-                BridgeError.Diagnostic(
-                    category: .internal,
-                    detail: "the file could not be read"
-                )
-            )
-            let companions = Companions(
-                settings: try CompanionWindow(
-                    modalWindows: app.modalWindows,
-                    size: CGSize(width: 690, height: 600)
-                ),
-                storage: try CompanionWindow(
-                    modalWindows: app.modalWindows,
-                    size: CGSize(width: 1_100, height: 660)
-                ),
-                app: app
-            )
-            delegate.settingsWindow = companions.settings.controller
-            delegate.storageManagerWindow = companions.storage.controller
-            defer {
-                companions.settings.window.close()
-                companions.storage.window.close()
-            }
-            try await GridWindow.open(
-                .landscape,
-                hosting: .primaryWindow(delegate),
-                on: app,
-                minimumCardRows: 0
-            ) { run in
-                try await body(app, run, companions)
+            delegate.loadError = failedOpen
+            try await openSynced(over: delegate, on: app) { run in
+                try await body(app, run)
             }
         }
     }
 
-    /// `openWithCompanions` for a case that opens neither window.
-    private static func openWithLoadFailure(
-        _ body: (FakeApp, GridWindow) async throws -> Void
+    /// `openSynced` with the Settings window that the panel opens, after
+    /// `loadError` where the case has one.
+    private static func openWithSettings(
+        after loadError: LoadError?,
+        _ body: (FakeApp, GridWindow, CompanionWindow) async throws -> Void
     ) async throws {
-        try await openWithCompanions { app, run, _ in
-            try await body(app, run)
+        try await FakeApp.with(handle: FakeAppHandle(albumRows: [])) { app in
+            let delegate = app.appDelegate()
+            delegate.loadError = loadError
+            let settings = try CompanionWindow(
+                modalWindows: app.modalWindows,
+                size: CGSize(width: 690, height: 600)
+            )
+            delegate.settingsWindow = settings.controller
+            defer { settings.window.close() }
+            try await openSynced(over: delegate, on: app) { run in
+                try await body(app, run, settings)
+            }
         }
     }
 
