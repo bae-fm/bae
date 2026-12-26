@@ -155,6 +155,7 @@ PACKAGES = {
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumDetailAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumGridAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests": ["any", "bazel", "swift"],
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageStorageAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/CastAppTests": ["any", "bazel", "swift"],
     "apps/bae-macos/bae/TestModules/baeAppTests/CoverAppTests": ["any", "bazel", "swift"],

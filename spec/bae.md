@@ -11711,7 +11711,9 @@ the screen's tabs and place as values change. Three contain the tests of
 `Modules/ReleaseEditing`: `ReleaseEditingAppTests`, of its fields and searches,
 `CoverAppTests`, of choosing and viewing covers, and `ImportIdentifyAppTests`,
 of identifying and committing an import. `AlbumDetailAppTests` contains the
-tests of an album's detail and card menu. Of the import pane's tests,
+tests of an album's detail and card menu. Of the album page's tests,
+`AlbumPageStorageAppTests` contains those of its Storage sheet, and
+`AlbumPageAppTests` the rest. Of the import pane's tests,
 `ImportPaneSourceAppTests` contains those of its metadata sources and failures,
 `ImportPaneSearchAppTests` those of its identifier band and search form,
 `ImportPaneFilesAppTests` those of its track table and of a skipped folder's

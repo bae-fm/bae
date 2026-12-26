@@ -2710,7 +2710,7 @@ reason = "The GPUI app checks the page's request and the sheet it opens in two f
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/MacAlbumStorageTests.swift::theChipsProgressMovesItsFillAndRunsNoBody",
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageStorageAppTests/MacAlbumStorageTests.swift::theChipsProgressMovesItsFillAndRunsNoBody",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/album_page/album_page/gpui_album_storage_tests.rs::the_chips_progress_renders_the_chip_and_not_the_table",
