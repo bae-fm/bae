@@ -10,8 +10,12 @@ struct MacCatalogMatches: View {
     private var countsBody
 
     let matches: [BridgeCatalogArtistMatch]
-    let selectedId: String?
-    let onPick: (String) -> Void
+    /// The match selected before the person picks one.
+    let preselectedId: String?
+    /// The match the person clicked. The list reads it itself, so a pick runs
+    /// no view of the sheet around it.
+    @Binding
+    var pickedId: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: ThemeSpace.line) {
@@ -30,9 +34,9 @@ struct MacCatalogMatches: View {
         // The selected match is the chosen row of a picker, so its text is
         // on-fill on the accent fill, as accent-selection's usage says: the
         // name takes the selection's own colour.
-        let selected = selectedId == match.recordId
+        let selected = (pickedId ?? preselectedId) == match.recordId
         return Button {
-            onPick(match.recordId)
+            pickedId = match.recordId
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: ThemeSpace.line) {

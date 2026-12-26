@@ -90,7 +90,8 @@ struct MacLibraryPersonLink: View {
                 PersonLinkSubmit(
                     personId: personId,
                     catalog: catalog,
-                    recordId: selectedId,
+                    preselectedId: preselectedId,
+                    pickedId: $pickedId,
                     linking: $linking,
                     presentation: presentation
                 )
@@ -114,8 +115,8 @@ struct MacLibraryPersonLink: View {
         case .found(let matches, _):
             MacCatalogMatches(
                 matches: matches,
-                selectedId: selectedId,
-                onPick: { pickedId = $0 }
+                preselectedId: preselectedId,
+                pickedId: $pickedId
             )
         case .needsKey:
             Text("Needs a key")
@@ -128,11 +129,11 @@ struct MacLibraryPersonLink: View {
         }
     }
 
-    /// The match Link links: the one the person clicked, or the one core
-    /// selects before they pick.
-    private var selectedId: String? {
+    /// The match core selects before the person picks one: `nil` until the
+    /// search finds an artist.
+    private var preselectedId: String? {
         guard case .found(_, let selected) = search.value else { return nil }
-        return pickedId ?? selected
+        return selected
     }
 
     private func startSearch() {
@@ -161,17 +162,21 @@ private struct PersonLinkCancel: View {
     }
 }
 
-/// Link, on once an artist is picked and off while its write runs. It makes
-/// the write and reads its task itself, so the write's start or failure runs
-/// no view of the sheet around it.
+/// Link, on once the search finds an artist and off while its write runs. It
+/// makes the write and reads its task itself, so the write's start or failure
+/// runs no view of the sheet around it. It reads the pick at the click, so a
+/// pick runs no view of Link.
 private struct PersonLinkSubmit: View {
     @CountsBody(PersonLinkSubmit.self)
     private var countsBody
 
     let personId: String
     let catalog: BridgeLookupCatalog
-    /// The artist that Link links; `nil` until the search finds one.
-    let recordId: String?
+    /// What Link links before the person picks; `nil` until the search finds
+    /// an artist.
+    let preselectedId: String?
+    @Binding
+    var pickedId: String?
     @Binding
     var linking: Task<Void, Never>?
     let presentation: PersonLinkPresentation
@@ -186,12 +191,12 @@ private struct PersonLinkSubmit: View {
     var body: some View {
         MacButton("Link", kind: .primary, action: link)
             .keyboardShortcut(.defaultAction)
-            .disabled(recordId == nil || linking != nil)
+            .disabled(preselectedId == nil || linking != nil)
             .countsLayout(countsBody)
     }
 
     private func link() {
-        guard let recordId else { return }
+        guard let recordId = pickedId ?? preselectedId else { return }
         let (writes, personId, catalog) = (writes, personId, catalog)
         let (uiStore, presentation, linking) = (uiStore, presentation, $linking)
         self.linking = UnansweredCommand.task(counting: commandCount) {
