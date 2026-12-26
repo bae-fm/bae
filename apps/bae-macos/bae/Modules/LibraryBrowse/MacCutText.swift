@@ -29,7 +29,9 @@ struct MacCutText: View {
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(expanded ? nil : lines)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) {
-                    cutHeight = $0
+                    // Once the whole text shows, the body shows nothing that
+                    // depends on this height, so it stays as it was.
+                    if !expanded { cutHeight = $0 }
                 }
                 .background {
                     // The whole text, drawn nowhere, to tell whether the cut
