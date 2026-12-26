@@ -142,6 +142,7 @@ bae_swift_test_library(
         "WorkBudgets+OpenWelcomeLibrary.swift",
         "WorkBudgets+OpenWorkFromComposerPage.swift",
         "WorkBudgets+OpenWorkFromDetails.swift",
+        "WorkBudgets+PersonSheetLayoutQuestions.swift",
         "WorkBudgets+PickArtistInList.swift",
         "WorkBudgets+PickComposerInList.swift",
         "WorkBudgets+PickKeptPicture.swift",

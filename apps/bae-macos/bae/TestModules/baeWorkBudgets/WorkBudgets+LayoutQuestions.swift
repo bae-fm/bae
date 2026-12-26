@@ -12,6 +12,7 @@ extension WorkBudgets {
             syncAndPeopleLayoutQuestionTotals,
             libraryOpeningLayoutQuestionTotals,
             storageLayoutQuestionTotals,
+            personSheetLayoutQuestionTotals,
         ]
         .reduce(otherLayoutQuestionTotals) { totals, more in
             totals.merging(more) { _, _ in
@@ -26,6 +27,8 @@ extension WorkBudgets {
     /// and People pages.
     /// The totals of opening a library and of storage are in files of their
     /// own too.
+    /// The totals of the sheets a person's page opens are in a file of
+    /// their own too.
     private static let otherLayoutQuestionTotals: [Interaction: Int] = [
         // The menu's panel answers as it opens: its face, content and shadow.
         .notice(.openChoices): 29,
@@ -899,46 +902,6 @@ extension WorkBudgets {
         .resizePersonPage: 400,
         // The twelve tiles lay out in one column fewer and read their covers.
         .resizePersonPageAcrossColumns: 761,
-        // The sheet lays out as it attaches and as the person's head and
-        // texts answer. Save's own view asks 9 of the questions.
-        .editPerson: 400,
-        .cancelPersonEdit: 0,
-        .addOtherName: 39,
-        .savePerson: 0,
-        // The sheet lays out whole in each of its turns, as it attaches
-        // and as the kept pictures and the sources answer. The sources'
-        // answer adds a source's section and the line with a spinner for the
-        // source still asked, which take a turn of their own. Each layout asks
-        // the header's two buttons about 27 size questions as the stacks
-        // around them measure their flexibility, and each button asks its
-        // face for its alignment guides. MacPictureViewer is a view around the
-        // picked picture, which the stacks measure too.
-        .browsePersonSources: 551,
-        // The tile's ring moves and the viewer shows the picked picture with
-        // its actions, whose buttons answer most of the questions.
-        .pickKeptPicture: 166,
-        .pickSourcePicture: 105,
-        // The search field and the sheet's two buttons answer most of the
-        // questions, in the three turns in which the sheet attaches and the
-        // catalog's artists answer.
-        .openLinkCatalogSheet: 857,
-        // 8 of the questions are the preview reader's stack around the
-        // finder.
-        .openMergeSheet: 287,
-        // The found list shrinks to the one person the text finds, so the
-        // sheet lays out again, inside the preview reader's stack.
-        .findMergePerson: 111,
-        // The found people's list takes the failure's place and lays out,
-        // inside the preview reader's stack.
-        .retryMergeFind: 95,
-        // The pick changes no view's size or place.
-        .pickMergePerson: 0,
-        // MacRadioRows counts each of the two names' rows beside the row's
-        // own views.
-        .previewMerge: 214,
-        .mergePerson: 0,
-        .pickKeptName: 0,
-        .cancelMergeQuestion: 0,
         .openWorkFromComposerPage: 641,
         .openPartFromComposerPage: 641,
         .openPartFromWorkPage: 194,
