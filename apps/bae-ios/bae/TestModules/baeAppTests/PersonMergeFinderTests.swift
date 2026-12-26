@@ -131,9 +131,7 @@ final class PersonMergeFinderTests: HostedTestCase {
         XCTAssertNotNil(screen.find(why))
         XCTAssertNotNil(screen.find(.button("OK")))
         assertSearched("a", calls: library.line.calls.all.dropFirst(before))
-        for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
-            XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
-        }
+        screen.expectNoBodyRanAgain()
     }
 
     /// `calls` searched the people once, for `text`.

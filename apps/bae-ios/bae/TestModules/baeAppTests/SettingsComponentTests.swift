@@ -255,9 +255,7 @@ final class SettingsComponentTests: HostedTestCase {
             "The alert should say what was not saved, then why."
         )
         XCTAssertNotNil(screen.find(.button("OK")), "The alert should offer OK.")
-        for (view, work) in screen.work.allWork.sorted(by: { $0.key < $1.key }) {
-            XCTAssertLessThanOrEqual(work.bodies, work.instances, "\(view) ran a body again")
-        }
+        screen.expectNoBodyRanAgain()
     }
 }
 
