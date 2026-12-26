@@ -23,15 +23,16 @@ use bae_gpui_components::{
 use bae_gpui_fake_core::FakeBridgeHost;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
-    div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, Context, FocusHandle,
-    InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent, MouseMoveEvent,
-    MouseUpEvent, ParentElement, Render, SharedString, Styled, TestAppContext, Window,
-    WindowAppearance, WindowHandle,
+    div, point, prelude::FluentBuilder, px, AnyElement, App, AppContext, Bounds, Context,
+    FocusHandle, InteractiveElement, IntoElement, Modifiers, MouseButton, MouseDownEvent,
+    MouseMoveEvent, MouseUpEvent, ParentElement, Pixels, Quad, Render, SharedString, Styled,
+    TestAppContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::painted_scene::{Painted, Painter};
 use crate::{test_strings::strings_in, FakeApp};
 
+mod tab_tests;
 mod theme_tests;
 
 struct BoxedButtonFixture {
@@ -139,17 +140,11 @@ async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppCo
     app.settle().unwrap();
     WorkBudget::discrete("Tab to the overlay button").check(&counter.take()).unwrap();
 
-    let ring = bounds.dilate(px(3.));
+    let outlines = quads_around(&mut input, bounds);
+    assert!(!outlines.is_empty(), "a ring 3 points outside the button");
     input.visual.update(|window, _| {
         let scale = window.scale_factor();
-        let outlines = window
-            .painted_quads()
-            .into_iter()
-            .filter(|quad| quad.bounds == ring.scale(scale))
-            .collect::<Vec<_>>();
-        // GPUI paints a hollow quad as strips, each masked from the whole quad.
-        assert!(!outlines.is_empty(), "a ring 3 points outside the button");
-        let radius = (ring.size.width / 2.).scale(scale);
+        let radius = (bounds.dilate(px(3.)).size.width / 2.).scale(scale);
         for outline in outlines {
             assert!(outline.background.is_transparent(), "the ring leaves the button's fill");
             assert_eq!(outline.border_widths, gpui::Edges::all(px(3.).scale(scale)));
@@ -158,6 +153,15 @@ async fn keyboard_focus_rings_a_round_button_with_an_outline(_cx: &mut TestAppCo
         window.remove_window();
     });
     app.finish();
+}
+
+/// The quads the window paints 3 points outside `control`, where its focus ring goes. GPUI paints
+/// a hollow quad as strips, each masked from the whole quad.
+fn quads_around(input: &mut HarnessWindow, control: Bounds<Pixels>) -> Vec<Quad> {
+    input.visual.update(|window, _| {
+        let ring = control.dilate(px(3.)).scale(window.scale_factor());
+        window.painted_quads().into_iter().filter(|quad| quad.bounds == ring).collect()
+    })
 }
 
 struct CheckboxFixture {
