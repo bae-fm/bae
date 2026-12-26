@@ -256,7 +256,7 @@ extension MacTable {
         /// no person's change to the selection.
         var applyingSelection = false
         /// Runs the read of core's ids that the last Shift gesture or Select
-        /// All started. A later gesture or a new list cancels it.
+        /// All started. A later gesture cancels it.
         let selectionRead = CancellableTaskSlot()
         /// Runs the arrow presses one at a time.
         let keyStep: KeyStep<ArrowPress>
