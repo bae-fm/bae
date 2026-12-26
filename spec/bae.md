@@ -8537,9 +8537,10 @@ The queue screens keep a row dragged to a new place there until its move
 returns. On Android, on a Mac, on an iPhone, on Windows and on Linux the other
 rows on screen stay where the drop left them, and when the move fails, the first
 row on screen that the person did not drag stays where it is as the dragged row
-goes back (on a Mac, the first such row at the drop, also after a scroll). On a
-Mac, Windows and Linux the part keeps its other rows too as the drop left them,
-so the dragged row shows once: a change that playback or another
+goes back. After a move in what's playing from, a Mac keeps in place the track
+of what's playing from that it kept at the drop, also after a scroll. On a Mac,
+Windows and Linux the part keeps its other rows too as the drop left them, so
+the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no
 rows. While a move of
@@ -9871,9 +9872,10 @@ and on Android, stay at their top while the person has them there, so a row
 that arrives above the first one shows, and on a Mac so does an artist
 picker's search. While a queue on Android, on a Mac, on an iPhone, on Windows or
 on Linux shows a move that core has yet to store, it keeps the first row on
-screen that the person did not drag. When the person scrolls during the move, a
-Mac goes on keeping the first such row at the drop, and as the move returns puts
-it at the distance from the top that the scroll left it at. When another order,
+screen that the person did not drag. When the person scrolls during a move in
+what's playing from, a Mac goes on keeping the track of what's playing from that
+it kept at the drop, and as the move returns puts it at the distance from the top
+that the scroll left it at. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has until
 the new rows arrive, so the screen never empties. When a read of another order's
 rows or count fails,
@@ -9896,7 +9898,10 @@ a rename does in a list sorted by name, the import list and the other lists on
 Windows and Linux use the current position, though the album grid on Windows and
 Linux still follows its top album (§2.1) and the queue there follows its top
 track. Elsewhere the list follows the row if the rows it reads around the screen
-still include it, and otherwise uses the current position. When tracks come or
+still include it, and otherwise uses the current position. When a track of Up
+next on top of the iPhone's queue leaves the queue, the next row on screen stays
+where it is. When a track of what's playing from on top of it leaves, the track
+that then has its place shows there. When tracks come or
 go above while the iPhone's queue still scrolls after the finger has lifted, the
 scroll ends there with the rows in place. On Android, a list or the album grid
 that the person drags or flings scrolls on as rows come or go above. The import
