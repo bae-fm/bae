@@ -55,10 +55,10 @@ public final class PictureWriter {
         _ panels: any FilePanelPresenter,
         reportingTo bugReporter: any BridgeBugReporter
     ) throws -> URL? {
-        let panel = NSOpenPanel()
+        let panel = panels.makeOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
-        return try panels.runModal(panel, reportingTo: bugReporter)
+        return try panel.runModal(reportingTo: bugReporter)
     }
 
     /// The picture file the person chooses joins the kept pictures, and

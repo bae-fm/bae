@@ -9,11 +9,11 @@ import UniformTypeIdentifiers
 /// The pieces of a configured track-save panel: the panel itself and the
 /// format picker the caller reads the chosen preset from.
 struct SaveFilePanel {
-    let savePanel: NSSavePanel
+    let savePanel: any FilePanel
     let picker: SaveFormatPicker
 }
 
-/// Builds the `NSSavePanel` for a track save, with its format picker
+/// Builds the save panel for a track save, with its format picker
 /// accessory swapping the extension as the format changes. The name never
 /// depends on the format, so a format change leaves the stem alone.
 enum TrackSavePanel {
@@ -23,12 +23,13 @@ enum TrackSavePanel {
     /// the chosen preset, and stops it when the panel closes.
     @MainActor
     static func make(
+        panels: any FilePanelPresenter,
         suggestedStem stem: String,
         configStore: ConfigStore,
         outputs: Outputs,
         openFormats: @escaping @MainActor () -> Void
     ) -> SaveFilePanel {
-        let panel = NSSavePanel()
+        let panel = panels.makeSavePanel()
         panel.canCreateDirectories = true
 
         let picker = SaveFormatPicker(

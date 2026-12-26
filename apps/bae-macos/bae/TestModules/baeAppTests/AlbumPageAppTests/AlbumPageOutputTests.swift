@@ -15,7 +15,7 @@ import Testing
 /// release and its storage that the person asks for from it, and the words the
 /// page shows in place of Play. A test that chooses from the menu checks that
 /// the panel or sheet the choice asks for opens, and each view's work against
-/// its budget. Each system panel is cancelled, so nothing is written.
+/// its budget. Each file panel is cancelled, so nothing is written.
 ///
 /// Spec, §2.1 and §5.3: the album's menu offers the release's own items.
 @MainActor

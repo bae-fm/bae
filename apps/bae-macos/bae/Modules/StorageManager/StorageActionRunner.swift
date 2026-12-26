@@ -21,7 +21,7 @@ import SwiftUI
 /// Moving to cloud storage is confirmed first, beside the stored pin choice,
 /// so it stashes the targets in `pendingMoveToCloud` and the view presents
 /// `moveToCloudConfirmation`. Making
-/// a release local opens an `NSOpenPanel` for the destination folder. The other
+/// a release local opens an open panel for the destination folder. The other
 /// transitions run straight away. Unpin asks first while "Ask before
 /// unpinning" is on, so it stashes the targets in `pendingUnpin` and the view
 /// shows the alert (`unpinConfirmation`).
@@ -250,12 +250,12 @@ public final class StorageActionRunner {
         panels: any FilePanelPresenter,
         reportingTo bugReporter: any BridgeBugReporter
     ) throws -> URL? {
-        let panel = NSOpenPanel()
+        let panel = panels.makeOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
         panel.prompt = String(localized: "Move here")
-        return try panels.runModal(panel, reportingTo: bugReporter)
+        return try panel.runModal(reportingTo: bugReporter)
     }
 
     private func moveToThisDevice(releaseIds: [String]) {

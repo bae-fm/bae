@@ -46,9 +46,9 @@ public enum OutputTarget {
         panels: any FilePanelPresenter,
         reportingTo bugReporter: any BridgeBugReporter
     ) throws -> URL? {
-        let panel = makeFolderPanel()
+        let panel = makeFolderPanel(panels)
         guard
-            let url = try panels.runModal(panel, reportingTo: bugReporter)
+            let url = try panel.runModal(reportingTo: bugReporter)
         else {
             return nil
         }
@@ -71,7 +71,7 @@ public enum OutputTarget {
         openFormats: @escaping @MainActor () -> Void,
         reportingTo bugReporter: any BridgeBugReporter
     ) async throws -> ReleaseSaveTarget? {
-        let panel = makeFolderPanel()
+        let panel = makeFolderPanel(panels)
         let picker = SaveFormatPicker(
             configStore: configStore,
             outputs: outputs,
@@ -82,7 +82,7 @@ public enum OutputTarget {
         defer { picker.stop() }
         panel.accessoryView = MacSavePanelFormat(popup: picker.popup)
         guard
-            let url = try await panels.begin(panel, reportingTo: bugReporter)
+            let url = try await panel.begin(reportingTo: bugReporter)
         else {
             return nil
         }
@@ -97,8 +97,10 @@ public enum OutputTarget {
     }
 
     @MainActor
-    private static func makeFolderPanel() -> NSOpenPanel {
-        let panel = NSOpenPanel()
+    private static func makeFolderPanel(
+        _ panels: any FilePanelPresenter
+    ) -> any OpenFilePanel {
+        let panel = panels.makeOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true

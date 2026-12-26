@@ -69,6 +69,7 @@ public struct TrackSaveAs {
         counting commandCount: UnansweredCount?
     ) async throws {
         let panel = TrackSavePanel.make(
+            panels: panels,
             suggestedStem: stem,
             configStore: configStore,
             outputs: outputs,
@@ -76,8 +77,7 @@ public struct TrackSaveAs {
         )
         defer { panel.picker.stop() }
         guard
-            let url = try await panels.begin(
-                panel.savePanel,
+            let url = try await panel.savePanel.begin(
                 reportingTo: bugReporter
             )
         else {

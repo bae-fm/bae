@@ -2,17 +2,19 @@ import AppKit
 import BaeKit
 import MacComponents
 import Testing
+import UniformTypeIdentifiers
 
 @testable import ShotsHarness
 
 /// The app's open and save panels, which a test answers at once, and the
-/// folders it shows in Finder, which a test reads. A real panel
-/// is drawn out of process and its key and main changes reach the window at
-/// different times on each run, so no test shows one: the window a test opens
-/// gets a presenter that reads each panel and answers it.
+/// folders it shows in Finder, which a test reads. A real panel is drawn out of
+/// process: making one blocks the main thread until that process answers, and
+/// its key and main changes reach the window at different times on each run, so
+/// no test makes one. The window a test opens gets a presenter that makes a
+/// panel of the test's own.
 @MainActor
 enum SystemPanel {
-    /// What a panel showed when the test cancelled it.
+    /// What a panel showed when the app showed it.
     struct Shown {
         let name: String
         let prompt: String
@@ -21,7 +23,7 @@ enum SystemPanel {
         let folder: String?
 
         @MainActor
-        fileprivate init(_ panel: NSSavePanel) {
+        fileprivate init(_ panel: Panel) {
             name = panel.nameFieldStringValue
             prompt = panel.prompt
             hasAccessory = panel.accessoryView != nil
@@ -31,8 +33,8 @@ enum SystemPanel {
 
     /// A panel that stays open until the test answers it.
     struct OpenPanel {
-        let panel: NSSavePanel
-        fileprivate let answered: CheckedContinuation<Answer, Never>
+        let panel: any FilePanel
+        fileprivate let answered: (Answer) -> Void
     }
 
     /// How the person answers a panel.
@@ -40,9 +42,75 @@ enum SystemPanel {
         case cancel
         /// They accept a save panel as it stands: its folder and name.
         case save
-        /// They choose this in an open panel, which has no URL of its own
-        /// for it when it never shows.
+        /// They choose this in an open panel.
         case choose(URL)
+    }
+
+    /// The panel a test's window makes, which is never on screen.
+    @MainActor
+    final class Panel: OpenFilePanel {
+        var nameFieldStringValue = ""
+        var directoryURL: URL?
+        var prompt: String! = ""
+        var canCreateDirectories = false
+        var allowedContentTypes: [UTType] = []
+        var accessoryView: NSView?
+        var canChooseFiles = true
+        var canChooseDirectories = false
+        var allowsMultipleSelection = false
+        /// What the person chose, once the panel is answered with OK.
+        private(set) var url: URL?
+        /// Whether the app made this panel to open, not to save.
+        private let opens: Bool
+        private let asked: Asked
+
+        fileprivate init(opens: Bool, asked: Asked) {
+            self.opens = opens
+            self.asked = asked
+        }
+
+        func runModal() -> NSApplication.ModalResponse {
+            asked.show(self)
+            return respond(asked.answer)
+        }
+
+        func begin(
+            completionHandler: @escaping (NSApplication.ModalResponse) -> Void
+        ) {
+            asked.show(self)
+            guard asked.staysOpen else {
+                completionHandler(respond(asked.answer))
+                return
+            }
+            asked.keepOpen(
+                OpenPanel(panel: self) {
+                    completionHandler(self.respond($0))
+                }
+            )
+        }
+
+        private func respond(_ answer: Answer) -> NSApplication.ModalResponse {
+            switch answer {
+            case .cancel:
+                return .cancel
+            case .save:
+                guard !opens else {
+                    Issue.record("only a save panel can be saved as it stands")
+                    return .cancel
+                }
+                // A panel that was given no folder saves in the temporary one.
+                url = (directoryURL ?? .temporaryDirectory)
+                    .appending(path: nameFieldStringValue)
+                return .OK
+            case .choose(let chosen):
+                guard opens else {
+                    Issue.record("only an open panel takes a chosen URL")
+                    return .cancel
+                }
+                url = chosen
+                return .OK
+            }
+        }
     }
 
     /// The panels the window asked to show.
@@ -63,6 +131,14 @@ enum SystemPanel {
         /// Why Finder shows no folder it is asked to open, when a test sets it.
         var finderError: FinderError?
 
+        func makeOpenPanel() -> any OpenFilePanel {
+            Panel(opens: true, asked: self)
+        }
+
+        func makeSavePanel() -> any FilePanel {
+            Panel(opens: false, asked: self)
+        }
+
         func reveal(folder: Data) {
             revealed.append(folder)
         }
@@ -72,53 +148,17 @@ enum SystemPanel {
             return finderError
         }
 
-        func runModal(
-            _ panel: NSSavePanel,
-            reportingTo _: any BridgeBugReporter
-        ) -> URL? {
+        fileprivate func show(_ panel: Panel) {
             shown = Shown(panel)
-            return chosen(in: panel, answered: answer)
         }
 
-        func begin(
-            _ panel: NSSavePanel,
-            reportingTo _: any BridgeBugReporter
-        ) async -> URL? {
-            shown = Shown(panel)
-            guard staysOpen else {
-                return chosen(in: panel, answered: answer)
-            }
-            let later = await withCheckedContinuation {
-                open = OpenPanel(panel: panel, answered: $0)
-            }
-            return chosen(in: panel, answered: later)
-        }
-
-        private func chosen(
-            in panel: NSSavePanel,
-            answered answer: Answer
-        ) -> URL? {
-            switch answer {
-            case .cancel:
-                return nil
-            case .save:
-                guard !(panel is NSOpenPanel), let url = panel.url else {
-                    Issue.record("only a save panel can be saved as it stands")
-                    return nil
-                }
-                return url
-            case .choose(let url):
-                guard panel is NSOpenPanel else {
-                    Issue.record("only an open panel takes a chosen URL")
-                    return nil
-                }
-                return url
-            }
+        fileprivate func keepOpen(_ panel: OpenPanel) {
+            open = panel
         }
 
         /// Answers the panel that stays open with `answer`.
         func answerOpen() {
-            open?.answered.resume(returning: answer)
+            open?.answered(answer)
             open = nil
         }
     }

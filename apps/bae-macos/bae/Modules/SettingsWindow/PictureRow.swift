@@ -52,16 +52,12 @@ struct PictureRow: View {
     }
 
     private func choose() {
-        let panel = NSOpenPanel()
+        let panel = filePanels.makeOpenPanel()
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         do {
-            guard
-                let url = try filePanels.runModal(
-                    panel,
-                    reportingTo: bugReports
-                )
+            guard let url = try panel.runModal(reportingTo: bugReports)
             else {
                 return
             }
