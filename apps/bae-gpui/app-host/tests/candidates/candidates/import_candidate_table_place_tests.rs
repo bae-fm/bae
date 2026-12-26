@@ -466,6 +466,26 @@ async fn a_scroll_by_the_person_cancels_a_reveal_that_waits(_cx: &mut TestAppCon
     table.finish();
 }
 
+/// A second reveal of one release reads the list again and leaves the table where it is, and
+/// core still follows the row on top.
+#[gpui::test]
+async fn a_list_read_again_keeps_the_row_on_top(_cx: &mut TestAppContext) {
+    let mut table = TableStage::open(revealable()).await;
+    for _ in 0..2 {
+        let key = release_row(61).candidate_key;
+        table.slot.update(&mut table.app.cx, |slot, cx| slot.reveal_candidate(key, cx)).unwrap();
+        table.app.settle().unwrap();
+    }
+    let before = table.place();
+
+    table.deliver((100..105).map(release).chain(releases(80)).collect());
+
+    assert_eq!(table.place().candidate_key, before.candidate_key);
+    assert_eq!(table.place().position, before.position + 5);
+    assert_eq!(table.place().offset, before.offset);
+    table.finish();
+}
+
 /// The list of 80 releases, which the oldest first order shows the other way round.
 fn reorderable() -> FakeImportListFixtures {
     let mut reordered = request();
@@ -524,6 +544,35 @@ async fn a_scroll_while_another_order_is_read_stays(_cx: &mut TestAppContext) {
 
     assert_eq!(table.place().position, 48);
     assert_eq!(table.top_of("Release 31"), top);
+    table.finish();
+}
+
+/// The new order's rows answer before its count, and the list is not on screen until both have.
+#[gpui::test]
+async fn a_release_that_arrives_as_another_order_opens_keeps_the_row_on_top(
+    _cx: &mut TestAppContext,
+) {
+    let mut table = TableStage::open(reorderable()).await;
+    table.scroll_to_release(30);
+    let top = table.top_of("Release 30");
+    let mut reordered = request();
+    reordered.view.order = BridgeImportListOrder::OldestFirst;
+    set_oldest_first(&mut table);
+    table.app.cx.run_until_parked();
+    // Core answers the view change, and then the new order's rows, ahead of its count.
+    assert!(table.app.host.line.hand_on_next());
+    table.app.cx.run_until_parked();
+    assert!(table.app.host.line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    table.app.cx.run_until_parked();
+
+    let rows = (100..103).map(release).chain((0..80).rev().map(release)).collect();
+    table.list.deliver(&reordered, page(rows));
+    assert!(table.app.host.line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    table.app.settle().unwrap();
+
+    assert_eq!(table.place().candidate_key, Some(release_row(30).candidate_key));
+    assert_eq!(table.place().position, 52);
+    assert_eq!(table.top_of("Release 30"), top);
     table.finish();
 }
 

@@ -3079,7 +3079,8 @@ in the old order until the rows in the new order arrive. Selecting rows moves
 the list nowhere. As rows come and go, the list keeps the release on top where
 it is, its filters and folds included, unless the person scrolls first. A header
 or a broken folder on top keeps its position. A release on top that a scan then
-finds broken stays on top. A list that comes back into view, as when the person
+finds broken leaves the tab or becomes a broken folder's row, and either way the
+list keeps its position. A list that comes back into view, as when the person
 returns to Import, shows the same release on top.
 
 On the desktops the list stands beside the folder's pane, 420 points wide at
@@ -9864,9 +9865,9 @@ jump requests the target's page and keeps that request while the target is still
 in range and its row has yet to arrive. The list keeps the top row's identity
 and offset when rows shift above it. If the row disappears, the list uses the
 current position. When a change gives the top row another place in the order, as
-a rename does in a list sorted by name, a list on Windows and Linux uses the
-current position, though the album grid still follows its top album there
-(§2.1). Elsewhere the list follows the row if
+a rename does in a list sorted by name, the import list and the other lists on
+Windows and Linux use the current position, though the album grid on Windows and
+Linux still follows its top album (§2.1). Elsewhere the list follows the row if
 the rows it reads around the screen still include it, and otherwise uses the
 current position. When the iPhone's queue loses its top row in one of these
 ways, it keeps in place the next row on screen that it still reads, and uses the

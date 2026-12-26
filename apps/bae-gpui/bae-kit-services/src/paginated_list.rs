@@ -193,8 +193,37 @@ where
         positions: Range<usize>,
         cx: &mut Context<Self>,
     ) {
+        self.read_instead(queries, positions, None, cx);
+    }
+
+    /// [`PaginatedList::replace_at`] for a view whose top row `queries` has at `anchor`: the
+    /// list keeps that row from the first answer of the new read.
+    pub fn replace_keeping(
+        &mut self,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
+        anchor: ListAnchor,
+        cx: &mut Context<Self>,
+    ) {
+        let positions = anchor.position..anchor.position.saturating_add(self.viewport.len());
+        self.read_instead(queries, positions, Some(KeptTopRow { anchor, moved_to: None }), cx);
+    }
+
+    /// The kept row is `offset` from the view's top now.
+    pub fn keep_offset(&mut self, offset: Pixels) {
+        if let Some(kept) = &mut self.kept {
+            kept.anchor.offset = offset;
+        }
+    }
+
+    fn read_instead(
+        &mut self,
+        queries: BridgeListQueries<Row, Extra, Sections, Mark>,
+        positions: Range<usize>,
+        kept: Option<KeptTopRow>,
+        cx: &mut Context<Self>,
+    ) {
         self.viewport = positions;
-        self.kept = None;
+        self.kept = kept;
         self.queries = queries;
         self.retry(cx);
     }
@@ -370,6 +399,7 @@ where
         match answer {
             Ok(next) => {
                 self.answered(ListRead::Rows, cx);
+                self.follow_kept_row(next.top_row_moved_by);
                 match self.replacement.take() {
                     Some(Replacement::Count(count)) => self.count = Some(count),
                     Some(Replacement::Waiting | Replacement::Rows(_)) => {
@@ -409,10 +439,10 @@ where
             && self.drawn_marks.iter().all(|mark| window.answer(mark) == next.answer(mark))
     }
 
-    fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
-        // Core says how far it moved the kept row in one answer, so the list holds the row's
-        // position until the view reports its top row again.
-        let moved_by = next.top_row_moved_by;
+    /// Take how far core moved the kept row, which one answer says, so the list holds the
+    /// row's position until the view reports its top row again. Each answer is taken as it
+    /// arrives, also one that a later answer of the same read replaces before it is shown.
+    fn follow_kept_row(&mut self, moved_by: i64) {
         if let Some(kept) = self.kept.as_mut().filter(|_| moved_by != 0) {
             // Core keeps the first row on screen, and moved its positions on screen with it. The
             // list moves its own too, so that a report it makes before the view lays out again
@@ -423,6 +453,9 @@ where
             self.viewport = position..position + self.viewport.len();
             self.reported = None;
         }
+    }
+
+    fn publish_rows(&mut self, next: ListViewDelivery<Row, Mark>) -> Delivery {
         self.fresh_window = true;
         self.window = Some(next);
         if let Some(count) = &self.count {
@@ -699,15 +732,13 @@ where
     }
 
     /// The rows at `positions` on screen as the list reports them. The list keeps its top row
-    /// once the view has reported one, while no reveal or replacement waits to take the screen
-    /// elsewhere.
+    /// once the view has reported one, or a replacement was told of one, while no reveal waits
+    /// to take the screen elsewhere.
     fn on_screen(&self, positions: &Range<usize>) -> BridgeRowsOnScreen {
         BridgeRowsOnScreen {
             first: positions.start as u64,
             last: (positions.end - 1) as u64,
-            keeps_top_row: self.kept.is_some()
-                && self.reveal.is_none()
-                && self.replacement.is_none(),
+            keeps_top_row: self.kept.is_some() && self.reveal.is_none(),
         }
     }
 

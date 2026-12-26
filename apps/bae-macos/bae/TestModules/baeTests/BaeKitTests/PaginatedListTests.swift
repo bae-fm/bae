@@ -614,6 +614,45 @@ extension PaginatedListTests {
         for task in tasks + further { task.cancel() }
         list.cancel()
     }
+
+    /// A scroll names the row on top before the screen holds the rows there,
+    /// so the rows it held before are not on screen.
+    @MainActor
+    @Test("a jump up reports a screen of rows from the row on top")
+    func aJumpUpReportsAScreenFromTheTopRow() async throws {
+        let probe = ProbeList(ids(0...1999))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        list.fit(height: 100, rowHeight: 10)
+        let tasks = held(list, 1000...1010)
+        try await Wait.until { view.shown == 1000...1010 }
+
+        list.showTopRow(10, kept: false)
+
+        #expect(view.shown == 10...20)
+        for task in tasks { task.cancel() }
+        list.cancel()
+    }
+
+    /// Core's move is of the row it followed when it read, and the screen may
+    /// have named a row above that one since.
+    @MainActor
+    @Test("a move past the list's start leaves the row on top at the start")
+    func aMovePastTheStartStaysAtTheStart() async throws {
+        let probe = ProbeList(ids(0...199))
+        let list = try await open(probe)
+        let view = try #require(probe.views.first)
+        list.showTopRow(2, kept: true)
+
+        probe.deliver(
+            ListViewDelivery(start: 0, rows: [], topRowMovedBy: -5),
+            to: view
+        )
+        try await Wait.until { list.topRowMovedBy == -5 }
+
+        #expect(list.topPosition == 0)
+        list.cancel()
+    }
 }
 
 extension PaginatedListTests {

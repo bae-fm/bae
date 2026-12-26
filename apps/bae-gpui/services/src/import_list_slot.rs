@@ -189,10 +189,7 @@ pub struct ImportListSlot {
     reading: Option<BridgeImportListRequest>,
     place: ImportListPlace,
     reveal: Option<Reveal>,
-    transition: Option<Task<()>>,
-    /// The release on top that the list being read keeps the person's place at, as core was
-    /// asked about it. When the person puts another on top, core is asked again.
-    keeping_top: Option<Option<Vec<u8>>>,
+    transition: Option<Transition>,
     saving: Option<Task<()>>,
     count: UnansweredCount,
     report: ImportErrorReporter,
@@ -200,6 +197,16 @@ pub struct ImportListSlot {
     failure: Option<BridgeError>,
     summary_read: ScreenSubscription,
     filters_read: ScreenSubscription,
+}
+
+/// The read of another list on its way.
+struct Transition {
+    /// Dropping it ends the read.
+    _read: Task<()>,
+    /// For a read that keeps the person's place: the release on top that core was asked about,
+    /// none for a header or a broken folder. When the person puts another on top, core is asked
+    /// again.
+    keeping_top: Option<Option<Vec<u8>>>,
 }
 
 impl EventEmitter<ImportListScroll> for ImportListSlot {}
@@ -248,7 +255,6 @@ impl ImportListSlot {
                 place: at(0),
                 reveal: None,
                 transition: None,
-                keeping_top: None,
                 saving: None,
                 failure: None,
                 summary_read: ScreenSubscription::default(),
@@ -394,7 +400,12 @@ impl ImportListSlot {
             let anchor = (self.place.candidate_key.is_some() && self.reveal.is_none())
                 .then(|| ListAnchor { position: self.place.position, offset: -self.place.offset });
             self.rows.update(cx, |list, _| list.set_visible(range, anchor));
-        } else if self.keeping_top.as_ref().is_some_and(|top| *top != self.place.candidate_key) {
+        } else if self
+            .transition
+            .as_ref()
+            .and_then(|transition| transition.keeping_top.as_ref())
+            .is_some_and(|top| *top != self.place.candidate_key)
+        {
             self.drive(cx);
         }
     }
@@ -413,7 +424,6 @@ impl ImportListSlot {
         self.active = false;
         self.reveal = None;
         self.transition = None;
-        self.keeping_top = None;
         self.shown = None;
         self.reading = None;
         let mut ends = Vec::from(self.rows.update(cx, |rows, _| rows.suspend()));
@@ -562,7 +572,6 @@ impl ImportListSlot {
 
     fn drive(&mut self, cx: &mut Context<Self>) {
         self.transition = None;
-        self.keeping_top = None;
         self.failure = None;
         let before = self.shown.clone();
         let reveal = self.reveal.clone().filter(|_| before.is_some());
@@ -576,7 +585,7 @@ impl ImportListSlot {
         };
         let handle = self.handle.clone();
         let mut command = self.count.command();
-        self.transition = Some(cx.spawn(async move |slot, cx| {
+        let read = cx.spawn(async move |slot, cx| {
             let planned = command.run(change.opening(&handle)).await;
             let opening = match planned {
                 Ok(Some(opening)) => opening,
@@ -608,7 +617,8 @@ impl ImportListSlot {
             drop(command);
             answers.await;
             slot.update_unless_released(cx, |slot, cx| slot.answered(opening, cx));
-        }));
+        });
+        self.transition = Some(Transition { _read: read, keeping_top: None });
     }
 
     fn read(
@@ -618,15 +628,22 @@ impl ImportListSlot {
     ) -> impl Future<Output = ()> + use<> {
         let queries = (self.handle.queries)(opening.request.clone());
         self.reading = Some(opening.request.clone());
-        let position = match &opening.opens {
-            Opens::At(place) => place.position,
+        let (position, keeps) = match &opening.opens {
+            Opens::At(place) => (place.position, false),
             Opens::InPlace(position) => {
-                self.keeping_top = Some(opening.from.candidate_key.clone());
-                position.unwrap_or(self.place.position)
+                let transition = self.transition.as_mut().expect("a transition reads each list");
+                transition.keeping_top = Some(opening.from.candidate_key.clone());
+                (position.unwrap_or(self.place.position), position.is_some())
             }
         };
+        // Core follows the release from the new list's first rows, so it counts the rows that
+        // arrive above before the list is on screen.
+        let anchor = keeps.then(|| ListAnchor { position, offset: -self.place.offset });
         self.rows.update(cx, |list, cx| {
-            list.replace_at(queries, position, cx);
+            match anchor {
+                Some(anchor) => list.replace_keeping(queries, anchor, cx),
+                None => list.replace_at(queries, position, cx),
+            }
             list.wait_for_answers()
         })
     }
@@ -671,7 +688,13 @@ impl ImportListSlot {
                 ImportListScroll::Opening
             }
             Opens::InPlace(position) => {
-                self.place.position = position.unwrap_or(self.place.position);
+                let offset = -self.place.offset;
+                // Where core has moved the release since it answered the position.
+                let moved_to = self.rows.update(cx, |list, _| {
+                    list.keep_offset(offset);
+                    list.anchor_position().map(|(moved_to, _)| moved_to)
+                });
+                self.place.position = moved_to.or(position).unwrap_or(self.place.position);
                 ImportListScroll::Kept
             }
         };
@@ -694,7 +717,6 @@ impl ImportListSlot {
         cx: &mut Context<Self>,
     ) {
         self.transition = None;
-        self.keeping_top = None;
         if revealing || self.shown.is_none() {
             self.reveal = None;
         }

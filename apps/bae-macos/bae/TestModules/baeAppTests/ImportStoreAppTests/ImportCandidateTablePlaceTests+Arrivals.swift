@@ -54,7 +54,7 @@ extension ImportCandidateTablePlaceTests {
             )
             try await list.settled(in: window)
             #expect(table.numberOfRows == 85)
-            try await Self.handOnRows(list, window)
+            try await Self.handOnHeld(list, window, read: Self.rowsRead)
 
             #expect(Self.topRow(of: table) == 35)
             #expect(list.slot.list?.idAt(35) == "Release 030")
@@ -135,7 +135,7 @@ extension ImportCandidateTablePlaceTests {
                 try list.deliver(
                     ImportListHosting.releases("Newer", 3) + list.rows.value
                 )
-                try await Self.handOnRows(list, window)
+                try await Self.handOnHeld(list, window, read: Self.rowsRead)
 
                 #expect(Self.topRow(of: table) == 38)
                 #expect(list.slot.list?.idAt(38) == "Release 030")
@@ -194,7 +194,7 @@ extension ImportCandidateTablePlaceTests {
 
             try await list.hosting(size: Self.size) { table in
                 let window = try #require(table.window)
-                try await Self.handOnRows(list, window)
+                try await Self.handOnHeld(list, window, read: Self.rowsRead)
 
                 #expect(Self.topRow(of: table) == 35)
                 #expect(list.slot.list?.idAt(35) == "Release 030")
@@ -248,7 +248,7 @@ extension ImportCandidateTablePlaceTests {
             )
             #expect(Self.topRow(of: table) == 150)
 
-            try await Self.handOnRows(list, window)
+            try await Self.handOnHeld(list, window, read: Self.rowsRead)
 
             let cell = try #require(
                 table.view(atColumn: 0, row: 150, makeIfNecessary: false)
@@ -353,11 +353,69 @@ extension ImportCandidateTablePlaceTests {
             try await Self.wheel(table, by: table.rect(ofRow: 30).height)
             #expect(Self.topRow(of: table) == 31)
             let offset = Self.offset(of: 31, in: table)
-            try await Self.handOnRows(list, window)
+            try await Self.handOnHeld(list, window, read: Self.rowsRead)
 
             #expect(Self.topRow(of: table) == 48)
             #expect(list.slot.list?.idAt(48) == "Release 031")
             #expect(Self.offset(of: 48, in: table) == offset)
+        }
+    }
+
+    /// A second reveal of one release reads the list again and leaves the table
+    /// where it is, and core still follows the row on top.
+    @MainActor
+    @Test("a list read again keeps the row on top")
+    func aListReadAgainKeepsTheRowOnTop() async throws {
+        try await Self.withPlacedList { list, table, window in
+            for _ in 0..<2 {
+                list.stores.uiStore.navigateToImportCandidate(
+                    Data("Release 061".utf8)
+                )
+                try await list.settled(in: window)
+            }
+            let top = try #require(Self.topRow(of: table))
+            let offset = Self.offset(of: top, in: table)
+            let release = list.slot.list?.idAt(top)
+
+            try list.deliver(
+                ImportListHosting.releases("New", 5) + list.rows.value
+            )
+            try await list.settled(in: window)
+
+            #expect(Self.topRow(of: table) == top + 5)
+            #expect(list.slot.list?.idAt(top + 5) == release)
+            #expect(Self.offset(of: top + 5, in: table) == offset)
+        }
+    }
+
+    /// The new order's rows answer before its count, and the list is not on
+    /// screen until both have.
+    @MainActor
+    @Test("a release that arrives as another order opens keeps the row on top")
+    func aReleaseThatArrivesAsAnotherOrderOpensKeepsTheRowOnTop()
+        async throws
+    {
+        try await Self.withPlacedList { list, table, window in
+            Self.answerOrders(list)
+            Self.scroll(table, toRow: 30)
+            try await list.settled(in: window)
+            let offset = Self.offset(of: 30, in: table)
+            var next = try #require(list.slot.current?.request)
+            next.view.order = .oldestFirst
+            list.app.line.hold(read: Self.countRead)
+
+            list.slot.setSortOrder(.oldestFirst)
+            try await Self.handOnUnheld(list, window)
+            list.rows.change { $0 += ImportListHosting.releases("New", 3) }
+            list.app.handle.fakeImport.list.publish(
+                ImportListHosting.answer(list.rows.value.reversed(), for: next),
+                for: next
+            )
+            try await Self.handOnHeld(list, window, read: Self.countRead)
+
+            #expect(Self.topRow(of: table) == 52)
+            #expect(list.slot.list?.idAt(52) == "Release 030")
+            #expect(Self.offset(of: 52, in: table) == offset)
         }
     }
 
@@ -410,6 +468,9 @@ extension ImportCandidateTablePlaceTests {
     /// The name of the fake's read of the list's rows.
     private static let rowsRead = "ImportListViewSubscription"
 
+    /// The name of the fake's read of the list's count.
+    private static let countRead = "ImportListCountSubscription"
+
     /// The app's import list of `count` releases, hosted and settled.
     @MainActor
     private static func withPlacedList(
@@ -442,15 +503,17 @@ extension ImportCandidateTablePlaceTests {
         )
     }
 
-    /// Hand on each answer, the rows the test holds among them.
+    /// Hand on each answer, those of the read named `read`, which the test
+    /// holds, among them.
     @MainActor
-    private static func handOnRows(
+    private static func handOnHeld(
         _ list: AppImportList,
-        _ window: NSWindow
+        _ window: NSWindow,
+        read: String
     ) async throws {
         repeat {
             try await handOnUnheld(list, window)
-        } while list.app.line.handOn(read: rowsRead)
+        } while list.app.line.handOn(read: read)
         try await list.settled(in: window)
     }
 

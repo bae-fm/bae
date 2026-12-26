@@ -225,6 +225,14 @@ where Row.ID: Sendable {
         }
     }
 
+    /// Where the row that was at `row` when `topRowMovedBy` was `moved` is
+    /// now. Core's move is of the one row it follows, and the screen may show
+    /// a row above that one on top by now, so the move can reach past the
+    /// list's start, where no row is.
+    public func position(of row: Int, movedSince moved: Int) -> Int {
+        max(0, row + topRowMovedBy - moved)
+    }
+
     /// Size the list's window to a screen `height` tall whose rows are
     /// `rowHeight` tall, `columns` to a row: the rows the screen shows whole,
     /// and one more row for the rows its edges cut. A screen not laid out
@@ -425,7 +433,10 @@ extension PaginatedList {
             return reveal...(reveal + screen - 1)
         }
         if let topRow {
-            return topRow...max(held?.upperBound ?? 0, topRow + screen - 1)
+            let end = topRow + screen - 1
+            // Rows held from before a scroll are not around the new top row.
+            guard let held, held.contains(topRow) else { return topRow...end }
+            return topRow...max(held.upperBound, end)
         }
         guard let held else { return opening...(opening + screen - 1) }
         return held
@@ -534,7 +545,7 @@ extension PaginatedList {
         firstAnswered = true
         failures.answered(.view)
         reported?.keptPosition? += next.window.topRowMovedBy
-        topRow? += next.window.topRowMovedBy
+        topRow = topRow.map { max(0, $0 + next.window.topRowMovedBy) }
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1

@@ -209,6 +209,9 @@ impl<H: ImageCore> ImportCandidateTable<H> {
     }
 
     fn follow_scroll(&mut self, scroll: &ImportListScroll, cx: &mut Context<Self>) {
+        // The slot read the list again, which follows no row the table reported before, so the
+        // table reports its rows again even where they are the ones it last reported.
+        self.reported = None;
         match scroll {
             ImportListScroll::Opening(place) | ImportListScroll::Kept(place) => {
                 self.open_at(place, cx)

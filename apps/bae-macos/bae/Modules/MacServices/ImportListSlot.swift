@@ -436,7 +436,8 @@ extension ImportListSlot {
     /// and show it in place of the list on screen once it has its first rows
     /// and its count: until then the sidebar keeps drawing the list it has.
     /// The person's place moves to the new list: to `keptAt`, where core says
-    /// the release on top sits there, or else to the position it has. With
+    /// the release on top sits there, which the new list keeps on top from its
+    /// first rows, or else to the position it has. With
     /// `opening`, the table scrolls to `position`. With `unless` answering
     /// true once the list is read, the list on screen stays. Answers whether
     /// the new list is on screen: a cancelled or failed read leaves the old
@@ -452,6 +453,9 @@ extension ImportListSlot {
     ) async throws -> Bool {
         let next = makeList(request, through: handle)
         next.replace(current?.list)
+        // Core follows the release from the new list's first rows, so it
+        // counts the rows that arrive above before the list is on screen.
+        if let keptAt { next.showTopRow(keptAt, kept: true) }
         await next.reopen(at: position)
         await next.waitForCount()
         guard !Task.isCancelled else {

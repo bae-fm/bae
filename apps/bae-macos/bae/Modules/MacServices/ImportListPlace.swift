@@ -47,6 +47,6 @@ public struct ImportListPlace: Equatable {
     public func position(
         in list: PaginatedList<BridgeImportListItem>
     ) -> Int {
-        position + list.topRowMovedBy - moved
+        list.position(of: position, movedSince: moved)
     }
 }
