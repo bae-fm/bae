@@ -230,6 +230,7 @@ async fn printed_lines(library: &CreditedLibrary) -> PrintedLines {
             .unwrap()
             .expect("the track's display")
             .artist_line
+            .expect("the featured track's credit line")
             .plain_text();
     let tags = manager.library.manager().records.track_tags(&library.featured.id).await.unwrap();
     let (saved_artists, saved_album_artists) = bae_transfers::saved_credits(tags);
