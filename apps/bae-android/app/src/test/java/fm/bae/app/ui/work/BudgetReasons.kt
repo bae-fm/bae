@@ -52,7 +52,7 @@ internal const val HEADING_SHRINKS = "the heading shrinks into the slim bar over
 
 /** Why the heading's title may measure twice in a frame as the heading shrinks. */
 internal const val TITLE_WIDENS_AS_HEADING_SHRINKS =
-    "the heading's buttons shrink with it, so the title measures again in a frame that leaves it another width"
+    "the chevron beside the title shrinks, so the title measures again in a frame that leaves it another width"
 
 /** Why menus may run twice as History opens. */
 internal const val PERSON_MENU_AND_WHOSE_MENU =
