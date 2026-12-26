@@ -51,7 +51,7 @@ pub fn report(
     n: u64,
     (time, rows): (Duration, usize),
 ) {
-    eprintln!(
+    println!(
         "WINDOW_COST list={list} order={order} reach={reach} n={n} at={at} offset={offset} \
          rows={rows} median_ms={:.3}",
         time.as_secs_f64() * 1000.0
@@ -61,8 +61,12 @@ pub fn report(
 /// One measured number that is not a window's: a line `scripts/perf.sh` reads,
 /// `metric` naming it without spaces and `unit` saying what `value` counts
 /// (`ms`, `ratio`, `count`), lower being better in every unit.
+///
+/// Each line `scripts/perf.sh` reads goes to stdout, which writes a whole line
+/// at once. stderr writes a formatted line in pieces, and `builds bazel run`
+/// passes stderr on apart from stdout, so other output can split such a line.
 pub fn report_cost(metric: &str, value: f64, unit: &str) {
-    eprintln!("COST metric={metric} value={value:.4} unit={unit}");
+    println!("COST metric={metric} value={value:.4} unit={unit}");
 }
 
 /// Read one window at each measured position of a list of `n` rows: by

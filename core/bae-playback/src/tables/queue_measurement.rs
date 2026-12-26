@@ -53,7 +53,7 @@ const UNINDEXED_LANE: &str = "CREATE TABLE bench_unindexed_lane \
 
 fn report(label: &str, mut times: Vec<f64>) {
     times.sort_by(f64::total_cmp);
-    eprintln!(
+    println!(
         "{label}: fastest {:.3} s, median {:.3} s (runs {times:.3?})",
         times[0],
         times[times.len() / 2]
