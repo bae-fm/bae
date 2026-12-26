@@ -363,6 +363,7 @@ extension WorkBudgets {
         // The list's rows come back, and MacRadioRows counts each of them
         // beside the row's own views.
         .cloudHomeSetup(.leaveProviderScreen): 296,
+        .cloudHomeSetup(.cancelSignIn): 296,
         .cloudHomeSetup(.closeProviderList): 0,
         // Three repeats of the case give this count each time.
         .cloudHomeSetup(.setUpS3): 311,

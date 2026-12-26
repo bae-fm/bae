@@ -27,12 +27,17 @@ extension CloudHomeSetupInteractionTests {
             try await settings.settled("the sign-in to reach core") {
                 line.waitingCalls.contains { $0.name == "signIn" }
             }
-            try settings.click(
-                settings.control("Cancel", role: kAXButtonRole, in: sheet),
-                in: sheet
-            )
-            try await settings.settled("the list of providers to show") {
-                try Self.find("Continue", kAXButtonRole, settings, sheet) != nil
+            try await settings.interact(.cloudHomeSetup(.cancelSignIn)) {
+                try settings.click(
+                    settings.control("Cancel", role: kAXButtonRole, in: sheet),
+                    in: sheet
+                )
+                try await settings.settled("the list of providers to show") {
+                    try Self.find("Continue", kAXButtonRole, settings, sheet)
+                        != nil
+                }
+            } check: {
+                try Self.expectSelected(Self.dropboxSummary, settings, sheet)
             }
             try settings.click(
                 settings.control("Cancel", role: kAXButtonRole, in: sheet),
@@ -427,7 +432,16 @@ extension CloudHomeSetupInteractionTests {
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow
     ) async throws {
-        try await choose(dropboxSummary, settings, sheet)
+        try await continueToFolders(dropboxSummary, settings, sheet)
+    }
+
+    /// Continues to the folders of the provider whose line is `summary`.
+    private static func continueToFolders(
+        _ summary: String,
+        _ settings: SettingsInteractionWindow,
+        _ sheet: NSWindow
+    ) async throws {
+        try await choose(summary, settings, sheet)
         try settings.click(
             settings.control("Continue", role: kAXButtonRole, in: sheet),
             in: sheet
@@ -475,19 +489,11 @@ extension CloudHomeSetupInteractionTests {
                 ]
             },
             { settings, sheet in
-                try await choose("A folder in your OneDrive.", settings, sheet)
-                try settings.click(
-                    settings.control(
-                        "Continue",
-                        role: kAXButtonRole,
-                        in: sheet
-                    ),
-                    in: sheet
+                try await continueToFolders(
+                    "A folder in your OneDrive.",
+                    settings,
+                    sheet
                 )
-                try await settings.settled("the folders to show") {
-                    try find("Look again", kAXButtonRole, settings, sheet)
-                        != nil
-                }
                 try await body(settings, sheet)
             }
         )

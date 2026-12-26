@@ -132,7 +132,7 @@ extension CloudHomeSetupInteractionTests {
                     RecordedCall("generateRestoreCode"),
                 ]
             ) {
-                try HostedInput.post(.return, in: sheet)
+                try HostedInput.queuedPress(.return, in: sheet)
                 try await settings.settled("the restore code to show") {
                     try Self.find("Done", kAXButtonRole, settings, sheet) != nil
                 }

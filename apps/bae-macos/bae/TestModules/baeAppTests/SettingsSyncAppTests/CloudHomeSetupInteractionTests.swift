@@ -300,7 +300,7 @@ extension CloudHomeSetupInteractionTests {
         return names.count == 1 && names[0].hasSuffix(summary)
     }
 
-    private static func expectSelected(
+    static func expectSelected(
         _ summary: String,
         _ settings: SettingsInteractionWindow,
         _ sheet: NSWindow

@@ -57,23 +57,13 @@ public struct MacSettingsSyncSetup: View {
     /// once its call ends.
     @State
     private var run = StorageSetupRun()
-    /// The height of the window the sheet hangs from, once the sheet has one.
-    @State
-    private var parentHeight: CGFloat?
     /// Sends before each change of step, so the sheet fades from the step it
     /// showed to the next.
     @State
     private var stepChanges = PassthroughSubject<Void, Never>()
 
-    /// The tallest the sheet grows: its window's height less where the sheet
-    /// hangs. A taller step scrolls its form. Nothing limits the sheet
-    /// before it has a window.
-    private var allowedHeight: CGFloat? {
-        parentHeight.map { $0 - sheetHang }
-    }
-
     /// The sheet over `providers`, which is this build's unless a test
-    /// gives its own.
+    /// gives its own. The list is never empty: every build offers S3.
     public init(
         providers: [BridgeCloudProvider] = availableCloudProviders(),
         onCancel: @escaping () -> Void,
@@ -82,9 +72,9 @@ public struct MacSettingsSyncSetup: View {
         self.providers = providers
         self.onCancel = onCancel
         self.onDone = onDone
-        _choice = State(initialValue: providers.first ?? .s3)
-        if let only = providers.first, providers.count == 1 {
-            _step = State(initialValue: .configure(only))
+        _choice = State(initialValue: providers[0])
+        if providers.count == 1 {
+            _step = State(initialValue: .configure(providers[0]))
         }
     }
 
@@ -127,8 +117,7 @@ public struct MacSettingsSyncSetup: View {
         // Escape closes the setup until it shows the restore code, which only
         // Done leaves.
         .interactiveDismissDisabled(showsRestoreCode)
-        .frame(maxHeight: allowedHeight)
-        .background(ParentWindowHeight(height: $parentHeight))
+        .modifier(FitsParentWindow())
         .background {
             WindowCrossfade(
                 changes: stepChanges.eraseToAnyPublisher(),
@@ -614,6 +603,21 @@ extension View {
             scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
             self
         }
+    }
+}
+
+/// Keeps a sheet no taller than its window's height less where the sheet
+/// hangs, so a taller step scrolls its form. Nothing limits the sheet before
+/// it has a window. The window's height is read here, so a change to it runs
+/// no body of the sheet's content.
+private struct FitsParentWindow: ViewModifier {
+    @State
+    private var parentHeight: CGFloat?
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxHeight: parentHeight.map { $0 - sheetHang })
+            .background(ParentWindowHeight(height: $parentHeight))
     }
 }
 

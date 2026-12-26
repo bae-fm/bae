@@ -21,6 +21,8 @@ enum CloudHomeSetupInteraction: Hashable, Sendable {
     case finishSetupBeforeTheCode
     /// Cancel during a setup shows the cancel under way.
     case cancelSetup
+    /// Cancel during a sign-in goes back to the list of providers.
+    case cancelSignIn
     /// Set up after a refused setup sends the S3 form again.
     case setUpAgain
     /// Return in a field of the S3 form sets up.
@@ -126,25 +128,6 @@ extension WorkBudgets {
                         "MacSection": [.body: 5],
                         "SettingsFormSection": [.body: 5],
                         "MacRestoreCode": [.body: 5],
-                    ]
-                )
-            ]
-        ),
-        exceptions(
-            of: .openSetupFromCloudHomeFirst,
-            [
-                (
-                    "the setup takes the question's place in a sheet that already hangs from the window, so it reads the window's height as it opens and draws again within that height",
-                    [
-                        "MacSettingsSyncSetup": [.body: 2],
-                        "MacSheet": [.body: 2],
-                        "MacSheetFooter": [.body: 2],
-                        "MacButton": [.body: 4],
-                        "MacBoxRows": [.body: 4],
-                        "MacSection": [.body: 4],
-                        "SettingsFormSection": [.body: 4],
-                        "MacRadioRows": [.body: 4],
-                        "MacRadioRow": [.body: 16],
                     ]
                 )
             ]
