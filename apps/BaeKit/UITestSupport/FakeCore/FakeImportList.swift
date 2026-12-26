@@ -324,7 +324,7 @@
                 let from = keys.map { $0.base64EncodedString() }
                 let arguments =
                     "\(FakeImportList.recorded(request)), \(from), \(typed), \(keepsSelected)"
-                return try await line.call(
+                return try await line.cancellableCall(
                     "importList.releaseTyped",
                     arguments
                 ) {

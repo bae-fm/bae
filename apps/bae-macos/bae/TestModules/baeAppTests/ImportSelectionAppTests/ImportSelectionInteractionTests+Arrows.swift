@@ -246,6 +246,31 @@ extension ImportSelectionInteractionTests {
         }
     }
 
+    @Test("A click while core reads drops the typed search")
+    func aClickDropsTheTypedSearch() async throws {
+        let list = ArrowList(releases: 5)
+        let typed = "importList.releaseTyped"
+        try await list.open { run, table in
+            try await list.click(row: 0, run, table)
+            run.app.line.hold(call: typed)
+            try HostedInput.type("r", in: run.window)
+            try await run.settled()
+
+            let over = try await run.overBudget(
+                .importList(.selectRow),
+                settling: "the clicked release to be selected",
+                until: { table.selectedRowIndexes == [4] }
+            ) {
+                try HostedInput.click(row: 4, in: table)
+            }
+            #expect(!run.app.line.waitingCalls.contains { $0.name == typed })
+            #expect(table.selectedRowIndexes == [4])
+            #expect(list.lastSelection(run) == [list.keys[4]])
+            #expect(run.calls(typed).count == 1)
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+
     @Test("Letters that wait for an arrow search below the release it picks")
     func lettersThatWaitForAnArrowSearchBelowItsRelease() async throws {
         let list = ArrowList(releases: 5)

@@ -480,6 +480,7 @@ every_build = []
     "ImportList.keys",
     "ImportList.keys_between",
     "ImportList.release_beside",
+    "ImportList.release_typed",
     "ImportList.reveal_candidate",
     "ImportList.run_selection_action",
     "ImportList.selection_source_folders",
