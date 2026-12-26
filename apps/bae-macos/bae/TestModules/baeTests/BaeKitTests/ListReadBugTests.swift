@@ -19,7 +19,11 @@ private final class OtherHistoryView: ListViewSubscription,
     }
 
     override func next() async throws -> BridgeListView {
-        BridgeListView(start: 0, rows: .searchAlbums(rows: []))
+        BridgeListView(
+            start: 0,
+            rows: .searchAlbums(rows: []),
+            topRowMovedTo: nil
+        )
     }
 }
 
@@ -55,7 +59,8 @@ private final class OtherAlbumsView: AlbumsListViewSubscription,
             start: 0,
             rows: .artists(rows: []),
             markedRows: [],
-            groups: []
+            groups: [],
+            topRowMovedTo: nil
         )
     }
 }
@@ -111,7 +116,11 @@ private final class OtherPeopleView: PeopleListViewSubscription,
     }
 
     override func next() async throws -> BridgePeopleListView {
-        BridgePeopleListView(start: 0, rows: .composerPage(rows: []))
+        BridgePeopleListView(
+            start: 0,
+            rows: .composerPage(rows: []),
+            topRowMovedTo: nil
+        )
     }
 }
 
@@ -144,7 +153,11 @@ private final class OtherTransfersView: TransfersListViewSubscription,
     }
 
     override func next() async throws -> BridgeTransfersListView {
-        BridgeTransfersListView(start: 0, rows: .downloads(rows: []))
+        BridgeTransfersListView(
+            start: 0,
+            rows: .downloads(rows: []),
+            topRowMovedTo: nil
+        )
     }
 }
 

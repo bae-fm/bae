@@ -74,7 +74,11 @@
             private func owe(_ state: inout WindowState) {
                 let delivery = state.window.delivery(of: state.rows)
                 values.owe(
-                    .init(start: UInt64(delivery.start), rows: delivery.rows)
+                    .init(
+                        start: UInt64(delivery.start),
+                        rows: delivery.rows,
+                        topRowMovedTo: nil
+                    )
                 )
             }
         }

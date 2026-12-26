@@ -520,6 +520,10 @@ async fn rows_added_far_above_keep_the_top_row_in_the_window() {
 
     let next = next_value(&view).await;
     assert_eq!((next.before.row, names(&next)), (65, named(40..70)));
+    assert_eq!(next.top_row_moved_to, Some(75));
+    // A later value that leaves the row where it is says nothing of it.
+    write_person(&db, "fe", "Artist Name 060a").await;
+    assert_eq!(next_value(&view).await.top_row_moved_to, None);
     closed(view, task).await;
 }
 

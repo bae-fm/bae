@@ -20,7 +20,8 @@
 //! for the window that starts at the row's sort values, whose answer says
 //! where the row is, or that the row is gone. A report names positions of the
 //! value the screen has, so the view adds to it how far it has moved the
-//! positions since that value.
+//! positions since that value. A value by which the view moved them says
+//! where the kept row is now, since the screen scrolls there.
 //!
 //! The view holds the latest answer of the window's live query, until it
 //! reruns, the rows on screen and the marks last reported, whether the screen
@@ -139,6 +140,9 @@ pub struct ListViewValue<R> {
     /// window's key.
     pub before: RowsBefore,
     pub rows: R,
+    /// Where the row the screen keeps on top is now, when the view moved it
+    /// since the value the screen has.
+    pub top_row_moved_to: Option<u64>,
     /// How far the view had moved the positions on screen when it made the
     /// value, which the handle gives the screen's later reports.
     moved: i64,
@@ -355,13 +359,18 @@ where
         clippy::read_kept_state,
         reason = "marks the latest answer of the window's live query as sent; a flag over the answer a long list's view holds, not rows"
     )]
-    fn take_fresh(&mut self, moved: i64) -> Option<ListViewValue<R>> {
+    fn take_fresh(&mut self, on_screen: &OnScreen) -> Option<ListViewValue<R>> {
         if !self.fresh {
             return None;
         }
         let answer = self.answer.as_ref()?;
         self.fresh = false;
-        Some(ListViewValue { before: answer.before, rows: answer.rows.clone(), moved })
+        Some(ListViewValue {
+            before: answer.before,
+            rows: answer.rows.clone(),
+            top_row_moved_to: on_screen.top.as_ref().map(|top| top.position),
+            moved: on_screen.moved,
+        })
     }
 
     /// Move the positions on screen with the row the screen keeps, as the
@@ -568,7 +577,7 @@ where
                     give_way(&mut unsent, Err(error), self.state.count.take(), &self.screen);
                 }
             }
-            if let Some(value) = self.state.take_fresh(on_screen.moved) {
+            if let Some(value) = self.state.take_fresh(&on_screen) {
                 give_way(&mut unsent, Ok(value), self.state.count.take(), &self.screen);
             }
             // The view has acted on the rows: a window they ask for counts from
@@ -699,7 +708,12 @@ impl<R, M> ListViewHandle<R, M> {
             sent = values.recv() => match sent {
                 Some(sent) => {
                     let mut taken = self.taken();
-                    let value = taken.count.hold(sent)?;
+                    let mut value = taken.count.hold(sent)?;
+                    // The screen has the row where the value it took placed
+                    // it, unless the view moved it since.
+                    if value.moved == taken.taken {
+                        value.top_row_moved_to = None;
+                    }
                     taken.returned = value.moved;
                     Ok(value)
                 }

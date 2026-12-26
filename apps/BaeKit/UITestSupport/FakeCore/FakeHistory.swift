@@ -247,7 +247,11 @@
         /// The next pull answers `rows`, once the test hands them on.
         func owe(rows: [BridgeHistoryPlay]) {
             deliveries.owe(
-                BridgeListView(start: 0, rows: .history(rows: rows))
+                BridgeListView(
+                    start: 0,
+                    rows: .history(rows: rows),
+                    topRowMovedTo: nil
+                )
             )
         }
 

@@ -58,7 +58,10 @@ pub(super) fn found_more(
     let count = found.len() as u64;
     stage.people.set_list(key.clone(), vec![Ok(rows(found))]);
     stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: count, items: count }));
-    stage.people.answer_window(&key, Ok(BridgePeopleListView { start: 0, rows: rows(found) }));
+    stage.people.answer_window(
+        &key,
+        Ok(BridgePeopleListView { start: 0, rows: rows(found), top_row_moved_to: None }),
+    );
     stage.settle(cx);
 }
 

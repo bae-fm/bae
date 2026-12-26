@@ -32,7 +32,9 @@
 
         /// The next pull answers the updated rows when the test hands them on.
         func owe(rows: [BridgeQueueEntry]) {
-            values.owe(BridgeUpcomingView(start: 0, rows: rows))
+            values.owe(
+                BridgeUpcomingView(start: 0, rows: rows, topRowMovedTo: nil)
+            )
         }
 
         /// The next pull answers that the read failed with `error`, when the

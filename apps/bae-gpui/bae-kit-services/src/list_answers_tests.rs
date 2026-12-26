@@ -123,6 +123,7 @@ impl HistoryLists for OtherHistory {
         Ok(window_of(|| BridgeListView {
             start: 0,
             rows: BridgeListRows::SearchAlbums { rows: Vec::new() },
+            top_row_moved_to: None,
         }))
     }
 
@@ -155,6 +156,7 @@ impl AlbumLists for OtherAlbums {
                 rows: BridgeAlbumsListRows::Artists { rows: Vec::new() },
                 groups: Vec::new(),
                 marked_rows: Vec::new(),
+                top_row_moved_to: None,
             }),
             set_marked_cards: Box::new(|_| {}),
         }
@@ -204,6 +206,7 @@ impl TransferLists for OtherTransfers {
         window_of(|| BridgeTransfersListView {
             start: 0,
             rows: BridgeTransfersListRows::Downloads { rows: Vec::new() },
+            top_row_moved_to: None,
         })
     }
 
@@ -285,7 +288,9 @@ impl PeopleLists for PeopleRows {
         Ok(PeopleWindow {
             set_visible: Box::new(|_| {}),
             values: PulledValues::new(
-                move || async move { Ok(BridgePeopleListView { start: 0, rows: rows() }) },
+                move || async move {
+                    Ok(BridgePeopleListView { start: 0, rows: rows(), top_row_moved_to: None })
+                },
                 || async { Ok(()) },
             ),
         })

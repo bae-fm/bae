@@ -79,7 +79,8 @@
                             start: 0,
                             rows: rows,
                             markedRows: [],
-                            groups: []
+                            groups: [],
+                            topRowMovedTo: nil
                         )
                     )
                 )
@@ -100,7 +101,8 @@
                                 in: delivery,
                                 sections: sections
                             ),
-                        groups: delivery.groups(among: sections)
+                        groups: delivery.groups(among: sections),
+                        topRowMovedTo: nil
                     )
                 }
             )

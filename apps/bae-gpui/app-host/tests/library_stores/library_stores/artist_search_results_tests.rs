@@ -41,6 +41,7 @@ impl Search {
                 vec![Ok(BridgePeopleListView {
                     start: 0,
                     rows: BridgePeopleListRows::ArtistSearch { rows },
+                    top_row_moved_to: None,
                 })],
             );
             fixtures.counts.set(key, vec![Ok(BridgePeopleListCount { rows: total, items: total })]);
@@ -195,9 +196,10 @@ fn failure_ends_when_the_read_answers(cx: &mut TestAppContext) {
     search.wait(cx);
     search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_some()));
 
-    search
-        .people
-        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows: rows("artist-2") }));
+    search.people.answer_window(
+        &list,
+        Ok(BridgePeopleListView { start: 0, rows: rows("artist-2"), top_row_moved_to: None }),
+    );
     search.wait(cx);
     search.reader.read_with(cx, |reader, cx| assert!(reader.error(cx).is_none()));
     assert_eq!(search.shown(0, cx).as_deref(), Some("artist-2"));

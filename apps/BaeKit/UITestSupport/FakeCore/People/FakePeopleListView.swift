@@ -58,7 +58,13 @@
         ) {
             changed.change { $0[list] = rows }
             for read in views.all where read.list == list {
-                read.owe(BridgePeopleListView(start: 0, rows: rows))
+                read.owe(
+                    BridgePeopleListView(
+                        start: 0,
+                        rows: rows,
+                        topRowMovedTo: nil
+                    )
+                )
             }
             let count = UInt64(count)
             for read in counts.all where read.list == list {

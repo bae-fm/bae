@@ -30,7 +30,7 @@ internal class FakePhoneReleases(
     fun openView(filter: BridgePhoneReleaseFilter): TransfersListViewSubscription {
         views += filter
         val pulls = PullChannel<BridgeTransfersListView>(line)
-        pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter))))
+        pulls.deliver(BridgeTransfersListView(0uL, BridgeTransfersListRows.PhoneReleases(rows(filter)), null))
         return object : TransfersListViewSubscription(NoHandle) {
             override fun setVisible(rows: BridgeRowsOnScreen) {}
 

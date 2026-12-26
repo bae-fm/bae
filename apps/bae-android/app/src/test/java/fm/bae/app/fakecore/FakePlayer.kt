@@ -367,7 +367,7 @@ internal class FakeUpcomingViewSubscription(
     fun deliver(tail: List<BridgeQueueEntry>) {
         this.tail = tail
         val window = fakeWindow(shown, tail.size)
-        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail)))
+        owed.owe(BridgeUpcomingView(window.start.toULong(), window.of(tail), null))
     }
 
     override fun setVisible(rows: BridgeRowsOnScreen) {

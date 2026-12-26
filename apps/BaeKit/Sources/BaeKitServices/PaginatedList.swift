@@ -141,11 +141,6 @@ where Row.ID: Sendable {
     /// on screen when two runs are as long.
     @ObservationIgnored
     private var lastHeld: Int?
-    /// Where the last delivery that moved the row the screen keeps on top
-    /// placed it: the screen scrolls there. While the screen holds that
-    /// position, the run of held rows around it names the rows on screen.
-    @ObservationIgnored
-    private var followed: Int?
     /// How many reveals wait on each position: a reveal reads one row, which
     /// the screen then scrolls to.
     @ObservationIgnored
@@ -359,15 +354,15 @@ where Row.ID: Sendable {
         view = nil
     }
 
-    /// The rows on screen: the run of held positions around the row the
-    /// screen follows, while it holds that position, because the lazy stack
-    /// that scrolls there first builds rows where the row was. Else the
-    /// longest run of held positions, and of two runs as long, the one around
-    /// the position the screen held last. A screen holds its rows in one run.
-    /// Its new rows start their holds one after another, so a row that starts
-    /// before its neighbours is a run of one that must not name the screen,
-    /// and the holds of rows it showed before a jump end soon after, so the
-    /// new run is the longest by then.
+    /// The rows on screen: the run of held positions around the position the
+    /// delivery moved the kept row to, while the screen holds it, because the
+    /// lazy stack that scrolls there first builds rows where the row was.
+    /// Else the longest run of held positions, and of two runs as long, the
+    /// one around the position the screen held last. A screen holds its rows
+    /// in one run. Its new rows start their holds one after another, so a row
+    /// that starts before its neighbours is a run of one that must not name
+    /// the screen, and the holds of rows it showed before a jump end soon
+    /// after, so the new run is the longest by then.
     private var held: ClosedRange<Int>? {
         let latest = lastHeld.flatMap { shown[$0] == nil ? nil : $0 }
         guard let seed = latest ?? shown.keys.max() else { return nil }
@@ -380,7 +375,8 @@ where Row.ID: Sendable {
                 runs.append(position...position)
             }
         }
-        if let followed, let run = runs.first(where: { $0.contains(followed) })
+        if let moved = delivered?.topRowMovedTo,
+            let run = runs.first(where: { $0.contains(moved) })
         {
             return run
         }
@@ -450,7 +446,6 @@ where Row.ID: Sendable {
         }
         else {
             self[keyPath: holds].removeValue(forKey: position)
-            if holds == \.shown, followed == position { followed = nil }
         }
     }
 }
@@ -513,23 +508,11 @@ extension PaginatedList {
         firstAnswered = true
         failures.answered(.view)
         if next.window != delivered {
-            followTopRow(into: next.window)
             delivered = next.window
             contentRevision += 1
         }
         next.taken()
         settled()
-    }
-
-    /// Note where `window` places the row the screen keeps on top, when that
-    /// is another position than the one reported.
-    private func followTopRow(into window: ListViewDelivery<Row>) {
-        guard let reported, reported.keepsTopRow,
-            let top = delivered?.row(at: Int(reported.first)),
-            let position = window.position(of: top.id),
-            position != Int(reported.first)
-        else { return }
-        followed = position
     }
 }
 

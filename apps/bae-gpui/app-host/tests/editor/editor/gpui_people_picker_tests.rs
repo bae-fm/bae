@@ -339,7 +339,9 @@ async fn a_person_who_arrives_above_leaves_the_pickers_rows_still(_cx: &mut Test
     picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: total, items: total }));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-8"), before);
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows, top_row_moved_to: None }));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-8"), before);
 
@@ -367,7 +369,9 @@ async fn with_the_last_person_on_top(library: &[&str]) -> (Fixture, Pixels) {
     picker.scroll("people-found-person-1", GpuiLibraryRow::height() * above as f32);
     let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(library) };
     let list = search_list("Person");
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows, top_row_moved_to: None }));
     picker.window.app.settle().unwrap();
     (picker, top)
 }
@@ -382,7 +386,9 @@ fn a_person_arrives_and_the_rows_answer(picker: &mut Fixture) {
     let names = ["Person 3", "Person 0", "Person 1", "Person 2"];
     let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
     picker.people.set_list(list.clone(), Vec::new());
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows, top_row_moved_to: None }));
     picker.window.app.settle().unwrap();
 }
 
@@ -402,7 +408,9 @@ async fn a_count_that_answers_first_keeps_the_last_person_on_top(_cx: &mut TestA
 
     let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names[1..]) };
     picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows, top_row_moved_to: None }));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-5"), top);
     picker.finish();
@@ -442,7 +450,9 @@ async fn people_picker_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mu
     let list = search_list("Person");
     let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
     picker.people.set_list(list.clone(), Vec::new());
-    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker
+        .people
+        .answer_window(&list, Ok(BridgePeopleListView { start: 0, rows, top_row_moved_to: None }));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-19"), before);
 

@@ -89,7 +89,11 @@ struct BrowseListTopRowTests {
             // Core's window starts a screen above the top row where it now is.
             let start = before.positions.lowerBound + added - shown
 
-            screen.rows.deliver(ids, window: start..<(start + 3 * shown))
+            screen.rows.deliver(
+                ids,
+                window: start..<(start + 3 * shown),
+                topRowMovedTo: before.positions.lowerBound + added
+            )
             screen.rows.count(ids.count)
 
             try await screen.stands(
@@ -243,9 +247,17 @@ private final class ChangingList {
     }
 
     /// Deliver the rows of `ids` at the positions `window`, as core's window
-    /// of the list has them.
-    func deliver(_ ids: [String], window: Range<Int>) {
-        delivered = Self.delivery(ids, window: window)
+    /// of the list has them, and where core moved the kept row to.
+    func deliver(
+        _ ids: [String],
+        window: Range<Int>,
+        topRowMovedTo: Int? = nil
+    ) {
+        delivered = Self.delivery(
+            ids,
+            window: window,
+            topRowMovedTo: topRowMovedTo
+        )
         rowAnswers.emit(delivered)
     }
 
@@ -261,9 +273,11 @@ private final class ChangingList {
         }
     }
 
-    private static func delivery(_ ids: [String], window: Range<Int>)
-        -> ListViewDelivery<BridgeAlbum>
-    {
+    private static func delivery(
+        _ ids: [String],
+        window: Range<Int>,
+        topRowMovedTo: Int? = nil
+    ) -> ListViewDelivery<BridgeAlbum> {
         ListViewDelivery(
             start: window.lowerBound,
             rows: ids[window]
@@ -274,7 +288,8 @@ private final class ChangingList {
                         artistNames: "Artist",
                         primaryReleaseId: "release-\($0)"
                     )
-                }
+                },
+            topRowMovedTo: topRowMovedTo
         )
     }
 

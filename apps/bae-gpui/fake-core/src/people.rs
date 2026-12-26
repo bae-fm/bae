@@ -388,7 +388,7 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),
         _ => panic!("a test gives whole rows only for a person's sections and the searches"),
     };
-    BridgePeopleListView { start: start as u64, rows }
+    BridgePeopleListView { start: start as u64, rows, top_row_moved_to: None }
 }
 
 fn length(rows: &BridgePeopleListRows) -> u64 {

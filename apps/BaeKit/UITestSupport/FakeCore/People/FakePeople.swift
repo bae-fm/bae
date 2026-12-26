@@ -328,7 +328,11 @@
                 return .failure(error)
             }
             return .success(
-                BridgePeopleListView(start: 0, rows: try rows(of: list))
+                BridgePeopleListView(
+                    start: 0,
+                    rows: try rows(of: list),
+                    topRowMovedTo: nil
+                )
             )
         }
 

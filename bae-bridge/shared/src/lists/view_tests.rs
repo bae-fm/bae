@@ -100,8 +100,10 @@ async fn a_value_that_gives_way_keeps_its_saves_waiting_for_the_newer_one() {
         let (_, part) = results.next_counted().await.expect("the query answers once").into_parts();
         (results, part)
     };
-    let value =
-        |row| Ok(ListViewValue { before: RowsBefore { row, group: 0 }, rows: (), moved: 0 });
+    let value = |row| {
+        let before = RowsBefore { row, group: 0 };
+        Ok(ListViewValue { before, rows: (), top_row_moved_to: None, moved: 0 })
+    };
     let mut unsent = None;
 
     let (_older_read, older) = read(1).await;

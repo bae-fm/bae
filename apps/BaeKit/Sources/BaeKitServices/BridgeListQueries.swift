@@ -29,10 +29,14 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position of the first row.
     public let start: Int
     public let rows: [Row]
+    /// Where the row the screen keeps on top is now, when core moved it since
+    /// the delivery the screen has: the screen scrolls there.
+    public let topRowMovedTo: Int?
 
-    public init(start: Int, rows: [Row]) {
+    public init(start: Int, rows: [Row], topRowMovedTo: Int? = nil) {
         self.start = start
         self.rows = rows
+        self.topRowMovedTo = topRowMovedTo
     }
 
     /// The position after the last row.
@@ -43,13 +47,6 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     public func row(at position: Int) -> Row? {
         let at = position - start
         return rows.indices.contains(at) ? rows[at] : nil
-    }
-
-    /// The list position of the row `id`, or nil if the window doesn't hold
-    /// it.
-    public func position(of id: Row.ID) -> Int?
-    where Row: Identifiable {
-        rows.firstIndex { $0.id == id }.map { start + $0 }
     }
 }
 
@@ -195,6 +192,21 @@ public enum LibraryListCount: Sendable, Equatable {
     }
 }
 
+/// What the record of each list's window has beside its rows.
+private protocol ListWindowRecord {
+    var start: UInt64 { get }
+    var topRowMovedTo: UInt64? { get }
+}
+
+extension BridgeListView: ListWindowRecord {}
+extension BridgeAlbumsListView: ListWindowRecord {}
+extension BridgePeopleListView: ListWindowRecord {}
+extension BridgeTransfersListView: ListWindowRecord {}
+extension BridgeUpcomingView: ListWindowRecord {}
+#if os(macOS)
+    extension BridgeImportListWindow: ListWindowRecord {}
+#endif
+
 /// The reads every list has: its view, opened with the rows on screen, and
 /// its row count, each a live read.
 public struct BridgeListQueries<Row: Sendable>: Sendable {
@@ -246,7 +258,6 @@ extension BridgeListQueries {
                 try handle.subscribeListView(list: list, rows: $0)
             },
             setVisible: { $0.setVisible(rows: $1) },
-            start: { $0.start },
             rows: {
                 try bugReporter.ownListAnswer(
                     rows($0.rows),
@@ -277,7 +288,6 @@ extension BridgeListQueries {
         unanswered: UnansweredCount?,
         subscribeView: @escaping @Sendable (BridgeRowsOnScreen) throws -> View,
         setVisible: @escaping @Sendable (View, BridgeRowsOnScreen) -> Void,
-        start: @escaping @Sendable (View.Value) -> UInt64,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
         opened:
             @escaping @MainActor @Sendable (View) ->
@@ -288,7 +298,7 @@ extension BridgeListQueries {
         sections: (
             @Sendable () -> PulledValues<[BridgeLibraryBrowseSection]>
         )? = nil
-    ) {
+    ) where View.Value: ListWindowRecord {
         self.init(
             view: { shown in
                 let subscription = try subscribeView(shown)
@@ -300,8 +310,9 @@ extension BridgeListQueries {
                         value in
                         ListViewAnswer(
                             window: ListViewDelivery(
-                                start: Int(start(value)),
-                                rows: try rows(value)
+                                start: Int(value.start),
+                                rows: try rows(value),
+                                topRowMovedTo: value.topRowMovedTo.map(Int.init)
                             ),
                             taken: { taken(value) }
                         )
@@ -332,7 +343,6 @@ extension BridgeListQueries {
                     )
                 },
                 setVisible: { $0.setVisible(rows: $1) },
-                start: { $0.start },
                 rows: { $0.rows },
                 count: {
                     PulledValues(
@@ -372,7 +382,6 @@ extension BridgeListQueries {
                 try people.subscribeListView(list: list, rows: $0)
             },
             setVisible: { $0.setVisible(rows: $1) },
-            start: { $0.start },
             rows: {
                 try bugReporter.ownListAnswer(
                     rows($0.rows),
@@ -429,7 +438,6 @@ extension BridgeListQueries {
                 albums.subscribeListView(list: list, rows: $0)
             },
             setVisible: { $0.setVisible(rows: $1) },
-            start: { $0.start },
             rows: {
                 try bugReporter.ownListAnswer(
                     rows($0.rows),
@@ -485,7 +493,6 @@ extension BridgeListQueries {
                 transfers.subscribeListView(list: list, rows: $0)
             },
             setVisible: { $0.setVisible(rows: $1) },
-            start: { $0.start },
             rows: {
                 try bugReporter.ownListAnswer(
                     rows($0.rows),
@@ -533,7 +540,6 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
                 )
             },
             setVisible: { $0.setVisible(rows: $1) },
-            start: { $0.start },
             rows: { $0.rows },
             count: {
                 PulledValues(

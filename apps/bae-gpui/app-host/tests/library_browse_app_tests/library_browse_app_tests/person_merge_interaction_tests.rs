@@ -412,7 +412,7 @@ fn merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end(cx: &mut TestAp
     let key = merge_key("Found");
     let grown = rows(&found);
     stage.people.set_list(key.clone(), Vec::new());
-    let view = BridgePeopleListView { start: 0, rows: grown };
+    let view = BridgePeopleListView { start: 0, rows: grown, top_row_moved_to: None };
     stage.people.answer_window(&key, Ok(view));
     stage.settle(cx);
     assert_eq!(stage.window.placed_texts("Found "), before);

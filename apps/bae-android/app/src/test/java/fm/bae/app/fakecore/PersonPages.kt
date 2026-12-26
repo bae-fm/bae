@@ -116,7 +116,7 @@ internal class PersonSectionReads {
                 is BridgePeopleListRows.PersonMembers -> rows.rows.size
                 else -> unfaked("subscribeListView or subscribeListCount of $kind")
             }
-        views.publish(BridgePeopleListView(0uL, rows))
+        views.publish(BridgePeopleListView(0uL, rows, null))
         counts.publish(BridgePeopleListCount(size.toULong(), model?.section?.count ?: 0uL))
     }
 }
@@ -613,7 +613,7 @@ internal class PersonPages(
                 }
 
                 is BridgePeopleList.PersonMerge -> {
-                    pulls.deliver(BridgePeopleListView(0uL, BridgePeopleListRows.PersonMerge(mergeCandidates(request))))
+                    pulls.deliver(BridgePeopleListView(0uL, BridgePeopleListRows.PersonMerge(mergeCandidates(request)), null))
                 }
 
                 else -> {
