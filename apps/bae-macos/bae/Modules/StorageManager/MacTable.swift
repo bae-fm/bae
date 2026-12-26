@@ -301,10 +301,10 @@ extension MacTable {
             downloadStore: DownloadStore,
             outboxStore: OutboxStore,
         ) {
-            // A new list cancels the reads, whose answers are the old list's
-            // releases.
+            // A new list drops the arrow presses, which step through the old
+            // list's order. The store drops the answers that a new list makes
+            // stale.
             if list !== self.list {
-                cancelSelectionRead()
                 keyStep.drop()
             }
             self.list = list

@@ -1256,12 +1256,6 @@ reason = "The Mac's folder panel contains the menu of formats, and the Windows a
 
 [[one_app]]
 tests = [
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt",
-]
-reason = "The Windows and Linux store keeps the reads of Select All and of a Shift range, and an accepted prompt's action, which a new list can end. The Mac's views keep those reads, and its store keeps no action."
-
-[[one_app]]
-tests = [
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_120_hz",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_change_of_step_fades_at_60_hz",
     "apps/bae-gpui/app-host/tests/sync_setup/sync_setup/cloud_home_setup_interaction_tests.rs::a_folder_refused_after_cancel_leaves_the_keys_with_the_providers",
@@ -4150,6 +4144,16 @@ reason = "One Mac test presses Cloud in the window, and the GPUI app also checks
 
 [[pair]]
 mac = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+AnotherList.swift::selectAllGoesOnThroughAnotherSort",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::anotherSortEndsARangeAndKeepsSelectAll",
+]
+gpui = [
+    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::another_sort_ends_a_range_and_keeps_select_all_and_an_accepted_prompt",
+]
+reason = "The Mac's store keeps no action, so its tests check a Shift range and Select All, in the store and in the window."
+
+[[pair]]
+mac = [
     "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::aShiftClickAfterAnotherFilterStartsAtItsOwnRelease",
 ]
 gpui = [
@@ -4811,10 +4815,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::a_release_that_arrives_above_after_a_sort_moves_no_row",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_list_tests.rs::storage_rows_ahead_of_their_count_move_no_row_at_the_end",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_search_keeps_the_inspector_on_a_release_it_still_lists",
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_click_takes_the_inspector_to_the_next_release",
-    "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::another_sort_keeps_the_inspector_on_its_release_and_file",
-    "apps/bae-gpui/app-host/tests/storage_transfers/storage_transfers/storage_manager_store_tests.rs::sole_release_stays_through_a_sort_and_a_search",
     "apps/bae-gpui/grid-test-support/src/album_grid_app_tests/album_grid_cells_tests.rs::a_card_writes_its_year_in_the_locales_digits",
     "apps/bae-gpui/grid-test-support/src/main_window/library_search/search_card_tests.rs::a_found_album_writes_its_year_in_the_locales_digits",
     "apps/bae-macos/bae/TestModules/baeAppTests/EventsAppTests/MainMenuTests.swift::aLibraryFolderThatDoesNotOpenFromTheFileMenuShowsWhy",
@@ -4840,5 +4841,5 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::choosingACodecStoresTheTypedNameFirst",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+Folders.swift::aLongFolderListScrolls",
-    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::soleReleaseStaysThroughASortAndNotASearch",
+    "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::aFailedSelectionReadDropsTheSoleRelease",
 ]

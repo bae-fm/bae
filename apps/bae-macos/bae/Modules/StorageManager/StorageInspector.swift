@@ -28,9 +28,10 @@ public struct StorageInspector: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            // The inspector shows a release only when the list holds exactly
-            // one of the selected releases, so it never shows a release the
-            // list does not show.
+            // The inspector shows a release only when core's last answer has
+            // exactly one of the selected releases in the list. While core
+            // reads a new filter or search, that release stays, even when the
+            // new list lacks it.
             if let releaseId = storageManagerStore.soleRelease {
                 StorageContentsInspector(
                     releaseId: releaseId,

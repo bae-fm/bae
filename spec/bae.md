@@ -9919,19 +9919,20 @@ leaves the list, including while an action's confirmation or folder prompt is
 open. On Windows and Linux, bae reads the list's selection again when the
 person accepts a prompt. Another filter, search or selection ends the pending
 action. Otherwise bae acts on the confirmed releases that the list still
-shows, while their current selection permits the action. On Windows and Linux, a
-new sort lists the same releases, so it ends no pending action, and a Select All
-that bae still reads goes on.
+shows, while their current selection permits the action. A new sort lists the
+same releases, so it ends no pending action, and a Select All that bae still
+reads goes on. A new sort drops a Shift range or an arrow key's move that bae
+still reads, since the answer depends on the order.
 
 **The Storage manager's inspector** shows the release's files and its entries
 in the download, export and upload queues as they stand together. With no
 release selected, or several, it says *Select a release*. While bae reads a
 changed selection, the inspector keeps the release it shows. A new sort leaves
-the inspector and the selection's actions as they are. On Windows and Linux, the
-inspector also keeps that release while bae reads which selected releases a new
-filter or search lists. For a release with no files, it says *No files* in place
-of the file list. The Storage Manager's queue controls apply to the whole queue
-(§4.2). For an
+the inspector and the selection's actions as they are. The inspector also keeps
+that release while bae reads which selected releases a new filter or search
+lists. When that read fails, the inspector says *Select a release*. For a
+release with no files, it says *No files* in place of the file list. The Storage
+Manager's queue controls apply to the whole queue (§4.2). For an
 upload, the inspector counts files uploading, queued and stored, omits
 zero counts and offers cancellation. While files are moving, it shows
 the bytes stored or sent and their rate. Each file shows its name and

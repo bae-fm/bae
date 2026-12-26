@@ -1,11 +1,13 @@
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import Foundation
 import Testing
 
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 private let byTitle = BridgeStorageSort(
     field: .albumTitle,
@@ -37,22 +39,40 @@ private final class OpenedReads: @unchecked Sendable {
     private var lists: [List] = []
     private var selections: [[String]] = []
     private var selectionReads = 0
-    private var holdsSelectionAnswers = false
-    private var runs: [Run] = []
-    private var everyAsks: [(filter: BridgeStorageFilter, search: String)] =
-        []
+    private var selectionGate: FetchGate?
+    private var failsSelectionReads = false
+    private var idsGate: FetchGate?
+    private let runs = CallLog<Run>()
+    private let everyAsks = CallLog<
+        (filter: BridgeStorageFilter, search: String)
+    >()
 
     var opened: [List] { lock.withLock { lists } }
     var selected: [[String]] { lock.withLock { selections } }
     var selectionReadsOpened: Int { lock.withLock { selectionReads } }
 
-    /// No selection read answers from now on.
-    func holdSelectionAnswers() {
-        lock.withLock { holdsSelectionAnswers = true }
+    /// Each selection read opened from now on answers once the gate opens.
+    func holdSelectionAnswers() -> FetchGate {
+        let gate = FetchGate()
+        lock.withLock { selectionGate = gate }
+        return gate
     }
-    var runsAsked: [Run] { lock.withLock { runs } }
+
+    /// Each selection read opened from now on fails its first read.
+    func failSelectionReads() {
+        lock.withLock { failsSelectionReads = true }
+    }
+
+    /// The reads of a Shift range and of Select All asked from now on wait
+    /// for the gate to open.
+    func holdIds() -> FetchGate {
+        let gate = FetchGate()
+        lock.withLock { idsGate = gate }
+        return gate
+    }
+    var runsAsked: [Run] { runs.all }
     var allAsked: [(filter: BridgeStorageFilter, search: String)] {
-        lock.withLock { everyAsks }
+        everyAsks.all
     }
 
     /// Record that `list` opened, and answer its reads over `rows`.
@@ -70,12 +90,15 @@ private final class OpenedReads: @unchecked Sendable {
         )
     }
 
-    /// Count a selection read, and answer it with `answers` until the test
-    /// holds selection answers.
+    /// Count a selection read, and answer it with `answers`.
     private func openSelection(
         answers: [Set<String>: BridgeStorageSelection]
     ) -> StorageSelectionQuery {
-        lock.withLock { selectionReads += 1 }
+        let (fails, gate) = lock.withLock {
+            selectionReads += 1
+            return (failsSelectionReads, selectionGate)
+        }
+        if fails { return .failingOnce() }
         let fixed = StorageSelectionQuery.fixed(
             answers: UnansweredCount()
         ) { ids in
@@ -86,21 +109,26 @@ private final class OpenedReads: @unchecked Sendable {
         }
         return StorageSelectionQuery(
             setSelected: { [self] ids in
-                let held = lock.withLock {
-                    selections.append(ids.sorted())
-                    return holdsSelectionAnswers
-                }
-                if !held { try fixed.setSelected(ids) }
+                lock.withLock { selections.append(ids.sorted()) }
+                try fixed.setSelected(ids)
             },
-            values: fixed.values
+            values: PulledValues(
+                read: {
+                    await gate?.pass()
+                    return try await fixed.values.next()
+                },
+                cancel: { try await fixed.values.cancel() }
+            )
         )
     }
 
     /// A library over `rows` whose selection read answers each set of ids
-    /// with its entry in `answers`.
+    /// with its entry in `answers`, and under a search with its entry in
+    /// `searched`.
     func library(
         rows: [BridgeStorageRow],
-        answers: [Set<String>: BridgeStorageSelection] = [[]: .nothing]
+        answers: [Set<String>: BridgeStorageSelection] = [[]: .nothing],
+        searched: [Set<String>: BridgeStorageSelection] = [[]: .nothing]
     ) -> Library {
         Library(
             storageManagerReads: StorageManagerReads(
@@ -110,22 +138,26 @@ private final class OpenedReads: @unchecked Sendable {
                         List(sort: sort, filter: filter, search: search)
                     )
                 },
-                storageSelection: { [self] _, _ in
-                    openSelection(answers: answers)
+                storageSelection: { [self] _, search in
+                    openSelection(
+                        answers: search.isEmpty ? answers : searched
+                    )
                 },
                 storageIdsBetween: { [self] sort, filter, search, from, to in
-                    lock.withLock {
-                        let list = List(
-                            sort: sort,
-                            filter: filter,
-                            search: search
-                        )
-                        runs.append(Run(list: list, from: from, to: to))
-                    }
+                    let gate = lock.withLock { idsGate }
+                    let list = List(
+                        sort: sort,
+                        filter: filter,
+                        search: search
+                    )
+                    runs.record(Run(list: list, from: from, to: to))
+                    await gate?.pass()
                     return [from, to]
                 },
                 storageIds: { [self] filter, search in
-                    lock.withLock { everyAsks.append((filter, search)) }
+                    let gate = lock.withLock { idsGate }
+                    everyAsks.record((filter, search))
+                    await gate?.pass()
                     return rows.map(\.id)
                 },
                 storageUploadQueue: {
@@ -293,49 +325,6 @@ struct StorageManagerStoreTests {
 
     @MainActor
     @Test(
-        "a sort keeps the inspector's release, and a new search drops it until core answers"
-    )
-    func soleReleaseStaysThroughASortAndNotASearch() async throws {
-        let reads = OpenedReads()
-        let rows = Array(PreviewData.storageRows.prefix(3))
-        let store = StorageManagerStore(
-            library: reads.library(
-                rows: rows,
-                answers: [
-                    []: .nothing,
-                    [rows[0].id]: .of(
-                        [rows[0]],
-                        actions: rows[0].release.storageActions,
-                        sole: BridgeStorageSoleRelease(
-                            releaseId: rows[0].id,
-                            albumTitle: rows[0].album.title
-                        )
-                    ),
-                ]
-            ),
-            onError: { Issue.record("Read failed: \($0)") }
-        )
-        store.update(filter: .all, sort: byTitle, search: "")
-        store.select([rows[0].id])
-        try await Wait.until { store.soleRelease == rows[0].id }
-
-        let byTitleList = store.list
-        store.update(filter: .all, sort: bySize, search: "")
-        try await Wait.until { store.list !== byTitleList }
-        #expect(reads.selectionReadsOpened == 1)
-        #expect(store.soleRelease == rows[0].id)
-
-        reads.holdSelectionAnswers()
-        let unsearched = store.list
-        store.update(filter: .all, sort: bySize, search: "Album")
-        try await Wait.until { store.list !== unsearched }
-        #expect(reads.selectionReadsOpened == 2)
-        #expect(store.soleRelease == nil)
-        store.cancel()
-    }
-
-    @MainActor
-    @Test(
         "a Shift range and Select All ask core about the list on screen, loaded or not"
     )
     func runAndSelectAllAskCore() async throws {
@@ -381,6 +370,155 @@ struct StorageManagerStoreTests {
             .filter { action in
                 rows.allSatisfy { $0.release.storageActions.contains(action) }
             }
+    }
+}
+
+/// What the inspector's release and the reads of a range and of Select All do
+/// when the list takes another sort or search text.
+extension StorageManagerStoreTests {
+    @MainActor
+    @Test(
+        "the inspector's release stays through a sort, and through a search until core answers"
+    )
+    func soleReleaseStaysThroughASortAndASearch() async throws {
+        let reads = OpenedReads()
+        let rows = Array(PreviewData.storageRows.prefix(3))
+        let store = StorageManagerStore(
+            library: reads.library(
+                rows: rows,
+                answers: [
+                    []: .nothing,
+                    [rows[0].id]: .of(
+                        [rows[0]],
+                        actions: rows[0].release.storageActions,
+                        sole: BridgeStorageSoleRelease(
+                            releaseId: rows[0].id,
+                            albumTitle: rows[0].album.title
+                        )
+                    ),
+                ],
+                searched: [
+                    [rows[0].id]: BridgeStorageSelection(
+                        asked: [rows[0].id],
+                        held: nil
+                    )
+                ]
+            ),
+            onError: { Issue.record("Read failed: \($0)") }
+        )
+        store.update(filter: .all, sort: byTitle, search: "")
+        store.select([rows[0].id])
+        try await Wait.until { store.soleRelease == rows[0].id }
+
+        let byTitleList = store.list
+        store.update(filter: .all, sort: bySize, search: "")
+        try await Wait.until { store.list !== byTitleList }
+        #expect(reads.selectionReadsOpened == 1)
+        #expect(store.soleRelease == rows[0].id)
+
+        let searched = reads.holdSelectionAnswers()
+        let unsearched = store.list
+        store.update(filter: .all, sort: bySize, search: "Album")
+        try await Wait.until { store.list !== unsearched }
+        #expect(reads.selectionReadsOpened == 2)
+        #expect(store.soleRelease == rows[0].id)
+        #expect(store.answered(for: [rows[0].id]) == nil)
+
+        await searched.open()
+        try await Wait.until { store.answered(for: [rows[0].id]) != nil }
+        #expect(store.soleRelease == nil)
+        store.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "the inspector drops its release when the read about a new search fails"
+    )
+    func aFailedSelectionReadDropsTheSoleRelease() async throws {
+        let reads = OpenedReads()
+        let rows = Array(PreviewData.storageRows.prefix(3))
+        let failures = CallLog<String>()
+        let store = StorageManagerStore(
+            library: reads.library(
+                rows: rows,
+                answers: [
+                    []: .nothing,
+                    [rows[0].id]: .of(
+                        [rows[0]],
+                        actions: rows[0].release.storageActions,
+                        sole: BridgeStorageSoleRelease(
+                            releaseId: rows[0].id,
+                            albumTitle: rows[0].album.title
+                        )
+                    ),
+                ]
+            ),
+            onError: { failures.record("\($0)") }
+        )
+        store.update(filter: .all, sort: byTitle, search: "")
+        store.select([rows[0].id])
+        try await Wait.until { store.soleRelease == rows[0].id }
+
+        reads.failSelectionReads()
+        store.update(filter: .all, sort: byTitle, search: "Album")
+        try await Wait.until { failures.all.count == 1 }
+
+        #expect(store.soleRelease == nil)
+        store.cancel()
+    }
+
+    @MainActor
+    @Test(
+        "another sort ends the read of a Shift range and keeps Select All, which another search ends"
+    )
+    func anotherSortEndsARangeAndKeepsSelectAll() async throws {
+        let reads = OpenedReads()
+        let rows = Array(PreviewData.storageRows.prefix(3))
+        let store = StorageManagerStore(
+            library: reads.library(rows: rows),
+            onError: { Issue.record("Read failed: \($0)") }
+        )
+        store.update(filter: .all, sort: byTitle, search: "")
+        try await Wait.until { store.list != nil }
+
+        let sorted = reads.holdIds()
+        let range = Task {
+            await store.idsBetween(from: rows[0].id, to: rows[2].id)
+        }
+        let everyRelease = Task { await store.allIds() }
+        try await Wait.until {
+            reads.runsAsked.count == 1 && reads.allAsked.count == 1
+        }
+        store.update(filter: .all, sort: bySize, search: "")
+        await sorted.open()
+        #expect(await range.value == nil)
+        #expect(await everyRelease.value == rows.map(\.id))
+
+        let searched = reads.holdIds()
+        let beforeTheSearch = Task { await store.allIds() }
+        try await Wait.until { reads.allAsked.count == 2 }
+        store.update(filter: .all, sort: bySize, search: "Album")
+        await searched.open()
+        #expect(await beforeTheSearch.value == nil)
+        store.cancel()
+    }
+}
+
+/// A selection read that failed, in the store's tests.
+private struct SelectionReadFailure: Error {}
+
+extension StorageSelectionQuery {
+    /// A selection read whose first read fails, and which then ends.
+    fileprivate static func failingOnce() -> StorageSelectionQuery {
+        let pulls = CallLog<String>()
+        return StorageSelectionQuery(
+            setSelected: { _ in },
+            values: PulledValues(read: {
+                pulls.record("pull")
+                if pulls.all.count == 1 { throw SelectionReadFailure() }
+                throw BridgeError.Cancelled
+            })
+        )
     }
 }
 

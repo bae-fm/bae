@@ -37,14 +37,16 @@ public final class StorageManagerStore {
     /// offers.
     private var answer: BridgeStorageSelection? {
         didSet {
-            let sole = answer?.held?.sole?.releaseId
+            // With no answer, `soleRelease` stays as it is.
+            guard let answer else { return }
+            let sole = answer.held?.sole?.releaseId
             if sole != soleRelease { soleRelease = sole }
         }
     }
     /// The one release the list holds among the ones core last answered for,
-    /// when it holds exactly one; `nil` for none or several, and until core
-    /// answers for a new filter or search, so nothing showing it shows a
-    /// release the list doesn't. It changes only when that release does, so
+    /// when it holds exactly one; `nil` for none or several. While core reads
+    /// which selected releases a new filter or search lists, it stays, even
+    /// when the new list lacks it. It changes only when that release does, so
     /// a new answer for the same release runs no view that shows it.
     public private(set) var soleRelease: String?
 
@@ -54,9 +56,15 @@ public final class StorageManagerStore {
     private let onError: (any Error) -> Void
     private let rebuildTask = CancellableTaskSlot()
     /// Advances when the person asks for another list and when the list on
-    /// screen changes, so that an answer asked for before then is dropped.
+    /// screen changes, so that an answer that depends on the list's order,
+    /// asked for before then, is dropped.
     @ObservationIgnored
     private var generation = 0
+    /// Advances as `generation` does, but not for a list that only sorts the
+    /// same releases another way, so that Select All's answer, which no order
+    /// changes, is dropped only when the releases may differ.
+    @ObservationIgnored
+    private var releasesGeneration = 0
     /// Which of the selection the list holds, read live for the list
     /// shown: a new filter or search opens another.
     @ObservationIgnored
@@ -96,7 +104,7 @@ public final class StorageManagerStore {
         sort: BridgeStorageSort,
         search: String
     ) {
-        generation += 1
+        countAnotherList(filter: filter, search: search)
         openQueues()
         let next = ShownList(
             list: StorageList(
@@ -127,15 +135,30 @@ public final class StorageManagerStore {
     /// no release the list holds, so the selection read and its answer stay
     /// through it.
     private func show(_ next: ShownList) {
-        generation += 1
-        let sameReleases =
-            shown?.filter == next.filter && shown?.search == next.search
+        let sameReleases = countAnotherList(
+            filter: next.filter,
+            search: next.search
+        )
         let old = list
         shown = next
         old?.cancel()
         if !sameReleases {
             openSelection(filter: next.filter, search: next.search)
         }
+    }
+
+    /// Advance the generations for another list, under `filter` and `search`.
+    /// Returns whether it has the releases of the list on screen.
+    @discardableResult
+    private func countAnotherList(
+        filter: BridgeStorageFilter,
+        search: String
+    ) -> Bool {
+        let sameReleases =
+            shown?.filter == filter && shown?.search == search
+        generation += 1
+        if !sameReleases { releasesGeneration += 1 }
+        return sameReleases
     }
 
     /// Ask which of `selection` the list holds.
@@ -176,7 +199,7 @@ public final class StorageManagerStore {
             onValue: { [weak self] value in
                 self?.answer = value
             },
-            onError: { [weak self] error in self?.onError(error) }
+            onError: { [weak self] error in self?.selectionFailed(error) }
         )
         setSelected()
     }
@@ -186,10 +209,55 @@ public final class StorageManagerStore {
             try selectionQuery?.setSelected(Array(selection))
         }
         catch {
-            onError(error)
+            selectionFailed(error)
         }
     }
 
+    /// Report that the selection read failed. When core has not answered for
+    /// the list on screen, nothing says it has the release `soleRelease`
+    /// names, so that goes.
+    private func selectionFailed(_ error: any Error) {
+        if answer == nil { soleRelease = nil }
+        onError(error)
+    }
+
+    /// Core's answer, when it is for `selection` and not for an earlier
+    /// one: the releases the list holds among `selection`, the
+    /// storage actions every one allows, and whether Cancel is the only
+    /// action one of them offers. `nil` while core's answer is for other
+    /// releases.
+    public func answered(
+        for selection: Set<String>
+    ) -> BridgeStorageSelection? {
+        guard let answer, Set(answer.asked) == selection else { return nil }
+        return answer
+    }
+
+    /// End the reads and drop the list, so that the next `update` reads a
+    /// first list.
+    public func cancel() {
+        generation += 1
+        releasesGeneration += 1
+        selection = []
+        answer = nil
+        soleRelease = nil
+        rebuildTask.cancel()
+        list?.cancel()
+        shown = nil
+        selectionDeliveries?.stop()
+        selectionDeliveries = nil
+        selectionQuery = nil
+        uploadQueueDeliveries?.stop()
+        uploadQueueDeliveries = nil
+        downloadQueueDeliveries?.stop()
+        downloadQueueDeliveries = nil
+        outputQueueDeliveries?.stop()
+        outputQueueDeliveries = nil
+    }
+}
+
+/// What core reads about the list on screen, for a selection gesture.
+extension StorageManagerStore {
     /// The releases the list, as core reads it now, shows from the release
     /// `from` to the release `to`, both included: what a Shift gesture
     /// selects. `nil` as `askAboutShownList` says.
@@ -252,9 +320,10 @@ public final class StorageManagerStore {
     #endif
 
     /// Every release the list, as core reads it now, shows: what Select All
-    /// selects. `nil` as `askAboutShownList` says.
+    /// selects. `nil` as `askAboutShownList` says, except that another sort
+    /// keeps the answer.
     public func allIds() async -> [String]? {
-        await askAboutShownList { shown in
+        await askAboutShownList(droppedBy: \.releasesGeneration) { shown in
             try await library.storageManagerReads.storageIds(
                 shown.filter,
                 shown.search
@@ -263,17 +332,18 @@ public final class StorageManagerStore {
     }
 
     /// Ask core about the list on screen with `read`. `nil` before the first
-    /// list shows; when the person asks for another list, or one takes its
-    /// place, before the answer comes, which then answers for releases the
-    /// person has left; and when the read fails, which goes to `onError`.
+    /// list shows; when `count` advances before the answer comes, which then
+    /// answers for a list the person has left; and when the read fails, which
+    /// goes to `onError`.
     private func askAboutShownList<Answer>(
+        droppedBy count: KeyPath<StorageManagerStore, Int> = \.generation,
         _ read: (ShownList) async throws -> Answer?
     ) async -> Answer? {
         guard let shown else { return nil }
-        let asked = generation
+        let asked = self[keyPath: count]
         do {
             let answer = try await read(shown)
-            guard asked == generation else {
+            guard asked == self[keyPath: count] else {
                 storageStoreLogger.debug(
                     "Dropping an answer about a list another one replaced"
                 )
@@ -285,37 +355,5 @@ public final class StorageManagerStore {
             onError(error)
             return nil
         }
-    }
-
-    /// Core's answer, when it is for `selection` and not for an earlier
-    /// one: the releases the list holds among `selection`, the
-    /// storage actions every one allows, and whether Cancel is the only
-    /// action one of them offers. `nil` while core's answer is for other
-    /// releases.
-    public func answered(
-        for selection: Set<String>
-    ) -> BridgeStorageSelection? {
-        guard let answer, Set(answer.asked) == selection else { return nil }
-        return answer
-    }
-
-    /// End the reads and drop the list, so that the next `update` reads a
-    /// first list.
-    public func cancel() {
-        generation += 1
-        selection = []
-        answer = nil
-        rebuildTask.cancel()
-        list?.cancel()
-        shown = nil
-        selectionDeliveries?.stop()
-        selectionDeliveries = nil
-        selectionQuery = nil
-        uploadQueueDeliveries?.stop()
-        uploadQueueDeliveries = nil
-        downloadQueueDeliveries?.stop()
-        downloadQueueDeliveries = nil
-        outputQueueDeliveries?.stop()
-        outputQueueDeliveries = nil
     }
 }
