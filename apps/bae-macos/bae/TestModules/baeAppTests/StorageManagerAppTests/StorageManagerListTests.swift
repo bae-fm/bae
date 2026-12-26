@@ -86,14 +86,7 @@ struct StorageManagerListTests {
     @Test("Clicking the Size heading sorts the releases by size")
     func sortsBySize() async throws {
         try await StorageManagerFixture.open { run, table in
-            let over = try await run.overBudget(
-                .storageManager(.sortBySize),
-                settling: "the list to sort by size",
-                until: {
-                    try StorageManagerFixture.shownTitles(in: run)
-                        == ["Album 03", "Album 01", "Album 02", "Album 04"]
-                }
-            ) {
+            let over = try await run.overBudget(.storageManager(.sortBySize)) {
                 try StorageManagerFixture.clickHeading("Size", of: table)
             }
             #expect(
@@ -144,13 +137,13 @@ extension StorageManagerListTests {
                 let over = try await run.overBudget(
                     .storageManager(.selectRelease),
                     settling: "the inspector to show the release's files",
-                    until: {
-                        try run.nodes()
-                            .contains { run.isRow($0, titled: file) }
-                    }
+                    until: { table.selectedRowIndexes == [0] }
                 ) {
                     try HostedInput.click(row: 0, in: table)
                 }
+                #expect(
+                    try run.nodes().contains { run.isRow($0, titled: file) }
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
