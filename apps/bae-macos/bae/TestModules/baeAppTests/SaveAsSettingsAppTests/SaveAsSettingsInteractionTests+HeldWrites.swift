@@ -102,45 +102,36 @@ extension SaveAsSettingsInteractionTests {
     func aNameTypedBackWhileARenameRunsIsWritten() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in
             try await settings.withKeyFocus {
-                let sheet = try await openFormat("FLAC", in: settings)
-                let field = try #require(
-                    settings.nodes(in: sheet)
-                        .first { $0.role == kAXTextFieldRole }
-                )
-                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
-                settings.app.line.hold(call: "replaceSavePreset")
-                for name in ["Car FLAC", "FLAC"] {
-                    try settings.type(name, into: field, in: sheet)
-                    try await settings.settled()
-                    try await settings.interact(
-                        .saveFormat(.rename),
-                        calls: [
-                            RecordedCall(
-                                "replaceSavePreset",
-                                "flac, \(name), \(codec)"
-                            )
-                        ]
-                    ) {
-                        try HostedInput.keyDown(.return, in: sheet)
-                    } check: {
-                        _ = try settings.screen.textField(
-                            showing: name,
-                            in: sheet
-                        )
-                    }
-                }
-                // The editor cancels the older rename as it sends the newer
-                // one, which leaves the newer one alone to hand on.
-                #expect(
-                    settings.app.line.handOnHeld(call: "replaceSavePreset")
+                let sheet = try await renameThereAndBack(in: settings)
+                try await handOnTheNewerRename(of: sheet, in: settings)
+            }
+        }
+    }
+
+    @Test("A read of the older name leaves the typed name in its field")
+    func aReadOfTheOlderNameLeavesTheTypedNameInItsField() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await renameThereAndBack(in: settings)
+                try settings.app.handle.fakeSettings.storePreset(
+                    BridgeSavePreset(
+                        id: "flac",
+                        name: "Car FLAC",
+                        codec: .flac(bitDepth: .sameAsSource)
+                    )
                 )
                 try await settings.settled()
-                #expect(
-                    !settings.app.line.handOnHeld(call: "replaceSavePreset")
-                )
-                settings.app.line.release(call: "replaceSavePreset")
-                _ = try settings.screen.textField(showing: "FLAC", in: sheet)
-                try settings.expectText("FLAC")
+                // The pane's row shows that the read has arrived.
+                try settings.expectText("Car FLAC")
+                try await settings.interact(.saveFormat(.rename), calls: []) {
+                    try HostedInput.keyDown(.return, in: sheet)
+                } check: {
+                    _ = try settings.screen.textField(
+                        showing: "FLAC",
+                        in: sheet
+                    )
+                }
+                try await handOnTheNewerRename(of: sheet, in: settings)
             }
         }
     }
@@ -154,27 +145,15 @@ extension SaveAsSettingsInteractionTests {
                     settings.nodes(in: sheet)
                         .first { $0.role == kAXTextFieldRole }
                 )
-                let flac = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
                 answerWav(named: "Car FLAC", in: settings)
                 settings.app.line.hold(call: "replaceSavePreset")
                 try settings.type("Car FLAC", into: field, in: sheet)
                 try await settings.settled()
-                try await settings.interact(
-                    .saveFormat(.rename),
-                    calls: [
-                        RecordedCall(
-                            "replaceSavePreset",
-                            "flac, Car FLAC, \(flac)"
-                        )
-                    ]
-                ) {
-                    try HostedInput.keyDown(.return, in: sheet)
-                } check: {
-                    _ = try settings.screen.textField(
-                        showing: "Car FLAC",
-                        in: sheet
-                    )
-                }
+                try await pressReturn(
+                    sending: "Car FLAC",
+                    of: sheet,
+                    in: settings
+                )
                 try await settings.choose(
                     "WAV",
                     in: "Format",
@@ -239,6 +218,58 @@ extension SaveAsSettingsInteractionTests {
             of: wav,
             with: LibrarySessionSeed.fakeFilenamePattern(codec: wav)
         )
+    }
+
+    /// Presses Return in the FLAC format's sheet, whose field has `name`,
+    /// which sends it.
+    private func pressReturn(
+        sending name: String,
+        of sheet: NSWindow,
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+        try await settings.interact(
+            .saveFormat(.rename),
+            calls: [
+                RecordedCall("replaceSavePreset", "flac, \(name), \(codec)")
+            ]
+        ) {
+            try HostedInput.keyDown(.return, in: sheet)
+        } check: {
+            _ = try settings.screen.textField(showing: name, in: sheet)
+        }
+    }
+
+    /// Opens the FLAC format's sheet and, with its renames held, sends
+    /// "Car FLAC" and then "FLAC". Returns the sheet.
+    private func renameThereAndBack(
+        in settings: SettingsInteractionWindow
+    ) async throws -> NSWindow {
+        let sheet = try await openFormat("FLAC", in: settings)
+        let field = try #require(
+            settings.nodes(in: sheet).first { $0.role == kAXTextFieldRole }
+        )
+        settings.app.line.hold(call: "replaceSavePreset")
+        for name in ["Car FLAC", "FLAC"] {
+            try settings.type(name, into: field, in: sheet)
+            try await settings.settled()
+            try await pressReturn(sending: name, of: sheet, in: settings)
+        }
+        return sheet
+    }
+
+    /// The editor cancels the older rename as it sends the newer one, which
+    /// leaves the newer one alone to hand on.
+    private func handOnTheNewerRename(
+        of sheet: NSWindow,
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        #expect(settings.app.line.handOnHeld(call: "replaceSavePreset"))
+        try await settings.settled()
+        #expect(!settings.app.line.handOnHeld(call: "replaceSavePreset"))
+        settings.app.line.release(call: "replaceSavePreset")
+        _ = try settings.screen.textField(showing: "FLAC", in: sheet)
+        try settings.expectText("FLAC")
     }
 
     /// Hands on the two held calls named `name` in the order the app made

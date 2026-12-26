@@ -114,11 +114,7 @@
                             $0.id != preset.id && $0.name == preset.name
                         })
                     else { return .nameTaken }
-                    let index = try presetIndex(preset.id, in: value)
-                    value.savePresets[index] = preset
-                    if value.lastSavePreset.id == preset.id {
-                        value.lastSavePreset = preset
-                    }
+                    try put(preset, in: &value)
                     return .saved
                 }
             }
@@ -139,13 +135,7 @@
                         "The test gave no answer for changeSavePresetFormat: \(id), \(format)"
                     )
                 }
-                try updateSaving { value in
-                    let index = try presetIndex(id, in: value)
-                    value.savePresets[index] = changed
-                    if value.lastSavePreset.id == id {
-                        value.lastSavePreset = changed
-                    }
-                }
+                try updateSaving { try put(changed, in: &$0) }
             }
         }
 
@@ -163,6 +153,17 @@
                 )
             }
             return index
+        }
+
+        private func put(
+            _ preset: BridgeSavePreset,
+            in saving: inout BridgeSaving
+        ) throws {
+            let index = try presetIndex(preset.id, in: saving)
+            saving.savePresets[index] = preset
+            if saving.lastSavePreset.id == preset.id {
+                saving.lastSavePreset = preset
+            }
         }
 
         private func presetArguments(_ preset: BridgeSavePreset) -> String {
@@ -219,6 +220,12 @@
         /// Gives the save settings that later reads answer with.
         public func startWith(_ settings: BridgeSaving) {
             saving.change { $0.state = settings }
+        }
+
+        /// Store `preset` with no call of the app's, as core can for a
+        /// replacement that the app has cancelled.
+        public func storePreset(_ preset: BridgeSavePreset) throws {
+            try updateSaving { try put(preset, in: &$0) }
         }
 
         /// Store `preset` when the preset `id` switches to `format`, as core
