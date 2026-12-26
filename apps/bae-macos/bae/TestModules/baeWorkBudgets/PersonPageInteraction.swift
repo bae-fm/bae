@@ -1,0 +1,15 @@
+/// What the person does on a person's page and on its whole lists.
+enum PersonPageInteraction: Hashable, Sendable {
+    /// A click on a link to a site bae does not name asks before it opens.
+    case askAboutLink
+    /// Cancel on the question about a link.
+    case cancelLink
+    /// Open on the question about a link.
+    case openLink
+    /// A click on a member's row opens that person's page.
+    case openMember
+    /// More under a cut bio.
+    case showWholeBio
+    /// Details beside a whole list that failed to read.
+    case showSeeAllFailureDetails
+}

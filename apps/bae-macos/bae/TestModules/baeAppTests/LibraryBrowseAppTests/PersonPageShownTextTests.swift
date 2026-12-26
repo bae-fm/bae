@@ -1,0 +1,106 @@
+import AppKit
+import BaeKit
+import FakeCore
+import Testing
+
+@testable import LibraryKit
+@testable import MacServices
+@testable import bae
+@testable import baeAppHost
+@testable import baeAppTestSupport
+@testable import baeGridTestSupport
+@testable import baeTestSupport
+@testable import baeWorkBudgets
+
+/// The bio and links a person's page shows, in a window of the test's own over
+/// a fake core (`FakePeopleState.runLibrary`).
+@MainActor
+@Suite("A person's bio and links")
+struct PersonPageShownTextTests {
+    @Test("A link to a site bae does not name asks first, and Open opens it")
+    func aLinkToAnotherSiteAsksFirst() async throws {
+        let url = "https://example.invalid/band"
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].shownText = BridgePersonShownText(
+                bio: nil,
+                links: [
+                    BridgeWebLink(
+                        url: url,
+                        site: .bandcamp,
+                        opensAtOnce: false
+                    )
+                ]
+            )
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            try await run.withKeyFocus {
+                try await run.interact(.personPage(.askAboutLink)) {
+                    try run.pressElement(of: .link) { $0 == "Bandcamp" }
+                } check: {
+                    #expect(run.questionPanel != nil)
+                }
+
+                try await run.interact(.personPage(.cancelLink)) {
+                    let question = try #require(run.questionPanel)
+                    try run.press(
+                        try run.listedControl(named: "Cancel", in: question)
+                    )
+                } check: {
+                    #expect(run.questionPanel == nil)
+                    #expect(run.openedLinks.addresses.isEmpty)
+                }
+
+                try run.pressElement(of: .link) { $0 == "Bandcamp" }
+                try await run.settled("the question to show again") {
+                    run.questionPanel != nil
+                }
+                let question = try #require(run.questionPanel)
+                #expect(
+                    try run.alertWords(in: question)
+                        .contains("The link goes to \(url)")
+                )
+
+                try await run.interact(.personPage(.openLink)) {
+                    try run.press(
+                        try run.listedControl(named: "Open", in: question)
+                    )
+                } check: {
+                    #expect(run.questionPanel == nil)
+                    #expect(
+                        run.openedLinks.addresses.map(\.absoluteString) == [url]
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("More shows the whole bio, goes away and asks core for nothing")
+    func moreShowsTheWholeBio() async throws {
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].shownText = BridgePersonShownText(
+                bio: BridgePersonBio(
+                    text: String(
+                        repeating: "A sentence about this person. ",
+                        count: 40
+                    ),
+                    source: .wikipedia
+                ),
+                links: []
+            )
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Albums")
+            let under = try run.textFrame("From Wikipedia")
+
+            try await run.interact(.personPage(.showWholeBio)) {
+                try run.pressElement { $0 == "More" }
+            } check: {
+                let button = try run.element(named: "More", as: .button)
+                let source = try run.textFrame("From Wikipedia")
+                #expect(button == nil)
+                #expect(source.minY > under.minY)
+            }
+        }
+    }
+}

@@ -144,4 +144,47 @@ struct PersonPageInteractionTests {
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
+
+    @Test("A click on a member's row opens that person's page")
+    func aMemberOpensTheirPage() async throws {
+        let member = FakePeopleState.personId("Composer 01")
+        let handle = PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                BridgePersonSection(
+                    kind: .memberOf,
+                    count: 1,
+                    shown: 1,
+                    showsSeeAll: false
+                )
+            ]
+            people.persons[0].members = [
+                .memberOf: [
+                    BridgePersonMember(
+                        personId: member,
+                        name: "Composer 01",
+                        picture: nil,
+                        instruments: []
+                    )
+                ]
+            ]
+        }
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Member of")
+            let uiStore = run.target.uiStore
+
+            let over = try await run.overBudget(
+                .personPage(.openMember),
+                settling: "the member's page to open",
+                until: { uiStore.libraryPages.last == .person(member) }
+            ) {
+                try run.pressElement { $0.hasPrefix("Composer 01") }
+            }
+
+            #expect(
+                try run.listsHeading("Works"),
+                "the page shows \(run.shownWords())"
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
 }

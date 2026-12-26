@@ -30,6 +30,7 @@
         private let headReads = CallLog<FakePersonHeadRead>()
         private let catalogPeopleReads = FakeCatalogPeopleReads()
         private let lists: FakePeopleListReads
+        private let sectionReads = CallLog<FakePersonSectionsRead>()
         private let workPartsReads = CallLog<FakeWorkPartsRead>()
         let workTrackReads = CallLog<FakeWorkTracksRead>()
         private let workHeadReads = CallLog<FakeWorkHeadRead>()
@@ -342,11 +343,14 @@
         private func sectionsRead(_ personId: String, tilesPerRow: UInt64)
             -> FakePersonSectionsRead
         {
-            FakePersonSectionsRead(
+            let read = FakePersonSectionsRead(
                 line: line,
+                personId: personId,
                 arguments: .of("\(personId), \(tilesPerRow)"),
                 result: Result { try sections(for: personId) }
             )
+            sectionReads.record(read)
+            return read
         }
 
         private func mergePreviewRead(firstId: String, secondId: String)
@@ -631,6 +635,43 @@
             for read in previewReads.all where read.pair.contains(id) {
                 read.owePersonGone()
             }
+        }
+
+        /// Makes the page of `personId` have the sections `sections`, which
+        /// its open reads then owe.
+        public func publishSections(
+            _ sections: [BridgePersonSection],
+            for personId: String
+        ) {
+            for read in sectionReads.all where read.personId == personId {
+                read.owe(BridgePersonSections(sections: sections))
+            }
+        }
+
+        /// Makes the Works section of the page of `personId` list `works`,
+        /// which its open reads then owe.
+        public func publishPersonWorks(
+            _ works: [BridgePersonWork],
+            personId: String
+        ) {
+            lists.publish(
+                .personWorks(rows: works),
+                count: works.count,
+                of: .personSection(personId: personId, section: .works)
+            )
+        }
+
+        /// Makes the open reads of the rows of the section `section` of the
+        /// page of `personId` owe the failure `error`.
+        public func failPersonSection(
+            _ section: BridgePersonSectionKind,
+            personId: String,
+            with error: BridgeError
+        ) {
+            lists.fail(
+                error,
+                of: .personSection(personId: personId, section: section)
+            )
         }
 
         /// Makes the open reads of a work's parts owe the failure `error`.

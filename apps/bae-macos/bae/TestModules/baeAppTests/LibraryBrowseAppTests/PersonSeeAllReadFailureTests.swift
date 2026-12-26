@@ -2,6 +2,7 @@ import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitStore
+import FakeCore
 import SwiftUI
 import Testing
 
@@ -9,7 +10,9 @@ import Testing
 @testable import LibraryKit
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeTestSupport
+@testable import baeWorkBudgets
 
 @Suite("A person's See all that reads no rows")
 struct PersonSeeAllReadFailureTests {
@@ -27,19 +30,8 @@ struct PersonSeeAllReadFailureTests {
             }
         )
         try await SnapshotTestSupport.withHostedWindow(
-            MacPersonSeeAll(
-                seeAll: PersonSeeAll(personId: "composer-0", section: .works),
-                headReader: PersonHeadReader(),
-                list: nil,
-                columns: nil
-            )
-            .environment(BugReports.recording())
-            .environment(Library(personReads: reads))
-            .environment(UiStore())
-            .environment(
-                ImageStore(fetchLibraryImageBytes: { _, _ in nil })
-            ),
-            size: NSSize(width: 620, height: 720)
+            Self.seeAll(reads: reads),
+            size: Self.size
         ) { window, host in
             // The rows' read starts from a task of the view's own.
             try await Wait.until { asked.value }
@@ -50,5 +42,64 @@ struct PersonSeeAllReadFailureTests {
             )
             #expect(tree.nodes.contains { $0.names.contains("Retry") })
         }
+    }
+
+    @MainActor
+    @Test(
+        "Details beside a whole list that failed to read shows the causes",
+        AppHost.foreground
+    )
+    func detailsShowWhyAWholeListFailed() async throws {
+        let answers = OwedAnswers()
+        let reads = PersonReads(
+            works: { _ in
+                .failing(
+                    BridgeError.Diagnostic(
+                        category: .databaseBusy,
+                        detail: "the read failed"
+                    ),
+                    answers: answers.unanswered
+                )
+            }
+        )
+        try await HostedComponent.hosting(
+            Self.seeAll(reads: reads),
+            size: Self.size,
+            answers: answers
+        ) { component in
+            try await component.settle("the failed read to show") {
+                try component.elements()
+                    .contains { $0.names.contains("Details") }
+            }
+
+            try await component.interact(
+                .personPage(.showSeeAllFailureDetails)
+            ) {
+                try component.click("Details")
+            }
+
+            let words = try component.words()
+            #expect(
+                words.contains { $0.contains("the read failed") },
+                "\(words)"
+            )
+        }
+    }
+
+    private static let size = NSSize(width: 620, height: 720)
+
+    /// A composer's works open to the whole list, over `reads`.
+    @MainActor
+    private static func seeAll(reads: PersonReads) -> some View {
+        MacPersonSeeAll(
+            seeAll: PersonSeeAll(personId: "composer-0", section: .works),
+            headReader: PersonHeadReader(),
+            list: nil,
+            columns: nil
+        )
+        .environment(BugReports.recording())
+        .environment(Library(personReads: reads))
+        .environment(UiStore())
+        .environment(ImageStore(fetchLibraryImageBytes: { _, _ in nil }))
     }
 }

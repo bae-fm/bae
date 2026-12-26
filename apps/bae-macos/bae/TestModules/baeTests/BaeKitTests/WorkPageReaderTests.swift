@@ -124,6 +124,27 @@ struct WorkPageReaderTests {
     }
 
     @MainActor
+    @Test("a work shown again after its page closed shows no failure")
+    func reopeningForgetsTheFailure() async throws {
+        let feeds = WorkFeeds()
+        let reader = WorkPageReader(
+            library: Library(workPageReads: feeds.reads)
+        )
+
+        reader.show("work-1")
+        feeds.emitAllButTracks(id: "work-1")
+        feeds.parts.emitError()
+        try await Wait.until { reader.state.error != nil }
+        feeds.tracks.emit(id: "work-1", value: [])
+        try await Wait.until { reader.state.value != nil }
+
+        reader.close()
+        reader.show("work-1")
+        #expect(reader.state.error == nil)
+        #expect(reader.state.value?.work.workId == "work-1")
+    }
+
+    @MainActor
     @Test("a reader's first show leaves its empty state unchanged")
     func firstShowChangesNothing() {
         let feeds = WorkFeeds()

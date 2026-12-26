@@ -199,6 +199,8 @@ extension WorkBudgets {
         unheartTrackExceptions,
         openWorkFromComposerPageExceptions,
         openSeeAllExceptions,
+        openMemberExceptions,
+        showSeeAllFailureDetailsExceptions,
         openPartFromComposerPageExceptions,
         openPartFromWorkPageExceptions,
         showRecordingCreditsExceptions,

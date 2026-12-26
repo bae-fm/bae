@@ -70,5 +70,17 @@ extension WorkBudgets {
         // 4 of the questions place the strip that covers the gap above the
         // composer page's section headings.
         .backFromWorkPage: 812,
+        // The question opens in a window of its own, over a page that lays
+        // out nothing for it.
+        .personPage(.askAboutLink): 0,
+        .personPage(.cancelLink): 0,
+        .personPage(.openLink): 0,
+        // The member's page lays out as it takes the person's place and as
+        // its reads answer. Repeats give the same count.
+        .personPage(.openMember): 158,
+        // The paragraph lays out at its whole height.
+        .personPage(.showWholeBio): 44,
+        // Details lays out as its alert opens.
+        .personPage(.showSeeAllFailureDetails): 8,
     ]
 }

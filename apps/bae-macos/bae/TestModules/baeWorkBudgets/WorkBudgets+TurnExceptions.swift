@@ -133,6 +133,7 @@ extension WorkBudgets {
             removePersonPictureTurns,
             editPersonTurns,
             openAlbumFromPersonPageTurns,
+            openMemberTurns,
             openLinkCatalogSheetTurns,
             openMergeSheetTurns,
             pickArtistInListTurns,

@@ -44,6 +44,13 @@
             return read
         }
 
+        /// Makes the open reads of the rows of `list` owe the failure `error`.
+        func fail(_ error: any Error, of list: BridgePeopleList) {
+            for read in views.all where read.list == list {
+                read.owe(failure: error)
+            }
+        }
+
         /// What a test changed the rows of `list` to.
         func changedRows(of list: BridgePeopleList) -> BridgePeopleListRows? {
             changed.value[list]
@@ -103,6 +110,11 @@
         /// The next pull answers `view`, once the test hands it on.
         func owe(_ view: BridgePeopleListView) {
             values.owe(view)
+        }
+
+        /// The next pull fails with `error`, once the test hands it on.
+        func owe(failure error: any Error) {
+            values.owe(failure: error)
         }
 
         required init(unsafeFromHandle handle: UInt64) {
