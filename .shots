@@ -4,6 +4,7 @@
 # that an `app-shots` line names draws the scenes that `shots-test select`
 # (@shots//shots:shots-test) selected and compares each with its board.
 app-shots gpui //apps/bae-gpui/shots-test:compared_shots
+app-shots ios //apps/bae-ios/bae:compared_shots
 app-shots mac //apps/bae-macos/bae:compared_shots
 # Each app's own folders, which builds reads to refuse an app build when the
 # branch changes no file of that app (`builds help`, BAZEL). BaeKit is shared.
