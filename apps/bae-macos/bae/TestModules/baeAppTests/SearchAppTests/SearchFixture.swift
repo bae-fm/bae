@@ -51,7 +51,13 @@ enum SearchFixture {
                     unlinked: []
                 ),
                 sections: [
-                    .init(kind: .albums, count: 1, shown: 1, showsSeeAll: false)
+                    .init(
+                        kind: .albums,
+                        count: 1,
+                        shown: 1,
+                        most: 12,
+                        showsSeeAll: false
+                    )
                 ],
                 albums: [.albums: [album(topAlbum).appearance]]
             )
