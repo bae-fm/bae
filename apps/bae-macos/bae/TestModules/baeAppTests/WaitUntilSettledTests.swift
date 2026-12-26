@@ -39,7 +39,12 @@ struct WaitUntilSettledTests {
         }
     }
 
-    enum Leaving: CaseIterable { case orderedOut, emptied }
+    enum Leaving: CaseIterable {
+        /// Ordered out while another window covers it, so that its occlusion
+        /// state already says that nobody sees it.
+        case orderedOutWhileCovered
+        case orderedOut, emptied
+    }
 
     @Test(
         "a window that leaves its display during the wait settles",
@@ -47,16 +52,25 @@ struct WaitUntilSettledTests {
     )
     func windowLeavingItsDisplaySettles(leaving: Leaving) async throws {
         try await GridHost.alone {
-            let window = try Self.shownWindow(
-                size: NSSize(width: 900, height: 600)
-            )
+            let size = NSSize(width: 900, height: 600)
+            let window = try Self.shownWindow(size: size)
             defer { window.close() }
+            var cover: NSWindow?
+            defer { cover?.close() }
+            if leaving == .orderedOutWhileCovered {
+                // AppKit reports a new window as unseen until the window
+                // server answers, so the window is seen first.
+                try await Self.untilOcclusion(of: window, isSeen: true)
+                cover = try Self.shownWindow(size: size, level: .statusBar)
+                try await Self.untilOcclusion(of: window, isSeen: false)
+            }
             try await Wait.untilSettled(window: window, core: nil)
 
             // Runs once the wait has suspended for its frame.
             Task {
                 switch leaving {
-                case .orderedOut: window.orderOut(nil)
+                case .orderedOut, .orderedOutWhileCovered:
+                    window.orderOut(nil)
                 case .emptied: window.setContentSize(.zero)
                 }
             }
@@ -65,7 +79,29 @@ struct WaitUntilSettledTests {
         }
     }
 
-    private static func shownWindow(size: NSSize) throws -> NSWindow {
+    /// Return once AppKit says that somebody sees `window`, when `isSeen`,
+    /// or else that nobody does.
+    private static func untilOcclusion(
+        of window: NSWindow,
+        isSeen: Bool
+    ) async throws {
+        try await Wait.until(
+            "the window to be \(isSeen ? "seen" : "covered")",
+            notices: [
+                Wait.Notice(
+                    NSWindow.didChangeOcclusionStateNotification,
+                    of: window
+                )
+            ]
+        ) { window.occlusionState.contains(.visible) == isSeen }
+    }
+
+    /// A window on the leased display, by default at a level above the normal
+    /// windows, which another app can have there.
+    private static func shownWindow(
+        size: NSSize,
+        level: NSWindow.Level = .floating
+    ) throws -> NSWindow {
         let host = NSHostingView(rootView: Color.clear)
         host.sizingOptions = []
         let window = NSWindow(
@@ -77,6 +113,7 @@ struct WaitUntilSettledTests {
         window.isReleasedWhenClosed = false
         window.animationBehavior = .none
         window.contentView = host
+        window.level = level
         try LeasedDisplay.put(window)
         window.orderFront(nil)
         return window

@@ -5,6 +5,7 @@ import FakeCore
 import Foundation
 
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 extension Wait {
     /// What a grid test waited for did not happen within its limit, or
@@ -250,11 +251,9 @@ extension Wait {
             notices: [
                 Notice(NSWindow.didChangeScreenNotification, of: window),
                 Notice(NSWindow.didResizeNotification, of: window),
-                // AppKit posts this when a window is ordered out.
-                Notice(
-                    NSWindow.didChangeOcclusionStateNotification,
-                    of: window
-                ),
+                // Not the occlusion state: ordering out a window that nobody
+                // saw, such as a covered one, changes none of it.
+                Notice(changesOf: \.isVisible, on: window),
             ]
         ) {
             guard window.isVisible, window.screen != nil, !window.frame.isEmpty
