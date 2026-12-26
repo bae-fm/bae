@@ -9951,10 +9951,13 @@ track. Elsewhere the list follows the row if the rows it reads around the screen
 still include it, and otherwise uses the current position. When a track of Up
 next on top of the iPhone's queue leaves the queue, the next row on screen stays
 where it is. When a track of what's playing from on top of it leaves, the track
-that then has its place shows there. When tracks come or
-go above while the iPhone's queue still scrolls after the finger has lifted, the
-scroll ends there with the rows in place. On Android, a list or the album grid
-that the person drags or flings scrolls on as rows come or go above. The import
+that then has its place shows there. When tracks come or go above while the
+iPhone's queue still scrolls after the finger has lifted, the scroll ends there
+with the rows in place. When rows come or go above while the person scrolls
+History, the artist or composer list, a composer's page or a person's page on a
+Mac or on an iPhone, the scroll goes on, and so does the momentum after a
+trackpad's gesture or a finger's drag. On Android, a list or the album grid that
+the person drags or flings scrolls on as rows come or go above. The import
 list's headers and broken folders keep their positions instead (§3.2). On a
 person's page on a Mac, on Windows and on Linux, while the header, the bio or a
 section's heading is the first thing on screen, the page keeps that where it

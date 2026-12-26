@@ -58,14 +58,15 @@ where Row.ID: Sendable {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
         // Read here, so that each delivery gives the rows their ids again.
-        let places = ListPlace.places(
+        let places = ListPlaces(
             in: list.loadEpoch,
             positions: positions(),
+            read: list.delivered?.positions,
             item: items()
         )
         ForEach(places) { place in
             row(place.load.index)
-                .keptRow(id: place.id)
+                .keptRow(place, in: places)
                 .readTaskOnAppearance(id: place.load) {
                     await list.holdPage(containing: place.load.index)
                 }

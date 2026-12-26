@@ -60,6 +60,9 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// The position after the last row.
     public var end: Int { start + rows.count }
 
+    /// The positions of the rows.
+    public var positions: Range<Int> { start..<end }
+
     /// The row at list position `position`, or nil if the window doesn't
     /// hold it.
     public func row(at position: Int) -> Row? {

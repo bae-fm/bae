@@ -170,15 +170,16 @@ private struct HistoryPlays: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: ThemeSpace.hairline) {
                 if let stackPositionCount = store.stackPositionCount {
-                    let places = ListPlace.places(
+                    let places = ListPlaces(
                         in: epoch,
-                        positions: 0..<stackPositionCount
+                        positions: 0..<stackPositionCount,
+                        read: delivered?.positions
                     ) {
                         delivered?.row(at: $0)?.id
                     }
                     ForEach(places) { place in
                         row(at: place.load.index)
-                            .keptRow(id: place.id)
+                            .keptRow(place, in: places)
                             .readTaskOnAppearance(id: place.load) {
                                 await store.hold(place.load)
                             }

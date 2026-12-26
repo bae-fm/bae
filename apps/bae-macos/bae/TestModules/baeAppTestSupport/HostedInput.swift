@@ -671,7 +671,9 @@ extension HostedInput {
 
     /// Sends a wheel event that moves what is under `point` by `distance`,
     /// both in `window`'s coordinates, and returns it. `phase` is the scroll
-    /// gesture's `CGScrollPhase`, nil for a wheel with no gesture. A `CGEvent`
+    /// gesture's `CGScrollPhase`, nil for a wheel with no gesture.
+    /// AppKit takes the speed of a gesture, with which the view coasts on once
+    /// it ends, from the events' `time`s since the Mac started. A `CGEvent`
     /// made in the app carries no window, and `NSEvent` takes its location as
     /// a point on the screen: the location is the point in the window's
     /// coordinates, which `window.sendEvent` reads it as.
@@ -680,7 +682,8 @@ extension HostedInput {
         _ distance: CGSize,
         at point: NSPoint,
         in window: NSWindow,
-        phase: CGScrollPhase? = nil
+        phase: CGScrollPhase? = nil,
+        time: TimeInterval = ProcessInfo.processInfo.systemUptime
     ) throws -> NSEvent {
         try autoreleasepool {
             let primary = try #require(NSScreen.screens.first).frame
@@ -701,6 +704,7 @@ extension HostedInput {
                     value: Int64(phase.rawValue)
                 )
             }
+            wheel.timestamp = CGEventTimestamp(time * 1_000_000_000)
             let event = try #require(NSEvent(cgEvent: wheel))
             window.sendEvent(event)
             return event

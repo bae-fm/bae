@@ -952,21 +952,46 @@ public struct ListPlace<Item: Hashable & Sendable>: Identifiable, Sendable {
 
     public let load: RowLoadID
     public let id: RowID
+}
 
-    /// The places at `positions` of the list, where `item` names what stands
-    /// at a position whose row the list has read.
-    public static func places(
+/// The places at `positions` of a list, where `item` names what stands at a
+/// position whose row the list has read. `read` has the positions of those
+/// rows, nil before the list has read any.
+public struct ListPlaces<Item: Hashable & Sendable>: RandomAccessCollection {
+    private let epoch: LoadEpoch
+    private let positions: Range<Int>
+    private let read: Range<Int>
+    private let item: (Int) -> Item?
+
+    public init(
         in epoch: LoadEpoch,
         positions: Range<Int>,
+        read: Range<Int>?,
         item: @escaping (Int) -> Item?
-    ) -> LazyMapSequence<Range<Int>, ListPlace> {
-        positions.lazy
-            .map { position in
-                let load = RowLoadID(epoch: epoch, index: position)
-                return ListPlace(
-                    load: load,
-                    id: item(position).map { .item(epoch, $0) } ?? .unread(load)
-                )
-            }
+    ) {
+        self.epoch = epoch
+        self.positions = positions
+        self.read = read ?? 0..<0
+        self.item = item
+    }
+
+    public var startIndex: Int { positions.lowerBound }
+    public var endIndex: Int { positions.upperBound }
+
+    public subscript(position: Int) -> ListPlace<Item> {
+        let load = RowLoadID(epoch: epoch, index: position)
+        return ListPlace(
+            load: load,
+            id: item(position).map { .item(epoch, $0) } ?? .unread(load)
+        )
+    }
+
+    /// The position in the list of the row `id`, which may be outside these
+    /// places, or nil when the list has not read it.
+    public func position(of id: ListPlace<Item>.RowID) -> Int? {
+        switch id {
+        case .item: read.first { self[$0].id == id }
+        case .unread(let load): self[load.index].id == id ? load.index : nil
+        }
     }
 }

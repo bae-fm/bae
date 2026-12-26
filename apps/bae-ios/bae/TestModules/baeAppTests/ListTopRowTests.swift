@@ -6,6 +6,7 @@ import SwiftUI
 import XCTest
 
 @testable import IosLibrary
+@testable import ShotsHarness
 @testable import baeAppTestSupport
 
 /// Each long list keeps the row at its top on screen where it was as rows come
@@ -396,6 +397,95 @@ extension ListTopRowTests {
                 for: "kept"
             )
         }
+    }
+}
+
+/// Rows that arrive above the top row while the person scrolls leave the scroll
+/// going.
+extension ListTopRowTests {
+    @MainActor
+    func testAComposerThatArrivesDuringADragLeavesTheRowsUnderTheFinger() async throws {
+        try await assertDragGoesOn(asArrive: 1)
+    }
+
+    @MainActor
+    func testScreensOfComposersThatArriveDuringADragLeaveTheRowsUnderTheFinger() async throws {
+        try await assertDragGoesOn(asArrive: 60)
+    }
+
+    @MainActor
+    func testAComposerThatArrivesDuringACoastLeavesItGoing() async throws {
+        try await assertCoastGoesOn(asArrive: 1)
+    }
+
+    @MainActor
+    func testScreensOfComposersThatArriveDuringACoastLeaveItGoing() async throws {
+        try await assertCoastGoesOn(asArrive: 60)
+    }
+
+    /// Drags the composers while `count` more arrive above, and checks that
+    /// each frame moves the rows as far as the finger, or not at all.
+    @MainActor
+    private func assertDragGoesOn(asArrive count: Int) async throws {
+        let step: CGFloat = 7
+        let names = Recorded(Self.numbered("Composer", 200))
+        let (library, screen) = try await peopleList(
+            .composers,
+            names: names,
+            showing: "Composer 000"
+        )
+        try await screen.scroll(1000)
+        let finger = try fingerDown(on: screen)
+        // The first steps go to the drag's start, before the rows follow.
+        for _ in 0..<4 { try await finger.moveUp(step) }
+
+        var rows = rowTops("Composer ", on: screen)
+        let drag = { @MainActor in
+            try await finger.moveUp(step)
+            rows = try self.assertMoved("Composer ", on: screen, from: rows) { $0 == -step }
+        }
+        names.change { $0 = Self.numbered("Added", count) + $0 }
+        try rerunListReads(of: library)
+        try await whileAnswersArrive(on: library.line, drag)
+        for _ in 0..<8 { try await drag() }
+        try finger.lift()
+    }
+
+    /// Lets go of a drag of the composers and has `count` more arrive above
+    /// while they coast, and checks that they coast on.
+    @MainActor
+    private func assertCoastGoesOn(asArrive count: Int) async throws {
+        let names = Recorded(Self.numbered("Composer", 200))
+        let (library, screen) = try await peopleList(
+            .composers,
+            names: names,
+            showing: "Composer 000"
+        )
+        try await screen.scroll(1000)
+        let finger = try fingerDown(on: screen)
+        for _ in 0..<12 { try await finger.moveUp(21) }
+        try finger.lift()
+        let scroll = try screen.scrollViewUnderMiddle()
+        XCTAssertTrue(scroll.isDecelerating)
+
+        // The coast moves the rows up by a step that shrinks. Rows that lost
+        // their place would go down.
+        var rows = rowTops("Composer ", on: screen)
+        let coast = { @MainActor in
+            await DisplayFrames.wait()
+            rows = try self.assertMoved("Composer ", on: screen, from: rows) {
+                $0 <= 0
+            }
+        }
+        names.change { $0 = Self.numbered("Added", count) + $0 }
+        try rerunListReads(of: library)
+        try await whileAnswersArrive(on: library.line, coast)
+        for _ in 0..<8 { try await coast() }
+
+        XCTAssertTrue(scroll.isDecelerating)
+        let before = scroll.contentOffset.y
+        await DisplayFrames.wait(2)
+        XCTAssertGreaterThan(scroll.contentOffset.y, before)
     }
 }
 

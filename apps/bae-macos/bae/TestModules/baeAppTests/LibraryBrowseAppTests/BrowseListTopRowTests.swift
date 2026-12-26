@@ -112,6 +112,70 @@ struct BrowseListTopRowTests {
         }
     }
 
+    @Test(
+        "rows that arrive above while the person scrolls leave the scroll going",
+        arguments: HostedScroll.Kind.allCases,
+        [1, 100]
+    )
+    func rowsThatArriveAboveLeaveAScrollGoing(
+        _ kind: HostedScroll.Kind,
+        added: Int
+    ) async throws {
+        try await scrolled(to: Self.midList) { screen in
+            let document = try #require(screen.scroll.documentView)
+            let height = document.frame.height
+            let scroll = try HostedScroll(kind, in: screen.scroll)
+            for _ in 0..<3 { try await scroll.goOn() }
+
+            screen.rows.deliver((0..<added).map { "added-\($0)" } + Self.ids)
+            screen.rows.count(added + Self.ids.count)
+            try await screen.rows.taken()
+            for _ in 0..<9 { try await scroll.goOn() }
+            try scroll.end()
+
+            let grown = CGFloat(added) * Self.rowHeight
+            #expect(document.frame.height == height + grown)
+            #expect(scroll.frames.allSatisfy(scroll.moves), "\(scroll.frames)")
+        }
+    }
+
+    @Test(
+        "a step of a scroll between the rows' update and its frame is not lost"
+    )
+    func aStepBeforeTheFrameOfTheUpdateIsNotLost() async throws {
+        try await scrolled(to: Self.midList) { screen in
+            let clip = screen.scroll.contentView
+            let document = try #require(screen.scroll.documentView)
+            let height = document.frame.height
+            var stepped = false
+            // The last observer before the one of `BeforeCommit`.
+            let observer = CFRunLoopObserverCreateWithHandler(
+                nil,
+                CFRunLoopActivity.beforeWaiting.rawValue,
+                true,
+                1_999_998
+            ) { _, _ in
+                MainActor.assumeIsolated {
+                    guard !stepped, document.frame.height > height else {
+                        return
+                    }
+                    stepped = true
+                    let y = clip.bounds.origin.y + HostedScroll.step
+                    clip.scroll(to: NSPoint(x: 0, y: y))
+                }
+            }
+            CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+            defer { CFRunLoopObserverInvalidate(observer) }
+
+            screen.rows.deliver(["added"] + Self.ids)
+            screen.rows.count(201)
+            try await screen.stands(
+                at: Self.midList + Self.rowHeight + HostedScroll.step
+            )
+            #expect(stepped)
+        }
+    }
+
     @Test("a second sync before the stack settles leaves the top row in place")
     func aSecondSyncBeforeTheStackSettlesKeepsTheTopRow() async throws {
         let rows = ChangingList.albums(Self.ids)
