@@ -179,7 +179,7 @@ extension MacTable.Coordinator {
         MacMenus.present(
             columnEntries(),
             over: window,
-            at: .atClick(event),
+            atClick: event,
             appearance: appearance,
             layoutDirection: layoutDirection
         )
