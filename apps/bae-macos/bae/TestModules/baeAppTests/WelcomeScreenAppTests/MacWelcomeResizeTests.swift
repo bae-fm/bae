@@ -31,7 +31,7 @@ struct MacWelcomeResizeTests {
             unreadableInstallation: nil,
             onDiscardInstallation: { _ in },
             onCreate: {},
-            restoreCodes: { _, _ in EmptyView() },
+            restoreCodes: { _, _, _ in EmptyView() },
             onScanCode: {},
             onEnterCode: {},
             listings: WelcomeListings()

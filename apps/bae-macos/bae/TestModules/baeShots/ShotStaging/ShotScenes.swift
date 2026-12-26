@@ -45,7 +45,8 @@ enum ShotScenes {
         setup: LibrarySetup,
         removals: LibraryRemovals = PreviewData.welcomeRemovals(),
         @ViewBuilder restoreCodes:
-            @escaping (SavedRestoreCodes, Bool) -> some View
+            @escaping (SavedRestoreCodes, SavedRestoreListing, Bool) ->
+            some View
     ) -> some View {
         MacWelcomeWindow {
             MacWelcomeHome(

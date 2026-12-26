@@ -43,9 +43,10 @@ struct MacWelcomeLibraries: View {
                 unreadableInstallation: unreadableInstallation,
                 onDiscardInstallation: onDiscardInstallation,
                 onCreate: { onChoose(.create) },
-                restoreCodes: { codes, disabled in
+                restoreCodes: { codes, listing, disabled in
                     KeychainRestoreContainer(
                         codes: codes,
+                        listing: listing,
                         disabled: disabled,
                         onRestore: { onChoose(.restoreSaved($0.code)) }
                     )

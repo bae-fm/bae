@@ -57,14 +57,15 @@ struct KeychainRestoreSection: View {
     }
 }
 
-/// The saved codes the welcome lists, read from `codes`: restoring one, and
-/// deleting one, which asks first, then removes the code from iCloud Keychain
-/// on all the person's Apple devices.
+/// The saved codes the welcome lists, as `codes` read them into `listing`:
+/// restoring one, and deleting one, which asks first, then removes the code
+/// from iCloud Keychain on all the person's Apple devices.
 struct KeychainRestoreContainer: View {
     @CountsBody(KeychainRestoreContainer.self)
     private var countsBody
 
     let codes: SavedRestoreCodes
+    let listing: SavedRestoreListing
     let disabled: Bool
     let onRestore: (SavedRestoreCode) -> Void
 
@@ -73,8 +74,8 @@ struct KeychainRestoreContainer: View {
 
     var body: some View {
         KeychainRestoreSection(
-            entries: codes.list.value?.entries ?? [],
-            disabled: disabled || codes.deletingLibraryId != nil,
+            entries: listing.entries,
+            disabled: disabled,
             onRestore: onRestore,
             onDelete: { codes.askToDelete($0) }
         )

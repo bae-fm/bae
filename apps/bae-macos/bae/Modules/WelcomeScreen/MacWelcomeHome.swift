@@ -40,8 +40,11 @@ struct MacWelcomeHome<RestoreCodes: View>: View {
     /// Go to the step that asks the creator's name and creates a library.
     let onCreate: () -> Void
     /// What follows the libraries: the restore codes saved in iCloud
-    /// Keychain, read from the listing, drawn disabled while a removal runs.
-    let restoreCodes: (SavedRestoreCodes, _ disabled: Bool) -> RestoreCodes
+    /// Keychain, read from the listing, drawn disabled while a removal or a
+    /// code's delete runs.
+    let restoreCodes:
+        (SavedRestoreCodes, SavedRestoreListing, _ disabled: Bool) ->
+            RestoreCodes
     let onScanCode: () -> Void
     let onEnterCode: () -> Void
     /// Libraries on this Mac and the restore codes saved for others, which a
@@ -350,14 +353,18 @@ enum WelcomeLayout {
 /// What follows the libraries: the restore codes saved in iCloud Keychain,
 /// or why they could not be read or one could not be deleted. A view of its
 /// own, so that the codes' read answers this view and not the screen, whose
-/// library rows show none of them.
+/// library rows show none of them. This view reads both the listing and
+/// whether a delete runs: deleting the last code changes both at once, and the
+/// leaving codes, which read neither, don't run again over the old listing.
 private struct SavedCodesColumn<RestoreCodes: View>: View {
     @CountsBody(SavedCodesColumn.self)
     private var countsBody
 
     let codes: SavedRestoreCodes
     let disabled: Bool
-    let restoreCodes: (SavedRestoreCodes, _ disabled: Bool) -> RestoreCodes
+    let restoreCodes:
+        (SavedRestoreCodes, SavedRestoreListing, _ disabled: Bool) ->
+            RestoreCodes
 
     var body: some View {
         Group {
@@ -372,7 +379,7 @@ private struct SavedCodesColumn<RestoreCodes: View>: View {
                 )
                 .frame(maxWidth: WelcomeLayout.columnWidth)
             }
-            else if codes.list.value?.hasEntries == true {
+            else if let listing = codes.list.value, listing.hasEntries {
                 if let deleteError = codes.deleteError {
                     MacNotice(
                         title: String(
@@ -383,7 +390,11 @@ private struct SavedCodesColumn<RestoreCodes: View>: View {
                     )
                     .frame(maxWidth: WelcomeLayout.columnWidth)
                 }
-                restoreCodes(codes, disabled)
+                restoreCodes(
+                    codes,
+                    listing,
+                    disabled || codes.deletingLibraryId != nil
+                )
             }
         }
         .countsLayout(countsBody)

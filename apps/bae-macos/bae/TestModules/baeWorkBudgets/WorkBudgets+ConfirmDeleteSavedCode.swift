@@ -5,10 +5,10 @@ extension WorkBudgets {
         of: .confirmDeleteSavedCode,
         [
             (
-                "The saved codes section runs again as the question closes and as the listing without the code is read.",
+                "The saved codes column runs as the delete disables the codes and as the listing without the code is read, and the codes' container runs as the question closes and as the delete disables it.",
                 [
-                    "KeychainRestoreContainer": [.body: 3],
-                    "KeychainRestoreSection": [.body: 2],
+                    "SavedCodesColumn": [.body: 2],
+                    "KeychainRestoreContainer": [.body: 2],
                 ]
             )
         ]
