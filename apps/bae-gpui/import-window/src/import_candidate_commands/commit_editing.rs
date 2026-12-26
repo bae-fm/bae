@@ -35,7 +35,16 @@ impl<I: Importer> ImportCandidateCommands<I> {
         // runs, so that core has answered none of them since the press.
         let earlier = self.writes.drain_drafts_after_effects(keys, cx);
         cx.spawn(async move |cx| {
-            let Ok(refused) = earlier.await else { return Err(FieldNotStored) };
+            let refused = match earlier.await {
+                Ok(refused) => refused,
+                Err(error) => {
+                    tracing::warn!(
+                        "A command of window {window:?} sends nothing, since the app closed \
+                         before it read the writes of its folders: {error}"
+                    );
+                    return Err(FieldNotStored);
+                }
+            };
             let text = sent.answered().await;
             if cx.update(|cx| show_refused(refused, cx)) == 0 {
                 text
