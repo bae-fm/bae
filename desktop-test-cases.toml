@@ -4774,7 +4774,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::check_now_while_the_key_is_read_ends_its_spinner",
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_import_tests.rs::the_pane_reads_its_controls_in_order",
     "apps/bae-gpui/app-host/tests/settings/settings/mac_settings_transfers_tests.rs::resuming_uploads_leaves_the_downloads_badge",
-    "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_library_opens_with_the_saved_restore_choice",
     "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_receivers_owner_deciding_shows_on_its_row",
     "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_refused_loudness_write_shows_why",
     "apps/bae-gpui/app-host/tests/settings/settings/playback_settings_interaction_tests.rs::a_replaced_loudness_write_shows_no_failure",

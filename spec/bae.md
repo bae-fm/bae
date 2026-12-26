@@ -12576,10 +12576,11 @@ catalog number. Settings → Save as edits both under Names, and a save keeps
 the patterns it was queued with.
 
 Platform settings, such as Appearance and restoring playback on launch,
-live in each app. Windows and Linux save the restore choice with this
-computer's preferences and use it the next time a library opens. When the app
-cannot save that choice, it says *Could not save that change.* with the cause
-behind *Details*, and keeps the choice it had. When the app cannot read the
+live in each app. The Mac, Windows and Linux save the restore choice with this
+computer's preferences and use it the next time a library opens. When the
+Windows and Linux app cannot save that choice, it says *Could not save that
+change.* with the cause behind *Details*, and keeps the choice it had. When the
+app cannot read the
 saved choice or it is invalid, the app starts, opens the library without
 restoring playback and says in an alert *bae could not read your Restore on
 launch choice, so it did not restore playback.* with the cause behind

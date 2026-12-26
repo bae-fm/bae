@@ -54,6 +54,38 @@ struct LibrarySessionTests {
         }
     }
 
+    @Test("bae opens a library with the saved choice to restore playback")
+    func aLibraryOpensWithTheSavedRestoreChoice() async throws {
+        let host = FakeBridgeHost(libraries: [Self.first])
+        let wiring = Self.wiring(over: host)
+        let openHandle = wiring.openHandle
+        let openLocalHandle: FakeWelcomeApp.OpenHandle = {
+            libraryId,
+            restorePlayback,
+            opening in
+            host.line.record(
+                "openLibrary",
+                "\(libraryId), \(restorePlayback)"
+            )
+            return try openHandle(libraryId, restorePlayback, opening)
+        }
+        let noCamera: ScannerCamera = { _ in .unavailable }
+        try await FakeWelcomeApp.with(
+            host: host,
+            wiring: wiring,
+            scannerCamera: noCamera,
+            openLocalHandle: openLocalHandle
+        ) { app in
+            app.delegate.restorePreferences.restoresPlaybackOnLaunch = true
+            app.delegate.openLocalLibrary(id: Self.first.id)
+            try await app.settle { app.libraryIsOpen }
+            #expect(
+                host.line.calls.all.filter { $0.name == "openLibrary" }
+                    == [RecordedCall("openLibrary", "first, true")]
+            )
+        }
+    }
+
     /// The wiring over `host`, whose libraries each have an album and a
     /// person of their own.
     private static func wiring(over host: FakeBridgeHost) -> HostWiring {
