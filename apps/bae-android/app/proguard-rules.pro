@@ -4,6 +4,10 @@
 # Stack traces keep their file and line, which Sentry and logcat show.
 -keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,*Annotation*
 
+# A bug's event names its error's class in its message, and Sentry restores a
+# renamed class in a stack frame but not in a message.
+-keepnames class * extends java.lang.Throwable
+
 # JNA reads the generated bindings by reflection: it calls the library
 # interfaces through proxies, fills Structure fields by name and calls Callback
 # methods by name.

@@ -165,7 +165,10 @@ internal fun rememberReorderableQueue(
     val onDropped: () -> Unit = {
         order.released()?.let { drop ->
             scope.launch {
-                failures.answer("reorderEntry ${drop.entryId} below ${drop.above} above ${drop.below}") {
+                failures.answer(
+                    "reorderEntry",
+                    about = "${drop.entryId} below ${drop.above} above ${drop.below}",
+                ) {
                     // A step of the drag goes onto a read row, which stays beside the dragged one.
                     val gap =
                         checkNotNull(bridgeQueueGap(drop.above, drop.below)) {
@@ -350,7 +353,10 @@ private fun ContextSectionLabel(
         shuffled = shuffled,
         onShuffle = {
             scope.launch {
-                failures.answer("setShuffle ${!shuffled}") { session.appHandle.playbackArea.setShuffle(!shuffled) }
+                failures.answer(
+                    "setShuffle",
+                    about = "${!shuffled}",
+                ) { session.appHandle.playbackArea.setShuffle(!shuffled) }
             }
         },
         modifier = Modifier.countsLayout("ContextSectionLabel"),

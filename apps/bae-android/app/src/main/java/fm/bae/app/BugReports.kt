@@ -17,6 +17,8 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import uniffi.bae_bridge.BridgeBugReporter
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 
 private val logger = BaeLogger("bae.BugReports")
 
@@ -28,6 +30,10 @@ private const val HEXADECIMAL = 16
  * is told "Something went wrong" by the app's snackbar. Expected failures are
  * not bugs and never come here; they are typed errors their screen shows.
  * One instance for the process, held by [fm.bae.app.session.BaeApp].
+ *
+ * A report's operation is text from the code, which the event names. Its error,
+ * and what the operation is about, such as a row's id, go to the log in full;
+ * the event has neither the error's messages nor what the operation is about.
  */
 class BugReports {
     private val channel = Channel<Unit>(Channel.UNLIMITED)
@@ -39,8 +45,9 @@ class BugReports {
     fun report(
         operation: String,
         error: Throwable,
+        about: String? = null,
     ) {
-        reportShownInPlace(operation, error)
+        reportShownInPlace(operation, error, about)
         channel.trySend(Unit)
     }
 
@@ -48,21 +55,71 @@ class BugReports {
     fun reportShownInPlace(
         operation: String,
         error: Throwable,
+        about: String? = null,
     ) {
-        logger.error("bug: $operation failed", error)
-        Sentry.captureException(error) { scope -> scope.setExtra("operation", operation) }
+        logger.error("bug: ${described(operation, about)} failed", error)
+        Sentry.captureEvent(appBugEvent(operation, error))
     }
 
     /**
      * Installed on every coroutine scope of the open library's session and
      * screens, so a failure nothing caught is reported as a bug rather than
      * crashing or vanishing. The coroutine's [CoroutineName] names the
-     * operation when it has one.
+     * operation when it has one, and its [CoroutineAbout] what that is about.
      */
     val handler: CoroutineExceptionHandler =
         CoroutineExceptionHandler { context, error ->
-            report(context[CoroutineName]?.name ?: "a coroutine", error)
+            report(context[CoroutineName]?.name ?: "a coroutine", error, context[CoroutineAbout]?.about)
         }
+}
+
+/** What a coroutine's operation is about, such as a row's id, for the log of a bug that ends the coroutine. */
+class CoroutineAbout(
+    val about: String?,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<CoroutineAbout>
+}
+
+/** An operation as a log line names it: with what it is about. */
+fun described(
+    operation: String,
+    about: String?,
+): String = listOfNotNull(operation, about).joinToString(" ")
+
+/**
+ * The event of a bug the app's own code found in [operation]: an [AppBug] in
+ * place of [error].
+ */
+fun appBugEvent(
+    operation: String,
+    error: Throwable,
+): SentryEvent {
+    val event = SentryEvent(AppBug(error))
+    event.level = SentryLevel.ERROR
+    event.setExtra("operation", operation)
+    return event
+}
+
+/**
+ * A bug the app's own code reported, as the exception Sentry records. An
+ * error's message can contain music paths, tag values and credentials, so this
+ * copies the class name and the stack trace of [error] and of its causes, and
+ * no message and no suppressed exception. [outer] has the errors whose cause
+ * chain led to [error].
+ */
+class AppBug(
+    error: Throwable,
+    outer: List<Throwable> = emptyList(),
+) : Exception(
+        "An internal operation failed (${error.javaClass.name})",
+        // A chain of causes can come back to an error it passed, where the copy ends.
+        error.cause
+            ?.takeIf { cause -> (outer + error).none { it === cause } }
+            ?.let { AppBug(it, outer + error) },
+    ) {
+    init {
+        stackTrace = error.stackTrace
+    }
 }
 
 /**

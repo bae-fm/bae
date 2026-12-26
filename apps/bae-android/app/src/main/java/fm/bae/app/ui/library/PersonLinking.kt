@@ -77,7 +77,7 @@ internal fun PersonLinkScreen(
         onRetry = read::watch,
         onBack = onClose,
         onPick = { match ->
-            session.messages.perform("link ${head.personId} to ${match.recordId}") {
+            session.messages.perform("link a person", about = "${head.personId} to ${match.recordId}") {
                 session.appHandle.peopleArea.linkPersonCatalogRecord(head.personId, catalog, match.recordId)
             }
             onClose()

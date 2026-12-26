@@ -1,8 +1,10 @@
 package fm.bae.app.data
 
 import fm.bae.app.BaeLogger
+import fm.bae.app.CoroutineAbout
 import fm.bae.app.DisplayError
 import fm.bae.app.ErrorDisplays
+import fm.bae.app.described
 import fm.bae.app.performBridgeAction
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -63,13 +65,16 @@ class SessionMessages(
     /**
      * Run [action], something the person did, in the session. Its failure
      * shows as a snackbar whose Retry runs it again, unless core says
-     * retrying can't get past it.
+     * retrying can't get past it. [operation] is text from the code, which a
+     * bug's event names; [about] is what it acts on, such as an id, which only
+     * the log has.
      */
     fun perform(
         operation: String,
+        about: String? = null,
         action: suspend () -> Unit,
     ) {
-        launchAction(operation, action)
+        launchAction(operation, about, action)
     }
 
     /**
@@ -78,22 +83,25 @@ class SessionMessages(
      */
     suspend fun performAndWait(
         operation: String,
+        about: String? = null,
         action: suspend () -> Unit,
     ) {
-        launchAction(operation, action).join()
+        launchAction(operation, about, action).join()
     }
 
     private fun launchAction(
         operation: String,
+        about: String?,
         action: suspend () -> Unit,
     ): Job =
         // A failure that isn't a typed bridge error is a bug, for the scope's handler.
-        scope.launch(CoroutineName(operation)) {
-            performBridgeAction(logger, operation, errors, { shown ->
+        scope.launch(CoroutineName(operation) + CoroutineAbout(about)) {
+            val named = described(operation, about)
+            performBridgeAction(logger, named, errors, { shown ->
                 if (shown == null) {
-                    logger.debug("$operation was cancelled; nothing to show")
+                    logger.debug("$named was cancelled; nothing to show")
                 } else {
-                    val retry = if (shown.offersRetry) ({ perform(operation, action) }) else null
+                    val retry = if (shown.offersRetry) ({ perform(operation, about, action) }) else null
                     channel.trySend(SessionMessage(shown, retry))
                 }
             }, action)
@@ -106,9 +114,10 @@ class SessionMessages(
      */
     fun play(
         operation: String,
+        about: String? = null,
         play: suspend () -> BridgePlayOutcome,
     ) {
-        perform(operation) { show(errors.display(play())) }
+        perform(operation, about) { show(errors.display(play())) }
     }
 
     /**

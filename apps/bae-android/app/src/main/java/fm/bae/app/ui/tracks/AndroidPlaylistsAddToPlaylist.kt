@@ -100,7 +100,10 @@ internal fun AndroidPlaylistsAddToPlaylist(
                 },
                 onNew = { creating = true },
                 onAdd = { target ->
-                    session.messages.perform("add track $trackId to playlist ${target.id}") {
+                    session.messages.perform(
+                        "add a track to a playlist",
+                        about = "track $trackId playlist ${target.id}",
+                    ) {
                         session.appHandle.playlistsArea.appendPlaylistEntry(target.id, trackId)
                     }
                     add.dismiss()

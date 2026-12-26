@@ -133,7 +133,7 @@ private fun PersonTaskDialogs(
                 other = task.other,
                 onMerge = { kept ->
                     val otherId = task.other.found.artist.personId
-                    session.messages.perform("merge artist ${person.personId} with $otherId") {
+                    session.messages.perform("merge artist", about = "${person.personId} with $otherId") {
                         session.appHandle.peopleArea.mergePeople(person.personId, otherId, kept)
                     }
                 },

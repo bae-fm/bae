@@ -154,7 +154,7 @@ private fun OpenLibrary.playPlaylist(
     startPositionId: String?,
     shuffle: Boolean,
 ) {
-    messages.play("play playlist $playlistId") {
+    messages.play("play playlist", about = playlistId) {
         appHandle.playlistsArea.playPlaylist(playlistId, startPositionId, shuffle)
     }
 }
@@ -176,12 +176,18 @@ internal fun PlaylistPage(
                 onPlay = { startPositionId -> session.playPlaylist(playlistId, startPositionId, shuffle = false) },
                 track = track,
                 onRemove = { positionId ->
-                    session.messages.perform("remove $positionId from playlist $playlistId") {
+                    session.messages.perform(
+                        "remove a playlist row",
+                        about = "$positionId from playlist $playlistId",
+                    ) {
                         session.appHandle.playlistsArea.removePlaylistEntry(playlistId, positionId)
                     }
                 },
                 onMove = { positionId, place, onReturned ->
-                    session.messages.perform("move $positionId to $place in playlist $playlistId") {
+                    session.messages.perform(
+                        "move a playlist row",
+                        about = "$positionId to $place in playlist $playlistId",
+                    ) {
                         try {
                             session.appHandle.playlistsArea.movePlaylistEntry(playlistId, positionId, place)
                         } finally {

@@ -77,7 +77,7 @@ internal fun rememberPictureAdder(
                 answeringCall.awaitAnswer {
                     try {
                         val bytes = readPickedImage(context, uri, pictureDispatcher)
-                        session.messages.performAndWait("keep a picture of $personId") {
+                        session.messages.performAndWait("keep a picture", about = personId) {
                             answeringCall.insideAnswering {
                                 session.appHandle.peopleArea.keepPersonPicture(
                                     personId,
@@ -152,7 +152,9 @@ private fun OpenedPicture(
             onClose = { opened.value = null },
             onAct = { act ->
                 if (act != PictureAct.KEEP) opened.value = null
-                session.messages.perform("${act.name} a picture of $personId") { act.run(session, personId, viewed) }
+                session.messages.perform("${act.name} a picture", about = personId) {
+                    act.run(session, personId, viewed)
+                }
             },
         )
     }

@@ -154,7 +154,7 @@ fun rememberTrackActions(
                 latestAfterOpening()
             },
             onPlayRelease = { releaseId, trackId ->
-                session.messages.play("playRelease $releaseId track $trackId") {
+                session.messages.play("playRelease", about = "$releaseId track $trackId") {
                     session.appHandle.playbackArea.playRelease(releaseId, trackId, false)
                 }
             },

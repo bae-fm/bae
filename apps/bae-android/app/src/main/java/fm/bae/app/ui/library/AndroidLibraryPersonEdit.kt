@@ -128,7 +128,7 @@ private fun OpenLibrary.savePersonEdit(
 ) {
     draft.edit()?.let { edit ->
         val people = appHandle.peopleArea
-        messages.perform("edit person $id") { people.editPerson(id, edit) }
+        messages.perform("edit person", about = id) { people.editPerson(id, edit) }
     }
 }
 

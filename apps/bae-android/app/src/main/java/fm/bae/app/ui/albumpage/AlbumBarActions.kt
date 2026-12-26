@@ -52,7 +52,7 @@ internal class AlbumHeartChoice(
         pending = hearted
         scope.launch {
             try {
-                session.messages.performAndWait("setHearted album $albumId") {
+                session.messages.performAndWait("setHearted album", about = albumId) {
                     session.appHandle.settingsArea.setHearted(BridgeRatingTarget.Album(albumId), hearted)
                 }
             } finally {
@@ -126,7 +126,7 @@ internal fun AlbumBarActions(
             val setPrimary =
                 if (canBecomePrimary) {
                     {
-                        session.messages.perform("setPrimaryRelease $releaseId") {
+                        session.messages.perform("setPrimaryRelease", about = releaseId) {
                             session.appHandle.albumsArea.setPrimaryRelease(albumId, releaseId)
                         }
                     }

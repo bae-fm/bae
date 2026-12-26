@@ -14,11 +14,12 @@ internal fun buildAlbumDetailCallbacks(
     selectRelease: (String) -> Unit,
 ): AlbumDetailCallbacks {
     fun runPlayReleaseCommand(
-        operation: (BridgeRelease) -> String,
+        operation: String,
         startTrackId: String?,
         shuffled: Boolean,
     ) {
-        session.messages.play(operation(release)) {
+        val about = if (startTrackId == null) release.id else "${release.id} track $startTrackId"
+        session.messages.play(operation, about) {
             session.appHandle.playbackArea.playRelease(release.id, startTrackId, shuffled)
         }
     }
@@ -28,7 +29,7 @@ internal fun buildAlbumDetailCallbacks(
         operation: String,
         command: suspend (String) -> UInt,
     ) {
-        session.messages.perform("$operation ${release.id}") {
+        session.messages.perform(operation, about = release.id) {
             session.playback.onTracksAdded(command(release.id).toInt())
         }
     }
@@ -39,21 +40,21 @@ internal fun buildAlbumDetailCallbacks(
         onResume = { session.playback.play() },
         onPlayTrack = { trackId ->
             runPlayReleaseCommand(
-                operation = { "playRelease ${it.id} track $trackId" },
+                operation = "playRelease",
                 startTrackId = trackId,
                 shuffled = false,
             )
         },
         onPlayRelease = {
             runPlayReleaseCommand(
-                operation = { "playRelease ${it.id}" },
+                operation = "playRelease",
                 startTrackId = null,
                 shuffled = false,
             )
         },
         onShuffleRelease = {
             runPlayReleaseCommand(
-                operation = { "shuffleRelease ${it.id}" },
+                operation = "shuffleRelease",
                 startTrackId = null,
                 shuffled = true,
             )
@@ -65,7 +66,7 @@ internal fun buildAlbumDetailCallbacks(
             runReleaseTransportCommand("addReleaseToQueue", session.appHandle.playbackArea::addReleaseToQueue)
         },
         onRateAlbum = { stars ->
-            session.messages.perform("setRating album ${release.albumId}") {
+            session.messages.perform("setRating album", about = release.albumId) {
                 session.appHandle.settingsArea.setRating(BridgeRatingTarget.Album(release.albumId), stars)
             }
         },

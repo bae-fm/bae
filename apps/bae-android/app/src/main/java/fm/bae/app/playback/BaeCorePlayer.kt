@@ -13,6 +13,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import fm.bae.app.BaeLogger
+import fm.bae.app.CoroutineAbout
 import fm.bae.app.OpenLibraryHandle
 import fm.bae.fastvalues.LatestStream
 import kotlinx.coroutines.CoroutineName
@@ -668,7 +669,7 @@ class BaeCorePlayer(
                 if (entryId != null) {
                     positionModel.clearPendingSeek()
                     val skipped = SettableFuture.create<Unit>()
-                    scope.launch(CoroutineName("skipToEntry $entryId")) {
+                    scope.launch(CoroutineName("skipToEntry") + CoroutineAbout(entryId.toString())) {
                         try {
                             appHandle.playbackArea.skipToEntry(entryId)
                             skipped.set(Unit)
@@ -721,7 +722,7 @@ class BaeCorePlayer(
             return Futures.immediateFailedFuture<Unit>(IllegalArgumentException("no tracks to play at $index"))
         }
         val played = SettableFuture.create<Unit>()
-        scope.launch(CoroutineName("play ${start.trackId}")) {
+        scope.launch(CoroutineName("play") + CoroutineAbout(start.trackId)) {
             try {
                 val outcome =
                     if (tracks.size == 1) {
@@ -789,7 +790,7 @@ class BaeCorePlayer(
                 else -> BridgeRepeatMode.OFF
             }
         val set = SettableFuture.create<Unit>()
-        scope.launch(CoroutineName("setRepeatMode $mode")) {
+        scope.launch(CoroutineName("setRepeatMode") + CoroutineAbout(mode.name)) {
             try {
                 appHandle.playbackArea.setRepeatMode(mode)
                 set.set(Unit)

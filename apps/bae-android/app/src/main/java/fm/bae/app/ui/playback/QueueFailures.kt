@@ -16,6 +16,7 @@ import fm.bae.app.BugReports
 import fm.bae.app.DisplayError
 import fm.bae.app.LocalBugReports
 import fm.bae.app.coreString
+import fm.bae.app.described
 import fm.bae.app.displayError
 import fm.bae.app.session.OpenLibrary
 import fm.bae.app.somethingWentWrong
@@ -49,10 +50,11 @@ class QueueFailures(
      * Run a queue command and hand back its answer; null when it failed, which is shown, or when the
      * command answered that it moved nothing. A queue command fails only with a typed bridge error, so
      * any other exception is a bug: reported, and shown as "Something went wrong". A success clears the
-     * last failure.
+     * last failure. [about] is what [operation] acts on, such as an id, which only the log has.
      */
     suspend fun <T : Any> answer(
         operation: String,
+        about: String? = null,
         action: suspend () -> T?,
     ): T? =
         try {
@@ -60,11 +62,11 @@ class QueueFailures(
         } catch (e: CancellationException) {
             throw e
         } catch (e: BridgeException) {
-            logger.error("$operation failed", e)
+            logger.error("${described(operation, about)} failed", e)
             command = context.displayError(e)
             null
         } catch (e: Exception) {
-            bugs.reportShownInPlace(operation, e)
+            bugs.reportShownInPlace(operation, e, about)
             command = context.somethingWentWrong()
             null
         }

@@ -88,7 +88,7 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
     val skip: () -> Unit = {
         scope.launch {
             failures
-                .answer("skipToEntry ${item.entryId}") {
+                .answer("skipToEntry", about = "${item.entryId}") {
                     session.appHandle.playbackArea.skipToEntry(item.entryId)
                 }?.let { onSkipped?.invoke() }
         }
@@ -103,7 +103,7 @@ private fun ReorderableCollectionItemScope.QueueEntryRow(
                 removal =
                     TrackRemoval(R.string.track_menu_remove_from_queue) {
                         scope.launch {
-                            failures.answer("removeEntry ${item.entryId}") {
+                            failures.answer("removeEntry", about = "${item.entryId}") {
                                 session.appHandle.playbackArea.removeEntry(item.entryId)
                             }
                         }

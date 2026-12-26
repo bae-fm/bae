@@ -106,7 +106,9 @@ fun AndroidSeekBarContainer(
      * Runs the person's toggle of the time label and shows its failure: a
      * snackbar by default, or inline where a sheet would cover one.
      */
-    perform: (operation: String, action: suspend () -> Unit) -> Unit = session.messages::perform,
+    perform: (operation: String, action: suspend () -> Unit) -> Unit = { operation, action ->
+        session.messages.perform(operation, action = action)
+    },
     look: SeekLineLook = SeekLineLook.BAR,
 ) {
     val config by session.configStore.config.collectAsState()

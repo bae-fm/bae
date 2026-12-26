@@ -224,7 +224,7 @@ internal fun youActions(session: OpenLibrary): YouActions =
         },
         show = session.messages::show,
         setHistory = { chosen ->
-            session.messages.perform("set history sharing to $chosen") {
+            session.messages.perform("set history sharing", about = "to $chosen") {
                 session.appHandle.settingsArea.setHistorySharing(chosen)
             }
         },

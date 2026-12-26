@@ -2,13 +2,24 @@ package fm.bae.app
 
 import io.sentry.android.core.IDebugImagesLoader
 import io.sentry.protocol.DebugImage
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
+import java.io.IOException
 
-/** The event the app builds of a panic for the crash reporter. */
+private const val PRIVATE_PATH = "/fixture/private.flac"
+
+/** The events the app builds for the crash reporter, and what its log has of a bug. */
 @RunWith(BaeRobolectricTestRunner::class)
 @Config(sdk = [35])
 class BugReportsTest {
@@ -44,6 +55,52 @@ class BugReportsTest {
         )
         assertNull(event.debugMeta)
     }
+
+    @Test
+    fun anAppBugsEventHasTheErrorsTypeAndStackAndNoneOfItsText() {
+        val error = privateError()
+
+        val event = appBugEvent("read a fixture", error)
+
+        val sent = event.throwable!!
+        val printed = sent.stackTraceToString()
+        assertFalse(printed, printed.contains(PRIVATE_PATH))
+        assertTrue(printed, printed.contains("java.lang.IllegalStateException"))
+        assertTrue(printed, printed.contains("java.io.IOException"))
+        assertEquals(error.stackTrace.first(), sent.stackTrace.first())
+        assertEquals("read a fixture", event.getExtra("operation"))
+    }
+
+    @Test
+    fun anAppBugsCausesEndWhereAChainComesBack() {
+        val first = IllegalStateException(PRIVATE_PATH)
+        first.initCause(IOException(PRIVATE_PATH, first))
+
+        val sent = AppBug(first)
+
+        assertNull(sent.cause!!.cause)
+    }
+
+    @Test
+    fun aReportedBugsLogHasTheErrorsText() {
+        BugReports().reportShownInPlace("read a fixture", privateError(), about = "row 7")
+
+        val logged = ShadowLog.getLogsForTag("bae.BugReports").single().msg
+        assertTrue(logged, logged.startsWith("bug: read a fixture row 7 failed"))
+        assertTrue(logged, logged.contains(PRIVATE_PATH))
+    }
+
+    @Test
+    fun aCoroutinesBugLogsWhatItsOperationIsAbout() {
+        val scope = CoroutineScope(Dispatchers.Unconfined + SupervisorJob() + BugReports().handler)
+
+        scope.launch(CoroutineName("read a fixture") + CoroutineAbout("row 7")) { throw privateError() }
+
+        val logged = ShadowLog.getLogsForTag("bae.BugReports").single().msg
+        assertTrue(logged, logged.startsWith("bug: read a fixture row 7 failed"))
+    }
+
+    private fun privateError() = IllegalStateException("no file at $PRIVATE_PATH", IOException("cannot open $PRIVATE_PATH"))
 
     private fun panicOf(loader: IDebugImagesLoader) =
         panicEvent(
