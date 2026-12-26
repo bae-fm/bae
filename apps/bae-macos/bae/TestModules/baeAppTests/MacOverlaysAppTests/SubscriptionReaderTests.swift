@@ -43,16 +43,16 @@ struct SubscriptionReaderTests {
             try await Wait.until("the second read to be pulled") {
                 reads.pulled.all.contains(2)
             }
-            reads.send("second", to: 2)
+            try reads.deliver("second", to: 2)
             try await Wait.until("the second value to be drawn") {
                 drawn.all.last == "second"
             }
 
-            reads.send("late", to: 1)
+            let released = try reads.deliver("late", to: 1)
             // A reader that drops the value releases it, and one that takes
             // it draws it.
             try await Wait.until("the late value to be dropped or drawn") {
-                reads.released.all.contains("late") || drawn.all.last == "late"
+                released.value || drawn.all.last == "late"
             }
 
             #expect(drawn.all.last == "second", "drawn: \(drawn.all)")
@@ -66,7 +66,7 @@ struct SubscriptionReaderTests {
     ) async throws {
         let reads = HandReads()
         let drawn = CallLog<String>()
-        defer { reads.close() }
+        defer { reads.answers.close() }
         try await SnapshotTestSupport.withHostedWindow(
             ReaderScreen(reads: reads, drawn: drawn),
             size: NSSize(width: 200, height: 100)
@@ -101,9 +101,9 @@ private struct ReaderScreen: View {
     }
 }
 
-/// The id the screen's reader asks for, and the reads it makes. A pull answers
-/// only what the test sends, its read ended or not, as a value already on its
-/// way does.
+/// The id the screen's reader asks for, and the reads it makes. Cancelling a
+/// read records its id and leaves its queue open, so the read still answers
+/// what the test delivers, as a value already on its way does.
 @MainActor
 @Observable
 private final class HandReads {
@@ -111,53 +111,43 @@ private final class HandReads {
     var shownId: Int? = 1
     let pulled = CallLog<Int>()
     let ended = CallLog<Int>()
-    /// The text of each value no code keeps any more.
-    let released = CallLog<String>()
     @ObservationIgnored
-    private var waiting: [Int: CheckedContinuation<Word, any Error>] = [:]
+    let answers = OwedAnswers()
+    @ObservationIgnored
+    private var queues: [Int: PullQueue<Word>] = [:]
 
     func values(of id: Int) -> PulledValues<Word> {
-        PulledValues(
-            read: { try await self.pull(id) },
+        let queue = PullQueue<Word>(
+            line: answers,
+            arguments: .of("\(id)"),
+            owesFirstAnswer: true
+        )
+        queues[id] = queue
+        return PulledValues(
+            read: {
+                self.pulled.record(id)
+                return try await queue.next()
+            },
             cancel: { self.ended.record(id) }
         )
     }
 
-    func send(_ value: String, to id: Int) {
-        guard let pull = waiting.removeValue(forKey: id) else {
-            Issue.record("read \(id) waits for no value")
-            return
-        }
-        pull.resume(returning: Word(text: value, released: released))
-    }
-
-    /// Ends each pull still waiting.
-    func close() {
-        for pull in waiting.values {
-            pull.resume(throwing: CancellationError())
-        }
-        waiting = [:]
-    }
-
-    private func pull(_ id: Int) async throws -> Word {
-        try await withCheckedThrowingContinuation {
-            waiting[id] = $0
-            pulled.record(id)
-        }
+    /// Delivers `text` to read `id`, and returns whether the delivered value
+    /// has been released.
+    @discardableResult
+    func deliver(_ text: String, to id: Int) throws -> Recorded<Bool> {
+        let word = Word(text: text)
+        let released = Wait.release(of: word)
+        try #require(queues[id]).deliver(word)
+        return released
     }
 }
 
-/// A value a read answers, which records when it is released.
+/// A value a read answers: an object, so that a test can wait for its release.
 private final class Word: Sendable {
     let text: String
-    private let released: CallLog<String>
 
-    init(text: String, released: CallLog<String>) {
+    init(text: String) {
         self.text = text
-        self.released = released
-    }
-
-    deinit {
-        released.record(text)
     }
 }
