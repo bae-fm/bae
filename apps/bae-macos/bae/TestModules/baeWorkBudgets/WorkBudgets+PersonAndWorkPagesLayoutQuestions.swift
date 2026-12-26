@@ -2,11 +2,11 @@ extension WorkBudgets {
     /// The totals of `layoutQuestionTotals` for the interactions of the pages
     /// of artists, composers and works.
     static let personAndWorkPagesLayoutQuestionTotals: [Interaction: Int] = [
-        // 4 of the questions place the strip that covers the gap above a
-        // person page's section headings.
-        .openArtistFromGridHeading: 1399,
+        // The window lays out as the artist's page replaces the grid and as
+        // its reads and covers answer. Repeats give the same count.
+        .openArtistFromGridHeading: 586,
         // As for a grid heading.
-        .openArtistFromPinnedStrip: 1399,
+        .openArtistFromPinnedStrip: 586,
         // The highest count of repeated runs.
         .openArtistFromAlbum: 1598,
         // Four runs count from 2052 to 2228, as some runs split the steps
@@ -79,11 +79,10 @@ extension WorkBudgets {
         // ask 227 of the questions. Repeats give the same count.
         .openAlbumFromRecording: 736,
         .showRecordingCredits: 342,
-        // The window lays out in seven turns as the composer's page replaces
+        // The window lays out in four turns as the composer's page replaces
         // the work's page and its head, links, sections and covers answer.
-        // 4 of the questions place the strip that covers the gap above the
-        // composer page's section headings.
-        .backFromWorkPage: 812,
+        // Repeats give the same count.
+        .backFromWorkPage: 208,
         // The question opens in a window of its own, over a page that lays
         // out nothing for it.
         .personPage(.askAboutLink): 0,

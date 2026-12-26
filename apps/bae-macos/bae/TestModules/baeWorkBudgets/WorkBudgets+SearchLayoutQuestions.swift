@@ -36,11 +36,10 @@ extension WorkBudgets {
         // 426, Stars 307, ShadowedFace 248, MacTrackRow 247.
         .openSearchTrack: 1952,
         // The artist's page lays the window out again as each read and cover
-        // answers. 4 of the questions place the strip that covers the gap
-        // above the page's section headings.
-        .openSearchArtist: 893,
+        // answers. Repeats give the same count.
+        .openSearchArtist: 164,
         // As for an artist.
-        .openSearchComposer: 905,
+        .openSearchComposer: 173,
         .openSearchWork: 322,
     ]
 }
