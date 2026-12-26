@@ -97,6 +97,13 @@ impl<Row: 'static> LiveSearchResults<Row> {
         visible(list).then(|| list.position_count())
     }
 
+    /// How many of the people found a view lays out, `None` while it shows none of them; see
+    /// [`PaginatedList::stack_position_count`].
+    pub fn stack_position_count(&self, cx: &App) -> Option<usize> {
+        let list = self.list.as_ref()?.read(cx);
+        visible(list).then(|| list.stack_position_count())
+    }
+
     pub fn error<'a>(&self, cx: &'a App) -> Option<&'a BridgeError> {
         let list = self.list.as_ref()?.read(cx);
         list.replacement_error().or_else(|| list.read_error())

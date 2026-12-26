@@ -413,7 +413,7 @@ impl<S: PersonSources, H: ImageCore> GpuiPeoplePicker<S, H> {
         let search = self.search.read(cx);
         let failed = search.error(cx).is_some();
         // A search with no list yet, or one whose first read failed, has no rows.
-        let found = search.position_count(cx).unwrap_or(0);
+        let found = search.stack_position_count(cx).unwrap_or(0);
         let library = LibraryPart { rows: found + usize::from(failed), failed };
         if library != self.library_rows {
             let old_failure = usize::from(self.library_rows.failed);

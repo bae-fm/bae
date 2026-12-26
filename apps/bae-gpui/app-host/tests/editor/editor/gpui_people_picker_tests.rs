@@ -398,7 +398,7 @@ async fn a_count_that_answers_first_keeps_the_last_person_on_top(_cx: &mut TestA
     picker.people.set_list(list.clone(), Vec::new());
     picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: 5, items: 5 }));
     picker.window.app.settle().unwrap();
-    assert_eq!(picker.row_top("people-found-person-4"), top, "a library person is on top");
+    assert_eq!(picker.row_top("people-found-person-5"), top);
 
     let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names[1..]) };
     picker.people.set_list(list.clone(), vec![Ok(rows.clone())]);
@@ -420,6 +420,36 @@ async fn rows_that_answer_first_keep_the_last_person_on_top(_cx: &mut TestAppCon
     picker.people.answer_count(&search_list("Person"), Ok(FOUR_PEOPLE));
     picker.window.app.settle().unwrap();
     assert_eq!(picker.row_top("people-found-person-2"), top);
+    picker.finish();
+}
+
+#[gpui::test]
+async fn people_picker_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut TestAppContext) {
+    let names: Vec<_> = (0..=20).map(|n| format!("Person {n}")).collect();
+    let mut names: Vec<_> = names.iter().map(String::as_str).collect();
+    let mut fixtures = FakePeopleFixtures::default();
+    library_finds(&mut fixtures, "Person", &names[..20]);
+    catalogs_find(&mut fixtures, "Person", &[], None);
+    let mut picker = open(Vec::new(), fixtures).await;
+    picker.type_text("Person");
+    picker.pause(500);
+    // The catalogs find nobody, so the library's last person ends the list.
+    picker.scroll("people-found-person-2", GpuiLibraryRow::height() * 20.);
+    let before = picker.row_top("people-found-person-19");
+
+    // Person 20 arrives first among the people found, and the rows answer before the count.
+    names.rotate_right(1);
+    let list = search_list("Person");
+    let rows = BridgePeopleListRows::ArtistSearch { rows: found_people(&names) };
+    picker.people.set_list(list.clone(), Vec::new());
+    picker.people.answer_window(&list, Ok(BridgePeopleListView { start: 0, rows }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-19"), before);
+
+    let total = names.len() as u64;
+    picker.people.answer_count(&list, Ok(BridgePeopleListCount { rows: total, items: total }));
+    picker.window.app.settle().unwrap();
+    assert_eq!(picker.row_top("people-found-person-19"), before);
     picker.finish();
 }
 
