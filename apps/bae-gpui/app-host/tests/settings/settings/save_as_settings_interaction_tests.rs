@@ -167,6 +167,18 @@ async fn clicking_a_format_shows_its_settings(_cx: &mut TestAppContext) {
     settings.finish();
 }
 
+/// The FLAC format once it is changed to WAV, with `name`.
+fn wav(name: &str) -> BridgeSavePreset {
+    let codec = BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource };
+    BridgeSavePreset { id: "flac".into(), name: name.into(), codec }
+}
+
+/// Answers a change of the FLAC format to WAV, after which it has `name`.
+fn answer_wav(stored: &FakeStoredSettings, name: &str) {
+    let mut formats = stored.formats.lock().unwrap();
+    formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(wav(name))]);
+}
+
 #[gpui::test]
 async fn choosing_wav_changes_the_codec_and_name(_cx: &mut TestAppContext) {
     let mut library = FakeLibrary::new("library-1");
@@ -174,16 +186,9 @@ async fn choosing_wav_changes_the_codec_and_name(_cx: &mut TestAppContext) {
     saving.last_save_preset = flac();
     saving.filename_pattern = file_name_preview(".flac");
     library.script_saving = Some(|stored: &FakeStoredSettings| {
-        let wav = BridgeSavePreset {
-            id: "flac".into(),
-            name: "WAV".into(),
-            codec: BridgeSaveCodec::Wav { bit_depth: BridgeSaveBitDepth::SameAsSource },
-        };
-        let codec = wav.codec.clone();
-        let mut formats = stored.formats.lock().unwrap();
-        formats.set(("flac".into(), BridgeSaveFormat::Wav), vec![Ok(wav)]);
+        answer_wav(stored, "WAV");
         let mut previews = stored.previews.lock().unwrap();
-        previews.set(codec, vec![Ok(file_name_preview(".wav"))]);
+        previews.set(wav("WAV").codec, vec![Ok(file_name_preview(".wav"))]);
     });
     let mut settings = open_format(library, "save-format-flac").await;
     settings.window.click("save-format-format");
@@ -609,6 +614,60 @@ async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
     });
 
     assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Travel");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn choosing_a_codec_stores_the_typed_name_first(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
+    let mut settings = open_format(library, "save-format-flac").await;
+    settings.read_aloud();
+    type_name(&mut settings, "Car FLAC");
+
+    let budget = WorkBudget::discrete("choosing_a_codec_stores_the_typed_name_first")
+        .allow_draws(12, "the press, its release, the menu, its mark, and each write's answers");
+    let calls = settings.calls_of(budget, |window| {
+        // The press takes the focus from the field, which sends the name.
+        window.click("save-format-format");
+        window.visual.run_until_parked();
+        window.shortcut("down");
+        window.visual.run_until_parked();
+        window.shortcut("enter");
+    });
+
+    let calls: Vec<_> = calls.iter().map(|call| (call.name.as_str(), &*call.arguments)).collect();
+    let renamed = replaced(BridgeSavePreset { name: "Car FLAC".into(), ..flac() });
+    let changed = ("change_save_preset_format", "flac, Wav, 0");
+    assert_eq!(calls, [("replace_save_preset", renamed.as_str()), changed]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
+    settings.finish();
+}
+
+#[gpui::test]
+async fn a_codec_chosen_while_a_rename_runs_waits_for_it(_cx: &mut TestAppContext) {
+    let mut library = FakeLibrary::new("library-1");
+    library.script_saving = Some(|stored| answer_wav(stored, "Car FLAC"));
+    let mut settings = send_a_name_and_hold(library).await;
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks WAV");
+    let line = settings.app.host.line.clone();
+
+    let budget = WorkBudget::discrete("a_codec_chosen_while_a_rename_runs_waits_for_it")
+        .allow_draws(6, "the key, the chosen format, and each write's answers");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        assert_eq!(line.call_count("change_save_preset_format"), 0);
+        line.release("replace_save_preset");
+    });
+
+    assert_eq!(settings.writes("change_save_preset_format"), ["flac, Wav, 0"]);
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "WAV");
+    assert_eq!(settings.node("TextInput", "Name")["aria"]["value"], "Car FLAC");
     settings.finish();
 }
 
