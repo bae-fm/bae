@@ -10,6 +10,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -94,7 +95,7 @@ struct StorageManagerSelectionTests {
     func aWindowOpensWithNothingSelected() async throws {
         try await StorageManagerFixture.open { run, table in
             #expect(table.selectedRowIndexes.isEmpty)
-            #expect(Self.lastSelection(run) == "[]")
+            #expect(run.lastSelection() == "[]")
             let asksForOne = try run.lists("Select a release")
             #expect(asksForOne)
         }
@@ -117,7 +118,7 @@ struct StorageManagerSelectionTests {
                     try run.key(.a, modifiers: .command)
                 }
                 #expect(
-                    Self.lastSelection(run)
+                    run.lastSelection()
                         == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -164,7 +165,10 @@ struct StorageManagerSelectionTests {
                     }
                 )
                 #expect(table.selectedRowIndexes == [0])
-                #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+                #expect(
+                    run.lastSelection()
+                        == "[\"rel-row-1\"]"
+                )
                 #expect(run.calls("storageIdsBetween").count == 1)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
@@ -187,7 +191,7 @@ struct StorageManagerSelectionTests {
                         file: #filePath,
                         line: #line
                     ) {
-                        Self.lastSelection(run) == ids
+                        run.lastSelection() == ids
                     }
                 }
                 let over = try await run.overBudget(
@@ -219,27 +223,10 @@ struct StorageManagerSelectionTests {
         }
     }
 
-    /// More releases than the table shows at once, in the list's order.
-    static let longList = (1...200)
-        .map { index in
-            PreviewData.storageRow(
-                index: index,
-                title: String(format: "Album %03d", index),
-                artist: "Artist",
-                status: .onOneDevice,
-                actions: [.upload]
-            )
-        }
-
-    /// The releases the list's selection read was last asked about.
-    static func lastSelection(_ run: HarnessWindow) -> String? {
-        run.calls("storageSelection.setSelected").last
-    }
-
     /// Expects the screen to have told core that the release `id` names is
     /// selected alone, and the inspector to list its file.
     static func expectInspected(_ id: String, in run: HarnessWindow) throws {
-        #expect(lastSelection(run) == "[\"\(id)\"]")
+        #expect(run.lastSelection() == "[\"\(id)\"]")
         #expect(run.calls("storageInspector.setId").last == id)
         let file = StorageManagerFixture.audioName(of: id)
         #expect(try run.nodes().contains { run.isRow($0, titled: file) })

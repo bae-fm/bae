@@ -10,6 +10,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -39,7 +40,9 @@ extension StorageManagerSelectionTests {
 
     @Test("Down moves from the picked release once its row has scrolled away")
     func anArrowAfterTheRowScrollsAwayMovesFromIt() async throws {
-        try await StorageManagerFixture.open(rows: Self.longList) {
+        try await StorageManagerFixture.open(
+            rows: StorageManagerFixture.longList
+        ) {
             run,
             table in
             try await run.withKeyFocus {
@@ -58,14 +61,19 @@ extension StorageManagerSelectionTests {
                     table.selectedRowIndexes == [1]
                 }
                 Self.expectShown(row: 1, of: table)
-                #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+                #expect(
+                    run.lastSelection()
+                        == "[\"rel-row-2\"]"
+                )
             }
         }
     }
 
     @Test("Down after Select All moves from the last selected release")
     func anArrowAfterSelectAllMovesFromTheEndOfTheSelection() async throws {
-        try await StorageManagerFixture.open(rows: Self.longList) {
+        try await StorageManagerFixture.open(
+            rows: StorageManagerFixture.longList
+        ) {
             run,
             table in
             try await run.withKeyFocus {
@@ -80,7 +88,10 @@ extension StorageManagerSelectionTests {
                     table.selectedRowIndexes == [199]
                 }
                 Self.expectShown(row: 199, of: table)
-                #expect(Self.lastSelection(run) == "[\"rel-row-200\"]")
+                #expect(
+                    run.lastSelection()
+                        == "[\"rel-row-200\"]"
+                )
             }
         }
     }
@@ -113,7 +124,7 @@ extension StorageManagerSelectionTests {
                     table.selectedRowIndexes == [0, 1]
                 }
                 #expect(
-                    Self.lastSelection(run)
+                    run.lastSelection()
                         == "[\"rel-row-1\", \"rel-row-2\"]"
                 )
             }
@@ -142,7 +153,7 @@ extension StorageManagerSelectionTests {
                 }
                 #expect(run.calls("storageIdsBetween").count == 1)
                 #expect(
-                    Self.lastSelection(run)
+                    run.lastSelection()
                         == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -180,7 +191,7 @@ extension StorageManagerSelectionTests {
                     table.numberOfRows == 2
                 }
                 #expect(table.selectedRowIndexes.isEmpty)
-                #expect(Self.lastSelection(run) == "[]")
+                #expect(run.lastSelection() == "[]")
             }
         }
     }
@@ -207,7 +218,10 @@ extension StorageManagerSelectionTests {
                     table.selectedRowIndexes.contains(2)
                 }
                 #expect(table.selectedRowIndexes == [2])
-                #expect(Self.lastSelection(run) == "[\"rel-row-5\"]")
+                #expect(
+                    run.lastSelection()
+                        == "[\"rel-row-5\"]"
+                )
             }
         }
     }
@@ -260,12 +274,16 @@ extension StorageManagerSelectionTests {
             ) {
                 try #require(run.app.line.handOnHeld(call: Self.beside))
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-2\"]"
+            )
             try #require(run.app.line.handOnHeld(call: Self.beside))
             try await run.settled("the third release to be selected") {
                 table.selectedRowIndexes == [2]
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-3\"]"
+            )
             #expect(run.calls(Self.beside).count == 2)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -292,7 +310,7 @@ extension StorageManagerSelectionTests {
                 table.selectedRowIndexes == [0, 1, 2]
             }
             #expect(
-                Self.lastSelection(run)
+                run.lastSelection()
                     == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
             )
             #expect(run.calls(Self.extending).count == 2)
@@ -321,7 +339,9 @@ extension StorageManagerSelectionTests {
                 }
             )
             #expect(table.selectedRowIndexes == [2])
-            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-3\"]"
+            )
             #expect(run.calls(Self.beside).count == 1)
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
@@ -331,7 +351,9 @@ extension StorageManagerSelectionTests {
         "Down with no selection starts at the release under the header's edge"
     )
     func anArrowWithNoSelectionStartsAtTheFirstReleaseInSight() async throws {
-        try await StorageManagerFixture.open(rows: Self.longList) {
+        try await StorageManagerFixture.open(
+            rows: StorageManagerFixture.longList
+        ) {
             run,
             table in
             try await run.withKeyFocus {
@@ -350,14 +372,19 @@ extension StorageManagerSelectionTests {
                     !table.selectedRowIndexes.isEmpty
                 }
                 #expect(table.selectedRowIndexes == [41])
-                #expect(Self.lastSelection(run) == "[\"rel-row-42\"]")
+                #expect(
+                    run.lastSelection()
+                        == "[\"rel-row-42\"]"
+                )
             }
         }
     }
 
     @Test("A scroll drops the arrow press that core is reading")
     func aScrollDropsTheArrowOnItsWay() async throws {
-        try await Self.picking(1, of: Self.longList) { run, table in
+        try await Self.picking(1, of: StorageManagerFixture.longList) {
+            run,
+            table in
             run.app.line.hold(call: Self.beside)
             try run.key(.downArrow)
             try await run.settled()
@@ -371,7 +398,9 @@ extension StorageManagerSelectionTests {
                     $0.name == Self.beside
                 }
             )
-            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-2\"]"
+            )
             #expect(table.visibleRect.minY == scrolled)
         }
     }
@@ -402,7 +431,7 @@ extension StorageManagerSelectionTests {
                 try #require(run.app.line.handOnHeld(call: Self.extending))
             }
             #expect(
-                Self.lastSelection(run)
+                run.lastSelection()
                     == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\"]"
             )
             #expect(table.selectedRowIndexes == [0, 1])
@@ -433,7 +462,9 @@ extension StorageManagerSelectionTests {
             ) {
                 try run.key(.downArrow)
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-2\"]"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -463,7 +494,9 @@ extension StorageManagerSelectionTests {
             ) {
                 try #require(run.app.line.handOnHeld(call: Self.beside))
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-3\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-3\"]"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -485,7 +518,9 @@ extension StorageManagerSelectionTests {
             ) {
                 try run.key(.downArrow)
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-1\"]"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -505,7 +540,9 @@ extension StorageManagerSelectionTests {
             ) {
                 try run.key(.upArrow)
             }
-            #expect(Self.lastSelection(run) == "[\"rel-row-1\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-1\"]"
+            )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
@@ -531,7 +568,9 @@ extension StorageManagerSelectionTests {
                 }
             )
             #expect(table.selectedRowIndexes == [2])
-            #expect(Self.lastSelection(run) == "[\"rel-row-2\"]")
+            #expect(
+                run.lastSelection() == "[\"rel-row-2\"]"
+            )
             // The inspector stays on the release through the sort.
             #expect(run.calls("storageInspector.setId") == ["rel-row-2"])
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -559,7 +598,7 @@ extension StorageManagerSelectionTests {
             )
             #expect(table.selectedRowIndexes == [0, 1, 2, 3])
             #expect(
-                Self.lastSelection(run)
+                run.lastSelection()
                     == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
             )
             #expect(over.isEmpty, "\(over.joined(separator: "\n"))")

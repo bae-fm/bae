@@ -2028,7 +2028,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::aClickDropsTheTypedSearch",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::lettersThatWaitForAnArrowSearchBelowItsRelease",
     "apps/bae-macos/bae/TestModules/baeAppTests/ImportSelectionAppTests/ImportSelectionInteractionTests+Arrows.swift::lettersTypedAfterAPauseSearchBelowTheSelectedRelease",
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests.swift::typingALetterKeepsTheSelection",
 ]
 reason = "The Mac's tables read typed letters through AppKit, and no GPUI list selects by typing."
 
@@ -4222,7 +4222,7 @@ reason = "One Mac test presses Cloud in the window, and the GPUI app also checks
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+AnotherList.swift::selectAllGoesOnThroughAnotherSort",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests+AnotherList.swift::selectAllGoesOnThroughAnotherSort",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::anotherSortEndsARangeAndKeepsSelectAll",
 ]
 gpui = [
@@ -4232,7 +4232,7 @@ reason = "The Mac's store keeps no action, so its tests check a Shift range and 
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::aShiftClickAfterAnotherFilterStartsAtItsOwnRelease",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests+Arrows.swift::aShiftClickAfterAnotherFilterStartsAtItsOwnRelease",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::a_shift_click_after_another_filter_starts_at_its_own_release",
@@ -4242,7 +4242,7 @@ reason = "One Mac test Shift-clicks with nothing selected in the window, and the
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::movesSelectionDown",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests+Arrows.swift::movesSelectionDown",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::arrows_move_the_selection",
@@ -4251,7 +4251,7 @@ reason = "One GPUI test moves the selection down and then up."
 
 [[pair]]
 mac = [
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests.swift::commandASelectsTheWholeList",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests.swift::commandASelectsTheWholeList",
 ]
 gpui = [
     "apps/bae-gpui/app-host/tests/storage/storage/storage_manager_selection_tests.rs::control_a_selects_the_whole_list",
@@ -4906,6 +4906,6 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/SaveAsSettingsAppTests/SaveAsSettingsInteractionTests.swift::aRenameThatFailsAsTheEditorClosesIsSentOnce",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsLibraryAppTests/LibrarySettingsInteractionTests.swift::aFolderThatIsGoneShowsWhy",
     "apps/bae-macos/bae/TestModules/baeAppTests/SettingsSyncAppTests/CloudHomeSetupInteractionTests+Folders.swift::aLongFolderListScrolls",
-    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerAppTests/StorageManagerSelectionTests+Arrows.swift::anArrowWithNoSelectionStartsAtTheFirstReleaseInSight",
+    "apps/bae-macos/bae/TestModules/baeAppTests/StorageManagerSelectionAppTests/StorageManagerSelectionTests+Arrows.swift::anArrowWithNoSelectionStartsAtTheFirstReleaseInSight",
     "apps/bae-macos/bae/TestModules/baeTests/BaeKitTests/StorageManagerStoreTests.swift::aFailedSelectionReadDropsTheSoleRelease",
 ]

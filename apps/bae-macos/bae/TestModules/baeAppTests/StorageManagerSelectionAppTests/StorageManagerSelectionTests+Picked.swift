@@ -10,6 +10,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -108,7 +109,7 @@ extension StorageManagerSelectionTests {
                         at: table.convert(point, to: nil)
                     )
                 }
-                #expect(Self.lastSelection(run) == "[]")
+                #expect(run.lastSelection() == "[]")
                 #expect(try run.lists("Select a release"))
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 // With none picked or selected, Down takes the first in view.
@@ -214,7 +215,7 @@ extension StorageManagerSelectionTests {
                     )
                 }
                 #expect(
-                    Self.lastSelection(run)
+                    run.lastSelection()
                         == "[\"rel-row-1\", \"rel-row-2\", \"rel-row-3\", \"rel-row-4\"]"
                 )
                 #expect(try run.lists("Select a release"))

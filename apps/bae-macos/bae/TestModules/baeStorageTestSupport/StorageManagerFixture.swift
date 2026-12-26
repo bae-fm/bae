@@ -9,6 +9,7 @@ import Testing
 @testable import Fixtures
 @testable import MacComponents
 @testable import MacServices
+@testable import ShotsHarness
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
@@ -125,6 +126,34 @@ enum StorageManagerFixture {
 
     /// The name of the first file of the release `id` names.
     static func audioName(of id: String) -> String { "\(id) track.flac" }
+
+    /// The `number`th file of a release with more files than the window shows.
+    static func file(_ number: Int) -> BridgeFile {
+        let name = String(format: "%02d Track.flac", number)
+        return BridgeFile(
+            id: "file-\(number)",
+            originalFilename: name,
+            name: name,
+            folder: nil,
+            kind: .audio(format: "FLAC"),
+            fileSize: 34_000_000,
+            contentType: "audio/flac",
+            isImage: false,
+            audioFormat: nil
+        )
+    }
+
+    /// More releases than the table shows at once, in the list's order.
+    static let longList = (1...200)
+        .map { index in
+            PreviewData.storageRow(
+                index: index,
+                title: String(format: "Album %03d", index),
+                artist: "Artist",
+                status: .onOneDevice,
+                actions: [.upload]
+            )
+        }
 
     /// Opens the Storage manager over a library of `rows` and the upload
     /// queue `uploadQueue`, in a window with its toolbar, as the app's Storage
@@ -294,5 +323,40 @@ extension StorageManagerFixture {
             .filter { titles.contains($0.text) }
             .sorted { $0.frame.minY < $1.frame.minY }
             .map(\.text)
+    }
+}
+
+/// What a test reads of the Storage manager's window.
+extension HarnessWindow {
+    /// The row of the file named `name`, a file with no mark.
+    func fileRow(_ name: String) throws
+        -> AccessibilityTree.Node
+    {
+        try #require(
+            nodes().first { isRow($0, titled: name) },
+            "the list shows no row of \(name): \(shownWords())"
+        )
+    }
+
+    /// The name that heads the file details; `nil` while none show.
+    func detailsHeading() throws -> String? {
+        guard
+            let close = try element(
+                named: "Close file details",
+                as: .button
+            )
+        else { return nil }
+        let button = frame(of: close)
+        return try texts()
+            .first {
+                $0.frame.maxX <= button.minX
+                    && abs($0.frame.midY - button.midY) < button.height
+            }?
+            .text
+    }
+
+    /// The releases the list's selection read was last asked about.
+    func lastSelection() -> String? {
+        calls("storageSelection.setSelected").last
     }
 }

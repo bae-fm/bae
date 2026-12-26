@@ -11,6 +11,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -183,7 +184,7 @@ extension StorageManagerListTests {
 
     @Test("Releases that arrive above leave the top row in place")
     func releasesThatArriveAboveLeaveTheTopRowInPlace() async throws {
-        let rows = StorageManagerSelectionTests.longList
+        let rows = StorageManagerFixture.longList
         try await StorageManagerFixture.open(rows: rows) { run, table in
             let scroll = try #require(table.enclosingScrollView)
             // Halfway down the release at position 40, under the header.
@@ -299,7 +300,7 @@ extension StorageManagerListTests {
                     try run.key(.downArrow)
                 }
                 #expect(
-                    StorageManagerSelectionTests.lastSelection(run)
+                    run.lastSelection()
                         == "[\"rel-row-4\"]"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -335,7 +336,7 @@ extension StorageManagerListTests {
     @Test("One step of the scroll wheel sends one range of rows in view")
     func oneScrollStepSendsOneRange() async throws {
         try await StorageManagerFixture.open(
-            rows: StorageManagerSelectionTests.longList
+            rows: StorageManagerFixture.longList
         ) { run, table in
             let sent = run.calls("transfers.setVisible").count
             let point = table.convert(

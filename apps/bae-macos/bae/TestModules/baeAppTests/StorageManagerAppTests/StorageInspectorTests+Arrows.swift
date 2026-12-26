@@ -7,6 +7,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -37,14 +38,14 @@ extension StorageInspectorTests {
     @Test("The arrows scroll the list with the file and stop at the last one")
     func arrowsAtTheEndsAndPastTheShownRowsKeepTheKeys() async throws {
         let release = StorageManagerFixture.local
-        let files = (1...40).map(Self.file)
+        let files = (1...40).map(StorageManagerFixture.file)
         try await StorageManagerFixture.open(files: [release.id: files]) {
             run,
             table in
             try await run.withKeyFocus {
                 try await Self.showFiles(files, in: run, table)
                 try run.click(
-                    centerOf: Self.fileRow(files[0].originalFilename, in: run)
+                    centerOf: run.fileRow(files[0].originalFilename)
                 )
                 try await Self.settle(on: files[0], in: run)
                 let low = try Self.lowestShownRow(of: files, in: run)
@@ -58,7 +59,10 @@ extension StorageInspectorTests {
                 ) {
                     try run.key(.downArrow)
                 }
-                #expect(try Self.detailsHeading(in: run) == next.name)
+                #expect(
+                    try run.detailsHeading()
+                        == next.name
+                )
                 #expect(try Self.shows(next, in: run))
                 #expect(
                     overScrolling.isEmpty,
@@ -80,7 +84,10 @@ extension StorageInspectorTests {
                     try run.key(.downArrow)
                 }
                 #expect(run.calls("storageFile.setId").last == last.id)
-                #expect(try Self.detailsHeading(in: run) == last.name)
+                #expect(
+                    try run.detailsHeading()
+                        == last.name
+                )
                 #expect(try Self.shows(last, in: run))
                 #expect(
                     try !Self.shows(files[0], in: run),
@@ -104,14 +111,14 @@ extension StorageInspectorTests {
         _ interaction: StorageManagerInteraction
     ) async throws {
         let release = StorageManagerFixture.local
-        let files = (1...2).map(Self.file)
+        let files = (1...2).map(StorageManagerFixture.file)
         try await StorageManagerFixture.open(files: [release.id: files]) {
             run,
             table in
             try await run.withKeyFocus {
                 try await showFiles(files, in: run, table)
                 try run.click(
-                    centerOf: fileRow(files[first].originalFilename, in: run)
+                    centerOf: run.fileRow(files[first].originalFilename)
                 )
                 try await settle(on: files[first], in: run)
 
@@ -122,7 +129,10 @@ extension StorageInspectorTests {
                     try run.key(arrow)
                 }
 
-                #expect(try detailsHeading(in: run) == picked.name)
+                #expect(
+                    try run.detailsHeading()
+                        == picked.name
+                )
                 #expect(run.calls("storageFile.setId").last == picked.id)
                 try expectPicked(picked, in: run)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -136,7 +146,7 @@ extension StorageInspectorTests {
         in run: HarnessWindow
     ) async throws {
         try await run.settled("the details of \(file.name) to show") {
-            try detailsHeading(in: run) == file.name
+            try run.detailsHeading() == file.name
         }
     }
 

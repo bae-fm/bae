@@ -10,6 +10,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -23,7 +24,7 @@ struct StorageInspectorTests {
     @Test("Clicking the lowest file the list shows keeps its row in view")
     func detailsKeepAPressedRowInView() async throws {
         let release = StorageManagerFixture.local
-        let files = (1...40).map(Self.file)
+        let files = (1...40).map(StorageManagerFixture.file)
         try await StorageManagerFixture.open(files: [release.id: files]) {
             run,
             table in
@@ -37,7 +38,10 @@ struct StorageInspectorTests {
                     try run.click(at: low.point)
                 }
 
-                #expect(try Self.detailsHeading(in: run) == low.file.name)
+                #expect(
+                    try run.detailsHeading()
+                        == low.file.name
+                )
                 #expect(run.calls("storageFile.setId").last == low.file.id)
                 let shown = try #require(
                     try Self.frames(of: low.file, in: run),
@@ -52,14 +56,14 @@ struct StorageInspectorTests {
     @Test("A second click before core answers shows the second file alone")
     func aLateFileAnswerShowsNothing() async throws {
         let release = StorageManagerFixture.local
-        let files = (1...2).map(Self.file)
+        let files = (1...2).map(StorageManagerFixture.file)
         try await StorageManagerFixture.open(files: [release.id: files]) {
             run,
             table in
             try await run.withKeyFocus {
                 try await Self.showFiles(files, in: run, table)
                 let rows = try files.map {
-                    try Self.fileRow($0.originalFilename, in: run)
+                    try run.fileRow($0.originalFilename)
                 }
                 let over = try await run.overBudget(
                     .storageManager(.selectFileBeforeAnswer)
@@ -87,9 +91,14 @@ struct StorageInspectorTests {
                     )
                     // Read inside the count: only the screen between core's
                     // two answers shows what the first one draws.
-                    #expect(try Self.detailsHeading(in: run) == nil)
+                    #expect(
+                        try run.detailsHeading() == nil
+                    )
                 }
-                #expect(try Self.detailsHeading(in: run) == files[1].name)
+                #expect(
+                    try run.detailsHeading()
+                        == files[1].name
+                )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
@@ -111,33 +120,6 @@ struct StorageInspectorTests {
         }
     }
 
-    /// The row of the file named `name`, a file with no mark.
-    static func fileRow(_ name: String, in run: HarnessWindow) throws
-        -> AccessibilityTree.Node
-    {
-        try #require(
-            run.nodes().first { run.isRow($0, titled: name) },
-            "the list shows no row of \(name): \(run.shownWords())"
-        )
-    }
-
-    /// The name that heads the file details; `nil` while none show.
-    static func detailsHeading(in run: HarnessWindow) throws -> String? {
-        guard
-            let close = try run.element(
-                named: "Close file details",
-                as: .button
-            )
-        else { return nil }
-        let button = run.frame(of: close)
-        return try run.texts()
-            .first {
-                $0.frame.maxX <= button.minX
-                    && abs($0.frame.midY - button.midY) < button.height
-            }?
-            .text
-    }
-
     /// The inspector of a release whose files are `files` and whose transfers
     /// are `transfers`.
     static func inspector(
@@ -149,22 +131,6 @@ struct StorageInspectorTests {
             waitingFile: nil,
             hasFiles: true,
             files: files
-        )
-    }
-
-    /// The `number`th file of a release with more files than the window shows.
-    static func file(_ number: Int) -> BridgeFile {
-        let name = String(format: "%02d Track.flac", number)
-        return BridgeFile(
-            id: "file-\(number)",
-            originalFilename: name,
-            name: name,
-            folder: nil,
-            kind: .audio(format: "FLAC"),
-            fileSize: 34_000_000,
-            contentType: "audio/flac",
-            isImage: false,
-            audioFormat: nil
         )
     }
 

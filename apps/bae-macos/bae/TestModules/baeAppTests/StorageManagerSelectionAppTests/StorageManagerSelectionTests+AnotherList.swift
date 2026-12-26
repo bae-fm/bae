@@ -10,6 +10,7 @@ import Testing
 @testable import StorageManager
 @testable import baeAppHost
 @testable import baeAppTestSupport
+@testable import baeStorageTestSupport
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
@@ -47,7 +48,7 @@ extension StorageManagerSelectionTests {
 
     @Test("Another sort keeps the inspector on its release and file")
     func anotherSortKeepsTheInspectorOnItsReleaseAndFile() async throws {
-        let file = StorageInspectorTests.file(1)
+        let file = StorageManagerFixture.file(1)
         try await StorageManagerFixture.open(
             files: [StorageManagerFixture.cloud.id: [file]]
         ) { run, table in
@@ -60,13 +61,10 @@ extension StorageManagerSelectionTests {
                             run.isRow($0, titled: file.originalFilename)
                         }
                 }
-                let row = try StorageInspectorTests.fileRow(
-                    file.originalFilename,
-                    in: run
-                )
+                let row = try run.fileRow(file.originalFilename)
                 try run.click(centerOf: row)
                 try await run.settled("the file's details to show") {
-                    try StorageInspectorTests.detailsHeading(in: run)
+                    try run.detailsHeading()
                         == file.name
                 }
                 let selectionReads = run.calls(
@@ -80,7 +78,7 @@ extension StorageManagerSelectionTests {
                 }
 
                 #expect(
-                    try StorageInspectorTests.detailsHeading(in: run)
+                    try run.detailsHeading()
                         == file.name
                 )
                 #expect(
