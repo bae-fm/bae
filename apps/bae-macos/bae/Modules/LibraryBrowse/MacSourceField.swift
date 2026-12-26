@@ -42,8 +42,8 @@ struct MacSourceFieldMenu: View {
     let field: PersonField
     let checked: BridgePersonSource?
     let model: SourceMenuModel?
-    @Binding
-    var isOpen: Bool
+    /// Told that the menu opened (true) or closed (false).
+    var onOpenChange: ((Bool) -> Void)?
 
     var body: some View {
         MacPopUpButton(
@@ -51,7 +51,7 @@ struct MacSourceFieldMenu: View {
             selection: checked,
             select: { _ in },
             placeholder: checked?.name ?? String(localized: "Source"),
-            isOpen: $isOpen,
+            onOpenChange: onOpenChange,
             listsSources: true,
             options: {
                 SourceMenuModel.popUpEntries(
@@ -106,6 +106,8 @@ private struct SourceFieldMenuReader: View {
     private var uiStore
     @Environment(\.commandCount)
     private var commandCount
+    /// Whether the menu is open, which the body does not read: an open menu
+    /// changes nothing that the pop-up shows.
     @State
     private var isOpen = false
     @State
@@ -115,32 +117,36 @@ private struct SourceFieldMenuReader: View {
         MacSourceFieldMenu(
             field: field,
             checked: checked,
-            model: model,
-            isOpen: $isOpen
+            model: reader.value.map(menu),
+            onOpenChange: menuChanged
         )
-        .readTask(id: isOpen ? request : nil, reads: isOpen) {
-            guard !Task.isCancelled else { return }
-            reader.close()
-            if isOpen {
-                let (sources, request) = (sources, request)
-                reader.open(
-                    counting: commandCount,
-                    {
-                        try await sources.menus(
-                            request.personId,
-                            request.language
-                        )
-                    },
-                    onError: { [uiStore] in uiStore.showError($0) }
-                )
-            }
+        .readOnChange(of: request) {
+            if isOpen { readSources() }
         }
         .onDisappear { reader.close() }
         .countsLayout(countsBody)
     }
 
-    private var model: SourceMenuModel? {
-        guard isOpen, let menus = reader.value else { return nil }
-        return menu(menus)
+    /// The menu opened or closed.
+    private func menuChanged(_ open: Bool) {
+        isOpen = open
+        if open {
+            readSources()
+        }
+        else {
+            reader.close()
+        }
+    }
+
+    /// Asks what each source gives for the request, in place of what the
+    /// sources gave before.
+    private func readSources() {
+        reader.close()
+        let (sources, request) = (sources, request)
+        reader.open(
+            counting: commandCount,
+            { try await sources.menus(request.personId, request.language) },
+            onError: { [uiStore] in uiStore.showError($0) }
+        )
     }
 }

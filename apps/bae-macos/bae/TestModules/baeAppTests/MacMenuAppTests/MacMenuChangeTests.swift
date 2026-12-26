@@ -79,7 +79,7 @@ struct MacMenuChangeTests {
                 label: Text(verbatim: "Source"),
                 selection: "First",
                 select: { sources.chosen.append("\($0) in round \(round)") },
-                isOpen: $isOpen,
+                onOpenChange: { isOpen = $0 },
                 listsSources: true,
                 options: {
                     if isOpen, let listed = sources.listed {

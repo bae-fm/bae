@@ -228,9 +228,9 @@ import BaeKit
         let options: [MacPopUpEntry<Value>]
         /// What the closed pop-up says while no option is chosen.
         let placeholder: String
-        /// True while the menu is open, for a caller that reads what the
-        /// menu lists only then.
-        let isOpen: Binding<Bool>?
+        /// Told that the menu opened (true) or closed (false), for a caller
+        /// that reads what the menu lists while the menu is open.
+        let onOpenChange: ((Bool) -> Void)?
         /// `.sources` when the options are the sources a field's value can
         /// come from, and `.popUp` otherwise.
         let kind: MacMenuKind
@@ -293,7 +293,7 @@ import BaeKit
                 readSelection: { selection.wrappedValue },
                 select: { selection.wrappedValue = $0 },
                 placeholder: "",
-                isOpen: nil,
+                onOpenChange: nil,
                 kind: .popUp,
                 options: options()
             )
@@ -306,7 +306,7 @@ import BaeKit
             selection: Value,
             select: @escaping (Value) -> Void,
             placeholder: String = "",
-            isOpen: Binding<Bool>? = nil,
+            onOpenChange: ((Bool) -> Void)? = nil,
             listsSources: Bool = false,
             @MacPopUpBuilder<Value> options: () -> [MacPopUpEntry<Value>]
         ) {
@@ -315,7 +315,7 @@ import BaeKit
                 readSelection: { selection },
                 select: select,
                 placeholder: placeholder,
-                isOpen: isOpen,
+                onOpenChange: onOpenChange,
                 kind: listsSources ? .sources : .popUp,
                 options: options()
             )
@@ -326,7 +326,7 @@ import BaeKit
             readSelection: @escaping () -> Value,
             select: @escaping (Value) -> Void,
             placeholder: String,
-            isOpen: Binding<Bool>?,
+            onOpenChange: ((Bool) -> Void)?,
             kind: MacMenuKind,
             options: [MacPopUpEntry<Value>]
         ) {
@@ -334,7 +334,7 @@ import BaeKit
             self.readSelection = readSelection
             self.select = select
             self.placeholder = placeholder
-            self.isOpen = isOpen
+            self.onOpenChange = onOpenChange
             self.kind = kind
             self.options = options
         }
@@ -430,12 +430,12 @@ import BaeKit
                     hosting: hostedWork.install
                 ),
                 kind: kind
-            ) { [weak presentation, isOpen] in
+            ) { [weak presentation, onOpenChange] in
                 presentation?.session = nil
-                isOpen?.wrappedValue = false
+                onOpenChange?(false)
             }
             if presentation.session != nil {
-                isOpen?.wrappedValue = true
+                onOpenChange?(true)
             }
         }
     }

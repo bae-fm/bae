@@ -81,8 +81,7 @@ extension ShotScene {
                     popUp: MacSourceFieldMenu(
                         field: field,
                         checked: source,
-                        model: nil,
-                        isOpen: .constant(false)
+                        model: nil
                     )
                 )
                 if let menu {
