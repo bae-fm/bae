@@ -28,7 +28,10 @@ extension WorkBudgets {
         // 4 of the questions place the strip that covers the gap above a
         // person page's section headings.
         .goBackFromSeeAll: 437,
-        .goBackFromPersonPage: 219,
+        // The grid shows again. Its heading counts its controls as a view of
+        // their own (MacLibraryHeadingControls), which asks 15 of these
+        // questions.
+        .goBackFromPersonPage: 234,
         .libraryBrowse(.goBackInTheHeadingToAPage): 0,
         .libraryBrowse(.openRow): 0,
         .libraryBrowse(.pressRowWords): 0,
