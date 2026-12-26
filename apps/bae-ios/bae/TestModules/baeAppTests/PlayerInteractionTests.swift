@@ -266,6 +266,19 @@ struct PlayerFixture {
         }
     }
 
+    /// Opens the queue sheet from the full player, at its full height.
+    func openQueue() async throws {
+        try await screen.settledTap(HostedScreen.fullPlayerQueue)
+        try expandQueue()
+    }
+
+    func expandQueue() throws {
+        let sheet = try XCTUnwrap(
+            screen.window.presentedControllers.last?.sheetPresentationController
+        )
+        sheet.selectedDetentIdentifier = .large
+    }
+
     static func open(
         for test: HostedTestCase,
         playing: Bool = false,
@@ -343,16 +356,8 @@ final class QueueInteractionTests: HostedTestCase {
         playingFrom: [String] = QueueInteractionTests.tail
     ) async throws -> PlayerFixture {
         let player = try await playerWithQueue(upNext: upNext, playingFrom: playingFrom)
-        try await player.screen.settledTap(HostedScreen.fullPlayerQueue)
-        try expandQueue(player.screen)
+        try await player.openQueue()
         return player
-    }
-
-    private func expandQueue(_ screen: HostedScreen) throws {
-        let sheet = try XCTUnwrap(
-            screen.window.presentedControllers.last?.sheetPresentationController
-        )
-        sheet.selectedDetentIdentifier = .large
     }
 
     func testTappingTheQueueOpensItsLanes() async throws {
@@ -378,7 +383,7 @@ final class QueueInteractionTests: HostedTestCase {
         XCTAssertNotNil(player.screen.find(.text("Up next")))
         XCTAssertNotNil(player.screen.find(.text("Playing from · \(FakePlaybackState.album)")))
         XCTAssertNotNil(player.screen.find(queueRow("Second Song")))
-        try expandQueue(player.screen)
+        try player.expandQueue()
         try await player.screen.untilSettled("the expanded queue to show Fifth Song") {
             player.screen.find(queueRow("Fifth Song")) != nil
         }

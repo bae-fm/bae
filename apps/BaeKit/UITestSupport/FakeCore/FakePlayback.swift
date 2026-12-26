@@ -457,6 +457,21 @@
             upcomingList.owe(rows)
         }
 
+        /// The next pull of each view of the upcoming tracks answers the rows
+        /// of `rows` at `window`, with the row the queue keeps on top
+        /// `topRowMovedBy` places further down than before.
+        public func oweUpcomingWindow(
+            _ window: Range<Int>,
+            of rows: [BridgeQueueEntry],
+            topRowMovedBy: Int
+        ) {
+            upcomingList.oweWindow(
+                window,
+                of: rows,
+                topRowMovedBy: topRowMovedBy
+            )
+        }
+
         /// The next pull of each view of the upcoming tracks answers that its
         /// read failed with `error`.
         public func failUpcomingRows(_ error: any Error) {

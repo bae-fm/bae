@@ -37,6 +37,22 @@
             )
         }
 
+        /// The next pull answers the rows of `rows` at `window`, with the top row
+        /// `topRowMovedBy` places further down than the view last had it.
+        func owe(
+            window: Range<Int>,
+            of rows: [BridgeQueueEntry],
+            topRowMovedBy: Int
+        ) {
+            values.owe(
+                BridgeUpcomingView(
+                    start: UInt64(window.lowerBound),
+                    rows: Array(rows[window]),
+                    topRowMovedBy: Int64(topRowMovedBy)
+                )
+            )
+        }
+
         /// The next pull answers that the read failed with `error`, when the
         /// test hands it on.
         func owe(failure error: any Error) { values.owe(failure: error) }

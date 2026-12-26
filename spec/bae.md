@@ -9841,29 +9841,28 @@ the place of the first of them from one state of the library, so a change that
 moves rows and adds or removes others shows in one step. A list shows a
 placeholder at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
-however many rows come or go at once. History on a Mac, on an iPhone, on
-Windows, on Linux and on Android, and the queue on a Mac, on Windows, on Linux
-and on Android, stay at their top while the person has them there, so a row
-that arrives above the first one shows, and on a Mac so does an artist picker's
-search. When another order, a reopen or a jump changes the list, the list keeps
-drawing the rows it has until the new rows arrive, so the screen never empties.
-When a read of another order's rows or count fails, the album grid, the artist
-list and the composer list on a Mac, on Windows and on Linux keep the old
-order's rows, and the window's alert shows the failure. On the iPhone the list
-shows the failure in its place. On a Mac these three lists change to another
-order once the new order's rows and count have answered, and for the grid
-grouped by artist its artists' headings too. A list that replaces another opens
-with the screen size of the one it replaces, so the swap happens once the new
-rows fill the screen and no frame shows placeholder rows. §2.1 (*How the album
-grid moves*) states how the album grid on macOS keeps its place as its rows
-change. On Windows and Linux the laid-out rows set the window's visible range,
-including partially visible rows: the album grid's range is the positions of
-its cards in view, and counts no artist heading or open album. A jump requests
-the target's page and keeps that request while the target is still in range and
-its row has yet to arrive. The list keeps the top row's identity and offset
-when rows shift above it. If the row disappears, the list uses the current
-position. When a change gives the top row another place in the order, as a
-rename does in a list sorted by name, a list on Windows and Linux uses the
+however many rows come or go at once. History and the queue, on a Mac, on an
+iPhone, on Windows, on Linux and on Android, stay at their top while the person
+has them there, so a row that arrives above the first one shows, and on a Mac so
+does an artist picker's search. When another order, a reopen or a jump changes
+the list, the list keeps drawing the rows it has until the new rows arrive, so
+the screen never empties. When a read of another order's rows or count fails,
+the album grid, the artist list and the composer list on a Mac, on Windows and
+on Linux keep the old order's rows, and the window's alert shows the failure. On
+the iPhone the list shows the failure in its place. On a Mac these three lists
+change to another order once the new order's rows and count have answered, and
+for the grid grouped by artist its artists' headings too. A list that replaces
+another opens with the screen size of the one it replaces, so the swap happens
+once the new rows fill the screen and no frame shows placeholder rows. §2.1
+(*How the album grid moves*) states how the album grid on macOS keeps its place
+as its rows change. On Windows and Linux the laid-out rows set the window's
+visible range, including partially visible rows: the album grid's range is the
+positions of its cards in view, and counts no artist heading or open album. A
+jump requests the target's page and keeps that request while the target is still
+in range and its row has yet to arrive. The list keeps the top row's identity
+and offset when rows shift above it. If the row disappears, the list uses the
+current position. When a change gives the top row another place in the order, as
+a rename does in a list sorted by name, a list on Windows and Linux uses the
 current position, though the album grid and the import list still follow their
 top album or release there (§2.1, §3.2). Elsewhere the list follows the row if
 the rows it reads around the screen still include it, and otherwise uses the

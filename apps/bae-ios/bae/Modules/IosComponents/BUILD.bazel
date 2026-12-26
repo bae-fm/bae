@@ -37,6 +37,7 @@ bae_ios_swift_library(
         "IosHostedContent.swift",
         "IosInvite.swift",
         "IosInviteFields.swift",
+        "IosKeptListRow.swift",
         "IosKeptPictures.swift",
         "IosLibraryRow.swift",
         "IosLibraryScreen.swift",

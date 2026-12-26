@@ -215,20 +215,19 @@ private struct RowsRevision<Content: Equatable>: Equatable {
     }
 }
 
-/// The way back to where the rows stood before the change a body draws.
+/// What a view takes of its rows before the change a body draws lays them out.
 @MainActor
-private final class RowsBefore<Revision: Equatable> {
+public final class RowsBefore<Revision: Equatable, Kept> {
     private var revision: Revision?
-    private(set) var keep: ((inout ScrollPosition) -> Void)?
+    public private(set) var kept: Kept?
 
-    /// Take `keep` once for each new `revision`.
-    func take(
-        _ revision: Revision,
-        keep: () -> ((inout ScrollPosition) -> Void)?
-    ) {
+    public init() {}
+
+    /// Take `kept` once for each new `revision`.
+    public func take(_ revision: Revision, kept: () -> Kept?) {
         guard revision != self.revision else { return }
         self.revision = revision
-        self.keep = keep()
+        self.kept = kept()
     }
 }
 
@@ -247,7 +246,9 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
     private var rows = KeptRows()
 
     @State
-    private var before = RowsBefore<RowsRevision<Revision>>()
+    private var before = RowsBefore<
+        RowsRevision<Revision>, (inout ScrollPosition) -> Void
+    >()
 
     @State
     private var position: ScrollPosition
@@ -308,7 +309,7 @@ private struct KeepsTopRow<Revision: Equatable>: ViewModifier {
                     if !rows.atTop { position.scrollTo(edge: .top) }
                 }
                 else if new.changedRows(since: old) {
-                    before.keep?(&position)
+                    before.kept?(&position)
                 }
             }
     }

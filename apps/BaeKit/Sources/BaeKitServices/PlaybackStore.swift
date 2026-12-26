@@ -248,6 +248,26 @@ extension PlaybackStore {
         upcoming?.list.positionCount ?? 0
     }
 
+    /// How many positions a queue that keeps its top row lays out for the tail
+    /// (`PaginatedList.stackPositionCount`); 0 until the list is open and has
+    /// answered.
+    @MainActor
+    public var upcomingStackCount: Int {
+        upcoming?.list.stackPositionCount ?? 0
+    }
+
+    /// Advances when the open upcoming list's rows or count change
+    /// (`PaginatedList.contentRevision`).
+    @MainActor
+    public var upcomingRevision: UInt64 {
+        upcoming?.list.contentRevision ?? 0
+    }
+
+    /// The open upcoming list, to tell whether the queue keeps its top row; nil
+    /// while none is open.
+    @MainActor
+    public var upcomingList: (any TopRowKeeping)? { upcoming?.list }
+
     /// The upcoming item at `index`, or `nil` when it is not read or past
     /// the end.
     @MainActor

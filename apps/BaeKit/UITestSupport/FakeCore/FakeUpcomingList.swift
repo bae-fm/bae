@@ -53,6 +53,17 @@
             for read in views.all { read.owe(rows: owed) }
         }
 
+        func oweWindow(
+            _ window: Range<Int>,
+            of owed: [BridgeQueueEntry],
+            topRowMovedBy: Int
+        ) {
+            rows = owed
+            for read in views.all {
+                read.owe(window: window, of: owed, topRowMovedBy: topRowMovedBy)
+            }
+        }
+
         func failRows(_ error: any Error) {
             for read in views.all { read.owe(failure: error) }
         }
