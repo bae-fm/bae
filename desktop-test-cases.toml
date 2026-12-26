@@ -2095,6 +2095,12 @@ reason = "AppKit's text editor can refuse a rewritten string, and a GPUI field's
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacMenuAppTests/MacMenuChangeTests.swift::anOpenPopUpListsTheOptionsThatArrive",
+]
+reason = "SwiftUI runs a pop-up's body again while its menu is open, and the GPUI pop-up gives its menu the lines once, as the menu opens."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SheetRoomTests.swift::roomFollowsTheWindow",
 ]
 reason = "AppKit gives a Mac sheet its own window and attaches that window after SwiftUI puts the sheet's views in it, and GPUI draws a sheet inside the window under it."

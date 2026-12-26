@@ -159,6 +159,15 @@ import BaeKit
         }
     }
 
+    /// One run of a view's body, equal to no other run. The options of a
+    /// pop-up have closures, which no comparison tells apart, so
+    /// `onChange(of:)` takes the run in their place.
+    private final class BodyRun: Equatable {
+        static func == (first: BodyRun, second: BodyRun) -> Bool {
+            first === second
+        }
+    }
+
     /// bae's pop-up button: the chosen value, then a round button in the
     /// control fill holding the up-and-down chevron. It opens a menu over
     /// itself with the chosen option on its line and checked.
@@ -293,9 +302,14 @@ import BaeKit
         }
 
         public var body: some View {
-            // An open menu shows the options this view has now.
-            presentation.session?.update(menu.entries)
-            return button.countsLayout(countsBody)
+            button
+                // The open menu takes this body's options, and what choosing
+                // one does, once the body has run: the body would observe
+                // the menu it changed, and so run again without end.
+                .onChange(of: BodyRun()) {
+                    presentation.session?.update(menu.entries)
+                }
+                .countsLayout(countsBody)
         }
 
         private var menu: MacMenu<Value> {
