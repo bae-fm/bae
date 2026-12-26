@@ -294,12 +294,7 @@ private struct QueueLaneRows: View {
             .queueListRow()
             .moveDisabled(slot.entry == nil)
             .itemProvider(drop.move == nil ? slot.entry.map(lifting) : nil)
-            .task(
-                id: UpcomingHold(
-                    epoch: lane == .context ? playbackStore.upcomingEpoch : nil,
-                    index: slot.place
-                )
-            ) {
+            .task(id: UpcomingHold(epoch: list, index: slot.place)) {
                 if lane == .context, let place = slot.place {
                     await playbackStore.holdUpcoming(at: place)
                 }
