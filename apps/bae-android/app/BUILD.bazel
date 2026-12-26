@@ -4,9 +4,10 @@
 load("@bae_android_test_classes//:classes.bzl", "ANDROID_SHOT_CLASSES", "ANDROID_TEST_CLASSES")
 load("@rules_android//rules:rules.bzl", "aar_import", "android_binary", "android_library")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
+load("@shots//shots:shots_test.bzl", "shots_test")
 load("//bazel:check_srcs.bzl", "check_srcs")
 load("//bazel:generated_files.bzl", "generated_files")
-load("//bazel:shots.bzl", "shots_env_inherit", "shots_properties", "shots_tags")
+load("//bazel:shots.bzl", "compared_shots_tags", "shots_env_inherit", "shots_properties", "shots_tags")
 load("//bazel/android:app_identity.bzl", "app_identity")
 load("//bazel/android:release.bzl", "release_apk")
 load("//bazel/android:unit_test.bzl", "android_unit_tests")
@@ -397,6 +398,12 @@ sh_binary(
 # tests skip in a run that takes no shots.
 APP_TEST_CLASSES = ANDROID_TEST_CLASSES["app"]
 
+# The JVM that draws the boards keeps two cores busy: in the workers' action
+# logs, 284 runs used 1.3 to 1.9 cores on average and 2.6 at most.
+_SHOTS_CORES = {"test.cpu_count": "2"}
+
+_SHOTS_SIZE = "large"
+
 android_unit_tests(
     name = "unit_tests",
     srcs = glob([
@@ -430,15 +437,12 @@ android_unit_tests(
         "shots": {
             "classes": ANDROID_SHOT_CLASSES["app"],
             "env_inherit": shots_env_inherit("android"),
-            # The JVM that draws the boards keeps two cores busy: in the
-            # workers' action logs, 284 runs used 1.3 to 1.9 cores on average
-            # and 2.6 at most.
-            "exec_properties": shots_properties("android", {"test.cpu_count": "2"}),
+            "exec_properties": shots_properties("android", _SHOTS_CORES),
             # One JVM draws every board, and the code it compiles has
             # outgrown the 48 MB code cache the JVM chose for itself.
             "jvm_flags": ["-XX:ReservedCodeCacheSize=256m"],
             "native_libs": ["//bazel/android:host_bridge"],
-            "size": "large",
+            "size": _SHOTS_SIZE,
             "tags": shots_tags("android"),
         },
     },
@@ -460,6 +464,17 @@ android_unit_tests(
         "@maven//:org_jetbrains_kotlinx_kotlinx_coroutines_test",
         "@maven//:org_robolectric_robolectric",
     ],
+)
+
+# Draws the selected Android scenes as `shots` does and compares each with its
+# board (@shots//shots:shots_test.bzl).
+shots_test(
+    name = "compared_shots",
+    size = _SHOTS_SIZE,
+    capture = ":shots",
+    exec_properties = _SHOTS_CORES,
+    platform = "android",
+    tags = compared_shots_tags("android"),
 )
 
 # The package's files, by kind, that bae's checks read (bazel/check_srcs.bzl).
