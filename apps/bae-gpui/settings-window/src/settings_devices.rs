@@ -288,24 +288,17 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     }
 
     /// The notice of a failed read of the people, with Retry, until that read answers again.
-    fn read_failure(
-        &self,
-        theme: GpuiTheme,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Option<GpuiSection> {
+    fn read_failure(&self, cx: &App) -> Option<FailedReadNotice> {
         let error = self.membership.read(cx).people_error().read(cx).clone()?;
         let error = error.display_error(self.parts.strings.read(cx))?;
         let membership = self.membership.clone();
-        let notice = FailedReadNotice {
+        Some(FailedReadNotice {
             id: "devices-failed",
             error,
             retry: Rc::new(move |_, cx| {
                 membership.update(cx, |membership, cx| membership.retry(cx))
             }),
-        }
-        .element(&self.parts.presentations, &self.parts.strings, theme, window, cx);
-        Some(self.notice_section(notice, theme, window, cx))
+        })
     }
 
     fn change_failure(
@@ -365,9 +358,14 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiSettingsDevices<H> {
     ) -> Vec<GpuiSection> {
         // Another person's page states its failed reads itself.
         let read_failure = match self.of {
-            DevicesOf::Own => self.read_failure(theme, window, cx),
+            DevicesOf::Own => self.read_failure(cx),
             DevicesOf::Person(_) => None,
         };
+        let read_failure = read_failure.map(|notice| {
+            let (presentations, strings) = (&self.parts.presentations, &self.parts.strings);
+            let notice = notice.element(presentations, strings, theme, window, cx);
+            self.notice_section(notice, theme, window, cx)
+        });
         let change_failure = self.change_failure(theme, window, cx);
         let member = self.member(cx);
         let devices = member.as_ref().map(|member| self.devices_section(member, theme, window, cx));
@@ -412,6 +410,12 @@ impl<H: LibrarySessionHandle + LibraryCalls> Render for GpuiSettingsDevices<H> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         ViewWorkCounter::render(window, cx);
         let theme = self.parts.theme.read(cx).theme();
+        let unread = self.membership.read(cx).people().read(cx).is_none();
+        // With no people read, a failed read is all Your devices has to show.
+        if let Some(notice) = self.read_failure(cx).filter(|_| unread) {
+            let (presentations, strings) = (&self.parts.presentations, &self.parts.strings);
+            return notice.centered_element(presentations, strings, theme, window, cx);
+        }
         let sections = self.sections(theme, window, cx);
         pane_column("settings-devices", sections, theme, cx)
     }

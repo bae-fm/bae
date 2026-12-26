@@ -219,3 +219,20 @@ pub fn work_back() -> WorkBudget {
     WorkBudget::discrete("work-back")
         .allow_draws(4, "GPUI draws the press, the release, the page and Back's title")
 }
+
+/// A press on *Retry* in the People page's centred notice of a failed first read: the read
+/// answers, and the page's lists take the notice's place.
+pub fn retry_first_people_read() -> WorkBudget {
+    WorkBudget::discrete("retry_first_people_read").allow_draws(
+        5,
+        "the Settings window draws the press, the release and the answers, and the app's window \
+         draws once",
+    )
+}
+
+/// A press on *Retry* in Your devices' centred notice of a failed first read: the read answers,
+/// and the devices take the notice's place.
+pub fn retry_first_devices_read() -> WorkBudget {
+    WorkBudget::discrete("retry_first_devices_read")
+        .allow_draws(4, "GPUI draws the press, the release and the answers")
+}

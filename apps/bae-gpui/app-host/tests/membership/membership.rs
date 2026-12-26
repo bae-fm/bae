@@ -9,7 +9,7 @@ use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_fake_core::{FakeBridgeHost, FakeLibrary, FakeMemberSettings};
 use bae_gpui_fixtures::settings::devices::library;
 use bae_gpui_work_budgets::WorkBudget;
-use gpui::AppContext;
+use gpui::{px, AppContext};
 
 use crate::{
     devices_window::{DevicesLook, DevicesWindow, OpenDevices},
@@ -17,6 +17,27 @@ use crate::{
     test_strings::english,
     FakeApp,
 };
+
+/// The line of the tests' failed read of the people as the centred notice shows it, without the
+/// last period that the filled box keeps.
+const FAILED_READ: &str = "Could not reach the cloud. Check your connection";
+
+/// Panics unless `window` shows the failed read of the people as the notice that fills the page
+/// under `heading`: the line over *Details* and *Retry*, with about as much room above the notice
+/// as below it.
+fn expect_centered_failure(window: &mut HarnessWindow, heading: &str) {
+    let texts = window.painted_texts();
+    let bounds = |words: &str| {
+        let text = texts.iter().find(|(text, _)| text == words);
+        text.unwrap_or_else(|| panic!("{words} is not painted: {texts:?}")).1
+    };
+    let (heading, line) = (bounds(heading), bounds(FAILED_READ));
+    let (details, retry) = (bounds("Details"), bounds("Retry"));
+    assert!(details.top() >= line.bottom() && retry.top() >= line.bottom(), "{texts:?}");
+    let height = window.visual.update(|window, _| window.viewport_size().height);
+    let (above, below) = (line.top() - heading.bottom(), height - retry.bottom());
+    assert!((above - below).abs() < px(50.), "{above:?} above, {below:?} below");
+}
 
 /// The Settings window on Your devices, over a fake library.
 struct Page {

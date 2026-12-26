@@ -523,6 +523,20 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         GpuiSection { eyebrow: None, title, content, footer }
     }
 
+    /// The notice of a failed read, with Retry, until that read answers again.
+    fn read_failure(&self, cx: &App) -> Option<FailedReadNotice> {
+        let error = self.stores.membership.read(cx).error().read(cx).clone()?;
+        let error = error.display_error(self.parts.strings.read(cx))?;
+        let membership = self.stores.membership.clone();
+        Some(FailedReadNotice {
+            id: "people-failed",
+            error,
+            retry: Rc::new(move |_, cx| {
+                membership.update(cx, |membership, cx| membership.retry(cx))
+            }),
+        })
+    }
+
     /// The notices of a failed read, with Retry, and of the last change that failed.
     fn failures(
         &self,
@@ -531,17 +545,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         cx: &mut Context<Self>,
     ) -> Option<GpuiSection> {
         let mut rows = Vec::new();
-        let read = self.stores.membership.read(cx).error().read(cx).clone();
-        if let Some(error) = read.and_then(|error| error.display_error(self.parts.strings.read(cx)))
-        {
-            let membership = self.stores.membership.clone();
-            let notice = FailedReadNotice {
-                id: "people-failed",
-                error,
-                retry: Rc::new(move |_, cx| {
-                    membership.update(cx, |membership, cx| membership.retry(cx))
-                }),
-            };
+        if let Some(notice) = self.read_failure(cx) {
             let (presentations, strings) = (&self.parts.presentations, &self.parts.strings);
             rows.push(BoxRow::Notice(notice.element(presentations, strings, theme, window, cx)));
         }
@@ -835,13 +839,20 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> Render for GpuiSettings
             }
             Subpage::People { admin_changes, .. } => {
                 let admin_changes = admin_changes.clone();
-                let failures = self.failures(theme, window, cx);
-                let changes = AdminChangesSection::section(&admin_changes, theme, window, cx);
-                let you = self.you_section(theme, window, cx);
-                let people = self.people_section(theme, window, cx);
-                let sections = [failures, changes, you, people];
-                let sections = sections.into_iter().flatten().collect();
-                pane_column("settings-people", sections, theme, cx)
+                let unread = self.stores.membership.read(cx).people().read(cx).is_none();
+                // With no people read, a failed read is all the page has to show.
+                if let Some(notice) = self.read_failure(cx).filter(|_| unread) {
+                    let (presentations, strings) = (&self.parts.presentations, &self.parts.strings);
+                    notice.centered_element(presentations, strings, theme, window, cx)
+                } else {
+                    let failures = self.failures(theme, window, cx);
+                    let changes = AdminChangesSection::section(&admin_changes, theme, window, cx);
+                    let you = self.you_section(theme, window, cx);
+                    let people = self.people_section(theme, window, cx);
+                    let sections = [failures, changes, you, people];
+                    let sections = sections.into_iter().flatten().collect();
+                    pane_column("settings-people", sections, theme, cx)
+                }
             }
         };
         let strings = self.parts.strings.read(cx);

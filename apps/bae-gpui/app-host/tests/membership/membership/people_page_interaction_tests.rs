@@ -3,12 +3,13 @@ use bae_gpui_fixtures::settings::{
     devices::{library, library_with_removed_devices, people},
     people as household,
 };
-use bae_gpui_work_budgets::WorkBudget;
+use bae_gpui_work_budgets::{retry_first_devices_read, WorkBudget};
 use gpui::TestAppContext;
 
 use super::{
+    expect_centered_failure,
     settings_people::{SettingsPeople, BEN_ROW},
-    Page,
+    Page, FAILED_READ,
 };
 
 #[gpui::test]
@@ -80,9 +81,24 @@ async fn a_failed_read_shows_in_place_of_the_devices(_cx: &mut TestAppContext) {
         .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
     let mut page = Page::open_on(library).await;
 
+    expect_centered_failure(&mut page.window, "Your devices");
     let texts = page.texts();
-    assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
     assert!(!texts.contains(&"Add device…".to_string()), "{texts:?}");
+
+    // Retry reads again, and the lists show once that read answers.
+    let reads = page.calls("subscribe_members_view").len();
+    let library = page.open.library.clone();
+    page.interaction(retry_first_devices_read(), |window| {
+        window.click("devices-failed-retry");
+        window.visual.run_until_parked();
+        expect_centered_failure(window, "Your devices");
+        library.set_members(Ok(people(&[])));
+    });
+
+    assert_eq!(page.calls("subscribe_members_view").len(), reads + 1);
+    let texts = page.texts();
+    assert!(!texts.contains(&"Retry".to_string()), "{texts:?}");
+    assert!(texts.contains(&"Add device…".to_string()), "{texts:?}");
     page.close_window();
     page.finish();
 }
@@ -94,8 +110,11 @@ async fn a_failed_read_leaves_once_the_people_are_read(_cx: &mut TestAppContext)
         .library
         .set_members(Err(BridgeError::diagnostic(BridgeErrorCategory::Network, "Fixture failure")));
     page.settle();
+    // The filled box over the lists, which stay.
     let texts = page.texts();
-    assert!(texts.contains(&"Retry".to_string()), "{texts:?}");
+    for shown in [&format!("{FAILED_READ}."), "Retry", "Phone"] {
+        assert!(texts.contains(&shown.to_string()), "{shown}: {texts:?}");
+    }
 
     page.open.library.set_members(Ok(people(&[])));
     page.settle();

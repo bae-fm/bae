@@ -13,8 +13,8 @@ use crate::{
     NoticeHeading, NoticeLook, NoticeOpening, Presentations, WindowAction,
 };
 
-/// Why a read failed, in part of a screen. *Details* opens the causes, and *Retry* shows when
-/// reading again can help.
+/// Why a read failed, in part of a screen or in place of a view that the failure left with nothing
+/// to show. *Details* opens the causes, and *Retry* shows when reading again can help.
 pub struct FailedReadNotice {
     /// Names the notice in its window, and keeps its buttons' focus.
     pub id: &'static str,
@@ -24,9 +24,36 @@ pub struct FailedReadNotice {
 }
 
 impl FailedReadNotice {
-    /// The notice, whose *Details* alert opens over `presentations`.
+    /// The notice filled, for part of a screen, whose *Details* alert opens over `presentations`.
     pub fn element(
         self,
+        presentations: &Entity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let look = NoticeLook::Filled(Default::default());
+        self.drawn(look, presentations, strings, theme, window, cx)
+    }
+
+    /// The notice centred and quiet, for a view that failed whole, whose *Details* alert opens
+    /// over `presentations`.
+    pub fn centered_element(
+        self,
+        presentations: &Entity<Presentations>,
+        strings: &Entity<Strings>,
+        theme: GpuiTheme,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> AnyElement {
+        let look = NoticeLook::Centered(Default::default());
+        self.drawn(look, presentations, strings, theme, window, cx)
+    }
+
+    fn drawn(
+        self,
+        look: NoticeLook,
         presentations: &Entity<Presentations>,
         strings: &Entity<Strings>,
         theme: GpuiTheme,
@@ -40,7 +67,7 @@ impl FailedReadNotice {
             id,
             title: None,
             error: &error,
-            look: NoticeLook::Filled(Default::default()),
+            look,
             retry: Some((retry, &retry_focus)),
             details_focus,
         }
@@ -90,7 +117,8 @@ pub struct FailureNotice<'a> {
     /// What heads the notice, or none for the failure's own line.
     pub title: Option<SharedString>,
     pub error: &'a DisplayError,
-    /// Filled in part of a screen, quiet inside a dialog or a sheet.
+    /// Filled in part of a screen, quiet inside a dialog or a sheet, centred in a view that
+    /// failed whole.
     pub look: NoticeLook,
     pub retry: Option<(WindowAction, &'a FocusHandle)>,
     pub details_focus: FocusHandle,
