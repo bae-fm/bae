@@ -758,15 +758,15 @@ extension WorkBudgets {
         // a ceiling: the highest of the runs, whose counts differ
         .unheartTrack: 2470,
         .browseImages: 336,
-        .openRenameLibrary: 111,
+        .libraryPane(.openRenameLibrary): 111,
         // the Name row's new value (8) and its button, which the value takes
         // room beside (7)
-        .renameLibrary: 15,
-        .refuseRenameLibrary: 92,
-        .cancelRenameWhileSaving: 0,
-        .showLibraryFolder: 0,
-        .dismissLibraryAdminChange: 19,
-        .refuseDismissLibraryAdminChange: 52,
+        .libraryPane(.renameLibrary): 15,
+        .libraryPane(.refuseRenameLibrary): 92,
+        .libraryPane(.cancelRenameWhileSaving): 0,
+        .libraryPane(.showLibraryFolder): 0,
+        .libraryPane(.dismissLibraryAdminChange): 19,
+        .libraryPane(.refuseDismissLibraryAdminChange): 52,
         .cancelLibraryRename: 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these
@@ -791,9 +791,9 @@ extension WorkBudgets {
         // these questions.
         .switchToListedLibrary: 910,
         // MacRadioRows counts each provider's row beside the row's own views.
-        .openCloudHomeSetup: 373,
-        .chooseAlbumRatingSystem: 33,
-        .chooseTrackRatingSystem: 33,
+        .libraryPane(.openCloudHomeSetup): 373,
+        .libraryPane(.chooseAlbumRatingSystem): 33,
+        .libraryPane(.chooseTrackRatingSystem): 33,
         // Repeats count from 404 to 456.
         .cancelNewPlaylist: 456,
         .openAlbumPageMenu: 69,

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let chooseTrackRatingSystemExceptions = exceptions(
-        of: .chooseTrackRatingSystem,
+        of: .libraryPane(.chooseTrackRatingSystem),
         [
             (
                 "the Ratings rows show the person's pick at once, then show the stored system again as the write returns and the read answers",

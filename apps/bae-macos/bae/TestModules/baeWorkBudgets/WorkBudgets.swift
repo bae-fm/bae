@@ -816,29 +816,9 @@ enum Interaction: Hashable, Sendable {
     case showRecordingCredits
     /// A click on Back on a work's page shows the page it was opened from.
     case backFromWorkPage
-    /// A click on Rename… in Settings' Library pane opens the Rename library
-    /// sheet.
-    case openRenameLibrary
-    /// A click on Rename in the Rename library sheet renames the library.
-    case renameLibrary
-    /// A click on Rename in the Rename library sheet that core refuses.
-    case refuseRenameLibrary
-    /// A click on Cancel in the Rename library sheet while the name saves.
-    case cancelRenameWhileSaving
-    /// Show in Finder in Settings' Library pane.
-    case showLibraryFolder
-    /// Dismiss on a finished change under the library's name takes it off the
-    /// Library pane, or says why core refused.
-    case dismissLibraryAdminChange, refuseDismissLibraryAdminChange
-    /// A click on Set up a cloud home… in Settings' Library pane opens the
-    /// setup sheet.
-    case openCloudHomeSetup
     /// Show in Finder in Settings' Library pane, or Reveal Library in Finder
     /// in the File menu, when Finder shows no folder opens an alert.
     case showLibraryFolderRefused, revealLibraryRefused
-    /// Heart in the Albums or Tracks pop-up of Settings' Library pane makes
-    /// the library rate albums or tracks with hearts.
-    case chooseAlbumRatingSystem, chooseTrackRatingSystem
     /// A click on the title bar's Import or Library tab shows that section.
     case showImportSection, showLibrarySection
     /// Playlists in the person's menu opens the list of playlists.
@@ -993,6 +973,7 @@ enum Interaction: Hashable, Sendable {
     case coverSheet(CoverSheetInteraction)
     case appLifecycle(AppLifecycleInteraction)
     case libraryOpening(LibraryOpeningInteraction)
+    case libraryPane(LibraryPaneInteraction)
 }
 
 // swiftlint:enable type_body_length

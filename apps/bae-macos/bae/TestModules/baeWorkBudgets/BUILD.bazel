@@ -10,6 +10,7 @@ bae_swift_test_library(
         "ImportPaneInteraction.swift",
         "LeavingInteraction.swift",
         "LibraryOpeningInteraction.swift",
+        "LibraryPaneInteraction.swift",
         "LightboxInteraction.swift",
         "PreviewOverlayInteraction.swift",
         "RestoreCodeInteraction.swift",

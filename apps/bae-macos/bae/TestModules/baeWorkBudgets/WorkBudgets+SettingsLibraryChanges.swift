@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let refuseRenameLibraryExceptions = exceptions(
-        of: .refuseRenameLibrary,
+        of: .libraryPane(.refuseRenameLibrary),
         [
             (
                 "the sheet turns its field and buttons off while the name saves, and on again as the refusal shows under the field",
@@ -20,7 +20,7 @@ extension WorkBudgets {
     )
 
     static let dismissLibraryAdminChangeExceptions = exceptions(
-        of: .dismissLibraryAdminChange,
+        of: .libraryPane(.dismissLibraryAdminChange),
         [
             (
                 "Dismiss turns off until the dismissal's answer comes, and the box closes as the dismissed change leaves it in the turn after",
@@ -34,7 +34,7 @@ extension WorkBudgets {
     )
 
     static let refuseDismissLibraryAdminChangeExceptions = exceptions(
-        of: .refuseDismissLibraryAdminChange,
+        of: .libraryPane(.refuseDismissLibraryAdminChange),
         [
             (
                 "Dismiss turns off until the refusal comes, and on again as the box shows why",

@@ -2,7 +2,7 @@ import BaeKitViews
 
 extension WorkBudgets {
     static let openRenameLibraryExceptions = exceptions(
-        of: .openRenameLibrary,
+        of: .libraryPane(.openRenameLibrary),
         [
             (
                 "the library's window reads the sheet's state in MainWindowRoot, so the whole window draws once more as the sheet attaches",

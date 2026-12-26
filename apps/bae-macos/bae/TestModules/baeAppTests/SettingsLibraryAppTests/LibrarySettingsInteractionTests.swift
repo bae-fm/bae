@@ -49,7 +49,7 @@ struct LibrarySettingsInteractionTests {
                     )
                     let main = try #require(settings.main)
                     try await settings.interact(
-                        .openRenameLibrary,
+                        .libraryPane(.openRenameLibrary),
                         calls: [RecordedCall("libraryName")]
                     ) {
                         try settings.click(rename)
@@ -98,7 +98,7 @@ struct LibrarySettingsInteractionTests {
                         in: sheet
                     )
                     try await settings.interact(
-                        .renameLibrary,
+                        .libraryPane(.renameLibrary),
                         calls: [
                             RecordedCall("renameLibrary", "Renamed"),
                             RecordedCall("listLibraries"),
@@ -171,7 +171,7 @@ struct LibrarySettingsInteractionTests {
                     "Set up a cloud home…",
                     role: kAXButtonRole
                 )
-                try await settings.interact(.openCloudHomeSetup) {
+                try await settings.interact(.libraryPane(.openCloudHomeSetup)) {
                     try settings.click(setUp)
                     try await Wait.untilSettled(
                         "the setup sheet to open",
@@ -199,7 +199,7 @@ struct LibrarySettingsInteractionTests {
     func albumsPopUpAsksForHearts() async throws {
         try await choosingHeart(
             in: "Albums",
-            .chooseAlbumRatingSystem,
+            .libraryPane(.chooseAlbumRatingSystem),
             call: RecordedCall("setRatingSystem", "albums, heart")
         )
     }
@@ -208,7 +208,7 @@ struct LibrarySettingsInteractionTests {
     func tracksPopUpAsksForHearts() async throws {
         try await choosingHeart(
             in: "Tracks",
-            .chooseTrackRatingSystem,
+            .libraryPane(.chooseTrackRatingSystem),
             call: RecordedCall("setRatingSystem", "tracks, heart")
         )
     }
@@ -282,7 +282,7 @@ extension LibrarySettingsInteractionTests {
                         in: sheet
                     )
                     try await settings.interact(
-                        .refuseRenameLibrary,
+                        .libraryPane(.refuseRenameLibrary),
                         calls: [RecordedCall("renameLibrary", "Renamed")]
                     ) {
                         try settings.click(commit, in: sheet)
@@ -335,7 +335,9 @@ extension LibrarySettingsInteractionTests {
                         in: sheet
                     )
                     #expect(!cancel.enabled)
-                    try await settings.interact(.cancelRenameWhileSaving) {
+                    try await settings.interact(
+                        .libraryPane(.cancelRenameWhileSaving)
+                    ) {
                         try settings.click(cancel, in: sheet)
                     } check: {
                         #expect(main.attachedSheet === sheet)
@@ -358,7 +360,7 @@ extension LibrarySettingsInteractionTests {
                 role: kAXButtonRole
             )
             try await settings.interact(
-                .dismissLibraryAdminChange,
+                .libraryPane(.dismissLibraryAdminChange),
                 calls: [RecordedCall("acknowledgeAdminChange", "7")]
             ) {
                 try settings.click(dismiss)
@@ -379,7 +381,7 @@ extension LibrarySettingsInteractionTests {
                 role: kAXButtonRole
             )
             try await settings.interact(
-                .refuseDismissLibraryAdminChange,
+                .libraryPane(.refuseDismissLibraryAdminChange),
                 calls: [RecordedCall("acknowledgeAdminChange", "7")]
             ) {
                 try settings.click(dismiss)
@@ -415,7 +417,7 @@ extension LibrarySettingsInteractionTests {
                 "Show in Finder",
                 role: kAXButtonRole
             )
-            try await settings.interact(.showLibraryFolder) {
+            try await settings.interact(.libraryPane(.showLibraryFolder)) {
                 try settings.click(show)
             } check: {
                 #expect(
