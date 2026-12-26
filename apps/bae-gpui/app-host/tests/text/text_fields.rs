@@ -422,6 +422,44 @@ async fn stored_update_waits_for_the_editor_to_lose_focus(_cx: &mut TestAppConte
     fixture.finish();
 }
 
+#[gpui::test]
+async fn a_stored_update_shows_after_a_commit_request_with_no_text_typed(_cx: &mut TestAppContext) {
+    let mut fixture = Fixture::open("Home music".into(), None, AccentChoice::Mint).await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.update_stored("Library name");
+    let _commit = fixture.commit_edits();
+    assert_eq!(fixture.text(), "Library name");
+    assert!(fixture.commits.borrow().is_empty());
+    fixture.finish();
+}
+
+#[gpui::test]
+async fn a_stored_update_shows_after_a_commit_request_once_the_sent_text_is_answered(
+    _cx: &mut TestAppContext,
+) {
+    let (answer, held) = async_channel::bounded(1);
+    let mut fixture = Fixture::open_saving(
+        "Home music".into(),
+        None,
+        AccentChoice::Mint,
+        InputKind::Text,
+        Some(held),
+    )
+    .await;
+    fixture.input("Focus the name field", |window| window.click("name"));
+    fixture.input("Select the name", |window| window.shortcut("ctrl-a"));
+    fixture.type_keys("Type another name", "typed");
+    fixture.input("Press Return", |window| window.shortcut("enter"));
+    fixture.update_stored("Library name");
+    let _commit = fixture.commit_edits();
+    assert_eq!(fixture.text(), "typed");
+    answer.try_send(Ok(())).unwrap();
+    fixture.app.settle().unwrap();
+    assert_eq!(fixture.text(), "Library name");
+    assert_eq!(&*fixture.commits.borrow(), &["typed"]);
+    fixture.finish();
+}
+
 async fn assert_turning_a_field_off_sends_what_was_typed(input: InputKind) {
     let mut fixture = Fixture::open_saving("".into(), None, AccentChoice::Mint, input, None).await;
     fixture.input("Focus the field", |window| window.click("name"));

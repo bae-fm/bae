@@ -222,11 +222,10 @@ impl CommittedTextField {
         // A field that was left shows its text as it is stored.
         let text = self.text_to_store(cx);
         self.editor.update(cx, |editor, cx| editor.set_text(text, window, cx));
-        if std::mem::take(&mut self.suppress_blur) {
-            self.stored_unshown = false;
-            return;
+        // The blur that a commit request makes sends nothing: the request has sent the text.
+        if !std::mem::take(&mut self.suppress_blur) {
+            self.commit(window, cx);
         }
-        self.commit(window, cx);
         self.show_stored(window, cx);
     }
 
