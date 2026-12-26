@@ -1,12 +1,10 @@
 //! What a window of the import list reads for each kind of row: the
-//! statements it runs and the time it takes, as the window's rows grow.
+//! statements it runs, as the window's rows grow.
 
 use crate::tests::*;
 use bae_catalogs::catalog::LookupCatalog;
 use bae_import_base::folder_scanner::{CandidateFile, FileRole, ScanItem, ScannedFile};
 use bae_import_tables::test_library::read_embedded_cover;
-use bae_store::test_fixtures::window_cost::{report, report_cost, LIMIT, RUNS};
-use std::time::{Duration, Instant};
 
 /// A kind of row a window holds, by what its read has to look up.
 #[derive(Clone, Copy, Debug)]
@@ -24,9 +22,6 @@ enum Kind {
 }
 
 impl Kind {
-    const ALL: [Kind; 5] =
-        [Kind::Imported, Kind::Linked, Kind::Invalid, Kind::FolderCover, Kind::EmbeddedCover];
-
     /// The tab that lists this kind.
     fn tab(self) -> bae_import_base::TriageTab {
         match self {
@@ -181,43 +176,6 @@ async fn read_window(lib: &Library, kind: Kind, rows: u64) -> (crate::ImportWind
     let counter = lib.db.track_work_for_test().await.unwrap();
     let read = import_list.read_import_window(list.clone(), window).await.unwrap();
     (read, counter.take().app_read_statements)
-}
-
-/// What one window of `LIMIT` rows of each kind costs to read: the median of
-/// [`RUNS`] reads, reported under `import_list_rows` with the kind named as
-/// its order, and the statements one read runs beside it. A measurement, not
-/// a check: run it optimized, on this Mac, with
-///
-/// ```sh
-/// builds bazel run --config=perf //core/bae-import/list:unit_tests -- \
-///   import_list_row_kinds_cost --ignored --nocapture --test-threads=1
-/// ```
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
-async fn import_list_row_kinds_cost() {
-    for kind in Kind::ALL {
-        let lib = library_of(kind, LIMIT).await;
-        let (_, statements) = read_window(&lib, kind, LIMIT).await;
-        let mut runs: Vec<Duration> = Vec::with_capacity(RUNS);
-        let mut rows = 0;
-        for _ in 0..RUNS {
-            let started = Instant::now();
-            let (read, _) = read_window(&lib, kind, LIMIT).await;
-            runs.push(started.elapsed());
-            rows = read.rows.len();
-        }
-        runs.sort();
-        report(
-            "import_list_rows",
-            &format!("{kind:?}"),
-            "window",
-            "top",
-            0,
-            LIMIT,
-            (runs[RUNS / 2], rows),
-        );
-        report_cost(&format!("import_list_rows/{kind:?}/statements"), statements as f64, "count");
-    }
 }
 
 /// The statements a window of 2 rows and a window of 10 rows of `kind` read,

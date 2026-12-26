@@ -85,44 +85,6 @@ impl crate::file_tag_reader::FileTagReader for PictureTagReader {
     }
 }
 
-/// What a pass over a watched root of `RELEASES` releases nothing in has
-/// changed costs, each release's tracks embedding a picture of
-/// [`PICTURE_BYTES`]: the time it takes and the statements it runs. A
-/// measurement, not a check. Run it optimized, on this Mac, with
-///
-/// ```sh
-/// builds bazel run --config=perf //core/bae-import:unit_tests_binary -- \
-///   unchanged_rescan_cost --ignored --nocapture --test-threads=1
-/// ```
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "measurement: run optimized, on this Mac, with --ignored --nocapture"]
-async fn unchanged_rescan_cost() {
-    const RELEASES: usize = 200;
-    const RUNS: usize = 5;
-    let test = setup_import_service().await;
-    let (root, scan) = scanned_pictured_root(&test, RELEASES).await;
-    let counter = test.db.track_work_for_test().await.unwrap();
-    let mut times = Vec::new();
-    for _ in 0..RUNS {
-        counter.take();
-        let started = std::time::Instant::now();
-        scan.rescan(&root).await.unwrap();
-        times.push(started.elapsed());
-        let work = counter.take();
-        eprintln!(
-            "UNCHANGED_RESCAN releases={RELEASES} ms={:.1} read_statements={} read_steps={} \
-             write_steps={} commits={}",
-            started.elapsed().as_secs_f64() * 1e3,
-            work.app_read_statements,
-            work.app_read_steps,
-            work.app_write_steps,
-            work.commits,
-        );
-    }
-    times.sort();
-    eprintln!("UNCHANGED_RESCAN median_ms={:.1}", times[RUNS / 2].as_secs_f64() * 1e3);
-}
-
 /// A watched root of `releases` releases of two tracks each, every track
 /// embedding a picture of `PICTURE_BYTES`, scanned once; and the scan.
 async fn scanned_pictured_root(test: &TestService, releases: usize) -> (PathBuf, TestScan) {

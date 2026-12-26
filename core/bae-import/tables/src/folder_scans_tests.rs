@@ -777,9 +777,6 @@ pub(crate) fn key_of(root: &std::path::Path, name: &str) -> bae_import_base::Can
     bae_import_base::CandidateKey::folder(&folder_below(root, name))
 }
 
-#[path = "folder_scans_tests/write_cost.rs"]
-pub mod write_cost;
-
 /// Scan the folder `name` below `root`, holding the files `setup` writes,
 /// store it as a valid candidate, and return its content hash.
 pub(crate) async fn stored_folder(

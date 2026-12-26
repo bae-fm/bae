@@ -128,29 +128,3 @@ fn album_peak_is_the_max() {
     assert_eq!(album_peak(&[]), None);
     assert_eq!(album_peak(&[0.3, 0.9, 0.5]), Some(0.9));
 }
-
-/// Measures how long a 4-minute track takes to measure with dependencies
-/// optimized in dev builds (`[profile.dev.package."*"]` in the workspace
-/// Cargo.toml); ebur128's true-peak interpolator is far slower unoptimized.
-/// The time is printed, not asserted: a wall-time limit fails on a loaded
-/// machine.
-#[test]
-#[ignore = "one timing measurement, run explicitly"]
-fn measuring_a_full_length_track_takes() {
-    let sr = 48_000u32;
-    let frames = sr as usize * 240; // ~4 minutes, stereo
-    let samples: Vec<i32> = (0..frames)
-        .flat_map(|i| {
-            let t = i as f64 / sr as f64;
-            let v = ((2.0 * PI * 1_000.0 * t).sin() * 0.5 * i32::MAX as f64) as i32;
-            [v, v]
-        })
-        .collect();
-
-    let start = std::time::Instant::now();
-    let (_, measured) = measure_track(&samples, 2, sr).unwrap();
-    let elapsed = start.elapsed();
-
-    assert!(measured.is_some(), "the 1kHz tone has a usable loudness");
-    eprintln!("measuring a 4-minute track took {elapsed:?}");
-}
