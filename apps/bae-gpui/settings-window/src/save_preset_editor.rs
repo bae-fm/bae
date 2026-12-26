@@ -38,7 +38,9 @@ use gpui::{
 };
 
 use crate::{
-    row_pop_up::row_pop_up, setting_write::SettingWrite, settings_pane_parts::SettingsPaneParts,
+    row_pop_up::row_pop_up,
+    setting_write::{held_or, SettingWrite},
+    settings_pane_parts::SettingsPaneParts,
 };
 
 /// The width of the name row's label column.
@@ -378,12 +380,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
 
     fn choose_format(&mut self, format: BridgeSaveFormat, cx: &mut Context<Self>) {
         let Some(preset) = &self.preset else { return };
-        let shown = self
-            .chosen_format
-            .as_ref()
-            .map_or_else(|| bridge_save_codec_format(&preset.codec), |held| *held.value());
         // Picking the chosen line changes nothing, and core would reset the quality.
-        if format == shown {
+        if format == self.shown_format(preset) {
             return;
         }
         let setting = SettingWrite {
@@ -475,13 +473,15 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         !name.trim().is_empty() && !self.name_refused(cx)
     }
 
+    /// The format that the Format row shows.
+    fn shown_format(&self, preset: &BridgeSavePreset) -> BridgeSaveFormat {
+        held_or(&self.chosen_format, bridge_save_codec_format(&preset.codec))
+    }
+
     fn format_row(&self, preset: &BridgeSavePreset, editor: &Entity<Self>, cx: &App) -> BoxRow {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
-        let format = self
-            .chosen_format
-            .as_ref()
-            .map_or_else(|| bridge_save_codec_format(&preset.codec), |held| *held.value());
+        let format = self.shown_format(preset);
         let target = editor.downgrade();
         let choose: PopUpChoose<BridgeSaveFormat> = Rc::new(move |&format, _, cx| {
             // A closed sheet has no format to change.
@@ -507,6 +507,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
         let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
+        // Until the read of a chosen format arrives, the row lists the depths or bitrates of the
+        // format before it, and a write of one of them would undo the choice.
+        let waits = bridge_save_codec_format(codec) != self.shown_format(preset);
         let target = editor.downgrade();
         let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
             // A closed sheet has no format to change.
@@ -521,7 +524,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 let choose: PopUpChoose<BridgeSaveBitDepth> =
                     Rc::new(move |&depth, _, cx| choose(codec_at(depth), cx));
                 let control = row_pop_up(
-                    Control::new("save-format-bit-depth", label.clone(), &self.quality_focus),
+                    Control::new("save-format-bit-depth", label.clone(), &self.quality_focus)
+                        .held(waits),
                     titles.into(),
                     depth,
                     choose,
@@ -542,7 +546,8 @@ impl<C: OutputCalls> SavePresetEditor<C> {
                 let choose: PopUpChoose<u32> =
                     Rc::new(move |&kbps, _, cx| choose(codec_at(kbps), cx));
                 let control = row_pop_up(
-                    Control::new("save-format-bitrate", label.clone(), &self.quality_focus),
+                    Control::new("save-format-bitrate", label.clone(), &self.quality_focus)
+                        .held(waits),
                     titles,
                     kbps,
                     choose,

@@ -470,6 +470,53 @@ async fn a_bit_depth_chosen_while_a_rename_waits_keeps_both(_cx: &mut TestAppCon
 }
 
 #[gpui::test]
+async fn a_quality_chosen_while_a_format_waits_keeps_the_format(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::Aac { bitrate_kbps: 320 };
+        let aac = BridgeSavePreset { name: "AAC".into(), codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::Aac), vec![Ok(aac)]);
+    });
+    let mut settings = open_format(library, "save-format-mp3").await;
+    settings.read_aloud();
+    settings.window.click("save-format-format");
+    settings.app.settle().expect("the menu opens");
+    settings.window.shortcut("down");
+    settings.app.settle().expect("the menu marks AAC");
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_format");
+
+    let budget = WorkBudget::discrete("a_quality_chosen_while_a_format_waits_keeps_the_format")
+        .allow_draws(6, "the chosen format, the press and its release, the new format and name");
+    settings.interaction(budget, |window| {
+        window.shortcut("enter");
+        window.visual.run_until_parked();
+        // A menu that the press opened would take the line above the chosen one.
+        window.click("save-format-bitrate");
+        window.visual.run_until_parked();
+        window.shortcut("up");
+        window.visual.run_until_parked();
+        window.shortcut("space");
+        window.visual.run_until_parked();
+        line.release("change_save_preset_format");
+    });
+
+    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "AAC");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
+
+    let budget = WorkBudget::discrete("a_quality_chosen_while_a_format_waits_keeps_the_format")
+        .allow_draws(3, "the key, the chosen rate and core's answer");
+    choose(&mut settings, "save-format-bitrate", "up", budget).await;
+
+    let codec = BridgeSaveCodec::Aac { bitrate_kbps: 256 };
+    let lower = BridgeSavePreset { name: "AAC".into(), codec, ..mp3() };
+    assert_eq!(settings.writes("replace_save_preset"), [replaced(lower)]);
+    settings.finish();
+}
+
+#[gpui::test]
 async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
     _cx: &mut TestAppContext,
 ) {

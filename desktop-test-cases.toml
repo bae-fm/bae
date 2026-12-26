@@ -4775,6 +4775,7 @@ tests = [
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_name_sent_while_a_rename_runs_is_written_after_the_window_closes",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_name_typed_back_while_a_rename_runs_is_written",
+    "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_quality_chosen_while_a_format_waits_keeps_the_format",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::a_taken_name_typed_while_a_rename_runs_stays_in_its_field",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_format_again_writes_nothing",
     "apps/bae-gpui/app-host/tests/settings/settings/save_as_settings_interaction_tests.rs::choosing_the_chosen_rate_again_writes_nothing",
