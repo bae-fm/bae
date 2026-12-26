@@ -44,8 +44,6 @@ public struct MacLightbox<Item: LightboxImage>: View {
     private var bugReports
     @Environment(\.displayScale)
     private var displayScale
-    @Environment(\.debounceClock)
-    private var debounceClock
     /// How many times the person retried a failed load or zoom; part of the
     /// load's identity, so a retry restarts it.
     @State
