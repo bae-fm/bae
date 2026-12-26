@@ -146,6 +146,65 @@ struct MacLightboxTests {
         }
     }
 
+    @Test(
+        "The arrows and Escape work after an arrow takes Retry away",
+        AppHost.foreground
+    )
+    func anArrowFromRetryKeepsTheKeys() async throws {
+        try await LightboxStage.open(Self.pair, pictureFailure: Self.busy) {
+            stage in
+            try await stage.withRetryFocused {
+                // The next picture loads, so no Retry takes this one's place.
+                stage.handle.seedReleaseImageFailure(nil)
+
+                try await stage.component.interact(
+                    .lightbox(.pressForwardArrowKey),
+                    callNames: ["fetchReleaseImageBytes"]
+                ) {
+                    try stage.press(.rightArrow)
+                }
+                #expect(stage.shown.current == "back.jpg")
+                #expect(stage.zoomIfShown != nil)
+                #expect(stage.shown.dismissals == 0)
+
+                try stage.press(.leftArrow)
+                try await stage.component.settle()
+                #expect(stage.shown.current == "front.jpg")
+
+                try await stage.component.interact(.lightbox(.pressEscape)) {
+                    try stage.press(.escape)
+                }
+                #expect(stage.shown.dismissals == 1)
+            }
+        }
+    }
+
+    @Test(
+        "Escape works after Space on Retry loads the picture",
+        AppHost.foreground
+    )
+    func aRetryBySpaceKeepsTheKeys() async throws {
+        try await LightboxStage.open(pictureFailure: Self.busy) { stage in
+            try await stage.withRetryFocused {
+                stage.handle.seedReleaseImageFailure(nil)
+
+                try await stage.component.interact(
+                    .lightbox(.retryLoad),
+                    callNames: ["fetchReleaseImageBytes"]
+                ) {
+                    try stage.press(.space)
+                }
+                #expect(stage.zoomIfShown != nil)
+                #expect(stage.shown.dismissals == 0)
+
+                try await stage.component.interact(.lightbox(.pressEscape)) {
+                    try stage.press(.escape)
+                }
+                #expect(stage.shown.dismissals == 1)
+            }
+        }
+    }
+
     @Test("A larger window keeps the picture until its new size arrives")
     func aLargerWindowKeepsThePictureUntilItsNewSizeArrives() async throws {
         try await LightboxStage.open(

@@ -776,6 +776,25 @@ async fn an_arrow_from_retry_keeps_the_keys(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+async fn a_retry_by_space_keeps_the_keys(_cx: &mut TestAppContext) {
+    let mut stage = Stage::failing(Err(busy())).await;
+    stage.answer("front", STAGE, Ok(picture(64, 64)));
+    stage.layer.component.input.activate_accessibility();
+    stage.settle();
+    // Close, then Details and Retry in the failed picture's place.
+    for _ in 0..3 {
+        stage.tab();
+    }
+    assert_eq!(stage.focused(), "Retry");
+    stage
+        .input("Press Space", 3, "the spinner and then the picture", |window| window.press_space());
+    assert!(stage.has("lightbox-picture"));
+    stage.input("Press Escape", 2, "the lightbox leaving", |window| window.shortcut("escape"));
+    assert_eq!(stage.told().1, 1, "the lightbox takes its keys back after Retry");
+    stage.finish();
+}
+
+#[gpui::test]
 async fn change_cover_lightbox(_cx: &mut TestAppContext) {
     let mut stage = Stage::window(PAIR, None).await;
     stage.change(Fixture::open_sheet);

@@ -189,6 +189,31 @@ struct LightboxStage {
         try HostedInput.keyDown(key, in: window)
     }
 
+    /// Runs `body` once Tab has given Retry the keyboard, in the key window,
+    /// where Tab stops at buttons as with the Mac's Keyboard navigation on.
+    func withRetryFocused(_ body: () async throws -> Void) async throws {
+        try await SnapshotTestSupport.withKeyboardNavigation(in: window) {
+            try await SnapshotTestSupport.withKeyWindow(
+                window,
+                settle: { try await component.settle() }
+            ) {
+                try await component.settle()
+                var focused: [String] = []
+                // More presses than the lightbox has controls.
+                for _ in 0..<10 where focused != ["AXButton Retry"] {
+                    HostedInput.selectNextKey(in: window)
+                    try await component.settle()
+                    focused = try AccessibilityTree.focusedControls(
+                        in: window,
+                        subject: "the lightbox"
+                    )
+                }
+                try #require(focused == ["AXButton Retry"])
+                try await body()
+            }
+        }
+    }
+
     /// Returns once the app has taken what the fake handed on, with what the
     /// fake still owes left in it.
     func taken() async throws {

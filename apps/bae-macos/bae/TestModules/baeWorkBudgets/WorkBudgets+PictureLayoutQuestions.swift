@@ -13,6 +13,7 @@ extension WorkBudgets {
         // or the notice to the spinner also lays out the stage's image.
         .lightbox(.retryZoom): 4,
         .lightbox(.clickForwardArrow): 12,
+        .lightbox(.pressForwardArrowKey): 12,
         .lightbox(.retryLoad): 12,
         .lightbox(.showNextAfterZoom): 12,
         .lightbox(.clickPicture): 0,

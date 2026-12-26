@@ -10,6 +10,8 @@ enum LightboxInteraction: Hashable, Sendable {
     case retryZoom
     /// The forward arrow shows the next picture.
     case clickForwardArrow
+    /// The arrow key on the forward arrow's side shows the next picture.
+    case pressForwardArrowKey
     /// Escape closes the lightbox.
     case pressEscape
     /// Close closes the lightbox.
