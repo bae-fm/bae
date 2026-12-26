@@ -34,8 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// none once its close starts. A write that fails during the close then
     /// shows in the app's alert, and not on a page that goes with the library.
     var sideWindowsService: AppService? {
-        guard case .open(let service) = librarySession else { return nil }
-        return service
+        guard let librarySession, !librarySession.isClosing else { return nil }
+        return librarySession.service
     }
     var requiredApplicationServices: ApplicationServices {
         guard let applicationServices else {
@@ -311,7 +311,7 @@ extension AppDelegate {
     /// again in place of whatever took its window, and opens nothing.
     func openLocalLibrary(id libraryId: String) {
         loadError = nil
-        if case .open(let open) = librarySession, open.libraryId == libraryId {
+        if let open = sideWindowsService, open.libraryId == libraryId {
             // An open of another library still under way gives way to it.
             opener.cancel()
             addLibrarySheet = nil
@@ -702,7 +702,7 @@ extension AppDelegate {
             closeRenameLibrary()
             closeReplaced(replaced)
         }
-        librarySession = .open(service)
+        librarySession = LibrarySession(service: service)
         screen = .home
         waitForCopyReset(service)
         service.reportScreen(.library)
@@ -826,7 +826,7 @@ extension AppDelegate {
     func prepareForLibraryShutdown() {
         // An open still in flight must not replace this session.
         opener.cancel()
-        if let appService { librarySession = .closing(appService) }
+        librarySession?.startClosing()
         // Rename Library closes with its library, so a rename that fails from
         // here on shows in the app's alert.
         closeRenameLibrary()

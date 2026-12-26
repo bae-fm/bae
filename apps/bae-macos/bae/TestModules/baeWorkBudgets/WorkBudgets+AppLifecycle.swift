@@ -174,16 +174,20 @@ extension WorkBudgets {
         ),
     ]
 
-    private static let welcomeAfterCloseBodies: Bodies = [
-        (
-            "the main window reads the session as the close starts and as it ends, when it switches to the welcome chooser",
-            ["MainWindowRoot": [.body: 2]]
-        ),
+    private static let chooserAfterCloseBodies: Bodies = [
         (
             "the chooser shows the listed libraries once the listing arrives",
             ["MacWelcomeHome": [.body: 2]]
-        ),
+        )
     ]
+
+    private static let welcomeAfterCloseBodies: Bodies =
+        [
+            (
+                "the main window shows the closing screen as the close starts, and the welcome chooser as it ends",
+                ["MainWindowRoot": [.body: 2]]
+            )
+        ] + chooserAfterCloseBodies
 
     private static let settingsAfterCloseBodies: Bodies = [
         (
@@ -193,7 +197,7 @@ extension WorkBudgets {
     ]
 
     private static let quitBodies: Bodies =
-        welcomeAfterCloseBodies + settingsAfterCloseBodies + [
+        chooserAfterCloseBodies + settingsAfterCloseBodies + [
             (
                 "the alerts of the two windows take the store that replaces the closed library's",
                 [

@@ -1,15 +1,20 @@
 import BaeKitServices
+import Observation
 
 /// The library the app has open, from when its open lands until its session
 /// ends.
-enum LibrarySession {
-    case open(AppService)
-    /// The library's close has started.
-    case closing(AppService)
+@MainActor
+@Observable
+final class LibrarySession {
+    let service: AppService
+    /// Whether the library's close has started.
+    private(set) var isClosing = false
 
-    var service: AppService {
-        switch self {
-        case .open(let service), .closing(let service): service
-        }
+    init(service: AppService) {
+        self.service = service
+    }
+
+    func startClosing() {
+        isClosing = true
     }
 }

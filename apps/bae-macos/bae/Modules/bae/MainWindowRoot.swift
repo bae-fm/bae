@@ -43,18 +43,19 @@ struct MainWindowRoot: View {
         // Keep the window's alert attached when the content switches screens.
         ZStack {
             if let appService = appDelegate.appService {
-                libraryModals(
-                    MainWindowChrome {
-                        detailContent
+                MainWindowChrome {
+                    detailContent
+                }
+                .environment(\.launchProblems, appDelegate.launchProblems)
+                .environment(\.libraryLoadError, appDelegate.loadError)
+                .modifier(
+                    LibrarySheets(appDelegate: appDelegate) { step in
+                        welcomeView(
+                            step: step,
+                            loadError: nil,
+                            launchProblems: .none
+                        )
                     }
-                    .environment(
-                        \.launchProblems,
-                        appDelegate.launchProblems
-                    )
-                    .environment(
-                        \.libraryLoadError,
-                        appDelegate.loadError
-                    )
                 )
                 .layerEnvironment { appService.installEnvironment($0) }
             }
@@ -199,42 +200,6 @@ struct MainWindowRoot: View {
         .id(libraryId)
     }
 
-    /// The welcome and rename modals the File menu presents.
-    private func libraryModals<Content: View>(
-        _ content: Content
-    ) -> some View {
-        content
-            .sheet(
-                item: Binding(
-                    get: { appDelegate.addLibrarySheet },
-                    set: { appDelegate.addLibrarySheet = $0 }
-                )
-            ) { step in
-                WelcomeListingsScope {
-                    welcomeView(
-                        step: step,
-                        loadError: nil,
-                        launchProblems: .none
-                    )
-                }
-            }
-            .sheet(
-                item: Binding(
-                    get: { appDelegate.renameLibrarySheet },
-                    set: { appDelegate.renameLibrarySheet = $0 }
-                )
-            ) { sheet in
-                MacSettingsLibraryRename(
-                    state: sheet,
-                    isPresented: { appDelegate.renameLibrarySheet === sheet },
-                    onCancel: { appDelegate.renameLibrarySheet = nil },
-                    onCommit: { presence in
-                        appDelegate.renameLibrary(in: sheet, shownBy: presence)
-                    }
-                )
-            }
-    }
-
     /// Main-window content while no library is open.
     @ViewBuilder
     private var bootstrapContent: some View {
@@ -275,6 +240,45 @@ struct MainWindowRoot: View {
                 onRetry: appDelegate.retryKeychainOpen
             )
         }
+    }
+}
+
+/// The Add Library and Rename Library sheets, which the File menu presents
+/// over the open library. A modifier of its own, so a change to a sheet's state
+/// runs this body and not the window's content.
+private struct LibrarySheets<Welcome: View>: ViewModifier {
+    let appDelegate: AppDelegate
+    /// The welcome flow of the Add Library sheet, at the sheet's step.
+    @ViewBuilder
+    let welcome: (WelcomeStep) -> Welcome
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(
+                item: Binding(
+                    get: { appDelegate.addLibrarySheet },
+                    set: { appDelegate.addLibrarySheet = $0 }
+                )
+            ) { step in
+                WelcomeListingsScope {
+                    welcome(step)
+                }
+            }
+            .sheet(
+                item: Binding(
+                    get: { appDelegate.renameLibrarySheet },
+                    set: { appDelegate.renameLibrarySheet = $0 }
+                )
+            ) { sheet in
+                MacSettingsLibraryRename(
+                    state: sheet,
+                    isPresented: { appDelegate.renameLibrarySheet === sheet },
+                    onCancel: { appDelegate.renameLibrarySheet = nil },
+                    onCommit: { presence in
+                        appDelegate.renameLibrary(in: sheet, shownBy: presence)
+                    }
+                )
+            }
     }
 }
 
