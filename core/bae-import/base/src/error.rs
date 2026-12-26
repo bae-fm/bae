@@ -715,6 +715,7 @@ impl ImportError {
                 crate::candidate_standing::CandidateStateRefusal::NoState(_)
                 | crate::candidate_standing::CandidateStateRefusal::FilesChanged { .. }
                 | crate::candidate_standing::CandidateStateRefusal::MetadataChanged { .. }
+                | crate::candidate_standing::CandidateStateRefusal::CoverChanged(_)
                 | crate::candidate_standing::CandidateStateRefusal::Superseded(_)
                 | crate::candidate_standing::CandidateStateRefusal::NoLookup(_)
                 | crate::candidate_standing::CandidateStateRefusal::NotScanned(_)

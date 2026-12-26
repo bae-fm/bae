@@ -13,7 +13,7 @@ pub mod preparation;
 
 use bae_import_base::candidate_standing::{CandidateStateRefusal, MetadataAuthor};
 pub use preparation::{stored_of, stored_preparation, StoredPreparation};
-pub use preparation::{CandidateAsRead, CandidatePreparation};
+pub use preparation::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 
 use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved};
 use crate::{DbCandidateIdentifyResult, ImportTables, NewImportCandidateVerdict};

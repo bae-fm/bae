@@ -99,8 +99,9 @@ async fn a_remote_cover_round_trips_the_exact_prepared_bytes() {
     let tables = crate::ImportTables::new(db.clone());
     let (_, hash) = stored_pane_candidate(&db).await;
 
+    let read = cover_as_read(&tables, &hash).await;
     crate::ImportTables::new(db.clone())
-        .set_prepared_cover(&pane_candidate_key(), &as_read(&hash, 0), &remote_cover())
+        .set_prepared_cover(&pane_candidate_key(), &read, &remote_cover())
         .await
         .unwrap();
 

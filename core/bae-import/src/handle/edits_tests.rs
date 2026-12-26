@@ -10,7 +10,11 @@ use crate::{
     BarcodeChange, CandidateEditField, Credited, DraftFieldEdit, ImportListItem, ImportListView,
     LabelChange, PendingFilter, PersonAssignment, PressingChange, PressingFactEdit,
 };
+use bae_catalogs::catalog::Catalog;
+use bae_catalogs::remote_image::{RemoteImage, RemoteImageSet};
+use bae_catalogs::test_image_host::{cover_png, RemoteImageHost};
 use bae_util::test_channels::HANG_GUARD;
+use bae_util::test_files::TestFolder;
 
 // ── The album picker: a picked library album over the one the records name ──
 
@@ -758,4 +762,172 @@ async fn a_folder_image_in_a_format_no_cover_can_be_is_refused() {
         .expect("the candidate remains prepared");
     shut_down(handle).await;
     assert_eq!(after, before);
+}
+
+// ── A catalog's cover, picked while the draft changes ──
+
+/// The path on the image host of the catalog picture these tests pick while its
+/// download is held.
+const HELD_PICTURE: &str = "/held.png";
+
+/// [`pane_fixture`], whose draft is read from the file tags, over an image host
+/// that serves [`HELD_PICTURE`], and that picture as a cover to pick.
+async fn pane_with_catalog_cover() -> (
+    ImportServiceHandle,
+    TestFolder,
+    crate::CandidateKey,
+    String,
+    RemoteImageHost,
+    crate::cover_art::PreparedCover,
+) {
+    let images = RemoteImageHost::start().await;
+    let url = images.serve_image(HELD_PICTURE, cover_png());
+    let (handle, tmp, key, hash) = pane_fixture_with(
+        bae_catalogs::fake_catalogs::FakeCatalogs::offline().providers(),
+        images.route(bae_util::http::Http::for_test()),
+    )
+    .await;
+    let cover = crate::cover_art::PreparedCover::Remote {
+        image: RemoteImageSet::original(url),
+        source: Catalog::Discogs,
+        fetched: RemoteImage {
+            bytes: cover_png(),
+            content_type: bae_util::content_type::ContentType::Png,
+        },
+    };
+    (handle, tmp, key, hash, images, cover)
+}
+
+/// Pick `cover`, make `meanwhile` while its download is held, then let the
+/// download end, and answer what the pick got.
+async fn pick_while(
+    handle: &ImportServiceHandle,
+    key: &crate::CandidateKey,
+    images: &RemoteImageHost,
+    cover: &crate::cover_art::PreparedCover,
+    meanwhile: impl std::future::Future<Output = ()>,
+) -> Result<(), crate::ImportError> {
+    let hold = images.hold_image(HELD_PICTURE);
+    let (picked, ()) = tokio::join!(handle.set_candidate_cover(key, cover.selection()), async {
+        tokio::time::timeout(HANG_GUARD, hold.arrived())
+            .await
+            .expect("the pick asks for the picture");
+        meanwhile.await;
+        hold.release();
+    });
+    picked
+}
+
+async fn stored_metadata(
+    handle: &ImportServiceHandle,
+    hash: &str,
+) -> crate::CandidateMetadataDraft {
+    crate::tables::preparations::stored_preparation(&handle.services.tables, hash)
+        .await
+        .unwrap()
+        .expect("the candidate is prepared")
+        .metadata
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_field_typed_while_a_cover_downloads_keeps_both() {
+    let (handle, _tmp, key, hash, images, cover) = pane_with_catalog_cover().await;
+
+    let picked = pick_while(&handle, &key, &images, &cover, async {
+        handle
+            .set_candidate_edit_field(
+                &key,
+                DraftFieldEdit::Text {
+                    field: CandidateEditField::AlbumTitle,
+                    value: "Typed Title".to_string(),
+                },
+            )
+            .await
+            .unwrap();
+    })
+    .await;
+
+    picked.unwrap();
+    let stored = stored_metadata(&handle, &hash).await;
+    shut_down(handle).await;
+    assert_eq!(stored.draft.album_title, "Typed Title");
+    assert_eq!(stored.cover, Some(cover));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_picked_while_another_downloads_stays() {
+    let (handle, _tmp, key, hash, images, held) = pane_with_catalog_cover().await;
+    let other = crate::cover_art::PreparedCover::Remote {
+        image: RemoteImageSet::original(images.serve_image("/other.png", cover_png())),
+        source: Catalog::MusicBrainz,
+        fetched: RemoteImage {
+            bytes: cover_png(),
+            content_type: bae_util::content_type::ContentType::Png,
+        },
+    };
+    // The draft starts on a catalog's cover, so the folder image picked during
+    // the download replaces it.
+    handle.set_candidate_cover(&key, other.selection()).await.unwrap();
+    let folder_image = crate::CoverSelection::Local("cover.jpg".to_string());
+
+    let picked = pick_while(&handle, &key, &images, &held, async {
+        handle.set_candidate_cover(&key, folder_image.clone()).await.unwrap();
+    })
+    .await;
+
+    let stored = stored_metadata(&handle, &hash).await;
+    shut_down(handle).await;
+    assert_cover_changed(picked);
+    assert_eq!(stored.cover.map(|cover| cover.selection()), Some(folder_image));
+}
+
+/// Clearing keeps the draft's cover, so a pick made before it lands on the
+/// cleared draft, as when its picture downloads before the clear.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_picked_while_the_draft_is_cleared_is_stored() {
+    let (handle, _tmp, key, hash, images, cover) = pane_with_catalog_cover().await;
+
+    let picked = pick_while(&handle, &key, &images, &cover, async {
+        handle.clear_candidate_metadata(key.clone()).await.unwrap();
+    })
+    .await;
+
+    picked.unwrap();
+    let stored = stored_metadata(&handle, &hash).await;
+    shut_down(handle).await;
+    assert_eq!(stored.provenance, None);
+    assert_eq!(stored.cover, Some(cover));
+}
+
+/// The tags' reading brings the folder image the cleared draft already has, so
+/// the draft's new source alone refuses the pick.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cover_of_a_draft_read_again_meanwhile_is_refused() {
+    let (handle, _tmp, key, hash, images, cover) = pane_with_catalog_cover().await;
+    handle.clear_candidate_metadata(key.clone()).await.unwrap();
+
+    let picked = pick_while(&handle, &key, &images, &cover, async {
+        handle.select_candidate_file_tags(key.clone()).await.unwrap();
+    })
+    .await;
+
+    let stored = stored_metadata(&handle, &hash).await;
+    shut_down(handle).await;
+    assert_cover_changed(picked);
+    assert_eq!(
+        stored.cover.map(|cover| cover.selection()),
+        Some(crate::CoverSelection::Local("cover.jpg".to_string()))
+    );
+}
+
+fn assert_cover_changed(picked: Result<(), crate::ImportError>) {
+    assert!(
+        matches!(
+            picked,
+            Err(crate::ImportError::CandidateState(
+                crate::candidate_standing::CandidateStateRefusal::CoverChanged(_)
+            ))
+        ),
+        "{picked:?}"
+    );
 }

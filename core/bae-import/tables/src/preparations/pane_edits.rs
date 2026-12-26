@@ -2,7 +2,7 @@
 //! Each loads the candidate, changes the one thing the control changed, and
 //! saves it whole under the next metadata revision.
 
-use crate::preparations::{CandidateAsRead, CandidatePreparation};
+use crate::preparations::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 use crate::{CandidateSaveExpectation, CandidateSaveExtras, CandidateSaved, ImportTables};
 use bae_import_base::candidate_standing::{CandidateStateRefusal, TrackEditRefusal};
 use bae_import_base::CandidateDraft;
@@ -10,18 +10,27 @@ use bae_import_base::TrackPersonAssignments;
 
 impl ImportTables {
     /// Record the cover the person chose for this candidate, with the bytes
-    /// fetched for a remote one.
+    /// fetched for a remote one. Refused when the files or the cover the pick
+    /// replaces are no longer as `read`, or the draft was read from a new source
+    /// since.
     pub async fn set_prepared_cover(
         &self,
         candidate_path: &bae_import_base::CandidateKey,
-        read: &CandidateAsRead,
+        read: &CoverAsRead,
         cover: &bae_import_base::cover_art::PreparedCover,
     ) -> Result<u64, bae_import_base::ImportError> {
         let cover = cover.clone();
-        self.edit_read_candidate(candidate_path, read, move |prep| {
-            prep.metadata.cover = Some(cover);
-            Ok(())
-        })
+        self.edit_candidate(
+            candidate_path,
+            &read.content_hash,
+            read.file_edit_revision,
+            None,
+            move |prep| {
+                read.verify(prep)?;
+                prep.metadata.cover = Some(cover);
+                Ok(())
+            },
+        )
         .await
     }
 
@@ -168,7 +177,8 @@ impl ImportTables {
     /// the loaded value, and the save re-checks them in its transaction. A
     /// metadata expectation left `None` is the loaded value itself: a typed
     /// field is independent of the draft it is typed over, so it pins the
-    /// file shape alone.
+    /// file shape alone. A cover pick leaves it `None` too, and its `change`
+    /// compares what the pick depends on.
     async fn edit_candidate(
         &self,
         key: &bae_import_base::CandidateKey,

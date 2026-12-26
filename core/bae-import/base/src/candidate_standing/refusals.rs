@@ -21,6 +21,10 @@ pub enum CandidateStateRefusal {
     /// against.
     #[error("candidate {content_hash}'s metadata changed from revision {revision}")]
     MetadataChanged { content_hash: String, revision: u64 },
+    /// Since the request was made, the candidate got another cover, or its
+    /// draft was read from another source.
+    #[error("candidate {0}'s cover, or the source of its draft, changed")]
+    CoverChanged(String),
     /// Another write of the candidate landed while this one was being stored.
     #[error("candidate {0} changed while this write was being stored")]
     Superseded(String),

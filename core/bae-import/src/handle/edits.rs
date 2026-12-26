@@ -32,17 +32,10 @@ impl ImportServiceHandle {
         candidate_key: &crate::CandidateKey,
         cover: crate::CoverSelection,
     ) -> Result<(), crate::ImportError> {
-        let candidate = self.require_release_candidate(candidate_key).await?;
-        let hash = candidate.files.content_hash();
-        let revision = self
-            .services
-            .tables
-            .load_import_candidate_state(&hash)
-            .await?
-            .ok_or_else(|| crate::ImportError::Internal {
-                detail: format!("{candidate_key} has no stored candidate state"),
-            })?
-            .metadata_revision;
+        let (candidate, stored) = self.metadata_write_base(candidate_key).await?;
+        // Read before the download, so that the write can tell what changed
+        // during it.
+        let read = crate::CoverAsRead::of(&stored.preparation, candidate.file_edit_revision);
         let cover = match cover {
             crate::CoverSelection::Remote(image, source) => {
                 let fetched = self.services.remote_images.fetch_required(&image.url).await?;
@@ -56,18 +49,7 @@ impl ImportServiceHandle {
             }
         };
         let _commit = self.services.folder_state_commit.lock("set the cover").await;
-        self.services
-            .tables
-            .set_prepared_cover(
-                &candidate.key(),
-                &crate::CandidateAsRead {
-                    content_hash: hash,
-                    file_edit_revision: candidate.file_edit_revision,
-                    metadata_revision: revision,
-                },
-                &cover,
-            )
-            .await?;
+        self.services.tables.set_prepared_cover(&candidate.key(), &read, &cover).await?;
         Ok(())
     }
 

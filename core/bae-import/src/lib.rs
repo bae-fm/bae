@@ -265,7 +265,7 @@ pub use release_reads::ReleaseReads;
 #[cfg(any(test, feature = "test-utils"))]
 pub use scan_passes::store_scan_item;
 pub use service::ImportService;
-pub use tables::preparations::{CandidateAsRead, CandidatePreparation};
+pub use tables::preparations::{CandidateAsRead, CandidatePreparation, CoverAsRead};
 pub use tables::CandidateStanding;
 
 #[cfg(any(test, feature = "test-utils"))]

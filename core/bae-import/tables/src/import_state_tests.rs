@@ -39,6 +39,19 @@ pub fn as_read(content_hash: &str, metadata_revision: u64) -> crate::preparation
     }
 }
 
+/// The stored cover of the candidate `content_hash`, as a pick reads it
+/// before it fetches its picture.
+pub async fn cover_as_read(
+    tables: &crate::ImportTables,
+    content_hash: &str,
+) -> crate::preparations::CoverAsRead {
+    let preparation = crate::preparations::stored_preparation(tables, content_hash)
+        .await
+        .unwrap()
+        .expect("the candidate has a stored preparation");
+    crate::preparations::CoverAsRead::of(&preparation, preparation.file_edits.revision)
+}
+
 /// The stored draft and the metadata revision it stands at: what a file
 /// decision that reshapes no track lays over the folder.
 pub async fn current_draft(
@@ -585,7 +598,7 @@ impl PaneControls {
         content_hash: &str,
         cover: &bae_import_base::cover_art::PreparedCover,
     ) -> Result<u64, bae_import_base::ImportError> {
-        let read = self.read(content_hash).await;
+        let read = cover_as_read(&self.tables, content_hash).await;
         self.preparations.set_prepared_cover(&self.key, &read, cover).await
     }
 

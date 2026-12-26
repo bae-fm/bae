@@ -4196,12 +4196,16 @@ gives none), the archive's comment when it gives no type, and for the album's
 own front image, *(album)*. Every picker and gallery names only what a picture shows, because
 their section or group names the source: no service, no number and no separator (below). A release's gallery, which desktops show as a lightbox, holds every picture of the release, in the *Change cover* sheet's groups and order: *Your files*; *Embedded*, only when the release has embedded pictures; then, on a desktop, one group for each catalog that offered pictures: a phone downloads no catalog's pictures, so its gallery has the release's files and embedded pictures and no catalog group. It names each picture as that sheet's tiles do, and each group has its source's name above it, in secondary text. The album's cover opens it on the cover's own entry, shown at once from bae's own copy of the cover: a cover made from a release file opens on that file under *Your files*, a cover made from embedded art on that picture under *Embedded*, and a catalog cover, on a desktop, on that picture in its catalog's group. On desktops, clicking the cover in the expanded album panel opens the lightbox, never the *Change cover* sheet, and a failure to read the release's gallery or to look up its pictures shows on the app's alert. On Windows and Linux a failed read of the gallery also closes the lightbox, and a release with no picture to show opens to *No cover art available* with *Done* until the lookup finds one; only the cover in *Edit release* opens that sheet, where the saved cover's own tile carries a *Cover* chip after its name (below). On Android and iOS the album page's cover opens the gallery only when the release has a picture to show. On Android, TalkBack names a cover that opens the gallery by the album's title, whether or not the cover's image shows. Saving the cover picked, in the import's picker or a library
 release's, can download it from its catalog or read it from the release's
-storage, so the picker says it is saving the cover while it does. On the Mac,
-Windows and Linux, the sheet's picker saves one picture at a time: its *Done*
-and Esc wait for the save, a save that goes through closes it, and one that
-fails leaves the picture in the preview with the reason under it. Closing the
-window or the screen under the picker leaves that save running, and one that
-fails after the picker closed shows why in an alert. The app saves one
+storage, so the picker says it is saving the cover while it does. The person
+can go on editing a found folder's details while its cover downloads: bae
+stores the edits and the cover, also when the edit is *Clear metadata*, which
+keeps the draft's cover. bae refuses the cover when meanwhile the folder got
+another cover, or its draft was read from another source, a release or its
+tags. On the Mac, Windows and Linux, the sheet's picker saves one picture at a
+time: its *Done* and Esc wait for the save, a save that goes through closes it,
+and one that fails leaves the picture in the preview with the reason under it.
+Closing the window or the screen under the picker leaves that save running, and
+one that fails after the picker closed shows why in an alert. The app saves one
 release's covers one at a time in the order the person picked them, so a later
 pick is the cover even when an earlier one takes longer to download. The Mac
 saves one candidate's covers in the same way. On the Mac, the release

@@ -20,7 +20,12 @@ async fn a_pane_edit_without_a_candidate_row_is_refused() {
         crate::ImportTables::new(db.clone())
             .set_prepared_cover(
                 &pane_candidate_key(),
-                &as_read(&hash, 0),
+                &crate::preparations::CoverAsRead {
+                    content_hash: hash.clone(),
+                    file_edit_revision: 0,
+                    cover: None,
+                    provenance: None,
+                },
                 &bae_import_base::cover_art::PreparedCover::Local("cover.jpg".to_string()),
             )
             .await
@@ -67,6 +72,7 @@ async fn cover_write_refuses_a_candidate_key_that_now_names_other_files() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::ImportTables::new(db.clone());
     let (_, hash) = stored_pane_candidate(&db).await;
+    let read = cover_as_read(&tables, &hash).await;
     let root = host_root("/music");
     let mut replacement = scanned_candidate(&root, "Album");
     let bae_import_base::folder_scanner::ScanItem::Valid(candidate) = &mut replacement else {
@@ -85,7 +91,7 @@ async fn cover_write_refuses_a_candidate_key_that_now_names_other_files() {
     let error = crate::ImportTables::new(db.clone())
         .set_prepared_cover(
             &pane_candidate_key(),
-            &as_read(&hash, 0),
+            &read,
             &PreparedCover::Local("cover.jpg".to_string()),
         )
         .await
@@ -105,6 +111,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
     let (db, _tmp) = empty_db(crate::TEST_SCHEMA).await;
     let tables = crate::ImportTables::new(db.clone());
     let (_, hash) = stored_pane_candidate(&db).await;
+    let read = cover_as_read(&tables, &hash).await;
     let current_cover = PreparedCover::Remote {
         image: bae_catalogs::remote_image::RemoteImageSet::original(
             "https://example.invalid/current".to_string(),
@@ -116,7 +123,7 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
         },
     };
     crate::ImportTables::new(db.clone())
-        .set_prepared_cover(&pane_candidate_key(), &as_read(&hash, 0), &current_cover)
+        .set_prepared_cover(&pane_candidate_key(), &read, &current_cover)
         .await
         .unwrap();
 
@@ -131,9 +138,9 @@ async fn a_stale_remote_cover_write_leaves_the_current_selection_and_bytes() {
         },
     };
     crate::ImportTables::new(db.clone())
-        .set_prepared_cover(&pane_candidate_key(), &as_read(&hash, 0), &stale_cover)
+        .set_prepared_cover(&pane_candidate_key(), &read, &stale_cover)
         .await
-        .expect_err("revision zero is stale after the first selection");
+        .expect_err("the second write read the cover the first one replaced");
 
     let stored = crate::preparations::stored_preparation(&tables, &hash)
         .await

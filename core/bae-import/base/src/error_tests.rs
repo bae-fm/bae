@@ -100,7 +100,8 @@ fn a_refused_request_is_not_shown_as_an_import() {
     use crate::watched_folder::WatchedFolderRefusal;
     use bae_diagnostics::UiErrorCategory as C;
     use std::path::PathBuf;
-    let cases: [(ImportError, C); 6] = [
+    let cases: [(ImportError, C); 7] = [
+        (CandidateStateRefusal::CoverChanged("hash".into()).into(), C::ChangedMeanwhile),
         (CandidateStateRefusal::Superseded("hash".into()).into(), C::ChangedMeanwhile),
         (
             CandidateStateRefusal::MetadataChanged { content_hash: "hash".into(), revision: 3 }

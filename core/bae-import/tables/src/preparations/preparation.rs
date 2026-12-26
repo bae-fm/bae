@@ -5,20 +5,22 @@
 //! its operation changes, and saves it back against the revisions it loaded,
 //! so no two writers ever disagree about which rows belong together and no
 //! rule about the candidate has to be stated in SQL. `CandidateAsRead` is
-//! what a writer names those revisions with, and it owns every refusal for a
-//! candidate that moved between the read and the write.
+//! what a writer names those revisions with, and it builds the refusal for a
+//! candidate whose revision moved between the read and the write. A cover pick
+//! names what it replaces with `CoverAsRead` instead.
 
 use crate::DbCandidateIdentifyResult;
 use bae_identify::signals::Signals;
 use bae_import_base::candidate_standing::MetadataAuthor;
+use bae_import_base::cover_art::{CoverSelection, PreparedCover};
 use bae_import_base::folder_scanner::CandidateFileEdits;
-use bae_import_base::CandidateMetadataDraft;
+use bae_import_base::{CandidateMetadataDraft, MetadataProvenance};
 
 /// One candidate as a caller last read it: which candidate it is, and the two
 /// revisions it stood at.
 ///
-/// Every write composed against what its caller read carries this, and is
-/// refused when either revision has moved. The two are never one number:
+/// A write composed against the whole draft its caller read carries this, and
+/// is refused when either revision has moved. The two are never one number:
 /// `file_edit_revision` is the folder's file shape, which the scan rows carry
 /// and the list and pane queries join on, while `metadata_revision` counts
 /// writes to the draft.
@@ -69,6 +71,53 @@ impl CandidateAsRead {
             revision,
         }
         .into()
+    }
+}
+
+/// What a cover pick replaces, as its caller read it before fetching the
+/// picture. A pick depends on the candidate's files, on the cover it replaces
+/// and on where the draft was read from, and on no other part of the draft, so
+/// it is stored over edits made while the picture downloaded. A cleared draft
+/// keeps its cover and is read from nowhere, so a clear refuses no pick.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CoverAsRead {
+    /// Which candidate this is, as in [`CandidateAsRead`].
+    pub content_hash: String,
+    /// The file-decision revision the caller read.
+    pub file_edit_revision: u64,
+    /// The cover the draft had. A remote one is named without its bytes.
+    pub cover: Option<CoverSelection>,
+    /// What the draft was read from.
+    pub provenance: Option<MetadataProvenance>,
+}
+
+impl CoverAsRead {
+    /// The cover of `preparation`, over the files at `file_edit_revision`.
+    pub fn of(preparation: &CandidatePreparation, file_edit_revision: u64) -> Self {
+        Self {
+            content_hash: preparation.content_hash.clone(),
+            file_edit_revision,
+            cover: preparation.metadata.cover.as_ref().map(PreparedCover::selection),
+            provenance: preparation.metadata.provenance.clone(),
+        }
+    }
+
+    /// `Ok` while `preparation` still has the cover this read and its draft was
+    /// read from no new source since, otherwise the refusal for a cover pick
+    /// composed against them.
+    pub(crate) fn verify(
+        &self,
+        preparation: &CandidatePreparation,
+    ) -> Result<(), bae_import_base::ImportError> {
+        let stored = Self::of(preparation, self.file_edit_revision);
+        let new_source = stored.provenance.is_some() && stored.provenance != self.provenance;
+        if stored.cover != self.cover || new_source {
+            return Err(bae_import_base::candidate_standing::CandidateStateRefusal::CoverChanged(
+                self.content_hash.clone(),
+            )
+            .into());
+        }
+        Ok(())
     }
 }
 
