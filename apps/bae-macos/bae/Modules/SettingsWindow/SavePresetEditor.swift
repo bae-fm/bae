@@ -12,7 +12,7 @@ import SwiftUI
 /// `changeFormat`, the quality through `changeQuality` and the name through
 /// `rename`, one at a time in the order the person made them, so Done only
 /// closes it. Closing it and choosing a format each write a name still to be
-/// written.
+/// written. While a format is written, the quality row takes no choice.
 struct SavePresetEditor: View {
     @CountsBody(SavePresetEditor.self)
     private var countsBody
@@ -90,6 +90,7 @@ struct SavePresetEditor: View {
                 nameRow
                 formatRow
                 qualityRow
+                    .modifier(ClosedWhileWriting(format: formatAction))
             }
         } footer: {
             MacSheetFooter {
@@ -251,5 +252,17 @@ struct SavePresetEditor: View {
                 }
             }
         })
+    }
+}
+
+/// Keeps the menus of the pop-ups inside it closed while `format` writes, since
+/// core picks the quality that a new codec starts with. The modifier reads
+/// `format` itself, so the editor's body doesn't run as the write starts and
+/// ends.
+private struct ClosedWhileWriting: ViewModifier {
+    let format: PresetWrite<BridgeSaveFormat>
+
+    func body(content: Content) -> some View {
+        content.keepsPopUpMenusClosed(format.isWriting)
     }
 }

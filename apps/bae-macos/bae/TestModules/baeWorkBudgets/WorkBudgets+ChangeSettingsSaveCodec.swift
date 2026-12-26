@@ -57,11 +57,11 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The menu changes focus, and the editor redraws for the stored name and for the new codec.",
+                "The menu changes focus, the editor redraws for the stored name and for the new codec, and the quality pop-up takes no press while the codec is written.",
                 [
                     "MacBox": [.body: 2],
                     "MacFieldRow": [.body: 2],
-                    "MacPopUpButton": [.body: 5],
+                    "MacPopUpButton": [.body: 6],
                     "MacRow": [.body: 3],
                     "MacSheet": [.body: 2],
                     "MacSheetFooter": [.body: 2],
@@ -101,9 +101,9 @@ extension WorkBudgets {
                 ]
             ),
             (
-                "The pop-up that was chosen from draws the choice at once, and again as its write returns.",
+                "The pop-up that was chosen from draws the choice at once, and again as its write returns, while the quality pop-up takes no press.",
                 [
-                    "MacPopUpButton": [.body: 4],
+                    "MacPopUpButton": [.body: 6],
                     "PresetPopUpButton": [.body: 4],
                 ]
             ),

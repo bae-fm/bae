@@ -348,6 +348,115 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A quality chosen while a format waits keeps the format")
+    func aQualityChosenWhileAFormatWaitsKeepsTheFormat() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("MP3", in: settings)
+                answerAac(in: settings)
+                settings.app.line.hold(call: "changeSavePresetFormat")
+                try await settings.choose(
+                    "AAC",
+                    in: "Format",
+                    .saveFormat(.changeCodec),
+                    calls: [aacCall],
+                    window: sheet
+                )
+                try await pressHeldBitrate(of: sheet, in: settings)
+                try await handOnInOrder(
+                    ["changeSavePresetFormat"],
+                    in: settings
+                )
+                try await settings.choose(
+                    "256 kbps",
+                    in: "Bitrate",
+                    .saveFormat(.changeBitrate),
+                    calls: [bitrateCall("mp3", 256)],
+                    window: sheet
+                )
+                try settings.expectChoice("AAC", in: "Format", of: sheet)
+            }
+        }
+    }
+
+    @Test("A format picked back while it waits holds the quality")
+    func aFormatPickedBackWhileItWaitsHoldsTheQuality() async throws {
+        try await SettingsInteractionWindow.open(.saveAs, seed: twoFormats) {
+            settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("MP3", in: settings)
+                answerAac(in: settings)
+                settings.app.handle.fakeSettings.answerFormatChange(
+                    of: "mp3",
+                    to: .mp3,
+                    with: BridgeSavePreset(
+                        id: "mp3",
+                        name: "MP3",
+                        codec: .mp3(bitrateKbps: 320)
+                    )
+                )
+                settings.app.line.hold(call: "changeSavePresetFormat")
+                // The second change waits for the first.
+                for (name, calls) in [("AAC", [aacCall]), ("MP3", [])] {
+                    try await settings.choose(
+                        name,
+                        in: "Format",
+                        .saveFormat(.changeCodec),
+                        calls: calls,
+                        window: sheet
+                    )
+                }
+                try await pressHeldBitrate(of: sheet, in: settings)
+                try await handOnInOrder(
+                    ["changeSavePresetFormat", "changeSavePresetFormat"],
+                    in: settings
+                )
+                try settings.expectChoice("MP3", in: "Format", of: sheet)
+                try settings.expectChoice("320 kbps", in: "Bitrate", of: sheet)
+            }
+        }
+    }
+
+    /// Answers a change of the MP3 format to AAC.
+    private func answerAac(in settings: SettingsInteractionWindow) {
+        settings.app.handle.fakeSettings.answerFormatChange(
+            of: "mp3",
+            to: .aac,
+            with: BridgeSavePreset(
+                id: "mp3",
+                name: "AAC",
+                codec: .aac(bitrateKbps: 320)
+            )
+        )
+    }
+
+    /// The call that switches the MP3 format to AAC.
+    private var aacCall: RecordedCall {
+        RecordedCall(
+            "changeSavePresetFormat",
+            "mp3, \(BridgeSaveFormat.aac), \(Outputs.zeroDigit)"
+        )
+    }
+
+    /// Presses the Bitrate pop-up of `sheet` while a format is written, which
+    /// opens no menu.
+    private func pressHeldBitrate(
+        of sheet: NSWindow,
+        in settings: SettingsInteractionWindow
+    ) async throws {
+        let popUp = try settings.control(
+            "Bitrate",
+            role: kAXPopUpButtonRole,
+            in: sheet
+        )
+        try await settings.interact(.saveFormat(.changeBitrate), calls: []) {
+            try settings.click(popUp, in: sheet)
+        } check: {
+            #expect(OpenMenu.lines() == nil)
+        }
+    }
+
     /// Answers a change of the FLAC format to WAV, after which it has `name`
     /// and `bitDepth`.
     func answerWav(

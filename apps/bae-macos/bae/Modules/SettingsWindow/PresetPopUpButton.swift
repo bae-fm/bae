@@ -7,14 +7,21 @@ import os.log
 
 private let logger = Logger.bae("PresetPopUpButton")
 
-/// What a `PresetPopUpButton` runs when the person chooses a line. The view
-/// that shows the pop-up keeps one in its state and hands the pop-up the same
-/// one on each run of its body, so SwiftUI, which can't compare closures, has
-/// none to count as a change to the pop-up.
+/// What a `PresetPopUpButton` runs when the person chooses a line, and the
+/// line it writes while that write runs. The view that shows the pop-up keeps
+/// one in its state and hands the pop-up the same one on each run of its body,
+/// so SwiftUI, which can't compare closures, has none to count as a change to
+/// the pop-up.
 @MainActor
-final class PresetWrite<Value> {
+@Observable
+final class PresetWrite<Value: Equatable> {
     /// The closure of the pop-up that was built last.
+    @ObservationIgnored
     fileprivate var send: (@MainActor (Value) async throws -> Void)?
+    fileprivate var chosen: HeldWhileWriting<Value>?
+
+    /// Whether a write of a chosen line runs.
+    var isWriting: Bool { chosen != nil }
 }
 
 /// A pop-up of the format editor: it writes the chosen line, and draws it
@@ -35,8 +42,6 @@ struct PresetPopUpButton<Value: Hashable>: View {
     private var commandCount
     @Environment(BugReports.self)
     private var bugReports
-    @State
-    private var chosen: HeldWhileWriting<Value>?
 
     /// `write` writes the value the person chooses, and `action` keeps the
     /// newest `write`.
@@ -55,7 +60,7 @@ struct PresetPopUpButton<Value: Hashable>: View {
         self.options = options
     }
 
-    private var shown: Value { chosen?.value ?? value }
+    private var shown: Value { action.chosen?.value ?? value }
 
     var body: some View {
         MacPopUpButton(
@@ -81,8 +86,8 @@ struct PresetPopUpButton<Value: Hashable>: View {
             )
             return
         }
-        HeldWhileWriting.start(&chosen, holding: choice)
-        let uiStore = uiStore
+        HeldWhileWriting.start(&action.chosen, holding: choice)
+        let (action, uiStore) = (action, uiStore)
         UnansweredCommand.task(counting: commandCount) {
             do {
                 try await send(choice)
@@ -90,7 +95,7 @@ struct PresetPopUpButton<Value: Hashable>: View {
             catch {
                 uiStore.showError(error)
             }
-            HeldWhileWriting.end(&chosen)
+            HeldWhileWriting.end(&action.chosen)
         }
     }
 }
