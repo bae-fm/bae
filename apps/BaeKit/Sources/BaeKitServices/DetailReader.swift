@@ -59,14 +59,6 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     /// The item shown now, or `nil` before the first `show` and after
     /// `close`.
     public private(set) var id: Id?
-    #if DEBUG
-        /// The wait for the first value of the item the open read moved to,
-        /// counted until it arrives, the read fails or the read ends. A move
-        /// before the open read's first answer starts no wait, because the
-        /// subscription counts that answer. The wait starts then if that
-        /// answer is a value for an item other than the shown one.
-        private var moved: ScreenReads.FirstValue?
-    #endif
 
     /// A reader whose `open` opens the read of the id the reader passes it.
     public init(
@@ -121,7 +113,7 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         do {
             if let opened {
                 #if DEBUG
-                    if !opened.owesFirstAnswer { countMove(of: opened.query) }
+                    self.opened?.willMove()
                 #endif
                 try opened.query.setId(id)
             }
@@ -134,17 +126,6 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         }
     }
 
-    #if DEBUG
-        /// Count the wait for the item `query` moved to, in place of the wait
-        /// for an item it moved to before.
-        private func countMove(of query: KeyedDetailQuery<Value, Id>) {
-            moved?.answered()
-            moved = ScreenReads.FirstValue(
-                count: query.values.unanswered ?? .screenReads
-            )
-        }
-    #endif
-
     private func openRead(_ id: Id) throws {
         let query = try open(id)
         opened = OpenRead(
@@ -154,21 +135,14 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
                 onValue: { [weak self] delivery in
                     guard let self else { return }
                     #if DEBUG
-                        // The subscription ends its count and calls this in
-                        // one run of the main actor, so a test's settle wait,
-                        // which runs there, does not see zero before the
-                        // move's wait starts.
-                        if let opened = self.opened, opened.owesFirstAnswer {
-                            self.opened?.owesFirstAnswer = false
-                            if delivery.id != self.id {
-                                self.countMove(of: opened.query)
-                            }
-                        }
+                        // The subscription ends its count of the first answer
+                        // and calls this in one run of the main actor, so a
+                        // test's settle wait, which runs there, does not see
+                        // zero before a moved item's wait starts.
+                        self.opened?
+                            .delivered(shownItem: delivery.id == self.id)
                     #endif
                     guard let id = delivery.id, id == self.id else { return }
-                    #if DEBUG
-                        self.moved?.answered()
-                    #endif
                     self.onValue(id, delivery.value)
                 },
                 onError: { [weak self] error in self?.readFailed(error) }
@@ -178,8 +152,7 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
 
     private func readFailed(_ error: any Error) {
         #if DEBUG
-            opened?.owesFirstAnswer = false
-            moved?.answered()
+            opened?.owedAnswer = .nothing
         #endif
         if let id {
             onError(id, error)
@@ -193,10 +166,6 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
     }
 
     private func closeRead() {
-        #if DEBUG
-            moved?.answered()
-            moved = nil
-        #endif
         opened?.deliveries.stop()
         opened = nil
     }
@@ -208,11 +177,51 @@ public final class KeyedDetailReader<Value: Sendable, Id: Hashable & Sendable> {
         let deliveries:
             ScreenSubscription<PulledValues<KeyedDetailDelivery<Value, Id>>>
         #if DEBUG
-            /// Whether the read has had no value or failure, so `deliveries`
-            /// still counts its first answer.
-            var owesFirstAnswer = true
+            /// What a hosted test still waits for from this read.
+            var owedAnswer = OwedAnswer.firstAnswer
+
+            /// Count the wait for the item the read is about to move to. A
+            /// read that owes its first answer starts no wait, because
+            /// `deliveries` counts that answer.
+            mutating func willMove() {
+                if case .firstAnswer = owedAnswer { return }
+                owedAnswer = movedItemAnswer()
+            }
+
+            /// Take a value, of the shown item or of an item the reader left.
+            /// A first value of an item the reader left starts the wait for
+            /// the shown item.
+            mutating func delivered(shownItem: Bool) {
+                if shownItem {
+                    owedAnswer = .nothing
+                }
+                else if case .firstAnswer = owedAnswer {
+                    owedAnswer = movedItemAnswer()
+                }
+            }
+
+            private func movedItemAnswer() -> OwedAnswer {
+                .movedItem(
+                    ScreenReads.FirstValue(
+                        count: query.values.unanswered ?? .screenReads
+                    )
+                )
+            }
         #endif
     }
+
+    #if DEBUG
+        /// The answer of an open read that a hosted test waits for.
+        private enum OwedAnswer {
+            /// The read's first value or failure, which its `deliveries`
+            /// subscription counts.
+            case firstAnswer
+            /// The value of the item the read moved to, counted until it
+            /// arrives, the read fails or the read ends.
+            case movedItem(ScreenReads.FirstValue)
+            case nothing
+        }
+    #endif
 }
 
 /// A detail reader whose items are named by text ids.
