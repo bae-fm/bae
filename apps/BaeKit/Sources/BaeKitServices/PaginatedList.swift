@@ -148,11 +148,11 @@ where Row.ID: Sendable {
     @ObservationIgnored
     private var sectionDeliveries:
         ScreenSubscription<PulledValues<[BridgeLibraryBrowseSection]>>?
-    /// The position of the row on top, for a screen that holds rows above it
-    /// too, from which the list reports the rows on screen; nil for a screen
-    /// whose first held row is on top, or that shows no row of the list.
+    /// The row from which the list reports the rows on screen, for a screen
+    /// that holds rows above its top one too; nil for a screen whose first held
+    /// row is on top, or that shows no row of the list.
     @ObservationIgnored
-    private var topRow: Int?
+    private var topRow: NamedTopRow?
     /// How many holds of rows on screen each position has.
     @ObservationIgnored
     private var shown: [Int: Int] = [:]
@@ -224,6 +224,20 @@ where Row.ID: Sendable {
     /// row of the list is on screen, and the list reports the rows the screen
     /// holds.
     public func showTopRow(_ row: Int?, kept: Bool) {
+        name(
+            row.map { NamedTopRow(position: $0, isOnScreen: true) },
+            kept: kept
+        )
+    }
+
+    /// Keep `row` where it is (`keepsTopRow`) though the screen scrolled it off
+    /// and shows other rows. The list reports the rows from `row` far enough
+    /// that the rows the screen holds stay read.
+    public func keepOffScreenRow(_ row: Int) {
+        name(NamedTopRow(position: row, isOnScreen: false), kept: true)
+    }
+
+    private func name(_ row: NamedTopRow?, kept: Bool) {
         topRow = row
         if keepsTopRow == kept {
             report()
@@ -439,10 +453,23 @@ extension PaginatedList {
             return reveal...(reveal + screen - 1)
         }
         if let topRow {
-            let end = topRow + screen - 1
+            let first = topRow.position
+            let end = first + screen - 1
+            guard topRow.isOnScreen else {
+                guard let held else { return first...end }
+                // Core reads as many rows before the first one reported as it
+                // is told are on screen, so a span that reaches as far past the
+                // kept row as the held rows reach before it keeps them read.
+                return
+                    first...max(
+                        end,
+                        held.upperBound,
+                        first + (first - held.lowerBound)
+                    )
+            }
             // Rows held from before a scroll are not around the new top row.
-            guard let held, held.contains(topRow) else { return topRow...end }
-            return topRow...max(held.upperBound, end)
+            guard let held, held.contains(first) else { return first...end }
+            return first...max(held.upperBound, end)
         }
         guard let held else { return opening...(opening + screen - 1) }
         return held
@@ -554,7 +581,9 @@ extension PaginatedList {
         firstAnswered = true
         failures.answered(.view)
         reported?.keptPosition? += next.window.topRowMovedBy
-        topRow = topRow.map { max(0, $0 + next.window.topRowMovedBy) }
+        if let position = topRow?.position {
+            topRow?.position = max(0, position + next.window.topRowMovedBy)
+        }
         if next.window != delivered {
             delivered = next.window
             contentRevision += 1
@@ -860,32 +889,18 @@ private enum FirstRead {
     case answered
 }
 
-/// A row's place in a list as a screen drew it: the row, and the list's
-/// `topRowMovedBy` then. Core moves the row it follows further down the list,
-/// so the place is as far down as the sum grew since.
-public struct DrawnListPlace: Equatable, Sendable {
-    public let row: Int
-    public let movedSince: Int
-
-    public init(row: Int, movedSince: Int) {
-        self.row = row
-        self.movedSince = movedSince
-    }
-
-    /// Where the place is once the list's `topRowMovedBy` is `moved`. Core's
-    /// move is of the one row it follows, and the screen may show a row above
-    /// that one on top by now, so the move can reach past the list's start,
-    /// where no row is.
-    public func row(movedBy moved: Int) -> Int {
-        max(0, row + moved - movedSince)
-    }
-}
-
 /// One of the list's live reads, in the order their failures show.
 private enum ListRead: CaseIterable {
     case view
     case count
     case sections
+}
+
+/// The row a screen keeps on top, or names as its top one.
+private struct NamedTopRow {
+    var position: Int
+    /// False for a row the screen keeps and has scrolled off.
+    let isOnScreen: Bool
 }
 
 /// The rows on screen a list reported to its view.

@@ -8537,9 +8537,9 @@ The queue screens keep a row dragged to a new place there until its move
 returns. On Android, on a Mac, on an iPhone, on Windows and on Linux the other
 rows on screen stay where the drop left them, and when the move fails, the first
 row on screen that the person did not drag stays where it is as the dragged row
-goes back. On a Mac, Windows and Linux the part keeps its other rows too as the
-drop left them, so the dragged row shows once: a
-change that playback or another
+goes back (on a Mac, the first such row at the drop, also after a scroll). On a
+Mac, Windows and Linux the part keeps its other rows too as the drop left them,
+so the dragged row shows once: a change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no
 rows. While a move of
@@ -9871,7 +9871,9 @@ and on Android, stay at their top while the person has them there, so a row
 that arrives above the first one shows, and on a Mac so does an artist
 picker's search. While a queue on Android, on a Mac, on an iPhone, on Windows or
 on Linux shows a move that core has yet to store, it keeps the first row on
-screen that the person did not drag. When another order,
+screen that the person did not drag. When the person scrolls during the move, a
+Mac goes on keeping the first such row at the drop, and as the move returns puts
+it at the distance from the top that the scroll left it at. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has until
 the new rows arrive, so the screen never empties. When a read of another order's
 rows or count fails,

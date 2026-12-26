@@ -1,5 +1,6 @@
 import AppKit
 import BaeKit
+import BaeKitServices
 import FakeCore
 import SwiftUI
 import Testing
@@ -103,7 +104,12 @@ extension QueueTableTests {
                 context: contextLane(Lane(numberedEntries(60))),
                 calls: Calls(),
                 recorder: MotionRecorder(),
-                keep: { _, isKept in kept.record(isKept) }
+                keep: { top in
+                    // No move is out, so the table names a row on screen.
+                    if case .onScreen(_, let isKept) = top {
+                        kept.record(isKept)
+                    }
+                }
             ),
             in: .stores,
             size: size
@@ -546,6 +552,72 @@ extension QueueTableTests {
         }
     }
 
+    /// A drop at the top moves the row that the table keeps down a place. A
+    /// scroll up then brings a row on top that the move does not move.
+    @MainActor
+    @Test("a scroll up during a move keeps the rows in place at its return")
+    func aScrollUpDuringAMoveKeepsTheRowsInPlaceAtItsReturn() async throws {
+        try await Self.assertAScrollDuringAMoveLeavesTheRows(
+            toRow: 40,
+            naming: .onScreen(Self.entry40, kept: true)
+        )
+    }
+
+    /// The same, with a scroll down past the place the dragged row was at.
+    @MainActor
+    @Test("a scroll down during a move keeps the rows in place at its return")
+    func aScrollDownDuringAMoveKeepsTheRowsInPlaceAtItsReturn() async throws {
+        try await Self.assertAScrollDuringAMoveLeavesTheRows(
+            toRow: 47,
+            naming: .offScreen(Self.entry40)
+        )
+    }
+
+    /// Entry 40's place as the table drew it before core moved it.
+    private static let entry40 = DrawnListPlace(row: 40, movedSince: 0)
+
+    /// Drops entry 43 above entry 40, which is on top, has core store the move
+    /// while its write is out, scrolls to `row`, checks that the table then
+    /// names `track` to its list, and that the write's return leaves the rows
+    /// on screen where they are.
+    @MainActor
+    private static func assertAScrollDuringAMoveLeavesTheRows(
+        toRow row: Int,
+        naming track: QueueTopTrack
+    ) async throws {
+        let calls = Calls()
+        let context = Lane(numberedEntries(60))
+        let named = CallLog<QueueTopTrack>()
+        try await withContextQueue(
+            context,
+            calls: calls,
+            keep: named.record
+        ) { table, host, _ in
+            try scroll(table, toRow: 41, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let payload = try #require(try startDrag(of: table, row: 44))
+            drop(payload, on: table, at: table.rect(ofRow: 41).minY + 2)
+            try await Wait.until { !calls.reorders.all.isEmpty }
+            try await SnapshotTestSupport.settle(host)
+
+            var order = context.items
+            order.insert(order.remove(at: 43), at: 40)
+            context.items = order
+            // Core has moved entry 40, which the table keeps, a place down.
+            context.moved = 1
+            try await SnapshotTestSupport.settle(host)
+            try scroll(table, toRow: row, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            let before = try placedEntries(of: table)
+            #expect(named.all.last == track)
+
+            try await calls.releaseWrites()
+            try await SnapshotTestSupport.settle(host)
+
+            #expect(try placedEntries(of: table) == before)
+        }
+    }
+
     /// The list's rows can arrive before its count, which then says fewer
     /// rows than the list has read to.
     @MainActor
@@ -586,6 +658,7 @@ extension QueueTableTests {
     private static func withContextQueue(
         _ context: Lane,
         calls: Calls,
+        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in },
         _ body:
             @MainActor (
                 QueueNSTableView, HostedView<AnyView>, MotionRecorder
@@ -595,6 +668,7 @@ extension QueueTableTests {
             manual: Lane([]),
             context: context,
             calls: calls,
+            keep: keep,
             body
         )
     }

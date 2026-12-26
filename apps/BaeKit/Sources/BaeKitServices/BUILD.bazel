@@ -43,6 +43,7 @@ baekit_swift_library(
         "DeviceStorageStore.swift",
         "DeviceTimeZone.swift",
         "Downloads.swift",
+        "DrawnListPlace.swift",
         "ElapsedAnchor.swift",
         "EnvironmentValues+CommandCount.swift",
         "FailedRemoval.swift",

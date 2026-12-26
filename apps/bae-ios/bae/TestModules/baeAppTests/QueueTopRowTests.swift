@@ -329,3 +329,50 @@ final class QueueTopRowTests: HostedTestCase {
         ListTopRowTests.numbered(name, count).map(FakePlaybackState.entry)
     }
 }
+
+// MARK: - A scroll during a move
+
+extension QueueTopRowTests {
+    /// The drop moves Track 020, the one core follows, a place down. A scroll
+    /// up then brings a row on top that the move does not move.
+    func testAScrollUpDuringAMoveKeepsTheRowsInPlaceAtItsReturn() async throws {
+        try await assertAScrollDuringAMoveLeavesTheRows(by: -0.5, onTop: 19)
+    }
+
+    /// The same, with a scroll down past the place the dragged row was at.
+    func testAScrollDownDuringAMoveKeepsTheRowsInPlaceAtItsReturn() async throws {
+        try await assertAScrollDuringAMoveLeavesTheRows(by: 5.5, onTop: 25)
+    }
+
+    /// Drops Track 024 on Track 020, has core store the move while its write is
+    /// out, scrolls `rows` rows, checks that the queue then names the track
+    /// that starts on top, at place `top`, and that the write's return leaves
+    /// it in place.
+    private func assertAScrollDuringAMoveLeavesTheRows(
+        by rows: CGFloat,
+        onTop top: Int
+    ) async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        try await moveHeld("Track 024", to: "Track 020", of: player)
+        var moved = Self.tracks
+        moved.insert(moved.remove(at: 24), at: 20)
+        player.library.handle.fakePlayback.oweUpcomingWindow(
+            0..<60,
+            of: moved,
+            topRowMovedBy: 1
+        )
+        try await player.screen.untilSettled("the queue to take the move")
+        let row = try await player.screen.element(.any(containing: "Track 022")).frame
+        let next = try await player.screen.element(.any(containing: "Track 023")).frame
+
+        // One step, which scrolls up as well as down.
+        let distance = rows * (next.minY - row.minY)
+        try await player.screen.scroll(distance, step: distance)
+        try await player.screen.untilSettled("the queue to scroll")
+
+        XCTAssertEqual(try rowsOnScreen(player).first, UInt64(top))
+        try await assertStays(String(format: "Track %03d", top), on: player.screen) {
+            XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
+        }
+    }
+}

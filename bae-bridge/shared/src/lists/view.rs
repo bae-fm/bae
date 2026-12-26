@@ -87,7 +87,8 @@ impl Visible {
 /// What a screen reports of the rows it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 pub struct BridgeRowsOnScreen {
-    /// The position of the first row on screen.
+    /// The position of the first row on screen, or of the row the screen keeps
+    /// while it shows other rows.
     pub first: u64,
     /// The position of the last row on screen.
     pub last: u64,

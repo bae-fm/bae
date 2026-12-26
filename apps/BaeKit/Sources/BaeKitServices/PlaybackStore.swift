@@ -369,6 +369,17 @@ extension PlaybackStore {
         )
     }
 
+    /// The queue keeps the upcoming track at `top`, as the queue drew it, where
+    /// it is, though it has scrolled it off and shows other tracks.
+    @MainActor
+    public func keepUpcomingOffScreenRow(_ top: DrawnListPlace) {
+        upcomingKeepsTopRow = true
+        guard let list = upcoming?.list else { return }
+        list.keepOffScreenRow(
+            list.position(of: top.row, movedSince: top.movedSince)
+        )
+    }
+
     /// Open the upcoming list again after a failure.
     @MainActor
     public func retryUpcoming(queue: Queue) async {

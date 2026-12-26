@@ -16,13 +16,10 @@ struct QueueUpcoming {
     /// Tell the list how tall the panel is, which sizes the window it reads
     /// to the rows the panel fits.
     var fit: @MainActor (_ height: CGFloat) -> Void = { _ in }
-    /// Tell the list the first of its tracks that the table can keep in place,
+    /// Tell the list the track of its own that the table can keep in place,
     /// and whether the table keeps that track where it is when tracks come or
     /// go above it.
-    var keep: @MainActor (_ top: DrawnListPlace?, _ kept: Bool) -> Void = {
-        _,
-        _ in
-    }
+    var keep: @MainActor (_ track: QueueTopTrack) -> Void = { _ in }
     /// Why the read failed, when it did.
     let failure: DisplayError?
     let onRetry: () -> Void
@@ -47,7 +44,14 @@ extension QueueUpcoming {
             fit: {
                 store.fitUpcoming(height: $0, rowHeight: QueueRowMetrics.height)
             },
-            keep: { store.showUpcomingTopRow($0, kept: $1) },
+            keep: { top in
+                switch top {
+                case .onScreen(let place, let kept):
+                    store.showUpcomingTopRow(place, kept: kept)
+                case .offScreen(let place):
+                    store.keepUpcomingOffScreenRow(place)
+                }
+            },
             failure: store.upcomingFailure,
             onRetry: {
                 UnansweredCommand.task(counting: commandCount) {

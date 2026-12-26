@@ -32,7 +32,7 @@ final class QueueTableController: NSObject {
 
     private var content: QueueTableContent?
     private var actions: QueueTableActions?
-    private var keep: (@MainActor (DrawnListPlace?, Bool) -> Void)?
+    private var keep: (@MainActor (QueueTopTrack) -> Void)?
     private var surroundings: QueueTableSurroundings?
     private var hostGeneration = 0
     private(set) var rows: [QueueTableRow] = []
@@ -73,7 +73,7 @@ final class QueueTableController: NSObject {
         content: QueueTableContent,
         actions: QueueTableActions,
         fit: @escaping @MainActor (CGFloat) -> Void,
-        keep: @escaping @MainActor (DrawnListPlace?, Bool) -> Void,
+        keep: @escaping @MainActor (QueueTopTrack) -> Void,
         inside surroundings: QueueTableSurroundings
     ) {
         let first = self.content == nil
@@ -154,8 +154,13 @@ final class QueueTableController: NSObject {
     /// table's removal animation when the person removed it, the others with
     /// none. The rows on screen stay where they are as rows come or go above
     /// them. `dropped` says that the change shows where the person dropped a
-    /// row.
-    private func reconcile(reloading: Bool = false, dropped: Bool = false) {
+    /// row. `returned` is the source of the row kept from a drop whose write
+    /// this change shows as returned.
+    private func reconcile(
+        reloading: Bool = false,
+        dropped: Bool = false,
+        returned: Int? = nil
+    ) {
         defer { bringListUpToDate() }
         let (new, newLayout) = makeRows()
         // Read with the entries, so that the two agree.
@@ -186,7 +191,12 @@ final class QueueTableController: NSObject {
         let kept =
             dropped
             ? keptRowOfDrop(through: difference)
-            : keptRow(through: difference, from: old, madeFrom: oldOrigin)
+            : keptRow(
+                through: difference,
+                from: old,
+                madeFrom: oldOrigin,
+                returned: returned
+            )
         keepingRow(kept, through: difference) {
             table.beginUpdates()
             // The table applies each removal to the rows as the earlier ones
@@ -358,14 +368,17 @@ extension QueueTableController {
     ///
     /// A row of what's playing from is found by its place, as far down the
     /// list as core moved it; the row there takes the place of one that is
-    /// gone. The comparison of the rows finds any other row, and one with no
-    /// row at its place, and when the change takes it, the nearest one above
-    /// it that stays is kept, so that the rows under it close up as they do
-    /// further down.
+    /// gone. When a drop's write returns, that row is the one kept from the
+    /// drop (`returned`), which core followed until then, on screen or not.
+    /// The comparison of the rows finds any other row, and one with no row at
+    /// its place, and when the change takes it, the nearest one above it that
+    /// stays is kept, so that the rows under it close up as they do further
+    /// down.
     fileprivate func keptRow(
         through difference: CollectionDifference<QueueTableRow>,
         from old: [QueueTableRow],
-        madeFrom oldOrigin: QueueRowOrigin
+        madeFrom oldOrigin: QueueRowOrigin,
+        returned: Int?
     ) -> (old: Int, new: Int)? {
         let top = scrollView.contentView.bounds.minY
         guard top > 0 else { return nil }
@@ -373,14 +386,20 @@ extension QueueTableController {
         guard old.indices.contains(onTop) else { return nil }
         let first =
             old[onTop...].firstIndex { !oldOrigin.isDragged($0) } ?? onTop
-        if let source = old[first].contextSource,
+        if var source = old[first].contextSource,
             let drawn = oldOrigin.context, let now = origin.context
         {
             guard drawn.epoch == now.epoch else { return nil }
+            var from = first
+            if let returned,
+                let index = oldOrigin.index(keptAt: returned, in: old)
+            {
+                (from, source) = (index, returned)
+            }
             let place =
                 DrawnListPlace(row: source, movedSince: drawn.movedSince)
                 .row(movedBy: now.movedSince)
-            if let index = contextRow(at: place) { return (first, index) }
+            if let index = contextRow(at: place) { return (from, index) }
         }
         return difference.stayingRow(from: first) {
             !oldOrigin.isDragged(old[$0])
@@ -422,19 +441,31 @@ extension QueueTableController {
     /// Tell the lane's list what the table shows: the track it can keep in
     /// place, whether it keeps it, and the rows in view.
     private func bringListUpToDate() {
-        let top = topContextRow
-        keep?(top.place, top.kept)
+        keep?(topTrack)
         holdRowsInView()
     }
 
-    /// The first row of what's playing from that no drop moved, from the top
-    /// edge down, as a place in its list, nil while none shows. The table
-    /// keeps it while a row of that list, moved or not, is at the top edge,
+    /// While a drop's write is out, the row of what's playing from kept from
+    /// the drop, wherever the person scrolled it: core's sum says how far that
+    /// row moved, and no other. Otherwise the first row of that list that no
+    /// drop moved, from the top edge down, nil while none shows, which the
+    /// table keeps while a row of that list, moved or not, is at the top edge,
     /// below the table's top. A heading or an Up Next entry on top stays in
     /// place while the list's rows move under it.
-    private var topContextRow: (place: DrawnListPlace?, kept: Bool) {
+    private var topTrack: QueueTopTrack {
         let visible = table.rows(in: table.visibleRect)
-        let source = (visible.location..<NSMaxRange(visible)).lazy
+        let onScreen = visible.location..<NSMaxRange(visible)
+        // The rows of a list replaced since the drop say nothing of the new
+        // one.
+        if let source = held[.context]?.kept,
+            origin.context?.epoch == content?.context?.list?.epoch,
+            let index = origin.index(keptAt: source, in: rows),
+            let place = drawnPlace(source)
+        {
+            return onScreen.contains(index)
+                ? .onScreen(place, kept: true) : .offScreen(place)
+        }
+        let source = onScreen.lazy
             .filter { index in
                 self.rows.indices.contains(index)
                     && !self.origin.isDragged(self.rows[index])
@@ -447,7 +478,7 @@ extension QueueTableController {
         let kept =
             top > 0 && place != nil && rows.indices.contains(onTop)
             && rows[onTop].contextSource != nil
-        return (place, kept)
+        return .onScreen(place, kept: kept)
     }
 
     /// The row of what's playing from at `source` as a place in its list. Rows
@@ -712,7 +743,18 @@ extension QueueTableController {
         guard let gap = gap(for: dragged.item.id, at: place, in: lane) else {
             return false
         }
+        // A drop made while another's write is out keeps that one's row, which
+        // core follows already.
+        let earlier = held[id]?.kept
         hold(dragged, at: place, in: lane)
+        if id == .context {
+            let top = table.row(
+                at: NSPoint(x: 0, y: scrollView.contentView.bounds.minY)
+            )
+            held[id]?.kept =
+                earlier ?? origin.sourceKept(of: rows, from: max(0, top))
+        }
+        bringListUpToDate()
         let entryId = dragged.item.id
         UnansweredCommand.task(counting: surroundings?.commandCount) {
             [weak self] in
@@ -778,7 +820,6 @@ extension QueueTableController {
                 table.moveRow(at: lane.start + index, to: lane.start + to)
             }
             refreshVisibleRows()
-            bringListUpToDate()
         }
         else {
             var moved = rows[range]
@@ -801,8 +842,9 @@ extension QueueTableController {
     /// The write of the drop that holds `id`'s rows returned: the lane shows
     /// what is stored, so a move that failed never stays on screen.
     private func reorderReturned(_ id: BridgeQueueLane) {
+        let returned = held[id]?.kept
         held[id] = nil
-        reconcile()
+        reconcile(returned: returned)
     }
 
     private func take(tracksOf info: NSDraggingInfo, into gap: Int) {

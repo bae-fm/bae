@@ -54,7 +54,7 @@ extension QueueTableTests {
         context: QueueLane? = nil,
         calls: Calls,
         recorder: MotionRecorder,
-        keep: @escaping @MainActor (DrawnListPlace?, Bool) -> Void = { _, _ in }
+        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in }
     ) -> some View {
         QueueTable(
             content: QueueTableContent(
@@ -166,6 +166,7 @@ extension QueueTableTests {
         var holds: HoldRecorder?
         let calls: Calls
         let recorder: MotionRecorder
+        var keep: @MainActor (QueueTopTrack) -> Void = { _ in }
 
         var body: some View {
             QueueTableTests.table(
@@ -174,7 +175,8 @@ extension QueueTableTests {
                     QueueTableTests.contextLane($0, holds: holds)
                 },
                 calls: calls,
-                recorder: recorder
+                recorder: recorder,
+                keep: keep
             )
         }
     }
@@ -301,6 +303,7 @@ extension QueueTableTests {
         manual: Lane,
         context: Lane? = nil,
         calls: Calls,
+        keep: @escaping @MainActor (QueueTopTrack) -> Void = { _ in },
         _ test:
             @MainActor (
                 _ table: QueueNSTableView,
@@ -314,7 +317,8 @@ extension QueueTableTests {
                 lane: manual,
                 context: context,
                 calls: calls,
-                recorder: recorder
+                recorder: recorder,
+                keep: keep
             ),
             in: .stores,
             size: size

@@ -53,7 +53,7 @@ struct QueueTable: NSViewRepresentable {
     let fit: @MainActor (CGFloat) -> Void
     /// Tells the upcoming list the first of its tracks that the table can keep
     /// in place, and whether the table keeps it.
-    let keep: @MainActor (DrawnListPlace?, Bool) -> Void
+    let keep: @MainActor (QueueTopTrack) -> Void
 
     @Environment(PlaybackStore.self)
     private var playbackStore
