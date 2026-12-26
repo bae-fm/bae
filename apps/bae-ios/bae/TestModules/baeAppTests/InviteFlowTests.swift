@@ -84,17 +84,11 @@ final class InviteFlowTests: PeopleScreenTestCase {
     func testUseTheirOwnKeyInsteadAsksForTheirKey() async throws {
         let people = try await openPeople()
         let screen = people.screen
-        try await screen.awaitingKeyboard(.shows) {
-            try await screen.settledTap(.button("Invite"))
-        }
-        try await screen.awaitingKeyboard(.hides) {
-            try await screen.settledTap(.button("Use my key instead"))
-        }
+        try await screen.settledTap(.button("Invite"))
+        try await screen.settledTap(.button("Use my key instead"))
         let back = try await screen.element(.button("Use their own key instead"))
         try await screen.checkWork(.people(.useTheirInviteKey)) {
-            try await screen.awaitingKeyboard(.shows) {
-                try await screen.activate(back)
-            }
+            try await screen.activate(back)
         }
         _ = try await screen.element(
             .text("Their own key to the S3 storage, so they can join.")

@@ -178,7 +178,7 @@ final class HistoryScreenTests: HostedTestCase {
             return WorkBudgets.overBudget(.history(.openPlayedAlbum), counter: screen.work)
         }
         XCTAssertTrue(over.isEmpty, over.joined(separator: "\n"))
-        _ = try await screen.element(.button(containing: "Track 1-03"))
+        _ = try await screen.element(.button(starting: "3, Track 2-03"))
         XCTAssertEqual(
             library.line.calls.all.map(\.name).filter { $0 == "albumHead.setId" },
             ["albumHead.setId"]

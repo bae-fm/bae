@@ -33,9 +33,11 @@ final class PersonMergeFinderTests: HostedTestCase {
 
         let scroll = try sheetScroll(of: screen)
         XCTAssertEqual(scroll.contentSize.height, Self.contentHeight(people: 2), accuracy: 0.5)
-        // With no keyboard up, the system makes the sheet this much taller
-        // than what it shows.
-        XCTAssertEqual(scroll.bounds.height - scroll.contentSize.height, 26.5, accuracy: 0.5)
+        // The sheet asks for about 12 points more than it shows, because the
+        // system draws it scaled down, and for 29 less, because the system
+        // adds those above a keyboard. A hosted test shows no keyboard
+        // (`HostedKeyboard`), so the sheet stays short of them.
+        XCTAssertEqual(scroll.bounds.height - scroll.contentSize.height, -17.3, accuracy: 0.5)
     }
 
     @MainActor

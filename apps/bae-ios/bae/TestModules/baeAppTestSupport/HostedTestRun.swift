@@ -4,7 +4,8 @@ import UIKit
 import XCTest
 
 /// Readies the started bae for the run as the test bundle loads: it turns
-/// UIKit's animations off, on a Mac it moves the app's window onto the run's
+/// UIKit's animations off, it keeps the keyboard off the screen
+/// (`HostedKeyboard`), on a Mac it moves the app's window onto the run's
 /// virtual display (`MacTestDisplay`), so the run never shows on the person's
 /// displays, and it ends the run when no test could find a control
 /// (`AppAccessibility`).
@@ -30,6 +31,7 @@ final class HostedTestRun: NSObject, XCTestObservation {
             let session = HostForeground(
                 address: ProcessInfo.processInfo.environment["BAE_FOREGROUND"]
             ) {
+                try HostedKeyboard.keepOffScreen()
                 if ProcessInfo.processInfo.isiOSAppOnMac {
                     try MacTestDisplay.showTheAppsWindow(within: Self.seconds)
                     try AppAccessibility.requireElements()

@@ -11625,7 +11625,13 @@ they change and when the move returns.
 
 The simulator run turns on the
 simulator's accessibility default that SwiftUI reads before it builds the
-elements the tests read. The run on a Mac
+elements the tests read. Both runs check one set of work budgets, so both open
+their screens in a window of 375 by 667 points, the size of the iPhone app's
+window on a Mac, and both keep the keyboard off the screen: the simulator's
+keyboard, and the bar 44 points tall that the iPhone app shows on a Mac in its
+place. A larger window shows more rows, and a keyboard that shows or hides lays
+the screen out again, and each adds layout questions. The
+run on a Mac
 starts the iPhone app hidden, moves its windows onto the virtual display that
 builds leases to the run (§11.7), and only then shows the app without
 activating it, so no window of the run shows on the person's displays.

@@ -23,6 +23,11 @@ import XCTest
 @MainActor
 final class HostedScreen {
     let window: UIWindow
+    /// The window's size, which is the size of the iPhone app's window on a
+    /// Mac. A list lays out as many rows as the window is tall, so the
+    /// window has one size wherever the app runs, and an interaction's
+    /// layout questions keep to one budget.
+    private static let windowSize = CGSize(width: 375, height: 667)
     /// What the screen's views count of their SwiftUI work.
     let work = ViewWorkCounter()
     let pendingWork = WindowPendingWork()
@@ -69,6 +74,7 @@ final class HostedScreen {
         appKit =
             ProcessInfo.processInfo.isiOSAppOnMac ? MacAppKit(foreground: foreground) : nil
         window = UIWindow(windowScene: scene)
+        window.frame = CGRect(origin: .zero, size: Self.windowSize)
         window.windowLevel = .normal + 1
         window.rootViewController = UIHostingController(
             rootView: installed(AnyView(root.environment(\.viewWorkCounter, work)))

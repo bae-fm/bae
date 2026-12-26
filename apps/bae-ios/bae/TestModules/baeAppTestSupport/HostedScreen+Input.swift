@@ -13,28 +13,11 @@ extension HostedScreen {
 
     // MARK: - Text
 
-    /// Puts the keyboard on the field before the test counts what typing
-    /// does, and returns once the keyboard has shown, so the keyboard's
-    /// arrival lays out the window before the count starts.
+    /// Gives the field the focus, and waits for the app to settle, before the
+    /// test counts what typing does.
     func focusField(_ query: HostedQuery) async throws {
-        guard focusedField() == nil else {
-            _ = try await textField(query)
-            return
-        }
-        try await awaitingKeyboard(.shows) { _ = try await textField(query) }
-    }
-
-    /// Runs `input`, which makes the keyboard show or hide, and returns once
-    /// it has, so the window's layout for the keyboard is over. The app's
-    /// settled state doesn't cover the keyboard's animation.
-    func awaitingKeyboard(
-        _ change: KeyboardChange,
-        _ input: () async throws -> Void
-    ) async throws {
-        let notice = KeyboardNotice(change.notification)
-        defer { notice.stop() }
-        try await input()
-        try await wait(for: "the keyboard to \(change)") { notice.hasArrived }
+        _ = try await textField(query)
+        try await untilSettled("\(query) to take the focus")
     }
 
     /// Types `text` into the field `query` matches, as the keyboard does,
@@ -378,41 +361,4 @@ private final class DragSession: NSObject, UIDragSession {
     func hasItemsConforming(toTypeIdentifiers typeIdentifiers: [String]) -> Bool { false }
 
     func canLoadObjects(ofClass aClass: any NSItemProviderReading.Type) -> Bool { false }
-}
-
-/// A change of the keyboard that a test waits for.
-enum KeyboardChange {
-    case shows
-    case hides
-
-    @MainActor
-    var notification: Notification.Name {
-        switch self {
-        case .shows: UIResponder.keyboardDidShowNotification
-        case .hides: UIResponder.keyboardDidHideNotification
-        }
-    }
-}
-
-/// Whether the keyboard's notification has arrived since this was made, so
-/// one that comes before the test reads it still counts.
-@MainActor
-private final class KeyboardNotice {
-    private(set) var hasArrived = false
-    private var observer: (any NSObjectProtocol)?
-
-    init(_ name: Notification.Name) {
-        observer = NotificationCenter.default.addObserver(
-            forName: name,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.hasArrived = true }
-        }
-    }
-
-    func stop() {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
-        observer = nil
-    }
 }
