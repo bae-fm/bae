@@ -24,14 +24,10 @@ extension View {
     }
 }
 
-/// What the screen that lists libraries does after a removal. The alerts
-/// take this one object for as long as the screen shows: SwiftUI cannot
-/// compare closures, so closures passed to the alerts would rerun them each
-/// time the screen made them.
-@MainActor
-private final class RemovalFollowUp {
-    var relist: () async -> Void = {}
-    var onFilesRemain: (DisplayError?) -> Void = { _ in }
+/// What the screen that lists libraries does after a removal.
+private struct RemovalFollowUp {
+    let relist: () async -> Void
+    let onFilesRemain: (DisplayError?) -> Void
 }
 
 private struct LibraryRemovalAlertsInstall: ViewModifier {
@@ -41,13 +37,14 @@ private struct LibraryRemovalAlertsInstall: ViewModifier {
     let onFilesRemain: (DisplayError?) -> Void
 
     @State
-    private var followUp = RemovalFollowUp()
+    private var followUp = LatestActionSlot<RemovalFollowUp>()
 
     func body(content: Content) -> some View {
-        followUp.relist = relist
-        followUp.onFilesRemain = onFilesRemain
+        let latest = followUp.keep(
+            RemovalFollowUp(relist: relist, onFilesRemain: onFilesRemain)
+        )
         return content.overlay {
-            IosWelcomeRemove(removal: removal, removals: removals, followUp: followUp)
+            IosWelcomeRemove(removal: removal, removals: removals, followUp: latest)
         }
     }
 }
@@ -60,7 +57,7 @@ private struct IosWelcomeRemove: View {
 
     let removal: ClosedLibraryRemoval
     let removals: LibraryRemovals
-    let followUp: RemovalFollowUp
+    let followUp: LatestAction<RemovalFollowUp>
 
     var body: some View {
         Group {
@@ -78,9 +75,9 @@ private struct IosWelcomeRemove: View {
         UnansweredCommand.task(counting: removals.unanswered) {
             await removals.remove(closedLibrary: confirmed.library, losing: confirmed.loss)
                 .value
-            await followUp.relist()
+            await followUp.run.relist()
             if removals.failed == nil, let unfinished = removals.unfinishedError {
-                followUp.onFilesRemain(unfinished)
+                followUp.run.onFilesRemain(unfinished)
             }
         }
     }
@@ -97,7 +94,7 @@ private struct IosWelcomeRemove: View {
         case .finish:
             UnansweredCommand.task(counting: removals.unanswered) {
                 await removals.finishRemoving(library: failed.library).value
-                await followUp.relist()
+                await followUp.run.relist()
             }
         }
     }

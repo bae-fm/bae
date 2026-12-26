@@ -21,9 +21,11 @@ public struct IosScreen<Trailing: View, Content: View>: View {
     private let bar: IosNavBarContent<Trailing>
     private let content: Content
 
-    /// What the back button runs, which the swipe back sets.
+    /// What the back button runs, which the swipe back sets: the swipe back
+    /// reads the environment's dismiss action, whose changes would rerun this
+    /// body if the screen read the action itself.
     @State
-    private var goBack = IosBack()
+    private var goBack = LatestAction<() -> Void>({})
 
     public init(
         _ title: Text? = nil,

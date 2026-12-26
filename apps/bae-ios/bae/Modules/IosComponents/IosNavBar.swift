@@ -35,14 +35,14 @@ struct IosNavBar<Trailing: View>: View {
     private let isLarge: Bool
     private let back: Text?
     private let content: IosNavBarContent<Trailing>
-    private let goBack: IosBack
+    private let goBack: LatestAction<() -> Void>
 
     init(
         _ title: Text?,
         large: Bool,
         back: Text?,
         content: IosNavBarContent<Trailing>,
-        goBack: IosBack
+        goBack: LatestAction<() -> Void>
     ) {
         self.title = title
         self.isLarge = large

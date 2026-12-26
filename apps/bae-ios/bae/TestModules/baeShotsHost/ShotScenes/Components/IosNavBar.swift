@@ -1,5 +1,6 @@
 import BaeKit
 import BaeKitServices
+import BaeKitViews
 import SwiftUI
 import UIKit
 
@@ -18,7 +19,7 @@ extension ShotScene {
                     large: false,
                     back: Text("Settings"),
                     content: .fixed(nil, EmptyView()),
-                    goBack: IosBack()
+                    goBack: LatestAction {}
                 )
             },
             component("ios.component.nav-bar.large-title") {
@@ -27,7 +28,7 @@ extension ShotScene {
                     large: true,
                     back: Text("Settings"),
                     content: .fixed(nil, EmptyView()),
-                    goBack: IosBack()
+                    goBack: LatestAction {}
                 )
             },
             pictured("ios.component.nav-bar.person") {
@@ -61,7 +62,7 @@ extension ShotScene {
                     large: false,
                     back: Text("Settings"),
                     content: .fixed(nil, IosButton(Text("Edit"), kind: .plain) {}),
-                    goBack: IosBack()
+                    goBack: LatestAction {}
                 )
             },
         ]
@@ -79,7 +80,7 @@ extension ShotScene {
                 barSubject("Juno Vale", picture: picture, offset: 50),
                 EmptyView()
             ),
-            goBack: IosBack()
+            goBack: LatestAction {}
         )
     }
 }

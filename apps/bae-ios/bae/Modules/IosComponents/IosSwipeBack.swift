@@ -10,7 +10,7 @@ extension View {
     /// screen follows the finger, and goes back when the swipe ends past a
     /// third of its width or is thrown past half. Sets `goBack` to run what
     /// the swipe runs, for the screen's back button.
-    func iosSwipeBack(_ goBack: IosBack) -> some View {
+    func iosSwipeBack(_ goBack: LatestAction<() -> Void>) -> some View {
         modifier(IosSwipeBack(goBack: goBack))
     }
 }
@@ -24,30 +24,21 @@ extension View {
     }
 }
 
-/// What going back runs. One object for as long as the screen shows:
-/// SwiftUI cannot compare closures, so a closure in the environment or in the
-/// bar would rerun the views that read it each time it was made again.
-@MainActor
-final class IosBack {
-    var run: () -> Void = {}
-}
-
 private struct IosBackInstall: ViewModifier {
     let back: () -> Void
 
     @State
-    private var installed = IosBack()
+    private var latest = LatestActionSlot<() -> Void>()
 
     func body(content: Content) -> some View {
-        installed.run = back
-        return content.environment(\.iosBack, installed)
+        content.environment(\.iosBack, latest.keep(back))
     }
 }
 
 extension EnvironmentValues {
     /// Nil on a pushed screen, which going back closes.
     @Entry
-    var iosBack: IosBack?
+    var iosBack: LatestAction<() -> Void>?
 }
 
 /// The swipe back reads the finger in UIKit: a pan recognizer on the screen's
@@ -58,7 +49,7 @@ private struct IosSwipeBack: ViewModifier {
     @CountsBody(IosSwipeBack.self)
     private var countsBody
 
-    let goBack: IosBack
+    let goBack: LatestAction<() -> Void>
 
     @Environment(\.isPresented)
     private var isPresented
