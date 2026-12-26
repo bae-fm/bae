@@ -210,9 +210,10 @@ final class WelcomeWindow {
         )
     }
 
-    /// Counts the work of `act` and of what it starts until `condition` holds.
-    /// `whileLoading` says that the count begins while the app's loading screen
-    /// stays up.
+    /// Counts the work of `act` and of what it starts until the app has
+    /// settled. `condition`, which must then hold, is read after the count, so
+    /// it may read the accessibility tree. `whileLoading` says that the count
+    /// begins while the app's loading screen stays up.
     func count(
         _ interaction: Interaction,
         whileLoading: Bool = false,
@@ -233,10 +234,11 @@ final class WelcomeWindow {
             },
             body: {
                 try await act()
-                try await settle(condition)
+                try await settle()
             }
         )
         let over = WorkBudgets.overBudget(interaction, counter: app.counter)
+        try await settle(condition)
         #expect(over.isEmpty, "\(interaction): \(over.joined(separator: "\n"))")
     }
 

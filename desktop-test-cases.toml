@@ -1874,6 +1874,7 @@ tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::recordsAPressInsideACellAsTheTables",
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::recordsPressesOfAControl",
     "apps/bae-macos/bae/TestModules/baeAppTests/LastClickTests.swift::reportNamesWhatTheClickHit",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/CountedWaitTests.swift::aConditionReadsOutsideTheCount",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aLayerAndItsAlert",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aSheetAndItsAlert",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/WindowsOnTheLeasedDisplayTests.swift::aWindowTooLarge",

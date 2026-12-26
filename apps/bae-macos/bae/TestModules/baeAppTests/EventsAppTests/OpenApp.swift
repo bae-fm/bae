@@ -194,8 +194,10 @@ struct OpenApp {
         )
     }
 
-    /// Counts the work of `act` and of what it starts until `condition` holds,
-    /// and checks it against the budget of `interaction`.
+    /// Counts the work of `act` and of what it starts until the app has
+    /// settled, and checks it against the budget of `interaction`.
+    /// `condition`, which must then hold, is read after the count, so it may
+    /// read the accessibility tree.
     func count(
         _ interaction: Interaction,
         _ act: () async throws -> Void,
@@ -207,10 +209,11 @@ struct OpenApp {
             settle: { try await settled() },
             body: {
                 try await act()
-                try await settled(until: condition)
+                try await settled()
             }
         )
         WorkBudgets.expectWithin(interaction, counter: counter)
+        try await settled(until: condition)
     }
 
     /// The words of `window`'s tree.

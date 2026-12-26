@@ -696,12 +696,12 @@ extension HarnessWindow {
         )
     }
 
-    /// Performs `interaction` with `perform`, waits until the app has settled
-    /// and `shows` holds, and returns each view type over its budget, counted
-    /// from the input on. `shows` reads state the test can see, not
-    /// the accessibility tree: reading the tree starts SwiftUI transactions of
-    /// its own. `panel` is the question that another window shows, such as
-    /// the main window beside Settings.
+    /// Performs `interaction` with `perform`, waits until the app has
+    /// settled, and returns each view type over its budget, counted from the
+    /// input to then. The wait reads `shows`, which must hold, after the
+    /// count, so `shows` may read the accessibility tree. `panel` is the
+    /// question that another window shows, such as the main window beside
+    /// Settings.
     func overBudget(
         _ interaction: baeWorkBudgets.Interaction,
         settling what: String,
@@ -723,9 +723,11 @@ extension HarnessWindow {
         let counter = viewWork
         try await counting("\(interaction)", counter: counter) {
             try await perform()
-            try await settled(what, shows)
+            try await settled(what)
         }
-        return WorkBudgets.overBudget(interaction, counter: counter)
+        let over = WorkBudgets.overBudget(interaction, counter: counter)
+        try await settled(what, shows)
+        return over
     }
 
     /// Performs `interaction` with `perform`, waits until the app has

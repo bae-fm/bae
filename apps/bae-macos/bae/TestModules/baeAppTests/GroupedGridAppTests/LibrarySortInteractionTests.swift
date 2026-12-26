@@ -246,9 +246,11 @@ struct LibrarySortInteractionTests {
         let counter = run.viewWork
         try await run.counting("\(interaction)", counter: counter) {
             try perform()
-            try await run.settled(what, shows)
+            try await run.settled(what)
         }
-        return WorkBudgets.overBudget(interaction, counter: counter)
+        let over = WorkBudgets.overBudget(interaction, counter: counter)
+        try await run.settled(what, shows)
+        return over
     }
 
     /// Opens the Library screen alone on the artists, and runs `body` once
