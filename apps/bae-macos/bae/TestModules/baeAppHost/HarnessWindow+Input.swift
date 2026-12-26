@@ -720,6 +720,22 @@ extension HarnessWindow {
         else {
             try await settled()
         }
+        return try await overBudgetOfWhatWaits(
+            interaction,
+            settling: what,
+            until: shows,
+            perform
+        )
+    }
+
+    /// `overBudget` of what `perform` does and of the answers the fake core
+    /// owes, which `overBudget` hands on before its count starts.
+    func overBudgetOfWhatWaits(
+        _ interaction: baeWorkBudgets.Interaction,
+        settling what: String,
+        until shows: @MainActor () throws -> Bool,
+        _ perform: @MainActor () async throws -> Void
+    ) async throws -> [String] {
         let counter = viewWork
         try await counting("\(interaction)", counter: counter) {
             try await perform()

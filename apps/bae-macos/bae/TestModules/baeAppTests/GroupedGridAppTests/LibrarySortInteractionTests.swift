@@ -123,9 +123,8 @@ struct LibrarySortInteractionTests {
             #expect(albums.shown?.sortCriteria.count == 3)
             let remove = try run.middle(of: "Remove sort criterion")
 
-            let over = try await Self.overBudgetOfWhatWaits(
+            let over = try await run.overBudgetOfWhatWaits(
                 .removeAlbumSortCriterion,
-                in: run,
                 settling: "the albums to sort by date added",
                 until: { Self.newestFirst(run) }
             ) {
@@ -161,9 +160,8 @@ struct LibrarySortInteractionTests {
                 composers.shown?.sortCriteria.first?.direction == .ascending
             )
 
-            let over = try await Self.overBudgetOfWhatWaits(
+            let over = try await run.overBudgetOfWhatWaits(
                 .readComposerSortOverArtists,
-                in: run,
                 settling: "the composers' new sort to be read",
                 until: {
                     composers.shown?.sortCriteria.first?.direction
@@ -232,25 +230,6 @@ struct LibrarySortInteractionTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
-    }
-
-    /// `overBudget` of what `perform` does and of the answers the fake owes,
-    /// which `overBudget` would hand on before its count starts.
-    private static func overBudgetOfWhatWaits(
-        _ interaction: baeWorkBudgets.Interaction,
-        in run: HarnessWindow,
-        settling what: String,
-        until shows: @MainActor () throws -> Bool,
-        _ perform: @MainActor () throws -> Void
-    ) async throws -> [String] {
-        let counter = run.viewWork
-        try await run.counting("\(interaction)", counter: counter) {
-            try perform()
-            try await run.settled(what)
-        }
-        let over = WorkBudgets.overBudget(interaction, counter: counter)
-        try await run.settled(what, shows)
-        return over
     }
 
     /// Opens the Library screen alone on the artists, and runs `body` once
