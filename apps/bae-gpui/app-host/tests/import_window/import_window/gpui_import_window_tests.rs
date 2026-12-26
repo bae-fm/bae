@@ -455,8 +455,9 @@ async fn a_search_opened_from_a_previous_folders_cover_is_off(_cx: &mut TestAppC
     let row = stage.window.visual.debug_bounds(PRESSING).expect("the search's row").center();
     stage.window.activate_accessibility();
     assert!(!row_takes_clicks(&mut stage));
-    stage.window.visual.simulate_click(row, Modifiers::none());
-    stage.settle();
+    let pick = WorkBudget::discrete("Pick in the search of a previous folder's cover")
+        .allow_draws(2, "GPUI draws the press and the release");
+    stage.counted(pick, |stage| stage.window.visual.simulate_click(row, Modifiers::none()));
     assert_eq!(stage.calls("apply_release_edit_catalog"), Vec::<String>::new());
     stage.finish();
 }
