@@ -12,8 +12,10 @@ struct CommittedText {
     private var writes = 0
 
     private struct Draft {
-        /// The last text that the field and the store both had.
-        var agreed: String
+        /// The last text that the field and the store both had. `nil` once a
+        /// write replaces one that waits: core may store the replaced write's
+        /// text, and the field hears no answer to it.
+        var agreed: String?
         var stage: Stage
     }
 
@@ -130,6 +132,7 @@ struct CommittedText {
         }
         if let last, case .waiting = last.answer {
             if last.text == text { return nil }
+            draft?.agreed = nil
         }
         // There is nothing to write. A refused text goes on to a new write.
         else if text == stored || text == draft?.agreed {

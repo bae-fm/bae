@@ -148,6 +148,24 @@ struct CommittedTextTests {
         #expect(text.shown == "typed again")
     }
 
+    /// Core stores the replaced write's text and refuses the text that the
+    /// edit began with, typed back over it, so the store no longer has that
+    /// text.
+    @Test
+    func aRefusedTextTypedBackOverAReplacedWriteIsSentAgain() throws {
+        var text = text(over: "old")
+        text.type("typed")
+        let firstSent = text.send()
+        let first = try #require(firstSent)
+        text.type("old")
+        let secondSent = text.send()
+        let second = try #require(secondSent)
+        text.take("typed")
+        text.answered(first.id, .stored)
+        text.answered(second.id, .notStored)
+        #expect(text.finish()?.text == "old")
+    }
+
     @Test
     func aRequestAndTheBlurAfterItGiveOneWrite() {
         var text = text(over: "old")
