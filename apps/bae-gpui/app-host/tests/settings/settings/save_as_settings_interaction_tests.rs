@@ -519,6 +519,49 @@ async fn a_quality_chosen_while_a_format_waits_keeps_the_format(_cx: &mut TestAp
 }
 
 #[gpui::test]
+async fn a_format_picked_back_while_it_waits_holds_the_quality(_cx: &mut TestAppContext) {
+    let mut library = two_formats();
+    library.script_saving = Some(|stored: &FakeStoredSettings| {
+        let codec = BridgeSaveCodec::Aac { bitrate_kbps: 320 };
+        let aac = BridgeSavePreset { name: "AAC".into(), codec, ..mp3() };
+        let mut formats = stored.formats.lock().unwrap();
+        formats.set(("mp3".into(), BridgeSaveFormat::Aac), vec![Ok(aac)]);
+        formats.set(("mp3".into(), BridgeSaveFormat::Mp3), vec![Ok(mp3())]);
+    });
+    let mut settings = open_format(library, "save-format-mp3").await;
+    settings.read_aloud();
+    let line = settings.app.host.line.clone();
+    line.hold("change_save_preset_format");
+    for keys in ["down", "up"] {
+        settings.window.click("save-format-format");
+        settings.app.cx.run_until_parked();
+        settings.window.shortcut(keys);
+        settings.window.shortcut("enter");
+        settings.app.cx.run_until_parked();
+    }
+
+    let budget = WorkBudget::discrete("a_format_picked_back_while_it_waits_holds_the_quality")
+        .allow_draws(7, "the press and its release, and each format and its name");
+    settings.interaction(budget, |window| {
+        // A menu that the press opened would take the line above the chosen one.
+        window.click("save-format-bitrate");
+        window.visual.run_until_parked();
+        window.shortcut("up");
+        window.visual.run_until_parked();
+        window.shortcut("space");
+        window.visual.run_until_parked();
+        line.release("change_save_preset_format");
+    });
+
+    let formats = settings.writes("change_save_preset_format");
+    assert_eq!(formats, ["mp3, Aac, 0", "mp3, Mp3, 0"]);
+    assert_eq!(settings.writes("replace_save_preset"), Vec::<String>::new());
+    assert_eq!(settings.node("ComboBox", "Format")["aria"]["value"], "MP3");
+    assert_eq!(settings.node("ComboBox", "Bitrate")["aria"]["value"], "320 kbps");
+    settings.finish();
+}
+
+#[gpui::test]
 async fn a_name_changed_elsewhere_while_a_rename_runs_shows_once_it_returns(
     _cx: &mut TestAppContext,
 ) {

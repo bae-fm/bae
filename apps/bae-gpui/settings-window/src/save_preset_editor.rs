@@ -508,9 +508,9 @@ impl<C: OutputCalls> SavePresetEditor<C> {
         let strings = self.parts.strings.read(cx);
         let theme = self.parts.theme.read(cx).theme();
         let codec = self.chosen_quality.as_ref().map_or(&preset.codec, HeldWhileWriting::value);
-        // Until the read of a chosen format arrives, the row lists the depths or bitrates of the
-        // format before it, and a write of one of them would undo the choice.
-        let waits = bridge_save_codec_format(codec) != self.shown_format(preset);
+        // Core resets the quality when it writes a chosen format. Until that write returns, the
+        // row shows the quality from before, and a pick from it would undo the format or be lost.
+        let waits = self.chosen_format.is_some();
         let target = editor.downgrade();
         let choose = move |codec: BridgeSaveCodec, cx: &mut App| {
             // A closed sheet has no format to change.
