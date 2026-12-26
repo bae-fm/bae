@@ -282,9 +282,20 @@ extension Font.Weight {
             at size: DynamicTypeSize,
             pixelLength: CGFloat
         ) -> CGFloat {
+            max(
+                uiLineHeight(at: size),
+                iOSFontLineHeight(at: size, pixelLength: pixelLength)
+            )
+        }
+
+        /// The font's own line of the role at the text size `size`, rounded up
+        /// to a display pixel of `pixelLength` points.
+        private func iOSFontLineHeight(
+            at size: DynamicTypeSize,
+            pixelLength: CGFloat
+        ) -> CGFloat {
             let fontLine = uiFont(at: size).lineHeight
-            let rounded = (fontLine / pixelLength).rounded(.up) * pixelLength
-            return max(uiLineHeight(at: size), rounded)
+            return (fontLine / pixelLength).rounded(.up) * pixelLength
         }
 
         /// What the role's line height adds to the words at the text size
@@ -297,12 +308,11 @@ extension Font.Weight {
             at size: DynamicTypeSize,
             pixelLength: CGFloat
         ) -> (betweenLines: CGFloat, aroundWords: CGFloat) {
-            let fontLine = uiFont(at: size).lineHeight
             let line = uiLineHeight(at: size)
-            let rounded = (fontLine / pixelLength).rounded(.up) * pixelLength
+            let fontLine = iOSFontLineHeight(at: size, pixelLength: pixelLength)
             return (
                 betweenLines: uiLineSpacing(at: size),
-                aroundWords: max(0, line - rounded)
+                aroundWords: max(0, line - fontLine)
             )
         }
 
