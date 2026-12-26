@@ -13,16 +13,27 @@ enum MenuLookup {
         )
     }
 
-    /// Chooses the line titled `title` of the main menu's `name` menu, which
-    /// goes to the key window's responder chain.
-    static func choose(_ title: String, inMainMenu name: String) throws {
-        let menu = try mainMenu(name)
+    /// Chooses the line titled `title` of the main menu's `name` menu, or of
+    /// that menu's submenu `submenu`, which goes to the key window's
+    /// responder chain.
+    static func choose(
+        _ title: String,
+        inMainMenu name: String,
+        submenu: String? = nil
+    ) throws {
+        var menu = try mainMenu(name)
+        if let submenu {
+            menu = try #require(
+                menu.item(withTitle: submenu)?.submenu,
+                "the \(name) menu has no \(submenu) submenu"
+            )
+        }
         menu.update()
         let index = menu.indexOfItem(withTitle: title)
-        try #require(index >= 0, "the \(name) menu has no \(title) item")
+        try #require(index >= 0, "the \(menu.title) menu has no \(title) item")
         try #require(
             menu.items[index].isEnabled,
-            "\(title) is not enabled in the \(name) menu"
+            "\(title) is not enabled in the \(menu.title) menu"
         )
         menu.performActionForItem(at: index)
     }

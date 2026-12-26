@@ -186,6 +186,10 @@
             }
         }
 
+        public override func triggerSync() {
+            line.record("triggerSync")
+        }
+
         public override func retryNow() async throws -> BridgeSyncRetryOutcome {
             try await line.write("retryNow") { .synced }
         }

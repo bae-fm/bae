@@ -37,6 +37,8 @@
         private let followed = FollowedSetup()
         /// The handle of the library `wiring` opened last.
         public let openedHandle = Recorded<FakeAppHandle?>(nil)
+        /// What a read of the libraries throws, when a test sets it.
+        public let listLibrariesFailure = Recorded<BridgeError?>(nil)
         /// The restore codes saved in the keychain.
         public let savedCodes = Recorded<[BridgeSavedRestoreEntry]>([])
         /// The joins and restores this device has under way.
@@ -59,7 +61,8 @@
         open override func listLibraries() async throws -> BridgeLibraryListing
         {
             try await line.read("listLibraries") {
-                BridgeLibraryListing(
+                if let failure = listLibrariesFailure.value { throw failure }
+                return BridgeLibraryListing(
                     libraries: libraries,
                     hasLibraries: !libraries.isEmpty,
                     activeNeighbors: nil

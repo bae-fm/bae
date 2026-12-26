@@ -20,6 +20,11 @@
         public var reorderRefusal: (any Error)?
         /// What a write of the volume throws, when a test sets it.
         public let volumeWriteFailure = Recorded<BridgeError?>(nil)
+        /// What a write of the repeat mode throws, when a test sets it.
+        public let repeatModeWriteFailure = Recorded<BridgeError?>(nil)
+        /// What a play of the library, a release or releases answers in place
+        /// of playing, when a test sets it.
+        public let playOutcome = Recorded<BridgePlayOutcome?>(nil)
         private let upcomingList: FakeUpcomingList
         private let casting: FakeCastPlayback
         private let playAnswer: BridgePlaybackValues?
@@ -209,7 +214,9 @@
 
         public override func setRepeatMode(mode: BridgeRepeatMode) async throws
         {
-            try await line.write(.setRepeatMode, "\(mode)") {}
+            try await line.write(.setRepeatMode, "\(mode)") {
+                if let failure = repeatModeWriteFailure.value { throw failure }
+            }
         }
 
         public override func setShuffle(on: Bool) async throws {
@@ -482,6 +489,7 @@
         }
 
         private func play(call: String) throws -> BridgePlayOutcome {
+            if let outcome = playOutcome.value { return outcome }
             guard let playAnswer else {
                 throw line.fail("The test gave no answer for \(call)")
             }

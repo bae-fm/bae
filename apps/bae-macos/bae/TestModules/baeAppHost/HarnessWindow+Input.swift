@@ -549,24 +549,40 @@ extension HarnessWindow {
     /// Whether each of `titles` is enabled in the menu `name`, as the app's
     /// menu validation answers for the key window's responder chain.
     func enabled(_ titles: [String], in name: String) throws -> [String: Bool] {
-        try requireKeyFocus("the \(name) menu's validation")
-        let menu = try menu(name)
-        menu.update()
         var states: [String: Bool] = [:]
         for title in titles {
-            let item = try #require(
-                menu.item(withTitle: title),
-                "the \(name) menu has no \(title) item"
-            )
-            states[title] = item.isEnabled
+            states[title] = try validated(title, in: name).isEnabled
         }
         return states
     }
 
-    /// Chooses the item `title` of the menu `name`, as a click on it does.
-    func choose(_ title: String, in name: String) throws {
+    /// Whether the item `title` of the menu `name` shows a checkmark, as
+    /// the app's menu validation answers.
+    func marked(_ title: String, in name: String) throws -> Bool {
+        try validated(title, in: name).state == .on
+    }
+
+    /// The item `title` of the menu `name`, once the app's menu validation
+    /// has answered for the key window's responder chain.
+    private func validated(_ title: String, in name: String) throws
+        -> NSMenuItem
+    {
+        try requireKeyFocus("the \(name) menu's validation")
+        let menu = try menu(name)
+        menu.update()
+        return try #require(
+            menu.item(withTitle: title),
+            "the \(name) menu has no \(title) item"
+        )
+    }
+
+    /// Chooses the item `title` of the menu `name`, or of that menu's
+    /// submenu `submenu`, as a click on it does.
+    func choose(_ title: String, in name: String, submenu: String? = nil)
+        throws
+    {
         try requireKeyFocus("the \(name) menu's \(title)")
-        try MenuLookup.choose(title, inMainMenu: name)
+        try MenuLookup.choose(title, inMainMenu: name, submenu: submenu)
     }
 
     // MARK: Work

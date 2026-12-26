@@ -93,6 +93,12 @@ reason = "The GPUI sheet draws its band at a height it measured and measures aga
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_command_pressed_while_a_switch_runs_reaches_no_library_that_has_gone",
+]
+reason = "While another library opens, the Mac keeps the open one's commands on, so Close Library closes it and cancels the open, and the Windows and Linux app turns the library's commands off."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_hover_over_a_button_draws_the_menu_bar_no_further",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::a_screen_reader_opens_and_closes_a_menu_of_the_bar",
     "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/menu_bar_interaction_tests.rs::menu_bar_keys_move_across_the_menus",
@@ -4573,8 +4579,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::enter_code_with_no_library_open_starts_in_the_welcome",
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::new_library_over_an_open_library_shows_the_new_librarys_empty_grid",
     "apps/bae-gpui/app-host/tests/app/add_library_tests.rs::the_sheet_offers_no_removal_of_the_open_library",
-    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::a_command_pressed_while_a_switch_runs_reaches_no_library_that_has_gone",
-    "apps/bae-gpui/app-host/tests/app/app_menu_tests.rs::open_library_folder_opens_the_librarys_folder",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::a_sheet_over_the_side_pause_card_stays_when_the_pause_ends",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::rename_reads_the_libraries_again",
     "apps/bae-gpui/app-host/tests/app/app_shell/sheet_cancel_interaction_tests.rs::the_side_pause_card_stays_when_a_save_closes_the_sheet_under_it",
@@ -4589,7 +4593,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_retries_discovery",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::library_session_shows_a_failed_close_after_a_cancelled_seed",
     "apps/bae-gpui/app-host/tests/app/library_session_tests.rs::unlock_retries_pending_library_once",
-    "apps/bae-gpui/app-host/tests/app/setup_menu_bar_tests.rs::welcome_menu_bar_opens_a_listed_library_with_the_library_commands_off",
     "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_import_command_wait_tests.rs::a_newer_pick_goes_after_the_older_one_core_refuses",
@@ -4710,18 +4713,6 @@ tests = [
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::an_arrow_from_retry_keeps_the_keys",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox/zoom.rs::a_zoomed_picture_keeps_its_zoom_and_place_when_its_new_size_arrives",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/picture_load.rs::another_size_of_the_same_image_keeps_the_picture_until_it_arrives",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/open_library_menu_tests.rs::open_library_keeps_the_list_when_reading_it_again_fails",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_in_the_submenu_sets_it",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_repeat_mode_that_cannot_be_saved_says_so",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::a_shuffle_with_nothing_to_play_says_so",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::copy_library_id_in_the_menu_copies_it",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::cycle_repeat_mode_in_the_menu_sets_the_next_mode",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::mute_in_the_menu_mutes",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::next_track_in_the_menu_skips_ahead",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::pause_between_sides_in_the_menu_clears_its_mark",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::previous_track_in_the_menu_skips_back",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::restore_on_launch_in_the_menu_marks_and_saves_the_choice",
-    "apps/bae-gpui/app-host/tests/menu_bar/menu_bar/store_command_tests.rs::sync_now_in_the_menu_syncs",
     "apps/bae-gpui/app-host/tests/people_works/people_works/work_page_reader_tests.rs::reopening_forgets_the_failure",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_a_hebrew_paragraph_opens_from_its_words",
     "apps/bae-gpui/app-host/tests/settings/settings/info_tip_tests.rs::a_link_in_an_arabic_paragraph_opens_from_its_words",

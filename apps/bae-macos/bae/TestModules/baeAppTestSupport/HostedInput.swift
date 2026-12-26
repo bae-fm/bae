@@ -159,7 +159,7 @@ enum HostedInput {
         case `return`, escape, space, leftArrow, rightArrow, downArrow, upArrow
         case end
         /// The keys the main menu's shortcuts and the search field are sent.
-        case a, l, s, one, two, comma, slash, delete, forwardDelete, tab
+        case a, i, l, s, w, one, two, comma, slash, delete, forwardDelete, tab
 
         var characters: String {
             switch self {
@@ -192,8 +192,10 @@ enum HostedInput {
                     count: 1
                 )
             case .a: "a"
+            case .i: "i"
             case .l: "l"
             case .s: "s"
+            case .w: "w"
             case .comma: ","
             case .one: "1"
             case .two: "2"
@@ -216,8 +218,10 @@ enum HostedInput {
             case .upArrow: 126
             case .end: 119
             case .a: 0
+            case .i: 34
             case .l: 37
             case .s: 1
+            case .w: 13
             case .comma: 43
             case .one: 18
             case .two: 19

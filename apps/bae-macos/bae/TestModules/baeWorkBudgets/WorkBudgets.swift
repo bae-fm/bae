@@ -35,7 +35,8 @@ enum Interaction: Hashable, Sendable {
     case escapeNewLibrarySheet
     /// Add library opens the menu for creating, scanning or entering a code.
     case showAddLibraryMenu
-    /// Clicking a library on the welcome list opens it.
+    /// Clicking a library on the welcome list, or pressing its key in File ▸
+    /// Open Library there, opens it.
     case openWelcomeLibrary
     /// Details shows a listed library's sync status and storage.
     case showWelcomeLibraryDetails
@@ -548,9 +549,11 @@ enum Interaction: Hashable, Sendable {
     case resumeNowPlaying
     /// Press Pause in the now playing bar.
     case pauseNowPlaying
-    /// Press Next in the now playing bar.
+    /// Press Next in the now playing bar, or choose Next Track in the
+    /// Playback menu.
     case nextTrack
-    /// Press Previous near the start of the playing track.
+    /// Press Previous near the start of the playing track, or choose Previous
+    /// Track in the Playback menu.
     case previousTrack
     /// Press Previous past the first three seconds of the playing track.
     case restartTrack
@@ -561,13 +564,15 @@ enum Interaction: Hashable, Sendable {
     /// Drag the volume slider while playback moves to a receiver that takes
     /// no volume.
     case dragVolumeAsAReceiverTakesIt
-    /// Press Mute in the now playing bar.
+    /// Press Mute in the now playing bar, or choose Mute in the Playback menu.
     case mutePlayback
     /// Press Unmute in the now playing bar.
     case unmutePlayback
-    /// Press Repeat while repeat is off.
+    /// Press Repeat while repeat is off, or choose a Playback menu command
+    /// that sets the mode to All.
     case repeatContext
-    /// Press Repeat while the queue repeats what it plays from.
+    /// Press Repeat while the queue repeats what it plays from, or choose One
+    /// in the Playback menu's Repeat submenu.
     case repeatTrack
     /// Press Repeat while the queue repeats the playing track.
     case repeatOff
@@ -780,6 +785,26 @@ enum Interaction: Hashable, Sendable {
     case openSettingsWithShortcut
     /// Storage Manager in the View menu opens its window.
     case openStorageManagerFromViewMenu
+    /// Cycle Repeat Mode in the Playback menu, when core cannot save the mode,
+    /// shows why in an alert.
+    case refuseRepeatModeFromPlaybackMenu
+    /// Shuffle Library in the Playback menu, when core has nothing to play,
+    /// says so in an alert.
+    case shuffleNothingFromPlaybackMenu
+    /// Pause Between Sides and Discs in the Playback menu turns the setting
+    /// off.
+    case pauseBetweenSidesFromPlaybackMenu
+    /// Restore on Launch in the Playback menu saves the choice.
+    case restoreOnLaunchFromPlaybackMenu
+    /// Sync Now in the File menu asks core to sync.
+    case syncNowFromFileMenu
+    /// Copy Library ID in the File menu copies the open library's ID.
+    case copyLibraryIdFromFileMenu
+    /// Reveal Library in Finder in the File menu opens the library's folder.
+    case openLibraryFolderFromFileMenu
+    /// The app comes to the front and reads the libraries again, for File ▸
+    /// Open Library.
+    case reloadLibrariesOnActivation
     /// Open storage manager in the Activity panel opens its window.
     case openStorageManagerFromActivity
     /// Core's playback failure shows in an alert.

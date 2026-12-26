@@ -13,6 +13,7 @@ bae_swift_test_library(
         "MainMenuTests.swift",
         "MainWindowAccessibilityTests.swift",
         "OpenApp.swift",
+        "OpenLibraryMenuTests.swift",
         "PlaybackBarTests.swift",
         "PlaybackMessageTests.swift",
         "PreviewFocusTests.swift",
