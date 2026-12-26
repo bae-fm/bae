@@ -523,11 +523,14 @@ extension WorkBudgets {
         .askToDeleteSettingsSaveFormat: 45,
         .askToDisableSettingsCast: 0,
         .askToDisableSettingsDiscogs: 0,
+        .cancelDisableSettingsDiscogs: 0,
         .changeAlbumDetail: 126,
         .changeSettingsAccent: 11,
         .changeSettingsCastFormat: 36,
         .changeSettingsDownloadLimit: 36,
         .changeSettingsLoudness: 0,
+        .refuseSettingsLoudness: 0,
+        .replaceSettingsLoudness: 0,
         // The Port row draws its draft field through MacPortField, a view
         // that counts its own layout questions.
         .changeSettingsMcpPort: 7,
@@ -552,6 +555,7 @@ extension WorkBudgets {
         // The form lays out again as the check returns, after the saved
         // status arrived.
         .checkSettingsDiscogsKey: 99,
+        .checkSettingsDiscogsKeyWhileReading: 27,
         // In the active app, SwiftUI lays the closing sheet's views out once
         // more as the sheet detaches, and no view runs its body.
         .closeSettingsSaveFormat: 112,
@@ -597,6 +601,7 @@ extension WorkBudgets {
         // 30 of them go to the line and the spinner of the receiver's row,
         // views of their own so that the connection's end draws nothing.
         .playOnSettingsReceiver: 102,
+        .playOnReceiverWhileItsOwnerDecides: 110,
         .refuseAlbumDetail: 84,
         .refuseSettingsMcp: 52,
         .refuseSettingsTokenCopy: 0,
@@ -757,6 +762,11 @@ extension WorkBudgets {
         // the Name row's new value (8) and its button, which the value takes
         // room beside (7)
         .renameLibrary: 15,
+        .refuseRenameLibrary: 92,
+        .cancelRenameWhileSaving: 0,
+        .showLibraryFolder: 0,
+        .dismissLibraryAdminChange: 19,
+        .refuseDismissLibraryAdminChange: 52,
         .cancelLibraryRename: 0,
         // The other library's shell lays out in place of the loading screen.
         // The loading screen and its container each answer seven of these

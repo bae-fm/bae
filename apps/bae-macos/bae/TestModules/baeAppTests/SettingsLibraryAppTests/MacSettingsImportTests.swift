@@ -7,6 +7,7 @@ import FakeCore
 import SwiftUI
 import Testing
 
+@testable import MacComponents
 @testable import SettingsWindow
 @testable import ShotsHarness
 @testable import baeAppHost
@@ -362,6 +363,134 @@ extension MacSettingsImportTests {
                 )
             }
         )
+    }
+
+    @Test("A library with no Discogs key shows the empty key field")
+    func aLibraryWithNoKeyShowsTheEmptyField() async throws {
+        try await SettingsInteractionWindow.open(.import) { settings in
+            try settings.expectSwitch("Search Discogs", on: true)
+            let field = try settings.control("API key", role: kAXTextFieldRole)
+            #expect(field.enabled)
+            let drawn = try #require(
+                SnapshotTestSupport.descendants(of: settings.host)
+                    .compactMap { $0 as? NSTextField }
+                    .first { $0.accessibilityLabel() == "API key" }
+            )
+            #expect(drawn.stringValue.isEmpty)
+            #expect(
+                drawn.placeholderAttributedString?.string
+                    == "Your free Discogs key"
+            )
+            #expect(
+                try !settings.control("Save", role: kAXButtonRole).enabled
+            )
+        }
+    }
+
+    @Test("Cancel on the question about turning Discogs off keeps it on")
+    func cancellingTurnOffKeepsDiscogsOn() async throws {
+        try await SettingsInteractionWindow.open(
+            .import,
+            config: configWithSavedKey,
+            prepare: seedSavedKey
+        ) { settings in
+            try await settings.withKeyFocus {
+                try settings.click(
+                    settings.control("Search Discogs", role: kAXCheckBoxRole)
+                )
+                try await settings.settled()
+                let sheet = try #require(settings.window.attachedSheet)
+                let cancel = try settings.control(
+                    "Cancel",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                try await settings.interact(.cancelDisableSettingsDiscogs) {
+                    try settings.click(cancel, in: sheet)
+                } check: {
+                    #expect(settings.window.attachedSheet == nil)
+                    try settings.expectSwitch("Search Discogs", on: true)
+                }
+            }
+        }
+    }
+
+    /// The read of the stored key starts a check, which takes the place of the
+    /// one Check now started while the read had not answered.
+    @Test("Check now pressed while the key is read ends its spinner")
+    func checkNowWhileTheKeyIsReadEndsItsSpinner() async throws {
+        var config = configWithSavedKey
+        config.discogsTokenStatus = .unvalidated
+        try await SettingsInteractionWindow.open(
+            .import,
+            config: config,
+            prepare: { app in
+                seedSavedKey(app)
+                app.line.hold(call: "getDiscogsToken")
+            },
+            body: { settings in
+                let line = settings.app.line
+                // The app asked once as it opened the library.
+                line.hold(call: "revalidateDiscogsToken")
+                let asked = settings.screen.calls("revalidateDiscogsToken")
+                    .count
+                let check = try settings.control(
+                    "Check now",
+                    role: kAXButtonRole
+                )
+                let spinner = "Checking the key with Discogs…"
+                try await settings.interact(
+                    .checkSettingsDiscogsKeyWhileReading,
+                    calls: [RecordedCall("revalidateDiscogsToken")]
+                ) {
+                    try settings.click(check)
+                } check: {
+                    try settings.expectText(spinner)
+                }
+                #expect(line.handOnHeld(call: "getDiscogsToken"))
+                try await settings.settled("the read's check to ask") {
+                    settings.screen.calls("revalidateDiscogsToken").count
+                        == asked + 2
+                }
+                line.release(call: "revalidateDiscogsToken")
+                try await settings.settled()
+                let words = try settings.nodes().compactMap(\.textWords)
+                #expect(!words.contains(spinner), "\(words)")
+                #expect(
+                    try settings.control("Check now", role: kAXButtonRole)
+                        .enabled
+                )
+            }
+        )
+    }
+
+    @Test("A screen reader reads the pane's controls from top to bottom")
+    func thePaneReadsItsControlsInOrder() async throws {
+        try await SettingsInteractionWindow.open(
+            .import,
+            config: configWithSavedKey,
+            seed: cloudSeed,
+            prepare: seedSavedKey
+        ) { settings in
+            let roles = [
+                kAXCheckBoxRole, kAXButtonRole, kAXPopUpButtonRole,
+            ]
+            let controls = try settings.nodes()
+                .filter { roles.contains($0.role) }
+                .compactMap(\.controlName)
+                .drop { $0 != "Identify automatically" }
+            #expect(
+                Array(controls) == [
+                    "Identify automatically",
+                    "About MusicBrainz",
+                    "Search MusicBrainz",
+                    "About Discogs",
+                    "Search Discogs",
+                    "Import automatically when identified",
+                    "Import to",
+                ]
+            )
+        }
     }
 
     @Test("A press on the MusicBrainz ⓘ shows its link and what it needs")

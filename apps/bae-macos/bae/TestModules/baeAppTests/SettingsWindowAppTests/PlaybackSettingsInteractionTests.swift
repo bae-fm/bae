@@ -5,6 +5,7 @@ import FakeCore
 import Testing
 
 @testable import ShotsHarness
+@testable import baeAppHost
 @testable import baeAppTestSupport
 @testable import baeSettingsTestSupport
 @testable import baeWorkBudgets
@@ -12,6 +13,18 @@ import Testing
 @MainActor
 @Suite("Playback settings interactions")
 struct PlaybackSettingsInteractionTests {
+    /// What core refuses a write of this suite with.
+    private static let refusal = BridgeError.Diagnostic(
+        category: .config,
+        detail: "Test write refusal"
+    )
+
+    private static let offLabel = "Off Plays every file as it is."
+    private static let trackLabel =
+        "Per track Evens out every track; use it for shuffle and playlists."
+    private static let albumLabel =
+        "Per album Keeps an album’s quiet and loud songs as the artist set them and evens out one album against another."
+
     @Test("Turning on pauses enables the resume countdown pop-up")
     func enablingPausesEnablesTheCountdown() async throws {
         try await SettingsInteractionWindow.open(.playback) { settings in
@@ -63,11 +76,9 @@ struct PlaybackSettingsInteractionTests {
 
     @Test("Choosing Per track selects its loudness radio button")
     func choosingPerTrackSelectsIt() async throws {
-        let label =
-            "Per track Evens out every track; use it for shuffle and playlists."
         try await SettingsInteractionWindow.open(.playback) { settings in
             let radio = try settings.expectChoiceState(
-                label,
+                Self.trackLabel,
                 role: kAXRadioButtonRole,
                 selected: false
             )
@@ -78,7 +89,88 @@ struct PlaybackSettingsInteractionTests {
                 try settings.click(radio)
             } check: { () throws in
                 try settings.expectChoiceState(
-                    label,
+                    Self.trackLabel,
+                    role: kAXRadioButtonRole,
+                    selected: true
+                )
+            }
+        }
+    }
+
+    @Test("A refused loudness choice says why and keeps the stored choice")
+    func aRefusedLoudnessWriteShowsWhy() async throws {
+        try await SettingsInteractionWindow.open(.playback) { settings in
+            settings.app.handle.fakeSettings.loudnessWriteErrors.change {
+                $0[.off] = Self.refusal
+            }
+            let off = try settings.expectChoiceState(
+                Self.offLabel,
+                role: kAXRadioButtonRole,
+                selected: false
+            )
+            try await settings.withKeyFocus {
+                try await settings.interact(
+                    .refuseSettingsLoudness,
+                    calls: [RecordedCall("setLoudness", "off")]
+                ) {
+                    try settings.click(off)
+                    try await settings.settled("the alert to open") {
+                        settings.window.attachedSheet != nil
+                    }
+                } check: {
+                    let alert = try #require(settings.window.attachedSheet)
+                    _ = try settings.control(
+                        "Copy details",
+                        role: kAXButtonRole,
+                        in: alert
+                    )
+                    try settings.expectChoiceState(
+                        Self.albumLabel,
+                        role: kAXRadioButtonRole,
+                        selected: true
+                    )
+                }
+            }
+        }
+    }
+
+    @Test("A refused loudness write that a later choice replaced shows nothing")
+    func aReplacedLoudnessWriteShowsNoFailure() async throws {
+        try await SettingsInteractionWindow.open(.playback) { settings in
+            let line = settings.app.line
+            settings.app.handle.fakeSettings.loudnessWriteErrors.change {
+                $0[.off] = Self.refusal
+            }
+            let writes = { settings.screen.calls("setLoudness").count }
+            let off = try settings.control(
+                Self.offLabel,
+                role: kAXRadioButtonRole
+            )
+            let track = try settings.control(
+                Self.trackLabel,
+                role: kAXRadioButtonRole
+            )
+            line.hold(call: "setLoudness")
+            try await settings.interact(
+                .replaceSettingsLoudness,
+                calls: [
+                    RecordedCall("setLoudness", "off"),
+                    RecordedCall("setLoudness", "track"),
+                ]
+            ) {
+                try settings.click(off)
+                try await settings.settled("Off to be written") {
+                    writes() == 1
+                }
+                try settings.click(track)
+                try await settings.settled("Per track to be written") {
+                    writes() == 2
+                }
+                line.release(call: "setLoudness")
+            } check: {
+                #expect(settings.window.attachedSheet == nil)
+                try settings.expectChoiceState(
+                    Self.trackLabel,
                     role: kAXRadioButtonRole,
                     selected: true
                 )

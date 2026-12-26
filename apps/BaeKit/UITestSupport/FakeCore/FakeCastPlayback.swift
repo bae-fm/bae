@@ -17,6 +17,9 @@
             Recorded<[String: [BridgeAirPlayCodeRequest]]>([:])
         /// The codes the person entered for those requests, in order.
         let codesEntered = CallLog<String>()
+        /// The ids of the receivers whose owner decides whether to accept a
+        /// cast.
+        private let ownerDecides = Recorded<Set<String>>([])
         /// Why every receiver refuses a cast, once a test gives it.
         private let refusal = Recorded<BridgeError?>(nil)
 
@@ -55,6 +58,10 @@
             of deviceId: String
         ) {
             codeRequests.change { $0[deviceId] = requests }
+        }
+
+        func seedOwnerDecision(of deviceId: String) {
+            ownerDecides.change { _ = $0.insert(deviceId) }
         }
 
         func seedRefusal(_ error: BridgeError) {
@@ -120,12 +127,19 @@
         }
 
         /// Asks `prompt` for each code the receiver wants, each request on a
-        /// turn of the line, then waits in the line to cast to it.
+        /// turn of the line, then waits in the line to cast to it. A receiver
+        /// whose owner decides holds the cast until the line's turn
+        /// `receiverDecision`.
         func castTo(
             deviceId: String,
             prompt: any AirPlayCodePromptCallback
         ) async throws {
             let stopsAtStart = stops.value
+            if ownerDecides.value.contains(deviceId) {
+                await prompt.ownerDeciding(deciding: true)
+                try await line.waitToSend("receiverDecision", deviceId)
+                await prompt.ownerDeciding(deciding: false)
+            }
             for request in codeRequests.value[deviceId] ?? [] {
                 try await line.waitToSend(
                     PlaybackCommand.castTo.rawValue,

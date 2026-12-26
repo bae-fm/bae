@@ -40,6 +40,8 @@
 
         /// The invite a read of it owes as its first value.
         public var openInvite: BridgeInvite?
+        /// What a dismissal of an admin change fails with, when a test sets it.
+        public let acknowledgeAdminChangeError = Recorded<BridgeError?>(nil)
         /// Who is in the library, which a read of them owes as its first value.
         public var membership: BridgeMembership?
         let membershipReads = CallLog<SilentMembers>()
@@ -239,7 +241,11 @@
         public override func acknowledgeAdminChange(operation: Int64)
             async throws
         {
-            try await line.write("acknowledgeAdminChange", "\(operation)") {
+            try await write(
+                "acknowledgeAdminChange",
+                "\(operation)",
+                failing: acknowledgeAdminChangeError
+            ) {
                 oweAdminChanges(BridgeAdminChanges(changes: [], any: false))
             }
         }
@@ -292,13 +298,7 @@
             seed: FakeSettingsSeed?
         ) {
             peopleState = Recorded(people)
-            membership = people.map { view in
-                let members = (view.own.map { [$0] } ?? []) + view.others
-                return BridgeMembership(
-                    members: members.map(\.membership),
-                    selfIsAdmin: view.own?.membership.role == .admin
-                )
-            }
+            membership = people.map(Self.membership(of:))
             invites = FakeInvites(line: line)
             pairings = FakeAddDevicePairings(line: line)
             super.init(line: line, libraryId: libraryId, seed: seed)
@@ -476,6 +476,16 @@
                         .removeAll { $0.id == device }
                 }
             }
+        }
+
+        private static func membership(of view: BridgeMembersView)
+            -> BridgeMembership
+        {
+            let members = (view.own.map { [$0] } ?? []) + view.others
+            return BridgeMembership(
+                members: members.map(\.membership),
+                selfIsAdmin: view.own?.membership.role == .admin
+            )
         }
 
         private func member(_ id: String, in view: BridgeMembersView?)

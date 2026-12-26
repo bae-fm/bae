@@ -7,6 +7,12 @@
         public let config: FakeConfig
         private let configState = Recorded<BridgeConfig?>(nil)
         public let detailWriteError = Recorded<BridgeError?>(nil)
+        /// What a write of each loudness fails with, when a test sets it.
+        public let loudnessWriteErrors = Recorded<
+            [BridgeLoudness: BridgeError]
+        >(
+            [:]
+        )
         private let libraryId: String
 
         #if os(macOS)
@@ -191,6 +197,9 @@
         public override func setLoudness(loudness: BridgeLoudness) async throws
         {
             try await line.write("setLoudness", "\(loudness)") {
+                if let error = loudnessWriteErrors.value[loudness] {
+                    throw error
+                }
                 changeConfig { $0.loudness = loudness }
             }
         }

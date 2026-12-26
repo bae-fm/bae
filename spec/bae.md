@@ -6615,7 +6615,7 @@ role change on that person's page above their role, and removing a person or a
 device and approving a request on People and devices. Each place shows only its
 own changes, and its box shows only while it has one. Each shows as what it
 asks ("Remove Ben",
-"Rename the library to “Home”", "Let Dan in"), named from the person's profile or the
+"Rename the library to Home", "Let Dan in"), named from the person's profile or the
 device's name as they stand ("Remove a device" for one this device hasn't
 read yet): waiting to sync, then done, refused or
 stopped. Refused says why the library refused it (Ben is no longer in the
@@ -6631,8 +6631,9 @@ device may still make it. Done covers a change sync found already made. Ana's la
 row says it waits to sync, Ben's phone stays in the list, and once the
 laptop syncs the phone moves to his removed devices and the row says done.
 A finished change stays until the person dismisses it: one write
-acknowledges its outcome to coven and deletes its row. A change still
-waiting can't be dismissed. Removing a device says at once what is left to
+acknowledges its outcome to coven and deletes its row. On the Mac, Windows and
+Linux, a Dismiss that fails keeps the change and says why in its box. A change
+still waiting can't be dismissed. Removing a device says at once what is left to
 do at the provider, titled as a removal still to happen
 ([coven §14.2](https://github.com/bae-fm/coven/blob/main/spec/coven.md#142-provider-access)
 names the step for Dropbox, OneDrive and iCloud, and on S3 there is none).
@@ -8615,7 +8616,10 @@ shuffle and playlists; Off plays every file as it is. The Mac, Windows and
 Linux draw the choices as radio buttons, each with its own sentence under it. The phones draw a list of
 options with one checked and one note under it, which says what Per album and
 Per track do. Android's Playback page puts the section below the card of the
-pause and restore settings and above Play on other devices.
+pause and restore settings and above Play on other devices. On the Mac, Windows
+and Linux, a choice that bae cannot save says why in an alert and the stored
+choice stays chosen; a choice that another replaced before bae answered shows no
+alert.
 
 ### 7.6 Where the audio comes from
 

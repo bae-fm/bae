@@ -16,13 +16,15 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The interactions of Settings' Library pane for a library with no storage,
-/// on a fake core: the pane says "Not synced", and a click on *Rename…* opens
-/// the Rename library sheet in the library's window, a click on *Rename* in
-/// the sheet renames the library, a click on *Set up a cloud home…* opens the
-/// setup sheet, and a choice in the Albums or Tracks pop-up of Ratings asks
-/// core to change that system. Each interaction counts the work of every view
-/// from the click until the app has settled (§11.6).
+/// The interactions of Settings' Library pane on a fake core: *Rename…* opens
+/// the Rename library sheet in the library's window, whose *Rename* renames
+/// the library or says why core refused and whose *Cancel* is off while the
+/// name saves; *Show in Finder* shows the library's folder; *Dismiss* takes an
+/// ended admin change off a synced library's pane; *Set up a cloud home…*
+/// opens the setup sheet of a library with no storage; and a choice in the
+/// Albums or Tracks pop-up of Ratings asks core to change that system. Each
+/// interaction counts the work of every view from the click until the app has
+/// settled (§11.6).
 ///
 /// Spec, §9.5: Library settings shows **Name** with *Rename…*, and for a
 /// library with no storage **Sync** says "Not synced" and offers *Set up a
@@ -89,21 +91,7 @@ struct LibrarySettingsInteractionTests {
             prepare: { $0.handle.fakeSettings.libraryName = "Home" },
             body: { settings in
                 try await settings.withKeyFocus {
-                    let main = try #require(settings.main)
-                    let rename = try settings.control(
-                        "Rename…",
-                        role: kAXButtonRole
-                    )
-                    try settings.click(rename)
-                    let sheet = try await settings.screen.openSheet(over: main)
-                    try await settings.settled()
-                    let field = try settings.control(
-                        "New name",
-                        role: kAXTextFieldRole,
-                        in: sheet
-                    )
-                    try settings.type("Renamed", into: field, in: sheet)
-                    try await settings.settled()
+                    let (main, sheet) = try await typeNewName(in: settings)
                     let commit = try settings.control(
                         "Rename",
                         role: kAXButtonRole,
@@ -252,5 +240,229 @@ struct LibrarySettingsInteractionTests {
                 }
             }
         )
+    }
+}
+
+extension LibrarySettingsInteractionTests {
+    /// What core refuses a write of this suite with.
+    private static let refusal = BridgeError.Diagnostic(
+        category: .config,
+        detail: "Test write refusal"
+    )
+
+    /// A rename to Home that this Mac asked for, which the library has.
+    private static let endedRename = BridgeAdminChanges(
+        changes: [
+            BridgeAdminChange(
+                operation: 7,
+                change: .renameLibrary(name: "Home"),
+                state: .done
+            )
+        ],
+        any: true
+    )
+
+    @Test("A refused rename says why in the open sheet and keeps the name")
+    func aRefusedRenameShowsInTheOpenSheet() async throws {
+        try await SettingsInteractionWindow.open(
+            .library,
+            withMainWindow: true,
+            prepare: {
+                $0.handle.fakeSettings.libraryName = "Home"
+                $0.handle.fakeSettings.renameLibraryError.change {
+                    $0 = Self.refusal
+                }
+            },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let (main, sheet) = try await typeNewName(in: settings)
+                    let commit = try settings.control(
+                        "Rename",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    try await settings.interact(
+                        .refuseRenameLibrary,
+                        calls: [RecordedCall("renameLibrary", "Renamed")]
+                    ) {
+                        try settings.click(commit, in: sheet)
+                    } check: {
+                        #expect(main.attachedSheet === sheet)
+                        let field = try settings.control(
+                            "New name",
+                            role: kAXTextFieldRole,
+                            in: sheet
+                        )
+                        guard case .text(let shown) = field.value else {
+                            Issue.record("The New name field has no value")
+                            return
+                        }
+                        #expect(shown == "Renamed")
+                        _ = try settings.control(
+                            "Details",
+                            role: kAXButtonRole,
+                            in: sheet
+                        )
+                        #expect(main.attachedSheet?.attachedSheet == nil)
+                    }
+                }
+            }
+        )
+    }
+
+    @Test("Cancel leaves the Rename library sheet open while the name saves")
+    func cancelDoesNothingWhileTheNameSaves() async throws {
+        try await SettingsInteractionWindow.open(
+            .library,
+            withMainWindow: true,
+            prepare: { $0.handle.fakeSettings.libraryName = "Home" },
+            body: { settings in
+                try await settings.withKeyFocus {
+                    let (main, sheet) = try await typeNewName(in: settings)
+                    let commit = try settings.control(
+                        "Rename",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    settings.app.line.hold(call: "renameLibrary")
+                    try settings.click(commit, in: sheet)
+                    try await settings.settled("the name to be saving") {
+                        !settings.screen.calls("renameLibrary").isEmpty
+                    }
+                    let cancel = try settings.control(
+                        "Cancel",
+                        role: kAXButtonRole,
+                        in: sheet
+                    )
+                    #expect(!cancel.enabled)
+                    try await settings.interact(.cancelRenameWhileSaving) {
+                        try settings.click(cancel, in: sheet)
+                    } check: {
+                        #expect(main.attachedSheet === sheet)
+                        try settings.expectText("Rename library", in: sheet)
+                    }
+                    settings.app.line.release(call: "renameLibrary")
+                    try await settings.settled("the sheet to close") {
+                        main.attachedSheet == nil
+                    }
+                }
+            }
+        )
+    }
+
+    @Test("Dismiss takes an ended admin change off the pane")
+    func dismissTakesAnEndedChangeOffThePane() async throws {
+        try await withEndedRename { settings in
+            let dismiss = try settings.control(
+                "Dismiss",
+                role: kAXButtonRole
+            )
+            try await settings.interact(
+                .dismissLibraryAdminChange,
+                calls: [RecordedCall("acknowledgeAdminChange", "7")]
+            ) {
+                try settings.click(dismiss)
+            } check: {
+                let words = try settings.nodes().compactMap(\.textWords)
+                #expect(!words.contains("Changes from this Mac"), "\(words)")
+            }
+        }
+    }
+
+    @Test("A refused Dismiss keeps the ended change and says why")
+    func aRefusedDismissShowsWhy() async throws {
+        try await withEndedRename { settings in
+            settings.app.handle.fakeSettings.acknowledgeAdminChangeError
+                .change { $0 = Self.refusal }
+            let dismiss = try settings.control(
+                "Dismiss",
+                role: kAXButtonRole
+            )
+            try await settings.interact(
+                .refuseDismissLibraryAdminChange,
+                calls: [RecordedCall("acknowledgeAdminChange", "7")]
+            ) {
+                try settings.click(dismiss)
+            } check: {
+                try settings.expectText("Changes from this Mac")
+                _ = try settings.control("Details", role: kAXButtonRole)
+            }
+        }
+    }
+
+    @Test("A failed read of the people keeps the admin changes")
+    func aFailedPeopleReadKeepsTheAdminChanges() async throws {
+        try await withEndedRename { settings in
+            settings.app.handle.fakeSettings.failPeople(
+                BridgeError.Diagnostic(
+                    category: .network,
+                    detail: "Fixture failure"
+                )
+            )
+            try await settings.settled()
+            try settings.expectLabel(containing: "People and devices")
+            try settings.expectText("Changes from this Mac")
+            try settings.expectLabel(
+                containing: "Rename the library to Home"
+            )
+        }
+    }
+
+    @Test("Show in Finder shows the library's folder")
+    func openFolderOpensTheLibraryFolder() async throws {
+        try await SettingsInteractionWindow.open(.library) { settings in
+            let show = try settings.control(
+                "Show in Finder",
+                role: kAXButtonRole
+            )
+            try await settings.interact(.showLibraryFolder) {
+                try settings.click(show)
+            } check: {
+                #expect(
+                    settings.panels.opened == [BridgeConfig.fake().libraryPath]
+                )
+                #expect(settings.window.attachedSheet == nil)
+            }
+        }
+    }
+
+    /// Opens the library's window, its Rename library sheet and types Renamed
+    /// over the name there.
+    private func typeNewName(
+        in settings: SettingsInteractionWindow
+    ) async throws -> (main: NSWindow, sheet: NSWindow) {
+        let main = try #require(settings.main)
+        let rename = try settings.control("Rename…", role: kAXButtonRole)
+        try settings.click(rename)
+        let sheet = try await settings.screen.openSheet(over: main)
+        try await settings.settled()
+        let field = try settings.control(
+            "New name",
+            role: kAXTextFieldRole,
+            in: sheet
+        )
+        try settings.type("Renamed", into: field, in: sheet)
+        try await settings.settled()
+        return (main, sheet)
+    }
+
+    /// The Library pane of a library that syncs, showing the ended rename.
+    private func withEndedRename(
+        _ body: (SettingsInteractionWindow) async throws -> Void
+    ) async throws {
+        try await SettingsInteractionWindow.open(
+            .library,
+            seed: .withStorage(.fakeS3()),
+            restoreCode: .fake
+        ) { settings in
+            settings.app.handle.fakeSettings.deliverAdminChanges(
+                Self.endedRename
+            )
+            try await settings.settled("the ended change to show") {
+                try settings.nodes()
+                    .contains { $0.textWords == "Changes from this Mac" }
+            }
+            try await body(settings)
+        }
     }
 }

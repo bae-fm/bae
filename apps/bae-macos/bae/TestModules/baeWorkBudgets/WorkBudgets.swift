@@ -121,6 +121,11 @@ enum Interaction: Hashable, Sendable {
     case toggleSettingsRestorePlayback
     /// Click a Loudness choice in Playback.
     case changeSettingsLoudness
+    /// Click a Loudness choice whose write core refuses, which opens an alert.
+    case refuseSettingsLoudness
+    /// Click a Loudness choice, and another before core answers the first,
+    /// which it refuses.
+    case replaceSettingsLoudness
     /// Turn on Play on other devices.
     case enableSettingsCast
     /// Turn off Play on other devices while no receiver plays.
@@ -144,6 +149,8 @@ enum Interaction: Hashable, Sendable {
     case toggleSettingsDiscogs
     /// Turn off Discogs when it has a saved key.
     case askToDisableSettingsDiscogs
+    /// Cancel on the question about turning Discogs off.
+    case cancelDisableSettingsDiscogs
     /// Turn off embedding cover art in saved tracks.
     case toggleSettingsEmbedCover
     /// Turn off saving a cover image beside a release.
@@ -192,6 +199,8 @@ enum Interaction: Hashable, Sendable {
     case changeSettingsMcpPort
     /// Click a receiver to play on it.
     case playOnSettingsReceiver
+    /// Click a receiver whose owner decides whether to accept the cast.
+    case playOnReceiverWhileItsOwnerDecides
     /// Choose Disconnect in the playing receiver’s menu.
     case disconnectSettingsReceiver
     /// Choose Details in a receiver’s menu.
@@ -214,6 +223,8 @@ enum Interaction: Hashable, Sendable {
     case confirmDisableSettingsDiscogs
     /// Ask Discogs to check an unvalidated key again.
     case checkSettingsDiscogsKey
+    /// Ask Discogs to check the key while bae still reads the stored one.
+    case checkSettingsDiscogsKeyWhileReading
     /// Save a key that Discogs rejects.
     case rejectSettingsDiscogsKey
     /// Click Copy beside a running Subsonic server’s address.
@@ -810,6 +821,15 @@ enum Interaction: Hashable, Sendable {
     case openRenameLibrary
     /// A click on Rename in the Rename library sheet renames the library.
     case renameLibrary
+    /// A click on Rename in the Rename library sheet that core refuses.
+    case refuseRenameLibrary
+    /// A click on Cancel in the Rename library sheet while the name saves.
+    case cancelRenameWhileSaving
+    /// Show in Finder in Settings' Library pane.
+    case showLibraryFolder
+    /// Dismiss on a finished change under the library's name takes it off the
+    /// Library pane, or says why core refused.
+    case dismissLibraryAdminChange, refuseDismissLibraryAdminChange
     /// A click on Set up a cloud home… in Settings' Library pane opens the
     /// setup sheet.
     case openCloudHomeSetup

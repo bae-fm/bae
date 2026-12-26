@@ -46,6 +46,43 @@ struct CastSettingsInteractionTests {
         }
     }
 
+    @Test("A receiver whose owner decides on the cast says so on its row")
+    func aReceiversOwnerDecidingShowsOnItsRow() async throws {
+        try await withReceiver(playing: false) { settings in
+            let line = settings.app.line
+            settings.app.handle.fakePlayback.seedReceiverOwnerDecision(
+                of: Self.receiver.id
+            )
+            try await settings.reveal(
+                #require(
+                    settings.nodes()
+                        .first { $0.textWords == Self.receiver.name }
+                )
+            )
+            let row = try #require(
+                settings.nodes().first { $0.textWords == Self.receiver.name }
+            )
+            line.hold(call: "receiverDecision")
+            try await settings.withKeyFocus {
+                try await settings.interact(
+                    .playOnReceiverWhileItsOwnerDecides,
+                    calls: [RecordedCall("castTo", Self.receiver.id)]
+                ) {
+                    try settings.click(row)
+                    try await settings.settled("the row to say who decides") {
+                        try settings.nodes()
+                            .contains {
+                                $0.textWords == "Accept on Test Room…"
+                            }
+                    }
+                    line.release(call: "receiverDecision")
+                } check: {
+                    try settings.expectText("Playing")
+                }
+            }
+        }
+    }
+
     @Test("Disconnect in the receiver menu restores the receiver kind")
     func disconnectingShowsTheReceiverKind() async throws {
         try await withReceiver(playing: true) { settings in

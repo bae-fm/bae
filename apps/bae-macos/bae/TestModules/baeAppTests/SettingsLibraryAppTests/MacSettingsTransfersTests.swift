@@ -1,4 +1,5 @@
 import BaeKit
+import BaeKitServices
 import FakeCore
 import Testing
 
@@ -87,6 +88,36 @@ struct MacSettingsTransfersTests {
                 try settings.expectSwitch("Pause uploads", on: false)
             }
         }
+    }
+
+    @Test("Turning uploads on again leaves downloads paused")
+    func resumingUploadsLeavesTheDownloadsBadge() async throws {
+        let seed = LibrarySessionSeed(
+            uploadsPaused: true,
+            saving: LibrarySessionSeed.fake.saving,
+            recordedStorage: LibrarySessionSeed.fake.recordedStorage
+        )
+        try await SettingsInteractionWindow.open(
+            .transfers,
+            seed: seed,
+            prepare: {
+                $0.handle.fakeTransfers.oweDownloadCounts(
+                    Self.emptyQueue(wait: .paused)
+                )
+            },
+            body: { settings in
+                try settings.expectSwitch("Pause downloads", on: true)
+                try await settings.changeSwitch(
+                    "Pause uploads",
+                    to: false,
+                    .toggleSettingsUploads,
+                    calls: [RecordedCall("setSyncPaused", "false")]
+                ) { () throws in
+                    try settings.expectSwitch("Pause downloads", on: true)
+                    try settings.expectLabel(containing: "Downloads paused")
+                }
+            }
+        )
     }
 
     @Test("Changing uploads at once keeps the download limit")

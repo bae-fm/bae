@@ -418,6 +418,12 @@
             casting.seedCodeRequests(requests, of: deviceId)
         }
 
+        /// The owner of the receiver `deviceId` decides whether to accept a
+        /// cast to it, which the cast says and then waits for.
+        public func seedReceiverOwnerDecision(of deviceId: String) {
+            casting.seedOwnerDecision(of: deviceId)
+        }
+
         /// Every cast from now on fails with `error`.
         public func seedCastRefusal(_ error: BridgeError) {
             casting.seedRefusal(error)
