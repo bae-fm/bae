@@ -87,13 +87,10 @@ struct TrackRowView: View, @MainActor Equatable {
             hoverFill?.cancel()
             if hovering {
                 hoverFill = Task {
-                    do {
-                        try await debounceClock.sleep(for: .milliseconds(50))
-                    }
-                    catch {
-                        // The pointer left the row before the fill.
-                        return
-                    }
+                    try? await debounceClock.sleep(for: .milliseconds(50))
+                    // The pointer can leave after the sleep ends and before
+                    // the task resumes.
+                    guard !Task.isCancelled else { return }
                     isHovered = true
                 }
             }
@@ -102,6 +99,7 @@ struct TrackRowView: View, @MainActor Equatable {
                 hoverFill = nil
             }
         }
+        .onDisappear { hoverFill?.cancel() }
         .macContextMenu {
             menu
         }

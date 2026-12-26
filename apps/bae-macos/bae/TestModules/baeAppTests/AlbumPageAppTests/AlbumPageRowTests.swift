@@ -34,9 +34,10 @@ struct AlbumPageRowTests {
                     of: run.window
                 )
                 await clock.untilSleeps(begun: begun + 1)
-                clock.advance(by: .milliseconds(49))
+                // The pointer leaves as the 50 ms end, with no await between,
+                // so the row's wait resumes once the pointer has left.
+                clock.advance(by: .milliseconds(50))
                 try HostedInput.leave(row.view, of: run.window)
-                clock.advance(by: .milliseconds(1))
             }
             #expect(try run.button(named: "Play", in: row) == nil)
 
