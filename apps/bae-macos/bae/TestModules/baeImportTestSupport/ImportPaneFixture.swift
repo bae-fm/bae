@@ -51,6 +51,16 @@ enum ImportPaneFixture {
         return combined
     }
 
+    /// How many times the window asked the fake for the picture `source`.
+    static func pictureCalls(
+        of source: BridgeCoverImageSource,
+        in run: HarnessWindow
+    ) -> Int {
+        run.calls("picture")
+            .filter { $0.hasPrefix("\(source), ") }
+            .count
+    }
+
     /// Opens the window with `candidate` as the folder's reads, `prepare`'s
     /// answers on the fake, `people` as its artist searches' answers,
     /// `pictureBytes` as its pictures and `debounceClock` for its waits on

@@ -32,7 +32,10 @@ extension ImportPaneLookupTests {
                     named: "Use as cover",
                     "the picker's Use as cover"
                 )
-                let fetched = Self.pictureCalls(of: Self.back, in: run)
+                let fetched = ImportPaneFixture.pictureCalls(
+                    of: Self.back.picture.image,
+                    in: run
+                )
                 let over = try await run.overBudget(
                     .importPane(.changeCover),
                     settling: "the picker to close on the new cover",
@@ -46,7 +49,10 @@ extension ImportPaneLookupTests {
                     ]
                 )
                 #expect(
-                    Self.pictureCalls(of: Self.back, in: run) > fetched,
+                    ImportPaneFixture.pictureCalls(
+                        of: Self.back.picture.image,
+                        in: run
+                    ) > fetched,
                     "the pane draws the new cover"
                 )
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
@@ -321,14 +327,5 @@ extension ImportPaneLookupTests {
             shown: nil
         )
         .shown(focus: request.focus)
-    }
-
-    /// How many times the window asked the fake for `cover`'s picture.
-    static func pictureCalls(of cover: FolderCover, in run: HarnessWindow)
-        -> Int
-    {
-        run.calls("picture")
-            .filter { $0.hasPrefix("\(cover.picture.image), ") }
-            .count
     }
 }

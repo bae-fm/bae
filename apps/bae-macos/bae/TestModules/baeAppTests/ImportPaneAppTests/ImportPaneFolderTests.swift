@@ -38,11 +38,19 @@ struct ImportPaneFolderTests {
         } _: { run in
             let cover = try run.control("Change cover")
             // The pane's gallery has read the picture already.
-            let reads = Self.pictureReads(in: run)
+            let reads = ImportPaneFixture.pictureCalls(
+                of: Self.pictureSource,
+                in: run
+            )
             let over = try await run.overBudget(
                 .importPane(.dropCover),
                 settling: "the cover to read the picture",
-                until: { Self.pictureReads(in: run) > reads }
+                until: {
+                    ImportPaneFixture.pictureCalls(
+                        of: Self.pictureSource,
+                        in: run
+                    ) > reads
+                }
             ) {
                 try FakeDrag.drop(
                     Self.picture.fileId,
@@ -273,13 +281,6 @@ extension ImportPaneFolderTests {
     /// The picture as a cover names it.
     private nonisolated static var pictureSource: BridgeCoverImageSource {
         .local(file: picture.file)
-    }
-
-    /// How many times the pane has read the picture's bytes to draw it.
-    private static func pictureReads(in run: HarnessWindow) -> Int {
-        run.calls("picture")
-            .filter { $0.hasPrefix("\(pictureSource), ") }
-            .count
     }
 
     /// The fixture's folder with one picture.
