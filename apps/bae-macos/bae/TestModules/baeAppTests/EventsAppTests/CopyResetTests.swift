@@ -11,7 +11,7 @@ import Testing
 @testable import baeWelcomeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §14: a copy behind another installation of its device resets at
+/// Spec, §6.4: a copy behind another installation of its device resets at
 /// once, without asking, and once the library opens again a notice names the
 /// edits and files that bae did not keep.
 @MainActor

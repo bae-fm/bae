@@ -11,8 +11,8 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §2.1: Settings and the Storage Manager are windows of their own
-/// beside the primary one, each of which the app has once.
+/// Spec, §5.6 and §9.5: what the Settings and Storage Manager windows,
+/// which are beside the primary one, show and do.
 @MainActor
 @Suite("Settings and Storage Manager windows", .serialized)
 struct CompanionWindowTests {

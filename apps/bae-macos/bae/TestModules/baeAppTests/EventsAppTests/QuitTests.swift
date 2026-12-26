@@ -7,7 +7,7 @@ import Testing
 @testable import baeAppTestSupport
 @testable import baeWorkBudgets
 
-/// Spec, §2.1: Quit waits for the open library's close, which saves the
+/// Spec, §9.1: Quit waits for the open library's close, which saves the
 /// playback state. A quit in a test would end the test's own app, so each
 /// test asks the delegate what AppKit asks it on *Quit bae*.
 @MainActor
