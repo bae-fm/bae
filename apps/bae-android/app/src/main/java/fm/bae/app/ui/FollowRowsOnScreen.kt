@@ -82,7 +82,7 @@ fun FollowRowsOnScreen(
                 KeptRow(position = rows.first.toInt(), item = item.index, offset = item.offset)
             }
         },
-        follow = { kept, by, sameList ->
+        follow = { _, kept, by, sameList ->
             // Rows that a drag moved and core did not can take the kept row's item with them. Another list's rows are
             // at its own places.
             if (sameList) {
@@ -103,7 +103,10 @@ data class GridRows(
     private val headings = headingsBefore.mapIndexed { index, position -> position + index }
 
     /** The item of the row at [position]. */
-    fun item(position: Int): Int = position + headingsBefore.count { it <= position }
+    fun item(position: Int): Int = position + headingsThrough(position).size
+
+    /** The headings before the row at [position], each as the place of the row it comes right before. */
+    fun headingsThrough(position: Int): List<Int> = headingsBefore.filter { it <= position }
 
     /** The position of the row that the item [item] draws. */
     fun position(item: Int): Int = item - headings.count { it < item }
@@ -149,11 +152,13 @@ fun FollowGridRowsOnScreen(
                 ?.takeIf { gridState.canScrollBackward }
                 ?.let { KeptRow(position = places.position(it.index), item = it.index, offset = it.offset.y) }
         },
-        follow = { kept, by, _ ->
-            val item = rows.item((kept.position + by).coerceAtLeast(0))
-            // A request stops a fling, even one for the item and offset the grid has. A change of headings below the
-            // screen leaves the row at its item, and asks for none.
-            if (item != kept.item) {
+        follow = { places, kept, by, _ ->
+            val position = (kept.position + by).coerceAtLeast(0)
+            val item = rows.item(position)
+            // A request stops a fling, even one for the item and offset the grid has. The grid follows its first item,
+            // which can be a heading, so it leaves the row where it is only with the row at its item and the same
+            // headings before it.
+            if (item != kept.item || rows.headingsThrough(position) != places.headingsThrough(kept.position)) {
                 gridState.requestScrollToItem(item, -kept.offset)
             }
         },
@@ -165,8 +170,9 @@ fun FollowGridRowsOnScreen(
  * Reports what [rowsOnScreen] reads from the layout of [state] as it changes, with the [topRowMovedBy] of the value
  * that layout draws, and runs [follow] in the frame that first draws a value whose kept row moved, or a new
  * [arrangement] of the items. [keep] reads the row that the layout on screen keeps, if it keeps one. [rowsOnScreen]
- * and [keep] take the arrangement of the items that layout draws. [follow] takes that row, how many rows further down
- * it moved, 0 when only the arrangement changed, and whether the value is of the list the layout draws.
+ * and [keep] take the arrangement of the items that layout draws. [follow] takes that arrangement, that row, how many
+ * rows further down it moved, 0 when only the arrangement changed, and whether the value is of the list the layout
+ * draws.
  */
 @Composable
 private fun <A : Any> FollowRows(
@@ -175,7 +181,7 @@ private fun <A : Any> FollowRows(
     arrangement: A,
     rowsOnScreen: (A) -> BridgeRowsOnScreen?,
     keep: (A) -> KeptRow?,
-    follow: (kept: KeptRow, by: Int, sameList: Boolean) -> Unit,
+    follow: (drawn: A, kept: KeptRow, by: Int, sameList: Boolean) -> Unit,
     report: (BridgeRowsOnScreen, TopRowMovedBy?) -> Unit,
 ) {
     val current = topRowMovedBy()
@@ -200,7 +206,7 @@ private fun <A : Any> FollowRows(
         drawn.value = current to arrangement
         if (kept != null && (by != 0 || drawnArrangement != arrangement)) {
             // Unobserved, so that no scroll runs this again.
-            Snapshot.withoutReadObservation { follow(kept, by, current?.list === drawnMovedBy?.list) }
+            Snapshot.withoutReadObservation { follow(drawnArrangement, kept, by, current?.list === drawnMovedBy?.list) }
         }
     }
 }

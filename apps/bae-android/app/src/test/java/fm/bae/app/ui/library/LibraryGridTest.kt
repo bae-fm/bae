@@ -271,6 +271,25 @@ class LibraryGridTest {
         assertEquals(330uL, onScreen.first)
     }
 
+    // The grid follows a heading on top by its key, away from the row kept below it.
+    @Test
+    fun theKeptLineStaysAsTheHeadingOnTopMovesBeforeTheRows() {
+        val first = numbered("First", 10)
+        val second = numbered("Second", 40)
+        var headings by mutableStateOf(grouped(FIRST_ARTIST to first, SECOND_ARTIST to second))
+        val gridState = LazyGridState()
+        showChangingGrid(gridState, { headings }) { first + second }
+        // The later artist's heading comes after the first artist's heading and albums.
+        scrollIntoTheLine(11)
+        assertEquals(11, gridState.firstVisibleItemIndex)
+        val top = boundsOf("Second 000").top
+
+        compose.runOnUiThread { headings = grouped(FIRST_ARTIST to first.drop(4), SECOND_ARTIST to second) }
+        settle()
+
+        assertEquals(top, boundsOf("Second 000").top)
+    }
+
     // A new first artist's heading is above the old first one, which a grid keeps by its name.
     @Test
     fun atItsTopTheGroupedGridShowsAnArtistThatArrivesFirst() {
