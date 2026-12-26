@@ -15,7 +15,7 @@ private let logger = Logger.bae("StorageTableColumns")
 /// the coordinator's `layout`, which the table applies.
 extension MacTable.Coordinator {
     /// Show `layout` in the table: all of it the first time, and after that
-    /// what changed since the layout the table last took or wrote. The release
+    /// what changed since `appliedLayout`. The release
     /// column's width follows the window, which a width written before it
     /// moved would undo.
     func applyLayout(_ layout: StorageTableLayout) {
@@ -69,7 +69,9 @@ extension MacTable.Coordinator {
     }
 
     /// Write the table's columns as they stand to `layout`, `fitted` at the
-    /// width it is about to take.
+    /// width it is about to take. A fit isn't recorded as applied, so the
+    /// update that its write causes applies it, which gives the release column
+    /// the width the fitted column leaves.
     private func writeLayout(
         fitted: (column: StorageTableColumn, width: CGFloat)? = nil
     ) {
@@ -97,7 +99,9 @@ extension MacTable.Coordinator {
             logger.error("The storage table doesn't hold every column once")
             return
         }
-        appliedLayout = next
+        if fitted == nil {
+            appliedLayout = next
+        }
         if layout.wrappedValue != next {
             layout.wrappedValue = next
         }

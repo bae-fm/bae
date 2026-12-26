@@ -30,6 +30,14 @@ public struct StorageTableLayout: Equatable, Sendable {
         }
     )
 
+    /// Compares the columns. A type that is also `RawRepresentable` otherwise
+    /// takes the standard library's `==`, which compares raw values, and equal
+    /// columns can encode as JSON texts whose keys come out in different
+    /// orders.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.columns == rhs.columns
+    }
+
     private init(columns: [Column]) {
         self.columns = columns
     }

@@ -217,9 +217,9 @@ extension MacTable {
         private let inspectorPresented: Binding<Bool>
         /// The column layout the table shows, which column changes write.
         let layout: Binding<StorageTableLayout>
-        /// The layout the table last took from `layout` or wrote to it,
-        /// which its columns hold but for the release column's width: that
-        /// follows the window.
+        /// The layout the table last took from `layout`, or wrote to it after
+        /// a drag or a move, which its columns hold but for the release
+        /// column's width: that follows the window.
         var appliedLayout: StorageTableLayout?
         /// True while `applyLayout` moves and resizes the table's columns,
         /// whose notifications then carry no change of the person's.

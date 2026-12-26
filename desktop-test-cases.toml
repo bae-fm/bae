@@ -2405,6 +2405,12 @@ tests = [
 ]
 reason = "Swift code throws errors of its own and cancels a task by throwing, and a dropped GPUI task ends with no error."
 
+[[one_app]]
+tests = [
+    "apps/bae-macos/bae/TestModules/baeTests/StorageManagerTests/StorageTableLayoutTests.swift::layoutsOfEqualColumnsAreEqual",
+]
+reason = "Swift can compare a type by its stored text in place of its fields, and Rust's derived equality compares the fields."
+
 [[one_app_folder]]
 path = "apps/bae-gpui/component-shots/src/gpui_window.rs"
 reason = "This checks how the GPUI shots name the scene of a window component, which the Mac's shots do in code of their own."

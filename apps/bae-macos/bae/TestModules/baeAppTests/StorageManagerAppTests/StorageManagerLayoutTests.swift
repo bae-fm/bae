@@ -226,6 +226,10 @@ extension StorageManagerLayoutTests {
                 )
                 let column = table.tableColumns[index]
                 let before = column.width
+                let release = try #require(
+                    table.tableColumns.first { $0.title == "Release" }
+                )
+                let releaseBefore = release.width
                 let header = try #require(table.headerView)
                 let rect = header.headerRect(ofColumn: index)
                 let edge = header.convert(
@@ -243,6 +247,7 @@ extension StorageManagerLayoutTests {
                     .filter { $0.text.hasPrefix("Artist 0") }
                 #expect(artists.count == 4)
                 #expect(artists.allSatisfy { $0.frame.width < column.width })
+                #expect(release.width - releaseBefore == before - column.width)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }

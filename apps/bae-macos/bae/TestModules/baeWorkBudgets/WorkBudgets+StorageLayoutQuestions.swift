@@ -93,9 +93,9 @@ extension WorkBudgets {
         .storageManager(.scrollList): 782,
         // The chip's native fill takes the upload's progress.
         .storageManager(.advanceUpload): 0,
-        // The cells of the narrowed column and of the release column, which
-        // takes its width, answer again.
-        .storageManager(.fitColumn): 32,
+        // The cells of the narrowed column (32) and of the release column
+        // (56), which takes its width, answer again.
+        .storageManager(.fitColumn): 88,
         // The release column takes the hidden column's width.
         .storageManager(.hideColumn): 56,
         // The footer's native label takes the new rate.
