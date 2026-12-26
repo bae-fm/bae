@@ -42,9 +42,9 @@ internal fun LazyListScope.queueRows(
         if (item == null) {
             AndroidQueuePlaceholderRow()
         } else {
-            val core = queue.order.coreRowAt(RowPlace(laneKind, index))
-            DisposableEffect(item.entryId, index, core) {
-                queue.order.placed(item.entryId, RowPlace(laneKind, index), core)
+            val row = queue.order.rowAt(RowPlace(laneKind, index))
+            DisposableEffect(item.entryId, row) {
+                queue.order.placed(item.entryId, row)
                 onDispose { queue.order.unplaced(item.entryId) }
             }
             ReorderableItem(queue.reorderState, key = item.entryId) { isDragging ->

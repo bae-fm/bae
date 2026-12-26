@@ -64,7 +64,7 @@ class QueueOrderTest {
     private fun QueueOrder.place(
         entryId: String,
         place: RowPlace,
-    ) = placed(entryId, place, coreRowAt(place))
+    ) = placed(entryId, rowAt(place))
 
     /** Start dragging [entryId] of [lane], drawn at [index]. */
     private fun QueueOrder.start(

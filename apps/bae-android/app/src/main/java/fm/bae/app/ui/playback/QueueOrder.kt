@@ -40,23 +40,19 @@ class QueueOrder {
     /** What the sheet draws of each row it has on screen now, by entry id. */
     private val placed = mutableMapOf<String, PlacedRow>()
 
-    /** The sheet draws the row [entryId] at [place]; [core] is what [coreRowAt] gave for that place. */
+    /** The sheet draws the row [entryId] as [row], which [rowAt] gave for its place. */
     fun placed(
         entryId: String,
-        place: RowPlace,
-        core: CoreRow?,
+        row: PlacedRow,
     ) {
-        placed[entryId] = PlacedRow(place, core)
+        placed[entryId] = row
     }
 
-    /**
-     * Where core's read has the row the sheet shows at [place], as the lane is now; null for a row of Up Next,
-     * whose rows the sheet does not follow.
-     */
-    fun coreRowAt(place: RowPlace): CoreRow? =
+    /** The row the sheet shows at [place], as the lane is now. */
+    fun rowAt(place: RowPlace): PlacedRow =
         when (place.lane) {
-            BridgeQueueLane.MANUAL -> null
-            BridgeQueueLane.CONTEXT -> context.coreRowAt(place.position)
+            BridgeQueueLane.MANUAL -> PlacedRow.UpNext(place.position)
+            BridgeQueueLane.CONTEXT -> PlacedRow.PlayingFrom(place.position, context.coreRowAt(place.position))
         }
 
     /** Where the sheet draws the row [entryId], or null while it draws no such row. */
@@ -66,7 +62,7 @@ class QueueOrder {
      * Where core's read had the row [entryId] as the sheet drew it; null while it draws no such row, and for a row
      * of Up Next.
      */
-    fun coreRowOf(entryId: String): CoreRow? = placed[entryId]?.core
+    fun coreRowOf(entryId: String): CoreRow? = (placed[entryId] as? PlacedRow.PlayingFrom)?.core
 
     /** The sheet no longer draws the row [entryId]. */
     fun unplaced(entryId: String) {
@@ -264,11 +260,25 @@ data class CoreRow(
     val movedByDrag: Boolean,
 )
 
-/** What the sheet draws of a row: its [place], and where core's read has it, [core]; null in Up Next. */
-private data class PlacedRow(
-    val place: RowPlace,
-    val core: CoreRow?,
-)
+/** A row as the sheet draws it, at its [place]. */
+sealed interface PlacedRow {
+    val place: RowPlace
+
+    /** A row of Up Next, whose rows the sheet does not follow. */
+    data class UpNext(
+        val position: Int,
+    ) : PlacedRow {
+        override val place get() = RowPlace(BridgeQueueLane.MANUAL, position)
+    }
+
+    /** A row of what's playing from, and where core's read has it, [core]. */
+    data class PlayingFrom(
+        val position: Int,
+        val core: CoreRow,
+    ) : PlacedRow {
+        override val place get() = RowPlace(BridgeQueueLane.CONTEXT, position)
+    }
+}
 
 /** The row of the entry [entryId] under a drag, and the [place] the sheet draws it at now. */
 data class DraggedRow(

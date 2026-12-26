@@ -269,12 +269,12 @@ internal const val EACH_ROW_THAT_RUNS_RUNS_ITS_MENU =
 internal const val DRAG_AND_SCROLL_STEP_BY_FRAME =
     "the dragged row follows the finger a frame at a time, and a scroll moves the list a frame at a time"
 
-/** Why a queue drag that moves the row on top of the rows core keeps takes more frames. */
+/** Why a queue drag that moves the row on top of the rows core keeps takes frames for the list to follow. */
 internal const val CORE_MOVES_THE_KEPT_ROW =
     "core keeps the first row the drag did not move, so the list scrolls by the move core answers the drop with, and " +
         "core answers the report of the new places"
 
-/** Why a drag of the queue's top upcoming row takes two more frames. */
+/** Why the reports of the rows on screen cost a drag of the queue's top upcoming row frames. */
 internal const val DRAG_REPORTS_THE_UNMOVED_ROWS =
     "the report of the rows on screen leaves out the row the drag moved, so the queue answers one report while the " +
         "drag's moves show and another once the row is back in the report"
