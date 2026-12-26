@@ -140,7 +140,7 @@ extension StorageManagerSelectionTests {
                     settling: "the list to sort by size",
                     until: { table.selectedRowIndexes == [0, 1] }
                 ) {
-                    try StorageManagerFixture.clickHeading("Size", of: table)
+                    try HostedInput.click(headingTitled: "Size", in: table)
                 }
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
                 try #require(HostedInput.focus(table, in: run.window))

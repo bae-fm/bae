@@ -268,9 +268,7 @@ extension AlbumPageTrackMenuTests {
                 defer { run.panels.answerOpen() }
                 let accessory = try #require(panel.accessoryView)
                 let formats = try #require(
-                    SnapshotTestSupport.descendants(of: accessory)
-                        .compactMap { $0 as? NSPopUpButton }
-                        .first
+                    accessory.firstDescendant(ofType: NSPopUpButton.self)
                 )
                 // The person types a name of their own over the suggested one.
                 panel.nameFieldStringValue = "Harbor mix.flac"

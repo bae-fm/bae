@@ -209,9 +209,7 @@ struct MacAlbumStorageTests {
             .releases
             let content = try #require(sheet.contentView)
             let fill = try #require(
-                SnapshotTestSupport.descendants(of: content)
-                    .compactMap { $0 as? ChipFillNSView }
-                    .first
+                content.firstDescendant(ofType: ChipFillNSView.self)
             )
             let bar = try #require(fill.layer?.sublayers?.first)
             let over = try await run.overBudget(
@@ -258,7 +256,7 @@ extension MacAlbumStorageTests {
                 settling: "the sort to be asked for",
                 until: { run.calls("releaseFiles.setRequest").count == 2 }
             ) {
-                try Self.clickHeading("Size", of: table)
+                try HostedInput.click(headingTitled: "Size", in: table)
             }
             #expect(try Self.shownFiles(run, sheet) == names)
 
@@ -292,7 +290,7 @@ extension MacAlbumStorageTests {
             let over = try await run.overBudget(
                 .storageAction(.reverseFileSort)
             ) {
-                try Self.clickHeading("Name", of: table)
+                try HostedInput.click(headingTitled: "Name", in: table)
             }
             #expect(try Self.shownFiles(run, sheet) == names.reversed())
             #expect(
@@ -356,20 +354,14 @@ extension MacAlbumStorageTests {
                 let sheet = try await run.openStorageSheet()
                 let table = try Self.table(of: sheet)
                 let scroll = try #require(table.enclosingScrollView)
-                let middle = scroll.convert(
-                    CGPoint(x: scroll.bounds.midX, y: scroll.bounds.midY),
-                    to: nil
-                )
                 let calls = run.app.line.calls.all.count
                 let over = try await run.overBudget(
                     .storageAction(.scrollFiles),
                     settling: "the table to scroll",
                     until: { table.rows(in: table.visibleRect).location > 0 }
                 ) {
-                    try HostedInput.sendScroll(
-                        CGSize(width: 0, height: 200),
-                        at: middle,
-                        in: sheet
+                    try await scroll.wheel(
+                        to: scroll.contentView.bounds.origin.y + 200
                     )
                 }
                 #expect(run.app.line.calls.all.count == calls)
@@ -418,22 +410,9 @@ extension MacAlbumStorageTests {
     fileprivate static func table(of sheet: NSWindow) throws -> NSTableView {
         let content = try #require(sheet.contentView)
         return try #require(
-            SnapshotTestSupport.descendants(of: content)
-                .compactMap { $0 as? NSTableView }
-                .first,
+            content.firstDescendant(ofType: NSTableView.self),
             "the sheet has no table of files"
         )
-    }
-
-    fileprivate static func clickHeading(
-        _ title: String,
-        of table: NSTableView
-    ) throws {
-        let index = try #require(
-            table.tableColumns.firstIndex { $0.title == title },
-            "the table has no column titled \(title)"
-        )
-        try HostedInput.click(headingOf: index, in: table)
     }
 
     /// The names of the files the sheet's table shows, in its order.

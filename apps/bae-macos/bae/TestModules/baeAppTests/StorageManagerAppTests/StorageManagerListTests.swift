@@ -93,7 +93,7 @@ struct StorageManagerListTests {
     func sortsBySize() async throws {
         try await StorageManagerFixture.open { run, table in
             let over = try await run.overBudget(.storageManager(.sortBySize)) {
-                try StorageManagerFixture.clickHeading("Size", of: table)
+                try HostedInput.click(headingTitled: "Size", in: table)
             }
             #expect(
                 try StorageManagerFixture.shownTitles(in: run) == [
@@ -239,7 +239,7 @@ extension StorageManagerListTests {
                     table.selectedRowIndexes == [1]
                 }
                 // By size the releases are 03, 01, 02 and 04.
-                try StorageManagerFixture.clickHeading("Size", of: table)
+                try HostedInput.click(headingTitled: "Size", in: table)
                 try await run.settled("the picked release to move down") {
                     table.selectedRowIndexes == [2]
                 }

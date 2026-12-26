@@ -401,6 +401,18 @@ extension HostedInput {
         }
     }
 
+    /// A press on the heading of the table's column titled `title`.
+    static func click(
+        headingTitled title: String,
+        in table: NSTableView
+    ) throws {
+        let index = try #require(
+            table.tableColumns.firstIndex { $0.title == title },
+            "the table has no column titled \(title)"
+        )
+        try click(headingOf: index, in: table)
+    }
+
     /// The middle of the heading of the column at `column`, in the
     /// coordinates of the header's window.
     static func middle(

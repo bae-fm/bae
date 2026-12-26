@@ -295,13 +295,4 @@ extension StorageManagerFixture {
             .sorted { $0.frame.minY < $1.frame.minY }
             .map(\.text)
     }
-
-    /// Clicks the heading of the column titled `title`.
-    static func clickHeading(_ title: String, of table: StorageTable) throws {
-        let index = try #require(
-            table.tableColumns.firstIndex { $0.title == title },
-            "the table has no column titled \(title)"
-        )
-        try HostedInput.click(headingOf: index, in: table)
-    }
 }

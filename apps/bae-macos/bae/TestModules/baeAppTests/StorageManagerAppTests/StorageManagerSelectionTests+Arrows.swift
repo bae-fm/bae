@@ -502,7 +502,7 @@ extension StorageManagerSelectionTests {
                 settling: "the releases to sort by size",
                 until: { table.selectedRowIndexes == [2] }
             ) {
-                try StorageManagerFixture.clickHeading("Size", of: table)
+                try HostedInput.click(headingTitled: "Size", in: table)
             }
             #expect(
                 !run.app.line.waitingCalls.contains {

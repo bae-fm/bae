@@ -345,9 +345,7 @@ extension AlbumPageStorageActionTests {
             defer { run.panels.answerOpen() }
             let accessory = try #require(panel.accessoryView)
             let formats = try #require(
-                SnapshotTestSupport.descendants(of: accessory)
-                    .compactMap { $0 as? NSPopUpButton }
-                    .first
+                accessory.firstDescendant(ofType: NSPopUpButton.self)
             )
             #expect(
                 ["FLAC", "Car"].allSatisfy(formats.itemTitles.contains),
