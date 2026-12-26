@@ -6795,7 +6795,8 @@ at launch. When a cancel came as a join's request was sent, the join stays under
 way, and the code screen goes on with it: bae looks for a join alone, never a
 restore. When the device then lists no unfinished call of the kind that bae
 looks for, the screen says that something went wrong, and bae reports the
-bug.
+bug. When bae cannot list the joins and restores
+then, the screen says why.
 
 Dan joins. In People, Ana taps **Invite** and enters his Dropbox email, with a
 line saying the library is shared with that Dropbox account so he can join, and

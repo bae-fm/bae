@@ -546,6 +546,21 @@ class OnboardingFlowTest {
         assertEquals(DisplayError("failed", "offline"), flow.error)
     }
 
+    /** A form shows no row for an installation this phone can't read, so after an answer it says the error too. */
+    @Test
+    fun anUnreadableInstallationFoundAfterACallUnderWayIsSaidOnTheForm() {
+        val flow = newFlow()
+        host.restoreAnswer = BridgeBootstrapResult.CallUnderWay
+        host.joinsFailure = unreadableInstallation("lib-9")
+
+        flow.advance(enterCode, CODE, restoreCode(carriesS3Key = true), CodeSource.SCANNED)
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(scannedRestore(), flow.step)
+        assertEquals(DisplayError("failed", "invalid store settings"), flow.error)
+        assertEquals("lib-9", flow.unreadable.libraryId)
+    }
+
     private fun scannedRestore() = OnboardingStep.Restore(CODE, restoreCode(carriesS3Key = true).metadata, CodeEntry.NewDevice)
 
     private fun assertSomethingWentWrong(

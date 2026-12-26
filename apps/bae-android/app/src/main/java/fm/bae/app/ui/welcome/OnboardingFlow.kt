@@ -458,7 +458,9 @@ class OnboardingFlow(
                 val category = (e as? BridgeException.Diagnostic)?.category
                 if (category is BridgeErrorCategory.UnfinishedInstallationUnreadable) {
                     unreadable.found(category.libraryId)
-                } else {
+                }
+                // The welcome's row says which installation can't be read; a form shows no row.
+                if (category !is BridgeErrorCategory.UnfinishedInstallationUnreadable || look is Look.Answered) {
                     error = core.errorDisplay(e)
                 }
             }
