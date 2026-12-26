@@ -20,6 +20,14 @@ pub(super) struct DrawnContext {
     moved_since: i64,
 }
 
+impl DrawnContext {
+    /// The place in this list of the track at `source`, with the list's sum as
+    /// the rows were read.
+    fn place(self, source: usize) -> DrawnListPlace {
+        DrawnListPlace { row: source, moved_since: self.moved_since }
+    }
+}
+
 /// What the table tells the upcoming list about the track it can keep in place.
 pub(super) enum QueueTopTrack {
     /// The first one the table reports from, on screen.
@@ -95,23 +103,6 @@ impl HeldRows {
     }
 }
 
-/// The track at `source` as a place in the list `list`, whose sum of core's
-/// moves is now `moved`. While `held`'s move is out, `source` is a place from the
-/// drop, which goes with the list's sum then. A list that replaced the drop's one
-/// has none of those moves, so there the source is the place.
-fn drawn_place(
-    held: Option<&HeldRows>,
-    source: usize,
-    list: EntityId,
-    moved: i64,
-) -> DrawnListPlace {
-    let moved_since = match held.map(|held| held.lane) {
-        Some(HeldLane::Context { drawn, .. }) if drawn.list == list => drawn.moved_since,
-        _ => moved,
-    };
-    DrawnListPlace { row: source, moved_since }
-}
-
 impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: ImageCore>
     GpuiQueueTable<H, C, E, I>
 {
@@ -165,10 +156,9 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
             // The rows of a list replaced since the drop say nothing of the new
             // one.
             let source = kept.filter(|_| drawn.list == list)?;
-            Some((source, self.index_kept_at(held, source, cx)?))
+            Some((drawn.place(source), self.index_kept_at(held, source, cx)?))
         });
-        if let Some((source, row)) = kept {
-            let place = drawn_place(held, source, list, moved);
+        if let Some((place, row)) = kept {
             return Some(if visible.contains(&(start + row)) {
                 let offset = Some(self.under_top(start + row, cx));
                 QueueTopTrack::OnScreen { place, rows: visible.len(), offset }
@@ -182,8 +172,16 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         }
         let unmoved = self.first_unmoved_row(BridgeQueueLane::Context, cx);
         let row = unmoved.unwrap_or(first);
+        let place = match held.map(|held| held.lane) {
+            Some(HeldLane::Context { drawn, .. }) if drawn.list == list => {
+                drawn.place(at_drop(row))
+            }
+            // No move is out, or the list has replaced the drop's one and has
+            // none of the moves since that drop.
+            _ => DrawnListPlace { row: at_drop(row), moved_since: moved },
+        };
         Some(QueueTopTrack::OnScreen {
-            place: drawn_place(held, at_drop(row), list, moved),
+            place,
             rows: at_drop(end).saturating_sub(at_drop(row)),
             offset: unmoved.map(|row| self.under_top(start + row, cx)),
         })
@@ -397,7 +395,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
                 let (now, source) = kept
                     .and_then(|source| Some((self.index_kept_at(held, source, cx)?, source)))
                     .unwrap_or_else(|| (first, held.place_at_drop(first)));
-                let place = drawn_place(Some(held), source, list, moved);
+                let place = drawn.place(source);
                 Some((now, place.row_moved_by(moved)))
             }
         }
