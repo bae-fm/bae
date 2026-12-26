@@ -747,13 +747,11 @@ extension ListedTrackMenuTests {
                 try #require(parent, "No group holds the text"),
                 to: AXUIElement.self
             )
-            var role: CFTypeRef?
-            AXUIElementCopyAttributeValue(
+            let role = try AccessibilityTree.Reader.string(
                 element,
-                kAXRoleAttribute as CFString,
-                &role
+                kAXRoleAttribute
             )
-            if role as? String == kAXGroupRole { return element }
+            if role == kAXGroupRole { return element }
         }
     }
 
