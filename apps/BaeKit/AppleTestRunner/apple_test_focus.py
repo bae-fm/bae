@@ -14,7 +14,9 @@ for another run's turn does not count. Bazel's timeout of these targets is a
 ceiling above that limit (`apple_test_runner.bzl`).
 
 A hosted app that crashes sends the runner the signal and the crashed thread's
-stack (`HostForeground.swift`), which the run prints.
+stack (`HostForeground.swift`), which the run prints. A hosted app registers
+with its process id, and before the runner stops a run that passed a limit it
+samples that process and prints what each of its threads was doing.
 """
 
 from contextlib import contextmanager, ExitStack
@@ -55,6 +57,11 @@ LIMIT_SCALE_VARIABLE = "BAE_TIME_LIMIT_SCALE"
 # app's connection closes once its process ends.
 REPORT_SECONDS = 5.0
 REPORT_BYTES = 256 * 1024
+
+# What samples the hosted app of a run that passed a limit, given its process id
+# and how many seconds to sample it, and how long the sample may take.
+SAMPLE = ("/usr/bin/sample",)
+SAMPLE_SECONDS = 20.0
 
 
 def lock(file):
@@ -304,7 +311,7 @@ class Foreground:
     its turns holds the foreground past `hold_limit`, if it has one.
     """
 
-    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT, launched=None):
+    def __init__(self, listener, file, own, target, hold_limit=HOLD_LIMIT, launched=None, sample=SAMPLE):
         self.listener = listener
         # The file that says a launch of the Mac test host's build registered
         # on this Mac, which the first registration writes.
@@ -313,6 +320,9 @@ class Foreground:
         self.own = own
         self.target = target
         self.hold_limit = hold_limit
+        self.sample = sample
+        # The hosted app's process id, once it registers.
+        self.host_pid = None
         self.token = secrets.token_hex(16)
         self.turn = None
         self.case = None
@@ -414,6 +424,34 @@ class Foreground:
             f"macOS may have a crash report in ~/Library/Logs/DiagnosticReports on {node()}."
         )
 
+    def read_process_id(self, client, exited):
+        """The process id that ends the app's registration, on a line."""
+        digits = b""
+        while (byte := self.read(client, exited)) != b"\n":
+            if not byte.isdigit():
+                raise HostExited("The app sent an invalid foreground registration.")
+            digits += byte
+        if not digits:
+            raise HostExited("The app registered with no process id.")
+        return int(digits)
+
+    def sample_host(self):
+        """Prints what each thread of the hosted app is doing, which says where
+        a run that passed a limit was."""
+        try:
+            report = subprocess.run(
+                [*self.sample, str(self.host_pid), "1"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                timeout=SAMPLE_SECONDS,
+                check=True,
+            ).stdout
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"The runner could not sample the hosted app: {error}", file=sys.stderr, flush=True)
+            # What a sample that failed printed says why it did.
+            report = getattr(error, "output", None) or b""
+        print(report.decode("utf-8", errors="replace"), file=sys.stderr, flush=True)
+
     def last_case(self):
         return f"The last case to start was {self.case}." if self.case else "No case had started."
 
@@ -454,6 +492,7 @@ class Foreground:
                 raise HostExited(f"The hosted app could not start the tests. {reason}")
             if registration != b"P":
                 raise HostExited("The app sent an invalid foreground registration.")
+            self.host_pid = self.read_process_id(client, exited)
             if self.launched is not None:
                 self.launched.touch()
             self.release()
@@ -557,6 +596,9 @@ class Foreground:
                 return status
             except (HostExited, OverLimit, OSError) as error:
                 print(error, file=sys.stderr, flush=True)
+                # A UI test run's app registers no id, so it gets no sample.
+                if isinstance(error, OverLimit) and self.host_pid is not None:
+                    self.sample_host()
                 stop_command(process, output_done)
                 return process.returncode or 1
             except BaseException:
@@ -584,7 +626,15 @@ def launch(folder, platform, own):
 
 
 def run(
-    folder, platform, command, target, own_limit=None, hold_limit=HOLD_LIMIT, clock=monotonic, launched=None
+    folder,
+    platform,
+    command,
+    target,
+    own_limit=None,
+    hold_limit=HOLD_LIMIT,
+    clock=monotonic,
+    launched=None,
+    sample=SAMPLE,
 ):
     """Runs `command` with foreground turns, naming the run `target` to the
     runs that wait behind its turns. `platform` is the hosted app, "mac" or
@@ -596,7 +646,8 @@ def run(
     launch that waited for its turn while the file appeared gives the turn back
     as soon as it gets it.
     `own_limit` is the limit of one repetition: a command that repeats its
-    cases with `-test-iterations N` gets N times it."""
+    cases with `-test-iterations N` gets N times it. `sample` is the command
+    that samples the hosted app of a run that passed a limit."""
     hosted = platform != "ui"
     if not hosted:
         if own_limit is None:
@@ -612,7 +663,7 @@ def run(
     try:
         with launch(folder, platform, own):
             with (folder / "bae-foreground.lock").open("a") as file, socket.socket() as listener:
-                foreground = Foreground(listener, file, own, target, hold_limit, launched)
+                foreground = Foreground(listener, file, own, target, hold_limit, launched, sample)
                 return foreground.run(command, hosted, needs_launch_turn)
     finally:
         limit = f" of its limit of {own.describe_limit()}" if own.limit is not None else ""

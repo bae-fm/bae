@@ -34,7 +34,7 @@ public final class HostForeground {
             }
             catch { Self.endHost(error, telling: connection) }
             if let connection {
-                try Self.exchange(connection, request: "P", reply: "R")
+                try Self.register(connection)
             }
         }
         catch {
@@ -125,6 +125,13 @@ public final class HostForeground {
     ) throws {
         try file.write(contentsOf: Data([UInt8(ascii: request)]))
         try expect(reply, from: file)
+    }
+
+    /// Sends the runner this process's id, which it samples when the run
+    /// passes a time limit.
+    private static func register(_ file: FileHandle) throws {
+        try file.write(contentsOf: Data("P\(getpid())\n".utf8))
+        try expect("R", from: file)
     }
 
     private nonisolated static func expect(

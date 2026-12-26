@@ -84,7 +84,7 @@ class ControlledHost:
 
     def begin(self, client):
         self.check.assertEqual(client.recv(1), b"L")
-        client.sendall(b"P")
+        client.sendall(registration())
         self.check.assertEqual(client.recv(1), b"R")
 
     def assert_busy(self, file):
@@ -107,7 +107,7 @@ class ControlledHost:
             with self.connect() as host:
                 self.check.assertEqual(host.recv(1), b"L")
                 launching(peer)
-                host.sendall(b"P")
+                host.sendall(registration())
                 self.check.assertEqual(host.recv(1), b"R")
                 for _ in range(2):
                     take(peer)
@@ -123,6 +123,24 @@ class ControlledHost:
                     self.check.assertEqual(host.recv(1), b"D")
                 host.sendall(b"E")
                 self.check.assertEqual(host.recv(1), b"E")
+
+    def stuck(self):
+        """Registers, then holds a case's turn until the runner stops it."""
+        try:
+            with self.connect() as host:
+                self.begin(host)
+                host.sendall(b"A")
+                self.check.assertEqual(host.recv(1), b"F")
+                signal.pause()
+        except KeyboardInterrupt:
+            print("The command was stopped.", flush=True)
+            sys.exit(3)
+
+    def register_with_no_id(self):
+        with self.connect() as host:
+            self.check.assertEqual(host.recv(1), b"L")
+            host.sendall(b"P\n")
+            self.check.assertEqual(host.recv(1), b"")
 
     def fail_setup(self):
         with self.connect() as host:
@@ -172,16 +190,27 @@ class ControlledHost:
                 self.check.fail("The runner did not interrupt the crashed command.")
 
 
+def registration():
+    """What a host sends to register: `P` and its process id on a line."""
+    return f"P{os.getpid()}\n".encode()
+
+
+def sampled_by(script):
+    """A command that samples as `script` does, given the process id and the
+    seconds."""
+    return (sys.executable, "-c", script)
+
+
 class ForegroundTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name)
 
-    def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT, launched=None):
+    def launch(self, case, platform="mac", own_limit=None, hold_limit=HOLD_LIMIT, **options):
         command = [sys.executable, __file__, "child", str(self.path), case]
         with (self.path / "command.log").open("w+") as log, redirect_stdout(log), redirect_stderr(log):
-            status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit, launched=launched)
+            status = run(self.path, platform, command, RUN_NAME, own_limit, hold_limit, **options)
             log.seek(0)
             return status, log.read()
 
@@ -226,7 +255,7 @@ class ForegroundTests(unittest.TestCase):
         self.addCleanup(client.close)
         client.sendall((token + "\n").encode())
         self.assertEqual(client.recv(1), b"L")
-        self.exchange(client, b"P", b"R")
+        self.exchange(client, registration(), b"R")
         return client
 
     def exchange(self, client, request, reply):
@@ -414,6 +443,25 @@ class ForegroundTests(unittest.TestCase):
             foreground.release()
         self.assert_available("bae-foreground.lock")
 
+    def test_a_run_past_a_limit_samples_its_host_before_it_stops_it(self):
+        sample = sampled_by("import sys; print('threads of', *sys.argv[1:])")
+        status, output = self.launch("stuck", hold_limit=0.1, sample=sample)
+        self.assertEqual(status, 3, output)
+        self.assertRegex(output, r"(?s)more than a turn may take.*threads of \d+ 1\n.*The command was stopped\.")
+
+    def test_a_sample_that_fails_leaves_the_runs_reason_and_status(self):
+        sample = sampled_by("import sys; print('No permission.'); sys.exit(1)")
+        status, output = self.launch("stuck", hold_limit=0.1, sample=sample)
+        self.assertEqual(status, 3, output)
+        self.assertIn("more than a turn may take", output)
+        self.assertRegex(output, r"(?s)could not sample the hosted app.*No permission\..*The command was stopped\.")
+
+    def test_a_registration_with_no_process_id_is_refused(self):
+        status, output = self.launch("no_id")
+        self.assertNotEqual(status, 0, output)
+        self.assertIn("The app registered with no process id.", output)
+        self.assert_available("bae-foreground.lock")
+
     def test_healthy_launch_releases_focus_between_cases(self):
         status, output = self.launch("cases", "iphone")
         self.assertEqual(status, 0, output)
@@ -559,6 +607,10 @@ if __name__ == "__main__":
             host.cases(launch_turn=False)
         elif sys.argv[3] == "fail_setup":
             host.fail_setup()
+        elif sys.argv[3] == "stuck":
+            host.stuck()
+        elif sys.argv[3] == "no_id":
+            host.register_with_no_id()
         elif sys.argv[3] == "crash":
             host.crash()
     else:

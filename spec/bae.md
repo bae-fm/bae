@@ -11325,7 +11325,9 @@ case it was in, and reports the time it spent and
 waited. XCTest's minute per case would count a case's waits for other runs'
 turns, so a Mac window test target leaves XCTest's time limit off. The UI
 launch test's run holds its turn for its whole run, so its limit of 60 seconds
-also bounds that turn.
+also bounds that turn. When a run passes either limit after its hosted app
+registered, the runner prints what each thread of that app was doing before it
+stops the run.
 The Mac shots target's limit, unlike a window test target's, counts its waits
 for other runs' turns too.
 A run on a Mac slower than those these limits were set on can name a factor,
