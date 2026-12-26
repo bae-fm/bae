@@ -11,8 +11,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseEditHead, BridgeReleaseImage, BridgeTrackTableSide, BridgeValidationReason,
 };
 use bae_gpui_bae_kit_services::{
-    CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditRead, ReleaseEditing,
-    ReleaseFormChange, SavedReleaseEdit,
+    CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditPartCalls, ReleaseEditRead,
+    ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
 use bae_gpui_bae_kit_store::PulledValues;
 
@@ -289,7 +289,8 @@ impl FakeReleaseEditing {
             }) as ImportAnswer<()>
         });
         let values = PulledValues::map(source.clone(), std::convert::identity);
-        (source, ReleaseEditRead { set_form, form_delivered, values })
+        let calls = ReleaseEditPartCalls { set_form, form_delivered };
+        (source, ReleaseEditRead { calls, values })
     }
 }
 

@@ -87,6 +87,9 @@ extension WorkBudgets {
         // update.
         .releaseEditor(.clearReleaseMetadata): 630,
         .releaseEditor(.editReleaseTrackTitle): 0,
+        // The sheet detaches as in saveLibraryReleaseEdit, after the same
+        // change of the album page's credit line.
+        .releaseEditor(.saveBeforeTrackTitleRow): 11,
         // The count includes an alignment question that the length column of
         // each of the three track rows answers.
         .releaseEditor(.addReleaseTrackArtist): 123,

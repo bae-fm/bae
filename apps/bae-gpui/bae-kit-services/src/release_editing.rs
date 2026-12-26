@@ -103,12 +103,18 @@ impl ReleaseEditForm for Arc<BridgeReleaseEditForm> {
     }
 }
 
-/// One live read of a release editor's part, which reads the form the editor sets on it.
-pub struct ReleaseEditRead<F, V> {
+/// What an editor calls on the live read of one part.
+pub struct ReleaseEditPartCalls<F> {
+    /// Sets the form the part reads from now on.
     pub set_form: Box<dyn Fn(F) -> Result<(), BridgeError>>,
     /// Answers once the app has taken what the part shows of the form set last and has asked
     /// for the next value.
     pub form_delivered: Box<dyn Fn() -> ImportAnswer<()>>,
+}
+
+/// One live read of a release editor's part, which reads the form the editor sets on it.
+pub struct ReleaseEditRead<F, V> {
+    pub calls: ReleaseEditPartCalls<F>,
     pub values: Arc<PulledValues<V>>,
 }
 
@@ -161,8 +167,10 @@ macro_rules! form_read {
         let target = source.clone();
         let shown = source.clone();
         ReleaseEditRead {
-            set_form: Box::new(move |form| target.set_form(form)),
-            form_delivered: Box::new(move || Box::pin(shown.clone().form_delivered())),
+            calls: ReleaseEditPartCalls {
+                set_form: Box::new(move |form| target.set_form(form)),
+                form_delivered: Box::new(move || Box::pin(shown.clone().form_delivered())),
+            },
             values: pulled!(source),
         }
     }};

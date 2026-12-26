@@ -91,6 +91,9 @@ enum ReleaseEditorInteraction: Hashable, Sendable {
     case clearReleaseMetadata
     /// Return commits the track's title and keeps its audio assignment.
     case editReleaseTrackTitle
+    /// Save pressed before a changed track title reaches its row goes to core
+    /// once the row shows the title.
+    case saveBeforeTrackTitleRow
     /// Add credits a person on a track that used the album's artists.
     case addReleaseTrackArtist
     /// The track row's Play button plays the release from that track.
@@ -188,6 +191,7 @@ extension WorkBudgets {
         pickReleasePressingExceptions,
         cancelLibraryReleaseEditsExceptions,
         saveLibraryReleaseEditExceptions,
+        saveBeforeTrackTitleRowExceptions,
         closeReleaseEditorWhileSavingExceptions,
         saveOverAReplacedLabelListExceptions,
         saveAfterARefusedLabelListExceptions,

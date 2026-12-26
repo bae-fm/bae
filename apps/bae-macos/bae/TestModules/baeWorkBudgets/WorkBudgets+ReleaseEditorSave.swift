@@ -247,6 +247,23 @@ extension WorkBudgets {
         ]
     )
 
+    static let saveBeforeTrackTitleRowExceptions = exceptions(
+        of: .releaseEditor(.saveBeforeTrackTitleRow),
+        [
+            (
+                "Save disables the form while it waits. The title's row arrives with the new title, the album page receives the saved credit line and the editor sheet detaches.",
+                [
+                    "IconHoverButtonStyle.Hovering": [.body: 8],
+                    "MacButton": [.body: 9],
+                    "MacInlineField": [.body: 21],
+                    "ReleaseEditControls": [.body: 6],
+                    "SaveRowControls": [.body: 6],
+                    "SaveRowNotices": [.body: 3],
+                ]
+            )
+        ]
+    )
+
     static let askToDropReleaseTrackDataExceptions = exceptions(
         of: .releaseEditor(.askToDropReleaseTrackData),
         [

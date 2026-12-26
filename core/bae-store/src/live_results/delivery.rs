@@ -80,7 +80,7 @@ impl UndeliveredChanges {
                     run: Run::NotBegun,
                     waiting: Vec::new(),
                     // A new query has its first request to answer.
-                    request: Asked { revision: 0, unanswered: Some(Vec::new()) },
+                    request: Asked { revision: 0, unanswered: Some(Unanswered::default()) },
                     parts: Vec::new(),
                 }),
             }),
@@ -280,9 +280,19 @@ impl Open {
 /// A request set on a read's query.
 struct Asked {
     revision: u64,
-    /// The waits for its answer, while no run has given a result that answers
-    /// it; `None` once one has.
-    unanswered: Option<Vec<Waiter>>,
+    /// `None` once a run has given a result that answers the request.
+    unanswered: Option<Unanswered>,
+}
+
+/// What a request has while no run has answered it.
+#[derive(Default)]
+struct Unanswered {
+    /// The request's part of the store's count, since coven counts the queries
+    /// a write changed and not those a new request reruns. `None` for a new
+    /// query's first request, which the part of its first value counts.
+    _count: Option<counting::TallyPart>,
+    /// The waits for the answer.
+    waiters: Vec<Waiter>,
 }
 
 /// Where the runs of a read's query stand.
@@ -338,7 +348,7 @@ impl Read {
         let open = delivering.open.as_mut()?;
         let (waiter, kept) = waiter(sender);
         match &mut open.request.unanswered {
-            Some(waiting) => waiting.push(waiter),
+            Some(unanswered) => unanswered.waiters.push(waiter),
             None => open.wait_on_last_part(waiter)?,
         }
         Some(WaitedRead { name, waiter: kept })
@@ -421,16 +431,18 @@ impl ReadDelivery {
     }
 
     /// Sets the request of the read's query through `set`, which answers the
-    /// revision whose result will answer the request. The read's lock spans
-    /// `set`, so that no run answers a new revision before the read counts it
-    /// as unanswered.
+    /// revision whose result will answer the request. A new request counts as
+    /// a change on its way until a run answers it. The read's lock spans
+    /// `set`, so that no run answers a new revision before the read has it as
+    /// unanswered.
     pub(crate) fn set_request<E>(&self, set: impl FnOnce() -> Result<u64, E>) -> Result<u64, E> {
         let mut delivering = locked(&self.0.delivering);
         let revision = set()?;
         if let Some(Open { request, .. }) = &mut delivering.open {
             if revision != request.revision {
                 request.revision = revision;
-                request.unanswered.get_or_insert_default();
+                let count = self.0.tally.part();
+                request.unanswered.get_or_insert_default()._count = Some(count);
             }
         }
         Ok(revision)
@@ -532,12 +544,17 @@ impl RunUnderWay<'_> {
             }
             return None;
         };
+        // Counted before the request's part drops, so that the store's count
+        // never reaches none in between.
+        let tally = read.tally.part();
         if revision == open.request.revision {
-            waiters.extend(open.request.unanswered.take().into_iter().flatten());
+            if let Some(unanswered) = open.request.unanswered.take() {
+                waiters.extend(unanswered.waiters);
+            }
         }
         let delivery = Arc::new(Delivery(Mutex::new(waiters)));
         open.parts.push(Arc::downgrade(&delivery));
-        Some(Undelivered { _tally: read.tally.part(), deliveries: vec![delivery] })
+        Some(Undelivered { _tally: tally, deliveries: vec![delivery] })
     }
 }
 

@@ -831,6 +831,7 @@ non_owner_types = [
     "bae_store::live_results::delivery::Delivering",
     "bae_store::live_results::delivery::Open",
     "bae_store::live_results::delivery::Asked",
+    "bae_store::live_results::delivery::Unanswered",
     "bae_store::live_results::delivery::Run",
     "bae_store::live_results::counting::Holder",
     # One change's part, which goes with the value it stands for and drops

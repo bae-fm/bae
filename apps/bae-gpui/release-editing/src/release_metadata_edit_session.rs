@@ -13,8 +13,8 @@ use bae_gpui_bae_kit::{
     BridgeReleaseEditHead, BridgeReleaseImage, BridgeTrackTableSide,
 };
 use bae_gpui_bae_kit_services::{
-    CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditRead, ReleaseEditing,
-    ReleaseFormChange, SavedReleaseEdit,
+    CatalogApply, ImportAnswer, ReleaseEditForm, ReleaseEditPartCalls, ReleaseEditRead,
+    ReleaseEditing, ReleaseFormChange, SavedReleaseEdit,
 };
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, PulledSubscription, PulledValues, ScreenSubscription,
@@ -124,13 +124,6 @@ struct PartValues {
     files_to_read: Option<Option<Vec<String>>>,
 }
 
-/// What the session calls on the read of one part: the form it reads from now on, and what
-/// waits until the app has what the part shows of it.
-struct PartCalls<F> {
-    set_form: Box<dyn Fn(F) -> Result<(), BridgeError>>,
-    form_delivered: Box<dyn Fn() -> ImportAnswer<()>>,
-}
-
 /// The wait until the editor's parts show the form they were last pointed at: one wait for
 /// each part.
 type FormShown = JoinAll<ImportAnswer<()>>;
@@ -154,7 +147,7 @@ pub(crate) struct ReleaseMetadataEditSession<E: ReleaseEditing> {
     services: ReleaseEditServices,
     /// The window whose alert says why a save failed after its editor closed.
     window: WindowId,
-    part_calls: Vec<PartCalls<E::Form>>,
+    part_calls: Vec<ReleaseEditPartCalls<E::Form>>,
     reads: Vec<ScreenSubscription>,
     parts: PartValues,
     operation: Option<Operation>,
@@ -228,9 +221,9 @@ impl<E: ReleaseEditing + 'static> ReleaseMetadataEditSession<E> {
     ) where
         PulledValues<V>: PulledSubscription<Value = V>,
     {
-        let ReleaseEditRead { set_form, form_delivered, values } = read;
+        let ReleaseEditRead { calls, values } = read;
         let subscription = self.subscribe(values, cx, store);
-        self.part_calls.push(PartCalls { set_form, form_delivered });
+        self.part_calls.push(calls);
         self.reads.push(subscription);
     }
 

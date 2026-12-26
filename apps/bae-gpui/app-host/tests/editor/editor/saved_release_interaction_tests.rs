@@ -26,7 +26,7 @@ use super::{
     sheet_caption_part::{container, offer, one_line_sheet},
 };
 use bae_gpui_app_host::credit_fixtures::{catalogs_find, field_of, library_finds, picked, typed};
-use bae_gpui_app_host::editor_fixtures::owe_search_reads;
+use bae_gpui_app_host::{editor_fixtures::owe_search_reads, list_parts::counted};
 
 pub(super) const SEARCH: &str = "release-editor-identify-search";
 pub(super) const ROW: &str = "pressing:MusicBrainz:hr-1042-mb";
@@ -344,9 +344,6 @@ async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
     editor.window.input.shortcut("ctrl-a");
     editor.window.input.type_text("Changed Track");
 
-    // Leaving the field sends the title, and none of these hands an answer on.
-    editor.window.input.click("album-year");
-    editor.window.input.click(SAVE);
     // `field_reads` settles, which would hand the read on.
     let shows_title = |editor: &mut SavedEditor| {
         editor.window.input.activate_accessibility();
@@ -354,12 +351,22 @@ async fn saves_track_title_once_its_row_shows_it(_cx: &mut TestAppContext) {
         let nodes = editor.window.input.read_in_order();
         nodes.iter().any(|node| node["aria"]["value"] == "Changed Track")
     };
-    assert!(shows_title(&mut editor));
-    assert!(editor.calls("save_release_edit").is_empty());
-
-    editor.window.app.settle().unwrap();
-    assert!(editor.field_reads("Changed Track"));
-    assert_eq!(editor.calls("save_release_edit").len(), 1);
+    let budget = WorkBudget::discrete("Save over a track title on its way")
+        .allow_draws(10, "GPUI draws each press, each release and each answer");
+    counted(
+        &mut editor,
+        |editor| &mut editor.window.app,
+        budget,
+        |editor| {
+            // Leaving the field sends the title, and neither press hands an answer on.
+            editor.window.input.click("album-year");
+            editor.window.input.click(SAVE);
+            assert!(shows_title(editor));
+            assert!(editor.calls("save_release_edit").is_empty());
+            assert!(editor.field_reads("Changed Track"));
+            assert_eq!(editor.calls("save_release_edit").len(), 1);
+        },
+    );
     editor.finish();
 }
 

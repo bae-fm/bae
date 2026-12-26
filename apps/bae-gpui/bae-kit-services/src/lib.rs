@@ -161,8 +161,8 @@ pub use preview_audio::PreviewAudio;
 pub use progress_step::ProgressStep;
 pub use queue::Queue;
 pub use release_editing::{
-    CatalogApply, ReleaseEditForm, ReleaseEditRead, ReleaseEditing, ReleaseFormChange,
-    SavedReleaseEdit,
+    CatalogApply, ReleaseEditForm, ReleaseEditPartCalls, ReleaseEditRead, ReleaseEditing,
+    ReleaseFormChange, SavedReleaseEdit,
 };
 pub use release_editor::ReleaseEditor;
 pub use source_menu_model::{SourceMenuLine, SourceMenuModel, SourceMenuRow};

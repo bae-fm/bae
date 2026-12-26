@@ -126,10 +126,10 @@ async fn each_draft_command_runs_only_its_own_action(_cx: &mut TestAppContext) {
     let lines = editor.window.input.menu_lines();
     assert_eq!(lines, ["Reset to file metadata", "Clear metadata"]);
     editor.press("Pick the reset", "menu-line-0");
-    editor.press_answering("Accept the question", "alert-answer-0", 1);
+    editor.press_answering("Accept the question", "alert-answer-0", 2);
     assert_eq!(counts(&editor), [1, 0]);
 
-    editor.run_metadata_command("menu-line-1", 1);
+    editor.run_metadata_command("menu-line-1", 2);
     assert_eq!(counts(&editor), [1, 1]);
     assert!(editor.calls("auto_identify_release").is_empty());
     editor.finish();

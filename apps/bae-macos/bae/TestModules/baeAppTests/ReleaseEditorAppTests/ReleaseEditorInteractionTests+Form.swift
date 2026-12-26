@@ -602,30 +602,40 @@ extension ReleaseEditorInteractionTests {
             try await run.settled("core to take the title") {
                 run.calls("releaseEdit.withTrackChange").count == 1
             }
-            try run.press(
-                try await run.layerControl(
-                    named: "Save",
-                    "the editor's Save button"
-                )
+            let save = try await run.layerControl(
+                named: "Save",
+                "the editor's Save button"
             )
-            try await run.settled()
-            _ = try run.textField(showing: EditorFixture.editedTrack, in: sheet)
-            #expect(run.calls("saveReleaseEdit").isEmpty)
+            let over = try await run.overBudget(
+                .releaseEditor(.saveBeforeTrackTitleRow)
+            ) {
+                try run.press(save)
+                try await run.settled()
+                _ = try run.textField(
+                    showing: EditorFixture.editedTrack,
+                    in: sheet
+                )
+                #expect(run.calls("saveReleaseEdit").isEmpty)
 
-            // The held save keeps the editor open over the delivered row.
-            handle.line.hold(call: "saveReleaseEdit")
-            #expect(handle.line.handOn(read: "releaseEdit.tracks"))
-            try await run.settled("Save to reach core") {
-                !run.calls("saveReleaseEdit").isEmpty
-            }
-            _ = try run.textField(showing: EditorFixture.editedTrack, in: sheet)
-            #expect(run.calls("saveReleaseEdit").count == 1)
+                // The held save keeps the editor open over the delivered row.
+                handle.line.hold(call: "saveReleaseEdit")
+                #expect(handle.line.handOn(read: "releaseEdit.tracks"))
+                try await run.settled("Save to reach core") {
+                    !run.calls("saveReleaseEdit").isEmpty
+                }
+                _ = try run.textField(
+                    showing: EditorFixture.editedTrack,
+                    in: sheet
+                )
+                #expect(run.calls("saveReleaseEdit").count == 1)
 
-            handle.line.release(call: "releaseEdit.tracks")
-            handle.line.release(call: "saveReleaseEdit")
-            try await run.settled("the editor to close") {
-                run.window.attachedSheet == nil
+                handle.line.release(call: "releaseEdit.tracks")
+                handle.line.release(call: "saveReleaseEdit")
+                try await run.settled("the editor to close") {
+                    run.window.attachedSheet == nil
+                }
             }
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 

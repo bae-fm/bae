@@ -17,7 +17,7 @@
 //! awaits a coven query reports such a bug, and every subscription a surface
 //! pulls is awaited here, so each takes the bug sink it reports to.
 
-use crate::live_results::{Counted, Handed, LiveResults, Undelivered};
+use crate::live_results::{Counted, Handed, LiveResults};
 use tokio_util::sync::CancellationToken;
 
 mod read;
@@ -68,15 +68,6 @@ impl<E> From<LiveQueryCancelled> for LiveQueryError<E> {
     }
 }
 
-/// The revision of the request last set and, until the reader takes an
-/// event that answers it, that request's part of the store's count: coven
-/// counts the queries a write changed, and not those a new request reruns.
-#[derive(Default)]
-struct Asked {
-    revision: u64,
-    count: Option<Undelivered>,
-}
-
 /// A reconfigurable live query and the cancellation that ends it. `E` is the
 /// error its query fails with.
 pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
@@ -88,8 +79,6 @@ pub struct CancellableLiveQuery<Request, Projection, E = crate::DbError> {
     /// The part of the store's count of the event [`Self::next`] last
     /// returned, until the reader asks again or cancels.
     handed: std::sync::Mutex<Handed>,
-    /// The request last set, while no run has answered it.
-    asked: std::sync::Mutex<Asked>,
     /// The query's share of the count of the store it reads.
     delivery: ReadDelivery,
     /// Where a bug a run of the query carries goes as it arrives.
@@ -126,7 +115,6 @@ where
             runs: std::sync::Mutex::new(runs),
             delivery: results.delivery().clone(),
             query: tokio::sync::Mutex::new(Some(results)),
-            asked: std::sync::Mutex::new(Asked::default()),
             cancellation,
             handed: std::sync::Mutex::new(Handed::default()),
             bugs,
@@ -148,8 +136,8 @@ where
 
     /// Evaluate a new absolute request and return the revision that will
     /// deliver it. Repeating the standing request keeps its revision. A new
-    /// request counts as a change on its way from now until the reader takes
-    /// an event that answers it.
+    /// request counts as a change on its way from now until a run answers it,
+    /// whose event has a part of its own.
     #[expect(
         clippy::map_err_ignore,
         reason = "coven refuses a request only because its query is gone, which is this cancellation"
@@ -158,11 +146,7 @@ where
         if self.cancellation.is_cancelled() {
             return Err(LiveQueryCancelled);
         }
-        // Held over the request, so that no event answers it before it is
-        // counted.
-        let mut asked = self.asked();
-        let count = self.delivery.part();
-        let revision = self.delivery.set_request(|| {
+        self.delivery.set_request(|| {
             self.requests
                 .lock()
                 .expect("live query request mutex poisoned")
@@ -171,11 +155,7 @@ where
                 .set(request)
                 .map(|revision| revision.0)
                 .map_err(|_| LiveQueryCancelled)
-        })?;
-        if revision != asked.revision {
-            *asked = Asked { revision, count: Some(count) };
-        }
-        Ok(revision)
+        })
     }
 
     /// The next value, its revision, and why it was produced — or the end of
@@ -237,18 +217,6 @@ where
                 let mut query = self.query.lock().await;
                 let query = query.as_mut().ok_or(LiveQueryCancelled)?;
                 let event = query.next_counted().await.ok_or(LiveQueryCancelled);
-                {
-                    // The event's own part of the count takes over from
-                    // that of the request it answers. An ended query answers
-                    // no request.
-                    let mut asked = self.asked();
-                    if event
-                        .as_ref()
-                        .map_or(true, |event| event.value.revision.0 >= asked.revision)
-                    {
-                        asked.count = None;
-                    }
-                }
                 if let Ok(counted) = &event {
                     if let Err(error) = &counted.value.result {
                         coven::task::report_carried(self.bugs.as_ref(), error);
@@ -266,10 +234,6 @@ where
 }
 
 impl<Request, Projection, E> CancellableLiveQuery<Request, Projection, E> {
-    fn asked(&self) -> std::sync::MutexGuard<'_, Asked> {
-        self.asked.lock().expect("live query asked mutex poisoned")
-    }
-
     /// The part of the store's count of what the reader last took.
     pub(crate) fn handed(&self) -> std::sync::MutexGuard<'_, Handed> {
         self.handed.lock().expect("live query count mutex poisoned")
@@ -281,7 +245,6 @@ impl<Request, Projection, E> CancellableLiveQuery<Request, Projection, E> {
         self.cancellation.cancel();
         self.delivery.end();
         self.handed().end();
-        self.asked().count = None;
         self.requests.lock().expect("live query request mutex poisoned").take();
     }
 
