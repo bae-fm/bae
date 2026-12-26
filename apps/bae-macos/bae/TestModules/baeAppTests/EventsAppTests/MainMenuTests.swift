@@ -265,9 +265,8 @@ extension MainMenuTests {
                 try run.choose("Cycle Repeat Mode", in: "Playback")
                 _ = try await run.openSheet()
             }
-            try await Self.expectAlert(
-                "Something went wrong reading your library.",
-                in: run
+            try await run.closeAlert(
+                saying: "Something went wrong reading your library."
             )
         }
     }
@@ -286,7 +285,7 @@ extension MainMenuTests {
                 try run.choose("Shuffle Library", in: "Playback")
                 _ = try await run.openSheet()
             }
-            try await Self.expectAlert("There are no tracks to play.", in: run)
+            try await run.closeAlert(saying: "There are no tracks to play.")
         }
     }
 
@@ -369,20 +368,6 @@ extension MainMenuTests {
                 try run.isPlaying(current.display.title)
             }
             try await run.withKeyFocus { try await body(run) }
-        }
-    }
-
-    /// Expects the alert over the window to say `words`, and closes it with
-    /// OK.
-    private static func expectAlert(_ words: String, in run: GridWindow)
-        async throws
-    {
-        let alert = try await run.openSheet()
-        let shown = try run.alertWords(in: alert).joined(separator: "\n")
-        #expect(shown.contains(words), "\(shown)")
-        HostedInput.press(try run.button("OK", of: alert))
-        try await run.settled("the alert to close") {
-            run.window.attachedSheet == nil
         }
     }
 
