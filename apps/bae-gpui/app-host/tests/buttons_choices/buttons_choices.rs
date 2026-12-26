@@ -550,7 +550,7 @@ async fn arrows_keep_choice_focus_after_reordering(_cx: &mut TestAppContext) {
     let disabled =
         radios.iter().find(|id| nodes[id.as_str().unwrap()]["aria"]["label"] == "Two").unwrap();
     assert!(nodes[disabled.as_str().unwrap()]["aria"]["on_action"].is_null());
-    assert!(window.input.visual.debug_bounds("three").is_some());
+    assert!(window.shows("three"));
 
     window.input.shortcut("tab");
     window.app.settle().unwrap();
@@ -662,7 +662,7 @@ async fn named_choice_groups_expose_one_selected_child(_cx: &mut TestAppContext)
         assert_eq!(child["aria"]["role"], "RadioButton");
         assert_eq!(child["aria"]["label"], label);
         assert_eq!(child["element_id"], format!("{:?}", gpui::ElementId::from(id)));
-        assert!(window.input.visual.debug_bounds(id).is_some());
+        assert!(window.shows(id));
     }
     window.finish();
 }
@@ -822,7 +822,7 @@ async fn return_on_a_section_header_leaves_the_default_button_alone(_cx: &mut Te
     window.input.shortcut("tab");
 
     window.input("Press Return on a section header", |input| input.shortcut("enter"));
-    assert!(window.input.visual.debug_bounds("advanced-row").is_some());
+    assert!(window.shows("advanced-row"));
     assert_eq!(window.app.cx.read(|cx| window.window.read(cx).unwrap().presses), 0);
     window.finish();
 }
