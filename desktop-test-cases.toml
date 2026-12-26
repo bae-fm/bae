@@ -1423,6 +1423,13 @@ reason = "SwiftUI makes the accessibility elements of the Mac's texts, buttons a
 
 [[one_app]]
 tests = [
+    "apps/bae-gpui/app-host/tests/text/search_fields.rs::a_long_search_with_the_focus_shows_its_end_at_the_caret",
+    "apps/bae-gpui/app-host/tests/text/search_fields.rs::a_long_search_without_the_focus_ends_with_an_ellipsis",
+]
+reason = "macOS itself ends the text of a Mac field without the keyboard with \"…\" and scrolls a focused one, and the Mac app has no code for either; the GPUI app's editor does both."
+
+[[one_app]]
+tests = [
     "apps/bae-gpui/app-host/tests/text/text_starts_at_the_right.rs::an_alert_in_a_centered_parent_starts_its_text_at_the_right_in_hebrew",
 ]
 reason = "The Mac's alert is macOS's NSAlert, in a window of its own that takes no alignment from the view that opens it, and GPUI's alert is bae's own view in that window."

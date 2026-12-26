@@ -7,6 +7,7 @@ mod painted_texts;
 mod right_to_left_fields;
 mod right_to_left_texts;
 mod screen_reader_texts;
+mod search_fields;
 mod text_fields;
 mod text_starts_at_the_right;
 mod text_width;

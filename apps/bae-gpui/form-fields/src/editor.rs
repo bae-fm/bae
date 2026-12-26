@@ -90,7 +90,6 @@ pub struct TextEditor {
     submit: bool,
     chrome: FieldChrome,
     invalid: bool,
-    search: bool,
     pin: Option<usize>,
     freeze_caret: bool,
     show_caret: bool,
@@ -139,7 +138,6 @@ impl TextEditor {
             submit: false,
             chrome: FieldChrome::Bare,
             invalid: false,
-            search: false,
             pin: None,
             freeze_caret: false,
             show_caret: true,
@@ -302,7 +300,7 @@ impl TextEditor {
     }
 
     pub fn set_search(&mut self, color: AppearanceColor) {
-        self.search = true;
+        self.chrome = FieldChrome::Search;
         self.color = color;
     }
 
@@ -347,7 +345,7 @@ impl TextEditor {
 
     /// Whether the field cuts a value that is too long for it with an ellipsis.
     pub(super) fn cuts_long_value(&self, window: &Window) -> bool {
-        self.chrome == FieldChrome::Inline && !self.is_focused(window)
+        self.chrome.cuts_long_value() && !self.is_focused(window)
     }
 
     /// The room for a value's words in a text box `width` wide. A field that fits its value
@@ -478,7 +476,7 @@ impl TextEditor {
             FieldChrome::Inline => {
                 (self.text_height() + ThemeSpace::LINE * 2. + px(2.)).max(px(22.))
             }
-            FieldChrome::Bare => self.text_height(),
+            FieldChrome::Bare | FieldChrome::Search => self.text_height(),
             FieldChrome::Inset => self.text_height() + ThemeSpace::HAIRLINE * 2.,
         }
     }

@@ -26,6 +26,7 @@ use crate::{
     editor_layout::{EditorLayout, ReadOutRuns},
     pin_cells,
     text_buffer::InputKind,
+    FieldChrome,
 };
 
 impl Render for TextEditor {
@@ -34,7 +35,7 @@ impl Render for TextEditor {
         let role = match self.kind() {
             InputKind::Secret => Role::PasswordInput,
             InputKind::GroupedCode => Role::MultilineTextInput,
-            _ if self.search => Role::SearchInput,
+            _ if self.chrome == FieldChrome::Search => Role::SearchInput,
             _ => Role::TextInput,
         };
         let theme = self.theme(cx);

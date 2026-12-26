@@ -12,6 +12,8 @@ pub enum FieldChrome {
     Multiline,
     Inline,
     Bare,
+    /// The words of a search or filter field, whose parent draws the box.
+    Search,
     /// A field on a value's inset, boxed with the inset's padding, which its
     /// parent colours.
     Inset,
@@ -21,6 +23,12 @@ impl FieldChrome {
     /// The room between an inline field's edge and its words, which a column pulls the field
     /// out by to keep the words on its own edge.
     pub const INLINE_PULL: gpui::Pixels = ThemeSpace::COMPACT;
+
+    /// Whether a field without the focus ends a value that is too long for it with an
+    /// ellipsis. The others cut it at their edge or wrap it.
+    pub(super) fn cuts_long_value(self) -> bool {
+        matches!(self, Self::Inline | Self::Search)
+    }
 
     /// The box around a field's words. A control drawn as a field, which opens what edits it,
     /// takes this box too.
@@ -34,7 +42,7 @@ impl FieldChrome {
     ) -> Div {
         let field = gpui::div().flex().items_center();
         match self {
-            Self::Bare => field,
+            Self::Bare | Self::Search => field,
             // The trailing padding gives the caret a point of its own.
             Self::Inset => {
                 let inset = ThemeSpace::COMPACT - ThemeSpace::HAIRLINE;
@@ -77,7 +85,7 @@ impl FieldChrome {
     /// show none.
     pub(super) fn ring(self, theme: GpuiTheme, focused: bool, invalid: bool) -> Option<Rgba> {
         match self {
-            Self::Bare | Self::Inline | Self::Inset => None,
+            Self::Bare | Self::Search | Self::Inline | Self::Inset => None,
             Self::Boxed | Self::Multiline => ring_color(theme, focused, invalid),
         }
     }

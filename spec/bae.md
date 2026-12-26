@@ -991,6 +991,9 @@ result chooses it. Search never switches the Library to the artists or composers
 view. A search that fails says why in an alert, *Search failed:* before the
 reason.
 
+On macOS, Windows and Linux, a search or filter field without the keyboard shows
+the start of its text when the text does not fit, and ends it with "…".
+
 On Android, the library offers Search, Activity (§6.4), and a menu named
 *More options* for screen readers. The menu offers *Sort by* (the fields, the
 direction, and for albums *Group by artist*), then *Shuffle library* and
