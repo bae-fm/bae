@@ -564,15 +564,8 @@ extension PaginatedListTests {
         )
         list.fit(height: 40, rowHeight: 10)
         list.cancel()
-        let started = CallLog<Int>()
-        let hold = Task {
-            await list.holdPage(containing: 30) { started.record(30) }
-        }
-        defer {
-            hold.cancel()
-            list.cancel()
-        }
-        try await Wait.until { started.all == [30] }
+        list.changeHolds(taking: [30], releasing: [])
+        defer { list.cancel() }
 
         await list.loadInitial()
 

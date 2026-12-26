@@ -236,19 +236,14 @@ where Row.ID: Sendable {
     /// Hold `position` as a row on screen for as long as the calling task
     /// runs: the list's view keeps the rows on screen loaded, with a screen
     /// of rows on each side. A row on screen holds its position from a
-    /// `.task`, which SwiftUI cancels when the row leaves. `loaded` runs
-    /// once the view has delivered the row, or the count shows the list ends
-    /// before it.
-    public func holdPage(
-        containing position: Int,
-        loaded: @MainActor () -> Void = {}
-    ) async {
+    /// `.task`, which SwiftUI cancels when the row leaves.
+    public func holdPage(containing position: Int) async {
         precondition(position >= 0, "a list position is never negative")
         shown[position, default: 0] += 1
         lastHeld = position
         defer { release(position, from: \.shown) }
-        await waitForRow(at: position)
-        if !Task.isCancelled { loaded() }
+        // A row that left before its task ran is never on screen.
+        if !Task.isCancelled { report() }
         await Task.untilCancelled()
     }
 
