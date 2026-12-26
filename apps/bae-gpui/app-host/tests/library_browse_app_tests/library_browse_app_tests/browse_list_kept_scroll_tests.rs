@@ -238,6 +238,33 @@ async fn a_row_that_came_above_while_away_keeps_the_top_row(cx: &mut TestAppCont
 }
 
 #[gpui::test]
+async fn at_the_end_rows_before_their_count_keep_the_top_row(cx: &mut TestAppContext) {
+    let mut window = PeopleWindow::open(listed(), cx).await;
+    window.show::<BridgeArtistSummary>();
+    window.wheel(-100_000.);
+    let end = artists_offset(&window);
+    let shown = window.painted("Artist ");
+    assert_eq!(shown.last().map(String::as_str), Some("Artist 199"));
+
+    window.line.hold("subscribe_list_count");
+    let mut grown = listed();
+    let mut newcomer = artists(1).remove(0);
+    (newcomer.person_id, newcomer.name) = ("newcomer".into(), "Artist new".into());
+    grown.artists.insert(0, newcomer);
+    let listing = window.listing.clone();
+    window.begin(move |_| listing.change(grown.rows(), Vec::new()));
+    assert!(window.line.hand_on("subscribe_list_view"), "the rows owe no answer");
+    window.wait_for_read();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), end + GpuiLibraryRow::height());
+
+    window.line.release("subscribe_list_count");
+    window.settle();
+    assert_eq!(window.painted("Artist "), shown);
+    assert_eq!(artists_offset(&window), end + GpuiLibraryRow::height());
+}
+
+#[gpui::test]
 async fn measuring_a_row_reads_no_picture(cx: &mut TestAppContext) {
     let mut people = artists(200);
     for person in &mut people {

@@ -168,7 +168,8 @@ impl<Row: BrowseSummaryDisplay> BrowseList<Row> {
     /// The list's rows, or before the query has counted them nothing but the report of the
     /// rows that will be in view.
     fn rows(&self, cx: &mut Context<Self>) -> AnyElement {
-        let count = self.list.read(cx).position_count();
+        // At the list's end, rows that answer before their count keep their places.
+        let count = self.list.read(cx).stack_position_count();
         if count == 0 {
             let view = cx.entity();
             return canvas(

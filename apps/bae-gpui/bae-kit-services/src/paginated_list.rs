@@ -569,13 +569,17 @@ where
         self.displayed_count.unwrap_or(0)
     }
 
-    /// How many positions a list that keeps its top row lays out: the count's,
-    /// or through the last row delivered while that is past them. The count and
-    /// the rows answer apart, so at its end such a list would otherwise be too
-    /// short for the row it keeps.
+    /// How many positions a list that keeps its top row lays out: none while the
+    /// count has none, then the count's, or through the last row delivered while
+    /// that is past them. The count and the rows answer apart, so at its end such
+    /// a list would otherwise be too short for the row it keeps.
     pub fn stack_position_count(&self) -> usize {
+        let counted = self.position_count();
+        if counted == 0 {
+            return 0;
+        }
         let delivered = self.window.as_ref().map_or(0, |window| window.start + window.rows.len());
-        self.position_count().max(delivered)
+        counted.max(delivered)
     }
 
     pub fn sections(&self) -> Option<&Sections> {
