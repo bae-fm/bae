@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "baeAppTestSupport",
     srcs = [
         "AccessibilityElements.swift",
+        "AccessibilityTree+Focus.swift",
         "ActivationChange.swift",
         "ActivationChanged.swift",
         "AppHostedWindow.swift",

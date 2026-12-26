@@ -131,13 +131,10 @@ extension ButtonsChoicesTests {
                     try SnapshotTestSupport.picture(of: host) != unfocused
                 )
                 #expect(counter.bodyRuns == stop.bodies)
-                let reached =
-                    try AccessibilityTree.read(
-                        of: window,
-                        subject: "the control"
-                    )
-                    .nodes.filter { $0.focused == true }
-                    .map { "\($0.role) \($0.controlName ?? "unnamed")" }
+                let reached = try AccessibilityTree.focusedControls(
+                    in: window,
+                    subject: "the control"
+                )
                 #expect(reached.contains(stop.named), "\(reached)")
 
                 counter.startInteraction()

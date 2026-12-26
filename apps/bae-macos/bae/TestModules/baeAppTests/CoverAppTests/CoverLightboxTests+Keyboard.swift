@@ -96,13 +96,11 @@ extension CoverLightboxTests {
         for _ in 0..<steps {
             HostedInput.selectNextKey(in: window)
             try await SnapshotTestSupport.settle(host)
-            let tree = try AccessibilityTree.read(
-                of: window,
-                subject: "the cover gallery"
-            )
             walk.append(
-                tree.nodes.filter { $0.focused == true }
-                    .map { "\($0.role) \($0.controlName ?? "unnamed")" }
+                try AccessibilityTree.focusedControls(
+                    in: window,
+                    subject: "the cover gallery"
+                )
             )
         }
         return walk
