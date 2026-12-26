@@ -388,6 +388,55 @@ extension SaveAsSettingsInteractionTests {
         }
     }
 
+    @Test("A rename that fails as the editor closes is sent once")
+    func aRenameThatFailsAsTheEditorClosesIsSentOnce() async throws {
+        try await SettingsInteractionWindow.open(.saveAs) { settings in
+            try await settings.withKeyFocus {
+                let sheet = try await openFormat("FLAC", in: settings)
+                let field = try #require(
+                    settings.nodes(in: sheet)
+                        .first { $0.role == kAXTextFieldRole }
+                )
+                settings.app.handle.fakeSettings.presetWriteError.change {
+                    $0 = .Diagnostic(
+                        category: .config,
+                        detail: "The disk is full"
+                    )
+                }
+                try settings.type("Car FLAC", into: field, in: sheet)
+                try await settings.settled()
+                let done = try settings.control(
+                    "Done",
+                    role: kAXButtonRole,
+                    in: sheet
+                )
+                let codec = BridgeSaveCodec.flac(bitDepth: .sameAsSource)
+                try await settings.interact(
+                    .leaveSettingsSaveFormatName,
+                    calls: [
+                        RecordedCall(
+                            "replaceSavePreset",
+                            "flac, Car FLAC, \(codec)"
+                        )
+                    ]
+                ) {
+                    try settings.click(done, in: sheet)
+                } check: {
+                    try #require(
+                        settings.window.attachedSheet != nil,
+                        "The failed rename showed no alert"
+                    )
+                }
+                try await settings.screen.closeAlert(
+                    saying: "The disk is full"
+                )
+                try await settings.settled()
+                #expect(settings.screen.calls("replaceSavePreset").count == 1)
+                #expect(settings.window.attachedSheet == nil)
+            }
+        }
+    }
+
     @Test("Submitting a format name shows it in the list")
     func renamingAFormatShowsTheNewName() async throws {
         try await SettingsInteractionWindow.open(.saveAs) { settings in

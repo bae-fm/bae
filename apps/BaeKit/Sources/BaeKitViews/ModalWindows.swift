@@ -708,9 +708,17 @@ import BaeKitServices
                     {
                         return
                     }
+                    // The sheet no longer hangs here, so what the window
+                    // ends from now on is another sheet.
+                    self?.stopWatching()
                     self?.ended()
                 }
             }
+        }
+
+        private func stopWatching() {
+            if let end { NotificationCenter.default.removeObserver(end) }
+            end = nil
         }
     }
 
