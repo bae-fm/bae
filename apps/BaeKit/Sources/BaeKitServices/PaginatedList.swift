@@ -248,10 +248,9 @@ where Row.ID: Sendable {
         }
     }
 
-    /// Where the row that was at `row` when `topRowMovedBy` was `moved` is
-    /// now.
-    public func position(of row: Int, movedSince moved: Int) -> Int {
-        DrawnListPlace(row: row, movedSince: moved).row(movedBy: topRowMovedBy)
+    /// Where the row drawn at `place` is now.
+    public func position(of place: DrawnListPlace) -> Int {
+        place.row(movedBy: topRowMovedBy)
     }
 
     /// Size the list's window to a screen `height` tall whose rows are

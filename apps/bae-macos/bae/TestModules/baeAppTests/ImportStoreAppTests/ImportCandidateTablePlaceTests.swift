@@ -43,7 +43,7 @@ struct ImportCandidateTablePlaceTests {
             size: Self.size
         ) { table in
             Self.scroll(table, toRow: 30)
-            try await Wait.until { slot.place?.position == 30 }
+            try await Wait.until { slot.place?.drawn.row == 30 }
 
             // Five folders land above the one on top.
             await source.replaceItems(
@@ -70,7 +70,7 @@ struct ImportCandidateTablePlaceTests {
                 Self.scroll(table, toRow: 30)
                 try await app.settled(in: try #require(table.window))
                 try await Wait.until {
-                    slot.place?.position == 30 && slot.list?.idAt(30) != nil
+                    slot.place?.drawn.row == 30 && slot.list?.idAt(30) != nil
                 }
                 key = slot.list?.idAt(30)
             }
@@ -96,7 +96,7 @@ struct ImportCandidateTablePlaceTests {
             let slot = list.slot
             try await list.hosting(size: Self.size) { table in
                 Self.scroll(table, toRow: 30)
-                try await Wait.until { slot.place?.position == 30 }
+                try await Wait.until { slot.place?.drawn.row == 30 }
             }
 
             // Finish the filter change while the table is away. The new
@@ -128,7 +128,7 @@ struct ImportCandidateTablePlaceTests {
             let slot = app.slot
             try await app.hosting(size: Self.size) { table in
                 Self.scroll(table, toRow: 30)
-                try await Wait.until { slot.place?.position == 30 }
+                try await Wait.until { slot.place?.drawn.row == 30 }
                 let content = try #require(table.window?.contentView)
 
                 slot.setFilterText("release")
@@ -285,7 +285,7 @@ extension ImportCandidateTablePlaceTests {
             // dividing the offset by one height.
             Self.scroll(table, toRow: 20)
             try await Wait.until {
-                slot.place?.position == 20 && slot.list?.row(at: 20) != nil
+                slot.place?.drawn.row == 20 && slot.list?.row(at: 20) != nil
             }
             #expect(Self.topRow(of: table) == 20)
             #expect(coordinator.pinnedHeader()?.header == Self.header(20))
@@ -336,7 +336,7 @@ extension ImportCandidateTablePlaceTests {
             // before, from the top of the list, holds row 30 too, but the
             // source moves the window off it as the table reports its rows.
             try await Wait.until {
-                guard slot.place?.position == 30,
+                guard slot.place?.drawn.row == 30,
                     let answer = source.lastAnswer(),
                     answer.shown.contains(30), answer.start < 29
                 else { return false }

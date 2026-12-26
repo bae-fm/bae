@@ -451,7 +451,7 @@ struct ImportListSlotViewChangeTests {
                 && opened.all == [0, 60]
         }
 
-        #expect(slot.place?.position == 60)
+        #expect(slot.place?.drawn.row == 60)
         #expect(slot.list?.row(at: 60) != nil)
         #expect(slot.list?.row(at: 0) == nil)
         listening.cancel()
@@ -486,9 +486,8 @@ struct ImportListSlotViewChangeTests {
         try await Wait.until { slot.list?.idAt(0) != nil }
         let place = ImportListPlace(
             row: .atPosition,
-            position: 30,
-            offset: 4,
-            moved: 0
+            drawn: DrawnListPlace(row: 30, movedSince: 0),
+            offset: 4
         )
         slot.place = place
 

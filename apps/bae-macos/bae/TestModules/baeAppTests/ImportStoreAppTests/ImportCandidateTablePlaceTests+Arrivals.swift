@@ -109,7 +109,7 @@ extension ImportCandidateTablePlaceTests {
 
             #expect(Self.topRow(of: table) == 30)
             #expect(Self.offset(of: 30, in: table) == offset)
-            #expect(list.slot.place?.position == 30)
+            #expect(list.slot.place?.drawn.row == 30)
         }
     }
 
@@ -173,7 +173,7 @@ extension ImportCandidateTablePlaceTests {
 
             #expect(Self.topRow(of: table) == 30)
             #expect(Self.offset(of: 30, in: table) == offset)
-            #expect(list.slot.place?.position == 30)
+            #expect(list.slot.place?.drawn.row == 30)
         }
     }
 
@@ -223,7 +223,7 @@ extension ImportCandidateTablePlaceTests {
                 let table = try ImportListHosting.table(in: host)
                 #expect(Self.topRow(of: table) == 0)
                 #expect(Self.offset(of: 0, in: table) == 0)
-                #expect(list.slot.place?.position == 0)
+                #expect(list.slot.place?.drawn.row == 0)
             }
         }
     }
@@ -281,7 +281,7 @@ extension ImportCandidateTablePlaceTests {
             let onScreen = table.rows(in: table.preparedContentRect).length
             #expect(coordinator.cellsShown - drawn <= 2 * onScreen)
             #expect(Self.topRow(of: table) == 31)
-            #expect(list.slot.place?.position == 31)
+            #expect(list.slot.place?.drawn.row == 31)
         }
     }
 
@@ -564,7 +564,7 @@ extension ImportCandidateTablePlaceTests {
             )
 
             #expect(Self.topRow(of: table) == 1)
-            #expect(list.slot.place?.position == 1)
+            #expect(list.slot.place?.drawn.row == 1)
         }
     }
 }

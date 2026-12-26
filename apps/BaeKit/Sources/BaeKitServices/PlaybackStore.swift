@@ -362,9 +362,7 @@ extension PlaybackStore {
         upcomingKeepsTopRow = kept
         guard let list = upcoming?.list else { return }
         list.showTopRow(
-            top.map {
-                list.position(of: $0.row, movedSince: $0.movedSince)
-            },
+            top.map { list.position(of: $0) },
             kept: kept
         )
     }
@@ -375,9 +373,7 @@ extension PlaybackStore {
     public func keepUpcomingOffScreenRow(_ top: DrawnListPlace) {
         upcomingKeepsTopRow = true
         guard let list = upcoming?.list else { return }
-        list.keepOffScreenRow(
-            list.position(of: top.row, movedSince: top.movedSince)
-        )
+        list.keepOffScreenRow(list.position(of: top))
     }
 
     /// Open the upcoming list again after a failure.

@@ -613,13 +613,13 @@ extension ImportCandidateTableCoordinator {
         let top = clipView.bounds.minY
         // The list can have a delivery the table has yet to draw, which moved
         // the row further down.
-        let listRow = list.position(of: row, movedSince: drawnTopRowMoved)
+        let drawn = DrawnListPlace(row: row, movedSince: drawnTopRowMoved)
+        let listRow = list.position(of: drawn)
         let placeRow = placeRow(at: listRow)
         listSlot.place = ImportListPlace(
             row: placeRow,
-            position: row,
-            offset: top - tableView.rect(ofRow: row).minY,
-            moved: drawnTopRowMoved
+            drawn: drawn,
+            offset: top - tableView.rect(ofRow: row).minY
         )
         list.showTopRow(
             listRow,

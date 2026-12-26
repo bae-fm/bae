@@ -22,24 +22,19 @@ public struct ImportListPlace: Equatable {
     }
 
     public let row: Row
-    /// Where the row was when the place was taken.
-    public let position: Int
+    /// Where the row was in the rows the table drew when the place was taken.
+    public let drawn: DrawnListPlace
     /// How far into the row the table was scrolled, in points.
     public let offset: CGFloat
-    /// The list's `topRowMovedBy` for the rows the table drew when the place was
-    /// taken.
-    public let moved: Int
 
     public init(
         row: Row,
-        position: Int,
-        offset: CGFloat,
-        moved: Int
+        drawn: DrawnListPlace,
+        offset: CGFloat
     ) {
         self.row = row
-        self.position = position
+        self.drawn = drawn
         self.offset = offset
-        self.moved = moved
     }
 
     /// Where the row is in the rows `list` has now.
@@ -47,6 +42,6 @@ public struct ImportListPlace: Equatable {
     public func position(
         in list: PaginatedList<BridgeImportListItem>
     ) -> Int {
-        list.position(of: position, movedSince: moved)
+        list.position(of: drawn)
     }
 }

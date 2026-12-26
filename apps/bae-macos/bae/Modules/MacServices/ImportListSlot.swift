@@ -226,9 +226,8 @@ public final class ImportListSlot {
     private func open(at position: Int) {
         place = ImportListPlace(
             row: .atPosition,
-            position: position,
-            offset: 0,
-            moved: 0
+            drawn: DrawnListPlace(row: position, movedSince: 0),
+            offset: 0
         )
         opened.send(position)
     }
@@ -485,9 +484,11 @@ extension ImportListSlot {
         if let place, let previous {
             self.place = ImportListPlace(
                 row: place.row,
-                position: keptAt ?? place.position(in: previous),
-                offset: place.offset,
-                moved: 0
+                drawn: DrawnListPlace(
+                    row: keptAt ?? place.position(in: previous),
+                    movedSince: 0
+                ),
+                offset: place.offset
             )
         }
         current = ShownImportList(handle: handle, list: next, request: request)
