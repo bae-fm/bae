@@ -1,6 +1,8 @@
 import BaeKit
 import CoreImage
+import CoreText
 import ImageIO
+import UniformTypeIdentifiers
 import Vision
 import os.log
 
@@ -99,6 +101,81 @@ public final class VisionArtworkAnalyzer: ArtworkAnalyzerCallback {
         }
 
         return BridgeArtworkAnalysis(barcodes: barcodes, textLines: textLines)
+    }
+
+    /// Reads a picture of made-up text that it draws in memory, and keeps
+    /// nothing of the result. On an app's first read of text, macOS compiles
+    /// Vision's models for the app, which can take more than a minute, and it
+    /// keeps them for later runs. Blocks until the read ends.
+    public func prepareTextReading(
+        reportingTo bugReporter: any BridgeBugReporter
+    ) {
+        guard let picture = Self.madeUpTextPicture() else {
+            logger.reportBug(
+                operation: "prepare text reading",
+                detail: "the made-up picture couldn't be drawn",
+                to: bugReporter
+            )
+            return
+        }
+        do {
+            _ = try analyze(image: picture)
+        }
+        catch {
+            // `analyze` logged the cause. An import reads its own pictures,
+            // so this failure changes nothing for the person.
+        }
+    }
+
+    /// A PNG of black lines of text on white. A read of a picture without
+    /// text compiles only part of the models.
+    private static func madeUpTextPicture() -> Data? {
+        let width = Int(enlargedLongSide)
+        let height = width / 2
+        guard
+            let context = CGContext(
+                data: nil,
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            )
+        else {
+            return nil
+        }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let font = CTFontCreateWithName("Helvetica" as CFString, 48, nil)
+        let lines = ["Made-up cover text", "LBL-1001", "0 123456 789012"]
+        for (index, text) in lines.enumerated() {
+            let line = CTLineCreateWithAttributedString(
+                NSAttributedString(
+                    string: text,
+                    attributes: [
+                        NSAttributedString.Key(kCTFontAttributeName as String):
+                            font
+                    ]
+                )
+            )
+            context.textPosition = CGPoint(x: 60, y: 300 - 100 * index)
+            CTLineDraw(line, context)
+        }
+        let data = NSMutableData()
+        guard let image = context.makeImage(),
+            let destination = CGImageDestinationCreateWithData(
+                data,
+                UTType.png.identifier as CFString,
+                1,
+                nil
+            )
+        else {
+            return nil
+        }
+        CGImageDestinationAddImage(destination, image, nil)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
     }
 
     /// The lines of 3 to 80 characters, without the spaces at their ends, in

@@ -71,6 +71,16 @@ struct AppDelegateTests {
         #expect(application.requestedPolicies.isEmpty)
     }
 
+    @Test("a UI test's launch skips preparing the text reading")
+    func uiTestLaunchSkipsTextReadingPreparation() {
+        #expect(
+            !AppRuntime.preparesTextReading(
+                environment: ["BAE_UI_TESTING": "1"]
+            )
+        )
+        #expect(AppRuntime.preparesTextReading(environment: [:]))
+    }
+
     /// A test host launches as a background-only app, which macOS never
     /// activates, and becomes an accessory app once launched.
     @Test(

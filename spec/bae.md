@@ -3313,6 +3313,9 @@ On macOS, Linux and Windows, bae reads barcodes and text from artwork on the
 device. For a candidate, bae reads the image bytes from the person's folder.
 For a library release, bae reads them through coven. bae keeps no copy of the
 image for recognition and sends no image to a recognition service.
+On macOS, bae prepares Vision's text reading in the background each time it
+starts, because macOS compiles Vision's models on an app's first read of text,
+which can take more than a minute.
 bae reads each picture upright, as its EXIF orientation says, and enlarges a
 picture whose long side is under 800 pixels to 800 before it reads the picture.
 From each picture bae keeps each barcode once, with all its digits, a leading

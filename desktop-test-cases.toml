@@ -1866,6 +1866,12 @@ reason = "macOS's activation policy, an inert test host and menu items that AppK
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::uiTestLaunchSkipsTextReadingPreparation",
+]
+reason = "macOS compiles Vision's models on an app's first read of text, so the Mac app reads a picture as it launches. The Windows and Linux app reads with models it bundles, which nothing compiles."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/BaeKitAppTests/HostedWindowReleaseTests.swift::aWindowAutoreleasedAsABlockGoesIsLetGo",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyInATurnPasses",
     "apps/bae-macos/bae/TestModules/baeAppTests/KeyFocusCheckTests.swift::keyOnTheRunLoopFailsTheHostingCase",

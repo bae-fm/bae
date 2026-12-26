@@ -41,6 +41,17 @@ enum AppRuntime: Equatable {
         self == .testHost ? .accessory : nil
     }
 
+    /// Whether the app's launch prepares Vision's text reading. A UI test's
+    /// launch does not, so that it reads only the pictures its test imports.
+    static func preparesTextReading(environment: [String: String]) -> Bool {
+        #if DEBUG
+            if environment["BAE_UI_TESTING"] == "1" {
+                return false
+            }
+        #endif
+        return true
+    }
+
     private static func isPreview(environment: [String: String]) -> Bool {
         environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }

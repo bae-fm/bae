@@ -123,6 +123,20 @@ extension AppDelegate {
             of: requiredApplicationServices.updaterController,
             build: .current
         )
+        if AppRuntime.preparesTextReading(
+            environment: baeAppProcessEnvironment
+        ) {
+            // Not a task: the read blocks its thread while macOS compiles
+            // the models. Not below user-initiated: an import's read that
+            // starts meanwhile waits for this compile, and at utility
+            // priority that took 69 to 147 seconds, against 39 to 57 for a
+            // read with no preparation.
+            DispatchQueue.global(qos: .userInitiated)
+                .async { [bugReports] in
+                    VisionArtworkAnalyzer()
+                        .prepareTextReading(reportingTo: bugReports)
+                }
+        }
     }
 
     /// A Dock click with no window open presents the primary window, as
