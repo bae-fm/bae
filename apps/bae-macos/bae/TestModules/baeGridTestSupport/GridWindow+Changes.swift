@@ -564,8 +564,9 @@ extension GridWindow {
         // scroll does.
         try await recording.picturesCatchUp()
         try await settled()
-        // A picture follows the app's last frame, so the wait reads each
-        // new one as it comes.
+        // The window's newest picture can still show the grid before its
+        // last pass once the app has settled, so the wait reads each new
+        // one as it comes.
         try await Wait.until("the cards in view to show their covers") {
             guard let pass = self.recording.passes().last,
                 let frame = self.recording.frames().last

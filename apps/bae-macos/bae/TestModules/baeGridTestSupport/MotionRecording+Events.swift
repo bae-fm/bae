@@ -39,9 +39,12 @@ extension MotionRecording {
         }
     }
 
-    /// Waits for a picture of the window to follow the grid's last pass that
-    /// changes what the window draws, which a picture of the window shows
-    /// once the app has drawn it.
+    /// Waits for a picture of the window that is later than the grid's last
+    /// pass that changes what the window draws. The window commits a pass at
+    /// the end of the main loop's turn that ran it, so that picture can still
+    /// show the grid as it stood before the pass. A test that needs a picture
+    /// of the pass itself waits for what the picture shows, as
+    /// `GridWindow.waitForCovers()` does.
     func picturesCatchUp() async throws {
         guard recorder.isRecording else { throw PicturesNotRecorded() }
         try await Wait.until("a picture of the window after the last pass") {

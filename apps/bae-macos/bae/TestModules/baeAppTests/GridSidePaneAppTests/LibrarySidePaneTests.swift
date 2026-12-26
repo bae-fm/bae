@@ -170,7 +170,7 @@ struct LibrarySidePaneTests {
             let offset = try #require(recording.passes().last).offset
             try await run.scroll(by: -offset)
             try await run.scroll(by: offset)
-            try await Self.waitForCoversBesideTheDetail(run)
+            try await run.waitForCovers()
             let change = try await run.toggleSidePane(
                 opening: false,
                 pictures: true
@@ -189,43 +189,6 @@ struct LibrarySidePaneTests {
                 found.isEmpty,
                 "\(found.count) problems: \(found.prefix(8).joined(separator: " / "))"
             )
-        }
-    }
-
-    /// Waits until the window's last picture shows the cover of each card
-    /// whose cover's middle is in view. The open detail can leave no card
-    /// wholly in view.
-    private static func waitForCoversBesideTheDetail(_ run: GridWindow)
-        async throws
-    {
-        try await run.recording.picturesCatchUp()
-        let pass = try #require(run.recording.passes().last)
-        let covers = try GridMotionChecks.cards(pass)
-            .compactMap { key, card -> (CGPoint, [UInt8])? in
-                let cover = GridMotionChecks.coverRect(in: card)
-                let middle = CGPoint(x: cover.midX, y: cover.midY)
-                guard pass.visible.contains(middle) else { return nil }
-                let colour = try #require(
-                    GridMotionChecks.coverColour(
-                        of: key,
-                        in: pass,
-                        titles: run.recorder.titles
-                    ),
-                    "the grid drew no known title for \(key)"
-                )
-                return (middle, colour)
-            }
-        try await run.settled("each card in view to show its cover") {
-            guard let frame = run.recording.frames().last else {
-                return false
-            }
-            let pixels = try frame.pixels()
-            return covers.allSatisfy { middle, colour in
-                MotionRecording.Pixels.similar(
-                    pixels.colour(x: Int(middle.x), y: Int(middle.y)),
-                    colour
-                )
-            }
         }
     }
 

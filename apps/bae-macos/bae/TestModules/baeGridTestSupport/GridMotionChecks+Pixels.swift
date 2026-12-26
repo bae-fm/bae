@@ -62,25 +62,30 @@ extension GridMotionChecks {
         ]
     }
 
-    /// Whether the picture `pixels` shows the cover of each card `pass`
-    /// places wholly in view in the colour its fixture album gives it
-    /// (`titles` gives each album's title by its id), which a picture shows
-    /// once it shows `pass`.
+    /// Whether the picture `pixels` shows the cover of each card whose
+    /// cover's middle `pass` places in view, in the colour its fixture album
+    /// gives it (`titles` gives each album's title by its id), which a
+    /// picture shows once it shows `pass`. An open detail can leave no card
+    /// wholly in view.
     static func showsCovers(
         of pass: MotionRecording.Pass,
         titles: [String: String],
         in pixels: MotionRecording.Pixels
     ) -> Bool {
-        let cards = cards(pass).filter { pass.visible.contains($0.value) }
-        guard cards.count >= 2 else { return false }
-        return cards.allSatisfy { key, card in
-            let middle = coverRect(in: card)
+        let middles = cards(pass)
+            .compactMap { key, card -> (key: String, middle: CGPoint)? in
+                let cover = coverRect(in: card)
+                let middle = CGPoint(x: cover.midX, y: cover.midY)
+                return pass.visible.contains(middle) ? (key, middle) : nil
+            }
+        guard middles.count >= 2 else { return false }
+        return middles.allSatisfy { key, middle in
             guard let colour = coverColour(of: key, in: pass, titles: titles)
             else {
                 return false
             }
             return MotionRecording.Pixels.similar(
-                pixels.colour(x: Int(middle.midX), y: Int(middle.midY)),
+                pixels.colour(x: Int(middle.x), y: Int(middle.y)),
                 colour
             )
         }
