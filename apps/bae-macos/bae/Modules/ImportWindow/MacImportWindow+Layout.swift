@@ -84,8 +84,7 @@ extension MacImportWindow {
 
     /// The pane of a selected folder that no folder was drawn before, until
     /// its reads have answered. Blank, not the placeholder: "select a folder"
-    /// would be false about a folder that is selected, and it was flashing on
-    /// every click.
+    /// would be false about a folder that is selected.
     private var unreadFolderPane: some View {
         Color.clear
             .frame(
