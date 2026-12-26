@@ -219,25 +219,31 @@ class OpenList<Row>(
 }
 
 /**
+ * The [rows] on screen, drawn from the value whose [TopRowMovedBy] is [from]; null for a list that keeps no top row.
+ */
+private class DrawnRows(
+    val rows: BridgeRowsOnScreen,
+    val from: TopRowMovedBy?,
+)
+
+/**
  * The rows of a list the screen last reported, which the list [current] gives, the one whose reads run, is told. The
  * screen reports them only when they change, so they stand until [forget].
  */
 class ReportedRows(
     private val current: () -> OpenList<*>?,
 ) {
-    var rows: BridgeRowsOnScreen? = null
-        private set
+    private var reported: DrawnRows? = null
 
-    /** The [TopRowMovedBy] of the value the screen drew [rows] from. */
-    private var drawn: TopRowMovedBy? = null
+    /** The rows last reported, at their places in the value the screen drew them from. */
+    val rows: BridgeRowsOnScreen? get() = reported?.rows
 
     /** The screen shows the rows [rows] now, drawn from the value [drawn]; null for a list that keeps no top row. */
     fun report(
         rows: BridgeRowsOnScreen,
         drawn: TopRowMovedBy?,
     ) {
-        this.rows = rows
-        this.drawn = drawn
+        reported = DrawnRows(rows, drawn)
         tell()
     }
 
@@ -246,14 +252,13 @@ class ReportedRows(
      * takes a report to name. A screen that has yet to draw that value names them where they were.
      */
     fun tell() {
-        val rows = rows ?: return
+        val reported = reported ?: return
         val list = current() ?: return
-        list.show(rows.movedBy(list.topRowMovedBy.since(drawn)))
+        list.show(reported.rows.movedBy(list.topRowMovedBy.since(reported.from)))
     }
 
     fun forget() {
-        rows = null
-        drawn = null
+        reported = null
     }
 }
 
