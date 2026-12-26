@@ -8,6 +8,7 @@ bae_swift_test_library(
         "GridLibraryFixture+Screen.swift",
         "GridMotionChecks.swift",
         "GridMotionChecks+Pane.swift",
+        "GridMotionChecks+Panel.swift",
         "GridMotionChecks+Pixels.swift",
         "GridMotionChecks+Refined.swift",
         "GridWindow.swift",
