@@ -73,7 +73,6 @@ extension WorkBudgets {
         importOverPendingPickExceptions,
         importOverCancelledPickExceptions,
         pickOverCancelledPickExceptions,
-        pickOverCancelledPicksExceptions,
         refuseImportOverPendingResetExceptions,
         importOverTypedLabelExceptions,
         removeLabelWithRefusedTextExceptions,

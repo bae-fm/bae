@@ -98,25 +98,20 @@ extension WorkBudgets {
         ]
     )
 
-    static let pickOverCancelledPickExceptions = exceptions(
-        of: .importPane(.pickOverCancelledPick),
-        [
-            (
-                "The picked row's step line reads the new apply: its reader runs as the apply starts and as its read begins.",
-                ["SubscriptionReader": [.body: 2]]
-            )
-        ]
-    )
-
-    static let pickOverCancelledPicksExceptions = exceptions(
-        of: .importPane(.pickOverCancelledPicks),
-        [
-            (
-                "The picked row's step line reads the new apply: its reader runs as the apply starts and as its read begins.",
-                ["SubscriptionReader": [.body: 2]]
-            )
-        ]
-    )
+    static let pickOverCancelledPickExceptions = [
+        ImportPaneInteraction.pickOverCancelledPick, .pickOverCancelledPicks,
+    ]
+    .flatMap {
+        exceptions(
+            of: .importPane($0),
+            [
+                (
+                    "The picked row's step line reads the new apply: its reader runs as the apply starts and as its read begins.",
+                    ["SubscriptionReader": [.body: 2]]
+                )
+            ]
+        )
+    }
 
     static let importOverPendingPickExceptions = exceptions(
         of: .importPane(.importOverPendingPick),

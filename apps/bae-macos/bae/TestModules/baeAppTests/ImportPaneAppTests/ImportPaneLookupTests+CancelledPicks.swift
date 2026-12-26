@@ -29,7 +29,7 @@ extension ImportPaneLookupTests {
                 settling: "the pick to be sent",
                 until: { run.calls(call).count == 2 }
             ) {
-                try Self.pick("AL-1234", in: run)
+                try FindOnlineCommandTests.pick("AL-1234", in: run)
             }
             try run.press("Back")
             try await run.settled()
@@ -51,7 +51,7 @@ extension ImportPaneLookupTests {
         let call = PendingWrite.pickedPressing.call
         try await Self.withHeldPicks { run in
             try await Self.sendThePick(of: "6006-2", in: run)
-            try Self.pick("AL-1234", in: run)
+            try FindOnlineCommandTests.pick("AL-1234", in: run)
             try await run.settled()
             #expect(run.calls(call).count == 1)
             try Self.changeTheAudio(in: run)
@@ -61,7 +61,7 @@ extension ImportPaneLookupTests {
                 settling: "the pick to be sent",
                 until: { run.calls(call).count == 2 }
             ) {
-                try Self.pick("6006-2", in: run)
+                try FindOnlineCommandTests.pick("6006-2", in: run)
             }
             // Core's late answer to the cancelled pick, then its answer to
             // the last one.
@@ -105,7 +105,7 @@ extension ImportPaneLookupTests {
         )
         try await Self.withHeldPicks(refusing: "rel-aaa") { run in
             try await Self.sendThePick(of: "6006-2", in: run)
-            try Self.pick("AL-1234", in: run)
+            try FindOnlineCommandTests.pick("AL-1234", in: run)
             try await run.settled()
             #expect(run.calls(call).count == 1)
             let over = try await run.overBudget(
@@ -155,20 +155,10 @@ extension ImportPaneLookupTests {
         of catalogNumber: String,
         in run: HarnessWindow
     ) async throws {
-        try pick(catalogNumber, in: run)
+        try FindOnlineCommandTests.pick(catalogNumber, in: run)
         try await run.settled("the pick to be sent") {
             run.calls(PendingWrite.pickedPressing.call).count == 1
         }
-    }
-
-    private static func pick(
-        _ catalogNumber: String,
-        in run: HarnessWindow
-    ) throws {
-        try HostedInput.click(
-            try pressing(catalogNumber, in: run),
-            in: run.window
-        )
     }
 
     /// The folder's head arrives with other audio files, which cancels the
