@@ -325,10 +325,7 @@ impl SourceRelease {
             },
             LookupCatalog::Discogs => CatalogFacts::Discogs { media: StatedMedia::Undescribed },
         };
-        let discogs_page = match release.catalog() {
-            LookupCatalog::MusicBrainz => None,
-            LookupCatalog::Discogs => Some(MetadataRef::from(release.clone()).release_page()),
-        };
+        let discogs_page = release.discogs_release_page();
         Self {
             release,
             source_group_id: None,

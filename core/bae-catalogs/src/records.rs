@@ -145,6 +145,12 @@ impl LookupRef {
     pub fn metadata_ref(&self) -> MetadataRef {
         self.clone().into()
     }
+
+    /// The release's page on Discogs, for a Discogs release: none for a
+    /// release of another catalog.
+    pub fn discogs_release_page(&self) -> Option<Url> {
+        (self.catalog == LookupCatalog::Discogs).then(|| self.metadata_ref().release_page())
+    }
 }
 
 impl From<LookupRef> for MetadataRef {

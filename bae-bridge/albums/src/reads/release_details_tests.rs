@@ -137,10 +137,6 @@ fn credit_section_names(sections: &[BridgeCreditsSection]) -> Vec<(&'static str,
         .collect()
 }
 
-/// A role sorts into Musicians, Production or Other; a section with no row is
-/// left out; the rows of a section keep the order of their first credit; a
-/// row names the tracks it covers only when fewer than every track, as runs
-/// of consecutive tracks.
 /// The head carries the page the release's values came from, which its Discogs
 /// data notice opens.
 #[tokio::test]
@@ -155,6 +151,10 @@ async fn the_head_carries_the_page_the_release_s_values_came_from() {
     assert_eq!(details_of(&db).await.head.discogs_page, Some(page));
 }
 
+/// A role sorts into Musicians, Production or Other; a section with no row is
+/// left out; the rows of a section keep the order of their first credit; a
+/// row names the tracks it covers only when fewer than every track, as runs
+/// of consecutive tracks.
 #[tokio::test]
 async fn credits_sort_into_the_sections_that_have_rows_and_name_the_tracks_they_cover() {
     let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;

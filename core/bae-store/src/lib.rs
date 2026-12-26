@@ -46,6 +46,7 @@ mod store;
 pub use store::{unsent_to_storage, utc_now, StorageSetupSteps, Store};
 mod store_read;
 mod upload_flags;
+pub mod url_column;
 pub use store_read::StoreRead;
 mod write_statement;
 pub use write_statement::WriteStatements;

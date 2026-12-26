@@ -16,7 +16,7 @@ import baeTestSupport
 extension ShotScene {
     /// `MacAlbumPanel` for "Low Tide Hours", the first track playing: at
     /// rest, with a CD and an LP, rated by the person and by Ana, rated under the Heart and None systems, on another
-    /// Mac's disk, and with no cover.
+    /// Mac's disk, with no cover, and showing data from Discogs.
     public static let macAlbumPanelScenes: [ShotScene] = [
         albumPanel("mac.component.album-panel.resting", detail: panelDetail()),
         albumPanel(
@@ -48,6 +48,10 @@ extension ShotScene {
         albumPanel(
             "mac.component.album-panel.no-cover",
             detail: panelDetail(covered: false)
+        ),
+        albumPanel(
+            "mac.component.album-panel.discogs-notice",
+            detail: panelDetail(discogsPage: boardDiscogsPage)
         ),
     ]
 
@@ -123,7 +127,8 @@ extension ShotScene {
         rating: BridgeAlbumRating = .stars(mine: nil, raters: nil),
         playability: BridgeReleasePlayability = .playable,
         year: Int32? = 1992,
-        covered: Bool = true
+        covered: Bool = true,
+        discogsPage: URL? = nil
     ) -> AlbumDetail {
         var detail = PreviewData.boardAlbumDetail()
         // The tracks follow the album's system: one system for both.
@@ -135,13 +140,15 @@ extension ShotScene {
             }
         let releases = names.enumerated()
             .map { index, name in
-                panelRelease(
+                var release = panelRelease(
                     id: "rel-\(index)",
                     name: name,
                     medium: index == 0 ? .cd : .vinyl,
                     covered: covered,
                     playability: playability
                 )
+                release.discogsPage = discogsPage
+                return release
             }
         detail.album.year = year
         detail.album.cover = covered ? cover("Low Tide Hours") : nil

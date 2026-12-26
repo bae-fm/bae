@@ -231,8 +231,7 @@ async fn an_import_keeps_the_catalog_and_address_of_a_catalog_cover() {
     );
 }
 
-/// An import of a draft read from a Discogs release stores that release's
-/// page, and one of a draft read from the files' tags stores none.
+/// An import of a draft read from a Discogs release stores that release's page.
 #[tokio::test]
 async fn an_import_stores_the_discogs_page_its_draft_was_read_from() {
     bae_util::test_logs::install();
@@ -240,36 +239,52 @@ async fn an_import_stores_the_discogs_page_its_draft_was_read_from() {
     let f = ImportFixture::new().await;
     let release_id_key =
         f.fakes.seed_discogs_test_release(discogs_release("Page Album", &["Track"]));
-    for (folder, source, page) in [
-        (
-            "discogs-album",
-            bae_import::test_imports::discogs_release(release_id_key.clone()),
-            Some(format!("https://www.discogs.com/release/{release_id_key}")),
-        ),
-        ("tagged-album", bae_import::test_imports::DraftSource::FileTags, None),
-    ] {
-        let album_dir = f.temp.path().join(folder);
-        f.temp.create_folder(&album_dir);
-        generate_tagged_album_files(
-            &f.temp,
-            &album_dir,
-            folder,
-            "Artist Name",
-            None,
-            &[TaggedTrack { filename: "01 Track.flac", title: "Track", track_number: 1 }],
-        );
-        let import_id = coven::IdSource::new_id(&coven::UuidIds).to_string();
-        f.handle
-            .send_command(bae_import::test_imports::folder_import(&import_id, album_dir, source))
-            .await
-            .unwrap();
-        let mut progress_rx = f.handle.subscribe_import(import_id);
-        let (release_id, _) =
-            bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
+    let source = bae_import::test_imports::discogs_release(release_id_key.clone());
+    assert_eq!(
+        imported_discogs_page(&f, source).await,
+        Some(format!("https://www.discogs.com/release/{release_id_key}")),
+    );
+}
 
-        let release = f.library.records().find_release_by_id(&release_id).await.unwrap().unwrap();
-        assert_eq!(release.discogs_page.map(String::from), page, "{folder}");
-    }
+/// An import of a draft read from the files' tags stores no Discogs page.
+#[tokio::test]
+async fn an_import_of_a_tagged_draft_stores_no_discogs_page() {
+    bae_util::test_logs::install();
+
+    let f = ImportFixture::new().await;
+    assert_eq!(
+        imported_discogs_page(&f, bae_import::test_imports::DraftSource::FileTags).await,
+        None,
+    );
+}
+
+/// Import a one-track folder with a draft read from `source`, and answer the
+/// Discogs page the stored release has.
+async fn imported_discogs_page(
+    f: &ImportFixture,
+    source: bae_import::test_imports::DraftSource,
+) -> Option<String> {
+    let album_dir = f.temp.path().join("page-album");
+    f.temp.create_folder(&album_dir);
+    generate_tagged_album_files(
+        &f.temp,
+        &album_dir,
+        "page-album",
+        "Artist Name",
+        None,
+        &[TaggedTrack { filename: "01 Track.flac", title: "Track", track_number: 1 }],
+    );
+    let import_id = coven::IdSource::new_id(&coven::UuidIds).to_string();
+    f.handle
+        .send_command(bae_import::test_imports::folder_import(&import_id, album_dir, source))
+        .await
+        .unwrap();
+    let mut progress_rx = f.handle.subscribe_import(import_id);
+    let (release_id, _) =
+        bae_import::test_imports::wait_for_import_complete(&mut progress_rx).await;
+
+    let release = f.library.records().find_release_by_id(&release_id).await.unwrap().unwrap();
+    release.discogs_page.map(String::from)
 }
 
 /// A cover picked from the folder's images names that image's release file as

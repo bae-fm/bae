@@ -74,10 +74,7 @@ impl ReleasePayloads {
         };
         // A Discogs release's own page has its values. A MusicBrainz release
         // takes none from Discogs until a Discogs document fills one below.
-        let mut discogs_page = match self.release.catalog() {
-            LookupCatalog::MusicBrainz => None,
-            LookupCatalog::Discogs => Some(MetadataRef::from(self.release.clone()).release_page()),
-        };
+        let mut discogs_page = self.release.discogs_release_page();
         let selected_pressing_year = metadata.pressing.typed.year;
         // A release's own album date, when present, precedes parent documents.
         let selected_album_year = metadata.album.year;
@@ -106,7 +103,7 @@ impl ReleasePayloads {
             // A MusicBrainz release's linked record is its Discogs release.
             if metadata.album.fill_missing(counterpart.album) && discogs_page.is_none() {
                 discogs_page =
-                    self.counterpart()?.map(|release| MetadataRef::from(release).release_page());
+                    self.counterpart()?.and_then(|release| release.discogs_release_page());
             }
         }
         metadata.album.year = selected_album_year;

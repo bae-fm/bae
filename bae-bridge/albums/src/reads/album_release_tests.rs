@@ -6,6 +6,8 @@ use super::find_album_release;
 use crate::types::BridgeAlbumDetailRequest;
 use crate::types::BridgeReleasePlayability;
 use bae_bridge_shared::BridgeFactTerm;
+use bae_catalogs::catalog::{Catalog, LookupCatalog};
+use bae_catalogs::records::LookupRef;
 use bae_records::test_fixtures::aggregate_ordering::{aggregate_db, insert_file};
 use bae_records::test_fixtures::library::RecordsFixture;
 use bae_records::test_fixtures::{test_records, ALBUM_A, RELEASE_B, RELEASE_Z};
@@ -189,36 +191,68 @@ mod gallery_item_count {
     }
 }
 
-/// A cover from Discogs on a release with a Discogs record, and no value from
-/// Discogs, gives the page and the head that record's page.
-#[tokio::test]
-async fn a_discogs_cover_carries_the_page_of_the_release_s_discogs_record() {
-    use bae_catalogs::catalog::{Catalog, LookupCatalog};
-    let (db, _tmp) = year_db(1992).await;
+/// The page that the release's Discogs data notice opens, for a release whose
+/// values came from `values_page`, with a record of release `7` on `record` and
+/// a cover from `cover`. The album page and Details give the same one.
+async fn notice_page(
+    values_page: Option<&str>,
+    record: LookupCatalog,
+    cover: Catalog,
+) -> Option<String> {
+    let (db, _tmp) = temp_db(bae_app_base::SCHEMA).await;
+    RecordsFixture::new()
+        .album(ALBUM, "Album Title", Some(1992), &[])
+        .release(ALBUM, RELEASE)
+        .edit(|rows| {
+            rows.releases[0].discogs_page = values_page.map(|page| url::Url::parse(page).unwrap())
+        })
+        .write(&test_records(&db))
+        .await;
     let records = test_records(&db);
-    let discogs = bae_catalogs::records::ReleaseRecord::of_lookup(
-        &bae_catalogs::records::LookupRef::new(LookupCatalog::Discogs, "7"),
-        None,
-    );
-    records.insert_release_records(RELEASE, &[discogs]).await.unwrap();
+    let record =
+        bae_catalogs::records::ReleaseRecord::of_lookup(&LookupRef::new(record, "7"), None);
+    records.insert_release_records(RELEASE, &[record]).await.unwrap();
     records
         .write_cover(bae_records::NewCover {
             picture: bae_records::NewCoverPicture::Original {
                 bytes: b"copy".to_vec(),
-                catalog: Catalog::Discogs,
-                url: "https://i.discogs.com/cover.jpg".to_string(),
+                catalog: cover,
+                url: "https://example.com/cover.jpg".to_string(),
             },
             ..bae_records::test_fixtures::test_cover(RELEASE, b"copy")
         })
         .await
         .unwrap();
-    let page = Some(url::Url::parse("https://www.discogs.com/release/7").unwrap());
 
-    assert_eq!(shown_in(&db).await.discogs_page, page);
+    let shown = shown_in(&db).await.discogs_page;
     let mut details = crate::reads::release_details::subscribe_release_details(&db);
     details.requests().set(Some(RELEASE.to_string())).unwrap();
     let details = details.next_inline().await.unwrap().result.unwrap().unwrap();
-    assert_eq!(details.head.discogs_page, page);
+    assert_eq!(details.head.discogs_page, shown);
+    shown.map(String::from)
+}
+
+#[tokio::test]
+async fn a_release_s_notice_opens_the_page_its_values_came_from() {
+    let master = "https://www.discogs.com/master/9";
+    let page = notice_page(Some(master), LookupCatalog::Discogs, Catalog::Discogs).await;
+    assert_eq!(page.as_deref(), Some(master));
+}
+
+#[tokio::test]
+async fn a_cover_from_discogs_opens_the_release_s_discogs_record() {
+    let page = notice_page(None, LookupCatalog::Discogs, Catalog::Discogs).await;
+    assert_eq!(page.as_deref(), Some("https://www.discogs.com/release/7"));
+}
+
+#[tokio::test]
+async fn a_discogs_record_and_no_value_from_discogs_shows_no_notice() {
+    assert_eq!(notice_page(None, LookupCatalog::Discogs, Catalog::MusicBrainz).await, None);
+}
+
+#[tokio::test]
+async fn a_cover_from_discogs_without_a_discogs_record_shows_no_notice() {
+    assert_eq!(notice_page(None, LookupCatalog::MusicBrainz, Catalog::Discogs).await, None);
 }
 
 /// The page offers playback exactly for a release this device can play: one

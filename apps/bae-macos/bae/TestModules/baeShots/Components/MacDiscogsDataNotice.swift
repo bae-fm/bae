@@ -2,11 +2,12 @@ import SwiftUI
 
 @testable import Fixtures
 @testable import MacComponents
+@testable import MacServices
 @testable import ShotsHarness
 
 extension ShotScene {
     /// `MacDiscogsDataNotice`, one shot for each row of its preview: on one
-    /// line, and wrapped where the width is short.
+    /// line, wrapped where the width is short, and under the pointer.
     public static let macDiscogsDataNoticeScenes: [ShotScene] = [
         discogsDataNotice(
             "mac.component.discogs-data-notice.one-line",
@@ -18,15 +19,25 @@ extension ShotScene {
             width: 100,
             height: 28
         ),
+        discogsDataNotice(
+            "mac.component.discogs-data-notice.hover",
+            width: 300,
+            height: 14,
+            hover: true
+        ),
     ]
 
     private static func discogsDataNotice(
         _ id: String,
         width: CGFloat,
-        height: CGFloat
+        height: CGFloat,
+        hover: Bool = false
     ) -> ShotScene {
         component(id, width: width, height: height) {
-            MacDiscogsDataNotice(page: PreviewData.record(.discogs, "1").url)
+            MacDiscogsDataNotice(
+                page: PreviewData.record(.discogs, "1").url,
+                drawsHover: hover
+            )
         }
     }
 }

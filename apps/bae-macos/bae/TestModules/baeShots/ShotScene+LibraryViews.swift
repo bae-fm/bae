@@ -100,7 +100,7 @@ extension ShotScene {
             size: openAlbumViewSize,
             frame: .window(title: "bae", titleBar: .hidden)
         ) {
-            openAlbumStage(detail: discogsBoardAlbumDetail())
+            openAlbumStage()
         },
         ShotScene(
             id: "mac.library.albums.album-two-releases",

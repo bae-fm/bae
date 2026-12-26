@@ -6,7 +6,6 @@
 
 use super::read::*;
 use super::*;
-use bae_catalogs::catalog::Catalog;
 use bae_store::OtherDevice;
 
 // One release's detail, a row for each release: its row's columns, then its
@@ -98,6 +97,24 @@ impl ReleaseDetail {
     }
 }
 
+// The record that a release's cover from Discogs points at: the release's
+// Discogs record when its cover came from Discogs, else none, as a JSON array
+// for [`crate::records::read::records_of_json`].
+coven::fragment!(
+    DiscogsCoverRecord complete { discogs_cover_record: String },
+    r#"
+    SELECT release.id AS discogs_cover_release_id,
+        (SELECT json_group_array(json_object(
+                    'catalog', record.catalog, 'key', record.key, 'kind', record.kind,
+                    'album_key', record.album_key))
+         FROM release_records AS record
+         JOIN covers AS picture ON picture.id = record.release_id
+         WHERE record.release_id = release.id AND record.catalog = 'discogs'
+           AND picture.original_catalog = 'discogs') AS discogs_cover_record
+    FROM releases AS release
+"#
+);
+
 // What a release's Details state of the release itself, a row for each
 // release: its pressing facts, how long its tracks play, the audio of its
 // files, its records, its cover, and what decides its Discogs data notice.
@@ -111,13 +128,12 @@ coven::fragment!(
         records: String,
         cover_version: Option<String>,
         discogs_page: Option<String>,
-        cover_original_catalog: Option<String>,
+        discogs_cover_record: String,
     },
     r#"
     SELECT rel.id AS pressing_release_id, held.album_id, held.year, held.country,
            held.region, held.status, held.packaging, held.labels, held.media,
            held.discogs_details, held.discogs_page,
-           picture.original_catalog AS cover_original_catalog,
            @crate::records::track_group_fragments::TotalDuration(parent: rel)
                AS total_duration,
            (SELECT summed.files_audio
@@ -129,34 +145,32 @@ coven::fragment!(
                                file.source_audio_bitrate_kbps, file.source_audio_channels
                         FROM release_files AS file
                         WHERE file.release_id = rel.id)) AS summed) AS audio_summary,
-           described.records, cover.version AS cover_version
+           described.records, cover.version AS cover_version,
+           sourced.discogs_cover_record
     FROM releases AS rel
     JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
     JOIN @crate::records::fragments::ReleaseRecords AS described
       ON described.records_release_id = rel.id
-    LEFT JOIN covers AS picture ON picture.id = rel.id
+    JOIN @crate::records::release_detail::DiscogsCoverRecord AS sourced
+      ON sourced.discogs_cover_release_id = rel.id
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = rel.id
 "#
 );
 
 /// The page on Discogs that a release's data notice opens, or `None` when the
-/// release shows no notice: the page the release's values came from, else, for
-/// a cover from Discogs (`cover_catalog`, the cover's `original_catalog`), the
-/// page of the release's Discogs record. A Discogs record alone shows none.
+/// release shows no notice: the page the release's values came from, else the
+/// page of the record [`DiscogsCoverRecord`] reads. A Discogs record alone
+/// shows none.
 fn discogs_notice_page(
     values_page: Option<url::Url>,
-    cover_catalog: Option<&str>,
-    records: &[bae_catalogs::records::ReleaseRecord],
-) -> Option<url::Url> {
-    values_page.or_else(|| {
-        if cover_catalog != Some(Catalog::Discogs.as_str()) {
-            return None;
-        }
-        records
-            .iter()
-            .find(|record| record.catalog() == Catalog::Discogs)
-            .map(bae_catalogs::records::ReleaseRecord::page)
-    })
+    cover_record: &str,
+) -> Result<Option<url::Url>, DbError> {
+    if values_page.is_some() {
+        return Ok(values_page);
+    }
+    Ok(super::read::records_of_json(cover_record)?
+        .first()
+        .map(bae_catalogs::records::ReleaseRecord::page))
 }
 
 /// The release facts needed to word a Details header.
@@ -188,19 +202,17 @@ impl ReleasePressing {
             .map(crate::source_audio::SourceAudioSummary::of_stored_json)
             .transpose()
             .map_err(|reason| DbError::unreadable("a release's audio", reason))?;
-        let catalogs = super::read::records_of_json(&self.records)?;
         let discogs_notice_page = discogs_notice_page(
-            super::read::discogs_page_of(self.discogs_page.as_deref())?,
-            self.cover_original_catalog.as_deref(),
-            &catalogs,
-        );
+            bae_store::url_column::decode("releases.discogs_page", self.discogs_page.as_deref())?,
+            &self.discogs_cover_record,
+        )?;
         Ok(DbReleasePressing {
             year: self.year,
             labels: super::pressing_columns::labels_of_json(&self.labels)?,
             facts,
             duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,
             audio,
-            catalogs,
+            catalogs: super::read::records_of_json(&self.records)?,
             discogs_notice_page,
         })
     }
@@ -214,8 +226,7 @@ coven::fragment!(
     AlbumPageRelease complete {
         release_number: Option<i64>,
         image_count: i64,
-        records: String,
-        cover_original_catalog: Option<String>,
+        discogs_cover_record: String,
     },
     r#"
     SELECT rel.id AS page_release_id, held.*,
@@ -231,13 +242,12 @@ coven::fragment!(
                AS image_count,
            picture.source_file AS cover_source_file,
            picture.embedded_picture AS cover_embedded_picture,
-           picture.original_catalog AS cover_original_catalog,
-           described.records,
+           sourced.discogs_cover_record,
            cover.*
     FROM releases AS rel
     JOIN @crate::records::read::ReleaseColumns AS held ON held.columns_release_id = rel.id
-    JOIN @crate::records::fragments::ReleaseRecords AS described
-      ON described.records_release_id = rel.id
+    JOIN @crate::records::release_detail::DiscogsCoverRecord AS sourced
+      ON sourced.discogs_cover_release_id = rel.id
     LEFT JOIN covers AS picture ON picture.id = rel.id
     LEFT JOIN @crate::records::files::CoverVersion AS cover ON cover.id = picture.id
 "#
@@ -269,11 +279,8 @@ impl AlbumPageRelease {
             self.cover_source_file,
             self.cover_embedded_picture,
         );
-        let discogs_notice_page = discogs_notice_page(
-            release.discogs_page.clone(),
-            self.cover_original_catalog.as_deref(),
-            &super::read::records_of_json(&self.records)?,
-        );
+        let discogs_notice_page =
+            discogs_notice_page(release.discogs_page.clone(), &self.discogs_cover_record)?;
         Ok(DbAlbumPageRelease {
             discogs_notice_page,
             total_duration_ms: total_duration_ms_of(self.total_duration.total_duration_ms)?,

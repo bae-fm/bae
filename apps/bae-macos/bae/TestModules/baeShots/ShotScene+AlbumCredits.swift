@@ -52,8 +52,7 @@ extension ShotScene {
             uiStore: uiStore,
             albumCount: 4,
             openAlbum: true,
-            detailAnswered: detailAnswered,
-            detail: discogsBoardAlbumDetail()
+            detailAnswered: detailAnswered
         )
         backing.albumDetailsReads = AlbumDetailsReads(releaseDetails: {
             .fixed(answers: UnansweredCount()) { _ in

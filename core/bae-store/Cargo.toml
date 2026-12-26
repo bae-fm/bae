@@ -36,6 +36,8 @@ tokio-util = { workspace = true }
 time = { workspace = true }
 # Stored paths are hex-encoded bytes.
 hex = { workspace = true }
+# Stored web addresses are text.
+url = { workspace = true }
 # The select and channels the sync-state follower waits on, and the runtime a
 # blocking reader of a stored file waits on.
 tokio = { workspace = true, features = ["rt", "sync"] }
