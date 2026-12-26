@@ -1,4 +1,3 @@
-import AppKit
 import BaeKit
 import BaeKitServices
 import BaeKitViews
@@ -35,6 +34,8 @@ public struct MacPersonPage: View {
     private var bugReports
     @Environment(\.locale)
     private var locale
+    @Environment(\.openURL)
+    private var openURL
     @State
     private var reader = PersonPageReader()
     @State
@@ -237,7 +238,7 @@ public struct MacPersonPage: View {
             operation: "open a person's link",
             reporting: (Logger.bae("MacPersonPage"), bugReports),
             showFailure: { uiStore.showError($0) },
-            using: { NSWorkspace.shared.open($0) }
+            using: { openURL($0) }
         )
     }
 }
