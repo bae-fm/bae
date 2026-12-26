@@ -102,17 +102,19 @@ private struct IosQueueSheet: View {
                 shown: {
                     IosShownListRows(
                         list: playbackStore.upcomingEpoch,
+                        movedBy: playbackStore.upcomingTopRowMovedBy,
                         revision: QueueRevision(
                             upNext: playbackStore.manualQueue.map(\.entryId),
                             upNextCount: playbackStore.upNextCount,
-                            upcoming: playbackStore.upcomingRevision
+                            upcoming: playbackStore.upcomingRevision,
+                            upNextMovesEnded: upNextDrop.movesEnded,
+                            playingFromMovesEnded: playingFromDrop.movesEnded
                         )
                     )
                 },
-                // Core has yet to store the order a pending drop shows.
-                follows: { playingFromDrop.move == nil },
-                keep: { playbackStore.showUpcomingTopRow(nil, kept: $0) },
-                place: place(of:)
+                keep: { playbackStore.showUpcomingTopRow($0, kept: $1) },
+                place: place(of:),
+                listPlace: listPlace(of:)
             )
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
@@ -150,29 +152,33 @@ private struct IosQueueSheet: View {
         let upNext: [String]
         let upNextCount: UInt32
         let upcoming: UInt64
+        /// A move that returns takes its gap away, whether core stored it or
+        /// not. A move that starts changes none of the rows on screen: the
+        /// `List` has put the row where the person dropped it.
+        let upNextMovesEnded: Int
+        let playingFromMovesEnded: Int
     }
 
-    /// The place of `row` among the queue's rows as they are now, from Now
-    /// playing down, or nil once it has left.
+    /// The place of `row`, one above what's playing from, among the queue's
+    /// rows as they are now, from Now playing down, or nil once it has left.
     private func place(of row: QueueRowID) -> Int? {
-        let upNext = playbackStore.manualQueue
-        let playingFrom = 1 + upNext.count
         switch row {
         case .nowPlaying:
             return 0
         case .unread(.manual, let place):
             return 1 + place
-        case .unread(.context, let place):
-            return playingFrom + place
-        case .left:
-            return nil
         case .entry(.manual, let id):
-            return upNext.firstIndex { $0.entryId == id }.map { 1 + $0 }
-        case .entry(.context, let id):
-            guard let window = playbackStore.upcomingWindow else { return nil }
-            return window.rows.firstIndex { $0.entryId == id }
-                .map { playingFrom + window.start + $0 }
+            return playbackStore.manualQueue.firstIndex { $0.entryId == id }.map { 1 + $0 }
+        case .unread(.context, _), .entry(.context, _), .left, .heading:
+            return nil
         }
+    }
+
+    /// The place among the queue's rows of `place` in what's playing from, or
+    /// nil past its end.
+    private func listPlace(of place: Int) -> Int? {
+        place < playbackStore.upcomingStackCount
+            ? 1 + playbackStore.manualQueue.count + place : nil
     }
 
     @ViewBuilder
@@ -199,6 +205,7 @@ private struct IosQueueSheet: View {
                 )
             } header: {
                 UpNextHeading(commands: commands)
+                    .keptListRow(id: .heading(.manual), .pinnedHeading, in: rows)
                     .queueListRow()
             }
         }
@@ -229,6 +236,7 @@ private struct IosQueueSheet: View {
                     shuffled: playbackStore.shuffled,
                     commands: commands
                 )
+                .keptListRow(id: .heading(.context), .pinnedHeading, in: rows)
                 .queueListRow()
             }
         }
@@ -265,7 +273,8 @@ private struct QueueLaneRows: View {
     var body: some View {
         // swiftlint:disable:next redundant_discardable_let
         let _ = countsBody
-        ForEach(slots) { slot in
+        let movedBy = movedBy
+        ForEach(slots(movedBy: movedBy)) { slot in
             Group {
                 switch slot.content {
                 case .gap(let entry), .entry(let entry, _):
@@ -281,7 +290,7 @@ private struct QueueLaneRows: View {
                     EmptyView()
                 }
             }
-            .keptListRow(id: slot.id, kind(of: slot), in: rows)
+            .keptListRow(id: slot.id, kind(of: slot, movedBy: movedBy), in: rows)
             .queueListRow()
             .moveDisabled(slot.entry == nil)
             .itemProvider(drop.move == nil ? slot.entry.map(lifting) : nil)
@@ -319,12 +328,18 @@ private struct QueueLaneRows: View {
         }
     }
 
+    /// How far down its list core has moved the lane's places, summed: Up next
+    /// is read whole, and core moves none of its places so.
+    private var movedBy: Int {
+        lane == .context ? playbackStore.upcomingTopRowMovedBy : 0
+    }
+
     /// The list's slots: the lane's entries, and while a drop is pending, the
-    /// gap that received it.
-    private var slots: some RandomAccessCollection<LaneSlot> {
+    /// gap that received it, which moves with `movedBy` since the drop.
+    private func slots(movedBy: Int) -> some RandomAccessCollection<LaneSlot> {
         let entries = entries
         let drop = drop.move
-        let gap = drop.map { min($0.gap, entries.count) }
+        let gap = drop.map { min($0.gap.row(movedBy: movedBy), entries.count) }
         return (0..<entries.count + (drop == nil ? 0 : 1)).lazy
             .map { slot -> LaneSlot.Content in
                 if let drop, slot == gap { return .gap(drop.entry) }
@@ -336,9 +351,15 @@ private struct QueueLaneRows: View {
             .map { LaneSlot(lane: lane, content: $0) }
     }
 
-    private func kind(of slot: LaneSlot) -> IosKeptListRow {
-        guard slot.entry != nil else { return .unread }
-        return lane == .manual ? .aboveList : .ofList
+    private func kind(of slot: LaneSlot, movedBy: Int) -> IosKeptListRow {
+        switch slot.content {
+        case .gap, .left:
+            .dragged(ofList: lane == .context)
+        case .entry(_, let place), .unread(let place):
+            lane == .manual
+                ? .aboveList
+                : .ofList(DrawnListPlace(row: place, movedSince: movedBy))
+        }
     }
 
     /// What the list runs as it lifts the row of `entry`: the drop moves that
@@ -378,7 +399,10 @@ private struct QueueLaneRows: View {
         guard above != entryId, below != entryId,
             let gap = bridgeQueueGap(above: above, below: below)
         else { return }
-        let move = LaneMove(entry: entry, gap: destination)
+        let move = LaneMove(
+            entry: entry,
+            gap: DrawnListPlace(row: destination, movedSince: movedBy)
+        )
         drop.start(move)
         commands.send(
             messages,
@@ -656,6 +680,8 @@ private enum QueueRowID: Hashable {
     case unread(BridgeQueueLane, place: Int)
     /// The row the lifted entry left.
     case left
+    /// A lane's heading.
+    case heading(BridgeQueueLane)
 }
 
 /// The entry of the row the list lifted last, which the drop moves. No view
@@ -669,6 +695,8 @@ private final class QueueLift {
 @Observable
 private final class LaneDrop {
     private(set) var move: LaneMove?
+    /// How many moves the lane has stopped drawing.
+    private(set) var movesEnded = 0
 
     func start(_ move: LaneMove) {
         self.move = move
@@ -676,7 +704,9 @@ private final class LaneDrop {
 
     /// Stop drawing `ended`, unless a later drop has taken its place.
     func end(_ ended: LaneMove) {
-        if move?.id == ended.id { move = nil }
+        guard move?.id == ended.id else { return }
+        move = nil
+        movesEnded += 1
     }
 }
 
@@ -684,7 +714,7 @@ private final class LaneDrop {
 private struct LaneMove {
     let id = UUID()
     let entry: BridgeQueueEntry
-    let gap: Int
+    let gap: DrawnListPlace
 }
 
 extension Array {

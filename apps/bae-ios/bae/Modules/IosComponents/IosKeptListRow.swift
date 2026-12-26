@@ -10,52 +10,65 @@ private let logger = Logger.bae("IosKeptListRow")
 
 /// What a row is to a `List` that keeps its top row in place
 /// (`keepsTopListRow`).
-public enum IosKeptListRow {
+public enum IosKeptListRow: Equatable {
     /// A row above those of the list that core reads for the screen.
     case aboveList
-    /// A row of that list.
-    case ofList
-    /// A place in that list whose row the app has not read. The `List` keeps
-    /// the first row it has read instead.
-    case unread
+    /// A row of that list, read or not, at its place as the row was drawn.
+    case ofList(DrawnListPlace)
+    /// The row of what the person drags, which the `List` does not keep in
+    /// place. `ofList` says whether it is among the rows of that list, where
+    /// one on top counts as a row of the list.
+    case dragged(ofList: Bool)
+    /// A section's heading, which the `List` pins over the rows that scroll
+    /// under it. A row that starts under it is not on top.
+    case pinnedHeading
 }
 
-/// The rows a `List` shows: a `revision` that changes when they do, and the
-/// `list` that core reads for some of them.
+/// The rows a `List` shows: a `revision` that changes when they do, the
+/// `list` that core reads for some of them, and that list's `topRowMovedBy`.
 public struct IosShownListRows<Revision: Equatable>: Equatable {
     let list: LoadEpoch?
+    let movedBy: Int
     let revision: Revision
 
-    public init(list: LoadEpoch?, revision: Revision) {
+    public init(list: LoadEpoch?, movedBy: Int, revision: Revision) {
         self.list = list
+        self.movedBy = movedBy
         self.revision = revision
     }
 }
 
 extension View {
     /// Keep the top row of a `List` where it is on screen as rows come or go
-    /// above it, each time the `shown` rows change. When the change takes the top
-    /// row, the next one that stays is kept. The `List` stays at its top while
-    /// it is there, and stays at its offset when another `list` takes the place
-    /// of the one the rows are of. `place` gives a `keptListRow`'s place among
-    /// the rows as they are now, or nil once it is gone.
+    /// above it, each time the `shown` rows change. The row kept is the first
+    /// one on screen that the person does not drag. A row of the list that core
+    /// reads is found by its place, as far down the list as core moved it, so
+    /// when it is gone the row that then has its place shows there. When a row
+    /// above that list is gone, the next one on screen is kept. The `List`
+    /// stays at its top while it is there, and stays at its offset when another
+    /// `list` takes the place of the one the rows are of.
     ///
-    /// `keep` hears whether the list that core reads keeps its top row: while
-    /// it `follows` and the top row is one of its own.
+    /// `place` gives a `keptListRow` above the list its place among the rows as
+    /// they are now, or nil once it is gone. `listPlace` gives the place among
+    /// the rows of a place in the list, or nil past the list's end.
+    ///
+    /// `keep` hears, after each scroll and change, the first row of the list
+    /// that starts on screen, nil while none does, and whether the `List` keeps
+    /// it: while it is scrolled down with a row of the list on top.
     public func keepsTopListRow<ID: Hashable, Revision: Equatable>(
         _ rows: IosKeptListRows<ID>,
         shown: @escaping @MainActor () -> IosShownListRows<Revision>,
-        follows: @escaping @MainActor () -> Bool,
-        keep: @escaping @MainActor (Bool) -> Void,
-        place: @escaping @MainActor (ID) -> Int?
+        keep: @escaping @MainActor (DrawnListPlace?, Bool) -> Void,
+        place: @escaping @MainActor (ID) -> Int?,
+        listPlace: @escaping @MainActor (Int) -> Int?
     ) -> some View {
         modifier(
             KeepsTopListRow(
                 rows: rows,
                 shown: shown,
-                follows: follows,
                 keep: keep,
-                place: place
+                place: place,
+                listPlace: listPlace
             )
         )
     }
@@ -175,30 +188,55 @@ public final class IosKeptListRows<ID: Hashable> {
             .sorted { $0.top < $1.top }
     }
 
-    /// Lay out the rows, and return whether the `List` is scrolled down with a
-    /// row of the list that core reads on top.
-    fileprivate func layOutAndFindListRowOnTop() -> Bool {
-        guard let scroll else { return false }
+    /// Lay out the rows, and return the first row of the list that core reads
+    /// that starts on screen, and whether the `List` keeps it.
+    fileprivate func layOutAndFindListTop() -> (top: DrawnListPlace?, kept: Bool) {
+        guard let scroll else { return (nil, false) }
         scroll.layoutIfNeeded()
-        guard !atTop, let top = startingOnScreen.first else { return false }
-        return top.kind != .aboveList
+        let rows = startingOnScreen
+        let top = rows.lazy
+            .compactMap { row -> DrawnListPlace? in
+                if case .ofList(let place) = row.kind {
+                    place
+                }
+                else {
+                    nil
+                }
+            }
+            .first
+        let listOnTop =
+            switch rows.first?.kind {
+            case .ofList, .dragged(ofList: true): true
+            case .aboveList, .dragged(ofList: false), .pinnedHeading, nil: false
+            }
+        return (top, !atTop && listOnTop && top != nil)
     }
 
-    /// The rows that start on screen, the top one first.
+    /// The rows that start on screen below a pinned heading, the top one
+    /// first.
     fileprivate var startingOnScreen: [Row] {
-        onScreen.filter { $0.top >= 0 }
+        let rows = onScreen
+        // A heading at the top is pinned there, over the rows under it.
+        let covered =
+            rows.filter { $0.kind == .pinnedHeading && $0.top <= 0 }
+            .map { $0.top + $0.height }
+            .max() ?? 0
+        return rows.filter { $0.kind != .pinnedHeading && $0.top >= covered }
     }
 
     /// Lay out the rows as they are now, and scroll until the first of `rows`
-    /// that still has a place is as far below the top as it was.
+    /// that still has a place is as far below the top as it was. `place` gives
+    /// a row's place among the rows as they are now, or nil once it has none.
     fileprivate func putBack(
         _ rows: [Row],
-        place: (ID) -> Int?,
+        place: (Row) -> Int?,
         reportingTo bugReports: BugReports
     ) {
         guard let scroll,
-            let kept = rows.first(where: { place($0.id) != nil }),
-            let target = place(kept.id)
+            let (kept, target) =
+                rows
+                .compactMap({ row in place(row).map { (row, $0) } })
+                .first
         else { return }
         layOutRows(in: scroll)
         // The `List` builds the rows on screen alone and estimates the heights of
@@ -207,13 +245,13 @@ public final class IosKeptListRows<ID: Hashable> {
         var distance = Int.max
         while true {
             let shown = onScreen
-            if let now = shown.first(where: { $0.id == kept.id }) {
+            if let now = shown.first(where: { place($0) == target }) {
                 scrollBy(now.top - kept.top)
                 return
             }
             let nearest =
                 shown
-                .compactMap { row in place(row.id).map { (row: row, off: target - $0) } }
+                .compactMap { row in place(row).map { (row: row, off: target - $0) } }
                 .min { abs($0.off) < abs($1.off) }
             guard let nearest, abs(nearest.off) < distance else {
                 logger.reportBug(
@@ -326,9 +364,9 @@ private struct KeptListRowAnchor<ID: Hashable>: UIViewRepresentable {
 private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier {
     let rows: IosKeptListRows<ID>
     let shown: @MainActor () -> IosShownListRows<Revision>
-    let follows: @MainActor () -> Bool
-    let keep: @MainActor (Bool) -> Void
+    let keep: @MainActor (DrawnListPlace?, Bool) -> Void
     let place: @MainActor (ID) -> Int?
+    let listPlace: @MainActor (Int) -> Int?
 
     @Environment(BugReports.self)
     private var bugReports
@@ -341,7 +379,16 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
         // The rows stand where the last layout put them until the change this
         // body sees lays them out.
         before.take(shown) {
-            rows.atTop ? nil : rows.startingOnScreen.filter { $0.kind != .unread }
+            rows.atTop
+                ? nil
+                : rows.startingOnScreen.filter { row in
+                    if case .dragged = row.kind {
+                        false
+                    }
+                    else {
+                        true
+                    }
+                }
         }
         return
             content
@@ -350,13 +397,24 @@ private struct KeepsTopListRow<ID: Hashable, Revision: Equatable>: ViewModifier 
                 // that has scrolled can have yet to add the views of its new
                 // rows, and laying it out then does not add them.
                 for await _ in rows.changes() {
-                    keep(follows() && rows.layOutAndFindListRowOnTop())
+                    let found = rows.layOutAndFindListTop()
+                    keep(found.top, found.kept)
                 }
             }
-            .onChange(of: follows()) { rows.changed() }
             .onChange(of: shown) { old, new in
                 if old.list == new.list, let kept = before.kept {
-                    rows.putBack(kept, place: place, reportingTo: bugReports)
+                    rows.putBack(
+                        kept,
+                        place: { row in
+                            switch row.kind {
+                            case .aboveList: place(row.id)
+                            case .ofList(let drawn):
+                                listPlace(drawn.row(movedBy: new.movedBy))
+                            case .dragged, .pinnedHeading: nil
+                            }
+                        },
+                        reportingTo: bugReports
+                    )
                 }
                 rows.changed()
             }

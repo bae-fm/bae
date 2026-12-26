@@ -87,15 +87,20 @@ final class QueueTopRowTests: HostedTestCase {
         }
     }
 
-    func testTheRowsStayWhenTheTopOneLeavesWithThoseAboveIt() async throws {
+    func testTheNextTrackTakesThePlaceOfATopTrackThatLeaves() async throws {
         let player = try await openQueue(scrolledBy: 1200)
         let playback = player.library.handle.fakePlayback
         // Track 020 is the first row under the pinned heading.
-        let fewer = Array(Self.tracks.dropFirst(21))
-        try await assertStays("Track 021", on: player.screen) {
-            playback.oweUpcomingWindow(0..<60, of: fewer, topRowMovedBy: 0)
-            playback.oweUpcomingCount(fewer.count)
-        }
+        let top = try await player.screen.element(.any(containing: "Track 020")).frame
+        var fewer = Self.tracks
+        fewer.remove(at: 20)
+
+        playback.oweUpcomingWindow(0..<60, of: fewer, topRowMovedBy: 0)
+        playback.oweUpcomingCount(fewer.count)
+        try await player.screen.untilSettled("the queue to take the rows")
+
+        let next = try await player.screen.element(.any(containing: "Track 021")).frame
+        XCTAssertEqual(next.minY, top.minY, accuracy: 0.5)
     }
 
     func testAQueueAtItsTopShowsATrackThatArrivesFirst() async throws {
@@ -129,25 +134,48 @@ final class QueueTopRowTests: HostedTestCase {
         XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
     }
 
-    func testCoreKeepsNoRowUntilItHasStoredADrop() async throws {
+    func testCoreFollowsTheFirstTrackThatADropDidNotMove() async throws {
         let player = try await openQueue(scrolledBy: 1200)
-        XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
-        let lifted = try await player.screen.element(.any(containing: "Track 024"))
-        let target = try await player.screen.element(.any(containing: "Track 021"))
-        player.library.line.hold(call: "reorderEntry")
+        let before = try rowsOnScreen(player)
+        XCTAssertTrue(before.keepsTopRow)
 
-        try player.screen.moveRow(lifted, to: target)
-        try await player.untilCalled("reorderEntry")
-        try await player.screen.untilSettled("the queue to show the drop")
-        XCTAssertFalse(try rowsOnScreen(player).keepsTopRow)
+        // The lifted track is on top now, above Track 020.
+        try await moveHeld("Track 024", to: "Track 020", of: player)
 
-        var moved = Self.tracks
-        moved.insert(moved.remove(at: 24), at: 21)
-        try await assertStays("Track 024", on: player.screen) {
-            player.library.handle.fakePlayback.oweUpcomingRows(moved)
+        let during = try rowsOnScreen(player)
+        XCTAssertTrue(during.keepsTopRow)
+        XCTAssertEqual(during.first, before.first)
+        XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
+    }
+
+    func testARefusedDropAtTheTopLeavesTheOtherRowsInPlace() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        player.library.handle.fakePlayback.reorderRefusal = BridgeError.Diagnostic(
+            category: .database,
+            detail: "Test move refusal"
+        )
+        try await moveHeld("Track 024", to: "Track 020", of: player)
+
+        try await assertStays("Track 020", on: player.screen) {
             XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
         }
-        XCTAssertTrue(try rowsOnScreen(player).keepsTopRow)
+    }
+
+    func testTracksAddedAboveDuringAMoveLeaveTheRowsInPlace() async throws {
+        let player = try await openQueue(scrolledBy: 1200)
+        let playback = player.library.handle.fakePlayback
+        try await moveHeld("Track 024", to: "Track 021", of: player)
+        let lifted = try await player.screen.element(.any(containing: "Track 024")).frame
+
+        let many = Self.entries("More", 100) + Self.tracks
+        try await assertStays("Track 020", on: player.screen) {
+            playback.oweUpcomingWindow(100..<160, of: many, topRowMovedBy: 100)
+            playback.oweUpcomingCount(many.count)
+        }
+
+        let after = try await player.screen.element(.any(containing: "Track 024")).frame
+        XCTAssertEqual(after.minY, lifted.minY, accuracy: 0.5)
+        XCTAssertTrue(player.library.line.handOnHeld(call: "reorderEntry"))
     }
 
     func testATrackThatArrivesDuringADragLeavesTheRowsUnderTheFinger() async throws {
@@ -256,6 +284,22 @@ final class QueueTopRowTests: HostedTestCase {
             XCTFail("\(name) moved by \(moved)", file: file, line: line)
         }
         return now
+    }
+
+    /// Drops the row of the track `name` on the row of the track `target`,
+    /// and holds the move on its way to core.
+    private func moveHeld(
+        _ name: String,
+        to target: String,
+        of player: PlayerFixture
+    ) async throws {
+        let lifted = try await player.screen.element(.any(containing: name))
+        let destination = try await player.screen.element(.any(containing: target))
+        player.library.line.hold(call: "reorderEntry")
+
+        try player.screen.moveRow(lifted, to: destination)
+        try await player.untilCalled("reorderEntry")
+        try await player.screen.untilSettled("the queue to show the drop")
     }
 
     /// The queue of `upNext` and `tracks`, scrolled `points` down.

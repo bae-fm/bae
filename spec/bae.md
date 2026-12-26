@@ -8534,11 +8534,11 @@ say *Could not read your library* there, with *Details*, and Android shows the
 read's error, until a later read succeeds.
 
 The queue screens keep a row dragged to a new place there until its move
-returns. On Android, on a Mac, on Windows and on Linux the other rows on screen
-stay where the drop left them, and when the move fails, the first row on screen
-that the person did not drag stays where it is as the dragged row goes back. On
-a Mac, Windows and Linux the part keeps its other rows too as the drop left
-them, so the dragged row shows once: a
+returns. On Android, on a Mac, on an iPhone, on Windows and on Linux the other
+rows on screen stay where the drop left them, and when the move fails, the first
+row on screen that the person did not drag stays where it is as the dragged row
+goes back. On a Mac, Windows and Linux the part keeps its other rows too as the
+drop left them, so the dragged row shows once: a
 change that playback or another
 client makes in the meantime shows when the move returns, and a row the person
 removes leaves at once. On Windows and Linux a part that empties shows no
@@ -9869,9 +9869,9 @@ whichever column the album then is, and stays at its top while the person has
 it there. History and the queue, on a Mac, on an iPhone, on Windows, on Linux
 and on Android, stay at their top while the person has them there, so a row
 that arrives above the first one shows, and on a Mac so does an artist
-picker's search. While a queue on Android, on a Mac, on Windows or on Linux
-shows a move that core has yet to store, it keeps the first row on screen that
-the person did not drag. When another order,
+picker's search. While a queue on Android, on a Mac, on an iPhone, on Windows or
+on Linux shows a move that core has yet to store, it keeps the first row on
+screen that the person did not drag. When another order,
 a reopen or a jump changes the list, the list keeps drawing the rows it has until
 the new rows arrive, so the screen never empties. When a read of another order's
 rows or count fails,
@@ -9894,22 +9894,20 @@ a rename does in a list sorted by name, the import list and the other lists on
 Windows and Linux use the current position, though the album grid on Windows and
 Linux still follows its top album (§2.1) and the queue there follows its top
 track. Elsewhere the list follows the row if the rows it reads around the screen
-still include it, and otherwise uses the current position. When the iPhone's queue loses its top row in one of these
-ways, it keeps in place the next row on screen that it still reads, and uses the
-current position when it reads none of them. When tracks come or go above while
-that queue still scrolls after the finger has lifted, the scroll ends there with
-the rows in place. On Android, a list or the album grid that the person drags
-or flings scrolls on as rows come or go above. The import list's headers and
-broken folders keep their positions instead (§3.2). On a person's page on a Mac,
-on Windows and on Linux, while the header, the bio or a section's heading is the
-first thing on screen, the page keeps that where it was. Before the artists or
-composers list has counted its rows, it asks for the rows that cover its view at
-the scroll it keeps, and one more. It builds only the rows in view, and laying a
-row out to measure the rows asks for no picture. On Windows and Linux, an
-artists or composers list that comes back into view opens on the row it left at
-its top, though rows came or went above that row meanwhile. When the person
-changes the list's sort order, the list keeps its scroll offset and follows no
-row.
+still include it, and otherwise uses the current position. When tracks come or
+go above while the iPhone's queue still scrolls after the finger has lifted, the
+scroll ends there with the rows in place. On Android, a list or the album grid
+that the person drags or flings scrolls on as rows come or go above. The import
+list's headers and broken folders keep their positions instead (§3.2). On a
+person's page on a Mac, on Windows and on Linux, while the header, the bio or a
+section's heading is the first thing on screen, the page keeps that where it
+was. Before the artists or composers list has counted its rows, it asks for the
+rows that cover its view at the scroll it keeps, and one more. It builds only
+the rows in view, and laying a row out to measure the rows asks for no picture.
+On Windows and Linux, an artists or composers list that comes back into view
+opens on the row it left at its top, though rows came or went above that row
+meanwhile. When the person changes the list's sort order, the list keeps its
+scroll offset and follows no row.
 
 The artist picker's search puts the artists whose id or name the text matches
 exactly first, then those whose name starts with it, then the rest, by name

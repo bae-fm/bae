@@ -51,15 +51,15 @@ private struct RowsInNoList: View {
     var body: some View {
         VStack {
             ForEach(names.shown, id: \.self) { name in
-                Text(verbatim: name).keptListRow(id: name, .ofList, in: rows)
+                Text(verbatim: name).keptListRow(id: name, .aboveList, in: rows)
             }
         }
         .keepsTopListRow(
             rows,
-            shown: { IosShownListRows(list: nil, revision: names.shown) },
-            follows: { true },
-            keep: { names.keepsTopRow = $0 },
-            place: { names.shown.firstIndex(of: $0) }
+            shown: { IosShownListRows(list: nil, movedBy: 0, revision: names.shown) },
+            keep: { _, kept in names.keepsTopRow = kept },
+            place: { names.shown.firstIndex(of: $0) },
+            listPlace: { _ in nil }
         )
     }
 }
