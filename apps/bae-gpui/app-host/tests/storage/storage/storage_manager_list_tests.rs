@@ -9,7 +9,7 @@ use bae_gpui_bae_kit::{
 };
 use bae_gpui_bae_kit_services::StorageListRequest;
 use bae_gpui_work_budgets::{storage_manager_arrow, WorkBudget};
-use gpui::{point, px, ScrollDelta, ScrollEvent, TestAppContext};
+use gpui::{point, px, TestAppContext};
 
 use super::window_stage::{answered, hand_on, id, rows, WindowStage};
 
@@ -142,11 +142,7 @@ async fn storage_rows_ahead_of_their_count_move_no_row_at_the_end(_cx: &mut Test
     };
     let (mut stage, listed) = WindowStage::listing((1..=40).map(release).collect()).await;
     let over = stage.point_of("Date added") + point(px(0.), px(100.));
-    stage.window.input.visual.simulate_event(ScrollEvent {
-        position: over,
-        delta: ScrollDelta::Pixels(point(px(0.), px(-100_000.))),
-        ..Default::default()
-    });
+    stage.window.input.wheel(over, point(0., -100_000.));
     stage.window.app.settle().unwrap();
     let before = stage.window.input.placed_texts("Album ");
     assert_eq!(before.last().map(|(title, _)| title.as_str()), Some("Album 40"), "{before:?}");

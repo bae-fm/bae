@@ -379,15 +379,8 @@ impl WindowStage {
 
     /// The albums' titles the list shows, from the top.
     pub(super) fn shown_titles(&mut self) -> Vec<String> {
-        let mut titles: Vec<_> = self
-            .window
-            .input
-            .painted_texts()
-            .into_iter()
-            .filter(|(text, _)| text.starts_with("Album "))
-            .collect();
-        titles.sort_by(|(_, a), (_, b)| a.top().partial_cmp(&b.top()).expect("a box has a place"));
-        titles.into_iter().map(|(text, _)| text).collect()
+        let titles = self.window.input.placed_texts("Album ");
+        titles.into_iter().map(|(title, _)| title).collect()
     }
 
     /// Press the left button at `at` with `modifiers` held, as the press that is the

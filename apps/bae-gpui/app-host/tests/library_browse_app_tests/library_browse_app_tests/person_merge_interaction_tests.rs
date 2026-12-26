@@ -7,7 +7,7 @@ use bae_gpui_work_budgets::{
     person_merge_find, person_merge_find_again, person_merge_head, person_merge_open,
     person_merge_press, person_merge_preview, person_merge_retry,
 };
-use gpui::{point, px, ScrollDelta, ScrollEvent, TestAppContext};
+use gpui::{point, TestAppContext};
 
 use super::{
     merge_stage::{
@@ -403,11 +403,7 @@ fn merge_finder_rows_ahead_of_their_count_move_no_row_at_the_end(cx: &mut TestAp
     let mut stage = open_merge(fixtures, cx);
     type_name(&mut stage, "Found", cx);
     let over = stage.control(Role::Button, &found_row("Found 01"));
-    stage.window.visual.simulate_event(ScrollEvent {
-        position: over,
-        delta: ScrollDelta::Pixels(point(px(0.), px(-100_000.))),
-        ..Default::default()
-    });
+    stage.window.wheel(over, point(0., -100_000.));
     stage.settle(cx);
     let before = stage.window.placed_texts("Found ");
     assert_eq!(before.last().map(|(name, _)| name.as_str()), Some("Found 39"), "{before:?}");
