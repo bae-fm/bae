@@ -356,6 +356,80 @@ extension ListedTrackMenuTests {
         }
     }
 
+    @Test("VoiceOver's menu command opens a row's menu")
+    func aReaderOpensARowsMenu() async throws {
+        try await Fixture.openPlaylistPage { run, _ in
+            try await run.withKeyFocus {
+                // The picked rows' menu, whose opening the budget counts.
+                try await Self.pick(Self.harbor, in: run)
+                try await Self.pick(Self.last, in: run)
+                let title = try AccessibilityTree.element(
+                    of: run.window,
+                    role: kAXStaticTextRole,
+                    saying: Self.harbor.display.title,
+                    subject: "the playlist's page"
+                )
+                try await Self.showsMenu(
+                    of: try Self.group(around: title),
+                    rightClickedAt: try Self.row(Self.harbor, in: run),
+                    in: run
+                )
+            }
+        }
+    }
+
+    @Test("VoiceOver's menu command opens a found track's menu")
+    func aReaderOpensAFoundTracksMenu() async throws {
+        let query = "harbor"
+        let clock = ManualClock()
+        try await FakeApp.with(
+            albums: (1...12)
+                .map {
+                    .album(number: $0, tracks: 1, hasCover: false)
+                },
+            searchResults: [query: .fake(tracks: [Self.harbor, Self.last])],
+            searchClock: clock
+        ) { app in
+            app.handle.fakeSync.syncStatus.values.owe(.fakeSynced())
+            try await GridWindow.open(.landscape, on: app) { run in
+                try await run.withKeyFocus {
+                    try await run.focusSearchField()
+                    try run.type(query)
+                    await clock.untilSleeps(begun: 1)
+                    try await run.settled("the search subscription to open")
+                    clock.advance(by: .milliseconds(300))
+                    try await run.settled("the found tracks to show") {
+                        try Self.result(Self.last, in: run) != nil
+                    }
+                    // The picked rows' menu, as on the playlist's page.
+                    for track in [Self.harbor, Self.last] {
+                        let card = try #require(
+                            try Self.result(track, in: run)
+                        )
+                        try run.queuedClick(
+                            at: run.frame(of: card).center,
+                            modifiers: .command
+                        )
+                        try await run.settled("the found track to be picked")
+                    }
+                    let found = try #require(
+                        try Self.result(Self.harbor, in: run)
+                    )
+                    try await Self.showsMenu(
+                        of: try AccessibilityTree.element(
+                            of: run.window,
+                            role: kAXButtonRole,
+                            saying: try #require(found.description),
+                            subject: "the search card"
+                        ),
+                        rightClickedAt: run.frame(of: found).center,
+                        in: run
+                    )
+                }
+            }
+        }
+    }
+
     @Test("A Shift-click picks the rows between, and a plain click clears")
     func shiftClickPicksTheRowsBetweenAndAClickClears() async throws {
         try await Fixture.openPlaylistPage { run, line in
@@ -655,6 +729,60 @@ extension ListedTrackMenuTests {
         in run: HarnessWindow
     ) throws {
         try run.rightClick(at: row(track, in: run))
+    }
+
+    /// The first group that holds `element`: the row around a row's text.
+    private static func group(around element: AXUIElement) throws
+        -> AXUIElement
+    {
+        var element = element
+        while true {
+            var parent: CFTypeRef?
+            AXUIElementCopyAttributeValue(
+                element,
+                kAXParentAttribute as CFString,
+                &parent
+            )
+            element = unsafeDowncast(
+                try #require(parent, "No group holds the text"),
+                to: AXUIElement.self
+            )
+            var role: CFTypeRef?
+            AXUIElementCopyAttributeValue(
+                element,
+                kAXRoleAttribute as CFString,
+                &role
+            )
+            if role as? String == kAXGroupRole { return element }
+        }
+    }
+
+    /// Expects the show-menu action of `element` to open the lines that a
+    /// right click at `point` opens.
+    private static func showsMenu(
+        of element: AXUIElement,
+        rightClickedAt point: CGPoint,
+        in run: HarnessWindow
+    ) async throws {
+        try run.rightClick(at: point)
+        try await run.settled("the menu to open") { OpenMenu.lines() != nil }
+        let lines = OpenMenu.titles()
+        try run.key(.escape)
+        try await run.settled("the menu to close") { OpenMenu.lines() == nil }
+
+        let over = try await run.overBudget(.openListedTrackMenu) {
+            #expect(
+                AXUIElementPerformAction(
+                    element,
+                    kAXShowMenuAction as CFString
+                ) == .success
+            )
+        }
+        #expect(OpenMenu.titles() == lines)
+        #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+
+        try run.key(.escape)
+        try await run.settled("the menu to close") { OpenMenu.lines() == nil }
     }
 
     /// The tracks of Night Drive whose titles the window reads as selected.

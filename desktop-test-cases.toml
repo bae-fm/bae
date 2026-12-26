@@ -2028,6 +2028,13 @@ reason = "The Mac's search card clears the picks as its list appears, after the 
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensAFoundTracksMenu",
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryKitAppTests/ListedTrackMenuTests.swift::aReaderOpensARowsMenu",
+]
+reason = "VoiceOver has a command of its own for a menu, which asks the row for its show-menu action. A person with a screen reader on Windows or Linux presses the Menu key or Shift-F10 on the focused row, and the GPUI app's tests of those keys check the menu."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theAccentsRadioButtonsStayOnTheirDiscs",
 ]
 reason = "The Mac's picker tells an AppKit radio group where each disc is, and GPUI makes each swatch's accessibility node from its own layout."

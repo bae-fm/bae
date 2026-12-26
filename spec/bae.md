@@ -12728,7 +12728,8 @@ open while its own window gives up the keyboard and takes it back. A Windows
 or Linux menu closes when its window gives up the keyboard, moves or changes
 size, and stays open as its window takes the keyboard.
 A context click opens the menu for
-the item clicked. VoiceOver identifies menus and reads a control that
+the item clicked. On the Mac, VoiceOver's command for a menu opens the same
+menu under the item it reads. VoiceOver identifies menus and reads a control that
 opens one as a pop-up that opens a menu. Pressing the pop-up opens the menu. When a placeholder names a
 text field, VoiceOver focuses the whole field. VoiceOver skips an icon
 whose control or nearby words already name its meaning. When an icon

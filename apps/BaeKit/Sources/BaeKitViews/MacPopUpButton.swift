@@ -411,6 +411,8 @@ import BaeKit
     }
 
     private struct ContextClickRepresentable: NSViewRepresentable {
+        /// Records where the view is, for a menu that no click opens.
+        let anchor: WindowAnchor
         let onClick: (NSWindow, NSPoint) -> Void
 
         func makeNSView(context: Context) -> NSView {
@@ -419,6 +421,7 @@ import BaeKit
                 guard let window = view?.window else { return }
                 onClick(window, point)
             }
+            anchor.record(view)
             return view
         }
 
@@ -427,6 +430,7 @@ import BaeKit
                 guard let window = view?.window else { return }
                 onClick(window, point)
             }
+            anchor.record(view)
         }
     }
 
@@ -438,6 +442,8 @@ import BaeKit
             tone: .standard,
             accent: .standard
         )
+        @State
+        private var anchor = WindowAnchor()
         @Environment(\.layoutDirection)
         private var layoutDirection
         @Environment(\.debounceClock)
@@ -446,28 +452,41 @@ import BaeKit
 
         func body(content: Content) -> some View {
             content
+                // A screen reader's command for a menu comes with no pointer,
+                // so the menu opens under the view.
+                .accessibilityAction(.showMenu) {
+                    guard let window = anchor.window,
+                        let frame = anchor.screenFrame
+                    else { return }
+                    open(over: window, placement: .below(anchor: frame))
+                }
                 .overlay(
-                    ContextClickRepresentable { window, point in
-                        MacMenuSession.present(
-                            entries(),
-                            over: window,
-                            placement: .at(point),
-                            origin: MacMenuOrigin(
-                                appearance: appearance,
-                                layoutDirection: layoutDirection,
-                                clock: clock,
-                                hosting: hostedWork.install
-                            ),
-                            kind: .menu
-                        )
+                    ContextClickRepresentable(anchor: anchor) { window, point in
+                        open(over: window, placement: .at(point))
                     }
                 )
                 .tracksMenuAppearance($appearance)
         }
+
+        private func open(over window: NSWindow, placement: MacMenuPlacement) {
+            MacMenuSession.present(
+                entries(),
+                over: window,
+                placement: placement,
+                origin: MacMenuOrigin(
+                    appearance: appearance,
+                    layoutDirection: layoutDirection,
+                    clock: clock,
+                    hosting: hostedWork.install
+                ),
+                kind: .menu
+            )
+        }
     }
 
     extension View {
-        /// bae's menu at the point of a right click on this view.
+        /// bae's menu at the point of a right click on this view, and under
+        /// this view for a screen reader's command for a menu.
         public func macContextMenu(
             @MacMenuBuilder _ content: @escaping () -> [MacMenuEntry]
         ) -> some View {

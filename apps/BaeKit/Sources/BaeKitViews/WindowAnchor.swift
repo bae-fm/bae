@@ -18,7 +18,7 @@
         /// The anchor's view that is in a window, nil while none is.
         var view: NSView? { views.allObjects.first { $0.window != nil } }
 
-        fileprivate func record(_ view: NSView) { views.add(view) }
+        func record(_ view: NSView) { views.add(view) }
 
         public var window: NSWindow? { view?.window }
 
