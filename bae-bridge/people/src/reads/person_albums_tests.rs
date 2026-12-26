@@ -2,10 +2,13 @@
 //! window, count and keys.
 
 use super::*;
-use crate::reads::person_page::tests::{seeded, ALBUM_GUEST, ALBUM_NEW, ALBUM_OLD, PERSON};
+use crate::reads::person_page::tests::{
+    seeded, ALBUM_GUEST, ALBUM_NEW, ALBUM_OLD, PERSON, RELEASE_GUEST, RELEASE_OLD,
+};
 use bae_records::test_fixtures::library::RecordsFixture;
-use bae_records::test_fixtures::{library_rows, test_records, PERSON_A};
+use bae_records::test_fixtures::{delete_release, library_rows, test_records, PERSON_A};
 use bae_types::credit_role::CreditRole;
+use bae_util::test_channels::HANG_GUARD;
 
 /// The albums of a section from its top, at most `limit`, by id.
 async fn album_ids(db: &Store, kind: &PersonSectionKind, limit: u64) -> Vec<String> {
@@ -29,10 +32,56 @@ async fn cards(
         .expect("the query stays open")
         .result
         .unwrap()
+        .read
         .rows
         .into_iter()
         .map(|(card, _key)| card)
         .collect()
+}
+
+/// The albums of a window by id, and how many albums its section has.
+fn ids_and_count(window: SectionWindow<BridgeAlbumAppearance>) -> (Vec<String>, u64) {
+    let ids = window.read.rows.into_iter().map(|(card, _key)| card.album.id).collect();
+    (ids, window.count)
+}
+
+/// Read a window of one row of the section `kind`, delete `release`, the
+/// release of its album, and give back the window before and after.
+async fn around_the_first_album_leaving(
+    db: &Store,
+    kind: &PersonSectionKind,
+    release: &str,
+) -> [(Vec<String>, u64); 2] {
+    let mut live =
+        subscribe_person_album_window(db, PERSON, kind, ListWindow { from: None, limit: 1 });
+    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
+    delete_release(&test_records(db), release).await;
+    let after = tokio::time::timeout(HANG_GUARD, live.next_inline())
+        .await
+        .expect("an album that leaves wakes the window")
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    [ids_and_count(first), ids_and_count(after)]
+}
+
+#[tokio::test]
+async fn an_album_that_leaves_changes_a_short_window_and_its_count_together() {
+    let (db, _tmp) = seeded().await;
+    assert_eq!(
+        around_the_first_album_leaving(&db, &PersonSectionKind::Albums, RELEASE_OLD).await,
+        [(vec![ALBUM_OLD.into()], 2), (vec![ALBUM_NEW.into()], 1)]
+    );
+}
+
+#[tokio::test]
+async fn a_role_section_s_window_and_count_change_together() {
+    let (db, _tmp) = seeded().await;
+    let piano = PersonSectionKind::Role(CreditRole::Performer(None));
+    assert_eq!(
+        around_the_first_album_leaving(&db, &piano, RELEASE_GUEST).await,
+        [(vec![ALBUM_GUEST.into()], 2), (vec![ALBUM_NEW.into()], 1)]
+    );
 }
 
 #[tokio::test]
@@ -60,9 +109,8 @@ async fn a_window_from_a_key_starts_at_the_key_s_position() {
         .unwrap()
         .result
         .unwrap();
-    assert_eq!(read.before.row, 1);
-    let ids: Vec<_> = read.rows.into_iter().map(|(card, _)| card.album.id).collect();
-    assert_eq!(ids, [ALBUM_NEW]);
+    assert_eq!(read.read.before.row, 1);
+    assert_eq!(ids_and_count(read), (vec![ALBUM_NEW.into()], 2));
 }
 
 #[tokio::test]

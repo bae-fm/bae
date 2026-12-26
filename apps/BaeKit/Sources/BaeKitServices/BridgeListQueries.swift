@@ -23,6 +23,15 @@ extension BridgeBugReporter {
     }
 }
 
+/// Where a section of a person's page ends, as a delivery of its list's rows
+/// says.
+public enum PersonSectionEnd: Sendable, Equatable {
+    /// The page shows the list's first `rows` rows.
+    case shown(Int)
+    /// The section has `rows` rows.
+    case listed(Int)
+}
+
 /// One delivery of a list's view: the rows of the window core keeps around
 /// the rows on screen, the first at position `start`.
 public struct ListViewDelivery<Row: Sendable>: Sendable {
@@ -32,20 +41,20 @@ public struct ListViewDelivery<Row: Sendable>: Sendable {
     /// How many rows further down the list the row the screen keeps on top is
     /// than in the delivery before.
     public let topRowMovedBy: Int
-    /// How many rows from the list's top a person's page shows, which only
-    /// the delivery of a person's works says.
-    public let shown: Int?
+    /// Where the section of a person's page that the list is ends, which only
+    /// the delivery of such a section's list says.
+    public let sectionEnd: PersonSectionEnd?
 
     public init(
         start: Int,
         rows: [Row],
         topRowMovedBy: Int = 0,
-        shown: Int? = nil
+        sectionEnd: PersonSectionEnd? = nil
     ) {
         self.start = start
         self.rows = rows
         self.topRowMovedBy = topRowMovedBy
-        self.shown = shown
+        self.sectionEnd = sectionEnd
     }
 
     /// The position after the last row.
@@ -298,7 +307,9 @@ extension BridgeListQueries {
         subscribeView: @escaping @Sendable (BridgeRowsOnScreen) throws -> View,
         setVisible: @escaping @Sendable (View, BridgeRowsOnScreen) -> Void,
         rows: @escaping @Sendable (View.Value) throws -> [Row],
-        pageShown: @escaping @Sendable (View.Value) -> Int? = { _ in nil },
+        sectionEnd: @escaping @Sendable (View.Value) -> PersonSectionEnd? = {
+            _ in nil
+        },
         opened:
             @escaping @MainActor @Sendable (View) ->
             @MainActor @Sendable () ->
@@ -323,7 +334,7 @@ extension BridgeListQueries {
                                 start: Int(value.start),
                                 rows: try rows(value),
                                 topRowMovedBy: Int(value.topRowMovedBy),
-                                shown: pageShown(value)
+                                sectionEnd: sectionEnd(value)
                             ),
                             taken: { taken(value) }
                         )
@@ -399,12 +410,7 @@ extension BridgeListQueries {
                     operation: operation
                 )
             },
-            pageShown: {
-                guard case .personWorks(_, let shown) = $0.rows else {
-                    return nil
-                }
-                return Int(shown)
-            },
+            sectionEnd: { $0.rows.sectionEnd },
             count: {
                 PulledValues(
                     try people.subscribeListCount(list: list),
@@ -567,5 +573,18 @@ extension BridgeListQueries where Row == BridgeQueueEntry {
                 }
             }
         )
+    }
+}
+
+extension BridgePeopleListRows {
+    /// Where the section of a person's page that has these rows ends; nil for
+    /// the rows of a list that is no such section.
+    fileprivate var sectionEnd: PersonSectionEnd? {
+        switch self {
+        case .albums(_, let count), .personMembers(_, let count):
+            .listed(Int(count))
+        case .personWorks(_, let shown): .shown(Int(shown))
+        case .composerPage, .artistSearch, .personMerge, .workChildren: nil
+        }
     }
 }

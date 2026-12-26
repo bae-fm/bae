@@ -2,13 +2,29 @@
 //! the page two people become when they merge ("Editing a person"). Each read
 //! answers for the artist the asked one shows as after merges.
 
-use bae_store::{DbError, Store};
+use bae_store::query::to_u64;
+use bae_store::{DbError, Store, WindowRead};
 
 /// How many rows of tiles an *Albums* or a role section shows.
 const TILE_ROWS_SHOWN: i64 = 2;
 /// How many works the *Works* section shows, and how many rows *Members* and
 /// *Member of* show.
 const ROWS_SHOWN: i64 = 5;
+
+/// One window of an *Albums*, role, *Members* or *Member of* section, with how
+/// many rows the section has, both read on one snapshot.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct SectionWindow<R> {
+    pub(crate) read: WindowRead<R>,
+    pub(crate) count: u64,
+}
+
+impl<R> SectionWindow<R> {
+    /// The window `read` of a section whose count read `entries` rows.
+    pub(crate) fn of(read: WindowRead<R>, entries: i64) -> Result<Self, DbError> {
+        Ok(Self { read, count: to_u64(entries, "a count")? })
+    }
+}
 
 // What a header shows of an artist: the name, the catalog records linked, the
 // other names and the main picture's version.

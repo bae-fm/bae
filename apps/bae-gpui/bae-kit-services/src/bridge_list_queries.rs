@@ -3,6 +3,15 @@ use std::sync::Arc;
 use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen, BugReporter};
 use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 
+/// Where a section of a person's page ends, as a delivery of its list's rows says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PersonSectionEnd {
+    /// The page shows the list's first rows, this many.
+    Shown(usize),
+    /// The section has this many rows.
+    Listed(usize),
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListViewDelivery<Row, Mark = ()> {
     pub start: usize,
@@ -10,9 +19,9 @@ pub struct ListViewDelivery<Row, Mark = ()> {
     /// How many rows further down the list the row the screen keeps on top is
     /// than in the value the screen has; 0 when core has not moved it since.
     pub top_row_moved_by: i64,
-    /// How many rows from the list's top a person's page shows, which only the
-    /// delivery of a person's works says.
-    pub shown: Option<usize>,
+    /// Where the section of a person's page that the list is ends, which only the
+    /// delivery of such a section's list says.
+    pub section_end: Option<PersonSectionEnd>,
     /// Each mark the read of these rows answers for, with the index in `rows`
     /// of the marked row, none when the rows don't contain it.
     pub marked: Vec<(Mark, Option<usize>)>,
@@ -24,7 +33,8 @@ pub struct ListViewDelivery<Row, Mark = ()> {
 impl<Row> ListViewDelivery<Row> {
     /// The delivery of a list whose reads mark no row and group none.
     pub(crate) fn unmarked(start: usize, rows: Vec<Row>, top_row_moved_by: i64) -> Self {
-        Self { start, rows, top_row_moved_by, shown: None, marked: Vec::new(), groups: Vec::new() }
+        let (marked, groups) = (Vec::new(), Vec::new());
+        Self { start, rows, top_row_moved_by, section_end: None, marked, groups }
     }
 }
 
@@ -353,7 +363,7 @@ impl<Row: 'static, Extra: 'static>
                         move |mut value: BridgeAlbumsListView| Ok(ListViewDelivery {
                             start: value.start as usize,
                             top_row_moved_by: value.top_row_moved_by,
-                            shown: None,
+                            section_end: None,
                             marked: marked_rows(&mut value),
                             groups: window_groups(&mut value),
                             rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,

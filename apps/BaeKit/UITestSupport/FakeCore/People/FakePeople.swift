@@ -440,9 +440,14 @@
                     }
                     return .personWorks(rows: person.works, shown: works.shown)
                 case .members, .memberOf:
-                    return .personMembers(rows: person.members[section] ?? [])
+                    let members = person.members[section] ?? []
+                    return .personMembers(
+                        rows: members,
+                        count: UInt64(members.count)
+                    )
                 case .albums, .role:
-                    return .albums(rows: person.albums[section] ?? [])
+                    let albums = person.albums[section] ?? []
+                    return .albums(rows: albums, count: UInt64(albums.count))
                 }
             case .personMerge(let personId, let text):
                 return .personMerge(rows: try mergeCandidates(personId, text))
@@ -663,14 +668,20 @@
         }
 
         /// Makes the section `section` of the page of `personId`, Members or
-        /// Member of, list `members`, which its open reads then owe.
+        /// Member of, list `members`, which its open reads then owe. `count`
+        /// is how many people the section has where `members` are only its
+        /// first ones.
         public func publishPersonMembers(
             _ members: [BridgePersonMember],
             of section: BridgePersonSectionKind,
-            personId: String
+            personId: String,
+            count: Int? = nil
         ) {
             lists.publish(
-                .personMembers(rows: members),
+                .personMembers(
+                    rows: members,
+                    count: UInt64(count ?? members.count)
+                ),
                 of: .personSection(personId: personId, section: section)
             )
         }
@@ -730,7 +741,7 @@
             personId: String
         ) {
             lists.publish(
-                .albums(rows: albums),
+                .albums(rows: albums, count: UInt64(albums.count)),
                 of: .personSection(personId: personId, section: section)
             )
         }

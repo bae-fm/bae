@@ -22,9 +22,9 @@ pub(crate) const ALBUM_OLD: &str = "0a1b2c3d-0002-4000-8000-000000000001";
 pub(crate) const ALBUM_NEW: &str = "0a1b2c3d-0002-4000-8000-000000000002";
 pub(crate) const ALBUM_GUEST: &str = "0a1b2c3d-0002-4000-8000-000000000003";
 const ALBUM_OTHERS: &str = "0a1b2c3d-0002-4000-8000-000000000004";
-const RELEASE_OLD: &str = "0a1b2c3d-0003-4000-8000-000000000001";
+pub(crate) const RELEASE_OLD: &str = "0a1b2c3d-0003-4000-8000-000000000001";
 const RELEASE_NEW: &str = "0a1b2c3d-0003-4000-8000-000000000002";
-const RELEASE_GUEST: &str = "0a1b2c3d-0003-4000-8000-000000000003";
+pub(crate) const RELEASE_GUEST: &str = "0a1b2c3d-0003-4000-8000-000000000003";
 const RELEASE_OTHERS: &str = "0a1b2c3d-0003-4000-8000-000000000004";
 const TRACK_GUEST: &str = "0a1b2c3d-0004-4000-8000-000000000001";
 const TRACK_NEW: &str = "0a1b2c3d-0004-4000-8000-000000000002";
@@ -432,6 +432,7 @@ async fn first_member(db: &Store) -> String {
     .expect("the query stays open")
     .result
     .unwrap()
+    .read
     .rows
     .remove(0)
     .0

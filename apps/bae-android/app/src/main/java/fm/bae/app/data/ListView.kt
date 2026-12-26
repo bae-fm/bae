@@ -17,18 +17,31 @@ import uniffi.bae_bridge_shared.BridgeException
 import uniffi.bae_bridge_shared.BridgeRowsOnScreen
 import uniffi.bae_bridge_transfers.BridgeTransfersListCount
 
+/** Where a section of a person's page ends, as a delivery of its list's rows says. */
+sealed interface PersonSectionEnd {
+    /** The page shows the list's first [rows] rows. */
+    data class Shown(
+        val rows: Int,
+    ) : PersonSectionEnd
+
+    /** The section has [rows] rows. */
+    data class Listed(
+        val rows: Int,
+    ) : PersonSectionEnd
+}
+
 /**
  * One delivery of a list's view: the rows of the window core keeps around the rows on screen, the first at [start].
  * [topRowMovedBy] is how many rows further down the list core has moved the row the screen keeps on top since the
- * delivery before. [shown] is how many rows from the list's top a person's page shows, which only the delivery of a
- * person's works says. [groups] are the artists' groups the rows are in, which only the album grid grouped by artist
- * has.
+ * delivery before. [sectionEnd] is where the section of a person's page that the list is ends, which only the delivery
+ * of such a section's list says. [groups] are the artists' groups the rows are in, which only the album grid grouped by
+ * artist has.
  */
 data class ListViewDelivery<Row>(
     val start: Int,
     val rows: List<Row>,
     val topRowMovedBy: Int = 0,
-    val shown: Int? = null,
+    val sectionEnd: PersonSectionEnd? = null,
     val groups: List<BridgeAlbumGridWindowGroup> = emptyList(),
 ) {
     /** The position after the window's last row. */

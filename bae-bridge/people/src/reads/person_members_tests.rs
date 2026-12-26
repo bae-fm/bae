@@ -8,6 +8,7 @@ use bae_catalogs::person_fill::{FilledMemberships, PersonFill};
 use bae_catalogs::person_sources::CatalogMembership;
 use bae_records::test_fixtures::test_records;
 use bae_store::Store;
+use bae_util::test_channels::HANG_GUARD;
 
 /// The Discogs artist `OTHER` links.
 const OTHER_DISCOGS_ID: &str = "3";
@@ -61,10 +62,17 @@ async fn rows(
         .expect("the query stays open")
         .result
         .unwrap()
+        .read
         .rows
         .into_iter()
         .map(|(member, _key)| member)
         .collect()
+}
+
+/// The names of a window's people, and how many people its section has.
+fn names_and_count(window: SectionWindow<BridgePersonMember>) -> (Vec<String>, u64) {
+    let names = window.read.rows.into_iter().map(|(member, _key)| member.name).collect();
+    (names, window.count)
 }
 
 /// The id of the member of `PERSON` named `name`.
@@ -124,9 +132,8 @@ async fn a_window_from_a_key_its_start_and_the_count_agree() {
     .unwrap()
     .result
     .unwrap();
-    assert_eq!(from.before.row, 1);
-    let from: Vec<_> = from.rows.into_iter().map(|(row, _)| row.name).collect();
-    assert_eq!(from, ["Other Name", "Zed Member"]);
+    assert_eq!(from.read.before.row, 1);
+    assert_eq!(names_and_count(from), (vec!["Other Name".into(), "Zed Member".into()], 3));
     let count = subscribe_person_member_count(&db, PERSON, MembershipSide::Members)
         .next_inline()
         .await
@@ -135,4 +142,33 @@ async fn a_window_from_a_key_its_start_and_the_count_agree() {
     assert_eq!(count, 3);
     let other = member_id(&db, "Other Name").await;
     assert!(person_member_key_at(&db, &other, MembershipSide::Members, 0).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_member_that_leaves_changes_a_short_window_and_its_count_together() {
+    let (db, _tmp) = band().await;
+    let mut live = subscribe_person_member_window(
+        &db,
+        PERSON,
+        MembershipSide::Members,
+        ListWindow { from: None, limit: 2 },
+    );
+    let first = live.next_inline().await.expect("the query stays open").result.unwrap();
+    assert_eq!(names_and_count(first), (vec!["Amy Member".into(), "Other Name".into()], 3));
+
+    store_members(
+        &db,
+        vec![
+            member("1", "Zed Member", &["drums", "bass"]),
+            member(OTHER_DISCOGS_ID, "Other Name", &["voice"]),
+        ],
+    )
+    .await;
+    let after = tokio::time::timeout(HANG_GUARD, live.next_inline())
+        .await
+        .expect("a member that leaves wakes the window")
+        .expect("the query stays open")
+        .result
+        .unwrap();
+    assert_eq!(names_and_count(after), (vec!["Other Name".into(), "Zed Member".into()], 2));
 }

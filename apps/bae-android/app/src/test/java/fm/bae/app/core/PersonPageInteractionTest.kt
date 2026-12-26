@@ -349,7 +349,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         most: Int,
     ) = PersonSectionModel(
         BridgePersonSection(kind, members.size.toULong(), members.size.toULong(), most.toULong(), false),
-        BridgePeopleListRows.PersonMembers(members),
+        BridgePeopleListRows.PersonMembers(members, members.size.toULong()),
     )
 
     /** The section under the one a test scrolls into, with rows enough to put that one's last row on top. */
@@ -431,21 +431,44 @@ class PersonPageInteractionTest : PersonInteraction() {
     }
 
     @Test
-    fun rowsThatAnswerBeforeTheCountLeaveASectionItsPlaces() {
+    fun aFirstWindowShorterThanItsSectionLeavesTheSectionItsPlaces() {
         val composer = personId(HARBOR_COMPOSER)
         val kind = BridgePersonSectionKind.Members
         val five = (100 until 105).map(::member)
         peoplePages.setSections(composer, listOf(membersSection(kind, five, most = 5), below))
-        // The window answers three of the five rows, and the count nothing yet.
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five.take(3)), movedBy = 0)
+        // The window answers three of the five rows.
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five.take(3), 5uL), movedBy = 0)
         compose.openComposer(HARBOR_COMPOSER)
         val under = topOf("Member of")
 
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five), movedBy = 0)
-        peoplePages.answerSectionCount(composer, kind, rows = 5, items = 5)
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(five, 5uL), movedBy = 0)
         compose.waitForIdle()
 
         assertEquals(under, topOf("Member of"))
+    }
+
+    @Test
+    fun aMemberThatLeavesBeforeTheCountLeavesNoBlankRow() {
+        val composer = personId(HARBOR_COMPOSER)
+        val kind = BridgePersonSectionKind.Members
+        val three = (100 until 103).map(::member)
+        val two = membersSection(kind, three.take(2), most = 5)
+        peoplePages.setSections(composer, listOf(membersSection(kind, three, most = 5), below))
+        compose.openComposer(HARBOR_COMPOSER)
+        val under = topOf("Member of")
+        val pitch = topOf("Member 101") - topOf("Member 100")
+
+        peoplePages.answerSectionRows(composer, kind, two.rows, movedBy = 0)
+        compose.waitForIdle()
+        assertEquals(under - pitch, topOf("Member of"))
+
+        peoplePages.answerSectionCount(composer, kind, rows = 2, items = 2)
+        compose.waitForIdle()
+        assertEquals(under - pitch, topOf("Member of"))
+
+        peoplePages.answerSections(composer, listOf(two.section, below.section))
+        compose.waitForIdle()
+        assertEquals(under - pitch, topOf("Member of"))
     }
 
     @Test
@@ -457,8 +480,7 @@ class PersonPageInteractionTest : PersonInteraction() {
         val under = topOf("Member of")
         val pitch = topOf("Member 1") - topOf("Member 0")
 
-        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(emptyList()), movedBy = 0)
-        peoplePages.answerSectionCount(composer, kind, rows = 0, items = 0)
+        peoplePages.answerSectionRows(composer, kind, BridgePeopleListRows.PersonMembers(emptyList(), 0uL), movedBy = 0)
         compose.waitForIdle()
 
         assertEquals(under - pitch, topOf("Member of"))

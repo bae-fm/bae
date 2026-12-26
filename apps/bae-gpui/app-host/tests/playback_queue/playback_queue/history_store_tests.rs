@@ -87,7 +87,7 @@ impl Fixture {
             start: 0,
             rows: vec![fake_history_play(id, member)],
             top_row_moved_by: 0,
-            shown: None,
+            section_end: None,
             marked: Vec::new(),
             groups: Vec::new(),
         }));
@@ -172,7 +172,7 @@ fn plays_shown_again_forget_where_the_last_page_was(cx: &mut TestAppContext) {
         start: 0,
         rows: vec![fake_history_play("play-2", "Ana"), fake_history_play("play-1", "Ana")],
         top_row_moved_by: 0,
-        shown: None,
+        section_end: None,
         marked: Vec::new(),
         groups: Vec::new(),
     }));

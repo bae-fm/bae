@@ -105,9 +105,17 @@ internal class PersonSectionReads {
     ) {
         val rows =
             model?.rows ?: when (kind) {
-                BridgePersonSectionKind.Albums, is BridgePersonSectionKind.Role -> BridgePeopleListRows.Albums(emptyList())
-                BridgePersonSectionKind.Works -> BridgePeopleListRows.PersonWorks(emptyList(), 0uL)
-                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> BridgePeopleListRows.PersonMembers(emptyList())
+                BridgePersonSectionKind.Albums, is BridgePersonSectionKind.Role -> {
+                    BridgePeopleListRows.Albums(emptyList(), 0uL)
+                }
+
+                BridgePersonSectionKind.Works -> {
+                    BridgePeopleListRows.PersonWorks(emptyList(), 0uL)
+                }
+
+                BridgePersonSectionKind.Members, BridgePersonSectionKind.MemberOf -> {
+                    BridgePeopleListRows.PersonMembers(emptyList(), 0uL)
+                }
             }
         val size =
             when (rows) {
@@ -900,7 +908,7 @@ internal class PersonPages(
                             } else {
                                 PersonSectionModel(
                                     BridgePersonSection(kind, count, count, 5uL, false),
-                                    BridgePeopleListRows.PersonMembers(members),
+                                    BridgePeopleListRows.PersonMembers(members, count),
                                 )
                             }
                         }

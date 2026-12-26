@@ -301,11 +301,13 @@ impl FakePeople {
     /// section counts a work and its parts as one item.
     pub fn count_of(rows: &BridgePeopleListRows) -> BridgePeopleListCount {
         let (rows, items) = match rows {
-            BridgePeopleListRows::Albums { rows } => (rows.len(), rows.len()),
+            BridgePeopleListRows::Albums { count, .. }
+            | BridgePeopleListRows::PersonMembers { count, .. } => {
+                return BridgePeopleListCount { rows: *count, items: *count };
+            }
             BridgePeopleListRows::PersonWorks { rows, .. } => {
                 (rows.len(), rows.iter().filter(|row| !row.part).count())
             }
-            BridgePeopleListRows::PersonMembers { rows } => (rows.len(), rows.len()),
             BridgePeopleListRows::PersonMerge { rows } => (rows.len(), rows.len()),
             BridgePeopleListRows::ArtistSearch { rows } => (rows.len(), rows.len()),
             _ => panic!("a test gives whole rows only for a person's sections and the searches"),
@@ -414,9 +416,9 @@ fn slice(rows: &BridgePeopleListRows, first: u64, last: u64) -> BridgePeopleList
         }};
     }
     let (start, rows) = match rows {
-        BridgePeopleListRows::Albums { rows } => part!(rows, Albums),
+        BridgePeopleListRows::Albums { rows, count } => part!(rows, Albums, count),
         BridgePeopleListRows::PersonWorks { rows, shown } => part!(rows, PersonWorks, shown),
-        BridgePeopleListRows::PersonMembers { rows } => part!(rows, PersonMembers),
+        BridgePeopleListRows::PersonMembers { rows, count } => part!(rows, PersonMembers, count),
         BridgePeopleListRows::PersonMerge { rows } => part!(rows, PersonMerge),
         BridgePeopleListRows::ArtistSearch { rows } => part!(rows, ArtistSearch),
         _ => panic!("a test gives whole rows only for a person's sections and the searches"),

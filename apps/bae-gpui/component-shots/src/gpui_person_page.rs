@@ -322,8 +322,8 @@ fn sections(
                         answer(images, title, side, scale);
                         appearance(title, year, artist)
                     })
-                    .collect();
-                let rows = BridgePeopleListRows::Albums { rows };
+                    .collect::<Vec<_>>();
+                let rows = BridgePeopleListRows::Albums { count: rows.len() as u64, rows };
                 fixtures.lists.set(key(kind), vec![Ok(rows)]);
             };
             tiles(
@@ -344,6 +344,7 @@ fn sections(
             };
             answer(images, "Northlight String Quartet", ThemeSize::ROW_ARTWORK, scale);
             let rows = BridgePeopleListRows::PersonMembers {
+                count: 2,
                 rows: vec![
                     member("Northlight String Quartet", "Piano", true),
                     member("The Low Hours", "Voice and piano", false),

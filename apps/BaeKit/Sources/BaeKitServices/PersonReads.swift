@@ -158,7 +158,7 @@ public struct PersonReads: Sendable {
                 bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
-                guard case .albums(let albums) = rows else { return nil }
+                guard case .albums(let albums, _) = rows else { return nil }
                 return albums
             }
         }
@@ -179,7 +179,7 @@ public struct PersonReads: Sendable {
                 bugReporter: bugReporter,
                 list: .personSection(personId: personId, section: kind)
             ) { rows in
-                guard case .personMembers(let members) = rows else {
+                guard case .personMembers(let members, _) = rows else {
                     return nil
                 }
                 return members

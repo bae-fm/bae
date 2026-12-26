@@ -4,10 +4,11 @@
 //! lists its people by name, then id, as keyed windows like the other lists
 //! of a page, and its length counts them.
 
+use crate::reads::person_page::SectionWindow;
 use bae_records::records::person_members::PersonMembershipEntry;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
-use bae_store::{statement_optional, DbError, ListWindow, Store, WindowRead};
+use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
 
 /// Which people a membership section lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,20 +129,24 @@ pub(crate) fn instruments(entry: PersonMembershipEntry) -> Result<Vec<String>, D
 }
 
 /// Follow one window of the membership section `side` of `artist`'s page: the
-/// rows from a key of its order on.
+/// rows from a key of its order on, and, on the same snapshot, how many people
+/// the section lists.
 pub(crate) fn subscribe_person_member_window(
     store: &Store,
     artist: &str,
     side: MembershipSide,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgePersonMember>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, SectionWindow<BridgePersonMember>, DbError> {
     let artist = artist.to_string();
     store
         .subscribe_reconfigurable(initial, move |window| {
-            person_member_window_read(&artist, side, window)
+            let rows = person_member_window_read(&artist, side, window)?;
+            Ok(coven::Both(rows, person_member_count_read(&artist, side)))
         })
-        .process(|window, read| {
-            WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))
+        .process(|window, (read, count)| {
+            let entries = exactly_one::<PersonMemberCountParams, _>(count)?.entries;
+            let read = WindowRead::of(window, read, |(shown, key)| Ok((shown.record()?, key)))?;
+            SectionWindow::of(read, entries)
         })
 }
 
@@ -153,11 +158,13 @@ pub(crate) fn subscribe_person_member_count(
     side: MembershipSide,
 ) -> coven::LiveQuery<u64, DbError> {
     store
-        .subscribe_row(PersonMemberCountParams {
-            artist: artist.to_string(),
-            as_band: side.as_band(),
-        })
+        .subscribe_row(person_member_count_read(artist, side))
         .process(|row| to_u64(row.entries, "a count"))
+}
+
+/// The read of how many people a membership section lists.
+fn person_member_count_read(artist: &str, side: MembershipSide) -> PersonMemberCountParams {
+    PersonMemberCountParams { artist: artist.to_string(), as_band: side.as_band() }
 }
 
 /// The key of the person at `position` of the membership section `side`, or of

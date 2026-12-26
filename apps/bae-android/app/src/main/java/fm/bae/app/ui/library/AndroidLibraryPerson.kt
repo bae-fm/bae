@@ -22,6 +22,7 @@ import fm.bae.app.creditRoleText
 import fm.bae.app.data.Library
 import fm.bae.app.data.ListPageState
 import fm.bae.app.data.LiveValue
+import fm.bae.app.data.PersonSectionEnd
 import fm.bae.app.data.PersonSectionPageStore
 import fm.bae.app.data.PersonSectionRequest
 import fm.bae.app.data.Shown
@@ -305,15 +306,16 @@ private fun rememberSectionShown(
 }
 
 /**
- * How many positions the page lays out of [section], whose rows this store reads: for Works, the `shown` that comes
- * with the rows, and for another section the list's positions, at most `most`. Until the rows of Works arrive, or the
- * count of another section answers, it is the section's `shown`.
+ * How many positions the page lays out of [section], whose rows this store reads: where the delivery of the rows says
+ * the section ends, an album, role or membership section cut at `most`. Until the rows arrive, it is the section's
+ * `shown`.
  */
 private fun PersonSectionPageStore.positionsLaidOut(section: BridgePersonSection): Int =
-    when (section.kind) {
-        BridgePersonSectionKind.Works -> worksShown
-        else -> countedPositions?.let { minOf(it, section.most.toInt()) }
-    } ?: section.shown.toInt()
+    when (val end = sectionEnd) {
+        null -> section.shown.toInt()
+        is PersonSectionEnd.Shown -> end.rows
+        is PersonSectionEnd.Listed -> minOf(end.rows, section.most.toInt())
+    }
 
 /** What the question a link to another site asks first says and offers: where the link goes, with Cancel and Open. */
 @Composable

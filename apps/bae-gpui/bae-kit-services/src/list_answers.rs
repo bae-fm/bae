@@ -113,14 +113,14 @@ pub(crate) fn artist_search(rows: BridgePeopleListRows) -> Option<Vec<BridgeArti
 
 pub(crate) fn person_albums(rows: BridgePeopleListRows) -> Option<Vec<BridgeAlbumAppearance>> {
     match rows {
-        BridgePeopleListRows::Albums { rows } => Some(rows),
+        BridgePeopleListRows::Albums { rows, .. } => Some(rows),
         _ => None,
     }
 }
 
 pub(crate) fn person_members(rows: BridgePeopleListRows) -> Option<Vec<BridgePersonMember>> {
     match rows {
-        BridgePeopleListRows::PersonMembers { rows } => Some(rows),
+        BridgePeopleListRows::PersonMembers { rows, .. } => Some(rows),
         _ => None,
     }
 }

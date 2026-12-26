@@ -92,7 +92,7 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
             rows.push(Row::Heading(kind.clone()));
             if self.section_error(kind, cx).is_some() {
                 rows.push(Row::Failure(kind.clone()));
-            } else if !self.section_counts_nothing(kind, cx) {
+            } else {
                 // A section with no rows left keeps its heading until the sections answer.
                 let shown = self.positions_laid_out(section, cx);
                 let count = if lists_tiles(kind) { grid.rows(shown) } else { shown };

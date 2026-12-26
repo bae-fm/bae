@@ -319,10 +319,10 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
     }
 
     /// How many positions the preview lays out of `section`: what its list says
-    /// ([`PersonSectionList::laid_out`]), and, until the list says, what the sections do.
+    /// ([`PersonSectionList::laid_out`]), or, while it has no list, what the sections do.
     pub(crate) fn positions_laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
         let list = self.list_index(&section.kind).map(|index| &self.shown.lists[index].1);
-        list.and_then(|list| list.laid_out(section, cx)).unwrap_or(section.shown as usize)
+        list.map_or(section.shown as usize, |list| list.laid_out(section, cx))
     }
 
     /// The section whose row is on top of the list that shows, and the item of its first row.
@@ -373,11 +373,6 @@ impl<S: PersonPageCore, H: ImageCore> GpuiPersonPage<S, H> {
         let Some(item) = item else { return };
         keep_anchor(shown.list(), item - moved_to, (moved_to, offset));
         self.scrolled(cx);
-    }
-
-    /// Whether the list of `kind` is open and core counts no rows in it.
-    pub(crate) fn section_counts_nothing(&self, kind: &BridgePersonSectionKind, cx: &App) -> bool {
-        self.list_index(kind).is_some_and(|index| self.shown.lists[index].1.counts_nothing(cx))
     }
 
     /// The sections, the bio or the links arrived. A preview section that the person no longer

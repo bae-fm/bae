@@ -1743,7 +1743,7 @@ first five works with the parts beneath them, and *Members* and *Member of*
 their first five rows. While the page reads a section's rows, the section keeps
 a place for each row or tile it is to show, as tall as that row or tile, so that
 the sections under it stay where they are.
-When a row arrives in or leaves *Works*, the page
+When a row arrives in or leaves a section, the page
 shows the change and the section's new last row in one step. On Windows and
 Linux, resizing the page changes how many tiles fill its two rows. Changing the device language refreshes the bio
 and links independently of the tiles. On a computer, a click on a tile of an *Albums* or role
@@ -9861,9 +9861,10 @@ the phones' Releases page, an artist picker's search, the merge finder, the
 queue's upcoming tracks, History and the import list each sort by terms that
 end with a unique one, so every row has one place. A list reads its rows and
 the place of the first of them from one state of the library, so a change that
-moves rows and adds or removes others shows in one step. The *Works* list of a
-person's page reads from that state where the rows the page shows end, too. A
-list shows a placeholder at each place whose row it hasn't read yet. When rows come or go
+moves rows and adds or removes others shows in one step. The list of each
+section of a person's page reads from that state how many rows the section has,
+and for *Works* how many of them the page shows, too. A list shows a placeholder
+at each place whose row it hasn't read yet. When rows come or go
 above the rows on screen, the list keeps the top row on screen where it was,
 however many rows come or go at once. The album grid on Android and on the
 iPhone keeps the line of its first album on screen at the same height, in

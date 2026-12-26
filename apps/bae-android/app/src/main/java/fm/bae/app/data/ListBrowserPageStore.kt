@@ -63,15 +63,6 @@ abstract class ListBrowserPageStore<Parameter, Row>(
      */
     val positionCount: Int by derivedStateOf(structuralEqualityPolicy()) { shown?.list?.positionCount ?: 0 }
 
-    /**
-     * [positionCount] once the list's count has answered, and null until then. It reads the positions before the count
-     * too: a derived value that starts to read the list's rows as the count answers runs a lazy list's content again,
-     * though the content's number of items stays the same.
-     */
-    val countedPositions: Int? by derivedStateOf {
-        shown?.list?.let { list -> list.positionCount.takeIf { list.count.answer != null } }
-    }
-
     /** The view's latest answer; null until the view answers and after it fails. */
     protected val viewDelivery: ListViewDelivery<Row>? get() = shown?.list?.view?.answer
 

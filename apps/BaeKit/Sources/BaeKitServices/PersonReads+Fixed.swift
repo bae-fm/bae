@@ -37,13 +37,26 @@ import BaeKitStore
                 },
                 shownText: { _, _ in .fixed(shownText) },
                 albums: { _, kind in
-                    .fixed(albums(kind), answers: answers)
+                    let rows = albums(kind)
+                    return .fixed(
+                        rows,
+                        answers: answers,
+                        sectionEnd: .listed(rows.count)
+                    )
                 },
                 members: { _, _ in
-                    .fixed(members, answers: answers)
+                    .fixed(
+                        members,
+                        answers: answers,
+                        sectionEnd: .listed(members.count)
+                    )
                 },
                 works: { _ in
-                    .fixed(works, answers: answers, pageShown: worksShown)
+                    .fixed(
+                        works,
+                        answers: answers,
+                        sectionEnd: worksShown.map(PersonSectionEnd.shown)
+                    )
                 }
             )
         }

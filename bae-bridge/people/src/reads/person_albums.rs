@@ -2,11 +2,12 @@
 //! section's cards, as the album grid shows them, read in windows, counts and
 //! positions in year order.
 
+use crate::reads::person_page::SectionWindow;
 use crate::types::BridgeAlbumAppearance;
 use bae_bridge_shared::reads::album_card::AlbumGridCard;
 use bae_store::list_windows::{sql_bound, window_with_start, OrderKey, SortValue, WindowWithStart};
 use bae_store::query::to_u64;
-use bae_store::{statement_optional, DbError, ListWindow, Store, WindowRead};
+use bae_store::{exactly_one, statement_optional, DbError, ListWindow, Store, WindowRead};
 use bae_types::credit_role::{CreditColumns, CreditedAs};
 use bae_views::person_page::PersonSectionKind;
 
@@ -164,21 +165,24 @@ coven::read!(
 
 /// Follow one window of the albums of the section of `artist`'s page that
 /// `kind` names, an *Albums* or a role section: the rows from a key of its
-/// order on.
+/// order on, and, on the same snapshot, how many albums the section lists.
 pub(crate) fn subscribe_person_album_window(
     store: &Store,
     artist: &str,
     kind: &PersonSectionKind,
     initial: ListWindow,
-) -> coven::ReconfigurableLiveQuery<ListWindow, WindowRead<BridgeAlbumAppearance>, DbError> {
+) -> coven::ReconfigurableLiveQuery<ListWindow, SectionWindow<BridgeAlbumAppearance>, DbError> {
     let artist = artist.to_string();
     let role = selected_role(kind);
     store
         .subscribe_reconfigurable(initial, move |window| {
-            person_album_window_read(&artist, role.as_ref(), window)
+            let rows = person_album_window_read(&artist, role.as_ref(), window)?;
+            Ok(coven::Both(rows, person_album_count_read(&artist, role.as_ref())))
         })
-        .process(|window, read| {
-            WindowRead::of(window, read, |(card, key)| Ok((card.record()?, key)))
+        .process(|window, (read, count)| {
+            let entries = exactly_one::<PersonAlbumCountParams, _>(count)?.entries;
+            let read = WindowRead::of(window, read, |(card, key)| Ok((card.record()?, key)))?;
+            SectionWindow::of(read, entries)
         })
 }
 
@@ -188,10 +192,15 @@ pub fn subscribe_person_album_count(
     artist: &str,
     kind: &PersonSectionKind,
 ) -> coven::LiveQuery<u64, DbError> {
-    let (role, role_words) = role_parameters(selected_role(kind).as_ref());
     store
-        .subscribe_row(PersonAlbumCountParams { artist: artist.to_string(), role, role_words })
+        .subscribe_row(person_album_count_read(artist, selected_role(kind).as_ref()))
         .process(|row| to_u64(row.entries, "a count"))
+}
+
+/// The read of how many albums an album section lists.
+fn person_album_count_read(artist: &str, role: Option<&CreditColumns>) -> PersonAlbumCountParams {
+    let (role, role_words) = role_parameters(role);
+    PersonAlbumCountParams { artist: artist.to_string(), role, role_words }
 }
 
 /// The key of the album at `position` of the section `kind`, or of its last

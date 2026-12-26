@@ -28,7 +28,7 @@ fn people_with(
 pub(super) fn people_with_albums(person_id: &str, name: &str) -> FakePeopleFixtures {
     let albums = section(BridgePersonSectionKind::Albums, 10, 4);
     let rows = (1..=10).map(numbered_album).collect();
-    people_with(person_id, name, albums, BridgePeopleListRows::Albums { rows })
+    people_with(person_id, name, albums, BridgePeopleListRows::Albums { rows, count: 10 })
 }
 
 /// The page of a person with albums, opened in place.

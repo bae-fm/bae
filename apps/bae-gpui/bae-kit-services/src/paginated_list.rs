@@ -1,8 +1,7 @@
 use std::{future::Future, ops::Range, rc::Rc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgePersonWork,
-    BridgeRowsOnScreen,
+    BridgeAlbumGridWindowGroup, BridgeAlbumGridWindowMark, BridgeError, BridgeRowsOnScreen,
 };
 use bae_gpui_bae_kit_store::{
     await_answer, Delivery, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -10,7 +9,9 @@ use bae_gpui_bae_kit_store::{
 use gpui::{Context, EventEmitter, Pixels};
 
 use crate::waiting::Waiting;
-use crate::{BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery};
+use crate::{
+    BridgeListQueries, LibraryListCount, ListViewDelivery, ListViewQuery, PersonSectionEnd,
+};
 
 /// The top row's position and its offset from the clip's top edge.
 #[derive(Clone, Copy)]
@@ -109,17 +110,6 @@ pub struct PaginatedList<Row, Extra = (), Sections = (), Mark = ()> {
     waiting: Waiting<ListWait>,
     sections_answered: bool,
     sections_revision: u64,
-}
-
-impl PaginatedList<BridgePersonWork> {
-    /// Where the latest window's answer ends a person's page's preview of the
-    /// person's works, as [`ListViewDelivery::shown`]; None until a window
-    /// answers.
-    pub fn shown(&self) -> Option<usize> {
-        self.window.as_ref().map(|window| {
-            window.shown.expect("a delivery of a person's works says how many rows the page shows")
-        })
-    }
 }
 
 impl<Row, Extra, Sections, Mark> PaginatedList<Row, Extra, Sections, Mark>
@@ -635,6 +625,16 @@ where
 
     pub fn position_count(&self) -> usize {
         self.displayed_count.unwrap_or(0)
+    }
+
+    /// Where the latest window's answer ends the section of a person's page that the list is,
+    /// as [`ListViewDelivery::section_end`]; None until a window answers.
+    pub fn section_end(&self) -> Option<PersonSectionEnd> {
+        self.window.as_ref().map(|window| {
+            window
+                .section_end
+                .expect("a delivery of a person's section says where the section ends")
+        })
     }
 
     /// How many positions a list that keeps its top row lays out: none while the

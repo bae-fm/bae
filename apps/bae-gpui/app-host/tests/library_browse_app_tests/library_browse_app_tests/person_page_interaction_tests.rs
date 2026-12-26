@@ -405,7 +405,7 @@ fn a_member_opens_their_page(cx: &mut TestAppContext) {
         picture: None,
         instruments: Vec::new(),
     };
-    let rows = BridgePeopleListRows::PersonMembers { rows: vec![member] };
+    let rows = BridgePeopleListRows::PersonMembers { rows: vec![member], count: 1 };
     fixtures.lists.set(list_key(kind), vec![Ok(rows)]);
     let mut stage = PersonStage::open(fixtures, cx);
     let row = (Role::Button, "Second Name");
@@ -435,8 +435,8 @@ fn a_section_that_left_ends_its_list(cx: &mut TestAppContext) {
     stage.close();
 }
 
-/// A section whose list counts no rows before the sections answer draws none and reads its list
-/// once.
+/// A section whose rows say that it has none, before the sections answer, draws none and reads
+/// its list once.
 #[gpui::test]
 fn a_section_that_counts_nothing_reads_its_list_once(cx: &mut TestAppContext) {
     let kind = BridgePersonSectionKind::Works;
@@ -444,9 +444,7 @@ fn a_section_that_counts_nothing_reads_its_list_once(cx: &mut TestAppContext) {
     fixtures.lists.set(list_key(kind.clone()), vec![Ok(works(8, 5, false))]);
     let mut stage = PersonStage::open(fixtures, cx);
     let key = list_key(kind);
-    stage.people.set_list(key.clone(), vec![Ok(works(0, 0, false))]);
-    stage.people.answer_count(&key, Ok(BridgePeopleListCount { rows: 0, items: 0 }));
-    stage.settle(cx);
+    stage.window_answers(key, works(0, 0, false), 0, cx);
     assert_eq!(stage.calls("subscribe_people_list_count").len(), 1);
     let words = stage.words();
     assert!(words.iter().any(|word| word == "Works"), "{words:?}");
@@ -476,8 +474,8 @@ fn members(first: usize, count: usize) -> BridgePeopleListRows {
             picture: None,
             instruments: Vec::new(),
         })
-        .collect();
-    BridgePeopleListRows::PersonMembers { rows }
+        .collect::<Vec<_>>();
+    BridgePeopleListRows::PersonMembers { count: rows.len() as u64, rows }
 }
 
 /// The `count` works numbered from `first` on, each followed by its `parts` parts.
@@ -709,25 +707,38 @@ fn a_member_that_arrives_before_its_section_counts_it_leaves_the_top_row_in_plac
     stage.close();
 }
 
-/// A list's first rows can arrive before its count, and the section then lays out what the
-/// sections say.
+/// A list's first window can have fewer rows than the page shows of the section, as the three
+/// of a screen that holds no row yet.
 #[gpui::test]
-fn rows_that_arrive_before_the_count_leave_a_section_its_places(cx: &mut TestAppContext) {
-    let (kind, bands) = (BridgePersonSectionKind::Members, BridgePersonSectionKind::MemberOf);
-    let mut fixtures = fixtures(vec![section(bands.clone(), 2, 2)], Vec::new());
-    fixtures.lists.set(list_key(kind.clone()), vec![Ok(members(100, 5))]);
-    fixtures.lists.set(list_key(bands.clone()), vec![Ok(members(0, 2))]);
-    let mut stage = PersonStage::open(fixtures, cx);
-    let line = stage.browse.line.clone();
-    line.hold("subscribe_people_list_count");
-    let sections = vec![members_section(5), section(bands, 2, 2)];
-    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
-    assert!(line.hand_on("subscribe_person_sections"));
-    stage.window.visual.run_until_parked();
-    assert!(line.hand_on("subscribe_people_list_view"));
-    stage.window.visual.run_until_parked();
+fn a_first_window_shorter_than_its_section_leaves_the_section_its_places(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Members;
+    let BridgePeopleListRows::PersonMembers { rows, .. } = members(100, 3) else {
+        unreachable!("members gives members");
+    };
+    let first = BridgePeopleListRows::PersonMembers { rows, count: 5 };
+    let mut stage = works_above_bands(members_section(5), first, cx);
     let under = stage.tops("Member of");
-    line.release("subscribe_people_list_count");
+    stage.window_answers(list_key(kind), members(100, 5), 0, cx);
+    assert_eq!(stage.tops("Member of"), under);
+    stage.close();
+}
+
+#[gpui::test]
+fn a_member_that_leaves_before_the_count_leaves_no_blank_row(cx: &mut TestAppContext) {
+    let kind = BridgePersonSectionKind::Members;
+    let mut stage = works_above_bands(members_section(3), members(100, 3), cx);
+    let before = stage.tops("Member of");
+    let rows = stage.tops("Band Name ");
+    let pitch = rows[1].1 - rows[0].1;
+    let key = list_key(kind);
+    stage.window_answers(key.clone(), members(100, 2), 0, cx);
+    let under = stage.tops("Member of");
+    assert_eq!(under[0].1, before[0].1 - pitch);
+    stage.people.answer_count(&key, Ok(FakePeople::count_of(&members(100, 2))));
+    stage.settle(cx);
+    assert_eq!(stage.tops("Member of"), under);
+    let sections = above_bands(members_section(2));
+    stage.people.answer_sections(PERSON, BridgePersonSections { sections });
     stage.settle(cx);
     assert_eq!(stage.tops("Member of"), under);
     stage.close();
@@ -738,7 +749,7 @@ fn the_last_member_that_leaves_before_the_sections_leaves_no_blank_row(cx: &mut 
     let kind = BridgePersonSectionKind::Members;
     let mut stage = works_above_bands(members_section(1), members(100, 1), cx);
     let before = stage.tops("Member of");
-    stage.list_changed(list_key(kind), members(0, 0), 0, cx);
+    stage.window_answers(list_key(kind), members(0, 0), 0, cx);
     let under = stage.tops("Member of");
     assert!(under[0].1 < before[0].1);
     let sections = above_bands(members_section(0));

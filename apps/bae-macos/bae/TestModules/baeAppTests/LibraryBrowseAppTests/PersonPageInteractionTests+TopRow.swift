@@ -190,23 +190,30 @@ extension PersonPageInteractionTests {
         }
     }
 
-    /// A list's first rows can arrive before its count, and the section then
-    /// lays out what the sections say.
-    @Test("Rows that arrive before the count leave a section its places")
-    func rowsThatArriveBeforeTheCountLeaveASectionItsPlaces() async throws {
+    /// A list's first window can have fewer rows than the page shows of the
+    /// section, as the three of a screen that holds no row yet.
+    @Test(
+        "A first window shorter than its section leaves the section its places"
+    )
+    func aFirstWindowShorterThanItsSectionLeavesTheSectionItsPlaces()
+        async throws
+    {
         let handle = PeopleWindow.handle { people in
             people.persons[0].sections = [
                 Self.section(.members, rows: 5),
                 Self.section(.memberOf, rows: 30),
             ]
             people.persons[0].members = [
-                // Core's first window of a list whose screen holds no row
-                // yet has three rows.
-                .members: Self.members(3, named: "Member"),
-                .memberOf: Self.members(30, named: "Group"),
+                .memberOf: Self.members(30, named: "Group")
             ]
         }
-        handle.line.hold(read: "PeopleListCountSubscription")
+        let person = FakePeopleState.personId("Artist")
+        handle.fakePeople.publishPersonMembers(
+            Self.members(3, named: "Member"),
+            of: .members,
+            personId: person,
+            count: 5
+        )
         try await PeopleWindow.open(.artists, handle: handle) { run in
             try await run.pickPerson("Artist", showing: "Members")
             try await run.settled()
@@ -215,33 +222,62 @@ extension PersonPageInteractionTests {
             run.handle.fakePeople.publishPersonMembers(
                 Self.members(5, named: "Member"),
                 of: .members,
-                personId: FakePeopleState.personId("Artist")
+                personId: person
             )
-            run.handle.line.release(call: "PeopleListCountSubscription")
             try await run.settled()
             #expect(try run.window.elementFrame("Group 01") == under)
+        }
+    }
+
+    @Test("A member that leaves before the count leaves no blank row")
+    func aMemberThatLeavesBeforeTheCountLeavesNoBlankRow() async throws {
+        let handle = Self.membersOverGroups(3)
+        try await PeopleWindow.open(.artists, handle: handle) { run in
+            try await run.pickPerson("Artist", showing: "Members")
+            try await run.settled()
+            let before = try run.window.elementFrame("Group 01")
+            let row =
+                try run.window.elementFrame("Member 02").minY
+                - run.window.elementFrame("Member 01").minY
+            let person = FakePeopleState.personId("Artist")
+
+            run.handle.line.hold(read: "PeopleListCountSubscription")
+            run.handle.fakePeople.publishPersonMembers(
+                Self.members(2, named: "Member"),
+                of: .members,
+                personId: person
+            )
+            try await run.settled()
+            let after = try run.window.elementFrame("Group 01")
+            #expect(after.minY == before.minY - row)
+
+            run.handle.line.release(call: "PeopleListCountSubscription")
+            try await run.settled()
+            #expect(try run.window.elementFrame("Group 01") == after)
+
+            run.handle.fakePeople.publishSections(
+                [
+                    Self.section(.members, rows: 2),
+                    Self.section(.memberOf, rows: 30),
+                ],
+                for: person
+            )
+            try await run.settled()
+            #expect(try run.window.elementFrame("Group 01") == after)
         }
     }
 
     @Test("The last member that leaves before the sections leaves no blank row")
     func theLastMemberThatLeavesBeforeTheSectionsLeavesNoBlankRow() async throws
     {
-        let handle = PeopleWindow.handle { people in
-            people.persons[0].sections = [
-                Self.section(.members, rows: 1),
-                Self.section(.memberOf, rows: 30),
-            ]
-            people.persons[0].members = [
-                .members: Self.members(1, named: "Member"),
-                .memberOf: Self.members(30, named: "Group"),
-            ]
-        }
+        let handle = Self.membersOverGroups(1)
         try await PeopleWindow.open(.artists, handle: handle) { run in
             try await run.pickPerson("Artist", showing: "Members")
             try await run.settled()
             let before = try run.window.elementFrame("Group 01")
             let person = FakePeopleState.personId("Artist")
 
+            run.handle.line.hold(read: "PeopleListCountSubscription")
             run.handle.fakePeople.publishPersonMembers(
                 [],
                 of: .members,
@@ -252,6 +288,7 @@ extension PersonPageInteractionTests {
             #expect(after.minY < before.minY)
 
             // The sections say the same, so no row was left to take out.
+            run.handle.line.release(call: "PeopleListCountSubscription")
             run.handle.fakePeople.publishSections(
                 [
                     Self.section(.members, rows: 0),
@@ -261,6 +298,20 @@ extension PersonPageInteractionTests {
             )
             try await run.settled()
             #expect(try run.window.elementFrame("Group 01") == after)
+        }
+    }
+
+    /// A page of `count` members over thirty groups they are in.
+    private static func membersOverGroups(_ count: UInt32) -> FakeAppHandle {
+        PeopleWindow.handle { people in
+            people.persons[0].sections = [
+                Self.section(.members, rows: count),
+                Self.section(.memberOf, rows: 30),
+            ]
+            people.persons[0].members = [
+                .members: Self.members(Int(count), named: "Member"),
+                .memberOf: Self.members(30, named: "Group"),
+            ]
         }
     }
 

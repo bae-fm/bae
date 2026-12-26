@@ -160,16 +160,8 @@ extension ShotScene {
         let sections = shot.awaited(PulledValues.fixed(page.sections))
         let shownText = shot.awaited(PulledValues.fixed(page.shownText))
         let works = personWorks(page, in: shot)
-        var albums: [BridgePersonSectionKind: BridgeListQueries<BridgeAlbumAppearance>] = [:]
-        for (kind, rows) in page.albums {
-            albums[kind] = shot.awaited(BridgeListQueries.fixed(rows, answers: shot.answers))
-        }
-        let sectionAlbums = albums
-        var people: [BridgePersonSectionKind: BridgeListQueries<BridgePersonMember>] = [:]
-        for (kind, rows) in page.people {
-            people[kind] = shot.awaited(BridgeListQueries.fixed(rows, answers: shot.answers))
-        }
-        let sectionPeople = people
+        let sectionAlbums = page.albums.mapValues { listedSection($0, in: shot) }
+        let sectionPeople = page.people.mapValues { listedSection($0, in: shot) }
         shot.library = Library(
             personReads: PersonReads(
                 head: { head },
@@ -209,6 +201,21 @@ extension ShotScene {
         return shot.stage(screen, isDrawn: { scrolled == 0 || $0.hasScrolled(to: scrolled) })
     }
 
+    /// The list of the albums or the people of one section of a person's
+    /// page, which has all of `rows`.
+    private static func listedSection<Row: Sendable>(
+        _ rows: [Row],
+        in shot: ShotLibrary
+    ) -> BridgeListQueries<Row> {
+        shot.awaited(
+            BridgeListQueries.fixed(
+                rows,
+                answers: shot.answers,
+                sectionEnd: .listed(rows.count)
+            )
+        )
+    }
+
     /// The list of `page`'s works, of which the page shows as many as its works
     /// section says. A page with no works section never opens the list, so the
     /// scene waits for the list's answer only when the page has one.
@@ -223,7 +230,7 @@ extension ShotScene {
             BridgeListQueries.fixed(
                 page.works,
                 answers: shot.answers,
-                pageShown: worksShown
+                sectionEnd: worksShown.map(PersonSectionEnd.shown)
             )
         )
     }

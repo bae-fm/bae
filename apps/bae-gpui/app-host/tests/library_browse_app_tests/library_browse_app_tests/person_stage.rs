@@ -531,13 +531,13 @@ pub(super) fn below(
 ) -> BridgePeopleListRows {
     use BridgePeopleListRows::{Albums, PersonMembers, PersonWorks};
     match (arrived, rows) {
-        (Albums { rows: mut above }, Albums { rows }) => {
+        (Albums { rows: mut above, count: added }, Albums { rows, count }) => {
             above.extend(rows);
-            Albums { rows: above }
+            Albums { rows: above, count: added + count }
         }
-        (PersonMembers { rows: mut above }, PersonMembers { rows }) => {
+        (PersonMembers { rows: mut above, count: added }, PersonMembers { rows, count }) => {
             above.extend(rows);
-            PersonMembers { rows: above }
+            PersonMembers { rows: above, count: added + count }
         }
         (PersonWorks { rows: mut above, .. }, PersonWorks { rows, shown }) => {
             above.extend(rows);
@@ -567,6 +567,6 @@ pub(super) fn albums_from(first: usize, count: usize) -> BridgePeopleListRows {
             primary_release_unplayable: false,
             display_artist_line: None,
         })
-        .collect();
-    BridgePeopleListRows::Albums { rows }
+        .collect::<Vec<_>>();
+    BridgePeopleListRows::Albums { count: rows.len() as u64, rows }
 }

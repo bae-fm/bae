@@ -29,8 +29,21 @@ internal fun personMergeRows(rows: BridgePeopleListRows): List<BridgeMergeCandid
 internal fun personMemberRows(rows: BridgePeopleListRows): List<BridgePersonMember> =
     (rows as? BridgePeopleListRows.PersonMembers)?.rows ?: error("a person's members delivered rows of another list")
 
-/** How many rows from the list's top a person's page shows, which only the rows of a person's works say. */
-internal fun pageShown(rows: BridgePeopleListRows): Int? = (rows as? BridgePeopleListRows.PersonWorks)?.shown?.toInt()
+/** Where the section of a person's page that has [rows] ends; null for the rows of a list that is no such section. */
+internal fun sectionEnd(rows: BridgePeopleListRows): PersonSectionEnd? =
+    when (rows) {
+        is BridgePeopleListRows.Albums -> PersonSectionEnd.Listed(rows.count.toInt())
+
+        is BridgePeopleListRows.PersonMembers -> PersonSectionEnd.Listed(rows.count.toInt())
+
+        is BridgePeopleListRows.PersonWorks -> PersonSectionEnd.Shown(rows.shown.toInt())
+
+        is BridgePeopleListRows.ComposerPage,
+        is BridgePeopleListRows.ArtistSearch,
+        is BridgePeopleListRows.PersonMerge,
+        is BridgePeopleListRows.WorkChildren,
+        -> null
+    }
 
 /** The rows of a person's Works section. */
 internal fun personWorkRows(rows: BridgePeopleListRows): List<BridgePersonWork> =

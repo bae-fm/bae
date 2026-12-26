@@ -333,9 +333,10 @@ impl PeopleServices {
                 kind,
                 window,
             ),
-            |read| {
+            |crate::reads::person_page::SectionWindow { read, count }| {
                 crate::lists::ListWindowValue::of(read, |rows| crate::lists::ListRows::Albums {
                     rows,
+                    count,
                 })
             },
         )
@@ -377,9 +378,9 @@ impl PeopleServices {
                 side,
                 window,
             ),
-            |read| {
+            |crate::reads::person_page::SectionWindow { read, count }| {
                 crate::lists::ListWindowValue::of(read, |rows| {
-                    crate::lists::ListRows::PersonMembers { rows }
+                    crate::lists::ListRows::PersonMembers { rows, count }
                 })
             },
         )

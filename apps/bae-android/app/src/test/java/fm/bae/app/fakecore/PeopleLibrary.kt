@@ -69,7 +69,10 @@ internal object PeopleLibrary {
     fun albumSection(
         kind: BridgePersonSectionKind,
         albums: List<BridgeAlbumAppearance>,
-    ) = PersonSectionModel(section(kind, albums.size, shown = minOf(2, albums.size), most = 2), BridgePeopleListRows.Albums(albums))
+    ) = PersonSectionModel(
+        section(kind, albums.size, shown = minOf(2, albums.size), most = 2),
+        BridgePeopleListRows.Albums(albums, albums.size.toULong()),
+    )
 
     /** The Works section of [works], of which the page shows the first [shown] rows. */
     fun workSection(
@@ -85,7 +88,10 @@ internal object PeopleLibrary {
         name: String,
     ) = PersonSectionModel(
         section(kind, 1, shown = 1, most = 5),
-        BridgePeopleListRows.PersonMembers(listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano")))),
+        BridgePeopleListRows.PersonMembers(
+            listOf(BridgePersonMember(BrowseLibrary.personId(name), name, null, listOf("Piano"))),
+            1uL,
+        ),
     )
 
     private fun section(

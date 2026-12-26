@@ -8,7 +8,7 @@ use bae_gpui_bae_kit::{
     BridgePersonSectionKind, BridgePersonWork,
 };
 use bae_gpui_bae_kit_services::{
-    BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads,
+    BridgeListQueries, ListAnchor, ListReadFailed, PaginatedList, PersonReads, PersonSectionEnd,
 };
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription};
 
@@ -90,21 +90,15 @@ impl PersonSectionList {
         each!(&self.rows, list => list.read(cx).initial_error().cloned())
     }
 
-    /// How many positions the page lays out of `section`, whose list this is: for *Works*, the
-    /// `shown` that comes with the rows, none until they arrive; for another section, the
-    /// list's positions, at most `most`, none until its count answers.
-    pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> Option<usize> {
-        match &self.rows {
-            PersonSectionRows::Works(works) => works.read(cx).shown(),
-            PersonSectionRows::Albums(_) | PersonSectionRows::Members(_) => self
-                .has_live_count(cx)
-                .then(|| self.stack_position_count(cx).min(section.most as usize)),
+    /// How many positions the page lays out of `section`, whose list this is: where the
+    /// delivery of the rows says the section ends, an album, role or membership section cut at
+    /// `most`, and the section's `shown` until the rows arrive.
+    pub(crate) fn laid_out(&self, section: &BridgePersonSection, cx: &App) -> usize {
+        match each!(&self.rows, list => list.read(cx).section_end()) {
+            Some(PersonSectionEnd::Shown(rows)) => rows,
+            Some(PersonSectionEnd::Listed(rows)) => rows.min(section.most as usize),
+            None => section.shown as usize,
         }
-    }
-
-    /// Whether core counts no rows in the section.
-    pub(crate) fn counts_nothing(&self, cx: &App) -> bool {
-        each!(&self.rows, list => list.read(cx).count().is_some_and(|count| count.rows == 0))
     }
 
     pub(crate) fn retry(&self, cx: &mut App) {

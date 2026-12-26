@@ -36,8 +36,11 @@ pub enum BridgePeoplePagedList {
 /// The rows of a people list's window or page.
 #[derive(Debug, Clone, PartialEq, uniffi::Enum)]
 pub enum BridgePeopleListRows {
+    /// The tiles of a person's *Albums* or role section.
     Albums {
         rows: Vec<crate::types::BridgeAlbumAppearance>,
+        /// How many albums the section has.
+        count: u64,
     },
     ComposerPage {
         rows: Vec<crate::types::BridgeComposerDetailRow>,
@@ -49,8 +52,11 @@ pub enum BridgePeopleListRows {
         /// first five works with the parts beneath them.
         shown: u64,
     },
+    /// The rows of a person's *Members* or *Member of* section.
     PersonMembers {
         rows: Vec<crate::types::BridgePersonMember>,
+        /// How many people the section has.
+        count: u64,
     },
     ArtistSearch {
         rows: Vec<crate::types::BridgeArtistSearchResult>,

@@ -89,6 +89,11 @@ fn tile(title: &str, artist: &str, year: i32) -> BridgeAlbumAppearance {
     appearance(BridgeAlbum { cover: picture(title), ..album(title, artist, year) })
 }
 
+/// The list of the albums `rows` that a board draws.
+fn albums_rows(rows: Vec<BridgeAlbumAppearance>) -> BridgePeopleListRows {
+    BridgePeopleListRows::Albums { count: rows.len() as u64, rows }
+}
+
 /// The albums by `person` on their page, whose cards name no artist.
 fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
     let rows = albums
@@ -98,8 +103,7 @@ fn albums_section(person: &str, count: u64, albums: &[(&str, i32)]) -> Section {
             ..tile(title, person, year)
         })
         .collect();
-    let rows = BridgePeopleListRows::Albums { rows };
-    Section { kind: BridgePersonSectionKind::Albums, count, rows }
+    Section { kind: BridgePersonSectionKind::Albums, count, rows: albums_rows(rows) }
 }
 
 /// The albums of others on which the person has the role `word`, each a title, its artist and
@@ -112,7 +116,7 @@ fn role_section(word: &str, count: u64, albums: &[(&str, &str, i32)]) -> Section
     let role = BridgePersonRoleKey { role: word.to_lowercase(), role_words: None };
     let kind = BridgePersonSectionKind::Role { heading, role };
     let rows = albums.iter().map(|&(title, artist, year)| tile(title, artist, year)).collect();
-    Section { kind, count, rows: BridgePeopleListRows::Albums { rows } }
+    Section { kind, count, rows: albums_rows(rows) }
 }
 
 /// The works of `composer`, each a title, the album whose cover it shows and whether it is a
@@ -154,7 +158,7 @@ fn members_section(members: &[(&str, &str)]) -> Section {
     Section {
         kind: BridgePersonSectionKind::Members,
         count: rows.len() as u64,
-        rows: BridgePeopleListRows::PersonMembers { rows },
+        rows: BridgePeopleListRows::PersonMembers { count: rows.len() as u64, rows },
     }
 }
 
@@ -390,9 +394,9 @@ fn page(person: &Person) -> FakePeopleFixtures {
 
 fn shown_rows(rows: &BridgePeopleListRows) -> u64 {
     let count = match rows {
-        BridgePeopleListRows::Albums { rows } => rows.len(),
+        BridgePeopleListRows::Albums { rows, .. } => rows.len(),
         BridgePeopleListRows::PersonWorks { rows, .. } => rows.len(),
-        BridgePeopleListRows::PersonMembers { rows } => rows.len(),
+        BridgePeopleListRows::PersonMembers { rows, .. } => rows.len(),
         other => unreachable!("a person's page has no section of {other:?}"),
     };
     count as u64

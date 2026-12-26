@@ -85,8 +85,8 @@
         var listCount: BridgePeopleListCount {
             let rowCount: Int
             switch self {
-            case .albums(let rows): rowCount = rows.count
-            case .personMembers(let rows): rowCount = rows.count
+            case .albums(_, let count), .personMembers(_, let count):
+                return BridgePeopleListCount(rows: count, items: count)
             case .personMerge(let rows): rowCount = rows.count
             case .artistSearch(let rows): rowCount = rows.count
             case .personWorks(let rows, _):

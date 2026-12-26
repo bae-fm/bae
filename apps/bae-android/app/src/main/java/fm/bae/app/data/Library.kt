@@ -219,7 +219,7 @@ class Library(
                     subscribe = { shown -> handle.peopleArea.subscribeListView(list, shown) },
                     viewPulls = { pulled(it::next, it::cancel) },
                     reportVisible = { view, shown -> view.setVisible(shown) },
-                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy, pageShown(it.rows)) },
+                    delivery = { viewDelivery(it.start, rows(it.rows), it.topRowMovedBy, sectionEnd(it.rows)) },
                 ),
             count = {
                 handle.peopleArea.subscribeListCount(list).let {
@@ -251,8 +251,8 @@ class Library(
         start: ULong,
         rows: List<Row>,
         topRowMovedBy: Long,
-        shown: Int? = null,
-    ) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt(), shown)
+        sectionEnd: PersonSectionEnd? = null,
+    ) = ListViewDelivery(start.toInt(), rows, topRowMovedBy.toInt(), sectionEnd)
 
     /**
      * Each detail view keeps one live read, and the view sets that read's id to each item it
