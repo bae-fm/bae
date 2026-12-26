@@ -117,7 +117,7 @@ public struct MacSettingsSyncSetup: View {
         // Escape closes the setup until it shows the restore code, which only
         // Done leaves.
         .interactiveDismissDisabled(showsRestoreCode)
-        .modifier(FitsParentWindow())
+        .fitsParentWindow()
         .background {
             WindowCrossfade(
                 changes: stepChanges.eraseToAnyPublisher(),
@@ -590,9 +590,6 @@ struct SetupStep<Fields: View, Leading: View>: View {
     }
 #endif
 
-/// How far below the top of its window a sheet hangs.
-private let sheetHang: CGFloat = 36
-
 extension View {
     /// Draws a scrollable view at the height of its rows, so the sheet around
     /// it is as tall as its step needs and its buttons sit right under the
@@ -602,56 +599,6 @@ extension View {
         ViewThatFits(in: .vertical) {
             scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
             self
-        }
-    }
-}
-
-/// Keeps a sheet no taller than its window's height less where the sheet
-/// hangs, so a taller step scrolls its form. Nothing limits the sheet before
-/// AppKit has attached it to a window. The window's height is read here, so a
-/// change to it runs no body of the sheet's content. macOS 27 itself keeps a
-/// sheet 36 points inside its window at the top and at the bottom, a tighter
-/// limit than this one; nobody has checked macOS 15, which bae also runs on.
-private struct FitsParentWindow: ViewModifier {
-    @State
-    private var parentHeight: CGFloat?
-
-    func body(content: Content) -> some View {
-        content
-            .frame(maxHeight: parentHeight.map { $0 - sheetHang })
-            .background(ParentWindowHeight(height: $parentHeight))
-    }
-}
-
-/// Tells its owner the height of the window at the bottom of the sheets the
-/// sheet hangs from, once AppKit shows the sheet and each time that window
-/// resizes. The watch ends when the view leaves its window and when the view
-/// is freed.
-private struct ParentWindowHeight: NSViewRepresentable {
-    @Binding
-    var height: CGFloat?
-
-    func makeNSView(context: Context) -> HostView {
-        let view = HostView()
-        view.report = { height = $0 }
-        return view
-    }
-
-    func updateNSView(_ view: HostView, context: Context) {
-        view.report = { height = $0 }
-    }
-
-    final class HostView: NSView {
-        var report: (CGFloat) -> Void = { _ in }
-        private var rootWatch: SheetRootWatch?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            rootWatch = nil
-            guard let window else { return }
-            rootWatch = SheetRootWatch(of: window) { [weak self] root in
-                self?.report(root.frame.height)
-            }
         }
     }
 }

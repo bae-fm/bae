@@ -2084,6 +2084,12 @@ reason = "AppKit's text editor can refuse a rewritten string, and a GPUI field's
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SheetRoomTests.swift::roomFollowsTheWindow",
+]
+reason = "AppKit gives a Mac sheet its own window and attaches that window after SwiftUI puts the sheet's views in it, and GPUI draws a sheet inside the window under it."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetOfAMinimizedWindow",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertStaysOverALayerShownAgain",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert",

@@ -12,12 +12,12 @@ private let logger = Logger.bae("SheetRootWatch")
 /// it, so the window a view moves to may hang from no window yet. The watch
 /// ends when it is freed.
 @MainActor
-public final class SheetRootWatch {
+final class SheetRootWatch {
     private let changed: @MainActor (NSWindow) -> Void
     private var shown: NSKeyValueObservation?
     private var resizes: WindowNoticeWatch?
 
-    public init(
+    init(
         of sheet: NSWindow,
         changed: @escaping @MainActor (NSWindow) -> Void
     ) {
@@ -31,8 +31,8 @@ public final class SheetRootWatch {
 
     private func follow(_ sheet: NSWindow) {
         guard sheet.sheetParent != nil else {
-            logger.debug(
-                "Window \(sheet.windowNumber) shows and hangs from no window"
+            logger.warning(
+                "Window \(sheet.windowNumber) shows and hangs from no window, so nothing is sized from one"
             )
             return
         }

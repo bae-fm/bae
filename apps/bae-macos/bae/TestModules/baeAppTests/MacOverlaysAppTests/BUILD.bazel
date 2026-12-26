@@ -6,6 +6,7 @@ bae_swift_test_library(
         "AlertOverSheetTests.swift",
         "LayerFaultTests.swift",
         "SheetDirectionTests.swift",
+        "SheetRoomTests.swift",
         "SheetStackResizeTests.swift",
         "SidePauseAccessibilityTests.swift",
         "SystemAlertTests.swift",
