@@ -15,11 +15,27 @@ use bae_gpui_services::app_error_alert::AppErrorAlert;
 use bae_gpui_work_budgets::WorkBudget;
 use gpui::{
     div, point, AppContext, Bounds, Context, Entity, EntityInputHandler, FocusHandle, IntoElement,
-    ParentElement, Pixels, Point, Render, Styled, Subscription, Window, WindowAppearance,
-    WindowHandle,
+    Modifiers, MouseButton, ParentElement, Pixels, Point, Render, Styled, Subscription,
+    VisualTestContext, Window, WindowAppearance, WindowHandle,
 };
 
 use crate::FakeApp;
+
+/// Drags the picture at `tile` over the release editor's cover and holds it there, past the
+/// distance that starts a drag.
+pub fn drag_to_the_cover(visual: &mut VisualTestContext, tile: &'static str) {
+    let tile = visual.debug_bounds(tile).expect("the picture shows");
+    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
+    visual.simulate_mouse_down(tile.center(), MouseButton::Left, Modifiers::none());
+    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+}
+
+/// Lets the dragged picture go over the release editor's cover.
+pub fn drop_on_the_cover(visual: &mut VisualTestContext) {
+    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
+    visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
+    visual.simulate_mouse_up(cover.center(), MouseButton::Left, Modifiers::none());
+}
 
 /// Where the text field `field` paints a caret before the character at `at`.
 pub fn painted_caret(

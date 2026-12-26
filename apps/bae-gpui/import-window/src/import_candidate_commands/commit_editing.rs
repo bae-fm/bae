@@ -1,6 +1,6 @@
 //! Each command of the Import window stores the field with the focus first, so that core has the
-//! field's text before it is asked for the command. A command whose folders core refused a change
-//! to while it waited selects those folders.
+//! field's text before it is asked for the command. A command that waited for changes that core
+//! refused selects the folders of those changes.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,16 +10,13 @@ use bae_gpui_bae_kit::{
 use bae_gpui_release_editing::ImportMappingFlow;
 use bae_gpui_services::{
     commit_fields::{FieldNotStored, Stored},
-    importer::{Importer, ImporterWrites},
+    importer::Importer,
     serial_commands::{all_stored, CommitRequest, SerialCommands},
     ui_store::UiStore,
 };
 use gpui::{App, Entity, Task, Window, WindowId};
 
 use super::ImportCandidateCommands;
-
-/// Counts the changes core has refused of one folder.
-type Refused = fn(&ImporterWrites, &[u8]) -> usize;
 
 impl<I: Importer> ImportCandidateCommands<I> {
     /// Stores the field with the focus, before a command over the folders at `keys`. Answers
@@ -32,18 +29,14 @@ impl<I: Importer> ImportCandidateCommands<I> {
         window: WindowId,
         cx: &mut App,
     ) -> Task<Stored> {
-        let refused: Refused = ImporterWrites::refused_draft_changes;
-        let show_refused = self.show_refused_folders(&keys, refused, window);
+        let show_refused = self.show_refused_folders(window);
         let sent = (self.send_texts)(cx);
         let writes = self.writes.clone();
         cx.spawn(async move |cx| {
             // The field has taken the request by now, so its write is among these.
-            let drafts = &writes.draft_writes;
-            let ahead: Vec<_> = keys.iter().map(|key| drafts.of(key).drain()).collect();
-            // A refused one counts for its folder.
-            let (Ok(()) | Err(FieldNotStored)) = all_stored(ahead).await;
+            let refused = writes.drain_drafts(&keys).await;
             let text = sent.answered().await;
-            if cx.update(show_refused) == 0 {
+            if cx.update(|cx| show_refused(refused, cx)) == 0 {
                 text
             } else {
                 Err(FieldNotStored)
@@ -61,10 +54,13 @@ impl<I: Importer> ImportCandidateCommands<I> {
         window: WindowId,
         cx: &mut App,
     ) -> Task<Stored> {
-        let refused: Refused = ImporterWrites::refused_changes;
-        let show_refused = self.show_refused_folders(&keys, refused, window);
-        let mut sent = (self.send_texts)(cx);
+        let show_refused = self.show_refused_folders(window);
         let (send_texts, writes) = (self.send_texts.clone(), self.writes.clone());
+        // The import waits for changes made while it waits, so a refusal counts whenever its
+        // change was made.
+        let before: BTreeMap<_, _> =
+            keys.iter().map(|key| (key.clone(), writes.refused_changes(key))).collect();
+        let mut sent = (self.send_texts)(cx);
         cx.spawn(async move |cx| loop {
             // Joined once the field has taken the request, this request also gets each change
             // made while it waits.
@@ -78,7 +74,12 @@ impl<I: Importer> ImportCandidateCommands<I> {
             let text = sent.answered().await;
             // A refused one counts for its folder.
             let (Ok(()) | Err(FieldNotStored)) = changes.answered().await;
-            if cx.update(&show_refused) > 0 || text.is_err() {
+            let refused = before
+                .iter()
+                .filter(|(key, count)| writes.refused_changes(key) != **count)
+                .map(|(key, _)| key.clone())
+                .collect();
+            if cx.update(|cx| show_refused(refused, cx)) > 0 || text.is_err() {
                 return Err(FieldNotStored);
             }
             if !waits {
@@ -120,17 +121,16 @@ impl<I: Importer> ImportCandidateCommands<I> {
         action: impl FnOnce(Task<Stored>, &mut App) -> Task<Vec<Vec<u8>>> + 'static,
     ) {
         let id = window.window_handle().window_id();
-        let refused: Refused = ImporterWrites::refused_changes;
-        let show_refused = self.show_refused_folders(&keys, refused, id);
+        let show_refused = self.show_refused_folders(id);
         let several = keys.len() > 1;
         let (ui, strings) = (self.ui.clone(), self.strings.clone());
         let (send_texts, writes) = (&self.send_texts, &self.writes);
         ImportMappingFlow::replace_drafts(send_texts, writes, keys, window, cx, {
             move |earlier, cx| {
                 let stored = cx.spawn(async move |cx| {
-                    let text = earlier.await;
+                    let (text, refused) = earlier.await;
                     cx.update(|cx| {
-                        let folders = show_refused(cx);
+                        let folders = show_refused(refused, cx);
                         if text.is_ok() && folders == 0 {
                             return Ok(());
                         }
@@ -153,28 +153,18 @@ impl<I: Importer> ImportCandidateCommands<I> {
         });
     }
 
-    /// What a command over the folders at `keys` calls once it has waited for their changes. It
-    /// selects the folders of which `refused` counts more changes than it does now, and answers
-    /// how many there are. One folder's pane says why core refused its change. A selection's
-    /// pane states no folder's failure, so with several folders an alert says that each has one.
+    /// What a command calls with the folders of which core refused a change that it waited for.
+    /// It selects them, and answers how many there are. One folder's pane says why core refused
+    /// its change. A selection's pane states no folder's failure, so with several folders an
+    /// alert says that each has one.
     fn show_refused_folders(
         &self,
-        keys: &[Vec<u8>],
-        refused: Refused,
         window: WindowId,
-    ) -> impl Fn(&mut App) -> usize + 'static {
-        let before: BTreeMap<_, _> =
-            keys.iter().map(|key| (key.clone(), refused(&self.writes, key))).collect();
-        let writes = self.writes.clone();
+    ) -> impl Fn(BTreeSet<Vec<u8>>, &mut App) -> usize + 'static {
         let selection = self.selection.clone();
         let (ui, strings): (Entity<UiStore>, Entity<Strings>) =
             (self.ui.clone(), self.strings.clone());
-        move |cx| {
-            let folders: BTreeSet<_> = before
-                .iter()
-                .filter(|(key, count)| refused(&writes, key) != **count)
-                .map(|(key, _)| key.clone())
-                .collect();
+        move |folders, cx| {
             if folders.is_empty() {
                 return 0;
             }

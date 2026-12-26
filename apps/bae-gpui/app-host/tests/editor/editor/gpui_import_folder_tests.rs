@@ -16,7 +16,7 @@ use bae_gpui_bae_kit::{
 use bae_gpui_work_budgets::{
     failure_details_open, import_pane_remove_typed_track, pressing_answer, read_failure, WorkBudget,
 };
-use gpui::{Modifiers, MouseButton, TestAppContext};
+use gpui::TestAppContext;
 
 use super::{
     gpui_import_write_wait_tests::answer_owed_write,
@@ -25,7 +25,10 @@ use super::{
     sheet_caption_part::{container, disc, offer, one_line_sheet},
 };
 use crate::{import_fixtures::candidate_summary, test_strings::strings_in};
-use bae_gpui_app_host::credit_fixtures::{field_of, picked, typed};
+use bae_gpui_app_host::{
+    component_window::{self, drag_to_the_cover},
+    credit_fixtures::{field_of, picked, typed},
+};
 
 const PRESSING: &str = "pressing:MusicBrainz:hr-1042-mb";
 const PICK: &str = "select_candidate_release";
@@ -820,32 +823,16 @@ pub(super) fn take_the_picture(stage: &mut FolderStage) {
 
 /// Drags the picture at `id` and holds it, past the distance that starts a drag.
 fn take_the_tile(stage: &mut FolderStage, id: &'static str) {
-    let visual = &mut stage.window.input.visual;
-    let tile = visual.debug_bounds(id).expect("the picture shows");
-    let cover = visual.debug_bounds("release-editor-cover").expect("the cover shows");
     let taking = WorkBudget::discrete("Drag the picture to the cover")
         .allow_draws(3, "GPUI draws the press, the drag and its preview");
-    stage.window.counted(taking, |input| {
-        input.visual.simulate_mouse_down(tile.center(), MouseButton::Left, Modifiers::none());
-        input.visual.simulate_mouse_move(
-            cover.center(),
-            Some(MouseButton::Left),
-            Modifiers::none(),
-        );
-    });
+    stage.window.counted(taking, |input| drag_to_the_cover(&mut input.visual, id));
 }
 
 /// Lets the picture go over the cover the window shows.
 pub(super) fn drop_on_the_cover(stage: &mut FolderStage) {
-    let cover =
-        stage.window.input.visual.debug_bounds("release-editor-cover").expect("the cover shows");
     let dropping = WorkBudget::discrete("Drop the picture")
         .allow_draws(3, "GPUI draws the move, the release and core's answer");
-    stage.window.counted(dropping, |input| {
-        let visual = &mut input.visual;
-        visual.simulate_mouse_move(cover.center(), Some(MouseButton::Left), Modifiers::none());
-        visual.simulate_mouse_up(cover.center(), MouseButton::Left, Modifiers::none());
-    });
+    stage.window.counted(dropping, |input| component_window::drop_on_the_cover(&mut input.visual));
 }
 
 #[gpui::test]

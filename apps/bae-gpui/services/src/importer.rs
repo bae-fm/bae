@@ -2,7 +2,7 @@
 //! candidate's draft, the import itself and the import settings. Beside the calls, the writes
 //! of each candidate's draft and cover that core has yet to answer.
 
-use std::{future::Future, sync::Arc};
+use std::{collections::BTreeSet, future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
     BridgeAlbumPick, BridgeAudioFile, BridgeBarcodeChange, BridgeCandidateEditField,
@@ -15,7 +15,10 @@ use bae_gpui_bae_kit::{
 use bae_gpui_bae_kit_services::CatalogApply;
 use bae_gpui_bae_kit_store::pulled;
 
-use crate::serial_commands::{KeyedSerialCommands, SerialCommands};
+use crate::{
+    commit_fields::Stored,
+    serial_commands::{all_stored, KeyedSerialCommands, SerialCommands},
+};
 
 /// The importer's writes to the found folders. Each open library has one set, which its import
 /// list and a folder's pane share, so each change to a folder takes its turn behind the ones
@@ -31,14 +34,31 @@ pub struct ImporterWrites {
 }
 
 impl ImporterWrites {
-    /// How many changes to the draft of the candidate at `key` core has refused.
-    pub fn refused_draft_changes(&self, key: &[u8]) -> usize {
-        self.draft_writes.of(key).refused()
-    }
-
     /// How many changes to the draft and the cover of the candidate at `key` core has refused.
     pub fn refused_changes(&self, key: &[u8]) -> usize {
-        self.refused_draft_changes(key) + self.cover_writes.of(key).refused()
+        self.draft_writes.of(key).refused() + self.cover_writes.of(key).refused()
+    }
+
+    /// Answers once core has answered the writes of the drafts of the candidates at `keys` that
+    /// it has not answered now: the keys of those of which it refused one.
+    pub fn drain_drafts(
+        &self,
+        keys: &[Vec<u8>],
+    ) -> impl Future<Output = BTreeSet<Vec<u8>>> + 'static {
+        let drafts = keys.iter().map(|key| (key.clone(), self.draft_writes.of(key).drain()));
+        refused_among(drafts.collect())
+    }
+
+    /// Does what [`Self::drain_drafts`] does with the writes of the drafts and the covers.
+    pub fn drain_changes(
+        &self,
+        keys: &[Vec<u8>],
+    ) -> impl Future<Output = BTreeSet<Vec<u8>>> + 'static {
+        let changes = keys.iter().map(|key| {
+            let drafts = self.draft_writes.of(key).drain();
+            (key.clone(), all_stored([drafts, self.cover_writes.of(key).drain()]))
+        });
+        refused_among(changes.collect())
     }
 
     /// The writes of the drafts and covers of the candidates at `keys`.
@@ -46,6 +66,17 @@ impl ImporterWrites {
         let drafts = keys.iter().map(|key| self.draft_writes.of(key));
         drafts.chain(keys.iter().map(|key| self.cover_writes.of(key))).collect()
     }
+}
+
+/// Answers once each of `waits` has: the keys of those that answer a refusal.
+async fn refused_among(waits: Vec<(Vec<u8>, impl Future<Output = Stored>)>) -> BTreeSet<Vec<u8>> {
+    let mut refused = BTreeSet::new();
+    for (key, wait) in waits {
+        if wait.await.is_err() {
+            refused.insert(key);
+        }
+    }
+    refused
 }
 
 /// The bridge's objects behind an open library's [`Importer`].

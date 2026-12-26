@@ -2,13 +2,14 @@
 //! acts on, and the folders it selects and the alert it shows when core refuses the change.
 
 use bae_gpui_app_host::{
+    component_window,
     folder_fixtures::{Reads, FIRST, SECOND},
     import_fixtures::request,
 };
 use bae_gpui_bae_kit::{BridgeCandidateAction, BridgeError, BridgeMetadataPresentation};
 use bae_gpui_work_budgets::{
     import_command_answer, import_selection_show_refused_folder,
-    import_selection_show_refused_folders,
+    import_selection_show_refused_folders, WorkBudget,
 };
 use gpui::TestAppContext;
 
@@ -22,11 +23,13 @@ const RUN: &str = "run_selection_action";
 const CLEAR: &str = "clear_candidate_metadata";
 const COMBINE: &str = "combine_selection";
 const SEPARATE: &str = "separate_selection";
+const SET_COVER: &str = "set_candidate_cover";
 
 /// What the field's own alert says of its refused write.
 const FIELD_REFUSED: &str = "Could not save that change: Something went wrong with your settings.";
 const EACH_REFUSED: &str = "bae could not save a change in each of the selected folders, so it \
                             did not continue. Select a folder by itself to check it.";
+const COVER_REFUSED: &str = "Could not change the cover: Something went wrong with your settings.";
 const ONE_REFUSED: &str = "bae could not save a change in one of the selected folders, so it did \
                            not change the metadata of any of them.";
 
@@ -34,6 +37,11 @@ const ONE_REFUSED: &str = "bae could not save a change in one of the selected fo
 /// sent.
 fn type_over_title(stage: &mut SectionStage) {
     stage.app.host.line.hold(FIELD);
+    type_into_title(stage);
+}
+
+/// Types into the album title the pane shows.
+fn type_into_title(stage: &mut SectionStage) {
     stage.window.click("album-title");
     stage.settle();
     stage.window.visual.simulate_input("2");
@@ -351,5 +359,122 @@ async fn a_row_action_ignores_another_folders_write(_cx: &mut TestAppContext) {
     stage.counted(import_command_answer("core answers the other folder's clear"), |stage| {
         answer(stage, CLEAR)
     });
+    stage.finish();
+}
+
+/// Drags the folder's picture onto the cover of its pane.
+fn drop_a_cover(stage: &mut SectionStage) {
+    let taking = WorkBudget::discrete("Drag the picture to the cover")
+        .allow_draws(3, "GPUI draws the press, the drag and its preview");
+    stage.counted(taking, |stage| {
+        let tile = "import-image-button-cover.jpg";
+        component_window::drag_to_the_cover(&mut stage.window.visual, tile);
+    });
+    let dropping = WorkBudget::discrete("Drop the picture")
+        .allow_draws(3, "GPUI draws the move, the release and core's answer");
+    stage.counted(dropping, |stage| component_window::drop_on_the_cover(&mut stage.window.visual));
+    assert_eq!(stage.calls(SET_COVER).len(), 1);
+}
+
+/// The section of the folder at [`FIRST`] whose title core owes the answer of, so that a *Clear
+/// metadata* that `clear` picks waits, with a cover that core refused after the pick.
+async fn refused_a_cover_after(clear: fn(&mut SectionStage)) -> SectionStage {
+    let mut stage = SectionStage::listing_first(&[]).await;
+    send_title(&mut stage, FIRST);
+    clear(&mut stage);
+    stage.app.host.line.refuse_next(SET_COVER, BridgeError::config("The disk is full"));
+    drop_a_cover(&mut stage);
+    assert_errors(&mut stage, &[COVER_REFUSED]);
+    stage
+}
+
+/// The section of the folder at [`FIRST`] with a *Clear metadata* that `clear` picks while core
+/// owes the answer of a cover dropped before it, which core then refuses.
+async fn refused_a_cover_before(clear: fn(&mut SectionStage)) -> SectionStage {
+    let mut stage = SectionStage::listing_first(&[]).await;
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(SET_COVER);
+    drop_a_cover(&mut stage);
+    clear(&mut stage);
+    stage.app.host.line.refuse_next(SET_COVER, BridgeError::config("The disk is full"));
+    stage
+        .counted(import_command_answer("core refuses the cover"), |stage| answer(stage, SET_COVER));
+    assert_errors(&mut stage, &[COVER_REFUSED]);
+    stage
+}
+
+mod a_clear_behind_a_refused_cover_sends_nothing {
+    use super::*;
+
+    #[gpui::test]
+    async fn from_the_pane(_cx: &mut TestAppContext) {
+        let stage = refused_a_cover_before(clear_from_the_pane).await;
+
+        assert_eq!(stage.calls(CLEAR), Vec::<String>::new());
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn from_the_list_row(_cx: &mut TestAppContext) {
+        let stage = refused_a_cover_before(SectionStage::confirm_from_the_row_menu).await;
+
+        assert_eq!(stage.calls(RUN), Vec::<String>::new());
+        assert_eq!(selected(&stage), [FIRST.to_vec()]);
+        stage.finish();
+    }
+}
+
+mod a_cover_refused_after_a_clear_does_not_stop_it {
+    use super::*;
+
+    #[gpui::test]
+    async fn from_the_pane(_cx: &mut TestAppContext) {
+        let mut stage = refused_a_cover_after(clear_from_the_pane).await;
+        assert_eq!(stage.calls(CLEAR), Vec::<String>::new());
+
+        stage
+            .counted(import_command_answer("core answers the title"), |stage| answer(stage, FIELD));
+
+        assert_eq!(stage.calls(CLEAR), [key()]);
+        assert_errors(&mut stage, &[]);
+        stage.finish();
+    }
+
+    #[gpui::test]
+    async fn from_the_list_row(_cx: &mut TestAppContext) {
+        let mut stage = refused_a_cover_after(SectionStage::confirm_from_the_row_menu).await;
+        assert_eq!(stage.calls(RUN), Vec::<String>::new());
+
+        stage
+            .counted(import_command_answer("core answers the title"), |stage| answer(stage, FIELD));
+
+        assert_eq!(stage.calls(RUN).len(), 1);
+        assert_errors(&mut stage, &[]);
+        stage.finish();
+    }
+}
+
+#[gpui::test]
+async fn a_change_refused_after_a_skip_does_not_stop_it(_cx: &mut TestAppContext) {
+    let mut stage = SectionStage::offering_both(&[BridgeCandidateAction::Skip]).await;
+    stage.select(&[SECOND]);
+    stage.answer(Reads::draft(SECOND, "Northern Sound", BridgeMetadataPresentation::Draft));
+    stage.app.host.line.hold(CLEAR);
+    clear_from_the_pane(&mut stage);
+    stage.select(&[FIRST, SECOND]);
+    stage.click("Skip", "bulk-skip", 1);
+    stage.select(&[FIRST]);
+    stage.answer(Reads::draft(FIRST, "Northern Sound", BridgeMetadataPresentation::Draft));
+    refuse_title(&stage);
+    type_into_title(&mut stage);
+    press_return(&mut stage);
+    assert_errors(&mut stage, &[FIELD_REFUSED]);
+    assert_eq!(stage.calls(RUN), Vec::<String>::new());
+
+    stage.counted(import_command_answer("core answers the clear"), |stage| answer(stage, CLEAR));
+
+    assert_eq!(stage.calls(RUN).len(), 1);
+    assert_errors(&mut stage, &[]);
     stage.finish();
 }

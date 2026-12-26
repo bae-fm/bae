@@ -1,7 +1,7 @@
 //! What the import editor's parts do to a candidate. Separate from the views, so what each part
 //! sends is exercised without one.
 
-use std::{future::Future, rc::Rc, sync::Arc};
+use std::{collections::BTreeSet, future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure, strings::Strings, text, BridgeCoverSelection, BridgeError,
@@ -248,12 +248,12 @@ impl ImportMappingFlow {
         command: impl FnOnce(Task<Stored>, &mut App) -> Task<Stored> + 'static,
     ) {
         let draft = writes.draft_writes.of(key);
-        let own = vec![draft.clone(), writes.cover_writes.of(key)];
+        let (drafts, covers) = (draft.clone(), writes.cover_writes.of(key));
         Self::replace_behind(
             commit,
             window,
             cx,
-            move || own,
+            move || all_stored([drafts.drain(), covers.drain()]),
             // The fields' writes are among the folder's, so `before` answers for them.
             move |_, before, cx| vec![(draft, command(before, cx))],
         );
@@ -261,27 +261,26 @@ impl ImportMappingFlow {
 
     /// Runs `action`, which replaces the drafts of the folders at `keys`, as one change to each
     /// of them, after the text of the field with the focus and the changes and dropped covers of
-    /// those folders sent before it. `action` takes the task that answers whether core stored the
-    /// text, once core has answered those changes too: the caller counts the changes core
-    /// refused. It answers the keys of the folders core did not change. The commit requests and
-    /// later changes of each folder at `keys` wait for that answer, and take a folder among those
-    /// keys as a refused change.
+    /// those folders sent before it. `action` takes the task that answers, once core has answered
+    /// those changes too, whether core stored the text, and the keys of the folders of which it
+    /// refused one of those changes. `action` answers the keys of the folders core did not change.
+    /// The commit requests and later changes of each folder at `keys` wait for that answer, and
+    /// take a folder among those keys as a refused change.
     pub fn replace_drafts(
         send_texts: &SendFieldTexts,
         writes: &ImporterWrites,
         keys: Vec<Vec<u8>>,
         window: &Window,
         cx: &mut App,
-        action: impl FnOnce(Task<Stored>, &mut App) -> Task<Vec<Vec<u8>>> + 'static,
+        action: impl FnOnce(Task<(Stored, BTreeSet<Vec<u8>>)>, &mut App) -> Task<Vec<Vec<u8>>> + 'static,
     ) {
         let (folders, replacing) = (writes.clone(), keys.clone());
-        let ahead = move || folders.of_candidates(&replacing);
+        let ahead = move || folders.drain_changes(&replacing);
         let writes = writes.clone();
         Self::replace_behind(send_texts, window, cx, ahead, move |sent, ahead, cx| {
             let before = cx.spawn(async move |_| {
-                // A refused one counts for its folder.
-                let (Ok(()) | Err(FieldNotStored)) = ahead.await;
-                sent.answered().await
+                let refused = ahead.await;
+                (sent.answered().await, refused)
             });
             let answered = action(before, cx).shared();
             let replaced = keys.into_iter().map(|key| {
@@ -301,22 +300,23 @@ impl ImportMappingFlow {
     }
 
     /// Asks core for `command`, which replaces what folders' fields and covers show, after the
-    /// text of the field with the focus and the writes of `ahead` sent before it. `command` takes
-    /// what `commit` answers for the field and the task that answers whether core stored the
-    /// writes of `ahead`, and answers, for each folder it replaces, the writes of its draft with
-    /// whether core did what it asks there. The command gets a place among those writes, where
-    /// commit requests and later changes wait for it.
-    fn replace_behind<T: 'static>(
+    /// text of the field with the focus and the writes sent before it that `ahead` waits for.
+    /// `command` takes what `commit` answers for the field and the task that gives the answer of
+    /// `ahead`, and answers, for each folder it replaces, the writes of its draft with whether
+    /// core did what it asks there. The command gets a place among those writes, where commit
+    /// requests and later changes wait for it.
+    fn replace_behind<T: 'static, A: Future + 'static>(
         commit: &Rc<dyn Fn(&mut App) -> T>,
         window: &Window,
         cx: &mut App,
-        ahead: impl FnOnce() -> Vec<SerialCommands> + 'static,
-        command: impl FnOnce(T, Task<Stored>, &mut App) -> Vec<(SerialCommands, Task<Stored>)> + 'static,
+        ahead: impl FnOnce() -> A + 'static,
+        command: impl FnOnce(T, Task<A::Output>, &mut App) -> Vec<(SerialCommands, Task<Stored>)>
+            + 'static,
     ) {
         Self::behind_field(commit, window, cx, move |field, window, cx| {
-            // Taken before the command joins the writes, so that it does not wait for itself.
-            let sent: Vec<_> = ahead().iter().map(SerialCommands::drain).collect();
-            let before = cx.spawn(async move |_| all_stored(sent).await);
+            // Called before the command joins the writes, so that it does not wait for itself.
+            let sent = ahead();
+            let before = cx.spawn(async move |_| sent.await);
             for (draft, answered) in command(field, before, cx) {
                 drop(draft.push(move |_, _| answered, window, cx));
             }
