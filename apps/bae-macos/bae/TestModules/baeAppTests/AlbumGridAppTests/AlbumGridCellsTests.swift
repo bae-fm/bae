@@ -142,6 +142,7 @@ struct AlbumGridCellsTests {
                 expansionContent: { _, _ in EmptyView() }
             )
             .transaction { $0.disablesAnimations = true }
+            .environment(\.albumGridAnimates, false)
             .hostedAsMainContent()
         }
     }

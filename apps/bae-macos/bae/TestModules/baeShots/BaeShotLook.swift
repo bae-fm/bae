@@ -1,3 +1,4 @@
+import AlbumGrid
 import AppKit
 import BaeKit
 import BaeKitViews
@@ -68,6 +69,7 @@ private final class BaeShotDressing: ShotDressing {
                     content
                         .defaultAppStorage(defaults)
                         .shotStill()
+                        .environment(\.albumGridAnimates, false)
                 }
                 .modalWindows(modals)
         )
