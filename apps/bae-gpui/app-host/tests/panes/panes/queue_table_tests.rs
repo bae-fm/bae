@@ -93,18 +93,25 @@ async fn holds_only_near_the_viewport(_cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
-async fn the_queue_keeps_its_top_row_only_below_its_top(_cx: &mut TestAppContext) {
+async fn the_queue_keeps_its_lists_top_row_only_while_it_is_on_top(_cx: &mut TestAppContext) {
     let upcoming = (0..60).map(|index| entry(&index.to_string())).collect();
-    let mut queue = QueueWindow::open(Vec::new(), Some(upcoming)).await;
+    let up_next = entries(&["u0", "u1", "u2", "u3", "u4"]);
+    let mut queue = QueueWindow::open(up_next, Some(upcoming)).await;
     let keeps = |queue: &QueueWindow| {
         let reports = queue.window.calls("upcoming.set_visible");
         reports.last().is_some_and(|report| report.ends_with(", keeps"))
     };
     assert!(!keeps(&queue));
     let at = queue.row(1).center();
-    scroll_down(&mut queue, at, 20);
+    // A track of what's playing from on top.
+    scroll_down_rows(&mut queue, at, 12);
     assert!(keeps(&queue));
-    scroll_up(&mut queue, at, 40);
+    // An Up next entry on top.
+    scroll_up(&mut queue, at, 10);
+    assert!(!keeps(&queue));
+    scroll_down_rows(&mut queue, at, 10);
+    assert!(keeps(&queue));
+    scroll_up(&mut queue, at, 20);
     assert!(!keeps(&queue));
     queue.finish();
 }
@@ -465,16 +472,27 @@ async fn a_drop_beside_its_own_place_sends_nothing(_cx: &mut TestAppContext) {
     queue.finish();
 }
 
-/// Turn the wheel at `position` back up `rows` rows.
 fn scroll_up(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
     for _ in 0..rows {
-        queue.window.input.visual.simulate_event(ScrollEvent {
-            position,
-            delta: ScrollDelta::Pixels(point(px(0.), PITCH)),
-            ..Default::default()
-        });
-        queue.settle();
+        scroll_row(queue, position, PITCH);
     }
+}
+
+/// Scrolls the queue down a row's height at a time, so each row it passes is
+/// read before the next step.
+fn scroll_down_rows(queue: &mut QueueWindow, position: Point<Pixels>, rows: usize) {
+    for _ in 0..rows {
+        scroll_row(queue, position, -PITCH);
+    }
+}
+
+fn scroll_row(queue: &mut QueueWindow, position: Point<Pixels>, by: Pixels) {
+    queue.window.input.visual.simulate_event(ScrollEvent {
+        position,
+        delta: ScrollDelta::Pixels(point(px(0.), by)),
+        ..Default::default()
+    });
+    queue.settle();
 }
 
 #[gpui::test]

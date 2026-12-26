@@ -347,11 +347,23 @@ extension QueueTableController {
     }
 
     /// Tell the lane's list what the table shows: whether it keeps its top
-    /// row, which it does below its top (`keepingTopRow`), and the rows in
-    /// view.
+    /// row, and the rows in view.
     private func bringListUpToDate() {
-        keep?(scrollView.contentView.bounds.minY > 0)
+        keep?(keepsContextRow)
         holdRowsInView()
+    }
+
+    /// Whether the row the table keeps (`keepingTopRow`) is one of the lane's
+    /// list: a context entry on top, below the table's top. A heading or an Up
+    /// Next entry on top stays in place while the list's rows move under it.
+    private var keepsContextRow: Bool {
+        let top = scrollView.contentView.bounds.minY
+        guard top > 0 else { return false }
+        let row = table.row(at: NSPoint(x: 0, y: top))
+        guard rows.indices.contains(row),
+            case .entry(.context, _, _) = rows[row]
+        else { return false }
+        return true
     }
 
     /// Each context row in view holds its place in the lane's list, which has

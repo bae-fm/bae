@@ -38,15 +38,17 @@ extension QueueTableTests {
         }
     }
 
-    /// The table has its list keep the top row below its top, where rows that
-    /// come above it would move it, and none at its top.
+    /// The table has the list of what's playing from keep its top row while
+    /// one of that list's entries is on top below the table's top, where rows
+    /// that come above it would move it. The table keeps the other rows
+    /// itself, and none at its top.
     @MainActor
-    @Test("the queue keeps its top row where it is only below its top")
-    func theQueueKeepsItsTopRowOnlyBelowItsTop() async throws {
+    @Test("the queue has its list keep the top row while the table keeps one")
+    func theQueueKeepsItsListsTopRowOnlyWhileItIsOnTop() async throws {
         let kept = CallLog<Bool>()
         try await AppHostedWindow.with(
             Self.table(
-                [],
+                Self.numberedEntries(5, prefix: "u"),
                 context: Self.lane(.context, Self.numberedEntries(60)),
                 calls: Calls(),
                 recorder: MotionRecorder(),
@@ -61,7 +63,19 @@ extension QueueTableTests {
             )
             #expect(kept.all.last == false)
 
+            // A heading, five Up Next entries, the heading of what's playing
+            // from and its entries.
             try Self.scroll(table, toRow: 20, offset: 0)
+            try await SnapshotTestSupport.settle(host)
+            #expect(kept.all.last == true)
+
+            for row in [2, 6] {
+                try Self.scroll(table, toRow: row, offset: 0)
+                try await SnapshotTestSupport.settle(host)
+                #expect(kept.all.last == false, "row \(row) on top")
+            }
+
+            try Self.scroll(table, toRow: 7, offset: 0)
             try await SnapshotTestSupport.settle(host)
             #expect(kept.all.last == true)
 
