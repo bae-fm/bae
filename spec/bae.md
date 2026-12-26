@@ -4207,7 +4207,7 @@ and one that fails leaves the picture in the preview with the reason under it.
 Closing the window or the screen under the picker leaves that save running, and
 one that fails after the picker closed shows why in an alert. The app saves one
 release's covers one at a time in the order the person picked them, so a later
-pick is the cover even when an earlier one takes longer to download. The Mac
+pick is the cover even when an earlier one takes longer to download. The app
 saves one candidate's covers in the same way. On the Mac, the release
 editor's cover opens the *Change cover* sheet. While the sheet waits for the gallery, it shows *Fetching pictures…*.
 On Windows and Linux, a sheet whose first read of the gallery fails says why in
@@ -4523,12 +4523,12 @@ that core has not answered (on the Mac, those to the labels and barcodes, and in
 the Import window also those to the fields, the pressing's facts, the album, the
 credits and the tracks; on Windows and Linux, those to the labels and barcodes,
 the fields, the pressing's facts, the album, the credits, the tracks and the
-sheets' placements and bindings, the covers that pictures dropped on the
-shown folder's cover make, *Unlink*, *Clear metadata* and *Reset to file
-metadata*, those two also when the person runs them from the import list, and
-the picks from *Find online*: a pressing, *Keep my info* and *Not sure*), and
-stop when core refuses one. On Windows and Linux, a save and an import also wait
-for such a change that the person makes while they wait, and stop when core
+sheets' placements and bindings, the covers the person drops on the shown
+folder's cover or picks in its *Change cover* sheet, *Unlink*, *Clear
+metadata* and *Reset to file metadata*, those two also when the person runs
+them from the import list, and the picks from *Find online*: a pressing,
+*Keep my info* and *Not sure*), and stop when core refuses one. On Windows and
+Linux, a save and an import also wait for such a change that the person makes while they wait, and stop when core
 refuses it. A newer pick takes the place of the pick before it, so core's
 refusal of the older pick does not stop them. A change of the folder's audio
 cancels the pick that core has not answered. The cancel is no refusal, so it
