@@ -4,15 +4,23 @@
     import Foundation
 
     final class FakePersonPictures: Sendable {
-        private let line: OwedAnswers
+        let line: OwedAnswers
         private let state: FakePeopleState?
         private let editor: FakePersonEditor?
+        let keepError: Recorded<BridgeError?>
         private let changedPictures = Recorded<[String: BridgePersonPictures]>(
             [:])
         private let picturesReads = CallLog<
             (personId: String, read: FakePersonPicturesRead)
         >()
+        private let pictureReads = CallLog<PictureRead>()
         private let keptReads = CallLog<KeptRead>()
+
+        private struct PictureRead {
+            let personId: String
+            let pictureId: String
+            let read: FakePersonPictureRead
+        }
 
         private struct KeptRead {
             let personId: String
@@ -23,11 +31,13 @@
         init(
             line: OwedAnswers,
             state: FakePeopleState?,
-            editor: FakePersonEditor?
+            editor: FakePersonEditor?,
+            keepError: Recorded<BridgeError?>
         ) {
             self.line = line
             self.state = state
             self.editor = editor
+            self.keepError = keepError
         }
 
         func subscribePersonPictures(personId: String)
@@ -50,7 +60,7 @@
             -> PersonPictureSubscription
         {
             line.record("subscribePersonPicture", "\(personId), \(pictureId)")
-            return FakePersonPictureRead(
+            let read = FakePersonPictureRead(
                 line: line,
                 arguments: .of("\(personId), \(pictureId)"),
                 result: Result {
@@ -58,6 +68,14 @@
                         .first { $0.pictureId == pictureId }
                 }
             )
+            pictureReads.record(
+                PictureRead(
+                    personId: personId,
+                    pictureId: pictureId,
+                    read: read
+                )
+            )
+            return read
         }
 
         func subscribeSourcePictureKept(
@@ -93,7 +111,7 @@
             .person(id, read: read, line: line)
         }
 
-        private func updatePictures(
+        func updatePictures(
             for id: String,
             change: (inout [BridgePersonPicture]) -> Void
         ) throws {
@@ -114,6 +132,15 @@
             for entry in picturesReads.all where entry.personId == id {
                 entry.read.owe(updated)
             }
+            for entry in pictureReads.all where entry.personId == id {
+                let before = previous.pictures.first {
+                    $0.pictureId == entry.pictureId
+                }
+                let after = updated.pictures.first {
+                    $0.pictureId == entry.pictureId
+                }
+                if before != after { entry.read.owe(after) }
+            }
             for entry in keptReads.all where entry.personId == id {
                 let before = previous.pictures.contains {
                     $0.originUrl == entry.url
@@ -125,74 +152,10 @@
             }
         }
 
-        func keepPersonSourcePicture(
-            personId: String,
-            url: String
-        )
-            async throws -> String
-        {
-            try await line.write(
-                "keepPersonSourcePicture",
-                "\(personId), \(url)"
-            ) { [self] in
-                let id = "copied-source-picture"
-                try updatePictures(for: personId) { pictures in
-                    pictures.append(
-                        BridgePersonPicture(
-                            pictureId: id,
-                            image: nil,
-                            isMain: pictures.isEmpty,
-                            originUrl: url
-                        )
-                    )
-                }
-                return id
-            }
-        }
-
-        func removePersonPicture(
-            personId: String,
-            pictureId: String
-        )
-            async throws
-        {
-            try await line.write(
-                "removePersonPicture",
-                "\(personId), \(pictureId)"
-            ) { [self] in
-                try updatePictures(for: personId) { pictures in
-                    pictures.removeAll { $0.pictureId == pictureId }
-                    if !pictures.contains(where: \.isMain), !pictures.isEmpty {
-                        pictures[0].isMain = true
-                    }
-                }
-            }
-        }
-
-        func setMainPersonPicture(
-            personId: String,
-            pictureId: String
-        )
-            async throws
-        {
-            try await line.write(
-                "setMainPersonPicture",
-                "\(personId), \(pictureId)"
-            ) { [self] in
-                try updatePictures(for: personId) { pictures in
-                    for index in pictures.indices {
-                        pictures[index].isMain =
-                            pictures[index].pictureId == pictureId
-                    }
-                }
-            }
-        }
-
         func sourcePictureBytes(url: String) async throws
             -> Data
         {
-            try await line.read("sourcePictureBytes", url) {
-                [line, state, editor] in
+            try await line.read("sourcePictureBytes", url) { [line, state, editor] in
                 _ = try FakePeopleState.require(
                     state,
                     for: "sourcePictureBytes(\(url))",

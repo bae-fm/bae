@@ -13,91 +13,383 @@ import Testing
 @testable import baeTestSupport
 @testable import baeWorkBudgets
 
-/// The person picks a picture in a person's pictures sheet, which the editor's
+/// The person works in a person's pictures sheet, which the editor's
 /// **Browse sources…** opens, in a window of the test's own over a fake core
 /// (`FakePeopleState.runLibrary`).
 ///
-/// Spec, §2.3, *Editing a person*: on a Mac each picture is a button that
-/// picks it, which VoiceOver reads by its section, and VoiceOver says which
-/// picture is picked.
+/// Spec, §2.3, *A person's pictures*: each picture is a button that picks it,
+/// which VoiceOver reads by its section with the picture's chip as its value,
+/// and VoiceOver says which picture is picked. A kept picture offers Use as
+/// main and Remove, a source's picture offers Keep, and Add picture… keeps a
+/// picked file.
 @MainActor
-@Suite("Picking in a person's pictures sheet")
+@Suite("A person's pictures sheet")
 struct PersonPicturesInteractionTests {
+    private static let keptName = "Kept in your library"
+    /// The call that reaches core's people, which each write and fetch makes
+    /// first.
+    private static let people = RecordedCall("people")
+    private static let commons = "https://commons.invalid/picture"
+    private static let discogs = "https://discogs.invalid/picture"
+    private static let twoKept = ["main-picture", "other-picture"]
+        .map {
+            BridgePersonPicture(
+                pictureId: $0,
+                image: nil,
+                isMain: $0 == "main-picture",
+                originUrl: nil
+            )
+        }
+
     @Test("A click on a kept picture picks it")
     func clickPicksAKeptPicture() async throws {
-        let kept = ["main-picture", "other-picture"]
-            .map {
-                BridgePersonPicture(
-                    pictureId: $0,
-                    image: nil,
-                    isMain: $0 == "main-picture",
-                    originUrl: nil
-                )
-            }
-        try await PeopleWindow.open(
-            .artists,
-            listing: "Artist",
-            artistPictures: kept,
-            artistSources: BridgePersonSourcePictures(
-                sections: [],
-                asking: nil,
-                unreachable: nil
-            )
-        ) { run in
-            try await run.pickPerson("Artist", showing: "Albums")
-            try await run.withKeyFocus {
-                let pictures = try await run.openPersonPictures()
-                let name = "Kept in your library"
-                let tiles = try run.pictureTiles(named: name, in: pictures)
-                try #require(tiles.count == 2)
-                #expect(tiles.map { $0.selected == true } == [false, false])
+        try await withPictures(kept: Self.twoKept) { run, pictures in
+            let tiles = try run.pictureTiles(named: Self.keptName, in: pictures)
+            try #require(tiles.count == 2)
+            #expect(tiles.map { $0.selected == true } == [false, false])
 
-                let over = try await run.overBudget(
-                    .pickKeptPicture,
-                    settling: "the picked picture to show large",
-                    until: {
-                        !run.calls("subscribePersonPicture").isEmpty
-                    }
-                ) {
-                    try run.press(
-                        LayerControl(window: pictures, node: tiles[1])
-                    )
+            let over = try await run.overBudget(
+                .pickKeptPicture,
+                settling: "the picked picture to show large",
+                until: {
+                    !run.calls("subscribePersonPicture").isEmpty
                 }
-
-                #expect(
-                    try run.layerWords(in: pictures).contains("Use as main")
-                )
-                #expect(
-                    try run.pictureTiles(named: name, in: pictures)
-                        .map { $0.selected == true } == [false, true]
-                )
-                #expect(
-                    run.calls("subscribePersonPicture")
-                        == ["person-artist, other-picture"]
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+            ) {
+                try run.press(LayerControl(window: pictures, node: tiles[1]))
             }
+
+            #expect(
+                try run.layerWords(in: pictures).contains("Use as main")
+            )
+            #expect(
+                try run.pictureTiles(named: Self.keptName, in: pictures)
+                    .map { $0.selected == true } == [false, true]
+            )
+            #expect(
+                run.calls("subscribePersonPicture")
+                    == ["person-artist, other-picture"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
         }
     }
 
     @Test("A click on a source's picture picks it")
     func clickPicksASourcesPicture() async throws {
-        let url = "https://commons.invalid/picture"
+        try await withPictures(
+            sections: [Self.section(.commons, Self.commons)]
+        ) { run, pictures in
+            let name = "Wikimedia Commons"
+            let tiles = try run.pictureTiles(named: name, in: pictures)
+            try #require(tiles.count == 1)
+            #expect(tiles.map { $0.selected == true } == [false])
+
+            let over = try await run.overBudget(
+                .pickSourcePicture,
+                settling: "the picked picture to show large",
+                until: {
+                    !run.calls("subscribeSourcePictureKept").isEmpty
+                }
+            ) {
+                try run.press(LayerControl(window: pictures, node: tiles[0]))
+            }
+
+            #expect(try run.layerWords(in: pictures).contains("Keep"))
+            #expect(
+                try run.pictureTiles(named: name, in: pictures)
+                    .map { $0.selected == true } == [true]
+            )
+            #expect(
+                run.calls("subscribeSourcePictureKept")
+                    == ["person-artist, \(Self.commons)"]
+            )
+            #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+        }
+    }
+}
+
+/// What the sheet's buttons write, and what it asks core for.
+extension PersonPicturesInteractionTests {
+    @Test("A cancelled Add picture… writes nothing and shows no error")
+    func aCancelledAddPictureWritesNothing() async throws {
+        try await withPictures(kept: Self.twoKept) { run, pictures in
+            try await run.interact(.addPersonPicture) {
+                try run.press(
+                    try run.listedControl(named: "Add picture…", in: pictures)
+                )
+            } check: {
+                #expect(run.panels.shown != nil)
+                #expect(pictures.attachedSheet == nil)
+                #expect(run.target.uiStore.alert.errors.isEmpty)
+            }
+        }
+    }
+
+    @Test("A file that core cannot read as a picture is refused")
+    func aFileThatIsNoPictureIsRefused() async throws {
+        let bytes = Data("not a picture".utf8)
+        let file = try Self.file(bytes)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try await withPictures(kept: Self.twoKept) { run, pictures in
+            run.app.handle.fakePeople.keepPictureError.change {
+                $0 = BridgeError.Diagnostic(
+                    category: .unreadablePicture,
+                    detail: "not a picture"
+                )
+            }
+            run.panels.answer = .choose(file)
+
+            try await run.interact(
+                .addPersonPicture,
+                calls: [Self.people, Self.keeping(bytes)]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Add picture…", in: pictures)
+                )
+            } check: {
+                let tiles = try run.pictureTiles(
+                    named: Self.keptName,
+                    in: pictures
+                )
+                #expect(tiles.count == 2)
+            }
+
+            try await run.closeAlert(saying: "Could not read that picture.")
+        }
+    }
+
+    @Test("A tile is named by its source, with its chip as its value")
+    func aTileIsNamedByItsSourceAndChip() async throws {
+        let bytes = Data("a picture".utf8)
+        let file = try Self.file(bytes)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try await withPictures(
+            kept: Self.twoKept,
+            sections: [Self.section(.discogs, Self.discogs, kept: true)]
+        ) { run, pictures in
+            run.panels.answer = .choose(file)
+
+            try await run.interact(
+                .addPersonPicture,
+                calls: [Self.people, Self.keeping(bytes)]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Add picture…", in: pictures)
+                )
+            } check: {
+                let kept = try run.pictureTiles(
+                    named: Self.keptName,
+                    in: pictures
+                )
+                #expect(
+                    kept.map { $0.valueWords ?? "" }
+                        == ["Main", "", "From this Mac"]
+                )
+                let source = try run.pictureTiles(
+                    named: "Discogs",
+                    in: pictures
+                )
+                #expect(source.map { $0.valueWords ?? "" } == ["Kept"])
+                let buttons = try AccessibilityTree.layerNodes(in: pictures)
+                    .filter { $0.role == NSAccessibility.Role.button.rawValue }
+                #expect(
+                    buttons.flatMap { $0.names }
+                        == [
+                            "Add picture…", "Done", Self.keptName,
+                            Self.keptName, Self.keptName, "Discogs",
+                        ]
+                )
+            }
+        }
+    }
+
+    @Test("Keep shows a refusal, and turns into Kept once core keeps it")
+    func keepingASourcePictureTurnsKeepOff() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        let keep = Self.keeping(source: Self.commons)
+        try await withPictures(
+            sections: [Self.section(.commons, Self.commons)]
+        ) { run, pictures in
+            try await run.pick(
+                0,
+                of: "Wikimedia Commons",
+                in: pictures,
+                offering: "Keep"
+            )
+            run.app.handle.fakePeople.keepPictureError.change { $0 = refusal }
+
+            try await run.interact(
+                .keepSourcePicture,
+                calls: [Self.people, keep]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Keep", in: pictures)
+                )
+            } check: {
+            }
+
+            try await run.closeAlert(
+                saying: try #require(DisplayError(refusal)).line
+            )
+            run.app.handle.fakePeople.keepPictureError.change { $0 = nil }
+
+            try await run.interact(
+                .keepSourcePicture,
+                calls: [Self.people, keep]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Keep", in: pictures)
+                )
+            } check: {
+                let buttons = try AccessibilityTree.layerNodes(in: pictures)
+                    .filter {
+                        $0.role == NSAccessibility.Role.button.rawValue
+                    }
+                #expect(
+                    buttons.filter { $0.names.contains("Kept") }
+                        .map { $0.enabled } == [false]
+                )
+                #expect(!buttons.contains { $0.names.contains("Keep") })
+            }
+        }
+    }
+
+    @Test("Removing the main picture gives the next one the Main mark")
+    func removingTheMainPictureShowsTheNextMain() async throws {
+        try await withPictures(kept: Self.twoKept) { run, pictures in
+            try await run.pick(
+                0,
+                of: Self.keptName,
+                in: pictures,
+                offering: "Remove"
+            )
+
+            try await run.interact(
+                .removePersonPicture,
+                calls: [
+                    Self.people,
+                    RecordedCall(
+                        "removePersonPicture",
+                        "person-artist, main-picture"
+                    ),
+                ]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Remove", in: pictures)
+                )
+            } check: {
+                let tiles = try run.pictureTiles(
+                    named: Self.keptName,
+                    in: pictures
+                )
+                #expect(tiles.map { $0.valueWords ?? "" } == ["Main"])
+                #expect(tiles.map { $0.selected == true } == [false])
+                let remove = try run.enabledLayerControl(
+                    named: "Remove",
+                    in: pictures
+                )
+                #expect(remove == nil)
+            }
+        }
+    }
+
+    @Test("Use as main moves the Main mark to the picked picture")
+    func usingAPictureAsMainMovesTheMark() async throws {
+        try await withPictures(kept: Self.twoKept) { run, pictures in
+            try await run.pick(
+                1,
+                of: Self.keptName,
+                in: pictures,
+                offering: "Use as main"
+            )
+
+            try await run.interact(
+                .useMainPersonPicture,
+                calls: [
+                    Self.people,
+                    RecordedCall(
+                        "setMainPersonPicture",
+                        "person-artist, other-picture"
+                    ),
+                ]
+            ) {
+                try run.press(
+                    try run.listedControl(named: "Use as main", in: pictures)
+                )
+            } check: {
+                let tiles = try run.pictureTiles(
+                    named: Self.keptName,
+                    in: pictures
+                )
+                #expect(tiles.map { $0.valueWords ?? "" } == ["", "Main"])
+                #expect(tiles.map { $0.selected == true } == [false, true])
+                let buttons = try AccessibilityTree.layerNodes(in: pictures)
+                    .filter { $0.names.contains("Use as main") }
+                #expect(buttons.map { $0.enabled } == [false])
+            }
+        }
+    }
+
+    @Test("A write the sheet started goes on after Done, and can fail")
+    func aWriteTheSheetStartedGoesOnAfterDone() async throws {
+        let refusal = BridgeError.Diagnostic(
+            category: .config,
+            detail: "Test refusal"
+        )
+        let keep = Self.keeping(source: Self.commons)
+        try await withPictures(
+            sections: [Self.section(.commons, Self.commons)]
+        ) { run, pictures in
+            let editor = try #require(pictures.sheetParent)
+            try await run.pick(
+                0,
+                of: "Wikimedia Commons",
+                in: pictures,
+                offering: "Keep"
+            )
+            run.app.handle.fakePeople.keepPictureError.change { $0 = refusal }
+            run.app.line.hold(call: keep.name)
+            try run.press(try run.listedControl(named: "Keep", in: pictures))
+            try await run.settled("the keep to reach core") {
+                run.app.line.waitingCalls == [keep]
+            }
+
+            try await run.interact(.closePersonPictures) {
+                try run.press(
+                    try run.listedControl(named: "Done", in: pictures)
+                )
+            } check: {
+                #expect(editor.attachedSheet == nil)
+                #expect(run.app.line.waitingCalls == [keep])
+            }
+
+            #expect(run.app.line.handOnHeld(call: keep.name))
+            try await run.settled("the failed keep to show") {
+                editor.attachedSheet != nil
+            }
+            try await run.closeAlert(
+                saying: try #require(DisplayError(refusal)).line
+            )
+        }
+    }
+}
+
+extension PersonPicturesInteractionTests {
+    /// Opens the artist's pictures sheet and runs `body` in its key focus.
+    /// The artist keeps `kept`, and the linked sources answer `sections`.
+    private func withPictures(
+        kept: [BridgePersonPicture] = [],
+        sections: [BridgePictureSection] = [],
+        _ body: (HarnessWindow, NSWindow) async throws -> Void
+    ) async throws {
         try await PeopleWindow.open(
             .artists,
             listing: "Artist",
+            artistPictures: kept,
             artistSources: BridgePersonSourcePictures(
-                sections: [
-                    BridgePictureSection(
-                        source: .commons,
-                        state: .pictures(
-                            pictures: [
-                                BridgeSourcePicture(url: url, kept: false)
-                            ],
-                            count: 1
-                        )
-                    )
-                ],
+                sections: sections,
                 asking: nil,
                 unreachable: nil
             ),
@@ -105,35 +397,62 @@ struct PersonPicturesInteractionTests {
         ) { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
-                let pictures = try await run.openPersonPictures()
-                let name = "Wikimedia Commons"
-                let tiles = try run.pictureTiles(named: name, in: pictures)
-                try #require(tiles.count == 1)
-                #expect(tiles.map { $0.selected == true } == [false])
-
-                let over = try await run.overBudget(
-                    .pickSourcePicture,
-                    settling: "the picked picture to show large",
-                    until: {
-                        !run.calls("subscribeSourcePictureKept").isEmpty
-                    }
-                ) {
-                    try run.press(
-                        LayerControl(window: pictures, node: tiles[0])
-                    )
-                }
-
-                #expect(try run.layerWords(in: pictures).contains("Keep"))
-                #expect(
-                    try run.pictureTiles(named: name, in: pictures)
-                        .map { $0.selected == true } == [true]
-                )
-                #expect(
-                    run.calls("subscribeSourcePictureKept")
-                        == ["person-artist, \(url)"]
-                )
-                #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
+                try await body(run, try await run.openPersonPictures())
             }
+        }
+    }
+
+    /// The section of `source` with one picture, at `url`.
+    private static func section(
+        _ source: BridgeFetchedSource,
+        _ url: String,
+        kept: Bool = false
+    ) -> BridgePictureSection {
+        BridgePictureSection(
+            source: source,
+            state: .pictures(
+                pictures: [BridgeSourcePicture(url: url, kept: kept)],
+                count: 1
+            )
+        )
+    }
+
+    /// A file the person can choose, with `bytes` in it.
+    private static func file(_ bytes: Data) throws -> URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("\(UUID().uuidString).png")
+        try bytes.write(to: url)
+        return url
+    }
+
+    /// The call that keeps a picked file of `bytes` for the artist.
+    private static func keeping(_ bytes: Data) -> RecordedCall {
+        RecordedCall(
+            "keepPersonPicture",
+            "person-artist, \(bytes.base64EncodedString())"
+        )
+    }
+
+    /// The call that keeps the source picture at `url` for the artist.
+    private static func keeping(source url: String) -> RecordedCall {
+        RecordedCall("keepPersonSourcePicture", "person-artist, \(url)")
+    }
+}
+
+extension HarnessWindow {
+    /// Picks the tile at `index` of those named `name` in the pictures sheet,
+    /// as setup, and returns once the sheet offers the button `action`.
+    fileprivate func pick(
+        _ index: Int,
+        of name: String,
+        in pictures: NSWindow,
+        offering action: String
+    ) async throws {
+        let tiles = try pictureTiles(named: name, in: pictures)
+        try #require(tiles.indices.contains(index))
+        try press(LayerControl(window: pictures, node: tiles[index]))
+        try await settled("the picked picture to offer \(action)") {
+            try enabledLayerControl(named: action, in: pictures) != nil
         }
     }
 }

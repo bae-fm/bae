@@ -21,6 +21,16 @@ extension WorkBudgets {
         // its actions, whose buttons answer most of the questions.
         .pickKeptPicture: 166,
         .pickSourcePicture: 105,
+        // The added picture's tile and its chip lay out.
+        .addPersonPicture: 85,
+        // Keep turns into Kept, and the copy's tile joins the kept ones.
+        .keepSourcePicture: 194,
+        // The kept tiles move up and the viewer empties.
+        .removePersonPicture: 50,
+        // The Main chip moves to the other tile's picture.
+        .useMainPersonPicture: 3,
+        // The sheet leaves without laying out.
+        .closePersonPictures: 0,
         // The search field and the sheet's two buttons answer most of the
         // questions, in the three turns in which the sheet attaches and the
         // catalog's artists answer.

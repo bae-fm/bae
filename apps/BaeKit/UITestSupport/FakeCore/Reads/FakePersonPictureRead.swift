@@ -30,6 +30,8 @@
             try await values.next()
         }
 
+        func owe(_ picture: BridgePersonPicture?) { values.owe(picture) }
+
         override func cancel() async throws { values.cancel() }
     }
 #endif

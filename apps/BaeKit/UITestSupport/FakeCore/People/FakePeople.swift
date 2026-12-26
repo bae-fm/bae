@@ -12,6 +12,9 @@
         public let error = Recorded<BridgeError?>(nil)
     }
 
+    // One override for each call of the bridge's people object that the
+    // tests use.
+    // swiftlint:disable type_body_length
     /// The people area, which answers the reads of a person's page, its
     /// editor, the pictures sheet and the merge sheet from the state its test
     /// gives (`FakePeopleState`), and records each write.
@@ -38,6 +41,9 @@
         public let mergePeopleError = Recorded<BridgeError?>(nil)
         /// What the read of a merge preview fails with, when a test sets it.
         public let mergePreviewError = Recorded<BridgeError?>(nil)
+        /// What keeping a picture, a picked file or a source's, fails with,
+        /// when a test sets it.
+        public let keepPictureError = Recorded<BridgeError?>(nil)
 
         init(
             line: OwedAnswers,
@@ -49,7 +55,12 @@
             self.state = state
             mergeFind = FakeMergeFind(answers: mergeAnswers)
             self.editor = editor
-            pictures = .init(line: line, state: state, editor: editor)
+            pictures = .init(
+                line: line,
+                state: state,
+                editor: editor,
+                keepError: keepPictureError
+            )
             lists = .init(line: line)
             super.init(noHandle: BridgePeople.NoHandle())
         }
@@ -117,6 +128,18 @@
             pictures.subscribeSourcePictureKept(
                 personId: personId,
                 url: url
+            )
+        }
+
+        public override func keepPersonPicture(
+            personId: String,
+            bytes: Data,
+            originUrl: String?
+        ) async throws -> String {
+            try await pictures.keepPersonPicture(
+                personId: personId,
+                bytes: bytes,
+                originUrl: originUrl
             )
         }
 
@@ -292,6 +315,7 @@
             }
         }
     }
+    // swiftlint:enable type_body_length
 
     extension FakePeople {
         /// What the view of `list` answers: its rows, or the failure the

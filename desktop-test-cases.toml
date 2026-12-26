@@ -2001,6 +2001,12 @@ reason = "GPUI's store has no lookup of a row's cover: a row paints the cover th
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/LibraryBrowseAppTests/PersonPicturesInteractionTests.swift::aWriteTheSheetStartedGoesOnAfterDone",
+]
+reason = "Closing a screen on a Mac does not stop a write the person started there, and on Windows and Linux closing the pictures stops their writes."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacControlsAppTests/ChoiceArrowKeysTests.swift::theAccentsRadioButtonsStayOnTheirDiscs",
 ]
 reason = "The Mac's picker tells an AppKit radio group where each disc is, and GPUI makes each swatch's accessibility node from its own layout."
@@ -4747,14 +4753,8 @@ tests = [
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_ignore_a_late_answer_for_an_earlier_track",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::credits_show_their_first_answer_and_a_name_opens_its_person",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/listed_track_tests.rs::failed_heart_write_returns_the_row_to_its_stored_heart",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_cancelled_add_picture_writes_nothing",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_file_that_is_no_picture_is_refused",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_late_source_picture_is_dropped",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::a_tile_is_named_by_its_source_and_chip",
     "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::closing_the_pictures_ends_their_reads_and_writes",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::keeping_a_source_picture_turns_keep_off",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::removing_the_main_picture_shows_the_next_main",
-    "apps/bae-gpui/app-host/tests/library_kit_tests/library_kit_tests/picture_gallery_tests.rs::using_a_picture_as_main_moves_the_mark",
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/album_page_reader_tests.rs::discards_old_release_answers_and_retries_the_current_request",
     "apps/bae-gpui/app-host/tests/library_stores/library_stores/pending_heart_tests.rs::a_target_keeps_one_pending_heart_until_the_write_returns",
     "apps/bae-gpui/app-host/tests/lightbox_pick_list/lightbox_pick_list/lightbox.rs::a_larger_window_keeps_the_picture_until_its_new_size_arrives",
