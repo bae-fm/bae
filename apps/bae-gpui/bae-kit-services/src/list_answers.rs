@@ -11,9 +11,7 @@ use bae_bridge_shared::{BridgeAlbumAppearance, BridgeArtistSummary, BridgeCompos
 use bae_bridge_transfers::{
     BridgeStorageRow, BridgeTransfersList, BridgeTransfersListCountExtra, BridgeTransfersListRows,
 };
-use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeAlbumSearchResult, BridgeError, BugReporter,
-};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeAlbumSearchResult, BridgeError};
 
 use crate::AlbumGridFacts;
 
@@ -21,12 +19,12 @@ use crate::AlbumGridFacts;
 /// bridge: it goes to `reporter`, and the read fails with it.
 pub(crate) fn own_answer<Answer>(
     answer: Option<Answer>,
-    operation: &str,
-    reporter: &dyn BugReporter,
+    operation: &'static str,
+    reporter: &BugReports,
 ) -> Result<Answer, BridgeError> {
     answer.ok_or_else(|| {
         let detail = "The read answered another list's rows or count";
-        report_bug(reporter, operation, detail, detail);
+        reporter.report(operation, detail);
         BridgeError::internal(detail)
     })
 }

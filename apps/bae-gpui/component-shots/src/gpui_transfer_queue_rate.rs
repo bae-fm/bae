@@ -4,10 +4,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, theme::GpuiWindowTheme, BridgeDownloadTransferProgress, BridgeError,
-    BridgeQueueWait, BridgeReleaseQueueRun, BridgeTransfersFastValue,
-    BridgeTransfersFastValueChange, BridgeUploadQueueRun, BridgeUploadQueueWait,
-    BridgeUploadTransfer, RecordingBugReporter,
+    diagnostics::BugReports, strings::DesktopTimeZone, theme::GpuiWindowTheme,
+    BridgeDownloadTransferProgress, BridgeError, BridgeQueueWait, BridgeReleaseQueueRun,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadQueueRun,
+    BridgeUploadQueueWait, BridgeUploadTransfer, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{DeviceTimeZone, LibrarySessionHandle, PreparedLibrary};
 use bae_gpui_bae_kit_store::{DownloadStore, FastStream, LatestFeed, OutboxStore, UnansweredCount};
@@ -141,7 +141,7 @@ impl Streams {
             downloads: cx.new(|_| DownloadStore::default()),
             outputs: cx.new(|_| OutputStore::default()),
         };
-        let reporter = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let failed = |error: BridgeError, _: &mut App| panic!("{error}");
         let total = answered(
             "",

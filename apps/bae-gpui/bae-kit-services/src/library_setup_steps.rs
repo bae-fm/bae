@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeFastValueChange, BridgeLibrarySetup, BugReporter, FastValueStream, SetupLine,
+    diagnostics::BugReports, BridgeError, BridgeFastValueChange, BridgeLibrarySetup,
+    FastValueStream, SetupLine,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream};
 use gpui::App;
@@ -32,7 +33,7 @@ pub struct LibrarySetupSteps {
 impl LibrarySetupSteps {
     pub fn new(
         setup: &impl LibrarySetupObject,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> Self {

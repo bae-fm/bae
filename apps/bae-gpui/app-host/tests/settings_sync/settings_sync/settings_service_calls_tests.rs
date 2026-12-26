@@ -3,11 +3,12 @@ use std::{cell::RefCell, future::Future, path::Path, rc::Rc, sync::Arc};
 use bae_gpui_app_host::answer::answer_of;
 
 use bae_gpui_bae_kit::{
-    path_bytes, strings::Strings, BridgeCloudProvider, BridgeDropboxLocation, BridgeError,
-    BridgeSaveBitDepth, BridgeSaveCodec, BridgeSaveFilenamePattern, BridgeSaveFolderPattern,
-    BridgeSaveFormat, BridgeSavePreset, BridgeSavePresetWrite, BridgeSaveQuality,
-    BridgeSaveSyncConfig, BridgeServerStatus, BridgeStorageFolder, BridgeStorageLocation,
-    BridgeSubsonicStatus, BridgeSubsonicView, RecordingBugReporter,
+    diagnostics::BugReports, path_bytes, strings::Strings, BridgeCloudProvider,
+    BridgeDropboxLocation, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec,
+    BridgeSaveFilenamePattern, BridgeSaveFolderPattern, BridgeSaveFormat, BridgeSavePreset,
+    BridgeSavePresetWrite, BridgeSaveQuality, BridgeSaveSyncConfig, BridgeServerStatus,
+    BridgeStorageFolder, BridgeStorageLocation, BridgeSubsonicStatus, BridgeSubsonicView,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     Library, LibrarySessionHandle, LibrarySettings, PreparedLibrary, Sync,
@@ -181,7 +182,10 @@ fn storage_setup_saves_and_lists_folders(cx: &mut TestAppContext) {
         assert_eq!(listing.folders.len(), 1);
         assert_eq!(listing.folders[0].location, folder.location);
     });
-    let library = Library::new(test.handle.clone(), Arc::new(RecordingBugReporter::default()));
+    let library = Library::new(
+        test.handle.clone(),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
+    );
     let run = library.sync().follow_storage_setup();
     let connected =
         test.held("setup_oauth_storage", setup.connect(folder.location.clone(), run), cx).unwrap();

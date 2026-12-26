@@ -11,7 +11,9 @@ mod remote_picture;
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError, BugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme, BridgeError,
+};
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_services::ui_store::{self, UiStore};
@@ -33,7 +35,7 @@ pub struct PictureServices<S, H> {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     /// Takes the failure to cancel a live read.
     cancel_failed: Rc<dyn Fn(BridgeError)>,
     /// Counts the reads and writes that have not answered.
@@ -64,7 +66,7 @@ impl<S, H> PictureServices<S, H> {
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         cancel_failed: Rc<dyn Fn(BridgeError)>,
         unanswered: UnansweredCount,
     ) -> Self {
@@ -91,7 +93,7 @@ impl<S, H> PictureServices<S, H> {
         &self.theme
     }
 
-    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+    pub fn reporter(&self) -> &BugReports {
         &self.reporter
     }
 

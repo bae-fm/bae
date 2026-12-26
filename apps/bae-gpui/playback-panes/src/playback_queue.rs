@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, line_clock::LineNow, text, theme::GpuiTheme, BridgeError,
+    bridge_words::LocalizedFailure, diagnostics::AppBug, line_clock::LineNow, text,
+    theme::GpuiTheme, BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     ImageCore, ImageStore, LibraryCalls, LibrarySessionHandle, PlaybackStore,
@@ -71,7 +72,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         queue: Rc<QueueActions<H>>,
         images: ImageStore<I>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         go_to_now_playing: WindowAction,
         cx: &mut Context<Self>,
     ) -> Self {

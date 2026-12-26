@@ -3,6 +3,7 @@ use std::{any::type_name, rc::Rc, sync::Arc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
+    diagnostics::BugReports,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeStorageLocation,
     RecordingBugReporter,
@@ -58,7 +59,7 @@ impl Screen {
                 screen.update(cx, |screen, _| screen.entered += 1).unwrap();
             }),
             dismiss: Rc::new(|_, _| {}),
-            bug_reporter: Arc::new(RecordingBugReporter::default()),
+            bug_reporter: BugReports::new(Arc::new(RecordingBugReporter::default())),
         };
         let strings = strings_in("en-US").into_entity(cx);
         let theme = self.theme.clone();
@@ -130,7 +131,7 @@ impl Scanner {
                 bootstrap,
                 CodeTarget::Add,
                 "Test computer".into(),
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 unanswered.clone(),
                 |error| panic!("{error}"),
                 cx,

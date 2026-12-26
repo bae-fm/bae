@@ -4,13 +4,13 @@
 use std::{collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, diagnostics::report_bug, strings::Strings, BridgeArtistField,
+    bridge_words::DisplayError, diagnostics::BugReports, strings::Strings, BridgeArtistField,
     BridgeCandidateDraftSummary, BridgeCandidateImages, BridgeCandidateTracks,
     BridgeCandidateUnplayedFiles, BridgeDraftAlbum, BridgeError, BridgeFolderScans,
     BridgeImportCandidateHead, BridgeImportCounts, BridgeImportFastValueChange,
     BridgeImportListOrder, BridgeInvalidCandidate, BridgeInvalidCandidateFiles, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeScanningFolder, BridgeSingleSelection,
-    BridgeSubsonicView, BridgeTransfersFastValueChange, BugReporter,
+    BridgeSubsonicView, BridgeTransfersFastValueChange,
 };
 use bae_gpui_bae_kit_services::{
     read, CancelError, ImportCandidateQueries, ImportErrorReporter, InvalidCandidateQueries,
@@ -417,7 +417,7 @@ pub struct DesktopSubscriptions<H: DesktopServices> {
     outbox_store: Entity<OutboxStore>,
     download_store: Entity<DownloadStore>,
     subsonic_store: Entity<SubsonicStore>,
-    bug_reporter: Arc<dyn BugReporter>,
+    bug_reporter: BugReports,
     report: Rc<ReadError>,
     log: Rc<CancelError>,
     import_list: Entity<ImportListSlot>,
@@ -446,7 +446,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
         sort_preferences: BrowseSortPreferences,
         ui_store: Entity<UiStore>,
         strings: Entity<Strings>,
-        bug_reporter: Arc<dyn BugReporter>,
+        bug_reporter: BugReports,
         report: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
         log: impl Fn(&'static str, &BridgeError) + 'static,
         alert: impl Fn(DisplayError, &mut App) + 'static,
@@ -478,9 +478,7 @@ impl<H: DesktopServices> DesktopSubscriptions<H> {
                 strings,
                 alert,
                 logging("Cancel an import selection read"),
-                move |detail| {
-                    report_bug(selection_bugs.as_ref(), "Read the import selection", detail, detail)
-                },
+                move |detail| selection_bugs.report("Read the import selection", detail),
             )
         });
         let (import_list, import_rows) = ImportListSlot::new(

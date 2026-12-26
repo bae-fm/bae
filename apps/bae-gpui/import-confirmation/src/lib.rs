@@ -9,7 +9,9 @@ mod import_confirmation_banners;
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{strings::Strings, theme::GpuiWindowTheme, BridgeError};
+use bae_gpui_bae_kit::{
+    diagnostics::AppBug, strings::Strings, theme::GpuiWindowTheme, BridgeError,
+};
 use bae_gpui_bae_kit_services::{FolderImagesQuery, ImageCore, ImageStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{PresentationId, Presentations, WindowAction};
@@ -66,7 +68,7 @@ impl<H> CoverServices<H> {
         unanswered: UnansweredCount,
         cancel_failed: Rc<dyn Fn(BridgeError)>,
         text_reader: Arc<dyn PictureTextReader>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
     ) -> Self {
         let lightbox = CoverLightboxParts::new(images, strings, theme, text_reader, report_bug);
         Self { lightbox, ui, unanswered, cancel_failed }

@@ -1,6 +1,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeCastReceiver, BridgeConfig, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
     BridgeError, BridgeImageRef, BridgeLibraryImageType, BridgeLoadingTrack,
@@ -270,7 +271,7 @@ fn build(
             Arc::new(FakePlayback::default()),
             Arc::new(FakeQueue::default()),
             unanswered,
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             Rc::new(|view, _, _, _| view),
             Rc::new(|_, _, _| {}),
             Rc::new(|| 0),

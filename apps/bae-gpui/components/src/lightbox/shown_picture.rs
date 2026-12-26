@@ -4,6 +4,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     theme::{GpuiTheme, GpuiThemeColor},
     BridgePictureFit, BridgePictureTiles, ImageTurn,
 };
@@ -290,7 +291,7 @@ pub(super) struct PictureView<H> {
     picture: Entity<ShownPicture<H>>,
     images: ImageStore<H>,
     theme: GpuiTheme,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl<H: ImageCore> Clone for PictureView<H> {
@@ -309,7 +310,7 @@ impl<H: ImageCore> PictureView<H> {
         picture: Entity<ShownPicture<H>>,
         images: ImageStore<H>,
         theme: GpuiTheme,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&picture, |_, _, cx| cx.notify()).detach();
@@ -435,7 +436,10 @@ impl<H: ImageCore> PictureView<H> {
                         window.paint_image(visible, bounds, Corners::default(), image, 0, false)
                     });
                 if let Err(error) = painted {
-                    report_bug(&format!("The lightbox could not paint its picture ({error})"));
+                    report_bug(AppBug::with_local_detail(
+                        "The lightbox could not paint its picture",
+                        error,
+                    ));
                     // GPUI drops a notice sent while the window draws, so the notice waits.
                     window.defer(cx, move |_, cx| {
                         unpainted.update(cx, ShownPicture::failed_to_paint);

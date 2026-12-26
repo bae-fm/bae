@@ -2,9 +2,10 @@ use std::{cell::RefCell, io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory, BridgeFetchedSource,
-    BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureSection,
-    BridgePictureSectionState, BridgeSourcePicture, BugReporter, PanicDetails,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeError, BridgeErrorCategory,
+    BridgeFetchedSource, BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures,
+    BridgePictureSection, BridgePictureSectionState, BridgeSourcePicture, BugReporter,
+    PanicDetails,
 };
 use bae_gpui_bae_kit_services::ImageStore;
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -147,7 +148,7 @@ impl Gallery {
                 cx.new(|cx| UiStore::new(alert.clone(), cx)),
                 english().into_entity(cx),
                 GpuiWindowTheme::fixed(theme(), cx),
-                Arc::new(NoBugs),
+                BugReports::new(Arc::new(NoBugs)),
                 Rc::new(|error| panic!("A read did not cancel: {error}")),
                 UnansweredCount::default(),
             );

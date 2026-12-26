@@ -41,7 +41,7 @@ pub(super) fn readout(
         let theme = GpuiWindowTheme::fixed(look.theme(), cx);
         let strings = cx.new(|_| look.strings());
         cx.new(|cx| {
-            let report = Rc::new(|bug: &str| panic!("{bug}"));
+            let report = Rc::new(|bug| panic!("{bug}"));
             let mut readout = GpuiTransferReadout::new(kind, theme, strings, report, cx);
             readout.show(Some(reading), FastValueArrival::Current, cx);
             readout

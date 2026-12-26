@@ -3,6 +3,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
+    diagnostics::BugReports,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeInvite, BridgeInviteProgress,
     BridgeInviteShown, BridgeJoinRequest, BridgeMemberAccess, BridgePendingReason,
@@ -58,7 +59,7 @@ impl Given {
             self.membership.clone(),
             self.ui.clone(),
             self.unanswered.clone(),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             self.stack.clone(),
             self.theme.clone(),
             strings_in("en-US").into_entity(cx),
@@ -175,7 +176,7 @@ impl Sheets {
             MembershipStore::new(
                 members.clone(),
                 &unanswered,
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error| assert!(matches!(error, BridgeError::Diagnostic { .. }), "{error}"),
                 cx,
             )

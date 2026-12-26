@@ -1,9 +1,9 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     BridgeBootstrapState, BridgeBootstrapStatus, BridgeBootstrapStep, BridgeCancellation,
-    BridgeError, BridgeOpenProgress, BugReporter,
+    BridgeError, BridgeOpenProgress,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, LatestFeed, LatestSource, LatestStream, ScreenSubscription, UnansweredCount,
@@ -104,7 +104,7 @@ impl<H: LibraryBootstrapHost> LibraryBootstrap<H> {
         &mut self,
         host: Arc<H>,
         run: BootstrapRun<H>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: &UnansweredCount,
         report_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,

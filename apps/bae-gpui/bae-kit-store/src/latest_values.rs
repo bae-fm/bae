@@ -8,13 +8,14 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep,
-    BridgeClosingProgress, BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory,
-    BridgeFastValue, BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
+    diagnostics::{AppBug, BugReports},
+    BridgeActivityBar, BridgeActivityLine, BridgeBootstrapStep, BridgeClosingProgress,
+    BridgeDownloadTransferProgress, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeImportFastValue, BridgeImportFastValueChange,
     BridgeMoveToThisDeviceProgress, BridgeOpenProgress, BridgeReleaseUploadTransfer,
     BridgeSelectionActionProgress, BridgeStorageSetupChange, BridgeStorageSetupProgress,
     BridgeStorageSetupStream, BridgeTrackBuffered, BridgeTrackBufferedChange,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter,
+    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadTransfer,
     FastValueStream, ImportFastValueStream, SetupLine, TrackBufferedStream,
     TransfersFastValueStream,
 };
@@ -226,7 +227,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
         read: impl Fn(K, &mut App) -> Result<Option<V>, K> + 'static,
         name: &'static str,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         other_kind: fn(BridgeError) -> Result<Option<V>, BridgeError>,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
@@ -237,9 +238,13 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
             let value = match value.map(|value| read(value, cx)).transpose() {
                 Ok(value) => Ok(value.flatten()),
                 Err(other) if !reported.replace(true) => {
-                    let detail = format!("The {name} feed delivered {other:?}");
-                    report_bug(reporter.as_ref(), "Read a fast value", &detail, &detail);
-                    other_kind(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail))
+                    let bug = AppBug::with_local_detail(
+                        "A feed delivered a value of another kind",
+                        format!("the {name} feed delivered {other:?}"),
+                    );
+                    let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, &bug);
+                    reporter.report("Read a fast value", bug);
+                    other_kind(error)
                 }
                 Err(_) => Ok(None),
             };
@@ -254,7 +259,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         split: impl Fn(S::Change) -> (Vec<u8>, Option<K>) + 'static,
         read: fn(K) -> Result<V, K>,
         name: &'static str,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<V>) {
@@ -274,7 +279,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         read: impl Fn(K, &mut App) -> Result<Option<V>, K> + 'static,
         name: &'static str,
         action: &'static str,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         cx: &App,
     ) -> LatestFeed<V> {
         let pulled = reporter.clone();
@@ -287,8 +292,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
             // The reporter has heard of the value, and no read failed.
             |_| Ok(None),
             move |error, _| {
-                let detail = format!("The {name} feed answered {error:?}");
-                report_bug(pulled.as_ref(), action, &detail, &detail);
+                pulled.report(action, AppBug::of_error("The feed answered an error", &error));
             },
             cx,
         )
@@ -300,7 +304,7 @@ impl<V: Clone + PartialEq + 'static> LatestStream<V> {
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
         read: fn(BridgeTransfersFastValue) -> Result<V, BridgeTransfersFastValue>,
         name: &'static str,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<V> {
@@ -344,7 +348,7 @@ impl LatestStream<BridgeReleaseUploadTransfer> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<BridgeReleaseUploadTransfer> {
@@ -367,7 +371,7 @@ impl LatestStream<BridgeUploadTransfer> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<BridgeUploadTransfer> {
@@ -390,7 +394,7 @@ impl LatestStream<f64> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<f64> {
@@ -414,7 +418,7 @@ impl LatestStream<f64> {
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_line: impl Fn(BridgeActivityLine, Option<BridgeError>, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<f64> {
@@ -464,7 +468,7 @@ impl LatestStream<BridgeDownloadTransferProgress> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         cx: &App,
     ) -> LatestFeed<BridgeDownloadTransferProgress> {
         self.fill_kind_without_failed_pulls(
@@ -487,7 +491,7 @@ impl LatestStream<BridgeMoveToThisDeviceProgress> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<BridgeMoveToThisDeviceProgress> {
@@ -510,7 +514,7 @@ impl LatestStream<u8> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeTransfersFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<u8> {
@@ -533,7 +537,7 @@ impl LatestStream<u32> {
     pub fn fed(
         &self,
         source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> LatestFeed<u32> {
@@ -557,7 +561,7 @@ impl LatestStream<BridgeSelectionActionProgress> {
     /// How far a bulk action over an import list's selection has got, while it runs.
     pub fn bulk_action_progress(
         source: Arc<impl FastStream<Change = BridgeImportFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeSelectionActionProgress>) {
@@ -602,7 +606,7 @@ impl LatestStream<BridgeOpenProgress> {
     /// How far an open of a library has come, while it runs a step.
     pub fn open_progress(
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeOpenProgress>) {
@@ -625,7 +629,7 @@ impl LatestStream<BridgeClosingProgress> {
     /// The step a library's close or removal runs, while it runs one.
     pub fn closing_steps(
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeClosingProgress>) {
@@ -648,7 +652,7 @@ impl LatestStream<SetupLine> {
     /// The step a setup call runs, its own or one coven runs as the call sets storage up.
     pub fn setup_lines(
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<SetupLine>) {
@@ -674,7 +678,7 @@ impl LatestStream<BridgeBootstrapStep> {
     /// The counted step a restore, join or reset runs, while it runs one.
     pub fn bootstrap_steps(
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> (Self, LatestFeed<BridgeBootstrapStep>) {

@@ -3,14 +3,16 @@
 
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
-    BridgeAddDeviceEnd, BugReporter,
+    BridgeAddDeviceEnd,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::{
     AddDeviceCalls, AddDeviceFace, AddDeviceFaceChanged, AddDevicePairing, AddDevicePhase,
@@ -60,7 +62,7 @@ enum Step {
 pub struct GpuiSettingsAddDevice<C: AddDeviceCalls, R: MembershipReads + 'static> {
     pairing: Entity<AddDevicePairing<C, R>>,
     parts: SettingsPaneParts,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     presented: Option<PresentationId>,
     /// Whether a sheet or an alert covered this one as it last drew.
     covered: Cell<bool>,
@@ -77,7 +79,7 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
         calls: Arc<C>,
         membership: Entity<MembershipStore<R>>,
         parts: SettingsPaneParts,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         window: &mut Window,
         cx: &mut App,
     ) {
@@ -345,8 +347,8 @@ impl<C: AddDeviceCalls, R: MembershipReads + 'static> GpuiSettingsAddDevice<C, R
                 .into_owned()
                 .into();
                 let share = share(strings.clone(), ui);
-                let report: Rc<dyn Fn(&str)> = Rc::new(move |detail: &str| {
-                    report_bug(reporter.as_ref(), "Draw a pairing QR code", detail, detail);
+                let report: Rc<dyn Fn(AppBug)> = Rc::new(move |detail| {
+                    reporter.report("Draw a pairing QR code", detail);
                 });
                 let scan = GpuiScanCode { instruction, qr, code, share, report_bug: report };
                 strings.update(cx, |strings, cx| scan.element(theme, strings, window, cx))

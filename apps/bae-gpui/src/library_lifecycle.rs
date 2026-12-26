@@ -2,7 +2,6 @@
 use std::io;
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 #[cfg(all(debug_assertions, feature = "test-utils", target_os = "linux"))]
 use bae_gpui_bae_kit::BridgeMembersView;
 use bae_gpui_bae_kit::{
@@ -10,7 +9,11 @@ use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     restore_preference::GpuiRestorePreference,
     text, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeScreen, BridgeUnfinishedRemoval,
-    BugReporter, CauseChain,
+    CauseChain,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
+    unless_released::{UpdateUnlessClosed, UpdateUnlessReleased},
 };
 use bae_gpui_bae_kit_services::{
     close_library, HostStartError, HostWiring, LaunchProblems, LibraryBootstrapHost,
@@ -163,7 +166,7 @@ pub(super) struct HostServices<H: LibraryBootstrapHost<Handle: DesktopServices>>
 impl<H: LibraryBootstrapHost<Handle: DesktopServices>> HostServices<H> {
     pub(super) fn new(
         host: Arc<H>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         launch_problems: LaunchProblems,
         sorts: BrowseSortPreferences,
         restore: GpuiRestorePreference,
@@ -256,7 +259,7 @@ impl RootView {
             match starting.await {
                 Ok(host) if wanted.strong_count() != 0 => {
                     weak.update_unless_released(cx, |root, cx| {
-                        let reporter = Arc::new(root.reporter.clone());
+                        let reporter = root.reporter.bug_reports();
                         let services = application.over_host(host, reporter, cx);
                         root.load_services(services, first, cx);
                     });
@@ -461,7 +464,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
         problems: LaunchProblems,
         cx: &mut Context<Self>,
     ) {
-        let reporter = Arc::new(self.reporter.clone());
+        let reporter = self.reporter.bug_reports();
         let services = HostServices::new(
             host,
             reporter,

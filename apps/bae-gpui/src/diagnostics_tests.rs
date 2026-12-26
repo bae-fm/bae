@@ -282,7 +282,7 @@ fn a_release_names_the_telemetry_stamps_it_lacks() {
 fn bug_reports_preserve_operation_and_privacy() {
     use std::{sync::mpsc, thread};
 
-    use bae_gpui_bae_kit::BugReporter;
+    use bae_gpui_bae_kit::{diagnostics::AppBug, BugReporter};
 
     use super::{BugEvent, CrashCapture};
 
@@ -321,12 +321,9 @@ fn bug_reports_preserve_operation_and_privacy() {
         threads.spawn(|| reporter.report(BUG, DETAIL));
         threads.spawn(|| reporter.report_private("Read the library", PRIVATE));
     });
-    bae_gpui_bae_kit::diagnostics::report_bug(
-        &reporter,
-        APP,
-        PRIVATE,
-        "The desktop message could not be resolved",
-    );
+    let error = io::Error::other(PRIVATE);
+    let bug = AppBug::of_error("The desktop message could not be resolved", &error);
+    reporter.bug_reports().report(APP, bug);
     assert!(std::panic::catch_unwind(|| panic!("{PRIVATE}")).is_err());
     drop(guard);
 
@@ -337,6 +334,8 @@ fn bug_reports_preserve_operation_and_privacy() {
     assert_eq!(reports[0].1, DETAIL);
     assert_eq!(reports[1].0, "Read the library");
     assert_eq!(reports[2].0, APP);
+    let type_name = std::any::type_name::<io::Error>();
+    assert_eq!(reports[2].1, format!("The desktop message could not be resolved ({type_name})"));
     assert_eq!(reports[3].0, "work outside every catch");
     assert!(reports[3].1.contains("diagnostics_tests.rs:"), "{reports:?}");
     for (operation, detail, addresses) in reports {

@@ -2,6 +2,7 @@ use std::{rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::SidePauseWords,
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::{
@@ -58,12 +59,12 @@ impl GpuiSidePause {
         theme: Entity<GpuiWindowTheme>,
         now: SystemTime,
         answer: impl Fn(SidePauseAnswer, &mut Window, &mut App) + 'static,
-        report_bug: impl Fn(&str) + 'static,
+        report_bug: impl Fn(AppBug) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&strings, |_, _, cx| cx.notify()).detach();
         cx.observe(&theme, |_, _, cx| cx.notify()).detach();
-        let report_bug: Rc<dyn Fn(&str)> = Rc::new(report_bug);
+        let report_bug: Rc<dyn Fn(AppBug)> = Rc::new(report_bug);
         let countdown = prompt.countdown.clone().map(|countdown| {
             cx.new(|cx| {
                 CountdownLine::new(

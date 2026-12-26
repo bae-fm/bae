@@ -2,7 +2,9 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme};
+use bae_gpui_bae_kit::{
+    diagnostics::AppBug, line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme,
+};
 use bae_gpui_bae_kit_services::{PlaybackStore, PreviewAudio};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
 use bae_gpui_components::{GpuiSeekBar, SeekBarKind};
@@ -20,7 +22,7 @@ impl GpuiPreviewProgressView {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         let bar = cx.new(|cx| {

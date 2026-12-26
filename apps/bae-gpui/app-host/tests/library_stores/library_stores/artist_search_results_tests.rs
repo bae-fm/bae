@@ -1,8 +1,9 @@
 use std::{sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeArtistSearchResult, BridgeError, BridgeExistingPerson, BridgePeopleList,
-    BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView, RecordingBugReporter,
+    diagnostics::BugReports, BridgeArtistSearchResult, BridgeError, BridgeExistingPerson,
+    BridgePeopleList, BridgePeopleListCount, BridgePeopleListRows, BridgePeopleListView,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ArtistSearchResults, PersonReads};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -57,7 +58,10 @@ impl Search {
         let reader = cx.new(|_| {
             ArtistSearchResults::new(
                 move |text| {
-                    read.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+                    read.clone().artist_search(
+                        text,
+                        BugReports::new(Arc::new(RecordingBugReporter::default())),
+                    )
                 },
                 count.clone(),
                 |error| panic!("{error}"),

@@ -1,11 +1,12 @@
 use std::{future::Future, pin::Pin, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeError, BridgeImportListCount, BridgeImportListExtension,
-    BridgeImportListItem, BridgeImportListOrder, BridgeImportListRelease, BridgeImportListRequest,
-    BridgeImportListReveal, BridgeImportListViewChange, BridgeImportQueueSummary,
-    BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
-    BridgeSelectionSummary, BugReporter, ImportList,
+    diagnostics::BugReports, BridgeCandidateAction, BridgeError, BridgeImportListCount,
+    BridgeImportListExtension, BridgeImportListItem, BridgeImportListOrder,
+    BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal,
+    BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilterEntry,
+    BridgeSelectionActionFailure, BridgeSelectionActionProgress, BridgeSelectionSummary,
+    ImportList,
 };
 use bae_gpui_bae_kit_store::{pulled, LatestFeed, LatestStream, PulledValues};
 use gpui::App;
@@ -91,7 +92,7 @@ macro_rules! command {
 }
 
 impl ImportListHandle {
-    pub fn bridge(list: Arc<ImportList>, reporter: Arc<dyn BugReporter>) -> Self {
+    pub fn bridge(list: Arc<ImportList>, reporter: BugReports) -> Self {
         let queries = list.clone();
         let summary = list.clone();
         let filters = list.clone();

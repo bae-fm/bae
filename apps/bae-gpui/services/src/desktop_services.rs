@@ -2,9 +2,9 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_bridge::BridgePagedList;
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeCoverSelection, BridgeEditing, BridgeImportFastValueChange,
-    BridgeMoveToThisDeviceFeeds, BridgeSettings, BridgeSync, BridgeTransfers, BugReporter,
-    ImportFastValueStream, TransfersFastValueStream,
+    diagnostics::BugReports, AppHandle, BridgeCoverSelection, BridgeEditing,
+    BridgeImportFastValueChange, BridgeMoveToThisDeviceFeeds, BridgeSettings, BridgeSync,
+    BridgeTransfers, ImportFastValueStream, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_services::{
     AlbumSearchOpener, CandidateIdentifyReads, ImageCore, ImportAnswer, ImportCandidateQueries,
@@ -46,14 +46,14 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
 
     /// What [`DesktopSubscriptions`](crate::desktop_subscriptions::DesktopSubscriptions) reads.
     fn desktop_sources(&self) -> DesktopSources<Self::Transfers, Self::ImportPercents>;
-    fn import_list(&self, reporter: Arc<dyn BugReporter>) -> ImportListHandle;
+    fn import_list(&self, reporter: BugReports) -> ImportListHandle;
     fn candidate_queries(&self) -> Arc<dyn ImportCandidateQueries>;
     fn invalid_candidate_queries(&self) -> Arc<dyn InvalidCandidateQueries>;
     /// The Storage Manager inspector's and the Storage sheet's reads of a release's files.
     fn storage_reads(&self) -> StorageReads;
     /// The Storage Manager's list, selection and queues. `reporter` hears a list row core
     /// could not give.
-    fn storage_manager_reads(&self, reporter: Arc<dyn BugReporter>) -> StorageManagerReads;
+    fn storage_manager_reads(&self, reporter: BugReports) -> StorageManagerReads;
     /// The release editor's commands that move releases between this device and the cloud.
     fn release_editor(&self) -> Arc<Self::ReleaseEditor>;
     fn outputs(&self) -> Arc<Self::Outputs>;
@@ -72,7 +72,7 @@ pub trait DesktopServices: LibrarySessionHandle + ImageCore {
     fn import_pictures(&self) -> Rc<dyn ImportPictureReads>;
     /// The albums that library search lists for a text, read again after each write that
     /// changes them, as many as core's result limit allows.
-    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener;
+    fn album_search(self: &Arc<Self>, reporter: BugReports) -> AlbumSearchOpener;
     fn change_cover(&self, release: String, selection: BridgeCoverSelection) -> ImportAnswer<()>;
     /// The text of a release's document, decoded from the encoding it was written in.
     fn read_release_document(&self, release: String, file: String) -> ImportAnswer<String>;
@@ -110,7 +110,7 @@ impl DesktopServices for AppHandle {
         }
     }
 
-    fn import_list(&self, reporter: Arc<dyn BugReporter>) -> ImportListHandle {
+    fn import_list(&self, reporter: BugReports) -> ImportListHandle {
         ImportListHandle::bridge(self.import().import_list(), reporter)
     }
 
@@ -126,7 +126,7 @@ impl DesktopServices for AppHandle {
         StorageReads::bridge(self.transfers(), self.albums())
     }
 
-    fn storage_manager_reads(&self, reporter: Arc<dyn BugReporter>) -> StorageManagerReads {
+    fn storage_manager_reads(&self, reporter: BugReports) -> StorageManagerReads {
         StorageManagerReads::bridge(self.transfers(), reporter)
     }
 
@@ -178,7 +178,7 @@ impl DesktopServices for AppHandle {
         Rc::new(self.import())
     }
 
-    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {
+    fn album_search(self: &Arc<Self>, reporter: BugReports) -> AlbumSearchOpener {
         let handle = self.clone();
         Rc::new(move |query| {
             let list = BridgePagedList::SearchAlbums { query };

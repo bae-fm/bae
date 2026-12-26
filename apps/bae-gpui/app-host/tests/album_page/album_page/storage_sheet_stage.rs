@@ -4,10 +4,10 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_page::{AlbumStorageServices, GpuiAlbumStorage};
 use bae_gpui_bae_kit::{
-    BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFileOrder, BridgeReleaseFilesRequest,
-    BridgeReleaseStorageBand, BridgeReleaseStorageState, BridgeReleaseUploadTransfer,
-    BridgeStorageRowStatus, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
+    diagnostics::BugReports, BridgeFile, BridgeReleaseFileColumn, BridgeReleaseFileOrder,
+    BridgeReleaseFilesRequest, BridgeReleaseStorageBand, BridgeReleaseStorageState,
+    BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::KeyedDetailDelivery;
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore};
@@ -69,7 +69,7 @@ impl Sheet {
             store.feed_transfers(
                 outbox.releases.clone(),
                 outbox.total.clone(),
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error, _| panic!("{error}"),
                 cx,
             )

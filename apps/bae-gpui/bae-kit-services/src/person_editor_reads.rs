@@ -5,7 +5,7 @@ use bae_bridge_people::{
     BridgePersonEditTextRequest, BridgePersonPicture, BridgePersonPictures,
 };
 use bae_bridge_shared::BridgeError;
-use bae_gpui_bae_kit::BugReporter;
+use bae_gpui_bae_kit::diagnostics::BugReports;
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::people_reads::{detail, merge_candidates};
@@ -40,7 +40,7 @@ pub trait PersonEditorReads: PeopleLists {
         self: Arc<Self>,
         person_id: String,
         text: String,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BridgeListQueries<BridgeMergeCandidate> {
         merge_candidates(self, person_id, text, reporter)
     }

@@ -17,7 +17,8 @@ use bae_bridge_transfers::{
     BridgeTransfersListView,
 };
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeRowsOnScreen, BugReporter, PanicDetails,
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeRowsOnScreen, BugReporter,
+    PanicDetails,
 };
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use gpui::block_on;
@@ -59,8 +60,8 @@ fn assert_bug<T>(answer: Result<T, BridgeError>) {
 
 /// Another list's answer fails the read, and the reporter hears of it once.
 fn assert_refused<Row>(rows: Option<Vec<Row>>) {
-    let reports = Reports::default();
-    assert_bug(own_answer(rows, "Read a list", &reports));
+    let reports = Arc::new(Reports::default());
+    assert_bug(own_answer(rows, "Read a list", &BugReports::new(reports.clone())));
     assert_eq!(reports.operations(), ["Read a list"]);
 }
 
@@ -82,7 +83,7 @@ fn window_of<View: 'static>(view: fn() -> View) -> ListWindow<View> {
 fn assert_window_refused<Row: 'static, Extra, Sections, Mark: 'static>(
     queries: &BridgeListQueries<Row, Extra, Sections, Mark>,
     reports: &Reports,
-    operation: &str,
+    operation: &'static str,
 ) {
     let window = (queries.view)(on_screen(0, 1)).unwrap();
     assert_bug(block_on(PulledSubscription::next(window.values)));
@@ -94,7 +95,7 @@ fn assert_window_refused<Row: 'static, Extra, Sections, Mark: 'static>(
 fn assert_both_reads_refused<Row: 'static, Extra: 'static, Sections, Mark: 'static>(
     queries: &BridgeListQueries<Row, Extra, Sections, Mark>,
     reports: &Reports,
-    operation: &str,
+    operation: &'static str,
 ) {
     assert_window_refused(queries, reports, operation);
     assert_bug(block_on(PulledSubscription::next((queries.count)().unwrap())));
@@ -103,10 +104,12 @@ fn assert_both_reads_refused<Row: 'static, Extra: 'static, Sections, Mark: 'stat
 
 #[test]
 fn a_list_takes_its_own_rows_without_a_report() {
-    let reports = Reports::default();
+    let reports = Arc::new(Reports::default());
     let rows = storage(BridgeTransfersListRows::Storage { rows: Vec::new() });
 
-    assert_eq!(own_answer(rows, "Read a list", &reports), Ok(Vec::new()));
+    let answer = own_answer(rows, "Read a list", &BugReports::new(reports.clone()));
+
+    assert_eq!(answer, Ok(Vec::new()));
     assert!(reports.operations().is_empty());
 }
 
@@ -138,8 +141,12 @@ impl HistoryLists for OtherHistory {
 #[test]
 fn history_refuses_another_lists_rows() {
     let reports = Arc::new(Reports::default());
-    let queries =
-        BridgeListQueries::history(Arc::new(OtherHistory), None, reports.clone(), history);
+    let queries = BridgeListQueries::history(
+        Arc::new(OtherHistory),
+        None,
+        BugReports::new(reports.clone()),
+        history,
+    );
 
     assert_both_reads_refused(&queries, &reports, "Read History");
 }
@@ -184,7 +191,7 @@ fn the_albums_lists_refuse_another_lists_rows() {
     let queries = BridgeListQueries::albums(
         Arc::new(OtherAlbums),
         BridgeAlbumsList::AlbumGrid { sort: Vec::new(), group_by_artist: false },
-        reports.clone(),
+        BugReports::new(reports.clone()),
         albums,
         album_grid_facts,
     );
@@ -233,8 +240,12 @@ fn the_storage_list_refuses_another_lists_rows() {
         filter: BridgeStorageFilter::All,
         search: String::new(),
     };
-    let queries =
-        BridgeListQueries::transfers(Arc::new(OtherTransfers), list, reports.clone(), storage);
+    let queries = BridgeListQueries::transfers(
+        Arc::new(OtherTransfers),
+        list,
+        BugReports::new(reports.clone()),
+        storage,
+    );
 
     assert_both_reads_refused(&queries, &reports, "Read the storage list");
 }
@@ -252,7 +263,7 @@ fn the_people_lists_refuse_another_lists_rows() {
     let queries = people_list(
         Arc::new(PeopleRows(|| BridgePeopleListRows::ComposerPage { rows: Vec::new() })),
         BridgePeopleList::ArtistSearch { text: String::new() },
-        reports.clone(),
+        BugReports::new(reports.clone()),
         artist_search,
     );
     assert_window_refused(&queries, &reports, "Read the artist search");
@@ -308,8 +319,12 @@ impl PeopleLists for PeopleRows {
 fn a_window_of_another_lists_rows_is_a_failed_read_and_a_reported_bug() {
     let reports = Arc::new(Reports::default());
     let rows = || BridgePeopleListRows::ArtistSearch { rows: Vec::new() };
-    let reads =
-        merge_finder(Arc::new(PeopleRows(rows)), "person".into(), "text".into(), reports.clone());
+    let reads = merge_finder(
+        Arc::new(PeopleRows(rows)),
+        "person".into(),
+        "text".into(),
+        BugReports::new(reports.clone()),
+    );
 
     let window = (reads.view)(on_screen(0, 10)).unwrap();
     assert_bug(block_on(PulledSubscription::next(window.values)));

@@ -6,10 +6,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    BridgeCandidateAction, BridgeError, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeImportListCount, BridgeImportListExtension, BridgeImportListFolds, BridgeImportListItem,
-    BridgeImportListOpening, BridgeImportListOrder, BridgeImportListRelease,
-    BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
+    diagnostics::BugReports, BridgeCandidateAction, BridgeError, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeImportListCount, BridgeImportListExtension,
+    BridgeImportListFolds, BridgeImportListItem, BridgeImportListOpening, BridgeImportListOrder,
+    BridgeImportListRelease, BridgeImportListRequest, BridgeImportListReveal, BridgeImportListView,
     BridgeImportListViewChange, BridgeImportQueueSummary, BridgePendingFilter,
     BridgePendingFilterEntry, BridgeSelectionActionFailure, BridgeSelectionActionProgress,
     BridgeSelectionSummary, BridgeTriageTab, BridgeTriageTabCounts, RecordingBugReporter,
@@ -243,7 +243,7 @@ impl FakeImportList {
                 }
                 LatestStream::bulk_action_progress(
                     source,
-                    Arc::new(RecordingBugReporter::default()),
+                    BugReports::new(Arc::new(RecordingBugReporter::default())),
                     move |error, cx| report(error, cx),
                     cx,
                 )

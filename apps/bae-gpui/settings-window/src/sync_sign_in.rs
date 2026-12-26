@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::report_bug,
+    diagnostics::{AppBug, BugReports},
     strings::Strings,
     theme::ThemeSpace,
     BridgeError, BridgeStorageSetupProgress,
@@ -27,7 +27,7 @@ pub(crate) struct SyncSignIn<S, C> {
     parts: SettingsPaneParts,
     sync: Arc<S>,
     cloud: Arc<C>,
-    bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
+    bugs: BugReports,
     runner: Entity<StorageSetupRunner>,
     steps: Option<Entity<GpuiProgressContainer>>,
     /// Why the last sign-in failed, until the next one.
@@ -45,7 +45,7 @@ where
         parts: SettingsPaneParts,
         sync: Arc<S>,
         cloud: Arc<C>,
-        bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
+        bugs: BugReports,
         cx: &mut Context<Self>,
     ) -> Self {
         let runner = cx.new(|_| StorageSetupRunner::default());
@@ -95,8 +95,8 @@ where
         let unanswered = self.parts.unanswered().clone();
         let bugs = self.bugs.clone();
         let read_failed = move |error: BridgeError| {
-            let detail = error.to_string();
-            report_bug(bugs.as_ref(), "Follow a sign-in to storage", &detail, &detail);
+            let bug = AppBug::of_error("Following the sign-in to storage failed", &error);
+            bugs.report("Follow a sign-in to storage", bug);
         };
         self.runner.update(cx, |runner, cx| {
             runner.run(

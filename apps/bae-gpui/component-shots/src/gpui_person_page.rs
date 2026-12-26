@@ -3,6 +3,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeAlbum, BridgeAlbumAppearance, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditRole,
     BridgeCreditedName, BridgeImageRef, BridgeLibraryImageType, BridgeLinkSite, BridgeOtherName,
@@ -123,7 +124,7 @@ fn sheet(state: State, height: Pixels, window: &mut Window, cx: &mut Context<She
         .prepared(Arc::new(FakeLibrary::new("person-page")))
         .open(false)
         .expect("the fake library opens");
-    let reporter = Arc::new(RecordingBugReporter::default());
+    let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
     let library = Rc::new(Library::new(handle, reporter.clone()));
     let count = UnansweredCount::default();
     let alert = cx.new(AppErrorAlert::new);

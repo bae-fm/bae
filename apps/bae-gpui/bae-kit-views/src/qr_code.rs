@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{bridge_words::StatusTone, strings::Strings, text, theme::GpuiTheme};
+use bae_gpui_bae_kit::{
+    bridge_words::StatusTone, diagnostics::AppBug, strings::Strings, text, theme::GpuiTheme,
+};
 use gpui::{
     canvas, div, fill, point, px, size, App, Bounds, InteractiveElement, IntoElement,
     ParentElement, Pixels, Rgba, SharedString, Styled, Window,
@@ -27,7 +29,7 @@ pub struct GpuiQrCode {
     pub payload: SharedString,
     /// Takes a payload that no symbol holds, which the person sees as a
     /// failure where the code would be.
-    pub report_bug: Rc<dyn Fn(&str)>,
+    pub report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 /// A symbol's modules, row by row, without the quiet zone.
@@ -49,7 +51,7 @@ impl GpuiQrCode {
         let modules = window.use_keyed_state(payload.clone(), cx, |_, _| match encode(&payload) {
             Ok(modules) => Some(modules),
             Err(reason) => {
-                report_bug(&reason);
+                report_bug(AppBug::with_local_detail("No QR symbol holds the payload", reason));
                 None
             }
         });

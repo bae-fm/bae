@@ -2,9 +2,10 @@ use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
+    diagnostics::BugReports,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
-    BridgeError, BugReporter,
+    BridgeError,
 };
 use bae_gpui_bae_kit_services::{MembershipReads, MembershipStore, Shown, ShownInvite};
 use bae_gpui_bae_kit_store::{UnansweredCommand, UnansweredCount};
@@ -19,7 +20,7 @@ pub struct GpuiInviteParts<S, R: MembershipReads> {
     /// Shows a call that failed after its sheet closed.
     pub(crate) ui: Entity<UiStore>,
     unanswered: UnansweredCount,
-    pub(crate) bug_reporter: Arc<dyn BugReporter>,
+    pub(crate) bug_reporter: BugReports,
     /// The window's stack, which keeps the sheets it shows.
     pub(crate) stack: WeakEntity<Presentations>,
     pub(crate) theme: Entity<GpuiWindowTheme>,
@@ -32,7 +33,7 @@ impl<S, R: MembershipReads + 'static> GpuiInviteParts<S, R> {
         membership: Entity<MembershipStore<R>>,
         ui: Entity<UiStore>,
         unanswered: UnansweredCount,
-        bug_reporter: Arc<dyn BugReporter>,
+        bug_reporter: BugReports,
         stack: WeakEntity<Presentations>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,

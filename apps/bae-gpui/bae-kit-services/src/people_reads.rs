@@ -31,7 +31,7 @@ use bae_bridge_people::{
     BridgePersonWork,
 };
 use bae_bridge_shared::{BridgeAlbumAppearance, BridgeError};
-use bae_gpui_bae_kit::{BridgeRowsOnScreen, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeRowsOnScreen};
 use bae_gpui_bae_kit_store::{pulled, PulledValues};
 
 use crate::{
@@ -59,7 +59,7 @@ pub trait PersonReads: PeopleLists {
     fn artist_search(
         self: Arc<Self>,
         text: String,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BridgeListQueries<BridgeArtistSearchResult> {
         people_list(
             self,
@@ -73,7 +73,7 @@ pub trait PersonReads: PeopleLists {
         self: Arc<Self>,
         person_id: String,
         section: BridgePersonSectionKind,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BridgeListQueries<BridgeAlbumAppearance> {
         people_list(
             self,
@@ -87,7 +87,7 @@ pub trait PersonReads: PeopleLists {
         self: Arc<Self>,
         person_id: String,
         section: BridgePersonSectionKind,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BridgeListQueries<BridgePersonMember> {
         people_list(
             self,
@@ -100,7 +100,7 @@ pub trait PersonReads: PeopleLists {
     fn person_works(
         self: Arc<Self>,
         person_id: String,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BridgeListQueries<BridgePersonWork> {
         people_list(
             self,
@@ -171,7 +171,7 @@ pub(crate) fn merge_candidates(
     people: Arc<impl PeopleLists>,
     person_id: String,
     text: String,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
 ) -> BridgeListQueries<BridgeMergeCandidate> {
     people_list(
         people,
@@ -202,7 +202,7 @@ fn section_end(rows: &BridgePeopleListRows) -> Option<PersonSectionEnd> {
 pub(crate) fn people_list<Row: 'static>(
     people: Arc<impl PeopleLists>,
     list: BridgePeopleList,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     rows: fn(BridgePeopleListRows) -> Option<Vec<Row>>,
 ) -> BridgeListQueries<Row> {
     let operation = match &list {
@@ -219,7 +219,7 @@ pub(crate) fn people_list<Row: 'static>(
             let reporter = reporter.clone();
             Ok(unmarked_query(window, move |value: BridgePeopleListView| {
                 let section_end = section_end(&value.rows);
-                let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
+                let rows = own_answer(rows(value.rows), operation, &reporter)?;
                 let start = value.start as usize;
                 let delivery = ListViewDelivery::unmarked(start, rows, value.top_row_moved_by);
                 Ok(ListViewDelivery { section_end, ..delivery })

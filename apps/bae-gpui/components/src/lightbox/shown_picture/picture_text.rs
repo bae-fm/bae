@@ -3,7 +3,7 @@
 
 use std::{rc::Rc, sync::Arc, time::Duration};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::ImageCore;
 use bae_gpui_services::artwork::{compose, PictureTextReader, ReadLine};
 use gpui::{
@@ -87,7 +87,7 @@ impl PictureText {
         &mut self,
         screen: Screen,
         copy: &Arc<RenderImage>,
-        report_bug: &Rc<dyn Fn(&str)>,
+        report_bug: &Rc<dyn Fn(AppBug)>,
         cx: &mut Context<ShownPicture<H>>,
     ) {
         if self.fitted_read.is_none() {
@@ -131,7 +131,7 @@ impl PictureText {
     fn read_screen<H: ImageCore>(
         &self,
         screen: Screen,
-        report_bug: &Rc<dyn Fn(&str)>,
+        report_bug: &Rc<dyn Fn(AppBug)>,
         cx: &mut Context<ShownPicture<H>>,
     ) -> ScreenRead {
         let Screen { drawn, visible, layers, density, .. } = screen;
@@ -167,7 +167,7 @@ impl PictureText {
         layers: Vec<(Bounds<DevicePixels>, Arc<RenderImage>)>,
         of: Bounds<f32>,
         keep: fn(&mut Self, Lines),
-        report_bug: &Rc<dyn Fn(&str)>,
+        report_bug: &Rc<dyn Fn(AppBug)>,
         cx: &mut Context<ShownPicture<H>>,
     ) -> Task<()> {
         let reader = self.reader.clone();
@@ -183,8 +183,9 @@ impl PictureText {
                     // What the read was of shows with no text to select, and a selection goes
                     // with the text.
                     Err(error) => {
-                        report_bug(&format!(
-                            "The lightbox could not read its picture's text ({error:?})"
+                        report_bug(AppBug::of_error(
+                            "The lightbox could not read its picture's text",
+                            &error,
                         ));
                         keep(&mut picture.text, Lines::default());
                         if picture.text.lines().is_none_or(|lines| lines.is_empty()) {

@@ -5,6 +5,7 @@ use std::{rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::CountdownWords,
+    diagnostics::AppBug,
     strings::Strings,
     text_direction::TextDirection,
     theme::{AppearanceColor, GpuiThemeTextStyle, GpuiWindowTheme},
@@ -30,7 +31,7 @@ pub struct CountdownLine {
     ink: AppearanceColor,
     /// Made again with each language and theme, which change what it can show.
     label: Entity<TickingLabel>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl CountdownLine {
@@ -41,7 +42,7 @@ impl CountdownLine {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         now: SystemTime,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         let timeline = cx.new(|cx| CountdownTimeline::new(countdown.clone(), now, cx));
@@ -83,7 +84,7 @@ impl CountdownLine {
         theme: &Entity<GpuiWindowTheme>,
         style: &'static GpuiThemeTextStyle,
         ink: AppearanceColor,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Entity<TickingLabel> {
         let timeline = timeline.read(cx);

@@ -60,7 +60,7 @@ impl Fixture {
                     rgb(0xffffff).into(),
                     TextAlign::Right,
                     move |bug| {
-                        reported.borrow_mut().push(bug.into());
+                        reported.borrow_mut().push(bug.to_string());
                     },
                 )
             });

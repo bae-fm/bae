@@ -10,9 +10,10 @@ use std::{
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::Strings, theme::GpuiWindowTheme, BridgeAlbum, BridgeAlbumAppearance, BridgeCreditLine,
-    BridgeError, BridgePeopleListRows, BridgePeopleListView, BridgePersonSectionKind,
-    BridgePersonShownText, BridgeTrackCredits, RecordingBugReporter,
+    diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme, BridgeAlbum,
+    BridgeAlbumAppearance, BridgeCreditLine, BridgeError, BridgePeopleListRows,
+    BridgePeopleListView, BridgePersonSectionKind, BridgePersonShownText, BridgeTrackCredits,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, LibraryProjectionStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -249,7 +250,7 @@ impl PersonStage {
                 ui.clone(),
                 strings.clone(),
                 window_theme.clone(),
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 Rc::new(|error| panic!("a read did not cancel: {error}")),
                 // The settle wait counts what the fake still owes: a read the editor opens
                 // waits on the fake's own answer.

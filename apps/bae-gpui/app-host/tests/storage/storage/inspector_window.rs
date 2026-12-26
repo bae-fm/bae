@@ -5,6 +5,7 @@ use std::{collections::BTreeSet, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeDownloadKind, BridgeDownloadOp, BridgeDownloadState, BridgeFile, BridgeFileKind,
     BridgeFileUpload, BridgeInspectedRelease, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
@@ -111,7 +112,7 @@ impl InspectorTest {
         let share_feed = outbox.read_with(&app.cx, |store, cx| {
             store.file_shares().fed(
                 files,
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error, _| panic!("{error}"),
                 cx,
             )

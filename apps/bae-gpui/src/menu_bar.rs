@@ -1,17 +1,17 @@
 //! The menu bar, which the app draws in the window under the caption.
 
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{LocalizedFailure, Title},
-    diagnostics::report_bug,
+    diagnostics::{AppBug, BugReports},
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text,
     theme::{
         GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeRadius, ThemeSpace,
     },
-    BridgeRepeatMode, BugReporter,
+    BridgeRepeatMode,
 };
 use bae_gpui_bae_kit_services::{LibraryCalls, LibraryListing, LibrarySessionHandle};
 use bae_gpui_bae_kit_views::{
@@ -123,7 +123,7 @@ pub(crate) struct MenuBarParts<H: LibrarySessionHandle + LibraryCalls> {
     presentations: Entity<Presentations>,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    bugs: Arc<dyn BugReporter>,
+    bugs: BugReports,
 }
 
 impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
@@ -137,7 +137,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> MenuBarParts<H> {
         presentations: Entity<Presentations>,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
-        bugs: Arc<dyn BugReporter>,
+        bugs: BugReports,
     ) -> Self {
         Self {
             library,
@@ -476,7 +476,7 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
                 Part::Divider => entries.push(MenuEntry::Divider),
                 Part::OpenLibrary => entries.push(self.open_library_submenu(window, cx)),
                 Part::Repeat => entries.push(self.repeat_submenu(window, cx)),
-                Part::OpenWindows => entries.extend(open_windows(window, &*self.parts.bugs, cx)),
+                Part::OpenWindows => entries.extend(open_windows(window, &self.parts.bugs, cx)),
             }
         }
         entries
@@ -579,18 +579,17 @@ impl<H: LibrarySessionHandle + LibraryCalls> GpuiMenuBarContainer<H> {
 }
 
 /// The app's open windows, `window` checked, each of which its line brings forward.
-fn open_windows(window: &Window, bugs: &dyn BugReporter, cx: &App) -> Vec<MenuEntry> {
+fn open_windows(window: &Window, bugs: &BugReports, cx: &App) -> Vec<MenuEntry> {
     let current = window.window_handle();
     cx.windows()
         .into_iter()
         .filter_map(|handle| {
             let Some(title) = window_title(handle.window_id(), cx) else {
-                report_bug(
-                    bugs,
-                    "List the app's windows",
-                    format_args!("window {:?} has no title", handle.window_id()),
+                let bug = AppBug::with_local_detail(
                     "An open window has no title, so the Window menu leaves it out",
+                    format_args!("window {:?}", handle.window_id()),
                 );
+                bugs.report("List the app's windows", bug);
                 return None;
             };
             let item = GpuiMenuItem::new(title, move |window, cx| {

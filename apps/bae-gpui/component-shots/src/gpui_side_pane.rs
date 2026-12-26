@@ -5,6 +5,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::HistoryWords,
     text_direction::TextDirection,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
@@ -220,7 +221,8 @@ fn parts(cover: bool, window: &mut Window, cx: &mut App) -> Parts {
         theme,
         strings: strings.clone(),
     };
-    let library = Rc::new(Library::new(handle, Arc::new(RecordingBugReporter::default())));
+    let library =
+        Rc::new(Library::new(handle, BugReports::new(Arc::new(RecordingBugReporter::default()))));
     let drags = Rc::new(DragSession::default());
     let actions = ListedTrackActions::new(
         library.clone(),
@@ -298,7 +300,7 @@ fn queue(row: Playing, window: &mut Window, cx: &mut App) -> AnyElement {
                 actions,
                 images,
                 Rc::new(|| 0),
-                Rc::new(|bug: &str| panic!("{bug}")),
+                Rc::new(|bug| panic!("{bug}")),
                 Rc::new(|_, _| {}),
                 cx,
             )
@@ -337,7 +339,7 @@ fn empty_queue(window: &mut Window, cx: &mut App) -> AnyElement {
                     queue,
                     images,
                     Rc::new(|| 0),
-                    Rc::new(|bug: &str| panic!("{bug}")),
+                    Rc::new(|bug| panic!("{bug}")),
                     Rc::new(|_, _| {}),
                     cx,
                 )

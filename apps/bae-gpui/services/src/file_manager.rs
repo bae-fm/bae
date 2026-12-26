@@ -8,7 +8,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, path_from_bytes, strings::Strings, text, BugReporter,
+    diagnostics::{AppBug, BugReports},
+    path_from_bytes,
+    strings::Strings,
+    text,
 };
 use gpui::{App, Task, Window};
 
@@ -56,14 +59,15 @@ impl FileManagerError {
 /// which `bugs` hears.
 pub fn show_in_file_manager(
     folder: Vec<u8>,
-    bugs: &dyn BugReporter,
+    bugs: &BugReports,
     window: &mut Window,
     cx: &mut App,
 ) -> Task<Result<(), FileManagerError>> {
     let folder: PathBuf = match path_from_bytes(folder) {
         Ok(folder) => folder,
         Err(error) => {
-            report_bug(bugs, "Show a folder", error, "a folder's bytes are no path");
+            let bug = AppBug::with_local_detail("a folder's bytes are no path", error);
+            bugs.report("Show a folder", bug);
             return Task::ready(Err(FileManagerError::Failed));
         }
     };

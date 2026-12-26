@@ -1,7 +1,7 @@
 use std::{io, sync::Arc};
 
 use bae_bridge::{BridgeAppDir, BridgeDiagnostics, BridgeHost};
-use bae_gpui_bae_kit::{BridgeError, BridgeOpenError, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, BridgeOpenError};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{App, BackgroundExecutor};
 
@@ -36,7 +36,7 @@ pub enum HostStartError {
 /// gives its own over a fake host.
 pub struct HostWiring<H: LibraryHost> {
     pub(crate) host: Arc<H>,
-    pub(crate) reporter: Arc<dyn BugReporter>,
+    pub(crate) reporter: BugReports,
     unanswered: UnansweredCount,
 }
 
@@ -51,7 +51,7 @@ impl<H: LibraryHost> Clone for HostWiring<H> {
 }
 
 impl<H: LibraryHost> HostWiring<H> {
-    pub fn new(host: Arc<H>, reporter: Arc<dyn BugReporter>, unanswered: UnansweredCount) -> Self {
+    pub fn new(host: Arc<H>, reporter: BugReports, unanswered: UnansweredCount) -> Self {
         Self { host, reporter, unanswered }
     }
 
@@ -59,7 +59,7 @@ impl<H: LibraryHost> HostWiring<H> {
         &self.host
     }
 
-    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+    pub fn reporter(&self) -> &BugReports {
         &self.reporter
     }
 

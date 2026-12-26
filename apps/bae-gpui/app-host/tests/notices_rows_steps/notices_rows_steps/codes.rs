@@ -1,7 +1,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_app_test_support::HarnessWindow;
-use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeRestoreCodeShare};
+use bae_gpui_bae_kit::{diagnostics::AppBug, theme::GpuiWindowTheme, BridgeRestoreCodeShare};
 use bae_gpui_bae_kit_services::RestoreCodeReveal;
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -25,7 +25,7 @@ type Share = Rc<dyn Fn(&str, &mut gpui::Window, &mut gpui::App)>;
 const QUIET_ZONE: usize = 4;
 
 /// A bug sink for a drawing that reports none.
-fn no_bugs() -> Rc<dyn Fn(&str)> {
+fn no_bugs() -> Rc<dyn Fn(AppBug)> {
     Rc::new(|bug| panic!("{bug}"))
 }
 
@@ -338,7 +338,7 @@ async fn scan_code_shows_the_notice(_cx: &mut TestAppContext) {
             qr: too_long().into(),
             code: "PAIR-1234".into(),
             share: None,
-            report_bug: Rc::new(move |bug| bugs.borrow_mut().push(bug.to_owned())),
+            report_bug: Rc::new(move |bug| bugs.borrow_mut().push(bug.to_string())),
         }
         .element(theme(), &strings, window, cx)
     })

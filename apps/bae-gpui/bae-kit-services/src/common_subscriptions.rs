@@ -6,10 +6,10 @@ use bae_bridge_playback::{
     BridgeTrackBuffered,
 };
 use bae_gpui_bae_kit::{
-    AppHandle, BridgeConfig, BridgeDownloadCounts, BridgeDownloadTransferProgress, BridgeError,
-    BridgeFastValueChange, BridgeOutboxFeeds, BridgeRecordedStorage, BridgeReleaseUploadTransfer,
-    BridgeSaving, BridgeTransfersFastValueChange, BridgeUploadTransfer, BugReporter,
-    TransfersFastValueStream,
+    diagnostics::BugReports, AppHandle, BridgeConfig, BridgeDownloadCounts,
+    BridgeDownloadTransferProgress, BridgeError, BridgeFastValueChange, BridgeOutboxFeeds,
+    BridgeRecordedStorage, BridgeReleaseUploadTransfer, BridgeSaving,
+    BridgeTransfersFastValueChange, BridgeUploadTransfer, TransfersFastValueStream,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, DownloadStore, FastStream, LatestFeed, OutboxStore, PulledValues, ScreenSubscription,
@@ -153,7 +153,7 @@ impl CommonSubscriptions {
         download_store: Entity<DownloadStore>,
         playback_store: Entity<PlaybackStore>,
         cast_store: CastStore,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: &UnansweredCount,
         on_read_error: impl Fn(&'static str, &BridgeError, &mut App) + 'static,
         log: impl Fn(&'static str, &BridgeError) + 'static,

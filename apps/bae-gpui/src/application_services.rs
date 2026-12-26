@@ -7,8 +7,8 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    restore_preference::GpuiRestorePreference, BridgeAppDir, BridgeDiagnostics, BridgeHost,
-    BridgeTelemetryEvent, BugReporter,
+    diagnostics::BugReports, restore_preference::GpuiRestorePreference, BridgeAppDir,
+    BridgeDiagnostics, BridgeHost, BridgeTelemetryEvent,
 };
 use bae_gpui_bae_kit_services::{BaeHost, HostStartError, LaunchProblems};
 use bae_gpui_services::{
@@ -89,7 +89,7 @@ impl ApplicationServices {
     pub(super) fn over_host(
         &self,
         host: Arc<BridgeHost>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         cx: &mut App,
     ) -> HostServices<BridgeHost> {
         self.over_host

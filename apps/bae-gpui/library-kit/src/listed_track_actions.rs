@@ -20,7 +20,7 @@ use bae_gpui_album_tracks::{
 };
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::report_bug,
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::GpuiWindowTheme,
@@ -226,9 +226,17 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave>
 
     /// Report a bug that a list of tracks found, and show the person that
     /// something went wrong.
-    pub fn show_bug(&self, operation: &str, detail: &str, window: &Window, cx: &mut App) {
-        report_bug(self.parts.library.reporter().as_ref(), operation, detail, detail);
-        self.parts.commands.report(window)(&BridgeError::internal(detail), cx);
+    pub fn show_bug(
+        &self,
+        operation: &'static str,
+        bug: impl Into<AppBug>,
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let bug = bug.into();
+        let error = BridgeError::internal(&bug);
+        self.parts.library.reporter().report(operation, bug);
+        self.parts.commands.report(window)(&error, cx);
     }
 
     /// Play the tracks picked together in `list`, in the list's order.

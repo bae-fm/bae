@@ -7,6 +7,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     bridge_words::StorageAccountWords,
+    diagnostics::BugReports,
     strings::{DesktopTimeZone, LocalePreferences, MessageBugs, Strings},
     BridgeStorageLocation, RecordingBugReporter,
 };
@@ -192,7 +193,7 @@ async fn request(
     let jobs = Rc::new(Cell::new(0));
     let printing = RestoreCodePrinting::new(
         FakePrintSystem { dialog, jobs: jobs.clone() },
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
     );
     let window = cx.add_empty_window();
     let zone = Some(&DesktopTimeZone::UTC);

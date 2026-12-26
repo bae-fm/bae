@@ -1,9 +1,9 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion, BridgeArtistSummary,
-    BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError, BridgeReleaseGallery,
-    BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice, BugReporter,
+    diagnostics::BugReports, BridgeAlbumHeadDetail, BridgeAlbumPlace, BridgeArtistSortCriterion,
+    BridgeArtistSummary, BridgeComposerSortCriterion, BridgeComposerSummary, BridgeError,
+    BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSortCriterion, BridgeTrackChoice,
 };
 use bae_gpui_bae_kit_services::{
     AlbumCard, AlbumGridQueries, AlbumGrouping, BrowseQueries, HistoryQueries, KeyedDetailQuery,
@@ -18,7 +18,7 @@ impl LibraryCalls for FakeAppHandle {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
-        _: Arc<dyn BugReporter>,
+        _: BugReports,
     ) -> AlbumGridQueries {
         self.browse.album_list(sort, grouping)
     }
@@ -54,7 +54,7 @@ impl LibraryCalls for FakeAppHandle {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
-        _: Arc<dyn BugReporter>,
+        _: BugReports,
     ) -> BrowseQueries<BridgeComposerSummary> {
         self.browse.composer_list(sort)
     }
@@ -62,7 +62,7 @@ impl LibraryCalls for FakeAppHandle {
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
-        _: Arc<dyn BugReporter>,
+        _: BugReports,
     ) -> BrowseQueries<BridgeArtistSummary> {
         self.browse.artist_list(sort)
     }
@@ -88,11 +88,7 @@ impl LibraryCalls for FakeAppHandle {
         self.browse.album_selection()
     }
 
-    fn history_list(
-        self: &Arc<Self>,
-        member: Option<String>,
-        _: Arc<dyn BugReporter>,
-    ) -> HistoryQueries {
+    fn history_list(self: &Arc<Self>, member: Option<String>, _: BugReports) -> HistoryQueries {
         self.history.list(&self.settings.line, member)
     }
 

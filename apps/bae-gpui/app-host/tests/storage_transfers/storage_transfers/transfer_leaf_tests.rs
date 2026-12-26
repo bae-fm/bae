@@ -1,7 +1,8 @@
 use std::{any::type_name, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, RecordingBugReporter,
+    diagnostics::BugReports, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{OutboxStore, UnansweredCount, ValueFollowing};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -84,7 +85,7 @@ async fn check_reused_slot(frame: Duration, draw_limit: usize, cx: &mut TestAppC
     let _feed = store.read_with(cx, |store, cx| {
         store.file_shares().fed(
             fake.files,
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error, _| panic!("{error}"),
             cx,
         )

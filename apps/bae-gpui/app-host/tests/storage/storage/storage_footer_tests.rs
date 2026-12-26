@@ -1,9 +1,9 @@
 use std::{any::type_name, cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadTransferProgress, BridgeError, BridgeQueueWait, BridgeReleaseQueueRun,
-    BridgeTransfersFastValue, BridgeTransfersFastValueChange, BridgeUploadQueueRun,
-    BridgeUploadQueueWait, BridgeUploadTransfer, RecordingBugReporter,
+    diagnostics::BugReports, BridgeDownloadTransferProgress, BridgeError, BridgeQueueWait,
+    BridgeReleaseQueueRun, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
+    BridgeUploadQueueRun, BridgeUploadQueueWait, BridgeUploadTransfer, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, PreparedLibrary, StorageQueues};
 use bae_gpui_bae_kit_store::{DownloadStore, OutboxStore, UnansweredCount};
@@ -207,7 +207,7 @@ async fn a_new_rate_renders_one_leaf_and_a_changed_queue_one_row(_cx: &mut TestA
     let window = footer.test.window;
     let feeds = footer.test.app.cx.update(|cx| {
         let stores = window.read(cx).unwrap().stores.clone();
-        let reporter = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let sent = stores.outbox.read(cx).feed_transfers(
             outbox.releases.clone(),
             outbox.total.clone(),

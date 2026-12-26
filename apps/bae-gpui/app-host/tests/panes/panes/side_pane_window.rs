@@ -257,7 +257,7 @@ impl SidePaneWindow {
                             now,
                             {
                                 let reported = reported.clone();
-                                Rc::new(move |bug| reported.borrow_mut().push(bug.to_owned()))
+                                Rc::new(move |bug| reported.borrow_mut().push(bug.to_string()))
                             },
                             Rc::new(|_, error| panic!("{error}")),
                             Rc::new(|_, error, _| panic!("{error}")),

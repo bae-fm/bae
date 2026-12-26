@@ -1,6 +1,7 @@
 use std::{any::type_name, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeOpacity},
     BridgeReleaseUploadTransfer, BridgeStorageRowStatus, BridgeTransfersFastValue,
     BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadStep, RecordingBugReporter,
@@ -94,7 +95,7 @@ async fn check_follows(frame: Duration, draws: usize, cx: &mut TestAppContext) {
         store.feed_transfers(
             fake.releases.clone(),
             fake.total.clone(),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error, _| panic!("{error}"),
             cx,
         )

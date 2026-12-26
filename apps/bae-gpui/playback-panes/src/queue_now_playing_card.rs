@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     line_clock::LineNow,
     strings::Strings,
     text_direction::TextDirection,
@@ -76,7 +77,7 @@ impl<H: LibrarySessionHandle + LibraryCalls, C: OutputCalls, E: TrackSave, I: Im
         actions: ListedTrackActions<H, C, E>,
         images: ImageStore<I>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         go_to_now_playing: WindowAction,
         cx: &mut Context<Self>,
     ) -> Self {

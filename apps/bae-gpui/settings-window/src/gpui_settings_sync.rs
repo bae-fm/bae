@@ -4,14 +4,15 @@
 
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LastSyncedWords, StatusTone, StatusWords, SyncWords},
-    diagnostics::report_bug,
     text,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeCountdown, BridgeError, BridgeMemberAccess, BridgeStorageLocation, BridgeSyncFix,
-    BugReporter,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::{
     ConfigStore, DeviceTimeZone, RestoreCodeReveal, S3KeyReplacement, Sync as LibrarySync,
@@ -52,7 +53,7 @@ pub(crate) struct SyncPageParts<S, C> {
     /// The restore code, which the Library pane keeps and the setup sheet shows too.
     pub(crate) reveal: Entity<RestoreCodeReveal>,
     pub(crate) print: PrintRestoreCode,
-    pub(crate) reporter: Arc<dyn BugReporter>,
+    pub(crate) reporter: BugReports,
     pub(crate) zone: Entity<DeviceTimeZone>,
     /// The time that *Last synced* and a countdown are told from.
     pub(crate) now: Rc<dyn Fn() -> SystemTime>,
@@ -70,7 +71,7 @@ impl<S, C> SyncPageParts<S, C> {
         config: ConfigStore,
         reveal: Entity<RestoreCodeReveal>,
         print: PrintRestoreCode,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         zone: Entity<DeviceTimeZone>,
         now: Rc<dyn Fn() -> SystemTime>,
         actions: SyncFixActions,
@@ -176,7 +177,7 @@ where
                         error.line.clone().into(),
                         stack.clone(),
                         &strings,
-                        reporter.as_ref(),
+                        &reporter,
                         window,
                         cx,
                     )
@@ -214,7 +215,7 @@ where
     fn print(&mut self, code: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(location) = self.of.config.storage(cx).cloned() else {
             let detail = "The Sync page offers Print for a library with no storage recorded";
-            report_bug(self.of.reporter.as_ref(), "Print the restore code", detail, detail);
+            self.of.reporter.report("Print the restore code", detail);
             let parts = &self.of.parts;
             let window = window.window_handle().window_id();
             show_error(&parts.ui, &parts.strings, window, &BridgeError::internal(detail), None, cx);
@@ -241,9 +242,8 @@ where
         if countdown.as_ref() != self.countdown.as_ref().map(|(shown, _)| shown) {
             let (strings, theme) = (self.of.parts.strings.clone(), self.of.parts.theme.clone());
             let reporter = self.of.reporter.clone();
-            let report: Rc<dyn Fn(&str)> = Rc::new(move |bug| {
-                report_bug(reporter.as_ref(), "Count down to the next sync", bug, bug)
-            });
+            let report: Rc<dyn Fn(AppBug)> =
+                Rc::new(move |bug| reporter.report("Count down to the next sync", bug));
             self.countdown = countdown.map(|countdown| {
                 let now = (self.of.now)();
                 let line = cx.new(|cx| {
@@ -398,7 +398,7 @@ where
                     title,
                     stack.clone(),
                     &strings,
-                    reporter.as_ref(),
+                    &reporter,
                     window,
                     cx,
                 )

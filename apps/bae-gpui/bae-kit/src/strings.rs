@@ -35,6 +35,7 @@ use icu_list::ListFormatter;
 use icu_locale::subtags::Region;
 use icu_plurals::{PluralCategory, PluralRules};
 
+use crate::diagnostics::AppBug;
 use crate::text_direction::TextDirection;
 
 #[macro_use]
@@ -111,34 +112,39 @@ type CoreMessage = (&'static str, usize, Signature);
 pub struct MessageBugs(Rc<MessageBugReports>);
 
 struct MessageBugReports {
-    report: Box<dyn Fn(&str)>,
+    report: Box<dyn Fn(AppBug)>,
     reported: RefCell<HashSet<(String, DynamicMessageBug)>>,
 }
 
 impl MessageBugs {
-    pub fn new(report: impl Fn(&str) + 'static) -> Self {
+    pub fn new(report: impl Fn(AppBug) + 'static) -> Self {
         Self(Rc::new(MessageBugReports { report: Box::new(report), reported: RefCell::default() }))
     }
 
     fn report(&self, key: &str, bug: DynamicMessageBug) {
         if self.0.reported.borrow_mut().insert((key.to_owned(), bug.clone())) {
-            let detail = match bug {
-                DynamicMessageBug::UnknownKey => format!("The catalog has no message for {key:?}"),
+            let (detail, local_detail) = match bug {
+                DynamicMessageBug::UnknownKey => {
+                    ("The catalog has no message for a key", format!("{key:?}"))
+                }
                 DynamicMessageBug::Signature => {
-                    format!("The arguments for {key:?} do not match the catalog")
+                    ("The arguments for a message do not match the catalog", format!("{key:?}"))
                 }
-                DynamicMessageBug::Argument(name) => {
-                    format!("The argument {name:?} for {key:?} is absent or invalid")
+                DynamicMessageBug::Argument(name) => (
+                    "A message's argument is absent or invalid",
+                    format!("the argument {name:?} for {key:?}"),
+                ),
+                DynamicMessageBug::InvalidDate => {
+                    ("A date is outside the supported dates", key.to_owned())
                 }
-                DynamicMessageBug::InvalidDate => format!("{key} is outside the supported dates"),
                 DynamicMessageBug::InvalidRegion(cause) => {
-                    format!("The app could not parse country code {key:?} ({cause})")
+                    ("The app could not parse a country code", format!("{key:?} ({cause})"))
                 }
                 DynamicMessageBug::MissingRegionName => {
-                    format!("The locale has no name for country code {key:?}")
+                    ("The locale has no name for a country code", format!("{key:?}"))
                 }
             };
-            (self.0.report)(&detail);
+            (self.0.report)(AppBug::with_local_detail(detail, local_detail));
         }
     }
 }

@@ -1,6 +1,4 @@
-use std::sync::Arc;
-
-use bae_gpui_bae_kit::{BridgeError, BridgeOpenProgress, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, BridgeOpenProgress};
 use bae_gpui_bae_kit_store::{LatestFeed, LatestSource, LatestStream};
 use gpui::App;
 
@@ -17,7 +15,7 @@ pub struct LibraryOpenProgress {
 impl LibraryOpenProgress {
     pub fn new(
         opening: &impl LibraryOpening,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + 'static,
         cx: &App,
     ) -> Self {

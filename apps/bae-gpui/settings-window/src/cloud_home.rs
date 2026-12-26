@@ -1,15 +1,17 @@
 //! A library's cloud home, as the Sync settings show it.
 
-use std::{fmt::Display, rc::Rc, sync::Arc};
+use std::{fmt::Display, rc::Rc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, StatusTone, StorageAccountWords},
-    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::GpuiTheme,
-    BridgeStorageLocation, BugReporter,
+    BridgeStorageLocation,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{
@@ -43,7 +45,7 @@ pub struct GpuiCloudHome {
     pub id: ElementId,
     pub location: BridgeStorageLocation,
     pub key: Option<CloudHomeKey>,
-    pub bugs: Arc<dyn BugReporter>,
+    pub bugs: BugReports,
     pub open_page: OpenPage,
 }
 
@@ -78,7 +80,7 @@ impl FolderPage {
     pub(crate) fn open(
         &mut self,
         address: &str,
-        bugs: &Arc<dyn BugReporter>,
+        bugs: &BugReports,
         open_page: &OpenPage,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -96,7 +98,7 @@ impl FolderPage {
                         Ok(()) => None,
                         Err(WebLinkError::Failed) => Some(PageFailure::Browser),
                         Err(error @ WebLinkError::Refused) => {
-                            report_address(bugs.as_ref(), &address, format_args!("{error:?}"));
+                            report_address(&bugs, &address, format_args!("{error:?}"));
                             Some(PageFailure::Address)
                         }
                     };
@@ -108,7 +110,7 @@ impl FolderPage {
                 }));
             }
             Err(error) => {
-                report_address(bugs.as_ref(), address, error);
+                report_address(bugs, address, error);
                 self.failure = Some(PageFailure::Address);
             }
         }
@@ -119,13 +121,12 @@ impl FolderPage {
 /// coven records only an https address, so a folder's address that doesn't parse
 /// or that no browser may open is a bug. The address stays out of what leaves
 /// the device.
-fn report_address(bugs: &dyn BugReporter, address: &str, why: impl Display) {
-    report_bug(
-        bugs,
-        "open the folder in the browser",
-        format_args!("the folder's address isn't a web address: {address}: {why}"),
+fn report_address(bugs: &BugReports, address: &str, why: impl Display) {
+    let bug = AppBug::with_local_detail(
         "the folder's address isn't a web address",
+        format_args!("{address}: {why}"),
     );
+    bugs.report("open the folder in the browser", bug);
 }
 
 impl GpuiCloudHome {

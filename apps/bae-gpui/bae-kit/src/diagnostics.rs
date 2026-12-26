@@ -1,24 +1,91 @@
 //! The GPUI app's nonfatal bug reports.
 
 use std::{
+    any::type_name,
     backtrace::Backtrace,
-    fmt::{Debug, Display},
+    error::Error,
+    fmt::{self, Debug, Display},
+    sync::Arc,
 };
 
-use crate::BugReporter;
+use crate::{BugReporter, CauseChain};
 
-/// Report a bug to the log at error level, with its stack, and to the crash reporter as a
-/// non-fatal event. `local_detail` goes only to the log, and `detail` is what the crash
-/// reporter sends off the device.
-pub fn report_bug(
-    reporter: &dyn BugReporter,
-    operation: &str,
-    local_detail: impl Display,
-    detail: &str,
-) {
-    let backtrace = Backtrace::force_capture();
-    tracing::error!(target: "bae_gpui", operation, detail = %local_detail, %backtrace, "The GPUI app reported a bug");
-    reporter.report(operation, detail);
+/// What the app's code says of a bug.
+pub struct AppBug {
+    /// The description that leaves the device. It is `&'static str` because an error's text can
+    /// contain music paths, tag values or credentials, and text that the program composes while
+    /// it runs is no `&'static str`.
+    detail: &'static str,
+    local: Option<LocalDetail>,
+}
+
+/// What the log adds to a bug's description.
+enum LocalDetail {
+    Text(String),
+    /// The error the bug is of. Its type's name leaves the device with the description.
+    Error {
+        type_name: &'static str,
+        text: String,
+    },
+}
+
+impl AppBug {
+    /// A bug whose `local_detail` only the log and the screen show.
+    pub fn with_local_detail(detail: &'static str, local_detail: impl Display) -> Self {
+        Self { detail, local: Some(LocalDetail::Text(local_detail.to_string())) }
+    }
+
+    /// A bug that `error` is: its text and causes stay on the device.
+    pub fn of_error<E: Error + 'static>(detail: &'static str, error: &E) -> Self {
+        let text = CauseChain(error).to_string();
+        Self { detail, local: Some(LocalDetail::Error { type_name: type_name::<E>(), text }) }
+    }
+
+    /// The part of the bug that leaves the device.
+    fn upload_description(&self) -> String {
+        match &self.local {
+            Some(LocalDetail::Error { type_name, .. }) => format!("{} ({type_name})", self.detail),
+            Some(LocalDetail::Text(_)) | None => self.detail.to_owned(),
+        }
+    }
+}
+
+impl From<&'static str> for AppBug {
+    fn from(detail: &'static str) -> Self {
+        Self { detail, local: None }
+    }
+}
+
+/// The whole bug, as the log keeps it and the screen shows it.
+impl Display for AppBug {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.upload_description())?;
+        match &self.local {
+            Some(LocalDetail::Text(text) | LocalDetail::Error { text, .. }) => {
+                write!(f, ": {text}")
+            }
+            None => Ok(()),
+        }
+    }
+}
+
+/// What the app's code reports its bugs to.
+#[derive(Clone)]
+pub struct BugReports(Arc<dyn BugReporter>);
+
+impl BugReports {
+    pub fn new(reporter: Arc<dyn BugReporter>) -> Self {
+        Self(reporter)
+    }
+
+    /// Report a bug to the log at error level, with its stack, and to the crash reporter as a
+    /// non-fatal event.
+    pub fn report(&self, operation: &'static str, bug: impl Into<AppBug>) {
+        let bug = bug.into();
+        let backtrace = Backtrace::force_capture();
+        tracing::error!(target: "bae_gpui", operation, detail = %bug, %backtrace, "The GPUI app reported a bug");
+        self.0.report(operation, &bug.upload_description());
+    }
 }
 
 /// A retry of the upload queue that core refused.

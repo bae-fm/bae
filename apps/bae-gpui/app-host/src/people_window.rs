@@ -6,6 +6,7 @@ use std::{cell::RefCell, rc::Rc, sync::Arc};
 use bae_gpui::MainWindow;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeArtistSummary,
     BridgeComposerSummary, BridgeCountLabel, BridgeError, BridgeImageRef, BridgeLibraryImageType,
@@ -176,8 +177,10 @@ impl PeopleWindow {
         fake.browse.listing.change(listed.rows(), Vec::new());
         let listing = fake.browse.listing.clone();
         let handle = host.prepared(Arc::new(fake)).open(false).unwrap();
-        let library =
-            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
+        let library = Rc::new(Library::new(
+            handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        ));
         let count = UnansweredCount::default();
         let settings = crate::settings_directory();
         let (counter, settling) = cx.update(|cx| {

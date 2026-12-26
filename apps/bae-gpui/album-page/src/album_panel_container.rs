@@ -6,7 +6,6 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
-    diagnostics::report_bug,
     text,
     theme::GpuiTheme,
     BridgeAlbumDetailRequest, BridgeAlbumHead, BridgeAlbumReleaseChoices, BridgeConfig,
@@ -508,8 +507,8 @@ where
             actions.strings().clone(),
             actions.theme().clone(),
             self.parts.text_reader.clone(),
-            Rc::new(move |bug: &str| {
-                report_bug(reporter.as_ref(), "show a release's pictures", bug, bug);
+            Rc::new(move |bug| {
+                reporter.report("show a release's pictures", bug);
             }),
         );
         let gallery = covers.clone();

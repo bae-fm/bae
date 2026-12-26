@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest, BridgeAddDeviceStatus,
-    BridgeError, RecordingBugReporter,
+    diagnostics::BugReports, BridgeAddDevice, BridgeAddDeviceEnd, BridgeAddDeviceRequest,
+    BridgeAddDeviceStatus, BridgeError, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AddDeviceFace, AddDevicePairing, AddDevicePhase, MembershipStore};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -50,7 +50,7 @@ impl PairingTest {
             MembershipStore::new(
                 members,
                 &count,
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error| assert!(matches!(error, BridgeError::Diagnostic { .. }), "{error}"),
                 cx,
             )

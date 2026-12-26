@@ -3,7 +3,9 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{strings::Strings, BridgeError, BridgeListedTrack, LibraryTrack};
+use bae_gpui_bae_kit::{
+    diagnostics::AppBug, strings::Strings, BridgeError, BridgeListedTrack, LibraryTrack,
+};
 use bae_gpui_bae_kit_services::{NowPlaying, PlaybackStore};
 use gpui::{App, Entity, Window};
 
@@ -14,7 +16,7 @@ pub struct NowPlayingNavigationAction {
     store: Entity<PlaybackStore>,
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl NowPlayingNavigationAction {
@@ -22,7 +24,7 @@ impl NowPlayingNavigationAction {
         store: Entity<PlaybackStore>,
         ui: Entity<UiStore>,
         strings: Entity<Strings>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
     ) -> Self {
         Self { store, ui, strings, report_bug }
     }
@@ -59,7 +61,7 @@ impl NowPlayingNavigationAction {
     /// playback can arrive after the view drew the action enabled and before the person chose it.
     fn report_no_target(&self, window: &mut Window, cx: &mut App) {
         const DETAIL: &str = "Go to Now Playing ran with no library track";
-        (self.report_bug)(DETAIL);
+        (self.report_bug)(DETAIL.into());
         let window = window.window_handle().window_id();
         let error = BridgeError::internal(DETAIL);
         ui_store::show_error(&self.ui, &self.strings, window, &error, None, cx);

@@ -1,8 +1,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeImportFastValue, BridgeImportFastValueChange,
-    BridgeSelectionActionProgress, RecordingBugReporter,
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeImportFastValue,
+    BridgeImportFastValueChange, BridgeSelectionActionProgress, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestStream};
 use bae_gpui_fake_core::{FakeStream, OwedAnswers};
@@ -129,7 +129,7 @@ fn a_value_of_another_kind_is_a_reported_bug(cx: &mut TestAppContext) {
     let _feed = cx.update(|cx| {
         stream.fed(
             source.clone(),
-            reporter.clone(),
+            BugReports::new(reporter.clone()),
             move |error, _| recorded.borrow_mut().push(error),
             cx,
         )
@@ -149,11 +149,12 @@ fn a_value_of_another_kind_is_a_reported_bug(cx: &mut TestAppContext) {
     cx.run_until_parked();
 
     assert_eq!(*values.borrow(), [Some(2), None, Some(4), None]);
+    let sent = "A feed delivered a value of another kind";
+    assert_eq!(reporter.reports(), [("Read a fast value".to_owned(), sent.to_owned())]);
     let detail = format!(
-        "The import percent feed delivered {:?}",
+        "{sent}: the import percent feed delivered {:?}",
         BridgeImportFastValue::SelectionActionProgress { progress }
     );
-    assert_eq!(reporter.reports(), [("Read a fast value".to_owned(), detail.clone())]);
     assert_eq!(
         *failures.borrow(),
         [BridgeError::diagnostic(BridgeErrorCategory::Internal, detail)]
@@ -169,7 +170,7 @@ fn a_failed_pull_of_the_bars_is_a_reported_bug(cx: &mut TestAppContext) {
     let _feed = cx.update(|cx| {
         stream.feed_bars(
             source.clone(),
-            reporter.clone(),
+            BugReports::new(reporter.clone()),
             |line, failure, _| panic!("{line:?} was told {failure:?}"),
             cx,
         )
@@ -181,6 +182,6 @@ fn a_failed_pull_of_the_bars_is_a_reported_bug(cx: &mut TestAppContext) {
     assert!(line.hand_on_next());
     cx.run_until_parked();
 
-    let detail = format!("The Activity bar feed answered {error:?}");
-    assert_eq!(reporter.reports(), [("Read the transfer lines' bars".to_owned(), detail)]);
+    let sent = format!("The feed answered an error ({})", std::any::type_name::<BridgeError>());
+    assert_eq!(reporter.reports(), [("Read the transfer lines' bars".to_owned(), sent)]);
 }

@@ -3,8 +3,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    text, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeBarcodeRow, BridgeCatalog,
-    BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum,
+    diagnostics::BugReports, text, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeBarcodeRow,
+    BridgeCatalog, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum,
     BridgeDurationClock, BridgeFileAudition, BridgeFileVersion, BridgeFolderCheck, BridgeImageRef,
     BridgeImportDestination, BridgeLabelRow, BridgeLeftOutAudio, BridgeLibraryImageType,
     BridgeListPlace, BridgeListRows, BridgeMappingFile, BridgeMappingFileRow, BridgeMappingImage,
@@ -437,7 +437,7 @@ fn draw(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             Rc::new(|_| {
                 let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
                 let page = PulledValues::new(rows, || async { Ok(()) });
-                album_search_rows(page, Arc::new(RecordingBugReporter::default()))
+                album_search_rows(page, BugReports::new(Arc::new(RecordingBugReporter::default())))
             }),
             GpuiWindowTheme::fixed(look.theme(), cx),
             strings,

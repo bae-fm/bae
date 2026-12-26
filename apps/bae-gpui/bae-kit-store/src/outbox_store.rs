@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseUploadTransfer, BridgeTransfersFastValueChange, BridgeUploadTransfer,
-    BugReporter,
+    diagnostics::BugReports, BridgeError, BridgeReleaseUploadTransfer,
+    BridgeTransfersFastValueChange, BridgeUploadTransfer,
 };
 use gpui::{App, Context};
 
@@ -40,7 +40,7 @@ impl OutboxStore {
         &self,
         releases: Arc<S>,
         total: Arc<S>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl FnMut(BridgeError, &mut App) + Clone + 'static,
         cx: &App,
     ) -> (LatestFeed<BridgeReleaseUploadTransfer>, LatestFeed<BridgeUploadTransfer>) {

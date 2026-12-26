@@ -1,6 +1,5 @@
 use std::{any::Any, rc::Rc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{
         transfer_throughput, BridgeText, MoveFileBytes, ShownBytesProgress, ShownFileSize,
@@ -13,6 +12,7 @@ use bae_gpui_bae_kit::{
     BridgeDownloadKind, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
     BridgeReleaseStorageAction, BridgeReleaseUploadTransfer,
 };
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_store::{FastValueArrival, LatestSource};
 use bae_gpui_bae_kit_views::{
     shot_elements::shown_painted_text, view_work_counter::ViewWorkCounter, TickingLabel,
@@ -133,7 +133,7 @@ pub struct GpuiTransferReadout {
     bytes_words: SharedString,
     detail_words: SharedString,
     following: Option<Box<dyn Any>>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl GpuiTransferReadout {
@@ -141,7 +141,7 @@ impl GpuiTransferReadout {
         kind: StorageTransferKind,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&theme, |readout, _, cx| readout.restyle(cx)).detach();
@@ -251,7 +251,7 @@ impl GpuiTransferReadout {
         kind: StorageTransferKind,
         theme: &Entity<GpuiWindowTheme>,
         strings: &Entity<Strings>,
-        report_bug: &Rc<dyn Fn(&str)>,
+        report_bug: &Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Labels {
         let strings = strings.read(cx);
@@ -281,7 +281,7 @@ pub(crate) fn detail_ticking_label(
     widest: String,
     align: TextAlign,
     theme: &Entity<GpuiWindowTheme>,
-    report_bug: &Rc<dyn Fn(&str)>,
+    report_bug: &Rc<dyn Fn(AppBug)>,
     cx: &mut App,
 ) -> Entity<TickingLabel> {
     let style = GpuiThemeTextStyle::DETAIL;

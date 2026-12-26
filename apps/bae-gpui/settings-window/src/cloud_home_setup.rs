@@ -3,7 +3,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{strings::Strings, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, strings::Strings};
 use bae_gpui_bae_kit_services::{app_cloud_providers, DeviceTimeZone, Library, LibraryCalls};
 use bae_gpui_services::{
     desktop_services::DesktopServices, restore_code_printing::RestoreCodePrinting,
@@ -19,7 +19,7 @@ use crate::{
 /// Prints a restore code's page with the system's dialog.
 pub fn restore_code_printer(
     strings: Entity<Strings>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     zone: Entity<DeviceTimeZone>,
 ) -> PrintRestoreCode {
     let printing = RestoreCodePrinting::system(reporter);
@@ -36,7 +36,7 @@ pub fn cloud_home_setup<H: DesktopServices + LibraryCalls>(
     parts: SettingsPaneParts,
     library: Rc<Library<H>>,
     calls: Arc<H::CloudSyncSetup>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     print: PrintRestoreCode,
 ) -> SetUpCloudHome {
     Rc::new(move |reveal, done, window, cx| {

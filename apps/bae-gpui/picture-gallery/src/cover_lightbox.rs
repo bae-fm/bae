@@ -3,6 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme},
@@ -34,7 +35,7 @@ pub struct CoverLightboxParts<H> {
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
     text_reader: Arc<dyn PictureTextReader>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl<H> CoverLightboxParts<H> {
@@ -45,7 +46,7 @@ impl<H> CoverLightboxParts<H> {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         text_reader: Arc<dyn PictureTextReader>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
     ) -> Self {
         Self { images, strings, theme, text_reader, report_bug }
     }
@@ -272,7 +273,7 @@ where
             &strings,
         ) {
             Some(open) => open(window, cx),
-            None => report_no_causes("The lightbox's Details had no causes to show"),
+            None => report_no_causes("The lightbox's Details had no causes to show".into()),
         },
         move |bug| report_bug(bug),
         parts.text_reader.clone(),

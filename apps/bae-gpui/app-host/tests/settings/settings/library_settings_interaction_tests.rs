@@ -2,9 +2,9 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    bridge_words::LocalizedFailure, theme::GpuiWindowTheme, BridgeAdminChange,
-    BridgeAdminChangeKind, BridgeAdminChangeState, BridgeAdminChanges, BridgeError,
-    BridgeErrorCategory, BridgeMemberRef, BridgeMemberRole, BridgeRatingSystem,
+    bridge_words::LocalizedFailure, diagnostics::BugReports, theme::GpuiWindowTheme,
+    BridgeAdminChange, BridgeAdminChangeKind, BridgeAdminChangeState, BridgeAdminChanges,
+    BridgeError, BridgeErrorCategory, BridgeMemberRef, BridgeMemberRole, BridgeRatingSystem,
     BridgeRatingSystems, BridgeRecordedStorage, BridgeStorageLocation, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
@@ -511,7 +511,7 @@ impl PaneRoot {
         });
         let ui = cx.new(|cx| UiStore::new(alert, cx));
         let config = cx.new(|_| fake_config("library-1"));
-        let reporter = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let seed = with_storage(BridgeRecordedStorage { location: None, access: None });
         let membership = cx.new(|cx| {
             let mut membership = MembershipStore::new(

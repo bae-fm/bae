@@ -2,15 +2,15 @@
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure, SyncRetryFailure},
-    diagnostics::{error_failed_call, report_bug},
+    diagnostics::error_failed_call,
     strings::Strings,
     text,
     theme::ThemeSpace,
     BridgeError, BridgeSyncFix, BridgeSyncResetCause,
 };
+use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{DeviceTimeZone, Sync as LibrarySync};
 use bae_gpui_bae_kit_views::{
     control::Control, view_work_counter::ViewWorkCounter, ButtonAction, ButtonKind, GpuiButton,
@@ -79,7 +79,7 @@ impl<S, C> SyncFixParts<S, C> {
 pub(crate) struct SyncFixButton<S: LibrarySync, C> {
     fix: BridgeSyncFix,
     of: SyncFixParts<S, C>,
-    bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
+    bugs: BugReports,
     /// The folder's page at its provider.
     folder: Entity<FolderPage>,
     open_page: OpenPage,
@@ -101,13 +101,13 @@ where
     pub(crate) fn new(
         fix: BridgeSyncFix,
         of: SyncFixParts<S, C>,
-        bugs: Arc<dyn bae_gpui_bae_kit::BugReporter>,
+        bugs: BugReports,
         cx: &mut Context<Self>,
     ) -> Self {
         // iCloud alone signs in from the system's settings, and these desktops have none.
         if fix == BridgeSyncFix::OpenSystemSettings {
             let detail = "Sync asks for the system's settings on a computer with no iCloud";
-            report_bug(bugs.as_ref(), "Offer a sync fix", detail, detail);
+            bugs.report("Offer a sync fix", detail);
         }
         let folder = cx.new(|_| FolderPage::default());
         let subscriptions = [

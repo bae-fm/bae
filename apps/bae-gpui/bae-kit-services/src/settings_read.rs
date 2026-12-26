@@ -1,6 +1,6 @@
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeErrorCategory, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeError, BridgeErrorCategory};
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
 };
@@ -77,7 +77,7 @@ pub struct SettingsRead<V> {
     running: Option<Rc<dyn Fn() -> Arc<PulledValues<V>>>>,
     read: ScreenSubscription,
     unanswered: UnansweredCount,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     on_error: Rc<dyn Fn(BridgeError)>,
 }
 
@@ -86,7 +86,7 @@ impl<V: PartialEq + 'static> SettingsRead<V> {
     /// cancellation, and `reporter` a retry that no read can answer.
     pub fn new(
         unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         on_error: impl Fn(BridgeError) + 'static,
     ) -> Self {
         Self {
@@ -134,7 +134,7 @@ impl<V: PartialEq + 'static> SettingsRead<V> {
     pub fn retry(&mut self, cx: &mut Context<Self>) {
         let Some(subscribe) = self.running.clone() else {
             let detail = "A retry of a settings read came after it stopped";
-            report_bug(self.reporter.as_ref(), "Retry a settings read", detail, detail);
+            self.reporter.report("Retry a settings read", detail);
             let failure = BridgeError::diagnostic(BridgeErrorCategory::Internal, detail);
             if self.answer.receive(Err(failure), |_| {}) == Delivery::Changed {
                 cx.notify();

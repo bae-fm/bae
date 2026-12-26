@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen, BugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports, BridgeAlbumGridWindowGroup, BridgeError, BridgeRowsOnScreen,
+};
 use bae_gpui_bae_kit_store::{pulled, PulledSubscription, PulledValues};
 
 /// Where a section of a person's page ends, as a delivery of its list's rows says.
@@ -284,7 +286,7 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
     pub(crate) fn history(
         handle: Arc<impl HistoryLists>,
         member: Option<String>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         rows: fn(BridgeListRows) -> Option<Vec<Row>>,
     ) -> Self {
         let count_handle = handle.clone();
@@ -296,7 +298,7 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
                 let reporter = reporter.clone();
                 let window = handle.history_window(list.clone(), on_screen)?;
                 Ok(unmarked_query(window, move |value: BridgeListView| {
-                    let rows = own_answer(rows(value.rows), "Read History", reporter.as_ref())?;
+                    let rows = own_answer(rows(value.rows), "Read History", &reporter)?;
                     let start = value.start as usize;
                     Ok(ListViewDelivery::unmarked(start, rows, value.top_row_moved_by))
                 }))
@@ -314,7 +316,7 @@ impl<Row: 'static> BridgeListQueries<Row, HistoryCountExtra> {
                                 extra,
                             },
                         );
-                        own_answer(own, "Read History", reporter.as_ref())
+                        own_answer(own, "Read History", &reporter)
                     }
                 ))
             }),
@@ -330,7 +332,7 @@ impl<Row: 'static, Extra: 'static>
     pub(crate) fn albums(
         albums: Arc<impl AlbumLists>,
         list: BridgeAlbumsList,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         rows: fn(BridgeAlbumsListRows) -> Option<Vec<Row>>,
         facts: fn(BridgeAlbumsListCountExtra) -> Option<Extra>,
     ) -> Self {
@@ -366,7 +368,7 @@ impl<Row: 'static, Extra: 'static>
                             section_end: None,
                             marked: marked_rows(&mut value),
                             groups: window_groups(&mut value),
-                            rows: own_answer(rows(value.rows), operation, reporter.as_ref())?,
+                            rows: own_answer(rows(value.rows), operation, &reporter)?,
                         })
                     ),
                 })
@@ -381,7 +383,7 @@ impl<Row: 'static, Extra: 'static>
                             items: count.items as usize,
                             extra,
                         });
-                        own_answer(own, operation, reporter.as_ref())
+                        own_answer(own, operation, &reporter)
                     }
                 ))
             }),
@@ -394,7 +396,7 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
     pub(crate) fn transfers(
         transfers: Arc<impl TransferLists>,
         list: BridgeTransfersList,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         rows: fn(BridgeTransfersListRows) -> Option<Vec<Row>>,
     ) -> Self {
         let operation = match &list {
@@ -410,7 +412,7 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
                 let reporter = reporter.clone();
                 let window = transfers.transfers_window(list.clone(), on_screen);
                 Ok(unmarked_query(window, move |value: BridgeTransfersListView| {
-                    let rows = own_answer(rows(value.rows), operation, reporter.as_ref())?;
+                    let rows = own_answer(rows(value.rows), operation, &reporter)?;
                     let start = value.start as usize;
                     Ok(ListViewDelivery::unmarked(start, rows, value.top_row_moved_by))
                 }))
@@ -427,7 +429,7 @@ impl<Row: 'static> BridgeListQueries<Row, BridgeTransfersListCountExtra> {
                                 items: count.items as usize,
                                 extra: count.extra,
                             });
-                        own_answer(own, operation, reporter.as_ref())
+                        own_answer(own, operation, &reporter)
                     }
                 ))
             }),

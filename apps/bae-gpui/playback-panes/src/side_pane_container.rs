@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use bae_gpui_bae_kit::{line_clock::LineNow, text_direction::TextDirection};
+use bae_gpui_bae_kit::{diagnostics::AppBug, line_clock::LineNow, text_direction::TextDirection};
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, HistoryList, HistoryStore, ImageCore, ImageStore, LibraryCalls,
     LibraryProjectionStore, LibrarySessionHandle, PlaybackStore,
@@ -39,7 +39,7 @@ pub struct SidePaneParts<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, 
     zone: Entity<DeviceTimeZone>,
     now: LineNow,
     /// Takes a bug in what playback reports.
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     /// Takes the failure of a read that the pane shows itself.
     log: LogFailure,
     /// Takes a later failure, to show the person.
@@ -60,7 +60,7 @@ impl<H: LibrarySessionHandle, C: OutputCalls, E: TrackSave, I: ImageCore>
         history_list: Entity<HistoryList>,
         zone: Entity<DeviceTimeZone>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         log: LogFailure,
         report: ReportFailure,
     ) -> Self {

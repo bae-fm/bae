@@ -6,14 +6,15 @@ use std::{rc::Rc, sync::Arc};
 use crate::credit_fixtures::field_of;
 
 use bae_gpui_bae_kit::{
-    bridge_credits_after, strings::Strings, theme::GpuiWindowTheme, BridgeBarcodeRow,
-    BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeDiscogsDetail, BridgeError,
-    BridgeIdentifyState, BridgeLabelRow, BridgeListPlace, BridgeListRows, BridgeMediaCount,
-    BridgeMedium, BridgePressingFacts, BridgePressingOffers, BridgeRawBarcodeEdit,
-    BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit, BridgeReleaseArea,
-    BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest, BridgeSearchCards,
-    BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources, BridgeSearchStatus,
-    BridgeShownIdentifyState, BridgeTrackTableSide, BridgeTypedSearchHead, RecordingBugReporter,
+    bridge_credits_after, diagnostics::BugReports, strings::Strings, theme::GpuiWindowTheme,
+    BridgeBarcodeRow, BridgeCandidateCards, BridgeCandidateRuntimeSnapshot, BridgeDiscogsDetail,
+    BridgeError, BridgeIdentifyState, BridgeLabelRow, BridgeListPlace, BridgeListRows,
+    BridgeMediaCount, BridgeMedium, BridgePressingFacts, BridgePressingOffers,
+    BridgeRawBarcodeEdit, BridgeRawLabelEdit, BridgeRawPressingEdit, BridgeRawReleaseEdit,
+    BridgeReleaseArea, BridgeReleaseEditHead, BridgeReleaseGallery, BridgeReleaseGalleryRequest,
+    BridgeSearchCards, BridgeSearchHead, BridgeSearchQuery, BridgeSearchSources,
+    BridgeSearchStatus, BridgeShownIdentifyState, BridgeTrackTableSide, BridgeTypedSearchHead,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     album_search_rows, ImageStore, ImportAnswer, PersonReads, ReleaseFormChange,
@@ -132,12 +133,14 @@ pub fn people_services_over(
         cx.new(|cx| UiStore::new(alert, cx)),
         strings,
         theme,
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         Rc::new(|error| panic!("A read did not cancel: {error}")),
         unanswered.clone(),
     );
     let artist_search = Rc::new(move |text| {
-        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+        people
+            .clone()
+            .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
     PeoplePickerServices::new(pictures, images, unanswered, artist_search)
 }
@@ -153,7 +156,7 @@ pub fn album_services(
         let pages = PullQueue::new(&line, "subscribe_list_page");
         pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
         let pages = PulledValues::map(pages, std::convert::identity);
-        album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
+        album_search_rows(pages, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
     let cancel = Rc::new(|error| panic!("A read did not cancel: {error}"));
     AlbumSearchServices::new(search, theme, strings, unanswered, cancel)
@@ -194,12 +197,14 @@ pub fn saved_release_parts(
         ui.clone(),
         strings.clone(),
         theme.clone(),
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         cancel_failed.clone(),
         unanswered.clone(),
     );
     let artist_search = Rc::new(move |text| {
-        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+        people
+            .clone()
+            .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
     let people =
         PeoplePickerServices::new(pictures, images.clone(), unanswered.clone(), artist_search);
@@ -208,7 +213,7 @@ pub fn saved_release_parts(
         let pages = PullQueue::new(&pages_line, "subscribe_list_page");
         pages.owe(Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }));
         let pages = PulledValues::map(pages, std::convert::identity);
-        album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
+        album_search_rows(pages, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
     let albums = AlbumSearchServices::new(
         album_search,

@@ -6,9 +6,9 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges,
-    BridgeError, BridgeInvite, BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView,
-    BridgeProfile, BugReporter,
+    diagnostics::{AppBug, BugReports},
+    BridgeAddDeviceStatus, BridgeAdminChangePlace, BridgeAdminChanges, BridgeError, BridgeInvite,
+    BridgeInviteEntry, BridgeLibraryMember, BridgeMembersView, BridgeProfile,
 };
 use bae_gpui_bae_kit_store::{
     Delivery, PulledValues, ScreenSubscription, SubscriptionEnd, UnansweredCount,
@@ -44,7 +44,7 @@ type AdminChangesAnswers<'a> = (
 pub struct MembershipStore<R> {
     reads: Arc<R>,
     unanswered: UnansweredCount,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     log: Rc<dyn Fn(&BridgeError)>,
     people: Entity<Option<BridgeMembersView>>,
     self_is_admin: Entity<bool>,
@@ -84,7 +84,7 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
     pub fn new(
         reads: Arc<R>,
         unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         log: impl Fn(&BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {
@@ -466,8 +466,8 @@ impl<R: MembershipReads + 'static> MembershipStore<R> {
                 match ended.await {
                     Ok(()) | Err(BridgeError::Cancelled | BridgeError::ShuttingDown) => {}
                     Err(error) => {
-                        let detail = format!("ending the pairing failed: {error:?}");
-                        report_bug(reporter.as_ref(), "End adding a device", &detail, &detail);
+                        let bug = AppBug::of_error("Ending the pairing failed", &error);
+                        reporter.report("End adding a device", bug);
                     }
                 }
             })

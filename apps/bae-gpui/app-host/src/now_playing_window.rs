@@ -4,6 +4,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::Strings,
     theme::{GpuiTheme, GpuiWindowTheme},
     BridgeConfig, BridgeError, BridgePlaybackPauseReason, BridgePlaybackTimeline,
@@ -168,7 +169,7 @@ pub fn now_playing_bar(
             playback,
             queue,
             unanswered,
-            bugs,
+            BugReports::new(bugs),
             Rc::new(move |view, track, focus, anchor| {
                 actions.attach_menu(view, ListedTrackRow::Playing(track), focus, anchor)
             }),

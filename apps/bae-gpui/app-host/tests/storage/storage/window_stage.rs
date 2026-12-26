@@ -11,6 +11,7 @@ use std::{
 
 use bae_gpui::storage_list_failed;
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::DesktopTimeZone,
     theme::{AccentChoice, GpuiWindowTheme},
     BridgeError, BridgeHeldStorageSelection, BridgeReleaseStorageAction, BridgeStorageRow,
@@ -258,7 +259,7 @@ impl WindowStage {
             store.feed_transfers(
                 fake.releases.clone(),
                 fake.total.clone(),
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |error, _| panic!("{error}"),
                 cx,
             )

@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_seek_bar,
+    diagnostics::AppBug,
     line_clock::{BridgeClockFaces, LineNow, LineTicker},
     playback_line::{PlaybackLine, SeekDrop},
     strings::Strings,
@@ -67,7 +68,7 @@ impl GpuiSeekBar {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         on_seek: impl Fn(f64, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {

@@ -1,10 +1,13 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, diagnostics::report_bug,
-    BridgeCloudProvider, BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory,
-    BridgeInviteInfo, BridgeS3Credentials, BridgeStorageFailure, BugReporter, CancellableTaskSlot,
+    bridge_words::BridgeErrorDetails, code_as_entered, code_in_groups, BridgeCloudProvider,
+    BridgeCodeInfo, BridgeCodeMetadata, BridgeError, BridgeErrorCategory, BridgeInviteInfo,
+    BridgeS3Credentials, BridgeStorageFailure, CancellableTaskSlot,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, Entity, EventEmitter, Subscription};
@@ -69,7 +72,7 @@ pub struct BootstrapCodeForm<H: LibraryBootstrapHost> {
     host: Arc<H>,
     device_name: String,
     bootstrap: Entity<LibraryBootstrap<H>>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     unanswered: UnansweredCount,
     report_error: Rc<dyn Fn(BridgeError)>,
     _completion: Subscription,
@@ -90,7 +93,7 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
         bootstrap: Entity<LibraryBootstrap<H>>,
         target: CodeTarget,
         device_name: String,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: UnansweredCount,
         report_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
@@ -507,9 +510,11 @@ impl<H: LibraryBootstrapHost> BootstrapCodeForm<H> {
     }
 
     /// Core answered what it promises it never answers: report the bug and show it.
-    fn report_broken_promise(&mut self, detail: &str, cx: &mut Context<Self>) {
-        report_bug(self.reporter.as_ref(), "Set up a library", detail, detail);
-        self.show_error(BridgeError::internal(detail), cx);
+    fn report_broken_promise(&mut self, bug: impl Into<AppBug>, cx: &mut Context<Self>) {
+        let bug = bug.into();
+        let error = BridgeError::internal(&bug);
+        self.reporter.report("Set up a library", bug);
+        self.show_error(error, cx);
     }
 
     fn show_error(&mut self, error: BridgeError, cx: &mut Context<Self>) {

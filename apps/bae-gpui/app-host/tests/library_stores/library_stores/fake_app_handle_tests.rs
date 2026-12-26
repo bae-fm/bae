@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeError, BridgeLibraryBrowseSection, BridgeRowsOnScreen, BridgeSortCriterion,
-    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    diagnostics::BugReports, BridgeAlbumAppearance, BridgeAlbumHeadDetail, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeError, BridgeLibraryBrowseSection, BridgeRowsOnScreen,
+    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, AlbumGrouping, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::{PulledValues, ScreenSubscription, UnansweredCount};
@@ -130,7 +130,7 @@ fn refused_album_head_writes_arrive_in_order_and_reach_their_callers(cx: &mut Te
     let mut fixture = FakeLibrary::new("library-1");
     fixture.config_edit = Err(refusal.clone());
     let handle = host.prepared(Arc::new(fixture)).open(false).unwrap();
-    let library = Library::new(handle, Arc::new(RecordingBugReporter::default()));
+    let library = Library::new(handle, BugReports::new(Arc::new(RecordingBugReporter::default())));
     let writes = || line.arguments("set_album_head_detail");
 
     let executor = cx.foreground_executor().clone();

@@ -3,8 +3,8 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbumLine, BridgeAlbumPick, BridgeAlbumSearchResult, BridgeCreditLine,
-    BridgeCreditedName, BridgeDraftAlbum, BridgeListRows, RecordingBugReporter,
+    diagnostics::BugReports, BridgeAlbumLine, BridgeAlbumPick, BridgeAlbumSearchResult,
+    BridgeCreditLine, BridgeCreditedName, BridgeDraftAlbum, BridgeListRows, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{album_search_rows, ReleaseFormChange};
 use bae_gpui_bae_kit_store::PulledValues;
@@ -104,7 +104,7 @@ pub(super) async fn open(album: BridgeDraftAlbum) -> AlbumFixture {
                 asked.borrow_mut().push(text);
                 opened.borrow_mut().push(pages.clone());
                 let pages = PulledValues::map(pages, std::convert::identity);
-                album_search_rows(pages, Arc::new(RecordingBugReporter::default()))
+                album_search_rows(pages, BugReports::new(Arc::new(RecordingBugReporter::default())))
             });
             let services = AlbumSearchServices::new(
                 open,

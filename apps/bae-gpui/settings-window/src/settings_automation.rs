@@ -3,7 +3,6 @@
 
 use std::{future::Future, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     diagnostics::error_failed_call,
@@ -12,6 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
     BridgeError, BridgeServerError, BridgeServerStatus, HeldWhileWriting,
 };
+use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{SectionLoad, SettingsRead};
 use bae_gpui_bae_kit_views::{
     control::Control, focus::kept_focus, shot_elements::shown_text,
@@ -99,7 +99,7 @@ impl<A: Automation> GpuiSettingsAutomation<A> {
     pub(crate) fn new(
         parts: SettingsPaneParts,
         calls: Arc<A>,
-        reporter: Arc<dyn bae_gpui_bae_kit::BugReporter>,
+        reporter: BugReports,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {

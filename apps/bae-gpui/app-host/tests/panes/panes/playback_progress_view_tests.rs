@@ -55,7 +55,7 @@ pub(super) async fn open(clock: Rc<Cell<i64>>) -> ComponentWindow<Strip> {
         let (strings, theme) = (english().into_entity(cx), GpuiWindowTheme::observe(window, cx));
         let now: LineNow = Rc::new(move || clock.get());
         let store = followed.stores.playback.clone();
-        let report = Rc::new(|bug: &str| panic!("{bug}"));
+        let report = Rc::new(|bug| panic!("{bug}"));
         let strip = cx.new(|cx| GpuiProgressStrip::new(&store, now, strings, theme, report, cx));
         Strip { followed, strip }
     })

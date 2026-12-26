@@ -3,6 +3,7 @@ use std::{collections::BTreeSet, rc::Rc};
 use bae_gpui_bae_kit::{
     bridge_candidate_key_text,
     bridge_words::{DisplayError, LocalizedFailure},
+    diagnostics::AppBug,
     strings::Strings,
     BridgeCandidateAction, BridgeError, BridgeImportListRequest, BridgeSelectionActionFailure,
     BridgeSelectionActionProgress, BridgeSelectionSummary,
@@ -108,7 +109,7 @@ pub struct ImportSelection {
     /// Shows an error that the selection words itself.
     alert: ShowWordedError,
     on_cancel_error: Rc<dyn Fn(BridgeError)>,
-    report_bug: Box<dyn Fn(&str)>,
+    report_bug: Box<dyn Fn(AppBug)>,
     request: Option<BridgeImportListRequest>,
     keys: BTreeSet<Vec<u8>>,
     /// None after Select All and after several releases are selected at once.
@@ -129,7 +130,7 @@ impl ImportSelection {
         strings: Entity<Strings>,
         alert: ShowWordedError,
         on_cancel_error: impl Fn(BridgeError) + 'static,
-        report_bug: impl Fn(&str) + 'static,
+        report_bug: impl Fn(AppBug) + 'static,
     ) -> Self {
         Self {
             list,
@@ -317,7 +318,7 @@ impl ImportSelection {
             }
             let Some(Picked { cursor, shift: Some(shift) }) = &selection.picked else {
                 const DETAIL: &str = "A Shift range was read with no Shift gesture picked";
-                (selection.report_bug)(DETAIL);
+                (selection.report_bug)(DETAIL.into());
                 (selection.report)(BridgeError::internal(DETAIL), cx);
                 return;
             };

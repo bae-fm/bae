@@ -10,7 +10,7 @@ use bae_bridge_people::BridgeArtistSearchResult;
 use bae_bridge_shared::{
     BridgeAlbumAppearance, BridgeArtistSummary, BridgeComposerSummary, BridgeSortCriterion,
 };
-use bae_gpui_bae_kit::{AppHandle, BridgeAlbumHeadDetail, BridgeError, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, AppHandle, BridgeAlbumHeadDetail, BridgeError};
 use bae_gpui_bae_kit_store::{await_answer, PulledValues};
 
 use crate::{
@@ -73,7 +73,7 @@ pub trait LibraryCalls {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> AlbumGridQueries;
 
     fn album_place_reads(
@@ -101,13 +101,13 @@ pub trait LibraryCalls {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BrowseQueries<BridgeComposerSummary>;
 
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BrowseQueries<BridgeArtistSummary>;
 
     fn library_search(&self) -> LibrarySearch;
@@ -123,7 +123,7 @@ pub trait LibraryCalls {
     fn history_list(
         self: &Arc<Self>,
         member: Option<String>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> HistoryQueries;
 
     fn track_ids_of_choices(
@@ -149,7 +149,7 @@ impl LibraryCalls for AppHandle {
         &self,
         sort: Vec<BridgeSortCriterion>,
         grouping: AlbumGrouping,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> AlbumGridQueries {
         BridgeListQueries::albums(
             self.albums(),
@@ -206,7 +206,7 @@ impl LibraryCalls for AppHandle {
     fn composer_list(
         &self,
         sort: Vec<BridgeComposerSortCriterion>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BrowseQueries<BridgeComposerSummary> {
         BridgeListQueries::albums(
             self.albums(),
@@ -220,7 +220,7 @@ impl LibraryCalls for AppHandle {
     fn artist_list(
         &self,
         sort: Vec<BridgeArtistSortCriterion>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> BrowseQueries<BridgeArtistSummary> {
         BridgeListQueries::albums(
             self.albums(),
@@ -273,7 +273,7 @@ impl LibraryCalls for AppHandle {
     fn history_list(
         self: &Arc<Self>,
         member: Option<String>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> HistoryQueries {
         BridgeListQueries::history(self.clone(), member, reporter, list_answers::history)
     }
@@ -307,7 +307,7 @@ impl LibraryCalls for AppHandle {
 pub struct Library<H: LibrarySessionHandle> {
     handle: Arc<H>,
     /// Takes the bugs that the library's list reads find.
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     people: Arc<H::People>,
     playback: Arc<H::Playback>,
     preview_audio: Arc<H::PreviewAudio>,
@@ -325,7 +325,7 @@ pub struct Library<H: LibrarySessionHandle> {
 }
 
 impl<H: LibrarySessionHandle> Library<H> {
-    pub fn new(handle: Arc<H>, reporter: Arc<dyn BugReporter>) -> Self {
+    pub fn new(handle: Arc<H>, reporter: BugReports) -> Self {
         Self {
             reporter,
             people: handle.people(),
@@ -347,7 +347,7 @@ impl<H: LibrarySessionHandle> Library<H> {
     }
 
     /// Where a bug found over this library's reads goes.
-    pub fn reporter(&self) -> &Arc<dyn BugReporter> {
+    pub fn reporter(&self) -> &BugReports {
         &self.reporter
     }
 

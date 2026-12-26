@@ -1,6 +1,7 @@
 use std::{collections::HashMap, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeAlbumsListRows, BridgeCanCreatePlaylist, BridgeError, BridgeSearchResults,
     RecordingBugReporter,
@@ -32,7 +33,10 @@ impl Projection {
         let host = FakeBridgeHost::empty_device();
         let line = host.line.clone();
         let handle = host.prepared(Arc::new(FakeLibrary::new("library-1"))).open(false).unwrap();
-        let library = Library::new(handle.clone(), Arc::new(RecordingBugReporter::default()));
+        let library = Library::new(
+            handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        );
         let count = UnansweredCount::default();
         let (settling, work) =
             cx.update(|cx| (Settling::install(cx, line.clone()), ViewWorkCounter::install(cx)));

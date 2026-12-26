@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::{BridgeError, BridgeErrorCategory, BridgeListRows, RecordingBugReporter};
+use bae_gpui_bae_kit::{
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeListRows, RecordingBugReporter,
+};
 use bae_gpui_bae_kit_services::album_search_rows;
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 use gpui::TestAppContext;
@@ -14,7 +16,7 @@ async fn other_rows(_cx: &mut TestAppContext) {
     );
     let bugs = Arc::new(RecordingBugReporter::default());
 
-    let answer = album_search_rows(page, bugs.clone()).next().await;
+    let answer = album_search_rows(page, BugReports::new(bugs.clone())).next().await;
 
     assert!(matches!(
         answer,

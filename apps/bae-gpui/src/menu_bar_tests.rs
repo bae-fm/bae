@@ -1,6 +1,6 @@
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::BridgeHost;
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeHost};
 use bae_gpui_bae_kit::{
     restore_preference::GpuiRestorePreference,
     strings::{LocalePreferences, MessageBugs, Strings},
@@ -67,7 +67,7 @@ fn open_bar(
             presentations: presentations.clone(),
             strings,
             theme,
-            bugs,
+            bugs: BugReports::new(bugs),
         };
         let bar = GpuiMenuBarContainer::new(parts, window, cx);
         window.focus(&focus, cx);

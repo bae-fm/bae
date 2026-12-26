@@ -10,7 +10,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     configure_rust_diagnostics,
-    diagnostics::report_bug,
+    diagnostics::{AppBug, BugReports},
     stack_addresses,
     strings::{LocaleReadError, MessageBugs},
     BridgeAppDiagnosticMetadata, BridgeDatadogDiagnosticsConfig, BridgeDiagnostics,
@@ -205,35 +205,25 @@ pub fn start(
 }
 
 impl Reporter {
+    /// What the app's own code reports its bugs to.
+    pub(crate) fn bug_reports(&self) -> BugReports {
+        BugReports::new(Arc::new(self.clone()))
+    }
+
     pub(crate) fn message_bugs(&self) -> MessageBugs {
-        let reporter = self.clone();
-        MessageBugs::new(move |detail| {
-            report_bug(
-                &reporter,
-                "Resolve a desktop message",
-                detail,
-                "The desktop message could not be resolved",
-            );
-        })
+        let bugs = self.bug_reports();
+        MessageBugs::new(move |bug| bugs.report("Resolve a desktop message", bug))
     }
 }
 
 pub(crate) fn report_locale(reporter: &Reporter, error: &LocaleReadError) {
-    report_bug(
-        reporter,
-        "Read desktop locale preferences",
-        CauseChain(error),
-        "The locale preferences could not be read",
-    );
+    let bug = AppBug::of_error("The locale preferences could not be read", error);
+    reporter.bug_reports().report("Read desktop locale preferences", bug);
 }
 
 pub(crate) fn report_font(reporter: &Reporter, error: &io::Error) {
-    report_bug(
-        reporter,
-        "Load bundled fonts",
-        CauseChain(error),
-        "A bundled font could not be loaded",
-    );
+    let bug = AppBug::of_error("A bundled font could not be loaded", error);
+    reporter.bug_reports().report("Load bundled fonts", bug);
 }
 
 /// Log a desktop operation's failure with its causes and stack.

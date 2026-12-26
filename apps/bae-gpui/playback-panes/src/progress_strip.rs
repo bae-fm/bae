@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_seek_bar,
+    diagnostics::AppBug,
     line_clock::{BridgeClockFaces, LineNow, LineTicker},
     playback_line::PlaybackLine,
     strings::Strings,
@@ -51,7 +52,7 @@ impl GpuiProgressStrip {
         now: LineNow,
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         let line = store.read(cx).track_line().clone();

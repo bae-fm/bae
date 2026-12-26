@@ -5,7 +5,9 @@ use std::{rc::Rc, sync::Arc};
 use bae_gpui_album_page::{AlbumPageParts, AlbumStorageServices, EditRelease, RefreshCovers};
 use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, line_clock::line_millis, BridgeConfig, BridgeError, BugReporter,
+    diagnostics::{AppBug, BugReports},
+    line_clock::line_millis,
+    BridgeConfig, BridgeError,
 };
 use bae_gpui_bae_kit_services::{ImageCore, Library, LibraryCalls};
 use bae_gpui_bae_kit_views::{Presentations, WindowAction};
@@ -72,7 +74,7 @@ struct EditorWiring<H: DesktopServices + LibraryCalls + ImageCore> {
     cover_writes: ReleaseCoverWrites,
     cancel_failed: Rc<dyn Fn(BridgeError)>,
     stack: Entity<Presentations>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
 }
 
 impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
@@ -100,9 +102,9 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> AppService<H> {
         let navigation = self.settings_navigation.clone();
         let drag = self.drag_session.clone();
         let reporter = self.reporter.clone();
-        let bug: Rc<dyn Fn(&str)> = {
+        let bug: Rc<dyn Fn(AppBug)> = {
             let reporter = reporter.clone();
-            Rc::new(move |detail| report_bug(reporter.as_ref(), "Main window", detail, detail))
+            Rc::new(move |detail| reporter.report("Main window", detail))
         };
         let report = failure_report(&ui, &strings, window_id);
         let cancel_failed: Rc<dyn Fn(BridgeError)> =

@@ -1,8 +1,8 @@
 use std::{cell::OnceCell, future::Future, path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
-    bridge_words::DisplayError, restore_preference::GpuiRestorePreference, strings::Strings,
-    theme::GpuiWindowTheme, BridgeCopyReset, BridgeError, BugReporter,
+    bridge_words::DisplayError, diagnostics::BugReports, restore_preference::GpuiRestorePreference,
+    strings::Strings, theme::GpuiWindowTheme, BridgeCopyReset, BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, HistoryList, HistoryStore, ImageCore, ImageStore, Library,
@@ -63,7 +63,7 @@ pub(super) struct AppService<H: DesktopServices> {
     device_storage: Entity<DeviceStorageStore>,
     automation_calls: Arc<H::Automation>,
     subsonic_calls: Arc<H::SubsonicServer>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     /// What the Settings window's Import pane calls.
     import_calls: ImportPaneCalls<H>,
     /// The save formats' reads and writes and the export queue's controls, one for every
@@ -119,7 +119,7 @@ impl<H: DesktopServices> AppService<H> {
         let alert = root.alert.clone();
         let ui_store = cx.new(|cx| UiStore::new(alert, cx));
         let report = failure_report(&ui_store, &root.strings, root.window.window_id());
-        let reporter: Arc<dyn BugReporter> = Arc::new(root.reporter.clone());
+        let reporter = root.reporter.bug_reports();
         let library = Rc::new(Library::new(session.handle.clone(), reporter.clone()));
         let images = ImageStore::new(session.handle.clone(), cx.background_executor().clone());
         let shared = bae_gpui_bae_kit_services::AppService::new(
@@ -152,7 +152,7 @@ impl<H: DesktopServices> AppService<H> {
             cx,
         );
         let storage_manager = {
-            let reads = shared.handle().storage_manager_reads(Arc::new(root.reporter.clone()));
+            let reads = shared.handle().storage_manager_reads(root.reporter.bug_reports());
             let window = root.window.window_id();
             let failed = storage_list_failed(&ui_store, &root.strings, &root.alert, window, cx);
             cx.new(|_| StorageManagerStore::new(reads, unanswered.clone(), failed))
@@ -177,7 +177,7 @@ impl<H: DesktopServices> AppService<H> {
             sorts,
             ui_store.clone(),
             root.strings.clone(),
-            Arc::new(root.reporter.clone()),
+            root.reporter.bug_reports(),
             report.clone(),
             |operation, error| super::diagnostics::log_failure(operation, error),
             import_alert(&ui_store, root.window.window_id()),
@@ -220,7 +220,7 @@ impl<H: DesktopServices> AppService<H> {
         let rating_calls = shared.handle().rating_systems_calls();
         let device_storage = {
             let calls = shared.handle().settings();
-            let reporter = Arc::new(root.reporter.clone());
+            let reporter = root.reporter.bug_reports();
             cx.new(|cx| {
                 DeviceStorageStore::new(
                     calls,

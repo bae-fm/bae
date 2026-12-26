@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, ShownText},
+    diagnostics::AppBug,
     strings::Strings,
     BridgeDurationClock,
 };
@@ -23,7 +24,7 @@ pub struct TickingLabel {
     color: Hsla,
     align: TextAlign,
     width: KeptMeasure<Pixels>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     clock_text: ShownText<BridgeDurationClock>,
 }
 
@@ -35,7 +36,7 @@ impl TickingLabel {
         height: Pixels,
         color: Hsla,
         align: TextAlign,
-        report_bug: impl Fn(&str) + 'static,
+        report_bug: impl Fn(AppBug) + 'static,
     ) -> Self {
         Self {
             text: SharedString::default(),
@@ -94,7 +95,7 @@ impl TickingLabel {
 
     pub fn measure(&mut self, widest: SharedString, font: Option<Font>, cx: &mut Context<Self>) {
         let Some(font) = font else {
-            (self.report_bug)("The ticking label lost its font");
+            (self.report_bug)("The ticking label lost its font".into());
             return;
         };
         if self.widest != [widest.clone()] || self.font != font {
@@ -140,8 +141,9 @@ impl Render for TickingLabel {
                     if let Err(error) =
                         line.paint(bounds.origin, height, align, Some(width), window, cx)
                     {
-                        report_bug(&format!(
-                            "The ticking label could not paint its text ({error})"
+                        report_bug(AppBug::with_local_detail(
+                            "The ticking label could not paint its text",
+                            error,
                         ));
                     }
                 });

@@ -9,8 +9,7 @@ use std::{
 
 use bae_gpui_bae_kit::{
     device_preferences::{read_json_file, replace_json_file},
-    diagnostics::report_bug,
-    CauseChain,
+    diagnostics::AppBug,
 };
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -109,12 +108,9 @@ impl FailedAttempt {
 fn read_attempt(path: &Path, reporter: &diagnostics::Reporter) -> io::Result<Option<Attempt>> {
     match read_json_file("the attempted update", path) {
         Err(error) if error.kind() == io::ErrorKind::InvalidData => {
-            report_bug(
-                reporter,
-                "Read the attempted update",
-                CauseChain(&error),
-                "The record of the attempted update could not be parsed",
-            );
+            let bug =
+                AppBug::of_error("The record of the attempted update could not be parsed", &error);
+            reporter.bug_reports().report("Read the attempted update", bug);
             fs::remove_file(path)?;
             Ok(None)
         }

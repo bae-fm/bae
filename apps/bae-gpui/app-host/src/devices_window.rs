@@ -2,7 +2,6 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     diagnostics::error_failed_call,
     strings::Strings,
@@ -10,6 +9,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiWindowTheme},
     RecordingBugReporter,
 };
+use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{Library, LibrarySessionHandle, MembershipStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use bae_gpui_bae_kit_views::{
@@ -73,7 +73,7 @@ impl DevicesWindow {
             ErrorAlert::new(alert.clone(), presentations.clone(), strings.clone(), window, cx)
         });
         let ui = cx.new(|cx| UiStore::new(alert, cx));
-        let reporter = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let membership = cx.new(|cx| {
             let mut membership = MembershipStore::new(
                 handle.membership_reads(),

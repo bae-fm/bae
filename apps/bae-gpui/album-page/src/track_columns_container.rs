@@ -2,8 +2,8 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use bae_gpui_album_tracks::GpuiTrackLead;
 use bae_gpui_bae_kit::{
-    bridge_words::BridgeText, BridgeAlbumTrackList, BridgeDurationUnits, BridgeRevealedTrackPlace,
-    BridgeSideHeading,
+    bridge_words::BridgeText, diagnostics::AppBug, BridgeAlbumTrackList, BridgeDurationUnits,
+    BridgeRevealedTrackPlace, BridgeSideHeading,
 };
 use bae_gpui_bae_kit_services::{LibraryCalls, LibrarySessionHandle};
 use bae_gpui_bae_kit_store::{Track, TrackGroup};
@@ -112,8 +112,11 @@ where
         let sides: Vec<Side> = track_list.track_groups.iter().map(Side::new).collect();
         let mut revealed = track_list.revealed_place;
         if let Some(place) = revealed.filter(|place| !holds(&sides, place)) {
-            let detail = format!("core places the revealed track outside the list, at {place:?}");
-            self.actions.show_bug("reveal a track", &detail, window, cx);
+            let bug = AppBug::with_local_detail(
+                "Core places the revealed track outside the list",
+                format!("{place:?}"),
+            );
+            self.actions.show_bug("reveal a track", bug, window, cx);
             revealed = None;
         }
         self.shown = Some(Shown {

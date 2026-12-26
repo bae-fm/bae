@@ -3,7 +3,7 @@
 use std::rc::Weak;
 
 use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{diagnostics::report_bug, BridgeError, BridgeReplacedBy};
+use bae_gpui_bae_kit::{BridgeError, BridgeReplacedBy};
 use bae_gpui_bae_kit_services::{
     BootstrapFinished, BootstrapOutcome, BootstrapRun, LibraryBootstrap, LibraryBootstrapHost,
     LibrarySetup, ResetLibrary,
@@ -250,7 +250,7 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
                 | BootstrapOutcome::CallUnderWay,
             ) => {
                 let detail = "A reset answered without a library";
-                report_bug(&self.reporter, "Reset the library from the cloud", detail, detail);
+                self.reporter.bug_reports().report("Reset the library from the cloud", detail);
                 BridgeError::internal(detail)
             }
             Err(error) => error,

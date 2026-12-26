@@ -5,8 +5,8 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_album_tracks::{ChooseSaveFile, TrackSaveAs};
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel, BridgeCreditRole,
-    BridgeCreditsSection, BridgeDetailsCredit, BridgeNameLink, BridgePersonLink,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeCanCreatePlaylist, BridgeCountLabel,
+    BridgeCreditRole, BridgeCreditsSection, BridgeDetailsCredit, BridgeNameLink, BridgePersonLink,
     BridgePlaylistCard, BridgePlaylistCover, BridgeSavePreset, BridgeSharing, BridgeTermLabel,
     BridgeTrackCredits, RecordingBugReporter,
 };
@@ -109,7 +109,10 @@ impl TrackActionsFixture {
             theme,
             strings: strings.clone(),
         };
-        let library = Rc::new(Library::new(handle, Arc::new(RecordingBugReporter::default())));
+        let library = Rc::new(Library::new(
+            handle,
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        ));
         let drags = Rc::new(DragSession::default());
         let actions = ListedTrackActions::new(
             library.clone(),

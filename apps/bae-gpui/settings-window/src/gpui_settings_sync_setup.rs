@@ -9,15 +9,17 @@ use std::{
     time::{Duration, Instant},
 };
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, DisplayName, LocalizedFailure},
-    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiWindowTheme, ThemeSpace},
     BridgeCloudProvider, BridgeError, BridgeSaveSyncConfig, BridgeStorageLocation,
-    BridgeStorageSetup, BridgeStorageSetupProgress, BridgeStorageSetupStep, BugReporter,
+    BridgeStorageSetup, BridgeStorageSetupProgress, BridgeStorageSetupStep,
+};
+use bae_gpui_bae_kit::{
+    diagnostics::{AppBug, BugReports},
+    unless_released::UpdateUnlessReleased,
 };
 use bae_gpui_bae_kit_services::{
     RestoreCodeReveal, S3SetupFields, StorageFolderBrowser, StorageFolderWork, StorageSetupEnd,
@@ -86,19 +88,20 @@ pub(crate) fn print_restore_code(
 /// Opens in `stack` the causes of `error` under `title`, for a press that shows only for a
 /// failure with causes. `operation` names the press in the report of one with none.
 pub(crate) fn open_error_details(
-    operation: &str,
+    operation: &'static str,
     error: &DisplayError,
     title: SharedString,
     stack: WeakEntity<Presentations>,
     strings: &Entity<Strings>,
-    reporter: &dyn BugReporter,
+    reporter: &BugReports,
     window: &mut Window,
     cx: &mut App,
 ) {
     match error_details_opener(error, title, None, stack, strings) {
         Some(open) => open(window, cx),
         None => {
-            report_bug(reporter, operation, &error.line, "The failure has no causes to show");
+            let bug = AppBug::with_local_detail("The failure has no causes to show", &error.line);
+            reporter.report(operation, bug);
         }
     }
 }
@@ -119,7 +122,7 @@ pub struct SyncSetupParts<S, C> {
     /// The restore code of the last step, which the Sync page shows after it.
     reveal: Entity<RestoreCodeReveal>,
     /// Hears a setup whose steps could not be read.
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     unanswered: UnansweredCount,
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
@@ -134,7 +137,7 @@ impl<S, C> SyncSetupParts<S, C> {
         stack: WeakEntity<Presentations>,
         ui: Entity<UiStore>,
         reveal: Entity<RestoreCodeReveal>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: UnansweredCount,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
@@ -485,8 +488,8 @@ where
         let unanswered = self.parts.unanswered.clone();
         let reporter = self.parts.reporter.clone();
         let read_failed = move |error: BridgeError| {
-            let detail = error.to_string();
-            report_bug(reporter.as_ref(), "Follow a storage setup", &detail, &detail);
+            let bug = AppBug::of_error("Following the storage setup failed", &error);
+            reporter.report("Follow a storage setup", bug);
         };
         self.run.update(cx, |run, cx| {
             run.run(
@@ -586,7 +589,7 @@ where
                         error.line.clone().into(),
                         stack.clone(),
                         &words,
-                        reporter.as_ref(),
+                        &reporter,
                         window,
                         cx,
                     )

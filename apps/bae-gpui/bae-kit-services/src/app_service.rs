@@ -3,8 +3,9 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::{MessageBugs, Strings},
-    BridgeError, BridgePlaybackValueState, BugReporter,
+    BridgeError, BridgePlaybackValueState,
 };
 use bae_gpui_bae_kit_store::{
     DownloadStore, LatestStream, OutboxStore, SubscriptionEnd, UnansweredCount,
@@ -78,7 +79,7 @@ impl<H: LibrarySessionHandle> AppService<H> {
         images: ImageStore<H>,
         strings: Entity<Strings>,
         bugs: MessageBugs,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: UnansweredCount,
         report: impl Fn(&'static str, &BridgeError, &mut App) + Clone + 'static,
         log: impl Fn(&'static str, &BridgeError) + 'static,

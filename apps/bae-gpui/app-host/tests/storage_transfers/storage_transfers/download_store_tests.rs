@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadTransferProgress, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeDownloadTransferProgress, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{DownloadStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -40,7 +40,7 @@ fn release_view_is_shown_its_progress(cx: &mut TestAppContext) {
     let store = cx.new(|_| DownloadStore::default());
     let reporter = Arc::new(RecordingBugReporter::default());
     let _feed = store.read_with(cx, |store, cx| {
-        store.release_progress().fed(fake.releases.clone(), reporter.clone(), cx)
+        store.release_progress().fed(fake.releases.clone(), BugReports::new(reporter.clone()), cx)
     });
     settling.wait(cx, |_| count.value()).unwrap();
     store.read_with(cx, |store, _| {
@@ -72,7 +72,7 @@ fn a_value_of_another_kind_on_the_download_feed_is_reported_once(cx: &mut TestAp
     let store = cx.new(|_| DownloadStore::default());
     let reporter = Arc::new(RecordingBugReporter::default());
     let _feed = store.read_with(cx, |store, cx| {
-        store.release_progress().fed(fake.releases.clone(), reporter.clone(), cx)
+        store.release_progress().fed(fake.releases.clone(), BugReports::new(reporter.clone()), cx)
     });
     settling.wait(cx, |_| count.value()).unwrap();
     assert_eq!(reporter.reports().len(), 1);

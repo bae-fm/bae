@@ -1,14 +1,8 @@
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
     configure_local_logging, configure_rust_diagnostics, restore_preference::GpuiRestorePreference,
-    BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, BridgeLibrarySetup, BugReporter,
-    PanicDetails,
+    BridgeAppDir, BridgeDiagnosticsConfig, BridgeHost, BridgeLibrarySetup, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     close_library, LibrarySessionOpener, Outcome, PreparedLibrary, Sync as _,
@@ -59,7 +53,7 @@ async fn library_session_keeps_the_directory_failure_category_in_details(cx: &mu
     configure_local_logging();
     let diagnostics = configure_rust_diagnostics(
         BridgeDiagnosticsConfig::Disabled,
-        Arc::new(BugReports::default()),
+        Arc::new(RecordingBugReporter::default()),
     );
     let _appearance = crate::tests::install_test_appearance(cx);
     let window = preview_window(cx).await;
@@ -96,19 +90,6 @@ async fn library_session_rejects_a_switch_before_the_host_is_ready(cx: &mut Test
             root.update(&mut visual, |root, cx| root.switch_library("library-2".into(), cx));
         assert!(result.is_err());
     });
-}
-
-#[derive(Clone, Default)]
-struct BugReports(Arc<Mutex<Vec<String>>>);
-
-impl BugReporter for BugReports {
-    fn report(&self, operation: &str, detail: &str) {
-        self.0.lock().unwrap().push(format!("{operation}: {detail}"));
-    }
-
-    fn report_panic(&self, operation: &str, panic: PanicDetails<'_>) {
-        self.report(operation, &panic.upload_description());
-    }
 }
 
 async fn fixture(host: &Arc<BridgeHost>, name: &str, cx: &TestAppContext) -> String {
@@ -187,10 +168,9 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     // the window draws follows their timing.
     cx.executor().allow_parking();
     tests::install_test_appearance(cx);
-    let bugs = BugReports::default();
+    let bugs = Arc::new(RecordingBugReporter::default());
     configure_local_logging();
-    let diagnostics =
-        configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, Arc::new(bugs.clone()));
+    let diagnostics = configure_rust_diagnostics(BridgeDiagnosticsConfig::Disabled, bugs.clone());
     let host = cx
         .executor()
         .spawn(async move {
@@ -279,7 +259,7 @@ async fn library_session_follows_a_profile_and_switches_in_the_same_window(
     expect_name(&root, "Second fixture", cx).await;
     root.update(cx, |root, cx| root.shutdown(cx)).await;
     assert!(matches!(rename_after_close.await, Err(bae_gpui_bae_kit::BridgeError::ShuttingDown)));
-    assert_eq!(*bugs.0.lock().unwrap(), Vec::<String>::new());
+    assert_eq!(bugs.reports(), []);
 }
 
 mod interrupted_open {

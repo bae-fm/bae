@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{AccentChoice, GpuiThemeColor, GpuiWindowTheme},
     BridgeTransfersFastValueChange, RecordingBugReporter,
 };
@@ -53,7 +54,7 @@ impl FileShares {
         let store = cx.new(|_| OutboxStore::new(false));
         let feed = store.read(cx).file_shares().fed(
             files.clone(),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error, _| panic!("{error}"),
             cx,
         );

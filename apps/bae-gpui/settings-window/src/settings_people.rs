@@ -12,7 +12,6 @@ use bae_gpui_bae_kit::{
     bridge_words::{
         FactList, Label, LocalizedFailure, MemberAccessWords, PendingReasonFailure, StatusTone,
     },
-    diagnostics::report_bug,
     strings::Strings,
     text,
     theme::GpuiTheme,
@@ -315,7 +314,7 @@ impl<H: LibrarySessionHandle + LibraryCalls + ImageCore> GpuiSettingsPeople<H> {
         let location = self.stores.config.storage(cx).cloned();
         if location.is_none() {
             let detail = "People and devices found no recorded storage to invite to";
-            report_bug(self.library.reporter().as_ref(), "Open an invite", detail, detail);
+            self.library.reporter().report("Open an invite", detail);
             let strings = self.parts.strings.read(cx);
             self.changes.show_failure(BridgeError::internal(detail).display_error(strings));
             cx.notify();

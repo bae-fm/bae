@@ -5,7 +5,7 @@ mod library_content;
 
 use std::{path::PathBuf, rc::Rc, sync::Arc, time::SystemTime};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -48,7 +48,7 @@ pub struct StorageWindowApp {
     pub bundled_fonts: bool,
     /// The app's one alert, which this window shows errors on while it is the one used last.
     pub alert: Entity<AppErrorAlert>,
-    pub report_bug: Rc<dyn Fn(&str)>,
+    pub report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 /// What the window reads and calls of the open library.
@@ -84,7 +84,7 @@ pub struct GpuiStorageWindow {
     frame: GpuiWindow,
     strings: Entity<Strings>,
     theme: Entity<GpuiWindowTheme>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     presentations: Entity<Presentations>,
     toolbar: Entity<GpuiStorageToolbar>,
     /// None while no library is open.
@@ -234,11 +234,15 @@ impl GpuiStorageWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let bug = format!("The storage filter control chose {segment:?}, which names no filter");
-        (self.report_bug)(&bug);
+        let bug = AppBug::with_local_detail(
+            "The storage filter control chose a segment that names no filter",
+            format!("{segment:?}"),
+        );
+        let category = bae_gpui_bae_kit::BridgeErrorCategory::Internal;
+        let error = BridgeError::diagnostic(category, &bug);
+        (self.report_bug)(bug);
         if let Some(library) = &self.library {
-            let category = bae_gpui_bae_kit::BridgeErrorCategory::Internal;
-            library.show_error(&BridgeError::diagnostic(category, bug), window, cx);
+            library.show_error(&error, window, cx);
         }
     }
 

@@ -3,10 +3,11 @@ use std::{
     rc::Rc,
 };
 
-use bae_gpui_bae_kit::unless_released::{UpdateUnlessClosed, UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, theme::GpuiWindowTheme, BridgeError, BridgeScreen,
+    diagnostics::AppBug,
+    unless_released::{UpdateUnlessClosed, UpdateUnlessReleased},
 };
+use bae_gpui_bae_kit::{theme::GpuiWindowTheme, BridgeError, BridgeScreen};
 use bae_gpui_bae_kit_services::{ImageCore, LibraryBootstrapHost, LibraryCalls};
 use bae_gpui_bae_kit_views::WindowAction;
 use bae_gpui_services::{desktop_services::DesktopServices, settings_navigation::SettingsPage};
@@ -91,13 +92,15 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     /// window it was pressed in.
     pub(super) fn report_impossible_command(
         &mut self,
-        operation: &str,
-        detail: &str,
+        operation: &'static str,
+        bug: impl Into<AppBug>,
         pressed: WindowId,
         cx: &mut Context<Self>,
     ) {
-        report_bug(&self.reporter, operation, detail, detail);
-        self.alert_failure(pressed, &BridgeError::internal(detail), None, cx);
+        let bug = bug.into();
+        let error = BridgeError::internal(&bug);
+        self.reporter.bug_reports().report(operation, bug);
+        self.alert_failure(pressed, &error, None, cx);
     }
 
     /// *Rename library…* over `window`, the main window: reads the library's name, then opens
@@ -286,13 +289,13 @@ impl<H: LibraryBootstrapHost<Handle: DesktopServices>> RootView<H> {
     where
         H::Handle: LibraryCalls + ImageCore,
     {
-        let reporter = self.reporter.clone();
+        let reporter = self.reporter.bug_reports();
         let app = StorageWindowApp {
             strings: self.strings.clone(),
             theme,
             bundled_fonts: self.bundled_fonts,
             alert: self.alert.clone(),
-            report_bug: Rc::new(move |bug| report_bug(&reporter, "Storage Manager", bug, bug)),
+            report_bug: Rc::new(move |bug| reporter.report("Storage Manager", bug)),
         };
         let view = cx.new(|cx| GpuiStorageWindow::new(app, window, cx));
         let Some(service) = self.lifecycle.service.as_ref() else {

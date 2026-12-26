@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeLibraryState, RecordingBugReporter,
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeLibraryState,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{HostWiring, LibraryListing, LibraryRemovals, WelcomeListings};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -22,7 +23,7 @@ fn removal_reads_both_lists_again(cx: &mut TestAppContext) {
         cx.update(|cx| (Settling::install(cx, host.line.clone()), ViewWorkCounter::install(cx)));
     let wiring = HostWiring::new(
         host.clone(),
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         unanswered.clone(),
     );
     let removals = cx.new(|_| LibraryRemovals::new(wiring, |error| panic!("{error}")));
@@ -117,7 +118,7 @@ fn a_failed_reload_drops_a_list_with_no_answer_about_the_asked_library(cx: &mut 
     let settling = cx.update(|cx| Settling::install(cx, host.line.clone()));
     let wiring = HostWiring::new(
         host.clone(),
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         unanswered.clone(),
     );
     let removals = cx.new(|_| LibraryRemovals::new(wiring, |error| panic!("{error}")));

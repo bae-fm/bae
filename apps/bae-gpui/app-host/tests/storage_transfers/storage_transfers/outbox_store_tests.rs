@@ -1,8 +1,8 @@
 use std::{cell::Cell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BridgeUploadTransfer, RecordingBugReporter,
+    diagnostics::BugReports, BridgeReleaseUploadTransfer, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadBar, BridgeUploadTransfer, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_store::{LatestFeed, OutboxStore, UnansweredCount};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -29,7 +29,7 @@ impl TestOutbox {
             cx.update(|cx| (Settling::install(cx, line), ViewWorkCounter::install(cx)));
         let count = UnansweredCount::default();
         let store = cx.new(|_| OutboxStore::new(false));
-        let reporter = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let (transfers, files) = store.read_with(cx, |store, cx| {
             let failed = |error, _: &mut App| panic!("{error}");
             (

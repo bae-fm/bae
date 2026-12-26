@@ -3,7 +3,7 @@
 use std::{path::Path, rc::Rc};
 
 use bae_gpui_album_page::{EditedRelease, EditorOpened};
-use bae_gpui_bae_kit::{bridge_words::DisplayError, diagnostics::report_bug};
+use bae_gpui_bae_kit::bridge_words::DisplayError;
 use bae_gpui_bae_kit_services::{
     ImageCore, ImportErrorReporter, LibraryCalls, LibrarySessionHandle, Playback,
 };
@@ -141,7 +141,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             show_folder: {
                 let reporter = self.reporter.clone();
                 Rc::new(move |folder, window, cx| {
-                    show_in_file_manager(folder, reporter.as_ref(), window, cx)
+                    show_in_file_manager(folder, &reporter, window, cx)
                 })
             },
             reveal: Rc::new(|folder: &Path, cx: &mut App| cx.reveal_path(folder)),
@@ -157,9 +157,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> EditorWiring<H> {
             open_settings: open_settings.clone(),
             report_bug: {
                 let reporter = self.reporter.clone();
-                Rc::new(move |detail| {
-                    report_bug(reporter.as_ref(), "Import window", detail, detail)
-                })
+                Rc::new(move |detail| reporter.report("Import window", detail))
             },
         };
         let parts = GpuiImportWindowParts::new(

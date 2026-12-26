@@ -3,6 +3,7 @@
 use std::{io::Cursor, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
     BridgeCoverImageSource, BridgeFetchedSource, BridgeImageRef, BridgeLibraryImageType,
     BridgePersonPicture, BridgePersonPictures, BridgePersonSourcePictures, BridgePictureFit,
@@ -192,7 +193,7 @@ pub(super) fn services(
         cx.new(|cx| UiStore::new(alert, cx)),
         cx.new(|_| look.strings()),
         GpuiWindowTheme::fixed(look.theme(), cx),
-        Arc::new(NoBugs),
+        BugReports::new(Arc::new(NoBugs)),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         UnansweredCount::default(),
     )

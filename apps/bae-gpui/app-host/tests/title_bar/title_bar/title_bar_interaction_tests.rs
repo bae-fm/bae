@@ -8,9 +8,9 @@ use bae_gpui::{
     PersonMenuHandlers, PersonParts, TitleBarParts,
 };
 use bae_gpui_bae_kit::{
-    strings::DesktopTimeZone, theme::ThemeSpace, BridgeCloudHome, BridgeMemberRef,
-    BridgeMemberRole, BridgeMembersView, BridgeSearchResults, BridgeStorageLocation,
-    BridgeSyncIndicator, BridgeSyncStatusSnapshot, RecordingBugReporter,
+    diagnostics::BugReports, strings::DesktopTimeZone, theme::ThemeSpace, BridgeCloudHome,
+    BridgeMemberRef, BridgeMemberRole, BridgeMembersView, BridgeSearchResults,
+    BridgeStorageLocation, BridgeSyncIndicator, BridgeSyncStatusSnapshot, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceTimeZone, ImageStore, LaunchProblems, Library, LibraryProjectionStore,
@@ -151,7 +151,7 @@ impl Bar {
                 |_, _| {},
                 cx,
             );
-            let reporter = Arc::new(RecordingBugReporter::default());
+            let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
             let reads = library.membership_reads();
             let members = cx.new(|cx| {
                 let mut members = MembershipStore::new(
@@ -225,7 +225,7 @@ impl Bar {
                 look,
                 time_zone: cx.new(|_| zone),
             };
-            let reporter = Arc::new(RecordingBugReporter::default());
+            let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
             let bar = GpuiTitleBar::new(
                 TitleBarParts::new(
                     shown_ui,

@@ -1,6 +1,7 @@
 use std::{rc::Rc, sync::Arc, time::Duration};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize, ThemeSpace},
     BridgeArtistCredit, BridgeArtistField, BridgeArtistSearchResult, BridgeCatalogArtistMatch,
     BridgeCatalogPeopleState, BridgeCatalogPerson, BridgeCatalogSays, BridgeCoverImageSource,
@@ -273,12 +274,14 @@ pub(super) fn services(
         cx.new(|cx| UiStore::new(alert, cx)),
         cx.new(|_| look.strings()),
         GpuiWindowTheme::fixed(look.theme(), cx),
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         Rc::new(|error| unreachable!("a shot cancelled no read: {error}")),
         unanswered.clone(),
     );
     let artist_search = Rc::new(move |text| {
-        people.clone().artist_search(text, Arc::new(RecordingBugReporter::default()))
+        people
+            .clone()
+            .artist_search(text, BugReports::new(Arc::new(RecordingBugReporter::default())))
     });
     PeoplePickerServices::new(pictures, images, unanswered, artist_search)
 }

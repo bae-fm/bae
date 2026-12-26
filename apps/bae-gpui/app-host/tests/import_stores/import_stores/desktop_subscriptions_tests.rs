@@ -1,6 +1,7 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     strings::{LocalePreferences, MessageBugs, Strings},
     BridgeCandidateImages, BridgeCandidatePanePlacement, BridgeLeftOutAudio,
     BridgeMoveToThisDeviceProgress, BridgeSelectionSummary, BridgeSingleSelection,
@@ -82,7 +83,7 @@ impl Subscribed {
                 BrowseSortPreferences::new(preferences.path()),
                 ui,
                 strings,
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 |operation, error, _| panic!("{operation} failed ({error})"),
                 |operation, error| panic!("{operation} failed ({error})"),
                 |error, _| panic!("an alert showed: {}", error.line),

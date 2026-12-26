@@ -3,6 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     line_clock::LineNow,
     strings::Strings,
     theme::{GpuiThemeIcon, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSize, ThemeSpace},
@@ -44,7 +45,7 @@ impl GpuiPreviewOverlay {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         let preview = store.read(cx).preview().clone();

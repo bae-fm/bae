@@ -3,7 +3,6 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{percent_points, queued_files_text, DisplayError, OutputWords, StatusTone},
     strings::Strings,
@@ -12,6 +11,7 @@ use bae_gpui_bae_kit::{
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme, ThemeSpace},
     BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
 };
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_store::{LatestSource, ValueFollowing};
 use bae_gpui_bae_kit_views::{
     control::Control,
@@ -166,7 +166,7 @@ impl GpuiOutputRow<'_> {
 pub struct ExportPercentLabel {
     theme: Entity<GpuiWindowTheme>,
     strings: Entity<Strings>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     /// Made again with each language and theme, which change what it can show.
     label: Entity<TickingLabel>,
     percent: Option<u8>,
@@ -179,7 +179,7 @@ impl ExportPercentLabel {
         source: &LatestSource<u8>,
         theme: Entity<GpuiWindowTheme>,
         strings: Entity<Strings>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&theme, |view, _, cx| view.restyle(cx)).detach();
@@ -206,7 +206,7 @@ impl ExportPercentLabel {
     fn label(
         theme: &Entity<GpuiWindowTheme>,
         strings: &Entity<Strings>,
-        report_bug: &Rc<dyn Fn(&str)>,
+        report_bug: &Rc<dyn Fn(AppBug)>,
         cx: &mut App,
     ) -> Entity<TickingLabel> {
         let widest = percent_points(Some(100), strings.read(cx));

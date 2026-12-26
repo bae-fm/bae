@@ -103,7 +103,7 @@ impl Fixture {
             move |title, _, _, cx| {
                 causes.update(cx, |fixture, _| fixture.causes.push(title.to_string())).unwrap();
             },
-            move |bug| bugs.borrow_mut().push(bug.to_owned()),
+            move |bug| bugs.borrow_mut().push(bug.to_string()),
             self.text_reader.clone(),
         )
     }
@@ -605,7 +605,7 @@ async fn other_errors_are_bugs(_cx: &mut TestAppContext) {
     stage.change(Fixture::open);
     assert!(stage.texts().contains(&"Could not load the image".to_owned()));
     assert!(!stage.has("lightbox-retry") && !stage.has("lightbox-picture"));
-    let bug = "The lightbox could not paint its picture (a test failed the paint)";
+    let bug = "The lightbox could not paint its picture: a test failed the paint";
     assert_eq!(stage.bugs(), [bug]);
     stage.finish();
 }

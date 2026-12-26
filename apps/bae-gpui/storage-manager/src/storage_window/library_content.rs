@@ -2,7 +2,6 @@
 
 use std::{collections::BTreeSet, rc::Rc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayError, LocalizedFailure},
     strings::Strings,
@@ -11,6 +10,7 @@ use bae_gpui_bae_kit::{
     BridgeError, BridgeErrorCategory, BridgeSortDirection, BridgeStorageFilter, BridgeStorageSort,
     BridgeStorageSortField, BridgeTransfersListCountExtra,
 };
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit_services::{
     Downloads, ImageCore, ImageStore, ReleaseEditor, StorageInspector, StorageListRequest,
     StorageManagerStore, Sync,
@@ -39,7 +39,7 @@ use crate::{
 pub(super) struct WindowParts {
     pub strings: Entity<Strings>,
     pub theme: Entity<GpuiWindowTheme>,
-    pub report_bug: Rc<dyn Fn(&str)>,
+    pub report_bug: Rc<dyn Fn(AppBug)>,
     pub presentations: Entity<Presentations>,
 }
 
@@ -71,7 +71,7 @@ pub(super) struct LibraryContent {
     ui: Entity<UiStore>,
     strings: Entity<Strings>,
     presentations: Entity<Presentations>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     retry: FocusHandle,
     details: FocusHandle,
     _list: Option<Subscription>,
@@ -402,12 +402,12 @@ impl LibraryContent {
 /// The count and size of the list's releases, none until its count answers.
 fn summary(
     store: &StorageManagerStore,
-    report_bug: &Rc<dyn Fn(&str)>,
+    report_bug: &Rc<dyn Fn(AppBug)>,
     cx: &App,
 ) -> Option<Result<StorageSummary, BridgeError>> {
     let count = store.count(cx)?;
     let BridgeTransfersListCountExtra::Storage { total_size, .. } = count.extra else {
-        report_bug("The storage list's count has no total size");
+        report_bug("The storage list's count has no total size".into());
         let detail = "The storage list's count has no total size".to_owned();
         return Some(Err(BridgeError::diagnostic(BridgeErrorCategory::Internal, detail)));
     };

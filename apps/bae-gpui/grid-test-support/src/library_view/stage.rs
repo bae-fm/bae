@@ -12,8 +12,8 @@ use bae_gpui_app_host::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows,
-    BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeAlbumAppearance, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeArtistSortCriterion, BridgeArtistSortField, BridgeArtistSummary,
     BridgeComposerSortCriterion, BridgeComposerSortField, BridgeComposerSummary,
     BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeReleaseDetails,
     BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
@@ -713,7 +713,7 @@ impl Parts {
             ui,
             strings,
             window_theme,
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             Rc::new(|error| panic!("a read did not cancel: {error}")),
             unanswered.clone(),
         );

@@ -6,7 +6,8 @@ use bae_bridge_transfers::{
     BridgeTransfersList, BridgeTransfersListCountExtra, BridgeUploadQueueRun,
 };
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter, BridgeStorageSort, BugReporter,
+    diagnostics::BugReports, BridgeError, BridgeReleaseStorageAction, BridgeStorageFilter,
+    BridgeStorageSort,
 };
 use bae_gpui_bae_kit_store::{Delivery, PulledValues, ScreenSubscription, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity, Pixels, Subscription, Task};
@@ -73,7 +74,7 @@ pub struct StorageManagerReads {
 }
 
 impl StorageManagerReads {
-    pub fn bridge(transfers: Arc<BridgeTransfers>, reporter: Arc<dyn BugReporter>) -> Self {
+    pub fn bridge(transfers: Arc<BridgeTransfers>, reporter: BugReports) -> Self {
         let list = transfers.clone();
         let selection = transfers.clone();
         let between = transfers.clone();

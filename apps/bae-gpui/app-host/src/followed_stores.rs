@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use bae_gpui_bae_kit::{
-    BridgeDownloadCounts, BridgeDownloadProgress, BridgeError, BridgeFastValueChange,
-    BridgeMediaControlPlayback, BridgePlaybackTimeline, BridgePlaybackValueState,
-    BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus, BridgeRemotePlayback,
-    BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange, BridgeTrackSpan,
-    BridgeTransfersFastValueChange, RecordingBugReporter,
+    diagnostics::BugReports, BridgeDownloadCounts, BridgeDownloadProgress, BridgeError,
+    BridgeFastValueChange, BridgeMediaControlPlayback, BridgePlaybackTimeline,
+    BridgePlaybackValueState, BridgePlaybackValues, BridgePreviewState, BridgeQueueStatus,
+    BridgeRemotePlayback, BridgeRepeatMode, BridgeTrackBuffered, BridgeTrackBufferedChange,
+    BridgeTrackSpan, BridgeTransfersFastValueChange, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     fixed_value, CastStore, CommonSources, CommonSubscriptions, ConfigStore, PlaybackSources,
@@ -164,7 +164,7 @@ pub fn follow_library<
             stores.download.clone(),
             stores.playback.clone(),
             stores.cast.clone(),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             unanswered,
             on_read_error,
             log,

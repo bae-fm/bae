@@ -3,8 +3,8 @@
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList, BridgeAlbumsListRows, BridgeCreditLine,
-    BridgeError, RecordingBugReporter,
+    diagnostics::BugReports, BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList,
+    BridgeAlbumsListRows, BridgeCreditLine, BridgeError, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{AlbumCard, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -85,8 +85,10 @@ impl Browse {
         let listing = fake.browse.listing.clone();
         configure(&mut fake);
         let handle = host.prepared(Arc::new(fake)).open(false).unwrap();
-        let library =
-            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
+        let library = Rc::new(Library::new(
+            handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        ));
         let count = UnansweredCount::default();
         let settings = crate::settings_directory();
         let settling = cx.update(|cx| Settling::install(cx, line.clone()));

@@ -2,6 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
     bridge_words::DisplayError,
+    diagnostics::AppBug,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiThemeColor, ThemeSpace},
@@ -36,7 +37,7 @@ const ARROW: Pixels = px(48.);
 type Select<Id> = Rc<dyn Fn(Id, &mut Window, &mut App)>;
 type Dismiss = Rc<dyn Fn(&mut Window, &mut App)>;
 type OpenCauses = Rc<dyn Fn(SharedString, &DisplayError, &mut Window, &mut App)>;
-type ReportBug = Rc<dyn Fn(&str)>;
+type ReportBug = Rc<dyn Fn(AppBug)>;
 
 /// One picture of a place as large as the window holds on the dark backdrop, with Close and the
 /// arrows, over the picture's name and the strip of the place's pictures.
@@ -75,7 +76,7 @@ where
         on_select: impl Fn(Item::Id, &mut Window, &mut App) + 'static,
         on_dismiss: impl Fn(&mut Window, &mut App) + 'static,
         open_causes: impl Fn(SharedString, &DisplayError, &mut Window, &mut App) + 'static,
-        report_bug: impl Fn(&str) + 'static,
+        report_bug: impl Fn(AppBug) + 'static,
         text_reader: Arc<dyn PictureTextReader>,
     ) -> Self {
         Self {

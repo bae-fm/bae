@@ -10767,15 +10767,15 @@ the editor shows the read's error.
   the release uploads.
   An error's or a panic's message can contain music paths, tag values and
   credentials, so the event of a bug or a panic that bae's core finds never
-  has that text, and neither does the event of a bug that the Mac, iPhone or
-  Android app's own code finds. Such a bug's event has a fixed description, or
-  one that bae wrote for upload, and a panic's event says where the panic
-  began. When the Mac, iPhone or Android app's own code reports an error, the
-  event also names the error's type. On the Mac, iPhone and Android, the event
-  of a bug has a stack: that of the error that the Android app's own code
-  reports, and otherwise that of the thread that reported the bug. It also
-  names the app's release, edition and commit. The device's log keeps the full
-  text, and a panic's stack as text. When the Mac, iPhone or Android app
+  has that text, and neither does the event of a bug that an app's own code
+  finds. Such a bug's event has a fixed description, or one that bae wrote for
+  upload, and a panic's event says where the panic began. When an app's own
+  code reports an error, the event also names the error's type. On the Mac,
+  iPhone and Android, the event of a bug has a stack: that of the error that
+  the Android app's own code reports, and otherwise that of the thread that
+  reported the bug. It also names the app's release, edition and commit. The
+  device's log keeps the full text, and a panic's stack as text. When the Mac,
+  iPhone or Android app
   crashes, the crash event has the type of the exception or signal, the numbers
   of a signal and the stack. On Android the event also has the types of the
   exception's causes, and the system's error number when the exception or one

@@ -1,7 +1,7 @@
 use std::{future::Future, marker::PhantomData, sync::Arc};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, BugReporter, OpenedLibrary};
+use bae_gpui_bae_kit::{diagnostics::BugReports, unless_released::UpdateUnlessReleased};
+use bae_gpui_bae_kit::{BridgeError, BridgeHost, BridgeLibrarySetup, OpenedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
 use gpui::{Context, EventEmitter, Task};
 
@@ -90,7 +90,7 @@ impl<P: PreparedLibrary> CreateLibraryForm<P> {
         &mut self,
         host: Arc<impl LibrarySetup<Prepared = P>>,
         device_name: String,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         unanswered: &UnansweredCount,
         on_feed_error: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,

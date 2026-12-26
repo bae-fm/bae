@@ -5,7 +5,7 @@ use bae_gpui_bae_kit::{
     bridge_words::{
         DisplayError, InviteProgress, LocalizedFailure, MemberAccessWords, PendingReasonFailure,
     },
-    diagnostics::{error_failed_call, report_bug},
+    diagnostics::error_failed_call,
     strings::Strings,
     text,
     theme::{GpuiTheme, ThemeSpace},
@@ -530,7 +530,7 @@ where
                     failure: failed,
                     share,
                     report_bug: Rc::new(move |detail| {
-                        report_bug(reporter.as_ref(), "show an invite", detail, detail);
+                        reporter.report("show an invite", detail);
                     }),
                 };
                 Some(strings.update(cx, |strings, cx| content.element(theme, strings, window, cx)))

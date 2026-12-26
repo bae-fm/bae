@@ -4,8 +4,11 @@
 use std::{future::Future, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    diagnostics::report_bug, line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme,
-    theme::ThemeSize, BridgeConfig, BridgeError, BugReporter,
+    diagnostics::{AppBug, BugReports},
+    line_clock::LineNow,
+    strings::Strings,
+    theme::{GpuiWindowTheme, ThemeSize},
+    BridgeConfig, BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     Cast, CastStore, ImageCore, ImageStore, NowPlaying, Playback, PlaybackStore, Queue,
@@ -97,7 +100,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
         playback: Arc<P>,
         queue: Arc<Q>,
         unanswered: UnansweredCount,
-        bugs: Arc<dyn BugReporter>,
+        bugs: BugReports,
         track_menu: PlayingTrackMenu,
         on_drop_on_queue: DropOnQueue,
         now: LineNow,
@@ -119,9 +122,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                 store.clone(),
                 ui.clone(),
                 strings.clone(),
-                Rc::new(move |detail| {
-                    report_bug(bugs.as_ref(), "Go to Now Playing", detail, detail)
-                }),
+                Rc::new(move |detail| bugs.report("Go to Now Playing", detail)),
             );
             let playing = store.clone();
             let open: WindowAction = Rc::new(move |window, cx| {
@@ -163,9 +164,7 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                     strings.clone(),
                     theme.clone(),
                     now,
-                    Rc::new(move |detail| {
-                        report_bug(seek_bugs.as_ref(), "Seek bar", detail, detail)
-                    }),
+                    Rc::new(move |detail| seek_bugs.report("Seek bar", detail)),
                     move |ratio, _| seeks.seek_by_ratio(ratio),
                     move |show, cx| {
                         choice_calls.run(choices.clone().set_show_remaining_time(show), cx)
@@ -187,8 +186,8 @@ impl<P: Playback, C: Cast, H: ImageCore> GpuiNowPlayingBarContainer<P, C, H> {
                     unanswered,
                     move |error, cx| {
                         // Every way playback can fail to store a volume is a bug.
-                        let detail = format!("{error:?}");
-                        report_bug(bugs.as_ref(), "set the volume", &detail, &detail);
+                        let bug = AppBug::of_error("Playback did not store the volume", &error);
+                        bugs.report("set the volume", bug);
                         calls.show(&error, cx);
                     },
                     strings.clone(),

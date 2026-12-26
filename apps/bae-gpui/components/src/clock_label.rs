@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     strings::Strings,
     theme::{GpuiThemeColor, GpuiThemeTextStyle, GpuiWindowTheme},
 };
@@ -51,7 +52,7 @@ pub fn clock_label<T>(
     align: TextAlign,
     strings: &Entity<Strings>,
     theme: &Entity<GpuiWindowTheme>,
-    report_bug: &Rc<dyn Fn(&str)>,
+    report_bug: &Rc<dyn Fn(AppBug)>,
     cx: &mut Context<T>,
 ) -> Entity<TickingLabel> {
     let widest = strings.read(cx).widest_duration_clock(counts_down).into();

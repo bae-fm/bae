@@ -4,9 +4,9 @@
 use std::{io, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeDownloadTransferProgress, BridgeMoveToThisDeviceProgress,
-    BridgeReleaseUploadTransfer, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
-    BridgeUploadBar, BugReporter, RecordingBugReporter,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeDownloadTransferProgress,
+    BridgeMoveToThisDeviceProgress, BridgeReleaseUploadTransfer, BridgeTransfersFastValue,
+    BridgeTransfersFastValueChange, BridgeUploadBar, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, PreparedLibrary, StorageManagerStore};
 use bae_gpui_bae_kit_store::{DownloadStore, LatestFeed, OutboxStore, UnansweredCount};
@@ -101,7 +101,7 @@ fn chip_parts_on(
             .collect()));
         let outbox_store = cx.new(|_| OutboxStore::new(false));
         let download_store = cx.new(|_| DownloadStore::default());
-        let reporter: Arc<dyn BugReporter> = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let failed = |error, _: &mut App| panic!("{error}");
         let (upload_feed, _) = outbox_store.read(cx).feed_transfers(
             outbox.releases,
@@ -174,7 +174,7 @@ pub(super) fn preview_library(
         let library = host.libraries[0].clone();
         let handle = host.prepared(library.clone()).open(false).expect("the fake library opens");
         let unanswered = UnansweredCount::default();
-        let reporter: Arc<dyn BugReporter> = Arc::new(RecordingBugReporter::default());
+        let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
         let reads = handle.storage_manager_reads(reporter);
         let manager = cx.new(|_| {
             StorageManagerStore::new(reads, unanswered.clone(), |error| panic!("{error}"))

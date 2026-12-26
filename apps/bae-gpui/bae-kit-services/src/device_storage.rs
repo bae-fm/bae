@@ -1,7 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError, BridgeSettings, BugReporter,
+    diagnostics::BugReports, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
+    BridgeSettings,
 };
 use bae_gpui_bae_kit_store::{PulledValues, SubscriptionEnd, UnansweredCount};
 use gpui::{App, AppContext, Context, Entity};
@@ -57,7 +58,7 @@ impl DeviceStorageStore {
     pub fn new(
         calls: Arc<dyn DeviceStorageCalls>,
         unanswered: &UnansweredCount,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         log: impl Fn(BridgeError) + 'static,
         cx: &mut Context<Self>,
     ) -> Self {

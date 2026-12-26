@@ -16,10 +16,10 @@ use bae_gpui_album_grid::{AlbumCardCommand, AlbumGridHost, AlbumGridListSlot, Gp
 use bae_gpui_app_host::FakeApp;
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    strings::LocalePreferences, BridgeAlbum, BridgeAlbumAppearance, BridgeAlbumsList,
-    BridgeAlbumsListRows, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
-    BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection, BridgeSortCriterion,
-    BridgeSortDirection, BridgeSortField, RecordingBugReporter,
+    diagnostics::BugReports, strings::LocalePreferences, BridgeAlbum, BridgeAlbumAppearance,
+    BridgeAlbumsList, BridgeAlbumsListRows, BridgeCoverImageSource, BridgeCreditLine,
+    BridgeCreditedName, BridgeError, BridgeErrorCategory, BridgeLibraryBrowseSection,
+    BridgeSortCriterion, BridgeSortDirection, BridgeSortField, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageStore, Library, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -381,8 +381,10 @@ impl GridFixture {
         fake.browse = browse;
         script(&mut fake);
         let handle = core.prepared(Arc::new(fake)).open(false).expect("the fake library opens");
-        let library =
-            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
+        let library = Rc::new(Library::new(
+            handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        ));
         let pictures = FakeImages::new(line.clone());
         let covers = albums.answer_covers(&pictures);
         let images = ImageStore::new(Arc::new(pictures.clone()), app.cx.executor());

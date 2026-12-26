@@ -6,7 +6,7 @@ mod playback_messages;
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_album_tracks::ChooseSaveFile;
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{strings::Strings, text_direction::TextDirection, theme::GpuiWindowTheme};
 use bae_gpui_bae_kit_services::{
     CastStart, ImageCore, LaunchProblems, LibraryCalls, PlaybackStore, PreviewAudio,
@@ -96,7 +96,7 @@ pub(crate) struct MainWindowViews<H: DesktopServices + LibraryCalls + ImageCore>
     /// Opens the folder panel.
     choose_folder: ChooseFolder,
     now: Rc<dyn Fn() -> SystemTime>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
     /// The Import section, which the window draws while it is the active one.
     import: ImportSection,
     /// The sheets that follow their stores, which the window keeps.
@@ -124,7 +124,7 @@ impl<H: DesktopServices + LibraryCalls + ImageCore> MainWindowViews<H> {
         navigation: NowPlayingNavigationAction,
         choose_folder: ChooseFolder,
         now: Rc<dyn Fn() -> SystemTime>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         sheets: (Entity<GpuiPlaybackCastPin>, Entity<GpuiPlaylistSheets<H>>),
         import: ImportSection,
     ) -> Self {

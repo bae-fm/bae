@@ -1,8 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    bridge_words::StatusTone, theme::ThemeSpace, BridgeDropboxLocation, BridgeFolderLabel,
-    BridgeStorageLocation, BugReporter, PanicDetails,
+    bridge_words::StatusTone, diagnostics::BugReports, theme::ThemeSpace, BridgeDropboxLocation,
+    BridgeFolderLabel, BridgeStorageLocation, BugReporter, PanicDetails,
 };
 use bae_gpui_bae_kit_services::S3KeyLine;
 use bae_gpui_bae_kit_views::{GpuiRow, RowText, RowValue};
@@ -112,7 +112,7 @@ fn draw(state: State, window: &mut Window, cx: &mut App) -> AnyElement {
             dismiss_line: Rc::new(|_, _| ()),
             open_causes: Rc::new(|_, _, _, _| ()),
         }),
-        bugs: Arc::new(Unpressed),
+        bugs: BugReports::new(Arc::new(Unpressed)),
         open_page: Rc::new(open_website),
     };
     // The board's row includes the space a section keeps above itself.

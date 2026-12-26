@@ -1,8 +1,8 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeAlbumLine, BridgeCreditLine, BridgeCreditedName,
-    BridgeDraftAlbum, BridgeListRows,
+    diagnostics::BugReports, theme::GpuiWindowTheme, BridgeAlbumLine, BridgeCreditLine,
+    BridgeCreditedName, BridgeDraftAlbum, BridgeListRows,
 };
 use bae_gpui_bae_kit_store::{PulledValues, UnansweredCount};
 use bae_gpui_bae_kit_views::Presentations;
@@ -129,7 +129,7 @@ fn picker(
         let open = Rc::new(|_| {
             let rows = || async { Ok(BridgeListRows::SearchAlbums { rows: Vec::new() }) };
             let page = PulledValues::new(rows, || async { Ok(()) });
-            bae_gpui_bae_kit_services::album_search_rows(page, Arc::new(NoBugs))
+            bae_gpui_bae_kit_services::album_search_rows(page, BugReports::new(Arc::new(NoBugs)))
         });
         let services = AlbumSearchServices::new(
             open,

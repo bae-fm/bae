@@ -2,10 +2,10 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::{activity_problems, ActivityParts, GpuiActivity};
 use bae_gpui_bae_kit::{
-    BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider, BridgeDownloadQueueActivity,
-    BridgeError, BridgeErrorCategory, BridgeFastValue, BridgeFastValueChange, BridgeQueueWait,
-    BridgeSyncIndicator, BridgeTransferBatch, BridgeUploadQueueActivity, BridgeUploadQueueWait,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeActivityBar, BridgeActivityLine, BridgeCloudProvider,
+    BridgeDownloadQueueActivity, BridgeError, BridgeErrorCategory, BridgeFastValue,
+    BridgeFastValueChange, BridgeQueueWait, BridgeSyncIndicator, BridgeTransferBatch,
+    BridgeUploadQueueActivity, BridgeUploadQueueWait, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LaunchProblems, SyncActivityRead, SyncActivityStore};
 use bae_gpui_bae_kit_store::LatestFeed;
@@ -66,7 +66,7 @@ impl Shown {
             .collect();
         let bars = activity.feed_bars(
             Answered::new(changes),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error| panic!("{error}"),
             cx,
         );

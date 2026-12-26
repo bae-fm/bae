@@ -2,7 +2,7 @@
 
 use std::{rc::Rc, sync::Arc};
 
-use bae_gpui_bae_kit::*;
+use bae_gpui_bae_kit::{diagnostics::BugReports, *};
 use bae_gpui_bae_kit_services::{
     album_search_rows, AlbumSearchOpener, CandidateIdentifyReads, ImportAnswer,
     ImportCandidateQueries, ImportListHandle, ImportPictureReads, InvalidCandidateQueries,
@@ -35,7 +35,7 @@ impl DesktopServices for FakeAppHandle {
         sources
     }
 
-    fn import_list(&self, _: Arc<dyn BugReporter>) -> ImportListHandle {
+    fn import_list(&self, _: BugReports) -> ImportListHandle {
         crate::import_list::FakeImportList::new(
             self.settings.line.clone(),
             self.settings.library.import_list.clone(),
@@ -61,7 +61,7 @@ impl DesktopServices for FakeAppHandle {
         self.storage.reads()
     }
 
-    fn storage_manager_reads(&self, _: Arc<dyn BugReporter>) -> StorageManagerReads {
+    fn storage_manager_reads(&self, _: BugReports) -> StorageManagerReads {
         self.storage.manager_reads()
     }
 
@@ -129,7 +129,7 @@ impl DesktopServices for FakeAppHandle {
         ))
     }
 
-    fn album_search(self: &Arc<Self>, reporter: Arc<dyn BugReporter>) -> AlbumSearchOpener {
+    fn album_search(self: &Arc<Self>, reporter: BugReports) -> AlbumSearchOpener {
         let line = self.settings.line.clone();
         Rc::new(move |_| {
             let pages = crate::PullQueue::new(&line, "subscribe_list_page");

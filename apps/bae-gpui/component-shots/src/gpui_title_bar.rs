@@ -4,8 +4,8 @@ use std::{rc::Rc, sync::Arc};
 
 use bae_gpui::{GpuiAvatarButton, GpuiTitleBar, PersonMenuHandlers, PersonParts, TitleBarParts};
 use bae_gpui_bae_kit::{
-    BridgeCloudHome, BridgeMemberRef, BridgeSyncIndicator, BridgeSyncStatusSnapshot,
-    BridgeSyncTone, RecordingBugReporter,
+    diagnostics::BugReports, BridgeCloudHome, BridgeMemberRef, BridgeSyncIndicator,
+    BridgeSyncStatusSnapshot, BridgeSyncTone, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     ImageContent, Library, LibraryProjectionStore, PreparedLibrary, SyncStatusStore,
@@ -170,7 +170,10 @@ pub(super) fn bar(row: Row, window: &mut Window, cx: &mut App) -> AnyElement {
             TitleBarParts::new(
                 ui,
                 projections,
-                Rc::new(Library::new(library, Arc::new(RecordingBugReporter::default()))),
+                Rc::new(Library::new(
+                    library,
+                    BugReports::new(Arc::new(RecordingBugReporter::default())),
+                )),
                 cx.focus_handle(),
                 activity,
                 pauses(cx),

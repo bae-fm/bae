@@ -247,7 +247,7 @@ impl QueueWindow {
                     let alert = actions.alert.clone();
                     let images = ImageStore::new(images, cx.background_executor().clone());
                     let now: LineNow = Rc::new(|| 0);
-                    let report = Rc::new(|bug: &str| panic!("{bug}"));
+                    let report = Rc::new(|bug| panic!("{bug}"));
                     let queue = cx.new(|cx| {
                         GpuiPlaybackQueue::new(
                             &store,

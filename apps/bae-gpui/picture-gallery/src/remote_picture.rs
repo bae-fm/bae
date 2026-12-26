@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
-use bae_gpui_bae_kit::{diagnostics::report_bug, text, BridgeError};
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
+use bae_gpui_bae_kit::{text, BridgeError};
 use bae_gpui_bae_kit_services::{ImageCore, ImageFailure, ImageStore, PersonSources};
 use bae_gpui_bae_kit_views::{rounded, view_work_counter::ViewWorkCounter, GpuiSpinner};
 use bae_gpui_components::Artwork;
@@ -89,12 +89,8 @@ impl<S: PersonSources, H: ImageCore> RemotePicture<S, H> {
             Err(ImageFailure::Read(error)) => self.services.show_error(window, &error, cx),
             Err(ImageFailure::Decode(why)) => {
                 let detail = "core gave bytes for a source's picture that are no image";
-                report_bug(
-                    self.services.reporter.as_ref(),
-                    "show a source's picture",
-                    format_args!("{detail}: {address}: {why}"),
-                    detail,
-                );
+                let bug = AppBug::with_local_detail(detail, format_args!("{address}: {why}"));
+                self.services.reporter.report("show a source's picture", bug);
                 self.services.show_error(window, &BridgeError::internal(detail), cx);
             }
         }

@@ -5,8 +5,10 @@ use std::{
 };
 
 use bae_gpui_bae_kit::{
-    theme::GpuiWindowTheme, BridgeOutputKind, BridgeOutputOp, BridgeOutputState,
-    BridgeQueuedRelease, BridgeTransfersFastValue, RecordingBugReporter,
+    diagnostics::{AppBug, BugReports},
+    theme::GpuiWindowTheme,
+    BridgeOutputKind, BridgeOutputOp, BridgeOutputState, BridgeQueuedRelease,
+    BridgeTransfersFastValue, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_views::Presentations;
 use bae_gpui_services::output_store::OutputStore;
@@ -52,12 +54,12 @@ fn draw(
         let outputs = cx.new(|_| OutputStore::default());
         let feed = outputs.read(cx).percents().fed(
             answered(RELEASE, BridgeTransfersFastValue::ExportPercent { percent: 62 }),
-            Arc::new(RecordingBugReporter::default()),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
             |error, _: &mut App| panic!("{error}"),
             cx,
         );
         let source = outputs.read(cx).export_progress(RELEASE);
-        let report_bug: Rc<dyn Fn(&str)> = Rc::new(|bug| panic!("{bug}"));
+        let report_bug: Rc<dyn Fn(AppBug)> = Rc::new(|bug| panic!("{bug}"));
         let percent: Entity<ExportPercentLabel> = cx.new(|cx| {
             ExportPercentLabel::new(&source, theme.clone(), strings.clone(), report_bug, cx)
         });

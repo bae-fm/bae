@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
-    line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme, BridgeConfig,
+    diagnostics::AppBug, line_clock::LineNow, strings::Strings, theme::GpuiWindowTheme,
+    BridgeConfig,
 };
 use bae_gpui_bae_kit_services::{NowPlaying, PlaybackStore};
 use bae_gpui_bae_kit_views::view_work_counter::ViewWorkCounter;
@@ -25,7 +26,7 @@ impl GpuiPlaybackProgress {
         strings: Entity<Strings>,
         theme: Entity<GpuiWindowTheme>,
         now: LineNow,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
         on_seek: impl Fn(f64, &mut App) + 'static,
         on_show_remaining_time: impl Fn(bool, &mut App) + 'static,
         cx: &mut Context<Self>,

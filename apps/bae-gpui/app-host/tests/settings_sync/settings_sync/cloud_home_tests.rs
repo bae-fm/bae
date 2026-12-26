@@ -7,6 +7,7 @@ use std::{
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
     bridge_words::{BridgeText, LocalizedFailure, StatusTone},
+    diagnostics::BugReports,
     BridgeDropboxLocation, BridgeError, BridgeErrorCategory, BridgeFolderLabel,
     BridgeStorageLocation, RecordingBugReporter,
 };
@@ -124,7 +125,7 @@ impl Caller {
                 id: "cloud-home".into(),
                 location: caller.location.clone(),
                 key,
-                bugs: caller.bugs.clone(),
+                bugs: BugReports::new(caller.bugs.clone()),
                 open_page: caller.open_page.clone(),
             };
             div()

@@ -1,8 +1,8 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError, BridgeFastValueChange,
-    BridgeSyncIndicator, BridgeUploadQueueActivity, BugReporter,
+    diagnostics::BugReports, BridgeActivityLine, BridgeDownloadQueueActivity, BridgeError,
+    BridgeFastValueChange, BridgeSyncIndicator, BridgeUploadQueueActivity,
 };
 use bae_gpui_bae_kit_store::{FastStream, LatestFeed, LatestSource, LatestStream};
 use gpui::{App, AppContext, Entity};
@@ -131,7 +131,7 @@ impl SyncActivityStore {
     pub fn feed_bars(
         &self,
         source: Arc<impl FastStream<Change = BridgeFastValueChange>>,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
         log: impl Fn(&BridgeError) + 'static,
         cx: &App,
     ) -> LatestFeed<f64> {

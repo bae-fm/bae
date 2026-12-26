@@ -1,6 +1,9 @@
 //! The artists and composers lists, the person and work pages, and the merge of two people.
 
-use bae_gpui_bae_kit::{diagnostics, BridgeError, BridgeErrorCategory};
+use bae_gpui_bae_kit::{
+    diagnostics::{self, AppBug},
+    BridgeError, BridgeErrorCategory,
+};
 use bae_gpui_bae_kit_services::{
     ImageCore, PersonEditorReads, PersonReads, PersonSources, PersonWrites,
 };
@@ -109,12 +112,11 @@ impl<S, H: ImageCore> LibraryPageServices<S, H> {
         match Url::parse(address) {
             Ok(url) => (self.open_page)(url, window, cx),
             Err(error) => {
-                diagnostics::report_bug(
-                    self.pictures.reporter().as_ref(),
-                    operation,
-                    format_args!("{address}: {error}"),
+                let bug = AppBug::with_local_detail(
                     "A link's address is not a web address",
+                    format_args!("{address}: {error}"),
                 );
+                self.pictures.reporter().report(operation, bug);
                 Task::ready(Err(WebLinkError::Refused))
             }
         }

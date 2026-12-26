@@ -13,8 +13,8 @@ use bae_gpui_album_tracks::TrackSaveAs;
 use bae_gpui_app_host::{settings_directory, test_strings::english};
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth, BridgeSaveCodec,
-    BridgeSavePreset, BridgeTransfers, RecordingBugReporter,
+    diagnostics::BugReports, test_waits::arrived, AppHandle, BridgeError, BridgeSaveBitDepth,
+    BridgeSaveCodec, BridgeSavePreset, BridgeTransfers, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     AppHandleDownloads, AppHandleSync, ImageStore, Library, LibraryHost, LibraryProjectionStore,
@@ -68,7 +68,10 @@ impl OpenLibrary {
         unanswered: &UnansweredCount,
         cx: &mut TestAppContext,
     ) -> GridReads<AppHandle, AppHandle> {
-        let library = Library::new(self.handle.clone(), Arc::new(RecordingBugReporter::default()));
+        let library = Library::new(
+            self.handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        );
         GridReads {
             library: Rc::new(library),
             images: ImageStore::new(self.handle.clone(), cx.executor()),
@@ -114,8 +117,10 @@ impl SmokePage {
         let handle = &self.handle;
         let unanswered = self.unanswered.clone();
         let fail = |error: BridgeError| panic!("{error}");
-        let library =
-            Rc::new(Library::new(handle.clone(), Arc::new(RecordingBugReporter::default())));
+        let library = Rc::new(Library::new(
+            handle.clone(),
+            BugReports::new(Arc::new(RecordingBugReporter::default())),
+        ));
         let projections = cx.new(|cx| {
             LibraryProjectionStore::new(unanswered.clone(), Rc::new(english()), fail, cx)
         });

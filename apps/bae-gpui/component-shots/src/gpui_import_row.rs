@@ -3,14 +3,14 @@
 use std::{io, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     theme::{GpuiWindowTheme, ThemeSize},
     BridgeAlbumLine, BridgeBadgeTone, BridgeCoverImageSource, BridgeCreditLine, BridgeCreditedName,
     BridgeIdentifyingStep, BridgeImageRef, BridgeImportPhase, BridgeImportStep,
     BridgeLibraryImageType, BridgePendingBadge, BridgePictureFit, BridgeReleaseUploadTransfer,
     BridgeRowBadge, BridgeTransfersFastValue, BridgeTransfersFastValueChange,
     BridgeTriageListLiveState, BridgeTriagePlacement, BridgeTriageReading, BridgeTriageRow,
-    BridgeTriageRowStatus, BridgeTriageStateLine, BridgeUploadBar, BugReporter,
-    RecordingBugReporter,
+    BridgeTriageRowStatus, BridgeTriageStateLine, BridgeUploadBar, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{ImageContent, ImageStore};
 use bae_gpui_bae_kit_store::{LatestFeed, LatestStream, OutboxStore};
@@ -142,7 +142,7 @@ fn stores(window: &mut Window, cx: &mut App) -> Preview {
         value: Some(BridgeTransfersFastValue::ReleaseUpload { transfer }),
     }]));
     let outbox = cx.new(|_| OutboxStore::new(false));
-    let reporter: Arc<dyn BugReporter> = Arc::new(RecordingBugReporter::default());
+    let reporter = BugReports::new(Arc::new(RecordingBugReporter::default()));
     let (upload_feed, _) = outbox.read(cx).feed_transfers(
         uploads.releases,
         uploads.total,

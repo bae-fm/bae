@@ -3,11 +3,12 @@
 use std::{rc::Rc, sync::Arc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
+    diagnostics::BugReports,
     restore_preference::GpuiRestorePreference,
     strings::Strings,
     text_direction::TextDirection,
     theme::{GpuiTheme, GpuiWindowTheme, ThemeSpace},
-    BridgeError, BugReporter,
+    BridgeError,
 };
 use bae_gpui_bae_kit_services::{
     AppService, ConfigStore, DeviceStorageStore, DeviceTimeZone, ImageCore, ImageStore, Library,
@@ -66,7 +67,7 @@ pub struct ServerPaneStores<H: DesktopServices> {
     subsonic_store: Entity<SubsonicStore>,
     network_names: ReadNetworkNames,
     /// Hears a retry of a read that has stopped.
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
 }
 
 impl<H: DesktopServices> ServerPaneStores<H> {
@@ -75,7 +76,7 @@ impl<H: DesktopServices> ServerPaneStores<H> {
         subsonic: Arc<H::SubsonicServer>,
         subsonic_store: Entity<SubsonicStore>,
         network_names: ReadNetworkNames,
-        reporter: Arc<dyn BugReporter>,
+        reporter: BugReports,
     ) -> Self {
         Self { automation, subsonic, subsonic_store, network_names, reporter }
     }
@@ -96,7 +97,7 @@ struct SyncPageSources<H: DesktopServices + LibraryCalls> {
     status: SyncStatusStore,
     config: ConfigStore,
     print: PrintRestoreCode,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
     zone: Entity<DeviceTimeZone>,
     sync_page: SyncPageApp,
 }

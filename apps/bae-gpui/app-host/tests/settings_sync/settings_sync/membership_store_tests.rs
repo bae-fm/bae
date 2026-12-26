@@ -1,9 +1,9 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeAddDevice, BridgeAdminChangePlace, BridgeError, BridgeInvite, BridgeInviteEntry,
-    BridgeInviteShown, BridgeMemberAccess, BridgeRefusedInvite, BridgeSharingRefusal,
-    RecordingBugReporter,
+    diagnostics::BugReports, BridgeAddDevice, BridgeAdminChangePlace, BridgeError, BridgeInvite,
+    BridgeInviteEntry, BridgeInviteShown, BridgeMemberAccess, BridgeRefusedInvite,
+    BridgeSharingRefusal, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{LibrarySessionHandle, MembershipStore, PreparedLibrary};
 use bae_gpui_bae_kit_store::UnansweredCount;
@@ -40,7 +40,7 @@ impl StoreTest {
             MembershipStore::new(
                 members.clone(),
                 &count,
-                reporter.clone(),
+                BugReports::new(reporter.clone()),
                 |error| assert!(matches!(error, BridgeError::Diagnostic { .. }), "{error}"),
                 cx,
             )
@@ -447,10 +447,13 @@ fn a_pairing_that_cannot_be_ended_is_reported(cx: &mut TestAppContext) {
     let test = StoreTest::new(cx);
     test.update(cx, |store, cx| store.follow_add_device("1".into(), |_, _| {}, cx).unwrap());
     test.update(cx, |store, cx| {
-        store.end_add_device("1", async { Err(BridgeError::internal("The pairing stays")) }, cx)
+        let error = BridgeError::internal("The pairing stays for /fixture/private.flac");
+        store.end_add_device("1", async { Err(error) }, cx)
     });
     assert_eq!(test.calls("follow_add_device.cancel"), ["1"]);
     let reports = test.reporter.reports();
     assert_eq!(reports.len(), 1);
     assert_eq!(reports[0].0, "End adding a device");
+    assert!(!reports[0].1.contains("/fixture/private.flac"), "{}", reports[0].1);
+    assert!(reports[0].1.contains("BridgeError"), "{}", reports[0].1);
 }

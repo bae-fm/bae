@@ -87,12 +87,12 @@ fn invalid_country_reports_a_bug() {
     let captured = reports.clone();
     let strings = Strings::new(
         LocalePreferences::default().resolve(),
-        MessageBugs::new(move |detail| captured.borrow_mut().push(detail.to_owned())),
+        MessageBugs::new(move |detail| captured.borrow_mut().push(detail.to_string())),
     );
     let area = BridgeReleaseArea::Country { code: "invalid".into() };
     assert_eq!(area.text(&strings), "Something went wrong.");
     assert_eq!(
         reports.borrow().as_slice(),
-        ["The app could not parse country code \"invalid\" (Invalid subtag)"]
+        ["The app could not parse a country code: \"invalid\" (Invalid subtag)"]
     );
 }

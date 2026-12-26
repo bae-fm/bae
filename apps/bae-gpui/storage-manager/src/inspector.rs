@@ -3,7 +3,7 @@ mod selected_file_details;
 
 use std::{collections::HashMap, ops::Range, rc::Rc, time::SystemTime};
 
-use bae_gpui_bae_kit::unless_released::UpdateUnlessReleased;
+use bae_gpui_bae_kit::{diagnostics::AppBug, unless_released::UpdateUnlessReleased};
 use bae_gpui_bae_kit::{
     strings::Strings,
     text,
@@ -49,7 +49,7 @@ pub struct StorageInspectorServices {
     downloads: Entity<DownloadStore>,
     outputs: Entity<OutputStore>,
     clock: Rc<dyn Fn() -> SystemTime>,
-    report_bug: Rc<dyn Fn(&str)>,
+    report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl StorageInspectorServices {
@@ -67,7 +67,7 @@ impl StorageInspectorServices {
         downloads: Entity<DownloadStore>,
         outputs: Entity<OutputStore>,
         clock: Rc<dyn Fn() -> SystemTime>,
-        report_bug: Rc<dyn Fn(&str)>,
+        report_bug: Rc<dyn Fn(AppBug)>,
     ) -> Self {
         Self {
             theme,
@@ -308,7 +308,7 @@ impl GpuiStorageInspector {
     /// bug.
     fn report_uncounted(&self, window: &Window, cx: &mut Context<Self>) {
         let bug = "A download that waits or runs has no file counts";
-        (self.services.report_bug)(bug);
+        (self.services.report_bug)(bug.into());
         let error = BridgeError::diagnostic(BridgeErrorCategory::Internal, bug.to_owned());
         let window = window.window_handle().window_id();
         show_error(&self.services.ui, &self.services.strings, window, &error, None, cx);

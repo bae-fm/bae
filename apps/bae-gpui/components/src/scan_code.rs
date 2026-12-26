@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -26,7 +27,7 @@ pub struct GpuiScanCode {
     /// Hands the code's text to the system's share sheet.
     pub share: Option<ShareCode>,
     /// Takes a QR payload that no symbol holds.
-    pub report_bug: Rc<dyn Fn(&str)>,
+    pub report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl GpuiScanCode {

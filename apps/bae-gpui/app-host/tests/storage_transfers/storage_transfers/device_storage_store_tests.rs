@@ -1,8 +1,8 @@
 use std::{future::Future, sync::Arc};
 
 use bae_gpui_bae_kit::{
-    BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage, BridgeError,
-    BridgeErrorCategory, RecordingBugReporter,
+    diagnostics::BugReports, BridgeCacheLimit, BridgeCacheLimitChoice, BridgeDeviceStorage,
+    BridgeError, BridgeErrorCategory, RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     DeviceStorageStore, LibrarySessionHandle, PreparedLibrary, SectionLoad,
@@ -47,7 +47,13 @@ impl Followed {
         let (store, settling) = cx.update(|cx| {
             let settling = Settling::install(cx, host.line.clone());
             let store = cx.new(|cx| {
-                let store = DeviceStorageStore::new(settings, &count, reporter.clone(), |_| {}, cx);
+                let store = DeviceStorageStore::new(
+                    settings,
+                    &count,
+                    BugReports::new(reporter.clone()),
+                    |_| {},
+                    cx,
+                );
                 store.follow(cx);
                 store
             });

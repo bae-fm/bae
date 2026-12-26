@@ -2,6 +2,7 @@ use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::{DisplayName, MemberAccessWords},
+    diagnostics::AppBug,
     strings::Strings,
     text,
     theme::{GpuiTheme, GpuiThemeColor, GpuiThemeTextStyle, ThemeSpace},
@@ -40,7 +41,7 @@ pub(crate) struct GpuiInvite<'a> {
     pub failure: Option<AnyElement>,
     pub share: Option<ShareCode>,
     /// Takes a code that no QR symbol holds.
-    pub report_bug: Rc<dyn Fn(&str)>,
+    pub report_bug: Rc<dyn Fn(AppBug)>,
 }
 
 impl GpuiInvite<'_> {

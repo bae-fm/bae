@@ -2,13 +2,13 @@
 //! the desktop's print portal on Linux. The page is laid out in memory, and bae writes no file of
 //! it.
 
-use std::{borrow::Cow, future::Future, rc::Rc, sync::Arc, time::SystemTime};
+use std::{borrow::Cow, future::Future, rc::Rc, time::SystemTime};
 
 use bae_gpui_bae_kit::{
     bridge_words::StorageAccountWords,
-    diagnostics::{report_bug, warn_restore_code_print},
+    diagnostics::{warn_restore_code_print, AppBug, BugReports},
     strings::{DesktopTimeZone, Strings},
-    text, BridgeStorageLocation, BugReporter,
+    text, BridgeStorageLocation,
 };
 use bae_gpui_bae_kit_views::{PageWords, RestoreCodePage};
 use gpui::{App, AsyncWindowContext, Task, Window};
@@ -119,17 +119,17 @@ impl PrintSystem for SystemPrinting {
 /// Prints the restore code's page.
 pub struct RestoreCodePrinting<P = SystemPrinting> {
     system: Rc<P>,
-    bugs: Arc<dyn BugReporter>,
+    bugs: BugReports,
 }
 
 impl RestoreCodePrinting {
-    pub fn system(bugs: Arc<dyn BugReporter>) -> Self {
+    pub fn system(bugs: BugReports) -> Self {
         Self::new(SystemPrinting, bugs)
     }
 }
 
 impl<P: PrintSystem> RestoreCodePrinting<P> {
-    pub fn new(system: P, bugs: Arc<dyn BugReporter>) -> Self {
+    pub fn new(system: P, bugs: BugReports) -> Self {
         Self { system: Rc::new(system), bugs }
     }
 
@@ -152,12 +152,15 @@ impl<P: PrintSystem> RestoreCodePrinting<P> {
         let page = match RestoreCodePage::new(&words, strings) {
             Ok(page) => page,
             Err(reason) => {
-                report_bug(self.bugs.as_ref(), "print the restore code", &reason, &reason);
+                let bug =
+                    AppBug::with_local_detail("Laying out the restore code's page failed", &reason);
+                self.bugs.report("print the restore code", bug);
                 return Task::ready(Err(RestoreCodePrintError::Failed(reason)));
             }
         };
         if let Err(reason) = &page.qr {
-            report_bug(self.bugs.as_ref(), "print the restore code", reason, reason);
+            let bug = AppBug::with_local_detail("Making the restore code's QR code failed", reason);
+            self.bugs.report("print the restore code", bug);
         }
         let job_name = words.title;
         let system = self.system.clone();

@@ -12,7 +12,8 @@ use bae_gpui::{
 };
 use bae_gpui_app_test_support::HarnessWindow;
 use bae_gpui_bae_kit::{
-    BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy, RecordingBugReporter,
+    diagnostics::BugReports, BridgeError, BridgeErrorCategory, BridgeOpenError, BridgeReplacedBy,
+    RecordingBugReporter,
 };
 use bae_gpui_bae_kit_services::{
     BootstrapOutcome, CreateLibraryForm, HostWiring, LibraryHost, LibrarySessionOpener, Outcome,
@@ -638,7 +639,7 @@ async fn library_session_opens_a_created_library_before_closing_the_open_one(
             form.create(
                 app.host.clone(),
                 "Test computer".into(),
-                Arc::new(RecordingBugReporter::default()),
+                BugReports::new(Arc::new(RecordingBugReporter::default())),
                 &unanswered,
                 |error| panic!("{error}"),
                 cx,
@@ -698,7 +699,7 @@ fn open_by_id(
     let id = host.libraries[0].library.id.clone();
     let wiring = HostWiring::new(
         host.clone(),
-        Arc::new(RecordingBugReporter::default()),
+        BugReports::new(Arc::new(RecordingBugReporter::default())),
         UnansweredCount::default(),
     );
     let (opening, _progress) =

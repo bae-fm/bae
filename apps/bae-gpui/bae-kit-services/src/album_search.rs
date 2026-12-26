@@ -3,7 +3,7 @@
 use std::{rc::Rc, sync::Arc};
 
 use bae_bridge::BridgeListRows;
-use bae_gpui_bae_kit::{BridgeAlbumSearchResult, BugReporter};
+use bae_gpui_bae_kit::{diagnostics::BugReports, BridgeAlbumSearchResult};
 use bae_gpui_bae_kit_store::{PulledSubscription, PulledValues};
 
 use crate::{
@@ -17,9 +17,9 @@ pub type AlbumSearchOpener = Rc<dyn Fn(String) -> Arc<PulledValues<Vec<BridgeAlb
 /// The albums of each page that `page` pulls for an album search.
 pub fn album_search_rows(
     page: Arc<PulledValues<BridgeListRows>>,
-    reporter: Arc<dyn BugReporter>,
+    reporter: BugReports,
 ) -> Arc<PulledValues<Vec<BridgeAlbumSearchResult>>> {
     checked_values!(page, move |rows| {
-        own_answer(search_albums(rows), "Read the album search", reporter.as_ref())
+        own_answer(search_albums(rows), "Read the album search", &reporter)
     })
 }

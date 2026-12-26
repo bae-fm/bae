@@ -4,6 +4,7 @@
 use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
+    diagnostics::AppBug,
     strings::Strings,
     text,
     text_direction::TextDirection,
@@ -42,7 +43,7 @@ const DOT: gpui::Pixels = px(6.);
 const DOT_INSET: gpui::Pixels = px(5.);
 
 /// Takes the words of a bug, which the app reports.
-pub type ReportBug = Rc<dyn Fn(&str)>;
+pub type ReportBug = Rc<dyn Fn(AppBug)>;
 
 /// What the buttons show.
 #[derive(Clone, Default, PartialEq)]
@@ -257,7 +258,9 @@ impl ImportListControls {
             return;
         }
         let Some(state) = &self.state.menu else {
-            (self.actions.report_bug)("A press on the list menu's button found no menu to show");
+            (self.actions.report_bug)(
+                "A press on the list menu's button found no menu to show".into(),
+            );
             return;
         };
         let scans = self.state.folder_scans.as_ref();

@@ -1,12 +1,12 @@
-use std::{fmt::Display, rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 use bae_gpui_bae_kit::{
     bridge_words::LocalizedFailure,
-    diagnostics::report_bug,
+    diagnostics::{AppBug, BugReports},
     strings::Strings,
     text,
     theme::{GpuiWindowTheme, ThemeSpace},
-    BridgeError, BugReporter,
+    BridgeError,
 };
 use bae_gpui_bae_kit_views::{
     control::Control, ButtonAction, ButtonKind, EntitySheet, GpuiButton, GpuiErrorLine,
@@ -37,7 +37,7 @@ pub struct ScanCode {
     /// Runs when Cancel or Escape closes the sheet.
     pub dismiss: WindowAction,
     /// Takes a failure to read a picture, which is a bug.
-    pub bug_reporter: Arc<dyn BugReporter>,
+    pub bug_reporter: BugReports,
 }
 
 /// The sheet that reads a code with the camera, over a screen whose code field
@@ -47,7 +47,7 @@ pub struct GpuiWelcomeAddCodeScanning {
     accept: AcceptCode,
     enter_code: WindowAction,
     dismiss: WindowAction,
-    bug_reporter: Arc<dyn BugReporter>,
+    bug_reporter: BugReports,
     /// The camera's pictures and their reading. Dropping them stops the camera.
     reading: Option<[Task<()>; 2]>,
     /// The code that did not read, which the camera goes on showing.
@@ -170,15 +170,15 @@ impl GpuiWelcomeAddCodeScanning {
 
     /// The decoder failed on a picture, though each picture either reads or
     /// shows no code.
-    fn picture_unreadable(&mut self, error: impl Display, cx: &mut Context<Self>) {
-        let detail = error.to_string();
-        report_bug(
-            self.bug_reporter.as_ref(),
-            "Read a camera picture for a code",
-            &detail,
-            &detail,
-        );
-        self.say(&BridgeError::internal(detail), cx);
+    fn picture_unreadable(
+        &mut self,
+        error: impl std::error::Error + 'static,
+        cx: &mut Context<Self>,
+    ) {
+        let bug = AppBug::of_error("A camera picture could not be read for a code", &error);
+        let failure = BridgeError::internal(&bug);
+        self.bug_reporter.report("Read a camera picture for a code", bug);
+        self.say(&failure, cx);
     }
 
     /// Say under the picture what went wrong.
