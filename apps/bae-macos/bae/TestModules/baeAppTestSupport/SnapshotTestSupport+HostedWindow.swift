@@ -59,11 +59,15 @@ extension SnapshotTestSupport {
     /// `sizing` is what the window takes from its content, as AppKit's
     /// default where nil.
     ///
-    /// The window never becomes key. Whether a window is key follows whether
-    /// the test host is the active app, which is whatever the person at the
-    /// machine last clicked; a window that is never key lays out the same
-    /// controls every time. First responders and sent events do not need a
-    /// key window.
+    /// The window becomes key only in `withKeyWindow`. Whether a window is
+    /// key follows whether the test host is the active app, which is whatever
+    /// the person at the machine last clicked; a window that is not key lays
+    /// out the same controls every time. First responders and sent clicks do
+    /// not need a key window.
+    ///
+    /// Tab stops at its buttons, checkboxes and switches only in
+    /// `withKeyboardNavigation`, whatever the Mac's Keyboard navigation
+    /// setting.
     @MainActor
     public static func withHostedWindow<V: View, Value>(
         _ view: V,
@@ -149,6 +153,46 @@ extension SnapshotTestSupport {
             }
             return result
         }
+    }
+
+    /// Runs `body` with Tab stopping at the buttons, checkboxes and switches
+    /// of `window`, a hosted window, as it does while the Mac's Keyboard
+    /// navigation is on.
+    @MainActor
+    public static func withKeyboardNavigation<Value>(
+        in window: NSWindow,
+        _ body: () async throws -> Value
+    ) async throws -> Value {
+        let hosted = try snapshotWindow(window)
+        let before = hosted.keyboardNavigation
+        hosted.keyboardNavigation = true
+        defer { hosted.keyboardNavigation = before }
+        return try await body()
+    }
+
+    /// Runs `body` with `window`, a hosted window, as the key window of the
+    /// active app (`KeyFocusScope.run`), which SwiftUI and AppKit need to act
+    /// on a key such as Space.
+    @MainActor
+    public static func withKeyWindow<Value>(
+        _ window: NSWindow,
+        settle: @MainActor () async throws -> Void,
+        _ body: () async throws -> Value
+    ) async throws -> Value {
+        let hosted = try snapshotWindow(window)
+        let before = hosted.takesKey
+        hosted.takesKey = true
+        defer { hosted.takesKey = before }
+        return try await KeyFocusScope.run(window, settle: settle, body)
+    }
+
+    private static func snapshotWindow(_ window: NSWindow) throws
+        -> SnapshotTestWindow
+    {
+        try #require(
+            window as? SnapshotTestWindow,
+            "only a window that withHostedWindow made takes this scope"
+        )
     }
 
     /// How long a closed window that nothing holds may take to go: it goes
@@ -385,7 +429,24 @@ final class SnapshotTestWindow: PointerOutsideWindow {
         super.sendEvent(event)
     }
 
-    override var canBecomeKey: Bool { false }
+    /// Whether Tab stops at buttons, checkboxes and switches
+    /// (`SnapshotTestSupport.withKeyboardNavigation`).
+    var keyboardNavigation = false
+
+    /// Answers AppKit's private `-[NSWindow _allowsAnyValidResponder]`, by
+    /// which a window decides whether Tab stops at those controls, so that a
+    /// test's result does not follow the Mac's Keyboard navigation setting. No
+    /// documented way does the job: AppKit reads the setting from the person's
+    /// global preferences, past a process's own defaults, and never reads an
+    /// override of `NSApplication.isFullKeyboardAccessEnabled`.
+    @objc(_allowsAnyValidResponder)
+    func allowsAnyValidResponder() -> Bool { keyboardNavigation }
+
+    /// Whether the window can become key
+    /// (`SnapshotTestSupport.withKeyWindow`).
+    var takesKey = false
+
+    override var canBecomeKey: Bool { takesKey }
     override var canBecomeMain: Bool { false }
 }
 

@@ -115,13 +115,22 @@ struct ChoiceArrowKeysTests {
             // The next Tab leaves the group.
             try await tab(in: window, host)
             let unfocused = try SnapshotTestSupport.bitmap(of: host)
+            @MainActor
+            func colour(
+                _ bitmap: NSBitmapImageRep,
+                _ point: NSPoint
+            ) throws -> NSColor {
+                try SnapshotTestSupport.colour(
+                    in: bitmap,
+                    at: point,
+                    of: host
+                )
+            }
             #expect(
-                try colour(focused, beside, host)
-                    != colour(unfocused, beside, host)
+                try colour(focused, beside) != colour(unfocused, beside)
             )
             #expect(
-                try colour(focused, corner, host)
-                    == colour(unfocused, corner, host)
+                try colour(focused, corner) == colour(unfocused, corner)
             )
         }
     }
@@ -150,18 +159,6 @@ struct ChoiceArrowKeysTests {
             let last = try #require(discs.last)
             #expect(abs(last.maxX - group.maxX) < 1)
         }
-    }
-
-    /// The colour at `point` of `host`, from its top left, in `bitmap`.
-    private func colour(
-        _ bitmap: NSBitmapImageRep,
-        _ point: NSPoint,
-        _ host: NSView
-    ) throws -> NSColor {
-        let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
-        return try #require(
-            bitmap.colorAt(x: Int(point.x * scale), y: Int(point.y * scale))
-        )
     }
 
     /// The frames of the window's elements of `role`, from its top left.
@@ -217,13 +214,14 @@ struct ChoiceArrowKeysTests {
             ChoicesProbe(kind: kind, choices: choices)
                 .frame(width: size.width, height: size.height)
                 .environment(\.layoutDirection, direction)
-                .environment(\.choiceFocus, .edit)
                 .environment(\.viewWorkCounter, counter)
                 .environment(BugReports.recording()),
             size: size
         ) { window, host in
-            try await takeTheKeyboard(window, host)
-            try await body(window, host)
+            try await SnapshotTestSupport.withKeyboardNavigation(in: window) {
+                try await takeTheKeyboard(window, host)
+                try await body(window, host)
+            }
         }
     }
 }
@@ -294,9 +292,8 @@ private struct ChoicesProbe: View {
     var body: some View {
         VStack {
             group
-            // Tab reaches it with the Mac's Keyboard navigation off too.
             Text(verbatim: "After")
-                .focusable(true, interactions: .edit)
+                .focusable(true, interactions: .activate)
                 .onKeyPress(.space) {
                     choices.pressAfter()
                     return .handled

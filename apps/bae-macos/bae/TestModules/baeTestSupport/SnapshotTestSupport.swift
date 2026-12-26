@@ -105,4 +105,18 @@ enum SnapshotTestSupport {
             .usingColorSpace(.sRGB)
         )
     }
+
+    /// The colour at `point` of `host`, from its top left, in `bitmap`, a
+    /// picture of all of it.
+    @MainActor
+    static func colour(
+        in bitmap: NSBitmapImageRep,
+        at point: NSPoint,
+        of host: NSView
+    ) throws -> NSColor {
+        let scale = CGFloat(bitmap.pixelsWide) / host.bounds.width
+        return try #require(
+            bitmap.colorAt(x: Int(point.x * scale), y: Int(point.y * scale))
+        )
+    }
 }

@@ -216,8 +216,9 @@ struct ImportWindowPaneTests {
     }
 
     /// Spec, *In windows with controls*: the Mac's buttons join Tab's order
-    /// while macOS's Keyboard navigation setting is on, which a test can't
-    /// set, so Tab's walk is checked over the text fields.
+    /// while macOS's Keyboard navigation setting is on, which a test can turn
+    /// on only in a hosted window, so Tab's walk is checked over the text
+    /// fields.
     @Test(
         "A screen reader reads the list's controls then the pane's, and Tab goes from the list's field to the pane's"
     )

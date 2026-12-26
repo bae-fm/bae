@@ -15,18 +15,13 @@ import Testing
 @MainActor
 @Suite("Buttons and choices")
 struct ButtonsChoicesTests {
-    private static let size = NSSize(width: 100, height: 60)
+    static let size = NSSize(width: 100, height: 60)
 
     /// The switch's track, in the middle of the window.
     private static let track = NSRect(x: 34, y: 21, width: 32, height: 18)
 
-    /// No step presses Tab or Space. AppKit puts a button, and so the switch,
-    /// in Tab's order while macOS's Keyboard navigation setting is on, which
-    /// it reads from the person's global preferences: a test can't set it for
-    /// its own process. Space runs the button's action, as the click does.
     @Test(
-        "A click and a screen reader's press each turn the switch once",
-        AppHost.foreground
+        "Space, a click and a screen reader's press each turn the switch once"
     )
     func switchMovesOncePerActivationAndStopsRequestingFrames() async throws {
         let setting = SwitchSetting()
@@ -39,20 +34,35 @@ struct ButtonsChoicesTests {
         ) { window, host in
             try await SnapshotTestSupport.settle(host)
             #expect(try knobIsOn(host) == false)
+
+            // First: the tree names no focus on a switch that it has already
+            // given a screen reader while the app was inactive.
+            try await checkTabAndSpace(
+                in: window,
+                host,
+                counter: counter,
+                stop: TabStop(named: "\(kAXCheckBoxRole) Restore on launch")
+            ) {
+                #expect(setting.turns == [true])
+                let isOn = try knobIsOn(host)
+                #expect(isOn)
+                #expect(counter.work(of: "MacSwitch")?.bodies == 1)
+            }
+
             let center = NSPoint(
                 x: Self.size.width / 2,
                 y: Self.size.height / 2
             )
-
+            try await SnapshotTestSupport.settle(host)
             counter.startInteraction()
             try HostedInput.sendPointer(.leftMouseDown, at: center, in: window)
             try await SnapshotTestSupport.settle(host)
-            #expect(setting.turns == [])
-            #expect(try knobIsOn(host) == false)
-            try HostedInput.sendPointer(.leftMouseUp, at: center, in: window)
-            try await SnapshotTestSupport.settle(host)
             #expect(setting.turns == [true])
             #expect(try knobIsOn(host))
+            try HostedInput.sendPointer(.leftMouseUp, at: center, in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(setting.turns == [true, false])
+            #expect(try knobIsOn(host) == false)
             #expect(counter.work(of: "MacSwitch")?.bodies == 1)
 
             counter.startInteraction()
@@ -73,8 +83,8 @@ struct ButtonsChoicesTests {
                 ) == .success
             )
             try await SnapshotTestSupport.settle(host)
-            #expect(setting.turns == [true, false])
-            #expect(try knobIsOn(host) == false)
+            #expect(setting.turns == [true, false, true])
+            #expect(try knobIsOn(host))
             #expect(counter.work(of: "MacSwitch")?.bodies == 1)
         }
     }

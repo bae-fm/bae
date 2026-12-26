@@ -4,6 +4,7 @@ bae_swift_test_library(
     name = "MacControlsAppTests",
     srcs = [
         "ButtonsChoicesTests.swift",
+        "ButtonsChoicesTests+Keyboard.swift",
         "ChoiceArrowKeysTests.swift",
         "MacCopyTextTests.swift",
         "MacDisclosureTests.swift",

@@ -1648,7 +1648,7 @@ reason = "The Mac shows an opening screen in the open library's place as a switc
 tests = [
     "apps/bae-gpui/grid-test-support/src/main_window/main_window_accessibility_tests.rs::the_keyboard_moves_through_the_parts_in_order",
 ]
-reason = "Tab on a Mac reaches the buttons of these parts only while macOS's Keyboard navigation setting is on, which a test cannot turn on. macOS then orders Tab's moves from the window's views, and the Mac app has no code of its own for that order."
+reason = "Tab on a Mac reaches the buttons of these parts only while macOS's Keyboard navigation setting is on, which a test can turn on only in a hosted window. macOS then orders Tab's moves from the window's views, and the Mac app has no code of its own for that order."
 
 [[one_app]]
 tests = [
@@ -2673,7 +2673,7 @@ mac = [
 gpui = [
     "apps/bae-gpui/grid-test-support/src/album_page/album_page_reading_tests.rs::a_screen_reader_and_tab_reach_close_before_the_albums_controls",
 ]
-reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can turn on only in a hosted window, so the Mac test checks the reading order alone."
 
 [[pair]]
 mac = [
@@ -3005,7 +3005,7 @@ mac = [
 gpui = [
     "apps/bae-gpui/app-host/tests/candidates/candidates/import_sidebar_tests.rs::the_sidebar_is_read_in_order_and_reached_by_tab",
 ]
-reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
+reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can turn on only in a hosted window, so the Mac test checks the reading order alone."
 
 [[pair]]
 mac = [
@@ -3210,7 +3210,7 @@ mac = [
 gpui = [
     "apps/bae-gpui/app-host/tests/import_window/import_window/gpui_import_bulk_tests.rs::the_rows_have_names_in_order_and_take_focus",
 ]
-reason = "Tab reaches buttons on the Mac only while macOS's Keyboard navigation setting is on, which a test can't set, so the Mac test checks the reading order alone."
+reason = "The Mac test checks the reading order alone, and the GPUI test also moves the focus through the rows."
 
 [[pair]]
 mac = [
@@ -4033,7 +4033,7 @@ mac = [
 gpui = [
     "apps/bae-gpui/app-host/tests/settings/settings/settings_about_tests.rs::about_checks_for_updates_by_press_and_keyboard",
 ]
-reason = "Tab on a Mac reaches a button only while macOS's Keyboard navigation setting is on, which a test cannot turn on, and the button answers Space with no code of bae's."
+reason = "Tab on a Mac reaches a button only while macOS's Keyboard navigation setting is on, which a test can turn on only in a hosted window, and the button answers Space with no code of bae's."
 
 [[pair]]
 mac = [
@@ -4718,8 +4718,6 @@ reason = "One of the two GPUI tests starts the other in a display of its own."
 
 [[owed]]
 tests = [
-    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices.rs::keyboard_focus_rings_a_round_button_with_an_outline",
-    "apps/bae-gpui/app-host/tests/buttons_choices/buttons_choices/tab_tests.rs::space_acts_once_on_the_control_that_tab_reaches",
     "apps/bae-gpui/app-host/tests/catalog/catalog/find_online_pane_tests.rs::rows_are_read_and_picked_in_order",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_count_that_answers_first_keeps_the_last_person_on_top",
     "apps/bae-gpui/app-host/tests/editor/editor/gpui_people_picker_tests.rs::a_scroll_before_the_count_answers_keeps_the_row_scrolled_to",

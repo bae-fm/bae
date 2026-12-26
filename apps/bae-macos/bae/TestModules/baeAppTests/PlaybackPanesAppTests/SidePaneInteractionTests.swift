@@ -246,7 +246,8 @@ struct SidePaneInteractionTests {
 
 extension SidePaneInteractionTests {
     /// No step presses Tab: AppKit puts a button in Tab's order while macOS's
-    /// Keyboard navigation setting is on, which a test can't set.
+    /// Keyboard navigation setting is on, which a test can turn on only in a
+    /// hosted window.
     @Test("VoiceOver reads the pane's tabs and its close button, in order")
     func thePaneNamesItsControlsInOrder() async throws {
         try await Fixture.open(pane: .queue) { _, run, _ in

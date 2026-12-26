@@ -2,14 +2,6 @@
     import BaeKit
     import SwiftUI
 
-    extension EnvironmentValues {
-        /// What a choice of a group takes the keyboard for: by default only
-        /// while the Mac's Keyboard navigation is on, as a button does. A
-        /// test, which cannot turn that setting on, passes `.edit`.
-        @Entry
-        public var choiceFocus: FocusInteractions = .activate
-    }
-
     /// Where the keyboard is in one group of choices. The view that draws the
     /// group declares it and passes it to each choice (`choiceKeys`).
     public struct ChoiceKeyboard<Value: Hashable>: DynamicProperty {
@@ -32,7 +24,9 @@
         /// The keyboard of the choice at `place` among a group's `values`, of
         /// which one is `selected`, with its focus ring, which follows a
         /// rounded shape of `cornerRadius`. The group's choices share
-        /// `keyboard`, and the button of a choice is not focusable itself.
+        /// `keyboard`, and the button of a choice is not focusable itself. A
+        /// choice takes the keyboard only while the Mac's Keyboard navigation
+        /// is on, as a button does.
         ///
         /// Tab stops at one choice of the group: the selected one, or the
         /// first with none. From there Up and Down move to the choice before
@@ -76,8 +70,6 @@
         let off: Bool
         let choose: (Int) -> Void
 
-        @Environment(\.choiceFocus)
-        private var interactions
         @Environment(\.layoutDirection)
         private var layoutDirection
 
@@ -101,7 +93,7 @@
                     focus.wrappedValue == value,
                     cornerRadius: cornerRadius
                 )
-                .focusable(focusable, interactions: interactions)
+                .focusable(focusable, interactions: .activate)
                 .focusEffectDisabled()
                 .focused(focus, equals: value)
                 .onKeyPress(

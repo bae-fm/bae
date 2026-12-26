@@ -304,9 +304,7 @@ extension MacImportBulkTests {
         }
     }
 
-    /// The names are the ones VoiceOver reads. No step presses Tab: AppKit
-    /// puts a button in Tab's order while macOS's Keyboard navigation setting
-    /// is on, which a test can't set.
+    /// The names are the ones VoiceOver reads.
     @Test("VoiceOver reads each row as its name and count, in order")
     func theRowsHaveNamesInOrder() async throws {
         try await Self.withCountedPane(

@@ -12,7 +12,8 @@ import Testing
 /// Spec, §2.1, *How the album grid moves*: on a Mac, a closing detail's buttons
 /// are turned off, so they take no click and no keyboard focus. Tab passes
 /// over a turned-off button whether or not the Mac's Keyboard navigation is on,
-/// which a test cannot turn on, so the tests read the buttons.
+/// which a test can turn on only in a hosted window, so the tests read the
+/// buttons.
 @MainActor
 @Suite("Closing an album's detail")
 struct ClosingDetailTests {

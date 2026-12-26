@@ -139,7 +139,7 @@ struct PreviewOverlayTests {
 
     /// No step presses Tab to a button and Space: AppKit puts a button in
     /// Tab's order while macOS's Keyboard navigation setting is on, which a
-    /// test can't set.
+    /// test can turn on only in a hosted window.
     @Test("VoiceOver reads the sheet's controls, and Tab stays in the sheet")
     func theSheetHasNamedControlsAndKeepsTheKeys() async throws {
         try await Self.withPreview { run, sheet in

@@ -72,17 +72,7 @@ struct MacCopyTextTests {
             },
             counter: counter
         ) { window, host in
-            @MainActor
-            func places() throws -> [CGRect] {
-                try [
-                    node(named: Self.address, in: window),
-                    node(named: "Copy", in: window),
-                ]
-                .map {
-                    CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
-                }
-            }
-            let resting = try places()
+            let resting = try places(in: window)
             let undrawn = try SnapshotTestSupport.picture(of: host)
 
             counter.startInteraction()
@@ -94,7 +84,7 @@ struct MacCopyTextTests {
             try await SnapshotTestSupport.settle(host)
             // The button shows, and nothing moves.
             #expect(try SnapshotTestSupport.picture(of: host) != undrawn)
-            #expect(try places() == resting)
+            #expect(try places(in: window) == resting)
             #expect(pasteboard.string(forType: .string) == nil)
             #expect(counter.bodyRuns == ["HoverCopyText": 1, "MacCopyText": 1])
 
@@ -104,6 +94,58 @@ struct MacCopyTextTests {
             try await SnapshotTestSupport.settle(host)
             #expect(pasteboard.string(forType: .string) == Self.address)
             #expect(counter.bodyRuns == ["IconHoverButtonStyle.Hovering": 2])
+
+            // With the focus on Copy and the pointer elsewhere, the glyph
+            // shows, and nothing moves.
+            try HostedInput.leave(host, of: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(try SnapshotTestSupport.picture(of: host) == undrawn)
+            try await checkFocusedCopy(
+                in: window,
+                host,
+                resting: resting,
+                counter: counter
+            )
+        }
+    }
+
+    /// The places of the address and of its Copy button.
+    private func places(in window: NSWindow) throws -> [CGRect] {
+        try [
+            node(named: Self.address, in: window),
+            node(named: "Copy", in: window),
+        ]
+        .map {
+            CGRect(x: $0.x, y: $0.y, width: $0.width, height: $0.height)
+        }
+    }
+
+    /// Checks that Tab shows the Copy button's glyph, and that the address and
+    /// the button keep their `resting` places.
+    private func checkFocusedCopy(
+        in window: NSWindow,
+        _ host: NSView,
+        resting: [CGRect],
+        counter: ViewWorkCounter
+    ) async throws {
+        let glyph = resting[1]
+        @MainActor
+        func drawnGlyph() throws -> Data {
+            try #require(
+                SnapshotTestSupport.bitmap(of: host, in: glyph)
+                    .tiffRepresentation
+            )
+        }
+        let hidden = try drawnGlyph()
+        try await SnapshotTestSupport.withKeyboardNavigation(in: window) {
+            counter.startInteraction()
+            HostedInput.selectNextKey(in: window)
+            try await SnapshotTestSupport.settle(host)
+            #expect(try drawnGlyph() != hidden)
+            // The focused button's box takes in its ring, 3 points around it.
+            let focused = try places(in: window)
+            #expect(focused == [resting[0], glyph.insetBy(dx: -3, dy: -3)])
+            #expect(counter.bodyRuns == ["MacCopyText": 1])
         }
     }
 
