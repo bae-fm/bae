@@ -11367,7 +11367,12 @@ accent and a system alert's glass as in use only for the window that holds the
 key focus, so a scene with a default button or a system alert takes a turn.
 The renderer settles the scene, takes a turn, makes its front window key,
 settles the scene again, captures it, closes its windows and releases the
-turn. The capture takes a picture of the test host's own windows, with their
+turn. When the front window loses the key focus before the capture ends, the
+renderer makes the window key, settles the scene and captures it again in the
+same turn, and the scene fails when the turn's time runs out first. When a
+default button or a system alert appears while the renderer captures a scene
+outside a turn, the renderer discards that capture and takes a turn for the
+scene. The capture takes a picture of the test host's own windows, with their
 shadows, and macOS shows the person no screen recording prompt for it. The Mac
 test host launches as a background-only app and gives up the
 key focus after each such turn. The
