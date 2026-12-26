@@ -9,6 +9,7 @@ bae_swift_test_library(
         "SheetRoomTests.swift",
         "SheetStackResizeTests.swift",
         "SidePauseAccessibilityTests.swift",
+        "SubscriptionReaderTests.swift",
         "SystemAlertTests.swift",
         "SystemAlertTests+ErrorOrder.swift",
         "SystemAlertTests+Failures.swift",

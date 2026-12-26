@@ -9755,6 +9755,9 @@ last content until the new answers arrive, never its loading state; an album's
 page comes back on the release it showed. The screen under a sheet or a dialog
 goes on reading.
 
+On the Mac, a view ends its own reads when it leaves, and a sheet ends its
+reads when it closes.
+
 On Windows and Linux, a screen that leaves view suspends its own reads. When
 it returns, the screen keeps showing its last answers while it reads again.
 The session's shared reads continue while the library is open. A person or

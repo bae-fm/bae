@@ -160,22 +160,37 @@ extension PersonMergeInteractionTests {
         }
     }
 
-    @Test("Cancel closes the question and merges nobody")
+    @Test("Cancel closes the question, ends its read and merges nobody")
     func cancelClosesTheMergeQuestion() async throws {
         try await PeopleWindow.open(.artists, listing: "Artist") { run in
             try await run.pickPerson("Artist", showing: "Albums")
             try await run.withKeyFocus {
-                let sheet = try await run.openMergeQuestion()
-                let cancel = try run.listedControl(named: "Cancel", in: sheet)
+                // The sheet's views end their reads once its window is freed,
+                // so the test keeps no reference to the window.
+                _ = try await run.openMergeQuestion()
+                var cancel: LayerControl? = try autoreleasepool {
+                    try run.listedControl(
+                        named: "Cancel",
+                        in: try #require(run.window.attachedSheet)
+                    )
+                }
 
                 let over = try await run.overBudget(
                     .cancelMergeQuestion,
                     settling: "the question to close",
                     until: { run.window.attachedSheet == nil }
                 ) {
-                    try run.press(cancel)
+                    try autoreleasepool {
+                        try run.press(try #require(cancel))
+                    }
+                    cancel = nil
                 }
 
+                try await run.settled("the preview's read to end") {
+                    !run.app.line.openReads.contains {
+                        $0.subscription.name == "MergePreviewSubscription"
+                    }
+                }
                 #expect(run.calls("mergePeople").isEmpty)
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }

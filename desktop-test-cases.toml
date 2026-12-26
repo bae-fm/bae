@@ -2097,6 +2097,14 @@ reason = "AppKit gives a Mac sheet its own window and attaches that window after
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SubscriptionReaderTests.swift::aNewIdEndsTheEarlierRead",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SubscriptionReaderTests.swift::aViewThatLeavesEndsItsRead",
+    "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SubscriptionReaderTests.swift::anEarlierReadsLateValueIsNotDrawn",
+]
+reason = "These check a SwiftUI view that ends its read when SwiftUI cancels its task, and a GPUI view's read ends with the entity that keeps its task."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertOutlivesTheSheetOfAMinimizedWindow",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests+Failures.swift::aFailureAlertStaysOverALayerShownAgain",
     "apps/bae-macos/bae/TestModules/baeAppTests/MacOverlaysAppTests/SystemAlertTests.swift::aStateClearedBeforeTheRunLoopTurnsLeavesNoAlert",

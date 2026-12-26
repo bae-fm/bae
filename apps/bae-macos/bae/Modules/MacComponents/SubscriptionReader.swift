@@ -5,10 +5,12 @@ import MacServices
 import SwiftUI
 
 /// Draws `content` with the latest value of the subscription `subscribe`
-/// makes, and `nil` before its first value. Each time `id` changes, the
-/// reader ends the subscription it holds and makes a new one, and draws `nil`
-/// until the new one delivers, or the last value while it waits when
-/// `keepsLast` is set; when `subscribe` makes none, the reader draws `nil`.
+/// makes, and `nil` before its first value. The reader's task has the
+/// subscription and ends it when the task is cancelled: when the view leaves,
+/// as when its sheet closes, and when `id` changes. For the new `id` the
+/// reader makes a new subscription, and draws `nil` until it delivers, or the
+/// last value while it waits when `keepsLast` is set; when `subscribe` makes
+/// none, the reader draws `nil`.
 /// A failed pull shows on the window's error line, and one that fails before
 /// the first value of the `id` asked for also runs `onFirstReadFailure`.
 ///
@@ -40,8 +42,6 @@ public struct SubscriptionReader<
 
     @State
     private var latest: (id: ID, value: Value)?
-    @State
-    private var subscription: ScreenSubscription<PulledValues<Value>>?
 
     public init(
         id: ID,
@@ -75,10 +75,9 @@ public struct SubscriptionReader<
         }
         .readTask(id: id) {
             if !keepsLast { latest = nil }
-            subscription = nil
             guard let source = subscribe() else { return }
             let asked = id
-            subscription = ScreenSubscription(
+            let subscription = ScreenSubscription(
                 source,
                 onValue: { latest = (asked, $0) },
                 onError: { error in
@@ -86,6 +85,13 @@ public struct SubscriptionReader<
                     uiStore?.showError(error)
                 }
             )
+            // Stopping in the handler, as the task is cancelled, keeps this
+            // read from delivering after the next one opens.
+            await withTaskCancellationHandler {
+                await Task.untilCancelled()
+            } onCancel: {
+                subscription.stop()
+            }
         }
         .countsLayout(countsBody)
     }
