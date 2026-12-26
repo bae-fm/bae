@@ -23,6 +23,8 @@ struct TrackRowView: View, @MainActor Equatable {
     private var detailsReads
     @Environment(BugReports.self)
     private var bugReports
+    @Environment(\.debounceClock)
+    private var debounceClock
     let track: Track
     let artist: String?
     let positionWidth: CGFloat
@@ -47,8 +49,9 @@ struct TrackRowView: View, @MainActor Equatable {
     private var isShowingCredits = false
     @State
     private var isHovered = false
+    /// The wait for the pointer to rest on the row, which fills it.
     @State
-    private var hoverWorkItem: DispatchWorkItem?
+    private var hoverFill: Task<Void, Never>?
     /// The heart the person chose for the track, until its write returns.
     @State
     private var pendingHeart = PendingHeart()
@@ -82,18 +85,22 @@ struct TrackRowView: View, @MainActor Equatable {
         )
         .contentShape(Rectangle())
         .onHover { hovering in
-            hoverWorkItem?.cancel()
+            hoverFill?.cancel()
             if hovering {
-                let item = DispatchWorkItem { isHovered = true }
-                hoverWorkItem = item
-                DispatchQueue.main.asyncAfter(
-                    deadline: .now() + 0.05,
-                    execute: item
-                )
+                hoverFill = Task {
+                    do {
+                        try await debounceClock.sleep(for: .milliseconds(50))
+                    }
+                    catch {
+                        // The pointer left the row before the fill.
+                        return
+                    }
+                    isHovered = true
+                }
             }
             else {
                 isHovered = false
-                hoverWorkItem = nil
+                hoverFill = nil
             }
         }
         .macContextMenu {
