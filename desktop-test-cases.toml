@@ -1850,6 +1850,12 @@ reason = "AppKit gives a Mac window's screen, its place and the end of a resize,
 
 [[one_app]]
 tests = [
+    "apps/bae-macos/bae/TestModules/baeAppTests/AlbumPageAppTests/LinkedNamesTests.swift::aPlacedSentenceMeasuresTheSame",
+]
+reason = "The Mac's line of linked names is one TextKit view, which keeps its container's width from one measure to the next, and the GPUI app places each name itself."
+
+[[one_app]]
+tests = [
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::alreadyRegularApplicationKeepsPolicy",
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::applicationAdoptsRegularPolicy",
     "apps/bae-macos/bae/TestModules/baeAppTests/AppDelegateTests.swift::hiddenApplicationAdoptsRegularPolicy",

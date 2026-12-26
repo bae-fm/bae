@@ -58,7 +58,10 @@ extension WorkBudgets {
         .confirmDisableSettingsCast: 59,
         .confirmDisableSettingsDiscogs: 130,
         .copySettingsSubsonicAddress: 0,
-        .openSettingsInfoTip: 93,
+        // The popover's sentences answer their words' width, narrower than
+        // the popover's column, and SwiftUI then asks about them at that
+        // width too.
+        .openSettingsInfoTip: 102,
         .openSettingsInfoTipLink: 0,
         .openSettingsServerFailureDetails: 8,
         .copySettingsMcpToken: 17,

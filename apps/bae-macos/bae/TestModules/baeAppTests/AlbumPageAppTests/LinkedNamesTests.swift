@@ -1,9 +1,9 @@
 import AppKit
 import BaeKit
-import BaeKitViews
 import FakeCore
 import Testing
 
+@testable import BaeKitViews
 @testable import MacServices
 @testable import bae
 @testable import baeAppHost
@@ -23,7 +23,7 @@ import Testing
 struct LinkedNamesTests {
     /// Producers whose sentence wraps between the words of a name in the
     /// Details sheet's names column.
-    private static let producers = [
+    private nonisolated static let producers = [
         "Alder Finchley", "Bram Ostrowski", "Cleo Vantablack",
         "Dorian Meadowcroft", "Edith Harrowgate", "Fenwick Albemarle",
         "Greta Winterbourne", "Hollis Quarrington",
@@ -152,6 +152,35 @@ struct LinkedNamesTests {
                 #expect(over.isEmpty, "\(over.joined(separator: "\n"))")
             }
         }
+    }
+
+    /// SwiftUI can measure a sentence of names again after its view is placed.
+    @Test(
+        "A sentence of names measures the same after it is placed",
+        arguments: [
+            (words: producers[0..<2].joined(separator: ", "), oneLine: true),
+            (words: producers[0], oneLine: false),
+            (words: producers.joined(separator: ", "), oneLine: false),
+        ],
+        [240, nil] as [CGFloat?]
+    )
+    func aPlacedSentenceMeasuresTheSame(
+        sentence: (words: String, oneLine: Bool),
+        offer: CGFloat?
+    ) {
+        let view = LinkSentenceTextView()
+        view.oneLine = sentence.oneLine
+        view.show(
+            [LinkSentenceTextView.Run(text: sentence.words, isLink: true)],
+            text: .body,
+            linkColor: .linkColor,
+            wordColor: .labelColor,
+            pointerOver: nil
+        )
+        let measured = view.size(fitting: offer)
+        view.frame = NSRect(origin: .zero, size: measured)
+        view.layout()
+        #expect(view.size(fitting: offer) == measured)
     }
 
     /// The producers, each with a page of its own.

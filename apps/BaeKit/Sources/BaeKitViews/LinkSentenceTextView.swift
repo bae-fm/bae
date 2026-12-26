@@ -327,7 +327,15 @@ import BaeKit
                 height: CGFloat.greatestFiniteMagnitude
             )
             textLayout.ensureLayout(for: textBox)
-            return textLayout.usedRect(for: textBox)
+            // The union of the lines' used parts, not `usedRect(for:)`: that
+            // rectangle is the whole box once only the box's width changed.
+            var used = CGRect.null
+            textLayout.enumerateLineFragments(
+                forGlyphRange: textLayout.glyphRange(for: textBox)
+            ) { _, line, _, _, _ in
+                used = used.union(line)
+            }
+            return used.isNull ? .zero : used
         }
     }
 #endif
