@@ -34,6 +34,7 @@ where Row.ID: Sendable {
             let empty = count?.rows == 0
             if empty != isEmpty { isEmpty = empty }
             updateStackPositionCount()
+            onCount()
         }
     }
 
@@ -106,6 +107,10 @@ where Row.ID: Sendable {
     private let queries: BridgeListQueries<Row>
     @ObservationIgnored
     private let onError: (any Error) -> Void
+    /// Runs as `count` changes, for an owner that publishes a value of its
+    /// own from the count.
+    @ObservationIgnored
+    private let onCount: () -> Void
     /// The view the list opened last, which delivers its rows; nil once
     /// the list is cancelled.
     @ObservationIgnored
@@ -190,10 +195,12 @@ where Row.ID: Sendable {
 
     public init(
         queries: BridgeListQueries<Row>,
-        onError: @escaping (any Error) -> Void
+        onError: @escaping (any Error) -> Void,
+        onCount: @escaping () -> Void = {}
     ) {
         self.queries = queries
         self.onError = onError
+        self.onCount = onCount
     }
 
     /// Hold `position` as a row on screen for as long as the calling task

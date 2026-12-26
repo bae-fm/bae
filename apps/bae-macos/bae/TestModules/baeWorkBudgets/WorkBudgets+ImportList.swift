@@ -122,10 +122,9 @@ extension WorkBudgets {
         of: .importList(.showFound),
         [
             (
-                "The tabs and filter field update with the selected tab and the count that arrives with its rows.",
+                "The tabs update with the selected tab and the count that arrives with its rows.",
                 [
-                    "ImportListFilterField": [.body: 2],
-                    "MacImportTabs": [.body: 2],
+                    "MacImportTabs": [.body: 2]
                 ]
             )
         ]
@@ -237,10 +236,9 @@ extension WorkBudgets {
         of: .importList(.retryFailedList),
         [
             (
-                "The list, filter field and tabs draw with no count, then with the count that arrives after the sidebar shows.",
+                "The list and tabs draw with no count, then with the count that arrives after the sidebar shows.",
                 [
                     "ImportCandidateListSwitch": [.body: 2],
-                    "ImportListFilterField": [.body: 2],
                     "MacImportTabs": [.body: 2],
                 ]
             )
@@ -439,12 +437,11 @@ extension WorkBudgets {
                         ["ImportCandidateListSwitch": [.body: listBodies]]
                     ),
                     (
-                        "The tabs, filter field and menu controls update as the chosen tab changes and the replacement reads answer.",
+                        "The tabs and menu controls update as the chosen tab changes and the replacement reads answer.",
                         [
                             "CandidateListMenu": [.body: 2],
                             "IdentificationProgressSlot": [.body: 2],
                             "ImportListControls": [.body: 2],
-                            "ImportListFilterField": [.body: 3],
                             "MacImportFilterRow": [.body: 2],
                             "MacImportSidebar": [.body: 2],
                             "MacImportTabs": [.body: 3],
@@ -488,16 +485,6 @@ extension WorkBudgets {
         ]
     )
 
-    static let clearImportFilterExceptions = exceptions(
-        of: .importList(.clearFilter),
-        [
-            (
-                "The filter field updates as the text goes and as the whole list's count arrives.",
-                ["ImportListFilterField": [.body: 2]]
-            )
-        ]
-    )
-
     static let importSortTurns = TurnException(
         interaction: .importList(.changeOrder),
         turns: 4,
@@ -534,18 +521,6 @@ extension WorkBudgets {
             turns: $0.turns,
             reason:
                 "The window lays out as the menu closes, the filter changes and the replacement list appears. The screen can then lay out its root once more, alone, in a turn of its own."
-        )
-    }
-
-    static let filterFoundImportsExceptions = foundEntryInteractions.flatMap {
-        exceptions(
-            of: .importList($0.interaction),
-            [
-                (
-                    "The filter field updates when the filter changes and when the new count arrives.",
-                    ["ImportListFilterField": [.body: 2]]
-                )
-            ]
         )
     }
 }

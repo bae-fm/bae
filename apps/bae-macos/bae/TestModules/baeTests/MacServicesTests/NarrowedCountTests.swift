@@ -6,6 +6,7 @@ import Testing
 
 @testable import MacServices
 @testable import ShotsHarness
+@testable import baeTestSupport
 
 /// The filter field shows core's count only beside the filter that the slot
 /// opened its list under, so the field never shows a count for other text or
@@ -13,24 +14,49 @@ import Testing
 @MainActor
 @Suite("The filter field's count")
 struct NarrowedCountTests {
-    /// A slot that read its list under the filter text `text`, with a count
-    /// of 7 of 84.
-    private func slot(text: String) async throws -> ImportListSlot {
+    /// A count that keeps 7 of 84 rows, or `shown` of them.
+    private nonisolated static func count(_ shown: UInt32 = 7)
+        -> LibraryListCount
+    {
+        LibraryListCount(
+            rows: UInt64(shown),
+            items: UInt64(shown),
+            extra: .importing(
+                narrowed: BridgeNarrowedCount(shown: shown, total: 84),
+                tabs: BridgeTriageTabCounts(pending: 84, done: 0, skipped: 0)
+            )
+        )
+    }
+
+    /// A slot that read its list under the filter text `melv`, and the feeds
+    /// its lists' counts answer from, the newest list's last. A list under
+    /// `mel` counts 9 rows, and any other 7.
+    private func slot() async throws -> (
+        slot: ImportListSlot,
+        counts: Recorded<[ImportFeed<LibraryListCount>]>
+    ) {
         let uiStore = UiStore()
-        uiStore.setImportCandidateFilterText(text)
+        uiStore.setImportCandidateFilterText("melv")
+        let counts = Recorded<[ImportFeed<LibraryListCount>]>([])
+        let rows = BridgeListQueries<BridgeImportListItem>
+            .fixed(
+                [],
+                answers: UnansweredCount()
+            )
         let handle = ImportListHandle.stub(
-            queries: { _ in
-                .fixed(
-                    [],
-                    answers: UnansweredCount(),
-                    extra: .importing(
-                        narrowed: BridgeNarrowedCount(shown: 7, total: 84),
-                        tabs: BridgeTriageTabCounts(
-                            pending: 84,
-                            done: 0,
-                            skipped: 0
+            queries: { request in
+                BridgeListQueries(
+                    view: rows.view,
+                    count: {
+                        let feed = ImportFeed<LibraryListCount>()
+                        feed.emit(
+                            Self.count(
+                                request.view.filterText == "mel" ? 9 : 7
+                            )
                         )
-                    )
+                        counts.change { $0.append(feed) }
+                        return PulledValues(read: { try await feed.next() })
+                    }
                 )
             }
         )
@@ -42,44 +68,40 @@ struct NarrowedCountTests {
             makeHandle: { handle }
         )
         slot.startLoad()
-        try await Wait.until { slot.list?.count != nil }
-        return slot
-    }
-
-    private func narrowing(
-        text: String,
-        filter: BridgePendingFilter = .all
-    ) -> ImportListNarrowing {
-        ImportListNarrowing(
-            tab: .pending,
-            filterText: text,
-            pendingFilter: filter
-        )
+        try await Wait.until { slot.narrowedCount != nil }
+        return (slot, counts)
     }
 
     @Test("a count stands beside the filter it was counted under")
     func aCountForTheFilterShown() async throws {
-        let slot = try await slot(text: "melv")
+        let slot = try await slot().slot
         #expect(
-            slot.narrowedCount(under: narrowing(text: "melv"))
-                == BridgeNarrowedCount(shown: 7, total: 84)
+            slot.narrowedCount == BridgeNarrowedCount(shown: 7, total: 84)
         )
     }
 
-    @Test("a count for other text, or cleared text, is not shown")
+    @Test("other text shows no count until its list answers")
     func aCountForOtherTextIsNot() async throws {
-        let slot = try await slot(text: "melv")
-        #expect(slot.narrowedCount(under: narrowing(text: "")) == nil)
-        #expect(slot.narrowedCount(under: narrowing(text: "mel")) == nil)
+        let slot = try await slot().slot
+        slot.setFilterText("mel")
+        #expect(slot.narrowedCount == nil)
+        try await Wait.until { slot.narrowedCount != nil }
+        #expect(
+            slot.narrowedCount == BridgeNarrowedCount(shown: 9, total: 84)
+        )
     }
 
-    @Test("a count for another filter entry is not shown")
+    @Test("another filter entry shows no count until its list answers")
     func aCountForAnotherEntryIsNot() async throws {
-        let slot = try await slot(text: "melv")
-        #expect(
-            slot.narrowedCount(
-                under: narrowing(text: "melv", filter: .needsYou)
-            ) == nil
-        )
+        let slot = try await slot().slot
+        slot.setPendingFilter(.needsYou)
+        #expect(slot.narrowedCount == nil)
+    }
+
+    @Test("a new count of the list on screen changes the count shown")
+    func aNewCountOfTheListShown() async throws {
+        let (slot, counts) = try await slot()
+        try #require(counts.value.last).emit(Self.count(8))
+        try await Wait.until { slot.narrowedCount?.shown == 8 }
     }
 }

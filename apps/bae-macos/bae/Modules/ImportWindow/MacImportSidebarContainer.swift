@@ -119,16 +119,6 @@ struct MacImportSidebarContainer: View {
         listSlot.setTab(tab)
     }
 
-    /// What the list is narrowed by as the person has it now: the tab, the
-    /// typed text and the filter entry.
-    private var shownNarrowing: ImportListNarrowing {
-        ImportListNarrowing(
-            tab: uiStore.importCandidateTab,
-            filterText: uiStore.importCandidateFilterText,
-            pendingFilter: uiStore.importCandidatePendingFilter
-        )
-    }
-
     var body: some View {
         MacImportSidebar(
             activeTab: { uiStore.importCandidateTab },
@@ -136,7 +126,7 @@ struct MacImportSidebarContainer: View {
             listSlot: listSlot,
             filterText: { uiStore.importCandidateFilterText },
             onEditFilterText: setFilterText,
-            narrowed: { listSlot.narrowedCount(under: shownNarrowing) }
+            narrowed: { listSlot.narrowedCount }
         ) {
             ImportListControls(
                 importStore: importStore,

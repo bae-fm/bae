@@ -3032,7 +3032,8 @@ at all otherwise. The tab bar shows every tab's count, whatever the person
 narrows the list by. A folder on a slow or unreachable volume does not hold up
 the list. A search shows its rows as they arrive, and its "N of M" and the
 list's length once it has counted them, with a placeholder in their place
-until then.
+until then, except on a Mac, where the filter field shows no placeholder for
+its "N of M".
 
 The import list handles up to 100,000 folders. bae stores the tab bar's counts,
 the filter's counts and how many of each group's members each filter entry

@@ -9,37 +9,6 @@ import os.log
 
 private let importListSlotLogger = Logger.bae("ImportListSlot")
 
-/// What narrows the import list's rows: the tab, the typed text and Found's
-/// filter entry. A count belongs to the narrowing its list was read under.
-///
-/// Periphery, the dead-code check, treats the compiler's generated `==` as
-/// writing these properties without reading them, so a `periphery:ignore`
-/// comment above each property makes Periphery skip it.
-public struct ImportListNarrowing: Equatable {
-    // periphery:ignore
-    let tab: BridgeTriageTab
-    // periphery:ignore
-    let filterText: String
-    // periphery:ignore
-    let pendingFilter: BridgePendingFilter
-
-    public init(of view: BridgeImportListView) {
-        tab = view.tab
-        filterText = view.filterText
-        pendingFilter = view.pendingFilter
-    }
-
-    public init(
-        tab: BridgeTriageTab,
-        filterText: String,
-        pendingFilter: BridgePendingFilter
-    ) {
-        self.tab = tab
-        self.filterText = filterText
-        self.pendingFilter = pendingFilter
-    }
-}
-
 /// Holds the import sidebar's `PaginatedList`, the reads around it and the
 /// view and folds it shows. A change to the view or the folds opens a new
 /// list under the new request.
@@ -77,7 +46,15 @@ enum ImportListSlotError: Error {
 @Observable
 public final class ImportListSlot {
     /// The list on screen, once the slot has read one.
-    private(set) var current: ShownImportList?
+    private(set) var current: ShownImportList? {
+        didSet { updateNarrowedCount() }
+    }
+    /// How many of the tab's rows the list on screen shows while its filters
+    /// narrow it, as core counts them. `nil` while they narrow nothing, and
+    /// until the list on screen is the one read under the tab, text and
+    /// filter entry the person asked for, so the field shows a count only
+    /// next to the filter core counted it for.
+    public private(set) var narrowedCount: BridgeNarrowedCount?
     public private(set) var sortOrder: BridgeImportListOrder
     /// The row each opening of the list puts on top: its first selected row,
     /// or its top. The table scrolls to each position `openings` sends. A
@@ -98,7 +75,9 @@ public final class ImportListSlot {
 
     /// The view the person asked for.
     @ObservationIgnored
-    private(set) var view: BridgeImportListView
+    private(set) var view: BridgeImportListView {
+        didSet { updateNarrowedCount() }
+    }
     /// The groups the person folded shut.
     @ObservationIgnored
     private var folds: BridgeImportListFolds = .allOpen
@@ -214,17 +193,34 @@ public final class ImportListSlot {
     /// The list on screen.
     public var list: PaginatedList<BridgeImportListItem>? { current?.list }
 
-    /// How many of the tab's rows the list shows, when the list on screen
-    /// was read under `narrowing`, the filter the field holds now; nil when
-    /// the list was read for another filter or has not counted yet, so the
-    /// field shows a count only next to the filter core counted it for.
-    public func narrowedCount(
-        under narrowing: ImportListNarrowing
-    ) -> BridgeNarrowedCount? {
-        guard let current,
-            narrowing == ImportListNarrowing(of: current.request.view)
-        else { return nil }
-        return current.list.narrowed
+    /// Set `narrowedCount` from the view asked for, the list on screen and
+    /// that list's count, when it changes. Each of the three calls this as it
+    /// changes.
+    private func updateNarrowedCount() {
+        let next: BridgeNarrowedCount? =
+            if let current,
+                current.request.view.tab == view.tab,
+                current.request.view.filterText == view.filterText,
+                current.request.view.pendingFilter == view.pendingFilter
+            {
+                current.list.narrowed
+            }
+            else {
+                nil
+            }
+        if next != narrowedCount { narrowedCount = next }
+    }
+
+    /// A list of `request`'s rows, read through `handle`.
+    private func makeList(
+        _ request: BridgeImportListRequest,
+        through handle: ImportListHandle
+    ) -> PaginatedList<BridgeImportListItem> {
+        PaginatedList<BridgeImportListItem>(
+            queries: handle.queries(request),
+            onError: { [weak self] error in self?.fail(error) },
+            onCount: { [weak self] in self?.updateNarrowedCount() }
+        )
     }
 
     /// Open the list at `position`: the person's place is its row, at its
@@ -415,10 +411,7 @@ extension ImportListSlot {
         through handle: ImportListHandle,
         opening: Bool = false
     ) async throws -> Bool {
-        let next = PaginatedList<BridgeImportListItem>(
-            queries: handle.queries(request),
-            onError: { [weak self] error in self?.fail(error) }
-        )
+        let next = makeList(request, through: handle)
         next.replace(current?.list)
         await next.reopen(at: position)
         await next.waitForCount()
@@ -464,10 +457,7 @@ extension ImportListSlot {
         }
         guard !Task.isCancelled else { return }
         current?.list.cancel()
-        let newList = PaginatedList<BridgeImportListItem>(
-            queries: made.queries(requested),
-            onError: { [weak self] error in self?.fail(error) }
-        )
+        let newList = makeList(requested, through: made)
         openSurroundings(of: made)
         newList.replace(current?.list)
         await newList.loadInitial()
@@ -538,10 +528,7 @@ extension ImportListSlot {
             extra: LibraryListCount.Extra,
             from handle: ImportListHandle
         ) {
-            let list = PaginatedList<BridgeImportListItem>(
-                queries: handle.queries(asked),
-                onError: { _ in }
-            )
+            let list = makeList(asked, through: handle)
             list.preloadRows(rows: items, extra: extra)
             current = ShownImportList(
                 handle: handle,
