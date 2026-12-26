@@ -16,7 +16,6 @@ enum PrimaryWindow {
     static func with<Result>(
         over delegate: AppDelegate,
         defaults: UserDefaults = .standard,
-        afterShutdown: () -> Void = {},
         _ body: (NSWindow, ViewWorkCounter) async throws -> Result
     ) async throws -> Result {
         let recorder = MotionRecorder()
@@ -32,8 +31,9 @@ enum PrimaryWindow {
         return try await show(
             window,
             over: delegate,
-            afterShutdown: afterShutdown
-        ) { try await body(window, recorder.viewWork) }
+            afterShutdown: {},
+            { try await body(window, recorder.viewWork) }
+        )
     }
 
     /// Makes a delegate's primary windows as `controller` does, on the test's
@@ -54,6 +54,8 @@ enum PrimaryWindow {
                 }
             )
             made = controller.window
+            // Cascading would move the window off the place it is given.
+            controller.shouldCascadeWindows = false
             if let window = controller.window {
                 window.animationBehavior = .none
                 #expect(throws: Never.self) {

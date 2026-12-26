@@ -25,7 +25,7 @@ extension AppDelegateTests {
         let recorder = MotionRecorder()
         let delegate = delegate(
             over: host,
-            makeMainWindow: Self.windowOnTheLeasedDisplay(recorder)
+            makeMainWindow: PrimaryWindow.maker(recorder: recorder)
         )
         defer { delegate.mainWindow?.close() }
         delegate.showMainWindow()
@@ -69,29 +69,5 @@ extension AppDelegateTests {
                 $0.isVisible && $0.windowController is MainWindowController
             } == [second]
         )
-    }
-
-    /// The app's primary window as `showMainWindow` makes it, placed on the
-    /// test's display before it shows.
-    private static func windowOnTheLeasedDisplay(
-        _ recorder: MotionRecorder
-    ) -> AppDelegate.MakeMainWindow {
-        { delegate, onClose in
-            let controller = PrimaryWindow.controller(
-                over: delegate,
-                recorder: recorder,
-                panels: SystemPanel.Asked(),
-                onClose: onClose
-            )
-            // Cascading would move the window off the place it is given.
-            controller.shouldCascadeWindows = false
-            guard let window = controller.window else {
-                preconditionFailure("the primary window has its window")
-            }
-            window.animationBehavior = .none
-            do { try LeasedDisplay.put(window, at: .topLeft) }
-            catch { preconditionFailure("\(error)") }
-            return controller
-        }
     }
 }
