@@ -153,24 +153,29 @@ extension CommittedTextFieldOffTests {
         }
     }
 
-    /// Core stored the typed text, and the read that hands it back has not
-    /// arrived: the field keeps the text, and sends a change back to the old
-    /// value.
+    /// The field shows the text that core stored once it is left, and sends a
+    /// change back to the old value.
     @Test
-    func aStoredTextStaysUntilItsReadArrives() async throws {
+    func theOldValueTypedAfterAStoredTextIsSent() async throws {
         var sent: [String] = []
-        try await SnapshotTestSupport.withHostedWindow(
+        var deliver: (String) -> Void = { _ in }
+        func field(value: String) -> some View {
             CommittedTextField(
                 placeholder: "Username",
-                value: "old",
+                value: value,
                 onCommit: {
                     sent.append($0)
+                    deliver($0)
                     return .stored
                 }
             )
-            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "old"),
             size: NSSize(width: 280, height: 32)
         ) { window, host in
+            deliver = { host.rootView.content = field(value: $0) }
             let editor = try await type("typed", into: window, host)
             let typed = editor.stringValue
             try HostedInput.keyDown(.return, in: window)
@@ -185,18 +190,22 @@ extension CommittedTextFieldOffTests {
             HostedInput.focus(nil, in: window)
             try await SnapshotTestSupport.settle(host)
             #expect(sent == [typed, "old"])
+            // Lets go of the window, which the field's closure would keep.
+            deliver = { _ in }
         }
     }
 
     @Test
     func laterValuesShowAfterTheReadOfTypedText() async throws {
         var sent: [String] = []
+        var deliver: (String) -> Void = { _ in }
         func field(value: String) -> some View {
             CommittedTextField(
                 placeholder: "Username",
                 value: value,
                 onCommit: {
                     sent.append($0)
+                    deliver($0)
                     return .stored
                 }
             )
@@ -206,6 +215,7 @@ extension CommittedTextFieldOffTests {
             field(value: "old"),
             size: NSSize(width: 280, height: 32)
         ) { window, host in
+            deliver = { host.rootView.content = field(value: $0) }
             let editor = try await type("typed", into: window, host)
             let typed = editor.stringValue
             try HostedInput.keyDown(.return, in: window)
@@ -214,11 +224,14 @@ extension CommittedTextFieldOffTests {
             HostedInput.focus(nil, in: window)
             try await SnapshotTestSupport.settle(host)
 
-            for value in [typed, "old", "later"] {
+            #expect(editor.stringValue == typed)
+            for value in ["old", "later"] {
                 host.rootView.content = field(value: value)
                 try await SnapshotTestSupport.settle(host)
                 #expect(editor.stringValue == value)
             }
+            // Lets go of the window, which the field's closure would keep.
+            deliver = { _ in }
         }
     }
 
@@ -230,22 +243,29 @@ extension CommittedTextFieldOffTests {
     {
         var sent: [String] = []
         var leave = {}
+        var deliver: (String) -> Void = { _ in }
         let (release, released) = AsyncStream.makeStream(of: Void.self)
-        try await SnapshotTestSupport.withHostedWindow(
+        func field(value: String) -> some View {
             CommittedTextField(
                 placeholder: "Username",
-                value: "old",
+                value: value,
                 onCommit: {
                     sent.append($0)
-                    guard sent.count == 1 else { return .stored }
-                    for await _ in release { break }
-                    leave()
+                    if sent.count == 1 {
+                        for await _ in release { break }
+                        leave()
+                    }
+                    deliver($0)
                     return .stored
                 }
             )
-            .environment(\.debounceClock, DebounceClock(ManualClock())),
+            .environment(\.debounceClock, DebounceClock(ManualClock()))
+        }
+        try await SnapshotTestSupport.withHostedWindow(
+            field(value: "old"),
             size: NSSize(width: 280, height: 32)
         ) { window, host in
+            deliver = { host.rootView.content = field(value: $0) }
             let editor = try await type("typed", into: window, host)
             try HostedInput.keyDown(.return, in: window)
             try await SnapshotTestSupport.untilWindows { !sent.isEmpty }
@@ -263,8 +283,9 @@ extension CommittedTextFieldOffTests {
             try await SnapshotTestSupport.settle(host)
             #expect(sent.last == typedAgain)
             #expect(editor.stringValue == typedAgain)
-            // Lets go of the window, which the field's closure would keep.
+            // Lets go of the window, which the field's closures would keep.
             leave = {}
+            deliver = { _ in }
         }
     }
 
@@ -277,6 +298,7 @@ extension CommittedTextFieldOffTests {
     {
         var sent: [String] = []
         var leave = {}
+        var deliver: (String) -> Void = { _ in }
         let (release, released) = AsyncStream.makeStream(of: Void.self)
         func field(value: String) -> some View {
             CommittedTextField(
@@ -284,7 +306,11 @@ extension CommittedTextFieldOffTests {
                 value: value,
                 onCommit: {
                     sent.append($0)
-                    guard sent.count == 1 else { return .stored }
+                    // The read of the first text arrives by itself, below.
+                    guard sent.count == 1 else {
+                        deliver($0)
+                        return .stored
+                    }
                     for await _ in release { break }
                     leave()
                     return .stored
@@ -296,6 +322,7 @@ extension CommittedTextFieldOffTests {
             field(value: "old"),
             size: NSSize(width: 280, height: 32)
         ) { window, host in
+            deliver = { host.rootView.content = field(value: $0) }
             let editor = try await type("typed", into: window, host)
             let typed = editor.stringValue
             try HostedInput.keyDown(.return, in: window)
@@ -316,8 +343,9 @@ extension CommittedTextFieldOffTests {
             try await SnapshotTestSupport.settle(host)
             #expect(sent.last == typedAgain)
             #expect(editor.stringValue == typedAgain)
-            // Lets go of the window, which the field's closure would keep.
+            // Lets go of the window, which the field's closures would keep.
             leave = {}
+            deliver = { _ in }
         }
     }
 

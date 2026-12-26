@@ -26,27 +26,28 @@ struct CommittedTextTests {
         #expect(text.shown == "new")
     }
 
+    /// Another write set the value back before the read of the typed text, so
+    /// no new value reaches the field.
     @Test
-    func aStoredTextShowsUntilAValueArrives() throws {
+    func aStoredTextSetBackBeforeItsReadShowsTheStoredValue() throws {
         var text = text(over: "old")
         text.type("typed")
         let writeSent = text.leave()
         let write = try #require(writeSent)
         text.answered(write.id, .stored)
-        #expect(text.shown == "typed")
-        text.take("typed")
-        #expect(text.shown == "typed")
-        text.take("old")
         #expect(text.shown == "old")
     }
 
+    /// The read of the typed text arrives before core's answer.
     @Test
-    func theOldValueTypedBeforeTheReadIsSent() throws {
+    func theEarlierTextIsSentAfterAStoredOne() throws {
         var text = text(over: "old")
         text.type("typed")
         let writeSent = text.leave()
         let write = try #require(writeSent)
+        text.take("typed")
         text.answered(write.id, .stored)
+        #expect(text.shown == "typed")
         text.type("old")
         #expect(text.leave()?.text == "old")
     }

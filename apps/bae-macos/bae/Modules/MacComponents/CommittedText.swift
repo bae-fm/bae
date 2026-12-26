@@ -5,10 +5,7 @@ import MacServices
 /// event, and starts the task of each write it returns.
 struct CommittedText {
     /// The stored value that last reached the field.
-    private var reached = ""
-    /// The text core has stored since that value reached the field. Its own
-    /// read has not arrived.
-    private var written: String?
+    private var stored = ""
     /// The text the field draws in place of the stored one.
     private var draft: Draft?
     /// How many writes the field has made, which numbers each one.
@@ -35,13 +32,9 @@ struct CommittedText {
 
     /// Where a write stands until core has stored its text.
     enum Answer {
-        /// `valueReached`: a stored value reached the field since the send.
-        case waiting(valueReached: Bool)
+        case waiting
         case refused
     }
-
-    /// The newest stored text the field knows of.
-    private var stored: String { written ?? reached }
 
     /// The text the field draws.
     var shown: String {
@@ -94,10 +87,7 @@ struct CommittedText {
 
     /// Takes a stored value that reaches the field.
     mutating func take(_ value: String) {
-        guard value != reached else { return }
-        reached = value
-        written = nil
-        if waits { write?.answer = .waiting(valueReached: true) }
+        stored = value
     }
 
     /// This text once it has taken `value`.
@@ -148,11 +138,7 @@ struct CommittedText {
             return nil
         }
         writes += 1
-        let new = Write(
-            id: writes,
-            text: text,
-            answer: .waiting(valueReached: false)
-        )
+        let new = Write(id: writes, text: text, answer: .waiting)
         write = new
         return new
     }
@@ -190,15 +176,14 @@ struct CommittedText {
     }
 
     /// Takes core's answer to the write numbered `id`, which changes no text
-    /// once a later write has replaced it.
+    /// once a later write has replaced it. A save returns once the app has
+    /// taken the values it changed, so a stored text needs no copy here.
     mutating func answered(_ id: Int, _ answer: CommitAnswer) {
-        guard var write, write.id == id,
-            case .waiting(let valueReached) = write.answer
-        else { return }
+        guard var write, write.id == id, case .waiting = write.answer else {
+            return
+        }
         switch answer {
         case .stored:
-            // A value that reached the field since the send stands.
-            if !valueReached { written = write.text }
             draft?.agreed = write.text
             self.write = nil
         case .notStored:
