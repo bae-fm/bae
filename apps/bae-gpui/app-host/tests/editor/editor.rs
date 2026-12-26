@@ -9,6 +9,7 @@ mod document_viewer_tests;
 mod gpui_album_picker_tests;
 mod gpui_import_command_wait_tests;
 mod gpui_import_folder_skipped_tests;
+mod gpui_import_folder_switch_tests;
 mod gpui_import_folder_tests;
 mod gpui_import_identify_tests;
 mod gpui_import_write_wait_tests;
