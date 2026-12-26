@@ -92,15 +92,12 @@ struct MacPictureViewer: View {
             RemotePicture(address: url),
             from: Text("From \(source.name), not kept")
         ) {
-            if kept {
-                MacButton("Kept", kind: .primary) {}
-                    .disabled(true)
-            }
-            else {
-                MacButton("Keep", kind: .primary) {
-                    write { try await $0.keepSourcePicture($1, url) }
-                }
-            }
+            MacKeepSourcePictureButton(
+                personId: personId,
+                url: url,
+                kept: kept,
+                writer: writer
+            )
         }
     }
 
@@ -156,5 +153,44 @@ struct MacPictureViewer: View {
             counting: commandCount,
             body
         )
+    }
+}
+
+/// Keep for a source's picture, or Kept, which is off, once the library keeps
+/// it. The last pick's button stays on screen while the next pick's flag is
+/// asked: the values this view takes don't change then, so SwiftUI does not
+/// make the button again.
+private struct MacKeepSourcePictureButton: View {
+    @CountsBody(MacKeepSourcePictureButton.self)
+    private var countsBody
+
+    let personId: String
+    let url: String
+    let kept: Bool
+    let writer: PictureWriter
+
+    @Environment(PersonWrites.self)
+    private var writes
+    @Environment(UiStore.self)
+    private var uiStore
+    @Environment(\.commandCount)
+    private var commandCount
+
+    var body: some View {
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = countsBody
+        if kept {
+            MacButton("Kept", kind: .primary) {}
+                .disabled(true)
+        }
+        else {
+            MacButton("Keep", kind: .primary) {
+                writer.write(
+                    PictureWriter.Person(writes, personId),
+                    uiStore,
+                    counting: commandCount
+                ) { try await $0.keepSourcePicture($1, url) }
+            }
+        }
     }
 }

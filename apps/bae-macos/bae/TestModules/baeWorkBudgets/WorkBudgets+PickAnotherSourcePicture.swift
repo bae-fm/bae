@@ -5,11 +5,8 @@ extension WorkBudgets {
         of: .pickAnotherSourcePicture,
         [
             (
-                "the viewer's reader and its Keep run their bodies as the pick changes, while the last pick stays, and as the new pick's flag answers",
-                [
-                    "MacButton": [.body: 2],
-                    "SubscriptionReader": [.body: 2],
-                ]
+                "the viewer's reader runs its body as it starts the new pick's read, and as the flag answers and it shows the new pick",
+                ["SubscriptionReader": [.body: 2]]
             )
         ]
     )
